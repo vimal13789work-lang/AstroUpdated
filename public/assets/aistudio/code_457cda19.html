@@ -1,0 +1,630 @@
+<!DOCTYPE html><html lang="hi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>भक्ति व पूजा संग्रह — Bhakti &amp; Pooja Library | Surya Panchang</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B87D28',
+        'success': '#206A59',
+        'warning': '#A36B16',
+        'light-primary': '#6E091C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#8E2430',
+        'light-on-primary-container': '#FFA4A6',
+        'light-secondary': '#855400',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FEB95F',
+        'light-on-secondary-container': '#744900',
+        'light-tertiary': '#003E32',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#005747',
+        'light-on-tertiary-container': '#85CBB6',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FEF9F1',
+        'light-on-background': '#1D1C17',
+        'light-surface': '#FEF9F1',
+        'light-surface-dim': '#DED9D2',
+        'light-surface-bright': '#FEF9F1',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8F3EB',
+        'light-surface-container': '#F2EDE5',
+        'light-surface-container-high': '#ECE8E0',
+        'light-surface-container-highest': '#E7E2DA',
+        'light-on-surface': '#1D1C17',
+        'light-surface-variant': '#FBDBDB',
+        'light-on-surface-variant': '#574142',
+        'light-outline': '#8A7171',
+        'light-outline-variant': '#DEBFBF',
+        'light-inverse-surface': '#32302B',
+        'light-inverse-on-surface': '#F5F0E8',
+        'light-inverse-primary': '#FFB3B4',
+        'dark-primary': '#FFB3B4',
+        'dark-on-primary': '#670317',
+        'dark-primary-container': '#8E2430',
+        'dark-on-primary-container': '#FFA4A6',
+        'dark-secondary': '#FEB95F',
+        'dark-on-secondary': '#462A00',
+        'dark-secondary-container': '#8E5A00',
+        'dark-on-secondary-container': '#FFDFBB',
+        'dark-tertiary': '#8ED4BF',
+        'dark-on-tertiary': '#00382D',
+        'dark-tertiary-container': '#005747',
+        'dark-on-tertiary-container': '#85CBB6',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#14130F',
+        'dark-on-background': '#E7E2DA',
+        'dark-surface': '#14130F',
+        'dark-surface-dim': '#14130F',
+        'dark-surface-bright': '#3B3934',
+        'dark-surface-container-lowest': '#0F0E0A',
+        'dark-surface-container-low': '#1D1C17',
+        'dark-surface-container': '#21201B',
+        'dark-surface-container-high': '#2B2A25',
+        'dark-surface-container-highest': '#36352F',
+        'dark-on-surface': '#E7E2DA',
+        'dark-surface-variant': '#574142',
+        'dark-on-surface-variant': '#DEBFBF',
+        'dark-outline': '#A58A8A',
+        'dark-outline-variant': '#574142',
+        'dark-inverse-surface': '#E7E2DA',
+        'dark-inverse-on-surface': '#32302B',
+        'dark-inverse-primary': '#A73741',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Playfair"', 'sans-serif'],
+        'headline': ['"Playfair"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair:wght@500;600;700&amp;family=Poppins:wght@400;500;600&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container">
+
+  <div class="min-h-[1024px] flex flex-col pb-20 md:pb-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent TopBar (Shell Parity) -->
+    <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+      <div class="max-w-7xl mx-auto px-gutter-lg lg:px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
+
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <div class="w-9 h-9 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center">
+            <svg viewBox="0 0 24 24" class="w-5 h-5 fill-current" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.5"></circle>
+              <path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface leading-none">सूर्य पंचांग</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Surya Panchang</span>
+          </div>
+        </div>
+
+        <nav aria-label="Primary Workspaces" class="hidden lg:flex items-center gap-gutter-xs">
+          <a href="#home" class="px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-body text-label-md">होम • Home</span>
+          </a>
+          <a href="#panchang" class="px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-body text-label-md">पंचांग</span>
+          </a>
+          <a href="#kundali" class="px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-body text-label-md">कुंडली</span>
+          </a>
+          <a href="#bhakti" aria-current="page" class="px-gutter-md py-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary">
+            <span data-design-text-token="label-md" class="font-body text-label-md">भक्ति व पूजा</span>
+          </a>
+          <a href="#jyotish" class="px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-body text-label-md">ज्योतिष ज्ञान</span>
+          </a>
+          <a href="#settings" class="px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-body text-label-md">सेटिंग्स</span>
+          </a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-sm">
+          <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">location_on</span>
+            <span data-design-text-token="label-md" class="font-body text-label-md">वाराणसी • 30 Nov</span>
+          </button>
+
+          <button id="lang-toggle" type="button" class="hidden sm:inline-flex items-center px-gutter-sm py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span id="lang-label" data-design-text-token="label-sm" class="font-body text-label-sm">हिन्दी</span>
+          </button>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Quick Jump Search" class="hidden md:inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+          </button>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Muhurat Alerts" class="relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+            <span class="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
+          </button>
+
+          <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle Sandhya dark theme" class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span id="theme-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- Main Broadsheet Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-lg lg:px-page-margin pt-gutter-lg flex flex-col gap-gutter-xl">
+
+      <!-- Page Header + Search & Quick Tools -->
+      <section class="flex flex-col gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-secondary dark:text-dark-secondary uppercase tracking-wider">आरती, स्तोत्रम्, चालीसा, कथा व मंत्र • Devotional Library</span>
+            <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+              भक्ति व पूजा संग्रह
+            </h1>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <input id="bhakti-search" type="search" placeholder="Search Aarti, Stotram, Katha, Mantra..." class="w-full sm:w-64 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-body-sm px-gutter-md py-gutter-sm focus:border-light-primary focus:ring-0">
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_fix_high</span>
+              <span data-design-text-token="label-lg" class="font-body text-label-lg">Sankalp</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Tabs (All + 6 Categories) -->
+        <div class="flex items-center gap-gutter-lg overflow-x-auto" role="tablist" aria-label="Bhakti Categories">
+          <button type="button" data-filter="all" role="tab" aria-selected="true" class="cat-filter pb-gutter-xs border-b-2 border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary whitespace-nowrap">
+            <span data-design-text-token="label-md" class="font-body text-label-md">All (12)</span>
+          </button>
+          <button type="button" data-filter="aarti" role="tab" aria-selected="false" class="cat-filter pb-gutter-xs border-b-2 border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+            <span data-design-text-token="label-md" class="font-body text-label-md">आरती • Aarti</span>
+          </button>
+          <button type="button" data-filter="stotram" role="tab" aria-selected="false" class="cat-filter pb-gutter-xs border-b-2 border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+            <span data-design-text-token="label-md" class="font-body text-label-md">स्तोत्रम् • Stotram</span>
+          </button>
+          <button type="button" data-filter="chalisa" role="tab" aria-selected="false" class="cat-filter pb-gutter-xs border-b-2 border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+            <span data-design-text-token="label-md" class="font-body text-label-md">चालीसा • Chalisa</span>
+          </button>
+          <button type="button" data-filter="mantra" role="tab" aria-selected="false" class="cat-filter pb-gutter-xs border-b-2 border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+            <span data-design-text-token="label-md" class="font-body text-label-md">मंत्र • Mantra</span>
+          </button>
+          <button type="button" data-filter="katha" role="tab" aria-selected="false" class="cat-filter pb-gutter-xs border-b-2 border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+            <span data-design-text-token="label-md" class="font-body text-label-md">व्रत कथा • Katha</span>
+          </button>
+          <button type="button" data-filter="vidhi" role="tab" aria-selected="false" class="cat-filter pb-gutter-xs border-b-2 border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+            <span data-design-text-token="label-md" class="font-body text-label-md">पूजा विधि • Vidhi</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Deity Quick-Filter Pills -->
+      <section class="flex flex-wrap items-center gap-gutter-xs" aria-label="Filter by Deity">
+        <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mr-1">Deity:</span>
+        <button type="button" data-deity="all" class="deity-chip px-gutter-md py-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm">All Deities</span>
+        </button>
+        <button type="button" data-deity="shiva" class="deity-chip px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm">शिव • Shiva</span>
+        </button>
+        <button type="button" data-deity="ganesha" class="deity-chip px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm">गणेश • Ganesha</span>
+        </button>
+        <button type="button" data-deity="hanuman" class="deity-chip px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm">हनुमान • Hanuman</span>
+        </button>
+        <button type="button" data-deity="devi" class="deity-chip px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm">देवी • Devi</span>
+        </button>
+        <button type="button" data-deity="vishnu" class="deity-chip px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm">विष्णु • Vishnu</span>
+        </button>
+        <button type="button" data-deity="surya" class="deity-chip px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm">सूर्य • Surya</span>
+        </button>
+      </section>
+
+      <!-- Multi-Item Bhakti & Pooja Directory Grid (3-col broadsheet) -->
+      <section id="bhakti-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+
+        <!-- 1. Aarti -->
+        <article data-cat="aarti" data-deity="ganesha" class="bhakti-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB9VjRwXfDtSba7U-eyyW-pgEtVVvhKm6Rmsi-LhPyluuLO3vg1ZRgbMNBc7_QFmuXxnJ7hN07CEjKR-RZfN4z18kwXjFyLn30wmkqni1fuhqYcv0IjJsvEwm9CMVEAwaMKgSMUph-tuaBaBcPsHtPsVtDYMwIfkC-DTkKdAci39yMfIlquQjcfwIzAeFo8PqKWsZ-aqlO6583HFnJKTuuNUcyuZzmlFNYjWCeuxA42KjVTz-N3n3bOSEVaFg" alt="Sacred brass Aarti diya and lotus illustration" class="w-full h-36 object-cover rounded border border-light-outline-variant dark:border-dark-outline-variant">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div>
+                <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-primary dark:text-dark-primary">आरती • Ganesha</span>
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface mt-1">जय गणेश देवा आरती</h2>
+              </div>
+              <span class="material-symbols-outlined text-light-secondary dark:text-dark-secondary" aria-hidden="true">graphic_eq</span>
+            </header>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Traditional opening Aarti for every auspicious pooja and morning Sandhya.</p>
+          </div>
+          <footer class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">3 min • Audio</span>
+            <a href="#reader-ganesh-aarti" data-design-text-token="label-md" class="font-body text-label-md text-light-primary dark:text-dark-primary hover:underline">Open →</a>
+          </footer>
+        </article>
+
+        <!-- 2. Stotram -->
+        <article data-cat="stotram" data-deity="shiva" class="bhakti-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBn_t6-9ZjzjJYNgrtX-_vSlcupL1VCTGe5CwRu3Aljs0w5fda8TKvcQ_YKyXeMQybVB1Tbv0wPdHEMZZuWPIPbeVCtem8DY5dsFmUWDkSx7K_Ey26FaG5lxvcOa0YpqGK8hHpw-Ai-9ltK0Sef_lc-8pfkowBelW4cP9QMkLlAYwaQWEsHALzK9Iodi0y60Oq31geRDbk9848pXOOJqyd5fO1stbmJ9hEZZOZpasrBbC3C-3xSscRCah6F25CwYClyteg" alt="Rudraksha mala, Belpatra leaves, and brass kalash illustration" class="w-full h-36 object-cover rounded border border-light-outline-variant dark:border-dark-outline-variant">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div>
+                <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-primary dark:text-dark-primary">स्तोत्रम् • Shiva</span>
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface mt-1">श्री रुद्राष्टकम्</h2>
+              </div>
+              <span class="material-symbols-outlined text-light-secondary dark:text-dark-secondary" aria-hidden="true">graphic_eq</span>
+            </header>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Goswami Tulsidas&#39;s 8-verse Sanskrit hymn praising Shiva&#39;s stillness and grace.</p>
+          </div>
+          <footer class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">4 min • Audio</span>
+            <a href="#reader-rudrashtakam" data-design-text-token="label-md" class="font-body text-label-md text-light-primary dark:text-dark-primary hover:underline">Open →</a>
+          </footer>
+        </article>
+
+        <!-- 3. Chalisa -->
+        <article data-cat="chalisa" data-deity="hanuman" class="bhakti-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCuxYLrVfHGiPN38046vfCejNcPOLEymSbc-nvEVZ309ZIZoJx5rbYllrwRQ1PRpp3O0MSgt_WK9V9z5ewTAv0U6mn2xtUgsN1piChWYT0NqI7ZV5wLsEL2ks1lGyCKTBk3dkKrt-lEmgjwTk14J_IGyT5kmT_xC-LFDXiQV2fmU9OyQJrr4SRKz50Qg8hbK3DQhNIz1fuEN37jA57mOBdJRgboBZUrL6fsT6ItaJ5dB4reimCrLKyPOjCMEeK2" alt="Radiant Vedic Surya sun mandala over Ganga ripples illustration" class="w-full h-36 object-cover rounded border border-light-outline-variant dark:border-dark-outline-variant">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div>
+                <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-primary dark:text-dark-primary">चालीसा • Hanuman</span>
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface mt-1">श्री हनुमान चालीसा</h2>
+              </div>
+              <span class="material-symbols-outlined text-light-secondary dark:text-dark-secondary" aria-hidden="true">graphic_eq</span>
+            </header>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">40-verse Awadhi hymn for courage, clarity, and overcoming mental inertia.</p>
+          </div>
+          <footer class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">5 min • Audio</span>
+            <a href="#reader-hanuman-chalisa" data-design-text-token="label-md" class="font-body text-label-md text-light-primary dark:text-dark-primary hover:underline">Open →</a>
+          </footer>
+        </article>
+
+        <!-- 4. Stotram -->
+        <article data-cat="stotram" data-deity="surya" class="bhakti-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-primary dark:text-dark-primary">स्तोत्रम् • Surya</span>
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface mt-1">आदित्य हृदय स्तोत्रम्</h2>
+            </div>
+            <span class="material-symbols-outlined text-light-secondary dark:text-dark-secondary" aria-hidden="true">wb_sunny</span>
+          </header>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Sage Agastya&#39;s solar hymn from Valmiki Ramayana for vitality and focus.</p>
+          <footer class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">6 min • Sanskrit</span>
+            <a href="#reader-aditya" data-design-text-token="label-md" class="font-body text-label-md text-light-primary dark:text-dark-primary hover:underline">Open →</a>
+          </footer>
+        </article>
+
+        <!-- 5. Mantra -->
+        <article data-cat="mantra" data-deity="shiva" class="bhakti-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-primary dark:text-dark-primary">मंत्र • Shiva</span>
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface mt-1">महामृत्युंजय मंत्र (108)</h2>
+            </div>
+            <span class="material-symbols-outlined text-light-tertiary dark:text-dark-tertiary" aria-hidden="true">touch_app</span>
+          </header>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Rigvedic healing mantra with integrated 108 Japa Mala bead counter.</p>
+          <footer class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">108 Japa • Mala</span>
+            <a href="#reader-mahamrityunjaya" data-design-text-token="label-md" class="font-body text-label-md text-light-primary dark:text-dark-primary hover:underline">Open →</a>
+          </footer>
+        </article>
+
+        <!-- 6. Katha -->
+        <article data-cat="katha" data-deity="vishnu" class="bhakti-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-primary dark:text-dark-primary">व्रत कथा • Vishnu</span>
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface mt-1">उत्पन्ना एकादशी व्रत कथा</h2>
+            </div>
+            <span class="material-symbols-outlined text-light-secondary dark:text-dark-secondary" aria-hidden="true">menu_book</span>
+          </header>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Upcoming 04 Dec Ekadashi story, fasting parana rules, and Vishnu Sahasranama guide.</p>
+          <footer class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">7 min • Story</span>
+            <a href="#reader-ekadashi-katha" data-design-text-token="label-md" class="font-body text-label-md text-light-primary dark:text-dark-primary hover:underline">Open →</a>
+          </footer>
+        </article>
+
+        <!-- 7. Vidhi -->
+        <article data-cat="vidhi" data-deity="shiva" class="bhakti-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-primary dark:text-dark-primary">पूजा विधि • Shiva</span>
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface mt-1">सोमवार शिव अभिषेक विधि</h2>
+            </div>
+            <span class="material-symbols-outlined text-light-tertiary dark:text-dark-tertiary" aria-hidden="true">checklist</span>
+          </header>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Step-by-step Samagri checklist, Sankalp, Panchamrit Abhisheka &amp; Belpatra offering.</p>
+          <footer class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">15 min • Checklist</span>
+            <a href="#reader-shiv-vidhi" data-design-text-token="label-md" class="font-body text-label-md text-light-primary dark:text-dark-primary hover:underline">Open →</a>
+          </footer>
+        </article>
+
+        <!-- 8. Aarti -->
+        <article data-cat="aarti" data-deity="devi" class="bhakti-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-primary dark:text-dark-primary">आरती • Devi</span>
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface mt-1">अम्बे तू है जगदम्बे काली</h2>
+            </div>
+            <span class="material-symbols-outlined text-light-secondary dark:text-dark-secondary" aria-hidden="true">graphic_eq</span>
+          </header>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Devi Durga evening Aarti with Hindi lyrics and meaning.</p>
+          <footer class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">4 min • Audio</span>
+            <a href="#reader-durga-aarti" data-design-text-token="label-md" class="font-body text-label-md text-light-primary dark:text-dark-primary hover:underline">Open →</a>
+          </footer>
+        </article>
+
+        <!-- 9. Mantra -->
+        <article data-cat="mantra" data-deity="surya" class="bhakti-card rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-primary dark:text-dark-primary">मंत्र • Gayatri</span>
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface mt-1">गायत्री महामंत्र (संध्या)</h2>
+            </div>
+            <span class="material-symbols-outlined text-light-tertiary dark:text-dark-tertiary" aria-hidden="true">wb_twilight</span>
+          </header>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Vedic Savitur mantra for sunrise &amp; sunset Sandhya Vandan meditation.</p>
+          <footer class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">24 / 108 Japa</span>
+            <a href="#reader-gayatri" data-design-text-token="label-md" class="font-body text-label-md text-light-primary dark:text-dark-primary hover:underline">Open →</a>
+          </footer>
+        </article>
+
+      </section>
+
+      <!-- Interactive Document Reader Panel -->
+      <section id="document-reader" aria-label="Bhakti Document Reader" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-xl flex flex-col gap-gutter-lg">
+        <header class="flex flex-wrap items-start justify-between gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+          <div>
+            <span id="doc-category" data-design-text-token="label-sm" class="font-body text-label-sm text-light-secondary dark:text-dark-secondary uppercase tracking-wider">स्तोत्रम् • Shiva • Document Reader</span>
+            <h2 id="doc-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface mt-1">श्री रुद्राष्टकम्</h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button id="doc-audio-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container transition-colors duration-state-change">
+              <span id="doc-audio-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
+              <span id="doc-audio-label" data-design-text-token="label-md" class="font-body text-label-md">Listen</span>
+            </button>
+            <button id="doc-meaning-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+              <span data-design-text-token="label-md" class="font-body text-label-md">Meaning</span>
+            </button>
+            <button id="doc-bookmark-btn" type="button" aria-label="Bookmark document" class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface">
+              <span id="doc-bookmark-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">bookmark_border</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-gutter-xl flex flex-col gap-gutter-md">
+          <p id="doc-sanskrit" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-primary dark:text-dark-primary leading-relaxed">
+            नमामीशमीशान निर्वाणरूपं विभुं व्यापकं ब्रह्मवेदस्वरूपम् ।<br>
+            निजं निर्गुणं निर्विकल्पं निरीहं चिदाकाशमाकाशवासं भजेऽहम् ॥ १ ॥
+          </p>
+          <p id="doc-meaning" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md">
+            I bow to the Supreme Lord, the embodiment of liberation, all-pervading, the essence of the Vedas—free from attributes, desire, and duality, dwelling in pure consciousness.
+          </p>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Thumb-Friendly Mobile Bottom Navigation Bar (Shell Parity) -->
+    <nav aria-label="Mobile Navigation" class="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-sm py-gutter-xs flex items-center justify-around">
+      <a href="#home" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">होम</span>
+      </a>
+      <a href="#panchang" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">पंचांग</span>
+      </a>
+      <a href="#kundali" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_awesome</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">कुंडली</span>
+      </a>
+      <a href="#bhakti" aria-current="page" class="flex flex-col items-center gap-0.5 text-light-primary dark:text-dark-primary">
+        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">temple_hindu</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">भक्ति</span>
+      </a>
+      <a href="#jyotish" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu_book</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">ज्ञान</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const themeBtn = document.getElementById('theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          const isDark = document.documentElement.classList.toggle('dark');
+          themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+        });
+      }
+
+      let activeCat = 'all';
+      let activeDeity = 'all';
+      const cards = document.querySelectorAll('.bhakti-card');
+      const searchInput = document.getElementById('bhakti-search');
+
+      function applyFilters() {
+        const q = (searchInput ? searchInput.value : '').toLowerCase();
+        cards.forEach((card) => {
+          const catOk = activeCat === 'all' || card.getAttribute('data-cat') === activeCat;
+          const deityOk = activeDeity === 'all' || card.getAttribute('data-deity') === activeDeity;
+          const textOk = !q || card.textContent.toLowerCase().includes(q);
+          card.classList.toggle('hidden', !(catOk && deityOk && textOk));
+        });
+      }
+
+      document.querySelectorAll('.cat-filter').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeCat = btn.getAttribute('data-filter');
+          document.querySelectorAll('.cat-filter').forEach((b) => {
+            b.setAttribute('aria-selected', 'false');
+            b.className = 'cat-filter pb-gutter-xs border-b-2 border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface whitespace-nowrap';
+          });
+          btn.setAttribute('aria-selected', 'true');
+          btn.className = 'cat-filter pb-gutter-xs border-b-2 border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary whitespace-nowrap';
+          applyFilters();
+        });
+      });
+
+      document.querySelectorAll('.deity-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeDeity = btn.getAttribute('data-deity');
+          document.querySelectorAll('.deity-chip').forEach((b) => {
+            b.className = 'deity-chip px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface';
+          });
+          btn.className = 'deity-chip px-gutter-md py-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary';
+          applyFilters();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener('input', applyFilters);
+      }
+
+      const docs = {
+        '#reader-ganesh-aarti': { cat: 'आरती • Ganesha', title: 'जय गणेश देवा आरती', sanskrit: 'जय गणेश जय गणेश जय गणेश देवा ।<br>माता जाकी पार्वती पिता महादेवा ॥', meaning: 'Victory to Lord Ganesha, son of Mother Parvati and Lord Shiva; remover of obstacles and bestower of wisdom.' },
+        '#reader-rudrashtakam': { cat: 'स्तोत्रम् • Shiva', title: 'श्री रुद्राष्टकम्', sanskrit: 'नमामीशमीशान निर्वाणरूपं विभुं व्यापकं ब्रह्मवेदस्वरूपम् ।<br>निजं निर्गुणं निर्विकल्पं निरीहं चिदाकाशमाकाशवासं भजेऽहम् ॥ १ ॥', meaning: 'I bow to the Supreme Lord, the embodiment of liberation, all-pervading, the essence of the Vedas—dwelling in pure consciousness.' },
+        '#reader-hanuman-chalisa': { cat: 'चालीसा • Hanuman', title: 'श्री हनुमान चालीसा', sanskrit: 'श्रीगुरु चरन सरोज रज निज मनु मुकुरु सुधारि ।<br>बरनउँ रघुबर बिमल जसु जो दायकु फल चारि ॥', meaning: 'Cleansing the mirror of my mind with the dust of my Guru’s lotus feet, I describe the pure glory of Shri Rama.' },
+        '#reader-aditya': { cat: 'स्तोत्रम् • Surya', title: 'आदित्य हृदय स्तोत्रम्', sanskrit: 'ततो युद्धपरिश्रान्तं समरे चिन्तया स्थितम् ।<br>रावणं चाग्रतो दृष्ट्वा युद्धाय समुपस्थितम् ॥', meaning: 'Seeing Rama fatigued in battle and deep in thought before Ravana, Sage Agastya imparted this sacred solar hymn.' },
+        '#reader-mahamrityunjaya': { cat: 'मंत्र • Shiva', title: 'महामृत्युंजय मंत्र (108)', sanskrit: 'ॐ त्र्यम्बकं यजामहे सुगन्धिं पुष्टिवर्धनम् ।<br>उर्वारुकमिव बन्धनान्मृत्योर्मुक्षीय माऽमृतात् ॥', meaning: 'We meditate upon the three-eyed Lord Shiva who nourishes and heals; may He liberate us from fear toward immortality.' },
+        '#reader-ekadashi-katha': { cat: 'व्रत कथा • Vishnu', title: 'उत्पन्ना एकादशी व्रत कथा', sanskrit: 'मार्गशीर्ष कृष्ण पक्षे उत्पन्ना एकादशी व्रतं सर्वपापहरं परम् ।', meaning: 'Observed on Margashirsha Krishna Ekadashi, honoring Devi Ekadashi who emerged from Lord Vishnu to conquer Mura.' },
+        '#reader-shiv-vidhi': { cat: 'पूजा विधि • Shiva', title: 'सोमवार शिव अभिषेक विधि', sanskrit: '१. संकल्प  २. गणेश स्मरण  ३. पञ्चामृत अभिषेक  ४. बिल्वपत्र अर्पण  ५. आरती व क्षमा प्रार्थना', meaning: 'Begin with Sankalp, offer cool water and Panchamrit to Shiva Lingam, place 3-leaf Belpatra, and conclude with Aarti.' },
+        '#reader-durga-aarti': { cat: 'आरती • Devi', title: 'अम्बे तू है जगदम्बे काली', sanskrit: 'अम्बे तू है जगदम्बे काली, जय दुर्गे खप्पर वाली ।<br>तेरे ही गुण गावें भारती, ओ मैया हम सब उतारें तेरी आरती ॥', meaning: 'O Mother Ambika, Kali, and Durga, we sing your praises and offer this sacred Aarti with devotion.' },
+        '#reader-gayatri': { cat: 'मंत्र • Gayatri', title: 'गायत्री महामंत्र (संध्या)', sanskrit: 'ॐ भूर्भुवः स्वः तत्सवितुर्वरेण्यं ।<br>भर्गो देवस्य धीमहि धियो यो नः प्रचोदयात् ॥', meaning: 'We meditate upon the radiant splendor of Savitur; may that divine light illuminate and inspire our intellect.' }
+      };
+
+      document.querySelectorAll('.bhakti-card a').forEach((link) => {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          const d = docs[link.getAttribute('href')];
+          if (d) {
+            document.getElementById('doc-category').textContent = d.cat + ' • Document Reader';
+            document.getElementById('doc-title').textContent = d.title;
+            document.getElementById('doc-sanskrit').innerHTML = d.sanskrit;
+            document.getElementById('doc-meaning').textContent = d.meaning;
+            document.getElementById('document-reader').scrollIntoView({ behavior: 'smooth' });
+          }
+        });
+      });
+
+      const docMeaningBtn = document.getElementById('doc-meaning-btn');
+      const docMeaning = document.getElementById('doc-meaning');
+      if (docMeaningBtn && docMeaning) {
+        docMeaningBtn.addEventListener('click', () => {
+          docMeaning.classList.toggle('hidden');
+        });
+      }
+
+      const docAudioBtn = document.getElementById('doc-audio-btn');
+      const docAudioIcon = document.getElementById('doc-audio-icon');
+      const docAudioLabel = document.getElementById('doc-audio-label');
+      let docPlaying = false;
+      if (docAudioBtn) {
+        docAudioBtn.addEventListener('click', () => {
+          docPlaying = !docPlaying;
+          docAudioIcon.textContent = docPlaying ? 'pause' : 'play_arrow';
+          docAudioLabel.textContent = docPlaying ? 'Pause' : 'Listen';
+        });
+      }
+
+      const docBmBtn = document.getElementById('doc-bookmark-btn');
+      const docBmIcon = document.getElementById('doc-bookmark-icon');
+      if (docBmBtn && docBmIcon) {
+        docBmBtn.addEventListener('click', () => {
+          docBmIcon.textContent = docBmIcon.textContent === 'bookmark' ? 'bookmark_border' : 'bookmark';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,501 @@
+<!DOCTYPE html><html lang="hi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>शेयर कार्ड स्टूडियो — Visual Share Card Studio | Surya Panchang</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B87D28',
+        'success': '#206A59',
+        'warning': '#A36B16',
+        'light-primary': '#6E091C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#8E2430',
+        'light-on-primary-container': '#FFA4A6',
+        'light-secondary': '#855400',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FEB95F',
+        'light-on-secondary-container': '#744900',
+        'light-tertiary': '#003E32',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#005747',
+        'light-on-tertiary-container': '#85CBB6',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FEF9F1',
+        'light-on-background': '#1D1C17',
+        'light-surface': '#FEF9F1',
+        'light-surface-dim': '#DED9D2',
+        'light-surface-bright': '#FEF9F1',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8F3EB',
+        'light-surface-container': '#F2EDE5',
+        'light-surface-container-high': '#ECE8E0',
+        'light-surface-container-highest': '#E7E2DA',
+        'light-on-surface': '#1D1C17',
+        'light-surface-variant': '#FBDBDB',
+        'light-on-surface-variant': '#574142',
+        'light-outline': '#8A7171',
+        'light-outline-variant': '#DEBFBF',
+        'light-inverse-surface': '#32302B',
+        'light-inverse-on-surface': '#F5F0E8',
+        'light-inverse-primary': '#FFB3B4',
+        'dark-primary': '#FFB3B4',
+        'dark-on-primary': '#670317',
+        'dark-primary-container': '#8E2430',
+        'dark-on-primary-container': '#FFA4A6',
+        'dark-secondary': '#FEB95F',
+        'dark-on-secondary': '#462A00',
+        'dark-secondary-container': '#8E5A00',
+        'dark-on-secondary-container': '#FFDFBB',
+        'dark-tertiary': '#8ED4BF',
+        'dark-on-tertiary': '#00382D',
+        'dark-tertiary-container': '#005747',
+        'dark-on-tertiary-container': '#85CBB6',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#14130F',
+        'dark-on-background': '#E7E2DA',
+        'dark-surface': '#14130F',
+        'dark-surface-dim': '#14130F',
+        'dark-surface-bright': '#3B3934',
+        'dark-surface-container-lowest': '#0F0E0A',
+        'dark-surface-container-low': '#1D1C17',
+        'dark-surface-container': '#21201B',
+        'dark-surface-container-high': '#2B2A25',
+        'dark-surface-container-highest': '#36352F',
+        'dark-on-surface': '#E7E2DA',
+        'dark-surface-variant': '#574142',
+        'dark-on-surface-variant': '#DEBFBF',
+        'dark-outline': '#A58A8A',
+        'dark-outline-variant': '#574142',
+        'dark-inverse-surface': '#E7E2DA',
+        'dark-inverse-on-surface': '#32302B',
+        'dark-inverse-primary': '#A73741',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Playfair"', 'sans-serif'],
+        'headline': ['"Playfair"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair:wght@500;600;700&amp;family=Poppins:wght@400;500;600&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container">
+
+  <div class="min-h-[1024px] flex flex-col pb-20 md:pb-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent TopBar (Shell Parity) -->
+    <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+      <div class="max-w-7xl mx-auto px-gutter-lg lg:px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
+
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <div class="w-9 h-9 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center">
+            <svg viewBox="0 0 24 24" class="w-5 h-5 fill-current" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.5"></circle>
+              <path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface leading-none">सूर्य पंचांग</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Surya Panchang</span>
+          </div>
+        </div>
+
+        <nav aria-label="Primary Workspaces" class="hidden lg:flex items-center gap-gutter-xs">
+          <a href="#home" class="px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-body text-label-md">होम • Home</span>
+          </a>
+          <a href="#panchang" aria-current="page" class="px-gutter-md py-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary">
+            <span data-design-text-token="label-md" class="font-body text-label-md">पंचांग</span>
+          </a>
+          <a href="#kundali" class="px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-body text-label-md">कुंडली</span>
+          </a>
+          <a href="#bhakti" class="px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-body text-label-md">भक्ति व पूजा</span>
+          </a>
+          <a href="#jyotish" class="px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-body text-label-md">ज्योतिष ज्ञान</span>
+          </a>
+          <a href="#settings" class="px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-body text-label-md">सेटिंग्स</span>
+          </a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-sm">
+          <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">location_on</span>
+            <span data-design-text-token="label-md" class="font-body text-label-md">वाराणसी • 30 Nov</span>
+          </button>
+
+          <button id="lang-toggle" type="button" class="hidden sm:inline-flex items-center px-gutter-sm py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span id="lang-label" data-design-text-token="label-sm" class="font-body text-label-sm">हिन्दी</span>
+          </button>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Quick Jump Search" class="hidden md:inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+          </button>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Muhurat Alerts" class="relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+            <span class="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
+          </button>
+
+          <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle Sandhya dark theme" class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span id="theme-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- Main Broadsheet Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-lg lg:px-page-margin pt-gutter-lg flex flex-col gap-gutter-xl">
+
+      <!-- Page Header -->
+      <section class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-secondary dark:text-dark-secondary uppercase tracking-wider">चित्र शेयर स्टूडियो • Visual Share Card Studio</span>
+          <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+            1080×1350 शेयर कार्ड स्टूडियो
+          </h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty max-w-prose">
+            Compose editorial 4:5 portrait cards for today’s Panchang, Rashifal, or Sankalp—ready to share across WhatsApp Status and Instagram.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[16px] text-light-secondary dark:text-dark-secondary" aria-hidden="true">aspect_ratio</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">1080 × 1350 px</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Studio 12-Col Split -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+        <!-- Left Controls (5 Cols) -->
+        <aside class="lg:col-span-5 flex flex-col gap-gutter-lg">
+
+          <!-- Template Selector -->
+          <section class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">1. Card Template</h2>
+            <div class="grid grid-cols-1 gap-gutter-sm">
+              <button type="button" data-tpl="panchang" class="tpl-btn text-left p-gutter-md rounded border-2 border-light-primary dark:border-dark-primary bg-light-surface-container-low dark:bg-dark-surface-container flex items-center justify-between gap-gutter-sm">
+                <div class="flex flex-col">
+                  <span data-design-text-token="title-md" class="font-body text-title-md text-light-primary dark:text-dark-primary">दैनिक पंचांग • Daily Panchang</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Tithi, Nakshatra, Abhijit Muhurat &amp; Rahu Kaal</span>
+                </div>
+                <span class="material-symbols-outlined text-light-primary dark:text-dark-primary" aria-hidden="true">calendar_today</span>
+              </button>
+
+              <button type="button" data-tpl="rashifal" class="tpl-btn text-left p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+                <div class="flex flex-col">
+                  <span data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface dark:text-dark-on-surface">आज का राशिफल • Rashifal Insight</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Vrishabha Moon transit &amp; lucky mantra</span>
+                </div>
+                <span class="material-symbols-outlined text-light-secondary dark:text-dark-secondary" aria-hidden="true">auto_awesome</span>
+              </button>
+
+              <button type="button" data-tpl="sankalp" class="tpl-btn text-left p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+                <div class="flex flex-col">
+                  <span data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface dark:text-dark-on-surface">संकल्प व मंत्र • Sankalp Card</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Gayatri Mahamantra with Samvat header</span>
+                </div>
+                <span class="material-symbols-outlined text-light-tertiary dark:text-dark-tertiary" aria-hidden="true">self_improvement</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Card Palette & Layers -->
+          <section class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">2. Card Theme &amp; Layers</h2>
+
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <button type="button" id="card-theme-light" class="p-gutter-sm rounded border-2 border-light-primary dark:border-dark-primary bg-light-surface text-light-on-surface text-center">
+                <span data-design-text-token="label-md" class="font-body text-label-md">स्वर्ण पत्रा (Light)</span>
+              </button>
+              <button type="button" id="card-theme-dark" class="p-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-dark-surface text-dark-on-surface text-center">
+                <span data-design-text-token="label-md" class="font-body text-label-md">संध्या दीप (Dark)</span>
+              </button>
+            </div>
+
+            <div class="flex flex-col divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+              <label class="py-gutter-xs flex items-center justify-between cursor-pointer">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">Show Abhijit Muhurat Pill</span>
+                <input id="layer-muhurat" type="checkbox" checked class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+              </label>
+              <label class="py-gutter-xs flex items-center justify-between cursor-pointer">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">Show Varanasi Coordinates</span>
+                <input id="layer-coords" type="checkbox" checked class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+              </label>
+            </div>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface dark:text-dark-on-surface">Custom Footer Blessing</span>
+              <input id="custom-blessing" type="text" value="शुभं भवतु • May your day be steady and luminous" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-body-md font-body px-gutter-md py-gutter-xs">
+            </label>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+              <button id="copy-share-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
+                <span id="copy-share-label" data-design-text-token="label-lg" class="font-body text-label-lg">Copy Card Text</span>
+              </button>
+            </div>
+          </section>
+
+        </aside>
+
+        <!-- Right Live 4:5 (1080x1350) Portrait Card Canvas (7 Cols) -->
+        <section aria-label="1080 by 1350 Share Card Preview" class="lg:col-span-7 flex flex-col items-center gap-gutter-md">
+          <div class="w-full max-w-md rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container p-gutter-lg flex flex-col items-center">
+
+            <!-- 4:5 Aspect Ratio Card -->
+            <article id="share-card-frame" class="w-full aspect-[4/5] rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface p-gutter-xl flex flex-col justify-between">
+              <header class="flex items-start justify-between border-b border-light-outline-variant pb-gutter-md">
+                <div class="flex flex-col">
+                  <span id="card-eyebrow" data-design-text-token="label-sm" class="font-body text-label-sm text-light-secondary uppercase tracking-wider">विक्रम संवत २०८३ • 30 NOV 2026</span>
+                  <h3 id="card-heading" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-primary mt-1">सूर्य पंचांग</h3>
+                </div>
+                <div class="w-9 h-9 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 24 24" class="w-5 h-5 fill-current" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4.5"></circle>
+                    <path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+                  </svg>
+                </div>
+              </header>
+
+              <div class="flex flex-col gap-gutter-md my-auto py-gutter-md">
+                <span id="card-sublabel" data-design-text-token="label-md" class="font-body text-label-md text-light-secondary">मार्गशीर्ष शुक्ल प्रतिपदा • सोमवासर</span>
+                <p id="card-main-quote" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface leading-relaxed">
+                  रोहिणी नक्षत्र (१४:२२ तक) • सुकर्मा योग<br>
+                  चन्द्र वृषभ राशि में स्थित
+                </p>
+
+                <div id="card-muhurat-box" class="rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm">
+                  <div class="flex flex-col">
+                    <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-tertiary">अभिजित मुहूर्त • शुभ</span>
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-on-surface">11:51 – 12:38</span>
+                  </div>
+                  <div class="flex flex-col text-right">
+                    <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-error">राहुकाल</span>
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-on-surface">08:05 – 09:26</span>
+                  </div>
+                </div>
+              </div>
+
+              <footer class="border-t border-light-outline-variant pt-gutter-md flex flex-col gap-gutter-xs">
+                <p id="card-blessing" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant italic">
+                  शुभं भवतु • May your day be steady and luminous
+                </p>
+                <div id="card-coords-row" class="flex items-center justify-between text-light-on-surface-variant">
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm">वाराणसी • Lahiri Chitrapaksha</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">25.31°N 82.97°E</span>
+                </div>
+              </footer>
+            </article>
+
+          </div>
+        </section>
+
+      </div>
+
+    </main>
+
+    <!-- Thumb-Friendly Mobile Bottom Navigation Bar (Shell Parity) -->
+    <nav aria-label="Mobile Navigation" class="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-sm py-gutter-xs flex items-center justify-around">
+      <a href="#home" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">होम</span>
+      </a>
+      <a href="#panchang" aria-current="page" class="flex flex-col items-center gap-0.5 text-light-primary dark:text-dark-primary">
+        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">calendar_month</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">पंचांग</span>
+      </a>
+      <a href="#kundali" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_awesome</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">कुंडली</span>
+      </a>
+      <a href="#bhakti" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">temple_hindu</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">भक्ति</span>
+      </a>
+      <a href="#jyotish" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu_book</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">ज्ञान</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const themeBtn = document.getElementById('theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          const isDark = document.documentElement.classList.toggle('dark');
+          themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+        });
+      }
+
+      const templates = {
+        panchang: {
+          eyebrow: 'विक्रम संवत २०८३ • 30 NOV 2026',
+          heading: 'सूर्य पंचांग',
+          sublabel: 'मार्गशीर्ष शुक्ल प्रतिपदा • सोमवासर',
+          quote: 'रोहिणी नक्षत्र (१४:२२ तक) • सुकर्मा योग<br>चन्द्र वृषभ राशि में स्थित'
+        },
+        rashifal: {
+          eyebrow: 'आज का राशिफल • VRISHABHA CHANDRA',
+          heading: 'वृषभ चन्द्र गोचर',
+          sublabel: 'शान्त मन एवं स्थिर निर्णय • Steady Clarity',
+          quote: 'रचनात्मक कार्यों व पारिवारिक संवाद के लिए उत्तम दिन।<br>शुभ रंग: चन्दन श्वेत • शुभ अंक: ६'
+        },
+        sankalp: {
+          eyebrow: 'संध्या संकल्प • GAYATRI MAHAMANTRA',
+          heading: 'गायत्री महामंत्र',
+          sublabel: 'ॐ भूर्भुवः स्वः • प्रातः एवं सायं जप',
+          quote: 'तत्सवितुर्वरेण्यं भर्गो देवस्य धीमहि ।<br>धियो यो नः प्रचोदयात् ॥'
+        }
+      };
+
+      document.querySelectorAll('.tpl-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const t = templates[btn.getAttribute('data-tpl')];
+          document.querySelectorAll('.tpl-btn').forEach((b) => {
+            b.className = 'tpl-btn text-left p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change';
+          });
+          btn.className = 'tpl-btn text-left p-gutter-md rounded border-2 border-light-primary dark:border-dark-primary bg-light-surface-container-low dark:bg-dark-surface-container flex items-center justify-between gap-gutter-sm';
+          if (t) {
+            document.getElementById('card-eyebrow').textContent = t.eyebrow;
+            document.getElementById('card-heading').textContent = t.heading;
+            document.getElementById('card-sublabel').textContent = t.sublabel;
+            document.getElementById('card-main-quote').innerHTML = t.quote;
+          }
+        });
+      });
+
+      const frame = document.getElementById('share-card-frame');
+      const cardLight = document.getElementById('card-theme-light');
+      const cardDark = document.getElementById('card-theme-dark');
+      if (cardLight && cardDark && frame) {
+        cardLight.addEventListener('click', () => {
+          frame.className = 'w-full aspect-[4/5] rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface p-gutter-xl flex flex-col justify-between';
+        });
+        cardDark.addEventListener('click', () => {
+          frame.className = 'w-full aspect-[4/5] rounded-md border border-dark-outline-variant bg-dark-surface text-dark-on-surface p-gutter-xl flex flex-col justify-between';
+        });
+      }
+
+      const layerMuhurat = document.getElementById('layer-muhurat');
+      const muhuratBox = document.getElementById('card-muhurat-box');
+      if (layerMuhurat && muhuratBox) {
+        layerMuhurat.addEventListener('change', () => {
+          muhuratBox.classList.toggle('hidden', !layerMuhurat.checked);
+        });
+      }
+
+      const layerCoords = document.getElementById('layer-coords');
+      const coordsRow = document.getElementById('card-coords-row');
+      if (layerCoords && coordsRow) {
+        layerCoords.addEventListener('change', () => {
+          coordsRow.classList.toggle('hidden', !layerCoords.checked);
+        });
+      }
+
+      const blessingInput = document.getElementById('custom-blessing');
+      const blessingEl = document.getElementById('card-blessing');
+      if (blessingInput && blessingEl) {
+        blessingInput.addEventListener('input', () => {
+          blessingEl.textContent = blessingInput.value;
+        });
+      }
+
+      const copyBtn = document.getElementById('copy-share-btn');
+      const copyLabel = document.getElementById('copy-share-label');
+      if (copyBtn && copyLabel) {
+        copyBtn.addEventListener('click', () => {
+          copyLabel.textContent = 'Copied to Clipboard';
+          setTimeout(() => { copyLabel.textContent = 'Copy Card Text'; }, 2000);
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

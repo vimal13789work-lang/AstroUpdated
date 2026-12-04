@@ -1,0 +1,678 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // PILLAR 0: GLOBAL SAFETY NET (Default Deny Catch-All)
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // PHASE 3: HARDENED GLOBAL PRIMITIVES
+    // =========================================================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidTimeStr(val) {
+      return val is string && val.size() == 5 && val.matches('^\\d{2}:\\d{2}$');
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNonEmptyBoundedString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isBoundedStringList(val, maxLen) {
+      return val is list
+        && val.size() <= maxLen
+        && (val.size() == 0 || (val[0] is string && val[0].size() <= 128));
+    }
+
+    function hasUserAccount(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // =========================================================================
+    // PILLAR 2: ENTITY VALIDATION BLUEPRINTS (Strict Keys, Types, Sizes, Regex)
+    // =========================================================================
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'displayName', 'email', 'photoURL',
+          'activeProfileId', 'deviceLabel', 'schemaVersion',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'displayName', 'email', 'photoURL',
+          'activeProfileId', 'deviceLabel', 'schemaVersion',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && isValidId(data.userId)
+        && isBoundedString(data.displayName, 120)
+        && isBoundedString(data.email, 254)
+        && isBoundedString(data.photoURL, 512)
+        && data.activeProfileId is string
+        && data.activeProfileId.size() <= 128
+        && data.activeProfileId.matches('^[a-zA-Z0-9_\\-]*$')
+        && isBoundedString(data.deviceLabel, 80)
+        && data.schemaVersion is int
+        && data.schemaVersion >= 1
+        && data.schemaVersion <= 10
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBirthProfile(data, userId, profileId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'name', 'relationHi',
+          'birthDateStr', 'birthTimeStr', 'cityId',
+          'gotra', 'isDefault', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'name', 'relationHi',
+          'birthDateStr', 'birthTimeStr', 'cityId',
+          'gotra', 'isDefault', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == profileId
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && isBoundedString(data.name, 120)
+        && isNonEmptyBoundedString(data.relationHi, 32)
+        && data.relationHi in ['स्वयं', 'जीवनसाथी', 'संतान', 'माता', 'पिता', 'परिवारजन']
+        && isValidDateKey(data.birthDateStr)
+        && isValidTimeStr(data.birthTimeStr)
+        && data.cityId is string
+        && data.cityId.size() >= 1
+        && data.cityId.size() <= 64
+        && data.cityId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isBoundedString(data.gotra, 64)
+        && data.isDefault is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPartnerProfile(data, userId, partnerId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'role', 'name',
+          'birthDateStr', 'birthTimeStr', 'cityId',
+          'useCustomPerson1', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'role', 'name',
+          'birthDateStr', 'birthTimeStr', 'cityId',
+          'useCustomPerson1', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == partnerId
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && isNonEmptyBoundedString(data.role, 16)
+        && data.role in ['person1', 'person2', 'saved']
+        && isBoundedString(data.name, 120)
+        && isValidDateKey(data.birthDateStr)
+        && isValidTimeStr(data.birthTimeStr)
+        && data.cityId is string
+        && data.cityId.size() >= 1
+        && data.cityId.size() <= 64
+        && data.cityId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.useCustomPerson1 is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBehaviourCheckIn(data, userId, entryId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'dateKey', 'createdAtIso',
+          'mood', 'energy', 'focus', 'note',
+          'tithiHi', 'nakshatraHi', 'pakshaHi',
+          'chandraRashiHi', 'mahadashaHi', 'antardashaHi',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'dateKey', 'createdAtIso',
+          'mood', 'energy', 'focus', 'note',
+          'tithiHi', 'nakshatraHi', 'pakshaHi',
+          'chandraRashiHi', 'mahadashaHi', 'antardashaHi',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == entryId
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && isValidDateKey(data.dateKey)
+        && isNonEmptyBoundedString(data.createdAtIso, 40)
+        && isNonEmptyBoundedString(data.mood, 24)
+        && data.mood in ['calm', 'focused', 'inspired', 'reflective', 'restless']
+        && data.energy is int
+        && data.energy >= 1 && data.energy <= 5
+        && data.focus is int
+        && data.focus >= 1 && data.focus <= 5
+        && isBoundedString(data.note, 1000)
+        && isBoundedString(data.tithiHi, 64)
+        && isBoundedString(data.nakshatraHi, 64)
+        && isBoundedString(data.pakshaHi, 64)
+        && isBoundedString(data.chandraRashiHi, 64)
+        && isBoundedString(data.mahadashaHi, 64)
+        && isBoundedString(data.antardashaHi, 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVedicJournalEntry(data, userId, journalId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'dateKey', 'createdAtIso',
+          'category', 'title', 'body',
+          'tithiHi', 'nakshatraHi', 'mahadashaHi', 'antardashaHi',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'dateKey', 'createdAtIso',
+          'category', 'title', 'body',
+          'tithiHi', 'nakshatraHi', 'mahadashaHi', 'antardashaHi',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == journalId
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && isValidDateKey(data.dateKey)
+        && isNonEmptyBoundedString(data.createdAtIso, 40)
+        && isNonEmptyBoundedString(data.category, 24)
+        && data.category in ['dasha', 'sadhana', 'gratitude', 'intuition']
+        && isBoundedString(data.title, 200)
+        && isBoundedString(data.body, 4000)
+        && isBoundedString(data.tithiHi, 64)
+        && isBoundedString(data.nakshatraHi, 64)
+        && isBoundedString(data.mahadashaHi, 64)
+        && isBoundedString(data.antardashaHi, 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSadhanaStreakDay(data, userId, dateKey) {
+      return data.keys().hasAll([
+          'dateKey', 'userId', 'habits', 'japaCount', 'homeLogged',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'dateKey', 'userId', 'habits', 'japaCount', 'homeLogged',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidDateKey(data.dateKey)
+        && data.dateKey == dateKey
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && data.habits is list
+        && data.habits.size() <= 5
+        && data.habits.hasOnly(['surya-arghya', 'pranayama', 'mantra-jap', 'dhyana', 'swadhyaya'])
+        && data.japaCount is int
+        && data.japaCount >= 0 && data.japaCount <= 108000
+        && data.homeLogged is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAstrologyPrefsMap(prefs) {
+      return prefs is map
+        && prefs.keys().hasAll([
+          'showLalKitabInKundali', 'showEasternAstrology',
+          'showAshtakavargaDetailedReport', 'showHomeRemediesChecklist',
+          'remedyFocusMode'
+        ])
+        && prefs.keys().hasOnly([
+          'showLalKitabInKundali', 'showEasternAstrology',
+          'showAshtakavargaDetailedReport', 'showHomeRemediesChecklist',
+          'remedyFocusMode'
+        ])
+        && prefs.showLalKitabInKundali is bool
+        && prefs.showEasternAstrology is bool
+        && prefs.showAshtakavargaDetailedReport is bool
+        && prefs.showHomeRemediesChecklist is bool
+        && isNonEmptyBoundedString(prefs.remedyFocusMode, 16)
+        && prefs.remedyFocusMode in ['weak-first', 'all'];
+    }
+
+    function isValidNotificationsMap(notif) {
+      return notif is map
+        && notif.keys().hasAll([
+          'enabled', 'morningMode', 'customTime',
+          'includePanchangSummary', 'includeAbhijitAlert',
+          'includeRahuKaalAlert', 'includeFestivalAlert',
+          'includeGocharAlerts', 'includeDashaAlerts', 'astroLeadDays'
+        ])
+        && notif.keys().hasOnly([
+          'enabled', 'morningMode', 'customTime',
+          'includePanchangSummary', 'includeAbhijitAlert',
+          'includeRahuKaalAlert', 'includeFestivalAlert',
+          'includeGocharAlerts', 'includeDashaAlerts', 'astroLeadDays'
+        ])
+        && notif.enabled is bool
+        && isNonEmptyBoundedString(notif.morningMode, 16)
+        && notif.morningMode in ['sunrise', 'brahma', 'custom']
+        && isValidTimeStr(notif.customTime)
+        && notif.includePanchangSummary is bool
+        && notif.includeAbhijitAlert is bool
+        && notif.includeRahuKaalAlert is bool
+        && notif.includeFestivalAlert is bool
+        && notif.includeGocharAlerts is bool
+        && notif.includeDashaAlerts is bool
+        && notif.astroLeadDays is int
+        && notif.astroLeadDays in [1, 3, 7, 15];
+    }
+
+    function isValidHomepageAndAppSettings(data, userId, settingId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'themeMode', 'languageMode',
+          'connectionMode', 'onlineManualOnly', 'selectedCityId',
+          'sankalpGotra', 'bhaktiFontSize', 'homepageConfig',
+          'astrologyPrefs', 'notifications', 'bhaktiFavorites',
+          'completedRemedyIds', 'pinnedDashaKeys',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'themeMode', 'languageMode',
+          'connectionMode', 'onlineManualOnly', 'selectedCityId',
+          'sankalpGotra', 'bhaktiFontSize', 'homepageConfig',
+          'astrologyPrefs', 'notifications', 'bhaktiFavorites',
+          'completedRemedyIds', 'pinnedDashaKeys',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == 'preferences'
+        && data.id == settingId
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && isNonEmptyBoundedString(data.themeMode, 16)
+        && data.themeMode in ['light', 'dark']
+        && isNonEmptyBoundedString(data.languageMode, 16)
+        && data.languageMode in ['hi', 'en', 'hinglish']
+        && isNonEmptyBoundedString(data.connectionMode, 16)
+        && data.connectionMode in ['offline', 'online']
+        && data.onlineManualOnly is bool
+        && data.selectedCityId is string
+        && data.selectedCityId.size() >= 1
+        && data.selectedCityId.size() <= 64
+        && data.selectedCityId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isBoundedString(data.sankalpGotra, 64)
+        && isNonEmptyBoundedString(data.bhaktiFontSize, 16)
+        && data.bhaktiFontSize in ['sm', 'md', 'lg']
+        && data.homepageConfig is list
+        && data.homepageConfig.size() <= 25
+        && (data.homepageConfig.size() == 0
+            || (data.homepageConfig[0] is map
+                && data.homepageConfig[0].keys().hasAll(['id', 'enabled'])
+                && data.homepageConfig[0].keys().hasOnly(['id', 'enabled'])
+                && isNonEmptyBoundedString(data.homepageConfig[0].id, 64)
+                && data.homepageConfig[0].enabled is bool))
+        && isValidAstrologyPrefsMap(data.astrologyPrefs)
+        && isValidNotificationsMap(data.notifications)
+        && isBoundedStringList(data.bhaktiFavorites, 80)
+        && isBoundedStringList(data.completedRemedyIds, 80)
+        && isBoundedStringList(data.pinnedDashaKeys, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // COLLECTION RULES: /users/{userId} AND SUBCOLLECTIONS
+    // =========================================================================
+
+    match /users/{userId} {
+      // PII strictly isolated to verified owner; never allow listing /users
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Sync account metadata and active profile
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'email', 'photoURL', 'activeProfileId',
+            'deviceLabel', 'schemaVersion', 'updatedAt'
+          ]) ||
+          // Action 2: Switch active family profile
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'activeProfileId', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // -----------------------------------------------------------------------
+      // 1. User & Family Birth Profiles
+      // -----------------------------------------------------------------------
+      match /profiles/{profileId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(profileId)
+          && hasUserAccount(userId);
+
+        allow list: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(profileId)
+          && isValidBirthProfile(incoming(), userId, profileId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasUserAccount(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(profileId)
+          && isValidBirthProfile(incoming(), userId, profileId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Update birth details & metadata
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'relationHi', 'birthDateStr', 'birthTimeStr',
+              'cityId', 'gotra', 'isDefault', 'updatedAt'
+            ])
+          )
+          && hasUserAccount(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(profileId)
+          && hasUserAccount(userId);
+      }
+
+      // -----------------------------------------------------------------------
+      // 2. Partner Profiles (Guna Milan)
+      // -----------------------------------------------------------------------
+      match /partners/{partnerId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(partnerId)
+          && hasUserAccount(userId);
+
+        allow list: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(partnerId)
+          && isValidPartnerProfile(incoming(), userId, partnerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasUserAccount(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(partnerId)
+          && isValidPartnerProfile(incoming(), userId, partnerId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Update partner birth details or couple mode
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'role', 'name', 'birthDateStr', 'birthTimeStr',
+              'cityId', 'useCustomPerson1', 'updatedAt'
+            ])
+          )
+          && hasUserAccount(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(partnerId)
+          && hasUserAccount(userId);
+      }
+
+      // -----------------------------------------------------------------------
+      // 3. Behaviour & Mood Check-Ins
+      // -----------------------------------------------------------------------
+      match /behaviourCheckIns/{entryId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && hasUserAccount(userId);
+
+        allow list: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isValidBehaviourCheckIn(incoming(), userId, entryId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasUserAccount(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isValidBehaviourCheckIn(incoming(), userId, entryId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().dateKey == existing().dateKey
+          && incoming().createdAtIso == existing().createdAtIso
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit mood, energy, focus, or reflection note
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'mood', 'energy', 'focus', 'note', 'updatedAt'
+            ])
+          )
+          && hasUserAccount(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && hasUserAccount(userId);
+      }
+
+      // -----------------------------------------------------------------------
+      // 4. Vedic Reflection Journals
+      // -----------------------------------------------------------------------
+      match /vedicJournals/{journalId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(journalId)
+          && hasUserAccount(userId);
+
+        allow list: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(journalId)
+          && isValidVedicJournalEntry(incoming(), userId, journalId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasUserAccount(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(journalId)
+          && isValidVedicJournalEntry(incoming(), userId, journalId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().dateKey == existing().dateKey
+          && incoming().createdAtIso == existing().createdAtIso
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit journal title, body, or category
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'category', 'title', 'body', 'updatedAt'
+            ])
+          )
+          && hasUserAccount(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(journalId)
+          && hasUserAccount(userId);
+      }
+
+      // -----------------------------------------------------------------------
+      // 5. Sadhana Streak Days
+      // -----------------------------------------------------------------------
+      match /sadhanaDays/{dateKey} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && hasUserAccount(userId);
+
+        allow list: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isValidSadhanaStreakDay(incoming(), userId, dateKey)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasUserAccount(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isValidSadhanaStreakDay(incoming(), userId, dateKey)
+          && incoming().dateKey == existing().dateKey
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action 1: Update completed habits & daily streak status
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'habits', 'homeLogged', 'updatedAt'
+            ]) ||
+            // Action 2: Update Japa counter & habits together
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'habits', 'japaCount', 'homeLogged', 'updatedAt'
+            ]) ||
+            // Action 3: Update Japa counter only
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'japaCount', 'updatedAt'
+            ])
+          )
+          && hasUserAccount(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && hasUserAccount(userId);
+      }
+
+      // -----------------------------------------------------------------------
+      // 6. Homepage Builder & App Preferences
+      // -----------------------------------------------------------------------
+      match /settings/{settingId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(settingId)
+          && settingId == 'preferences'
+          && hasUserAccount(userId);
+
+        allow list: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(settingId)
+          && isValidHomepageAndAppSettings(incoming(), userId, settingId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasUserAccount(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(settingId)
+          && isValidHomepageAndAppSettings(incoming(), userId, settingId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action 1: Full preferences & homepage layout sync
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'themeMode', 'languageMode', 'connectionMode', 'onlineManualOnly',
+              'selectedCityId', 'sankalpGotra', 'bhaktiFontSize', 'homepageConfig',
+              'astrologyPrefs', 'notifications', 'bhaktiFavorites',
+              'completedRemedyIds', 'pinnedDashaKeys', 'updatedAt'
+            ]) ||
+            // Action 2: Homepage layout reorder/toggle only
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'homepageConfig', 'updatedAt'
+            ]) ||
+            // Action 3: Theme, language, or city quick toggle
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'themeMode', 'languageMode', 'selectedCityId', 'updatedAt'
+            ])
+          )
+          && hasUserAccount(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(settingId)
+          && settingId == 'preferences'
+          && hasUserAccount(userId);
+      }
+    }
+  }
+}

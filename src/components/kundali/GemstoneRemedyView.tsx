@@ -1,0 +1,182 @@
+import React from 'react';
+import { useAppSettings } from '../../context/AppSettingsContext';
+import { useUserProfile } from '../../context/UserProfileContext';
+
+export const GemstoneRemedyView: React.FC = () => {
+  const { languageMode } = useAppSettings();
+  const { kundali } = useUserProfile();
+  const isEn = languageMode === 'en';
+
+  const lagnaRashi = kundali.lagnaRashiNameHi;
+
+  const handleShareReport = () => {
+    const text = `AstroPI वैदिक रत्न व रुद्राक्ष संदर्शिका: जातक ${kundali.name || 'मुख्य जातक'}, लग्न राशि: ${lagnaRashi}. अनुकूल रत्न: माणिक्य, पुखराज, नीलम, मोती। रुद्राक्ष व वैदिक उपाय।`;
+    if (navigator.share) {
+      navigator.share({ title: 'AstroPI Gemstone & Remedies', text }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(text);
+      alert('रत्न व उपाय रिपोर्ट क्लिपबोर्ड पर कॉपी हो गई है!');
+    }
+  };
+
+  const gemstoneRecommendations = [
+    {
+      planetHi: 'सूर्य (Sun)',
+      gemHi: 'माणिक्य (Ruby)',
+      metalHi: 'स्वर्ण (Gold)',
+      fingerHi: 'अनामिका (Ring Finger)',
+      dayHi: 'रविवार (प्रातः काल)',
+      descHi: 'आत्मा, आत्मविश्वास, नेतृत्व और यश की वृद्धि के लिए।',
+    },
+    {
+      planetHi: 'चन्द्रमा (Moon)',
+      gemHi: 'मोती (Pearl) / चन्द्रमणि',
+      metalHi: 'चांदी (Silver)',
+      fingerHi: 'कनिष्ठिका (Little Finger)',
+      dayHi: 'सोमवार (शुक्ल पक्ष)',
+      descHi: 'मानसिक शांति, भावनात्मक स्थिरता और मनःस्वास्थ्य के लिए।',
+    },
+    {
+      planetHi: 'बृहस्पति (Jupiter)',
+      gemHi: 'पुखराज (Yellow Sapphire)',
+      metalHi: 'स्वर्ण (Gold)',
+      fingerHi: 'तर्जनी (Index Finger)',
+      dayHi: 'गुरुवार (प्रातः काल)',
+      descHi: 'ज्ञान, विवेक, सौभाग्य, धन और संतान सुख के लिए।',
+    },
+    {
+      planetHi: 'शुक्र (Venus)',
+      gemHi: 'हीरा (Diamond) / ओपल',
+      metalHi: 'चांदी / प्लेटिनम',
+      fingerHi: 'मध्यमा / तर्जनी',
+      dayHi: 'शुक्रवार',
+      descHi: 'कला, आकर्षण, सुख-सुविधा और वैवाहिक सौहार्द के लिए।',
+    },
+    {
+      planetHi: 'शनि (Saturn)',
+      gemHi: 'नीलम (Blue Sapphire - ज्योतिषी सलाह अनिवार्य)',
+      metalHi: 'लोहा / अष्टधातु',
+      fingerHi: 'मध्यमा (Middle Finger)',
+      dayHi: 'शनिवार (सायंकाल)',
+      descHi: 'कर्म निष्ठा, अनुशासन और दीर्घायु के लिए।',
+    },
+  ];
+
+  const rudrakshaRecommendations = [
+    {
+      mukhiHi: 'एकामुखी रुद्राक्ष',
+      rulingPlanetHi: 'सूर्य',
+      benefitHi: 'आध्यात्मिक चेतना, एकाग्रता और आत्म-साक्षात्कार के लिए।',
+    },
+    {
+      mukhiHi: 'पंचमुखी रुद्राक्ष',
+      rulingPlanetHi: 'बृहस्पति',
+      benefitHi: 'सर्वसामान्य स्वास्थ्य, मानसिक शांति और ज्ञान प्राप्ति के लिए।',
+    },
+    {
+      mukhiHi: 'त्रिमुखी रुद्राक्ष',
+      rulingPlanetHi: 'मंगल',
+      benefitHi: 'आत्मविश्वास, ऊर्जा, पराक्रम और भयमुक्ति के लिए।',
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-gutter-xl">
+      {/* Header */}
+      <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+        <div className="flex flex-col gap-gutter-xs">
+          <span className="font-body text-label-sm text-light-secondary dark:text-dark-secondary uppercase tracking-wider">
+            {isEn ? 'Gemstone, Rudraksha & Remedy Prescription' : 'रत्न, रुद्राक्ष और उपाय संदर्शिका'}
+          </span>
+          <h1 className="font-headline text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+            {isEn ? 'Personalized Astrological Remedies' : 'लग्न एवं कुंडली आधारित वैदिक रत्न व उपाय'}
+          </h1>
+          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {isEn ? `Lagna: ${lagnaRashi}` : `लग्न राशि: ${lagnaRashi} (${kundali.name || 'जातक'})`}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleShareReport}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-90 shadow-sm"
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">share</span>
+          <span>{isEn ? 'Share Report' : 'रिपोर्ट शेयर करें'}</span>
+        </button>
+      </section>
+
+      {/* Gemstones Section */}
+      <section className="flex flex-col gap-gutter-md">
+        <h2 className="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">
+          {isEn ? 'Recommended Gemstones (Ratna)' : 'अनुकूल रत्न संदर्शिका'}
+        </h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+          {gemstoneRecommendations.map((item, idx) => (
+            <article
+              key={idx}
+              className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-sm shadow-xs"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-label-sm text-light-secondary dark:text-dark-secondary uppercase">
+                  {item.planetHi}
+                </span>
+                <span className="material-symbols-outlined text-light-primary dark:text-dark-primary text-[20px]" aria-hidden="true">
+                  diamond
+                </span>
+              </div>
+              <h3 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
+                {item.gemHi}
+              </h3>
+              <div className="grid grid-cols-2 gap-2 text-body-sm pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+                <div>
+                  <span className="text-light-secondary dark:text-dark-secondary block text-[11px]">धातु (Metal)</span>
+                  <strong className="text-light-on-surface dark:text-dark-on-surface">{item.metalHi}</strong>
+                </div>
+                <div>
+                  <span className="text-light-secondary dark:text-dark-secondary block text-[11px]">धारण दिन</span>
+                  <strong className="text-light-on-surface dark:text-dark-on-surface">{item.dayHi}</strong>
+                </div>
+              </div>
+              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-2">
+                {item.descHi}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* Rudraksha Section */}
+      <section className="flex flex-col gap-gutter-md">
+        <h2 className="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">
+          {isEn ? 'Rudraksha Mala Prescription' : 'रुद्राक्ष धारण एवं महत्व'}
+        </h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+          {rudrakshaRecommendations.map((r, idx) => (
+            <article
+              key={idx}
+              className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-sm shadow-xs"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-label-sm text-light-secondary dark:text-dark-secondary uppercase">
+                  स्वामी: {r.rulingPlanetHi}
+                </span>
+                <span className="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[20px]" aria-hidden="true">
+                  eco
+                </span>
+              </div>
+              <h3 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
+                {r.mukhiHi}
+              </h3>
+              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-2">
+                {r.benefitHi}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+};

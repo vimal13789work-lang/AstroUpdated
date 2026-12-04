@@ -1,0 +1,742 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { INDIAN_CITIES } from '../../data/indianCities';
+import { PanchangData, formatTimeShortHi } from '../../lib/vedicPanchang';
+import { RASHI_META_TABLE, computeDailyRashifal } from '../../lib/dailyRashifal';
+import { calculateDailyBehaviourPulse } from '../../lib/vedicBehaviour';
+import {
+  UpcomingVedicEvent,
+  getUpcomingVedicFestivals,
+} from '../../lib/vedicFestivals';
+import { calculateAshtakootaMilan } from '../../lib/ashtakootaMilan';
+import {
+  ShareCardMode,
+  ShareCardTheme,
+  buildFestivalGreetingText,
+  buildGunaMilanCardText,
+  renderVisualShareCardDataUrl,
+} from '../../lib/visualShareCard';
+import { useUserProfile } from '../../context/UserProfileContext';
+import { useAppSettings } from '../../context/AppSettingsContext';
+import { AppLanguageMode } from '../../lib/i18n';
+
+export type StudioTemplateMode =
+  | 'panchang'
+  | 'festival'
+  | 'guna-milan'
+  | 'rashifal'
+  | 'kundali'
+  | 'behaviour';
+
+interface VisualShareCardStudioProps {
+  isOpen: boolean;
+  onClose: () => void;
+  panchang: PanchangData;
+  selectedDate: Date;
+  languageMode: AppLanguageMode;
+  initialMode?: StudioTemplateMode;
+  initialFestival?: UpcomingVedicEvent | null;
+  onJumpToGunaMilan?: () => void;
+}
+
+const TEMPLATE_OPTIONS: {
+  id: StudioTemplateMode;
+  icon: string;
+  titleHi: string;
+  subHi: string;
+}[] = [
+  {
+    id: 'panchang',
+    icon: 'calendar_today',
+    titleHi: 'दैनिक पंचांग',
+    subHi: 'पंचांग के पाँच अंग व शुभ-अशुभ समय',
+  },
+  {
+    id: 'festival',
+    icon: 'celebration',
+    titleHi: 'त्योहार व व्रत कार्ड',
+    subHi: 'एकादशी, पर्व व संक्रांति शुभकामना पत्र',
+  },
+  {
+    id: 'guna-milan',
+    icon: 'favorite',
+    titleHi: 'गुण मिलान कार्ड',
+    subHi: '३६-गुण अष्टकूट स्कोर व मांगलिक सारांश',
+  },
+  {
+    id: 'rashifal',
+    icon: 'stars',
+    titleHi: 'दैनिक राशिफल',
+    subHi: 'चन्द्रबल, कार्य, अर्थ व शुभ अंक',
+  },
+  {
+    id: 'kundali',
+    icon: 'auto_awesome',
+    titleHi: 'कुंडली सारांश',
+    subHi: 'लग्न, जन्म राशि, ग्रह स्थिति व दशा',
+  },
+  {
+    id: 'behaviour',
+    icon: 'psychology',
+    titleHi: 'व्यवहार पल्स',
+    subHi: 'संतुलन स्कोर, सार्थक अभ्यास व गोचर लय',
+  },
+];
+
+function dataUrlToBlob(dataUrl: string): Blob {
+  const [header, base64] = dataUrl.split(',');
+  const mimeMatch = header.match(/data:(.*?);base64/);
+  const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mime });
+}
+
+export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
+  isOpen,
+  onClose,
+  panchang,
+  selectedDate,
+  initialMode = 'panchang',
+  initialFestival = null,
+  onJumpToGunaMilan,
+}) => {
+  const { isDarkMode } = useAppSettings();
+  const {
+    profile,
+    kundali,
+    dasha,
+    effectiveMilanPerson1,
+    effectiveMilanPerson2,
+  } = useUserProfile();
+
+  const natalMoonRashi = useMemo(
+    () => kundali.planets.find((p) => p.key === 'moon')?.rashiIndex ?? 1,
+    [kundali.planets]
+  );
+
+  const upcomingFestivals = useMemo(
+    () => getUpcomingVedicFestivals(selectedDate, panchang.city, 60),
+    [selectedDate, panchang.city]
+  );
+
+  const [mode, setMode] = useState<StudioTemplateMode>(initialMode);
+  const [cardTheme, setCardTheme] = useState<ShareCardTheme>(
+    isDarkMode ? 'sandhya' : 'parchment'
+  );
+  const [selectedRashiIdx, setSelectedRashiIdx] = useState<number>(natalMoonRashi);
+  const [selectedFestivalId, setSelectedFestivalId] = useState<string>('');
+  const [showMuhurat, setShowMuhurat] = useState(true);
+  const [showCoordinates, setShowCoordinates] = useState(true);
+  const [customBlessing, setCustomBlessing] = useState('');
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [rendering, setRendering] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setMode(initialMode);
+    setCardTheme(isDarkMode ? 'sandhya' : 'parchment');
+    setStatusMessage(null);
+    if (initialFestival) {
+      setSelectedFestivalId(initialFestival.id);
+    } else if (upcomingFestivals.length > 0) {
+      setSelectedFestivalId((prev) =>
+        upcomingFestivals.some((ev) => ev.id === prev) ? prev : upcomingFestivals[0].id
+      );
+    }
+  }, [isOpen, initialMode, initialFestival, isDarkMode, upcomingFestivals]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
+  const activeFestival: UpcomingVedicEvent | null = useMemo(() => {
+    if (initialFestival && (!selectedFestivalId || selectedFestivalId === initialFestival.id)) {
+      return initialFestival;
+    }
+    return (
+      upcomingFestivals.find((ev) => ev.id === selectedFestivalId) ??
+      upcomingFestivals[0] ??
+      null
+    );
+  }, [initialFestival, upcomingFestivals, selectedFestivalId]);
+
+  const milanReport = useMemo(() => {
+    const city1 =
+      INDIAN_CITIES.find((c) => c.id === effectiveMilanPerson1.cityId) ?? INDIAN_CITIES[0];
+    const city2 =
+      INDIAN_CITIES.find((c) => c.id === effectiveMilanPerson2.cityId) ?? INDIAN_CITIES[0];
+    return calculateAshtakootaMilan(
+      {
+        name: effectiveMilanPerson1.name,
+        birthDateStr: effectiveMilanPerson1.birthDateStr,
+        birthTimeStr: effectiveMilanPerson1.birthTimeStr,
+        city: city1,
+      },
+      {
+        name: effectiveMilanPerson2.name,
+        birthDateStr: effectiveMilanPerson2.birthDateStr,
+        birthTimeStr: effectiveMilanPerson2.birthTimeStr,
+        city: city2,
+      },
+      selectedDate
+    );
+  }, [effectiveMilanPerson1, effectiveMilanPerson2, selectedDate]);
+
+  const dailyRashifal = useMemo(
+    () => computeDailyRashifal(panchang, selectedRashiIdx),
+    [panchang, selectedRashiIdx]
+  );
+
+  const behaviourPulse = useMemo(
+    () => calculateDailyBehaviourPulse(panchang, kundali, dasha),
+    [panchang, kundali, dasha]
+  );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (mode === 'festival' && !activeFestival) {
+      setPreviewUrl(null);
+      setRendering(false);
+      return;
+    }
+    let cancelled = false;
+    setRendering(true);
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const url = await renderVisualShareCardDataUrl({
+          mode: mode as ShareCardMode,
+          theme: cardTheme,
+          panchang,
+          rashifal: dailyRashifal,
+          kundali,
+          dasha,
+          behaviourPulse,
+          festival: activeFestival,
+          festivalSenderName: customBlessing.trim() || profile.name.trim() || undefined,
+          gunaMilan: milanReport,
+          profileName: profile.name.trim() || undefined,
+          showMuhurat,
+          showCoordinates,
+          customBlessing: customBlessing.trim() || undefined,
+          languageMode: 'hi',
+        });
+        if (!cancelled) {
+          setPreviewUrl(url);
+        }
+      } catch {
+        if (!cancelled) {
+          setStatusMessage('इस ब्राउज़र में शेयर कार्ड प्रीव्यू तैयार नहीं हो सका।');
+        }
+      } finally {
+        if (!cancelled) {
+          setRendering(false);
+        }
+      }
+    }, 100);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    isOpen,
+    mode,
+    cardTheme,
+    panchang,
+    dailyRashifal,
+    kundali,
+    dasha,
+    behaviourPulse,
+    activeFestival,
+    milanReport,
+    profile.name,
+    showMuhurat,
+    showCoordinates,
+    customBlessing,
+  ]);
+
+  const textSummary = useMemo(() => {
+    const tithi = panchang.limbs[0]?.nameHi ?? '';
+    const nakshatra = panchang.limbs[2]?.nameHi ?? '';
+    const yoga = panchang.limbs[3]?.nameHi ?? '';
+    const abhijit = panchang.shubhMuhurats.find((w) => w.id === 'abhijit');
+    const rahu = panchang.ashubhKaals.find((w) => w.id === 'rahu-kaal');
+
+    if (mode === 'festival' && activeFestival) {
+      return buildFestivalGreetingText(
+        activeFestival,
+        panchang.city.nameHi,
+        customBlessing.trim() || profile.name.trim() || undefined
+      );
+    }
+    if (mode === 'guna-milan') {
+      return buildGunaMilanCardText(milanReport);
+    }
+    if (mode === 'rashifal') {
+      return [
+        `सूर्य पंचांग · ${dailyRashifal.rashiMeta.nameHi} राशि — ${panchang.dateStrHi}`,
+        `${dailyRashifal.forecast.chandrabalaLabelHi} · ${dailyRashifal.forecast.toneHi}`,
+        `कार्य: ${dailyRashifal.forecast.careerHi}`,
+        `अर्थ: ${dailyRashifal.forecast.financeHi}`,
+        `शुभ रंग/अंक: ${dailyRashifal.rashiMeta.luckyColorHi} · ${dailyRashifal.rashiMeta.luckyNumber}`,
+        `उपाय: ${dailyRashifal.rashiMeta.dailyUpayaHi}`,
+      ].join('\n');
+    }
+    if (mode === 'kundali') {
+      return [
+        `सूर्य पंचांग · ${profile.name || 'जन्म कुंडली सारांश'}`,
+        `लग्न: ${kundali.lagnaRashiNameHi} · जन्म राशि: ${kundali.avakahada.janmaRashiHi} · नक्षत्र: ${kundali.avakahada.janmaNakshatraHi}`,
+        `महादशा / अन्तर्दशा: ${dasha.activeMahadasha.planet.nameHi} / ${dasha.activeAntardasha.planet.nameHi}`,
+        `गण: ${kundali.avakahada.ganaHi} · नाड़ी: ${kundali.avakahada.nadiHi} · योनि: ${kundali.avakahada.yoniHi}`,
+      ].join('\n');
+    }
+    if (mode === 'behaviour') {
+      return [
+        `मानव व्यवहार पल्स · ${panchang.dateStrHi}`,
+        `${behaviourPulse.weatherLabelHi} (${behaviourPulse.harmonyScore}%)`,
+        `${behaviourPulse.mindToneHi}`,
+        `सार्थक अभ्यास: ${behaviourPulse.doActionHi}`,
+        `सावधानी: ${behaviourPulse.avoidActionHi}`,
+      ].join('\n');
+    }
+    return [
+      `सूर्य पंचांग — ${panchang.dateStrHi} (${panchang.weekdayHi})`,
+      `नगर: ${panchang.city.nameHi} · विक्रम संवत् ${panchang.vikramSamvat}`,
+      `तिथि: ${tithi} · नक्षत्र: ${nakshatra} · योग: ${yoga}`,
+      `सूर्योदय: ${formatTimeShortHi(panchang.sunriseMinutes)} · सूर्यास्त: ${formatTimeShortHi(panchang.sunsetMinutes)}`,
+      abhijit
+        ? `अभिजित मुहूर्त: ${formatTimeShortHi(abhijit.startMinutes)} – ${formatTimeShortHi(abhijit.endMinutes)}`
+        : '',
+      rahu
+        ? `राहुकाल: ${formatTimeShortHi(rahu.startMinutes)} – ${formatTimeShortHi(rahu.endMinutes)}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }, [
+    mode,
+    panchang,
+    activeFestival,
+    milanReport,
+    dailyRashifal,
+    kundali,
+    dasha,
+    behaviourPulse,
+    profile.name,
+    customBlessing,
+  ]);
+
+  const dateStamp = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(
+    2,
+    '0'
+  )}-${String(selectedDate.getDate()).padStart(2, '0')}`;
+  const fileName = `surya-panchang-${mode}-${dateStamp}.png`;
+
+  const handleDownloadPng = () => {
+    if (!previewUrl) return;
+    const link = document.createElement('a');
+    link.href = previewUrl;
+    link.download = fileName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setStatusMessage(`${fileName} (1080×1350 PNG) सफलतापूर्वक डाउनलोड हो गया।`);
+  };
+
+  const handleNativeShare = async () => {
+    if (!previewUrl) return;
+    try {
+      const blob = dataUrlToBlob(previewUrl);
+      const file = new File([blob], fileName, { type: 'image/png' });
+      if (
+        typeof navigator !== 'undefined' &&
+        typeof navigator.share === 'function' &&
+        typeof navigator.canShare === 'function' &&
+        navigator.canShare({ files: [file] })
+      ) {
+        await navigator.share({
+          title: 'सूर्य पंचांग — विजुअल शेयर कार्ड',
+          text: textSummary,
+          files: [file],
+        });
+        setStatusMessage('कार्ड सफलतापूर्वक साझा किया गया।');
+        return;
+      }
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({
+          title: 'सूर्य पंचांग',
+          text: textSummary,
+        });
+        setStatusMessage('सारांश साझा किया गया।');
+        return;
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+    }
+    handleDownloadPng();
+  };
+
+  const handleCopyText = async () => {
+    try {
+      await navigator.clipboard.writeText(textSummary);
+      setStatusMessage('कार्ड का टेक्स्ट सारांश क्लिपबोर्ड पर कॉपी हो गया।');
+    } catch {
+      setStatusMessage('क्लिपबोर्ड अनुमति उपलब्ध नहीं है।');
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-5"
+      role="dialog"
+      aria-modal="true"
+      aria-label="विजुअल शेयर कार्ड स्टूडियो"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-5xl max-h-[92vh] rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-2xl flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Top Studio Header */}
+        <header className="px-5 py-4 border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-lg bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                auto_awesome_mosaic
+              </span>
+            </span>
+            <div className="min-w-0">
+              <h2 className="font-headline text-xl font-bold text-light-on-surface dark:text-dark-on-surface truncate">
+                विजुअल शेयर कार्ड स्टूडियो
+              </h2>
+              <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                व्हाट्सऐप, इंस्टाग्राम व परिवार हेतु 4:5 (1080×1350) उच्च-गुणवत्ता हिंदी PNG कार्ड तैयार करें
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="स्टूडियो बंद करें"
+            className="w-10 h-10 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container shrink-0"
+          >
+            <span className="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </header>
+
+        {/* Main Studio Grid */}
+        <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 lg:grid-cols-12">
+          {/* Left Column: Controls */}
+          <div className="lg:col-span-5 p-5 border-b lg:border-b-0 lg:border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-5">
+            {/* Template Picker (6 Templates including Festival & Guna Milan) */}
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                १. कार्ड टेम्पलेट चुनें
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                {TEMPLATE_OPTIONS.map((tpl) => {
+                  const active = mode === tpl.id;
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => setMode(tpl.id)}
+                      className={`p-3 rounded-lg border text-left transition-colors flex flex-col gap-1 ${
+                        active
+                          ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary'
+                          : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span className="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">
+                          {tpl.icon}
+                        </span>
+                        <span className="text-xs font-semibold truncate">{tpl.titleHi}</span>
+                      </div>
+                      <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-1">
+                        {tpl.subHi}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Festival Selector when in Festival Mode */}
+            {mode === 'festival' && (
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="share-festival-select"
+                  className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  आगामी पर्व या व्रत चुनें (अगले ६० दिन)
+                </label>
+                {upcomingFestivals.length === 0 ? (
+                  <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant p-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant">
+                    इस अवधि में कोई आगामी पर्व उपलब्ध नहीं है।
+                  </p>
+                ) : (
+                  <select
+                    id="share-festival-select"
+                    value={activeFestival?.id ?? ''}
+                    onChange={(e) => setSelectedFestivalId(e.target.value)}
+                    className="min-h-[40px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-sm text-light-on-surface dark:text-dark-on-surface"
+                  >
+                    {upcomingFestivals.map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.titleHi} — {ev.dateStrHi} ({ev.relativeLabelHi})
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            )}
+
+            {/* Guna Milan Active Couple Summary */}
+            {mode === 'guna-milan' && (
+              <div className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-3 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+                    {milanReport.person1.name} × {milanReport.person2.name}
+                  </span>
+                  <span className="text-xs font-mono tabular-nums font-semibold text-light-primary dark:text-dark-primary shrink-0">
+                    {milanReport.totalObtained} / 36 गुण
+                  </span>
+                </div>
+                <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {milanReport.verdictTitleHi} · {milanReport.manglikComparison.verdictTitleHi}
+                </div>
+                {onJumpToGunaMilan && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onJumpToGunaMilan();
+                    }}
+                    className="self-start text-xs font-medium text-light-primary dark:text-dark-primary hover:underline pt-0.5 whitespace-nowrap"
+                  >
+                    वर / वधू विवरण बदलें →
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Rashi Selector when in Rashifal Mode */}
+            {mode === 'rashifal' && (
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="share-rashi-select"
+                  className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  जन्म राशि चुनें
+                </label>
+                <select
+                  id="share-rashi-select"
+                  value={selectedRashiIdx}
+                  onChange={(e) => setSelectedRashiIdx(Number(e.target.value))}
+                  className="min-h-[40px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-sm text-light-on-surface dark:text-dark-on-surface"
+                >
+                  {RASHI_META_TABLE.map((r) => (
+                    <option key={r.rashiIndex} value={r.rashiIndex}>
+                      {r.nameHi} राशि
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* Theme Picker */}
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                २. कार्ड थीम चुनें
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCardTheme('parchment')}
+                  className={`p-3 rounded-lg border text-left transition-colors flex items-center gap-2.5 ${
+                    cardTheme === 'parchment'
+                      ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15'
+                      : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container'
+                  }`}
+                >
+                  <span className="w-6 h-6 rounded-full border border-[#DDD4C5] bg-[#FAF8F4] shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
+                      स्वर्ण पत्र
+                    </div>
+                    <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      उज्ज्वल हस्तपत्र
+                    </div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCardTheme('sandhya')}
+                  className={`p-3 rounded-lg border text-left transition-colors flex items-center gap-2.5 ${
+                    cardTheme === 'sandhya'
+                      ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15'
+                      : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container'
+                  }`}
+                >
+                  <span className="w-6 h-6 rounded-full border border-[#44372C] bg-[#161210] shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
+                      संध्या दीप
+                    </div>
+                    <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      गहन संध्या
+                    </div>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {/* Layer Toggles & Blessing / Sender */}
+            <div className="flex flex-col gap-3">
+              <span className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                ३. कार्ड विवरण व शुभकामना पंक्ति
+              </span>
+
+              {mode === 'panchang' && (
+                <label className="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container cursor-pointer">
+                  <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
+                    अभिजित मुहूर्त व राहुकाल दर्शाएँ
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={showMuhurat}
+                    onChange={(e) => setShowMuhurat(e.target.checked)}
+                    className="w-4 h-4 accent-[#6E091C]"
+                  />
+                </label>
+              )}
+
+              <label className="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container cursor-pointer">
+                <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
+                  नगर अक्षांश-देशांतर फ़ुटर दिखाएँ
+                </span>
+                <input
+                  type="checkbox"
+                  checked={showCoordinates}
+                  onChange={(e) => setShowCoordinates(e.target.checked)}
+                  className="w-4 h-4 accent-[#6E091C]"
+                />
+              </label>
+
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="share-custom-blessing"
+                  className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  {mode === 'festival'
+                    ? 'प्रेषक का नाम / परिवार (वैकल्पिक)'
+                    : 'व्यक्तिगत शुभकामना / नाम (वैकल्पिक)'}
+                </label>
+                <input
+                  id="share-custom-blessing"
+                  type="text"
+                  maxLength={72}
+                  value={customBlessing}
+                  onChange={(e) => setCustomBlessing(e.target.value)}
+                  placeholder={
+                    mode === 'festival'
+                      ? 'उदा. शर्मा परिवार की ओर से सस्नेह शुभकामनाएँ'
+                      : 'उदा. शुभं भवतु — शर्मा परिवार'
+                  }
+                  className="min-h-[40px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline"
+                />
+              </div>
+            </div>
+
+            {/* Export Actions */}
+            <div className="pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadPng}
+                  disabled={!previewUrl || rendering}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 disabled:opacity-50 whitespace-nowrap shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    download
+                  </span>
+                  <span>PNG डाउनलोड</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNativeShare}
+                  disabled={!previewUrl || rendering}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-lg border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/15 text-xs font-semibold disabled:opacity-50 whitespace-nowrap shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    share
+                  </span>
+                  <span>कार्ड साझा करें</span>
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyText}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-medium hover:bg-light-surface-container whitespace-nowrap shrink-0"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  content_copy
+                </span>
+                <span>टेक्स्ट सारांश कॉपी करें</span>
+              </button>
+              {statusMessage && (
+                <p className="text-xs text-light-tertiary dark:text-dark-tertiary font-medium pt-1">
+                  {statusMessage}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Right Column: Live 4:5 Preview Stage */}
+          <div className="lg:col-span-7 p-5 bg-light-surface-container-low dark:bg-dark-surface flex flex-col items-center justify-center gap-3">
+            <div className="w-full max-w-[380px] aspect-[4/5] rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container overflow-hidden shadow-lg flex items-center justify-center relative">
+              {previewUrl ? (
+                <img
+                  src={previewUrl}
+                  alt="विजुअल शेयर कार्ड प्रीव्यू"
+                  className={`w-full h-full object-contain transition-opacity duration-150 ${
+                    rendering ? 'opacity-65' : 'opacity-100'
+                  }`}
+                />
+              ) : (
+                <div className="flex flex-col items-center gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <span className="material-symbols-outlined text-[28px] animate-spin">
+                    progress_activity
+                  </span>
+                  <span>1080×1350 कार्ड तैयार हो रहा है...</span>
+                </div>
+              )}
+            </div>
+            <div className="flex items-center gap-3 text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span>1080 × 1350 px (4:5)</span>
+              <span>·</span>
+              <span>{panchang.city.nameHi}</span>
+              <span>·</span>
+              <span>{dateStamp}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

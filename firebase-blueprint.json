@@ -1,0 +1,651 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Root authenticated user record for AstroPI Surya Panchang Cloud Sync. Strictly isolated to the owning user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name from Google Sign-In."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Verified owner email address (PII, owner-only read)."
+        },
+        "photoURL": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 512,
+          "description": "Optional profile avatar URL from Google Auth."
+        },
+        "activeProfileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "Currently selected family Kundali profile ID."
+        },
+        "deviceLabel": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Label of the last synced browser or device."
+        },
+        "schemaVersion": {
+          "type": "integer",
+          "description": "Cloud sync schema version number."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest account update."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "photoURL",
+        "activeProfileId",
+        "deviceLabel",
+        "schemaVersion",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserBirthProfile": {
+      "title": "UserBirthProfile",
+      "description": "Personal or family Vedic Kundali birth profile stored under a user account.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique profile identifier matching document ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Full name or label for the birth profile."
+        },
+        "relationHi": {
+          "type": "string",
+          "enum": ["स्वयं", "जीवनसाथी", "संतान", "माता", "पिता", "परिवारजन"],
+          "maxLength": 32,
+          "description": "Family relationship label in Devanagari."
+        },
+        "birthDateStr": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Birth date in YYYY-MM-DD format."
+        },
+        "birthTimeStr": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$",
+          "description": "Birth time in HH:MM 24-hour format."
+        },
+        "cityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reference ID from the Indian cities catalog."
+        },
+        "gotra": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional ancestral Gotra for Sankalp."
+        },
+        "isDefault": {
+          "type": "boolean",
+          "description": "Whether this profile still holds placeholder birth defaults."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "relationHi",
+        "birthDateStr",
+        "birthTimeStr",
+        "cityId",
+        "gotra",
+        "isDefault",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PartnerProfile": {
+      "title": "PartnerProfile",
+      "description": "Saved Ashtakoota Guna Milan partner or couple slot profile.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique partner document ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["person1", "person2", "saved"],
+          "maxLength": 16,
+          "description": "Role of this partner entry in Guna Milan."
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Partner full name."
+        },
+        "birthDateStr": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Birth date in YYYY-MM-DD format."
+        },
+        "birthTimeStr": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$",
+          "description": "Birth time in HH:MM format."
+        },
+        "cityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Birth city identifier."
+        },
+        "useCustomPerson1": {
+          "type": "boolean",
+          "description": "Whether Guna Milan uses a custom Person 1 instead of active natal profile."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "role",
+        "name",
+        "birthDateStr",
+        "birthTimeStr",
+        "cityId",
+        "useCustomPerson1",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BehaviourCheckIn": {
+      "title": "BehaviourCheckIn",
+      "description": "Daily Vedic Behaviour & Mood check-in correlated with Tithi, Nakshatra, Chandra Rashi, and Dasha.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique check-in entry ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Local calendar date key YYYY-MM-DD."
+        },
+        "createdAtIso": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40,
+          "description": "Client ISO timestamp when the check-in was recorded."
+        },
+        "mood": {
+          "type": "string",
+          "enum": ["calm", "focused", "inspired", "reflective", "restless"],
+          "maxLength": 24,
+          "description": "Selected mental-emotional state."
+        },
+        "energy": {
+          "type": "integer",
+          "description": "Energy level on a 1 to 5 scale."
+        },
+        "focus": {
+          "type": "integer",
+          "description": "Mental focus level on a 1 to 5 scale."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional brief reflection note."
+        },
+        "tithiHi": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Panchang Tithi at check-in time."
+        },
+        "nakshatraHi": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Panchang Nakshatra at check-in time."
+        },
+        "pakshaHi": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Lunar fortnight (Shukla or Krishna Paksha)."
+        },
+        "chandraRashiHi": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Transit Moon sign at check-in time."
+        },
+        "mahadashaHi": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Active Vimshottari Mahadasha planet."
+        },
+        "antardashaHi": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Active Vimshottari Antardasha planet."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "dateKey",
+        "createdAtIso",
+        "mood",
+        "energy",
+        "focus",
+        "note",
+        "tithiHi",
+        "nakshatraHi",
+        "pakshaHi",
+        "chandraRashiHi",
+        "mahadashaHi",
+        "antardashaHi",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VedicJournalEntry": {
+      "title": "VedicJournalEntry",
+      "description": "Private Vedic reflection journal entry tagged with active Panchang and Vimshottari Dasha context.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique journal entry ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Local date key YYYY-MM-DD."
+        },
+        "createdAtIso": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40,
+          "description": "Original ISO timestamp of the journal note."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["dasha", "sadhana", "gratitude", "intuition"],
+          "maxLength": 24,
+          "description": "Reflection category."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Headline of the journal reflection."
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Detailed journal text content."
+        },
+        "tithiHi": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Active Tithi name."
+        },
+        "nakshatraHi": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Active Nakshatra name."
+        },
+        "mahadashaHi": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Active Mahadasha planet."
+        },
+        "antardashaHi": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Active Antardasha planet."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "dateKey",
+        "createdAtIso",
+        "category",
+        "title",
+        "body",
+        "tithiHi",
+        "nakshatraHi",
+        "mahadashaHi",
+        "antardashaHi",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SadhanaStreakDay": {
+      "title": "SadhanaStreakDay",
+      "description": "Daily Sadhana habits and Japa count completed on a specific YYYY-MM-DD date.",
+      "type": "object",
+      "properties": {
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Date identifier YYYY-MM-DD matching the document ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "habits": {
+          "type": "array",
+          "description": "Bounded list (max 5) of completed Sadhana habit IDs for this date."
+        },
+        "japaCount": {
+          "type": "integer",
+          "description": "Daily mantra Japa repetitions (0 to 108000)."
+        },
+        "homeLogged": {
+          "type": "boolean",
+          "description": "Whether the daily streak tile on HomeDashboard was checked for this date."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "dateKey",
+        "userId",
+        "habits",
+        "japaCount",
+        "homeLogged",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HomepageAndAppSettings": {
+      "title": "HomepageAndAppSettings",
+      "description": "User homepage widget configuration, theme, language, city, astrology preferences, notifications, and Bhakti bookmarks.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": ["preferences"],
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Singleton settings document identifier."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "themeMode": {
+          "type": "string",
+          "enum": ["light", "dark"],
+          "maxLength": 16,
+          "description": "Swarna Patra (light) or Sandhya Deep (dark) theme."
+        },
+        "languageMode": {
+          "type": "string",
+          "enum": ["hi", "en", "hinglish"],
+          "maxLength": 16,
+          "description": "Active UI language mode."
+        },
+        "connectionMode": {
+          "type": "string",
+          "enum": ["offline", "online"],
+          "maxLength": 16,
+          "description": "Offline-first or online enhanced AI mode."
+        },
+        "onlineManualOnly": {
+          "type": "boolean",
+          "description": "Whether online AI calls require manual trigger only."
+        },
+        "selectedCityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Default city ID for Panchang calculations."
+        },
+        "sankalpGotra": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Saved Gotra for Bhakti Sankalp generator."
+        },
+        "bhaktiFontSize": {
+          "type": "string",
+          "enum": ["sm", "md", "lg"],
+          "maxLength": 16,
+          "description": "Scripture reader font size."
+        },
+        "homepageConfig": {
+          "type": "array",
+          "description": "Ordered list (max 25) of homepage widget visibility objects."
+        },
+        "astrologyPrefs": {
+          "type": "object",
+          "description": "Kundali and Jyotish module display preferences."
+        },
+        "notifications": {
+          "type": "object",
+          "description": "Muhurat, Rahu Kaal, and transit alert preferences."
+        },
+        "bhaktiFavorites": {
+          "type": "array",
+          "description": "Bounded list (max 80) of bookmarked Bhakti text IDs."
+        },
+        "completedRemedyIds": {
+          "type": "array",
+          "description": "Bounded list (max 80) of completed Graha remedy IDs."
+        },
+        "pinnedDashaKeys": {
+          "type": "array",
+          "description": "Bounded list (max 40) of pinned Mahadasha-Antardasha pair keys."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "themeMode",
+        "languageMode",
+        "connectionMode",
+        "onlineManualOnly",
+        "selectedCityId",
+        "sankalpGotra",
+        "bhaktiFontSize",
+        "homepageConfig",
+        "astrologyPrefs",
+        "notifications",
+        "bhaktiFavorites",
+        "completedRemedyIds",
+        "pinnedDashaKeys",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserAccount"
+      },
+      "description": "Root authenticated user account document (PII isolated to owner)."
+    },
+    "/users/{userId}/profiles/{profileId}": {
+      "schema": {
+        "$ref": "#/entities/UserBirthProfile"
+      },
+      "description": "Personal and family Vedic birth profiles owned by the user."
+    },
+    "/users/{userId}/partners/{partnerId}": {
+      "schema": {
+        "$ref": "#/entities/PartnerProfile"
+      },
+      "description": "Saved Guna Milan partner profiles and couple slots owned by the user."
+    },
+    "/users/{userId}/behaviourCheckIns/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/BehaviourCheckIn"
+      },
+      "description": "Daily Vedic behaviour and mood check-in entries owned by the user."
+    },
+    "/users/{userId}/vedicJournals/{journalId}": {
+      "schema": {
+        "$ref": "#/entities/VedicJournalEntry"
+      },
+      "description": "Private Vedic reflection journal entries owned by the user."
+    },
+    "/users/{userId}/sadhanaDays/{dateKey}": {
+      "schema": {
+        "$ref": "#/entities/SadhanaStreakDay"
+      },
+      "description": "Daily Sadhana streak habits and Japa counts indexed by YYYY-MM-DD."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/HomepageAndAppSettings"
+      },
+      "description": "Homepage builder layout, theme, language, city, alerts, and Bhakti preferences."
+    }
+  }
+}

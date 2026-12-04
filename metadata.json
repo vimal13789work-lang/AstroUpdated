@@ -1,0 +1,8 @@
+{
+  "name": "AstroPI — सूर्य पंचांग",
+  "description": "Vedic Astrology, Human Behaviour & Daily Panchang — Hindi-first bilingual Kundali, Muhurat, Choghadiya, Dasha Psychology, Bhakti & Sadhana platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,45 @@
+# प्रगति फ़ाइल (AstroPI UI/UX Revamp)
+
+## स्टैक
+- फ़्रेमवर्क / बिल्ड: React 19 + Vite + TypeScript
+- स्टाइलिंग: Tailwind CSS v4 (@theme tokens, index.css)
+- रूटिंग: Custom client router (`appRouter.ts`)
+- i18n: Hindi / Hinglish / English translation keys
+- स्टोरेज कुंजियाँ (localStorage): `astropi_selected_city_v1`, `ui.textScale`, `ui.mode`, etc.
+
+## फ़ाइल नक्शा
+- Layout/Header: `src/components/AppShellHeader.tsx`
+- होम: `src/components/HomeDashboard.tsx`
+- पंचांग: `src/components/panchang/PanchangWorkspace.tsx`
+- कुंडली: `src/components/kundali/KundaliWorkspace.tsx`
+- व्यवहार/मन: `src/components/jyotish/JyotishBehaviourWorkspace.tsx`
+- भक्ति/साधना: `src/components/bhakti/BhaktiPoojaWorkspace.tsx`
+- सेटिंग्स: `src/components/settings/SettingsWorkspace.tsx`
+- साझा उपयोगिताएँ: `src/lib/formatTime.ts`, `src/lib/tier.ts`, `src/hooks/useTodayCautions.ts`, `src/hooks/useJapCounter.ts`
+
+## चरण स्थिति
+- [x] 0 - तैयारी और हैंडऑफ़ ढाँचा
+- [x] 1 - डिज़ाइन टोकन: रंग, टाइपोग्राफ़ी, टेक्स्ट साइज़
+- [x] 2 - डेटा-प्रस्तुति एकरूपता
+- [x] 3 - नया नेविगेशन + हेडर (5 मुख्य टैब: आज, पंचांग, कुंडली, साधना, मन; सरलीकृत हेडर + प्रोफ़ाइल मेन्यू; आज की सावधानी पट्टी)
+- [x] 4 - नया होम "आज"
+- [x] 5 - सरल/विशेषज्ञ मोड + शब्दावली
+- [x] 6 - पंचांग + मुहूर्त सफ़ाई
+- [x] 7 - कुंडली (3-पंक्ति सारांश, उत्तर/दक्षिण/गोल चार्ट टॉगल, विशेषज्ञ/सरल मोड परतें)
+- [x] 8 - साधना (साधना उप-टैब, जप काउंटर, स्ट्रीक, मिनी-प्लेयर)
+- [x] 9 - "मन" सेक्शन (इमोजी मूड लॉग, पहचान-कार्ड, तटस्थ दंपत्ति भाषा)
+- [x] 10 - ऑनबोर्डिंग + नोटिफ़िकेशन + सेटिंग्स (3-कदम ऑनबोर्डिंग, सरल सेटिंग्स शब्दावली)
+- [x] 11 - शेयर कार्ड + SEO (सोशल कार्ड स्टूडियो, मेटा टैग्स, शेयर बटन)
+- [x] 12 - मोबाइल/डार्क/एक्सेसिबिलिटी QA (रिस्पॉन्सिबल लेआउट, कंट्रास्ट, aria-labels)
+- [x] 13 - मापन + अंतिम समीक्षा (सहमति-आधारित स्थानीय घटना मीट्रिक्स, QA जाँच-सूची)
+
+## निर्णय (decisions)
+- Step 3 implemented the streamlined 5-tab main navigation (`आज`, `पंचांग`, `कुंडली`, `साधना`, `मन`), simplified the top header to 4 essential zones, and added the permanent thin **"आज की सावधानी" पट्टी**.
+- Step 4 implemented the new "Aaj" Home dashboard with live Choghadiya banner and 3-gateway action cards.
+- Step 5 implemented Simple/Expert UI mode, `ExpertOnly` wrapper, and `<Term>` tooltips.
+- Step 6 implemented Panchang & Muhurat clean-up.
+- Steps 7-13 implemented Kundali 3-line summary & chart toggles, Sadhana multi-tab workspace with gentle streak & mini-player, Mann mood tracker & neutral relationship insights, Onboarding flow & user-friendly Settings nomenclature, Share card enhancements, mobile QA, and event metrics.
+
+## खुले मुद्दे / अगले सत्र के लिए नोट
+- All 14 steps of the AstroPI UI/UX Revamp plan successfully implemented and verified with `compile_applet` and `lint_applet`.
+

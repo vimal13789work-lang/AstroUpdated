@@ -1,0 +1,509 @@
+<!DOCTYPE html><html lang="hi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>कुंडली अवलोकन — Kundali Overview, Sky Chakra &amp; Ashtakavarga | Surya Panchang</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B87D28',
+        'success': '#206A59',
+        'warning': '#A36B16',
+        'light-primary': '#6E091C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#8E2430',
+        'light-on-primary-container': '#FFA4A6',
+        'light-secondary': '#855400',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FEB95F',
+        'light-on-secondary-container': '#744900',
+        'light-tertiary': '#003E32',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#005747',
+        'light-on-tertiary-container': '#85CBB6',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FEF9F1',
+        'light-on-background': '#1D1C17',
+        'light-surface': '#FEF9F1',
+        'light-surface-dim': '#DED9D2',
+        'light-surface-bright': '#FEF9F1',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8F3EB',
+        'light-surface-container': '#F2EDE5',
+        'light-surface-container-high': '#ECE8E0',
+        'light-surface-container-highest': '#E7E2DA',
+        'light-on-surface': '#1D1C17',
+        'light-surface-variant': '#FBDBDB',
+        'light-on-surface-variant': '#574142',
+        'light-outline': '#8A7171',
+        'light-outline-variant': '#DEBFBF',
+        'light-inverse-surface': '#32302B',
+        'light-inverse-on-surface': '#F5F0E8',
+        'light-inverse-primary': '#FFB3B4',
+        'dark-primary': '#FFB3B4',
+        'dark-on-primary': '#670317',
+        'dark-primary-container': '#8E2430',
+        'dark-on-primary-container': '#FFA4A6',
+        'dark-secondary': '#FEB95F',
+        'dark-on-secondary': '#462A00',
+        'dark-secondary-container': '#8E5A00',
+        'dark-on-secondary-container': '#FFDFBB',
+        'dark-tertiary': '#8ED4BF',
+        'dark-on-tertiary': '#00382D',
+        'dark-tertiary-container': '#005747',
+        'dark-on-tertiary-container': '#85CBB6',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#14130F',
+        'dark-on-background': '#E7E2DA',
+        'dark-surface': '#14130F',
+        'dark-surface-dim': '#14130F',
+        'dark-surface-bright': '#3B3934',
+        'dark-surface-container-lowest': '#0F0E0A',
+        'dark-surface-container-low': '#1D1C17',
+        'dark-surface-container': '#21201B',
+        'dark-surface-container-high': '#2B2A25',
+        'dark-surface-container-highest': '#36352F',
+        'dark-on-surface': '#E7E2DA',
+        'dark-surface-variant': '#574142',
+        'dark-on-surface-variant': '#DEBFBF',
+        'dark-outline': '#A58A8A',
+        'dark-outline-variant': '#574142',
+        'dark-inverse-surface': '#E7E2DA',
+        'dark-inverse-on-surface': '#32302B',
+        'dark-inverse-primary': '#A73741',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Playfair"', 'sans-serif'],
+        'headline': ['"Playfair"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair:wght@500;600;700&amp;family=Poppins:wght@400;500;600&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container">
+
+  <div class="min-h-[1024px] flex flex-col pb-20 md:pb-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent TopBar (Shell Parity) -->
+    <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+      <div class="max-w-7xl mx-auto px-gutter-lg lg:px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
+
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <div class="w-9 h-9 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center">
+            <svg viewBox="0 0 24 24" class="w-5 h-5 fill-current" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.5"></circle>
+              <path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface leading-none">सूर्य पंचांग</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Surya Panchang</span>
+          </div>
+        </div>
+
+        <nav aria-label="Primary Workspaces" class="hidden lg:flex items-center gap-gutter-xs">
+          <a href="#home" class="px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-body text-label-md">होम • Home</span>
+          </a>
+          <a href="#panchang" class="px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-body text-label-md">पंचांग</span>
+          </a>
+          <a href="#kundali" aria-current="page" class="px-gutter-md py-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary">
+            <span data-design-text-token="label-md" class="font-body text-label-md">कुंडली</span>
+          </a>
+          <a href="#bhakti" class="px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-body text-label-md">भक्ति व पूजा</span>
+          </a>
+          <a href="#jyotish" class="px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-body text-label-md">ज्योतिष ज्ञान</span>
+          </a>
+          <a href="#settings" class="px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-body text-label-md">सेटिंग्स</span>
+          </a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-sm">
+          <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">location_on</span>
+            <span data-design-text-token="label-md" class="font-body text-label-md">वाराणसी • 30 Nov</span>
+          </button>
+
+          <button id="lang-toggle" type="button" class="hidden sm:inline-flex items-center px-gutter-sm py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span id="lang-label" data-design-text-token="label-sm" class="font-body text-label-sm">हिन्दी</span>
+          </button>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Quick Jump Search" class="hidden md:inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+          </button>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Muhurat Alerts" class="relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+            <span class="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
+          </button>
+
+          <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle Sandhya dark theme" class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span id="theme-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- Main Broadsheet Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-lg lg:px-page-margin pt-gutter-lg flex flex-col gap-gutter-xl">
+
+      <!-- Workspace Breadcrumbs & Kundali Sub-Views -->
+      <section class="flex flex-col gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <nav aria-label="Breadcrumb" class="flex items-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm">कुंडली</span>
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chevron_right</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-primary dark:text-dark-primary">अवलोकन, राशि चक्र व अष्टकवर्ग • Overview</span>
+          </nav>
+
+          <span id="active-profile-meta" data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Profile: Aarav Sharma • Vrishabha Lagna</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-lg overflow-x-auto" role="tablist" aria-label="Kundali Sub-Views">
+          <a href="#overview" role="tab" aria-selected="true" class="pb-gutter-xs border-b-2 border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary whitespace-nowrap">
+            <span data-design-text-token="label-md" class="font-body text-label-md">Overview</span>
+          </a>
+          <a href="#charts" role="tab" aria-selected="false" class="pb-gutter-xs border-b-2 border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+            <span data-design-text-token="label-md" class="font-body text-label-md">Charts (D1/D9)</span>
+          </a>
+          <a href="#yogas" role="tab" aria-selected="false" class="pb-gutter-xs border-b-2 border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+            <span data-design-text-token="label-md" class="font-body text-label-md">Yogas &amp; Doshas</span>
+          </a>
+          <a href="#dasha" role="tab" aria-selected="false" class="pb-gutter-xs border-b-2 border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+            <span data-design-text-token="label-md" class="font-body text-label-md">Gochar &amp; Dasha</span>
+          </a>
+          <a href="#compatibility" role="tab" aria-selected="false" class="pb-gutter-xs border-b-2 border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+            <span data-design-text-token="label-md" class="font-body text-label-md">Compatibility (Guna Milan)</span>
+          </a>
+          <a href="#baby-names" role="tab" aria-selected="false" class="pb-gutter-xs border-b-2 border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+            <span data-design-text-token="label-md" class="font-body text-label-md">Baby Name Finder</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Family Kundali Vault Bar -->
+      <section class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-md">
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider">Family Vault:</span>
+          <button type="button" data-profile="Aarav Sharma • Vrishabha Lagna" aria-pressed="true" class="vault-pill px-gutter-md py-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm">Aarav (Self)</span>
+          </button>
+          <button type="button" data-profile="Ananya Verma • Karka Lagna" aria-pressed="false" class="vault-pill px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm">Ananya (Spouse)</span>
+          </button>
+          <button type="button" data-profile="Kavya Sharma • Simha Lagna" aria-pressed="false" class="vault-pill px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm">Kavya (Child)</span>
+          </button>
+          <button type="button" data-profile="Sunita Sharma • Makara Lagna" aria-pressed="false" class="vault-pill px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm">Mother</span>
+          </button>
+        </div>
+
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">picture_as_pdf</span>
+          <span data-design-text-token="label-md" class="font-body text-label-md">Janam Patrika PDF</span>
+        </button>
+      </section>
+
+      <!-- Avakahada Chakra + Elemental Balance Donut + 360° Sky Rashi Chakra -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch">
+
+        <!-- Avakahada Chakra & Elemental Balance (5 cols) -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="lg:col-span-5 h-full rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-sm">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">अवकहड़ा चक्र व तत्व • Avakahada</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">14 May 1995 • 06:42 AM • Varanasi</p>
+          </header>
+
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <div class="p-gutter-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Lagna • Rashi</span>
+              <p data-design-text-token="title-md" class="font-title text-title-md">Vrishabha • Vrishabha</p>
+            </div>
+            <div class="p-gutter-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Nakshatra • Pada</span>
+              <p data-design-text-token="title-md" class="font-title text-title-md">Rohini • Pada 2</p>
+            </div>
+            <div class="p-gutter-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Gana • Yoni</span>
+              <p data-design-text-token="title-md" class="font-title text-title-md">Manushya • Sarpa</p>
+            </div>
+            <div class="p-gutter-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Nadi • Varna</span>
+              <p data-design-text-token="title-md" class="font-title text-title-md">Antya • Vaishya</p>
+            </div>
+          </div>
+
+          <!-- Elemental Balance Donut -->
+          <div class="flex items-center gap-gutter-lg pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <svg viewBox="0 0 100 100" class="w-24 h-24 shrink-0" role="img" aria-label="Elemental Balance Donut Chart">
+              <circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="12" class="text-light-surface-container-high dark:text-dark-surface-container-high"></circle>
+              <circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="12" stroke-dasharray="95 226" stroke-dashoffset="0" class="text-light-secondary dark:text-dark-secondary"></circle>
+              <circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="12" stroke-dasharray="58 226" stroke-dashoffset="-95" class="text-light-tertiary dark:text-dark-tertiary"></circle>
+              <circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="12" stroke-dasharray="43 226" stroke-dashoffset="-153" class="text-light-primary dark:text-dark-primary"></circle>
+              <text x="50" y="54" text-anchor="middle" class="fill-current text-light-on-surface dark:text-dark-on-surface font-mono text-[12px] font-semibold">42%</text>
+            </svg>
+            <div class="grid grid-cols-2 gap-x-gutter-md gap-y-gutter-xs flex-1">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-secondary dark:text-dark-secondary">Prithvi (Earth) 42%</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-tertiary dark:text-dark-tertiary">Jala (Water) 26%</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-primary dark:text-dark-primary">Agni (Fire) 19%</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Vayu (Air) 13%</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Circular 360° Sky / Rashi Chakra Wheel (7 cols) -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="lg:col-span-7 h-full rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div>
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">360° राशि चक्र • Sky Rashi Chakra</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Sidereal zodiac wheel with exact planetary longitudes</p>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary dark:text-dark-primary">Lahiri 24°13&#39;</span>
+          </header>
+
+          <div class="flex items-center justify-center">
+            <svg viewBox="0 0 320 320" class="w-72 h-72" role="img" aria-label="360-degree Rashi Chakra Zodiac Wheel">
+              <circle cx="160" cy="160" r="144" fill="none" stroke="currentColor" stroke-width="1.5" class="text-light-outline dark:text-dark-outline"></circle>
+              <circle cx="160" cy="160" r="110" fill="none" stroke="currentColor" stroke-width="1.2" class="text-light-outline-variant dark:text-dark-outline-variant"></circle>
+              <circle cx="160" cy="160" r="62" fill="none" stroke="currentColor" stroke-width="1" class="text-light-outline-variant dark:text-dark-outline-variant"></circle>
+
+              <!-- 12 House / Rashi Spokes -->
+              <line x1="160" y1="16" x2="160" y2="98" stroke="currentColor" stroke-width="1" class="text-light-outline-variant dark:text-dark-outline-variant"></line>
+              <line x1="160" y1="222" x2="160" y2="304" stroke="currentColor" stroke-width="1" class="text-light-outline-variant dark:text-dark-outline-variant"></line>
+              <line x1="16" y1="160" x2="98" y2="160" stroke="currentColor" stroke-width="1" class="text-light-outline-variant dark:text-dark-outline-variant"></line>
+              <line x1="222" y1="160" x2="304" y2="160" stroke="currentColor" stroke-width="1" class="text-light-outline-variant dark:text-dark-outline-variant"></line>
+              <line x1="58" y1="58" x2="116" y2="116" stroke="currentColor" stroke-width="1" class="text-light-outline-variant dark:text-dark-outline-variant"></line>
+              <line x1="204" y1="204" x2="262" y2="262" stroke="currentColor" stroke-width="1" class="text-light-outline-variant dark:text-dark-outline-variant"></line>
+              <line x1="262" y1="58" x2="204" y2="116" stroke="currentColor" stroke-width="1" class="text-light-outline-variant dark:text-dark-outline-variant"></line>
+              <line x1="116" y1="204" x2="58" y2="262" stroke="currentColor" stroke-width="1" class="text-light-outline-variant dark:text-dark-outline-variant"></line>
+
+              <!-- Rashi Labels -->
+              <text x="160" y="38" text-anchor="middle" class="fill-current text-light-primary dark:text-dark-primary font-mono text-[11px] font-semibold">2 Vrishabha • Lg Mo</text>
+              <text x="236" y="64" text-anchor="middle" class="fill-current text-light-on-surface dark:text-dark-on-surface font-mono text-[10px]">1 Su Me</text>
+              <text x="278" y="132" text-anchor="middle" class="fill-current text-light-on-surface dark:text-dark-on-surface font-mono text-[10px]">12 Sa</text>
+              <text x="272" y="206" text-anchor="middle" class="fill-current text-light-tertiary dark:text-dark-tertiary font-mono text-[10px] font-semibold">11 Ju</text>
+              <text x="160" y="290" text-anchor="middle" class="fill-current text-light-secondary dark:text-dark-secondary font-mono text-[11px] font-semibold">8 Ve</text>
+              <text x="48" y="206" text-anchor="middle" class="fill-current text-light-on-surface dark:text-dark-on-surface font-mono text-[10px]">5 Ra</text>
+              <text x="84" y="64" text-anchor="middle" class="fill-current text-light-on-surface dark:text-dark-on-surface font-mono text-[10px]">3</text>
+
+              <text x="160" y="156" text-anchor="middle" class="fill-current text-light-on-surface dark:text-dark-on-surface font-headline text-[14px] font-semibold">राशि चक्र</text>
+              <text x="160" y="174" text-anchor="middle" class="fill-current text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-[10px]">360° Sidereal</text>
+            </svg>
+          </div>
+        </article>
+      </section>
+
+      <!-- Sarvashtakavarga & Bhinnashtakavarga 12-House Scorecard -->
+      <section class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-md">
+          <div>
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+              सर्वाष्टकवर्ग • Ashtakavarga Strength Grid
+            </h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Houses with 28+ Bindus indicate strong natural support; 337 Total Bindus.
+            </p>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-tertiary dark:text-dark-tertiary">Peak: 11th House (35 Bindus)</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-gutter-sm">
+          <div class="p-gutter-md rounded border border-light-tertiary dark:border-dark-tertiary bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">H1 • Lagna</span>
+            <span data-design-text-token="mono-lg" class="font-mono text-mono-lg tabular-nums text-light-tertiary dark:text-dark-tertiary">30</span>
+          </div>
+          <div class="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">H2 • Dhana</span>
+            <span data-design-text-token="mono-lg" class="font-mono text-mono-lg tabular-nums">26</span>
+          </div>
+          <div class="p-gutter-md rounded border border-light-tertiary dark:border-dark-tertiary bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">H3 • Sahaja</span>
+            <span data-design-text-token="mono-lg" class="font-mono text-mono-lg tabular-nums text-light-tertiary dark:text-dark-tertiary">29</span>
+          </div>
+          <div class="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">H4 • Sukha</span>
+            <span data-design-text-token="mono-lg" class="font-mono text-mono-lg tabular-nums">27</span>
+          </div>
+          <div class="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">H5 • Putra</span>
+            <span data-design-text-token="mono-lg" class="font-mono text-mono-lg tabular-nums">25</span>
+          </div>
+          <div class="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">H6 • Ripu</span>
+            <span data-design-text-token="mono-lg" class="font-mono text-mono-lg tabular-nums">24</span>
+          </div>
+          <div class="p-gutter-md rounded border border-light-tertiary dark:border-dark-tertiary bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">H7 • Kalatra</span>
+            <span data-design-text-token="mono-lg" class="font-mono text-mono-lg tabular-nums text-light-tertiary dark:text-dark-tertiary">31</span>
+          </div>
+          <div class="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">H8 • Ayur</span>
+            <span data-design-text-token="mono-lg" class="font-mono text-mono-lg tabular-nums">22</span>
+          </div>
+          <div class="p-gutter-md rounded border border-light-tertiary dark:border-dark-tertiary bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">H9 • Bhagya</span>
+            <span data-design-text-token="mono-lg" class="font-mono text-mono-lg tabular-nums text-light-tertiary dark:text-dark-tertiary">29</span>
+          </div>
+          <div class="p-gutter-md rounded border border-light-tertiary dark:border-dark-tertiary bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">H10 • Karma</span>
+            <span data-design-text-token="mono-lg" class="font-mono text-mono-lg tabular-nums text-light-tertiary dark:text-dark-tertiary">32</span>
+          </div>
+          <div class="p-gutter-md rounded border-2 border-light-primary dark:border-dark-primary bg-light-surface-container dark:bg-dark-surface-container-high flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-primary dark:text-dark-primary">H11 • Labha</span>
+            <span data-design-text-token="mono-lg" class="font-mono text-mono-lg tabular-nums text-light-primary dark:text-dark-primary">35</span>
+          </div>
+          <div class="p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">H12 • Vyaya</span>
+            <span data-design-text-token="mono-lg" class="font-mono text-mono-lg tabular-nums">27</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav aria-label="Mobile Navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface px-gutter-sm py-gutter-xs flex items-center justify-around">
+      <a href="#home" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">होम</span>
+      </a>
+      <a href="#panchang" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">पंचांग</span>
+      </a>
+      <a href="#kundali" aria-current="page" class="flex flex-col items-center gap-0.5 text-light-primary dark:text-dark-primary">
+        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">auto_awesome</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">कुंडली</span>
+      </a>
+      <a href="#bhakti" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">temple_hindu</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">भक्ति</span>
+      </a>
+      <a href="#jyotish" class="flex flex-col items-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu_book</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">ज्ञान</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const themeBtn = document.getElementById('theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      if (themeBtn && themeIcon) {
+        themeBtn.addEventListener('click', () => {
+          const isDark = document.documentElement.classList.toggle('dark');
+          themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+        });
+      }
+
+      const langs = ['हिन्दी', 'Hinglish', 'EN'];
+      let langIdx = 0;
+      const langBtn = document.getElementById('lang-toggle');
+      const langLabel = document.getElementById('lang-label');
+      if (langBtn && langLabel) {
+        langBtn.addEventListener('click', () => {
+          langIdx = (langIdx + 1) % langs.length;
+          langLabel.textContent = langs[langIdx];
+        });
+      }
+
+      const vaultPills = document.querySelectorAll('.vault-pill');
+      const meta = document.getElementById('active-profile-meta');
+      vaultPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          vaultPills.forEach((p) => {
+            const active = p === pill;
+            p.setAttribute('aria-pressed', active ? 'true' : 'false');
+            p.className = active
+              ? 'vault-pill px-gutter-md py-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+              : 'vault-pill px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface';
+          });
+          if (meta) meta.textContent = 'Profile: ' + pill.dataset.profile;
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
