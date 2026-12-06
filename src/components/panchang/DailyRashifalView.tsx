@@ -16,12 +16,14 @@ import { downloadDailyPanchangReport } from '../../lib/panchangReportExporter';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
 import { GocharRashiImpactCard } from './GocharRashiImpactCard';
+import { D3NakshatraPhaseMap } from './D3NakshatraPhaseMap';
 
 interface DailyRashifalViewProps {
   panchang: PanchangData;
   selectedDate: Date;
   languageMode: AppLanguageMode;
   onOpenKundaliProfile?: () => void;
+  onOpenShareStudio?: () => void;
 }
 
 const STORAGE_UPAYA_DONE_KEY = 'astropi_daily_upaya_done_v1';
@@ -74,6 +76,7 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
   selectedDate,
   languageMode,
   onOpenKundaliProfile,
+  onOpenShareStudio,
 }) => {
   const isEn = languageMode === 'en';
   const { profile, kundali, transitKundali, dasha } = useUserProfile();
@@ -236,84 +239,94 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
     <div className="flex flex-col gap-6">
       {/* Header + Action Buttons */}
       <section className="flex flex-col gap-4">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <div className="text-xs font-medium text-light-secondary dark:text-dark-secondary">
-              {pickLang(
-                languageMode,
-                'चन्द्र राशि आधारित · लाहिड़ी निरयण गोचर राशिफल',
-                'Moon-Sign Based · Sidereal Lahiri Horoscope',
-                'Chandra Rashi Aadharit · Sidereal Lahiri Rashifal'
-              )}
-            </div>
-            <h1 className="font-headline text-2xl sm:text-3xl lg:text-4xl font-bold text-light-on-surface dark:text-dark-on-surface">
-              {pickLang(languageMode, 'दैनिक राशिफल व पंचांग सार', 'Daily Rashifal & Summary', 'Dainik Rashifal & Saar')}
-            </h1>
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 py-1"
+          role="group"
+          aria-label={isEn ? 'Horoscope & Rashi Selector' : 'राशिफल एवं राशि चयन'}
+        >
+          {/* 12-Sign Rashi Switcher */}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {RASHI_META_TABLE.map((meta) => {
+              const isSelected = meta.rashiIndex === activeRashiIdx;
+              const isBirthSign = meta.rashiIndex === userMoonRashiIdx;
+              return (
+                <button
+                  key={meta.rashiIndex}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setActiveRashiIdx(meta.rashiIndex)}
+                  className={`px-3 min-h-[38px] rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                    isSelected
+                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                      : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+                  }`}
+                >
+                  {isEn ? meta.nameEn.split(' · ')[0] : meta.nameHi}
+                  {isBirthSign && (
+                    <span className="ml-1 opacity-85">
+                      ({isEn ? 'My Moon' : 'मेरी राशि'})
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {/* Action Icon Buttons */}
+          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+            {onOpenShareStudio && (
+              <button
+                type="button"
+                onClick={onOpenShareStudio}
+                title={pickLang(languageMode, 'सोशल शेयर कार्ड', 'Social Card')}
+                aria-label={pickLang(languageMode, 'सोशल शेयर कार्ड', 'Social Card')}
+                className="inline-flex items-center justify-center p-2 min-h-[38px] min-w-[38px] rounded-lg border border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary hover:bg-light-primary/20 dark:hover:bg-dark-primary/25 transition-colors shrink-0"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  auto_awesome_mosaic
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleCopyText}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors text-xs font-medium whitespace-nowrap shrink-0"
-            >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                {copiedFeedback ? 'check' : 'content_copy'}
-              </span>
-              <span>
-                {copiedFeedback
+              title={
+                copiedFeedback
                   ? pickLang(languageMode, 'कॉपी हुआ', 'Copied')
-                  : pickLang(languageMode, 'पाठ कॉपी करें', 'Copy Text')}
+                  : pickLang(languageMode, 'पाठ कॉपी करें', 'Copy Text')
+              }
+              aria-label={
+                copiedFeedback
+                  ? pickLang(languageMode, 'कॉपी हुआ', 'Copied')
+                  : pickLang(languageMode, 'पाठ कॉपी करें', 'Copy Text')
+              }
+              className="inline-flex items-center justify-center p-2 min-h-[38px] min-w-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors shrink-0"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                {copiedFeedback ? 'check' : 'content_copy'}
               </span>
             </button>
             <button
               type="button"
               onClick={handleExportReport}
               disabled={exportingPng}
-              className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container transition-colors text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-60"
-            >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                download
-              </span>
-              <span>
-                {exportingPng
+              title={
+                exportingPng
                   ? pickLang(languageMode, 'रिपोर्ट बन रही है...', 'Creating Card...')
-                  : pickLang(languageMode, 'पंचांग कार्ड सहेजें', 'Save Daily Card')}
+                  : pickLang(languageMode, 'पंचांग कार्ड सहेजें', 'Save Daily Card')
+              }
+              aria-label={
+                exportingPng
+                  ? pickLang(languageMode, 'रिपोर्ट बन रही है...', 'Creating Card...')
+                  : pickLang(languageMode, 'पंचांग कार्ड सहेजें', 'Save Daily Card')
+              }
+              className="inline-flex items-center justify-center p-2 min-h-[38px] min-w-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container transition-colors shrink-0 disabled:opacity-60"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                download
               </span>
             </button>
           </div>
-        </div>
-
-        {/* 12-Sign Rashi Switcher (Interactive Button Group) */}
-        <div
-          className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap"
-          role="group"
-          aria-label={isEn ? '12 Moon Signs' : '१२ चन्द्र राशियाँ'}
-        >
-          {RASHI_META_TABLE.map((meta) => {
-            const isSelected = meta.rashiIndex === activeRashiIdx;
-            const isBirthSign = meta.rashiIndex === userMoonRashiIdx;
-            return (
-              <button
-                key={meta.rashiIndex}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => setActiveRashiIdx(meta.rashiIndex)}
-                className={`px-3 min-h-[38px] rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
-                  isSelected
-                    ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                    : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
-                }`}
-              >
-                {isEn ? meta.nameEn.split(' · ')[0] : meta.nameHi}
-                {isBirthSign && (
-                  <span className="ml-1 opacity-85">
-                    ({isEn ? 'My Moon' : 'मेरी राशि'})
-                  </span>
-                )}
-              </button>
-            );
-          })}
         </div>
       </section>
 
@@ -514,6 +527,9 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
           </article>
         ))}
       </section>
+
+      {/* D3 Nakshatra Phase-Map Component */}
+      <D3NakshatraPhaseMap panchang={panchang} languageMode={languageMode} />
 
       {/* Gochar Rashi Impact Card (Feature #10) + Do / Avoid Guide */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">

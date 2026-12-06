@@ -48,12 +48,12 @@ function timeWindowToArc(win: TimeWindow | undefined): { dashArray: string; dash
 
 function qualityToneClass(quality: QualityLevel): string {
   if (quality === 'ati-shubh' || quality === 'shubh') {
-    return 'text-light-tertiary dark:text-dark-tertiary';
+    return 'text-emerald-600 dark:text-emerald-400 font-semibold';
   }
   if (quality === 'ashubh') {
-    return 'text-light-error dark:text-dark-error';
+    return 'text-rose-600 dark:text-rose-400 font-semibold';
   }
-  return 'text-light-secondary dark:text-dark-secondary';
+  return 'text-amber-600 dark:text-amber-400 font-semibold';
 }
 
 export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
@@ -143,25 +143,32 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
   };
 
   return (
-    <article className="md:col-span-4 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col justify-between gap-3.5">
+    <article className="md:col-span-4 rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.04] via-light-surface-container-lowest to-orange-500/[0.03] dark:from-amber-950/20 dark:via-dark-surface-container-low dark:to-orange-950/20 p-5 flex flex-col justify-between gap-3.5 shadow-sm">
       <header className="flex items-start justify-between gap-2">
-        <div>
-          <h2 className="font-title text-lg font-semibold text-light-on-surface dark:text-dark-on-surface">
-            सूर्य मुहूर्त चक्र
-          </h2>
-          <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            २४-घंटे का इंटरैक्टिव मुहूर्त स्क्रबर
-          </p>
+        <div className="flex items-center gap-2">
+          <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-sm">
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              wb_sunny
+            </span>
+          </span>
+          <div>
+            <h2 className="font-title text-base sm:text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+              सूर्य मुहूर्त चक्र
+            </h2>
+            <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              २४-घंटे का इंटरैक्टिव मुहूर्त स्क्रबर
+            </p>
+          </div>
         </div>
         <div className="flex flex-col items-end">
-          <span className="font-mono text-sm font-semibold tabular-nums text-light-primary dark:text-dark-primary">
+          <span className="font-mono text-sm font-bold tabular-nums px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
             {format24h(inspectedMinutes)}
           </span>
           {isScrubbing && (
             <button
               type="button"
               onClick={() => setScrubMinutes(null)}
-              className="text-[11px] font-medium text-light-secondary dark:text-dark-secondary hover:underline whitespace-nowrap"
+              className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 hover:underline whitespace-nowrap mt-1"
             >
               वर्तमान समय
             </button>
@@ -170,11 +177,11 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
       </header>
 
       {/* Interactive Pointer-Scrubbable Circular SVG Dial */}
-      <div className="flex items-center justify-center">
+      <div className="flex items-center justify-center py-1">
         <svg
           ref={svgRef}
           viewBox="0 0 200 200"
-          className="w-44 h-44 select-none touch-none cursor-grab active:cursor-grabbing"
+          className="w-48 h-48 select-none touch-none cursor-grab active:cursor-grabbing drop-shadow"
           role="slider"
           aria-label="२४-घंटे सूर्य मुहूर्त चक्र समय चयन"
           aria-valuemin={0}
@@ -185,6 +192,14 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
           onPointerUp={handlePointerUp}
           onPointerCancel={() => setIsDragging(false)}
         >
+          <defs>
+            <radialGradient id="sunDialGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <circle cx="100" cy="100" r={RADIUS} fill="url(#sunDialGlow)" />
+
           {/* Outer Night Base Track */}
           <circle
             cx="100"
@@ -193,7 +208,7 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
             fill="none"
             stroke="currentColor"
             strokeWidth="10"
-            className="text-light-surface-container-high dark:text-dark-surface-container-high"
+            className="text-slate-300/40 dark:text-slate-800"
           />
           {/* Daylight Arc (Sunrise to Sunset) */}
           <circle
@@ -201,11 +216,11 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
             cy="100"
             r={RADIUS}
             fill="none"
-            stroke="currentColor"
+            stroke="#f59e0b"
+            strokeOpacity="0.3"
             strokeWidth="10"
             strokeDasharray={daylightArc.dashArray}
             strokeDashoffset={daylightArc.dashOffset}
-            className="text-light-secondary/25 dark:text-dark-secondary/20"
           />
           {/* Brahma Muhurat Arc */}
           {brahmaArc && (
@@ -214,11 +229,10 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
               cy="100"
               r={RADIUS}
               fill="none"
-              stroke="currentColor"
+              stroke="#a855f7"
               strokeWidth="11"
               strokeDasharray={brahmaArc.dashArray}
               strokeDashoffset={brahmaArc.dashOffset}
-              className="text-light-tertiary dark:text-dark-tertiary"
             />
           )}
           {/* Rahu Kaal Arc */}
@@ -228,11 +242,10 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
               cy="100"
               r={RADIUS}
               fill="none"
-              stroke="currentColor"
-              strokeWidth="11"
+              stroke="#f43f5e"
+              strokeWidth="12"
               strokeDasharray={rahuArc.dashArray}
               strokeDashoffset={rahuArc.dashOffset}
-              className="text-light-error dark:text-dark-error"
             />
           )}
           {/* Abhijit Muhurat Arc */}
@@ -242,11 +255,10 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
               cy="100"
               r={RADIUS}
               fill="none"
-              stroke="currentColor"
-              strokeWidth="11"
+              stroke="#10b981"
+              strokeWidth="12"
               strokeDasharray={abhijitArc.dashArray}
               strokeDashoffset={abhijitArc.dashOffset}
-              className="text-light-secondary dark:text-dark-secondary"
             />
           )}
           {/* Godhuli Arc */}
@@ -256,11 +268,10 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
               cy="100"
               r={RADIUS}
               fill="none"
-              stroke="currentColor"
+              stroke="#f97316"
               strokeWidth="11"
               strokeDasharray={godhuliArc.dashArray}
               strokeDashoffset={godhuliArc.dashOffset}
-              className="text-light-tertiary/75 dark:text-dark-tertiary/75"
             />
           )}
           {/* Inner Hairline Ring */}
@@ -271,13 +282,13 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
             fill="none"
             stroke="currentColor"
             strokeWidth="1"
-            className="text-light-outline-variant dark:text-dark-outline-variant"
+            className="text-amber-500/25"
           />
           {/* Cardinal 00 / 06 / 12 / 18 ticks */}
-          <text x="100" y="34" textAnchor="middle" className="fill-current text-light-outline dark:text-dark-outline font-mono text-[8px]">00</text>
-          <text x="168" y="103" textAnchor="middle" className="fill-current text-light-outline dark:text-dark-outline font-mono text-[8px]">06</text>
-          <text x="100" y="173" textAnchor="middle" className="fill-current text-light-outline dark:text-dark-outline font-mono text-[8px]">12</text>
-          <text x="32" y="103" textAnchor="middle" className="fill-current text-light-outline dark:text-dark-outline font-mono text-[8px]">18</text>
+          <text x="100" y="34" textAnchor="middle" className="fill-amber-700/70 dark:fill-amber-300/70 font-mono text-[8px] font-semibold">00</text>
+          <text x="168" y="103" textAnchor="middle" className="fill-amber-700/70 dark:fill-amber-300/70 font-mono text-[8px] font-semibold">06</text>
+          <text x="100" y="173" textAnchor="middle" className="fill-amber-700/70 dark:fill-amber-300/70 font-mono text-[8px] font-semibold">12</text>
+          <text x="32" y="103" textAnchor="middle" className="fill-amber-700/70 dark:fill-amber-300/70 font-mono text-[8px] font-semibold">18</text>
           {/* Interactive Clock Needle + Handle */}
           <g transform={`rotate(${needleAngle.toFixed(1)} 100 100)`}>
             <line
@@ -285,20 +296,20 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
               y1="100"
               x2="100"
               y2="24"
-              stroke="currentColor"
-              strokeWidth="2"
+              stroke="#f59e0b"
+              strokeWidth="2.5"
               strokeLinecap="round"
-              className="text-light-primary dark:text-dark-primary"
             />
             <circle
               cx="100"
               cy="20"
-              r="5.5"
-              fill="currentColor"
-              className="text-light-primary dark:text-dark-primary"
+              r="6"
+              fill="#d97706"
+              stroke="#ffffff"
+              strokeWidth="1.5"
             />
           </g>
-          <circle cx="100" cy="100" r="4" fill="currentColor" className="text-light-primary dark:text-dark-primary" />
+          <circle cx="100" cy="100" r="4.5" fill="#d97706" stroke="#ffffff" strokeWidth="1" />
           {/* Center Readout */}
           <text
             x="100"
@@ -339,25 +350,25 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
 
       {/* Quick Anchor Jump Controls + Live Moment Status */}
       <div className="flex flex-col gap-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
-        <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container">
+        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100/70 dark:bg-slate-900/40 border border-slate-200/50 dark:border-slate-800">
           <button
             type="button"
             onClick={() => jumpToWindow(brahma)}
-            className="py-1.5 rounded-md text-[11px] font-medium text-light-tertiary dark:text-dark-tertiary hover:bg-light-surface-container-lowest dark:hover:bg-dark-surface-container-high transition-colors whitespace-nowrap"
+            className="py-1.5 px-2 rounded-lg text-[11px] font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 transition-all whitespace-nowrap text-center"
           >
             ब्रह्म मुहूर्त
           </button>
           <button
             type="button"
             onClick={() => jumpToWindow(abhijit)}
-            className="py-1.5 rounded-md text-[11px] font-medium text-light-secondary dark:text-dark-secondary hover:bg-light-surface-container-lowest dark:hover:bg-dark-surface-container-high transition-colors whitespace-nowrap"
+            className="py-1.5 px-2 rounded-lg text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition-all whitespace-nowrap text-center"
           >
             अभिजित
           </button>
           <button
             type="button"
             onClick={() => jumpToWindow(rahu)}
-            className="py-1.5 rounded-md text-[11px] font-medium text-light-error dark:text-dark-error hover:bg-light-surface-container-lowest dark:hover:bg-dark-surface-container-high transition-colors whitespace-nowrap"
+            className="py-1.5 px-2 rounded-lg text-[11px] font-semibold text-rose-700 dark:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-all whitespace-nowrap text-center"
           >
             राहुकाल
           </button>

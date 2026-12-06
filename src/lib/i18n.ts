@@ -75,6 +75,8 @@ export const WORKSPACE_TAB_LABELS: Record<
   home: { hi: 'आज', en: 'Today', hinglish: 'Aaj' },
   panchang: { hi: 'पंचांग', en: 'Panchang', hinglish: 'Panchang' },
   kundali: { hi: 'कुंडली', en: 'Kundali', hinglish: 'Kundali' },
+  observatory: { hi: '३D खगोल', en: '3D Sky', hinglish: '3D Sky' },
+  transits: { hi: 'गोचर', en: 'Transits', hinglish: 'Gochar' },
   sadhana: { hi: 'साधना', en: 'Sadhana', hinglish: 'Sadhana' },
   mann: { hi: 'मन', en: 'Mann', hinglish: 'Mann' },
   pooja: { hi: 'पूजा-पाठ', en: 'Devotion', hinglish: 'Pooja-Paath' },
@@ -88,6 +90,8 @@ export const MOBILE_TAB_LABELS: Record<
   home: { hi: 'आज', en: 'Today', hinglish: 'Aaj' },
   panchang: { hi: 'पंचांग', en: 'Panchang', hinglish: 'Panchang' },
   kundali: { hi: 'कुंडली', en: 'Kundali', hinglish: 'Kundali' },
+  observatory: { hi: '३D खगोल', en: '3D Sky', hinglish: '3D Sky' },
+  transits: { hi: 'गोचर', en: 'Transits', hinglish: 'Gochar' },
   sadhana: { hi: 'साधना', en: 'Sadhana', hinglish: 'Sadhana' },
   mann: { hi: 'मन', en: 'Mann', hinglish: 'Mann' },
   pooja: { hi: 'पूजा', en: 'Pooja', hinglish: 'Pooja' },
@@ -120,6 +124,41 @@ export const PANCHANG_SUB_I18N: Record<PanchangSubViewId, TrilingualText> = {
     en: '12-Month Auspicious Muhurats',
     hinglish: '12-Mahine Shubh Muhurat',
   },
+  'personal-muhurat': {
+    hi: 'व्यक्तिगत मुहूर्त खोजक',
+    en: 'Personal Muhurat Finder',
+    hinglish: 'Personal Muhurat Finder',
+  },
+  panchapakshi: {
+    hi: 'पंचपक्षी कार्य-समय',
+    en: 'Panchapakshi Scheduler',
+    hinglish: 'Panchapakshi Time Guide',
+  },
+  'compare-dates': {
+    hi: 'पंचांग व गोचर तुलना',
+    en: 'Date & Transit Compare',
+    hinglish: 'Panchang & Gochar Compare',
+  },
+  'vrat-parana': {
+    hi: 'व्रत व पारण समय',
+    en: 'Vrat Parana & Harivasara',
+    hinglish: 'Vrat Parana Calculator',
+  },
+  'sky-dome': {
+    hi: 'स्थानीय आकाश दर्शक',
+    en: 'Local Sky Dome',
+    hinglish: 'Local Sky & Nakshatra Dome',
+  },
+  'grahan-vakri': {
+    hi: 'ग्रहण, सूतक व वक्री ग्रह',
+    en: 'Grahan & Vakri Tracker',
+    hinglish: 'Grahan, Sutak & Vakri',
+  },
+  gochar: {
+    hi: 'गोचर (ग्रह स्थिति)',
+    en: 'Planetary Transits (Gochar)',
+    hinglish: 'Gochar (Planet Transits)',
+  },
 };
 
 export const KUNDALI_SUB_I18N: Record<KundaliSubViewId, TrilingualText> = {
@@ -148,6 +187,11 @@ export const KUNDALI_SUB_I18N: Record<KundaliSubViewId, TrilingualText> = {
     en: 'Transits & Vimshottari Dasha',
     hinglish: 'Gochar & Vimshottari Dasha',
   },
+  'dasha-calendar': {
+    hi: 'दशा दृश्य कैलेंडर',
+    en: 'Dasha Visual Calendar',
+    hinglish: 'Dasha Visual Calendar',
+  },
   'life-events': {
     hi: 'जीवन घटना पूर्वानुमान',
     en: 'Life Events Forecast',
@@ -163,15 +207,25 @@ export const KUNDALI_SUB_I18N: Record<KundaliSubViewId, TrilingualText> = {
     en: 'Baby Name Finder',
     hinglish: 'Namakaran Baby Names',
   },
+  'rashi-psychology': {
+    hi: 'राशि मनोविज्ञान',
+    en: 'Rashi Psychology',
+    hinglish: 'Rashi Psychology',
+  },
+  'dasha-tree': {
+    hi: 'दशा वृक्ष चार्ट',
+    en: 'Dasha Hierarchy Tree',
+    hinglish: 'Dasha Tree Chart',
+  },
   'acharya-qa': {
     hi: 'आचार्य ज्योतिष प्रश्नोत्तरी',
     en: 'Jyotish Acharya Q&A',
     hinglish: 'Acharya Jyotish Q&A',
   },
   orrery: {
-    hi: 'लाइव ग्रह गोचर व चक्र',
-    en: 'Live Planetary Orrery',
-    hinglish: 'Live Graha Gochar Orrery',
+    hi: '३D खगोल वेधशाला व गोचर',
+    en: '3D Celestial Observatory',
+    hinglish: '3D Celestial Observatory',
   },
   'dasha-psychology': {
     hi: 'AI दशा मनोविज्ञान',
@@ -182,6 +236,21 @@ export const KUNDALI_SUB_I18N: Record<KundaliSubViewId, TrilingualText> = {
     hi: 'रत्न व रुद्राक्ष उपाय',
     en: 'Gemstones & Remedies',
     hinglish: 'Ratna & Upaya',
+  },
+  'family-pulse': {
+    hi: 'पारिवारिक कुंडली समूह',
+    en: 'Family Kundali Pulse',
+    hinglish: 'Family Kundali Pulse',
+  },
+  'learn-chart': {
+    hi: 'स्व-कुंडली पाठशाला',
+    en: 'Learn From Chart',
+    hinglish: 'Learn From Kundali',
+  },
+  rectification: {
+    hi: 'जन्म-समय शुद्धि सहायक',
+    en: 'Birth-Time Rectification',
+    hinglish: 'Janam Samay Shuddhi',
   },
 };
 
@@ -243,6 +312,21 @@ export const JYOTISH_SUB_I18N: Record<JyotishSubViewId, TrilingualText> = {
     hi: 'शास्त्रीय मार्गदर्शिका',
     en: 'Scriptural Guide',
     hinglish: 'Shastriya Margdarshika',
+  },
+  'swapna-shastra': {
+    hi: 'स्वप्न शास्त्र दैनंदिनी',
+    en: 'Swapna Shastra (Dreams)',
+    hinglish: 'Swapna Shastra Journal',
+  },
+  dinacharya: {
+    hi: 'दिनचर्या व ऋतुचर्या',
+    en: 'Dinacharya & Ritucharya',
+    hinglish: 'Dinacharya & Ritucharya',
+  },
+  'vastu-shastra': {
+    hi: 'वैदिक वास्तु दिशा दर्शक',
+    en: 'Vedic Vastu Wheel',
+    hinglish: 'Vedic Vastu Wheel',
   },
 };
 

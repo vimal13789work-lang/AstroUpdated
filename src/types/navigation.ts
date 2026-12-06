@@ -2,11 +2,24 @@ export type WorkspaceTabId =
   | 'home'
   | 'panchang'
   | 'kundali'
+  | 'observatory'
+  | 'transits'
   | 'sadhana'
   | 'mann'
   | 'pooja'
   | 'jyotish'
   | 'settings';
+
+export type KhagolStageTab = 'sphere' | 'ingress';
+export type KhagolSphereMode = 'natal' | 'sky' | 'synastry';
+
+export interface KhagolLaunchOptions {
+  mode?: KhagolSphereMode;
+  stage?: KhagolStageTab;
+  focusIngressId?: string;
+  filterGroup?: string;
+  horizonDays?: 30 | 180 | 365 | 730;
+}
 
 export type KundaliSubViewId =
   | 'overview'
@@ -14,13 +27,19 @@ export type KundaliSubViewId =
   | 'varshaphal-prashna'
   | 'yogas-doshas'
   | 'gochar-dasha'
+  | 'dasha-calendar'
   | 'life-events'
   | 'compatibility'
   | 'baby-names'
+  | 'rashi-psychology'
+  | 'dasha-tree'
   | 'acharya-qa'
   | 'orrery'
   | 'dasha-psychology'
-  | 'gemstones-remedies';
+  | 'gemstones-remedies'
+  | 'family-pulse'
+  | 'learn-chart'
+  | 'rectification';
 
 export type ChartSubModeId =
   | 'main'

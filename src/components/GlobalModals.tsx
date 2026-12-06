@@ -505,6 +505,22 @@ const QUICK_COMMANDS: {
     keywords: 'kundali birth chart lagna navamsha dasha planets milan कुंडली',
   },
   {
+    id: 'observatory',
+    tab: 'observatory',
+    icon: 'public',
+    titleHi: '३D खगोल वेधशाला (3D Celestial Model)',
+    descHi: 'इंटरैक्टिव Three.js ३D ग्रह मॉडल, पराशरी दृष्टि, गोचर स्क्रबर व ३D मिलान',
+    keywords: '3d observatory model orrery sphere celestial threejs खगोल वेधशाला गोचर',
+  },
+  {
+    id: 'transits',
+    tab: 'transits',
+    icon: 'timeline',
+    titleHi: 'आगामी ग्रह गोचर समयरेखा (3D Transits Timeline)',
+    descHi: 'Three.js ३D राशि-परिवर्तन कुंडल, आगामी सूर्य-गुरु-शनि-राहु गोचर तिथियाँ',
+    keywords: 'transits graha gochar ingress timeline zodiac change rashifal तीनडी गोचर समयरेखा',
+  },
+  {
     id: 'behaviour',
     tab: 'jyotish',
     icon: 'psychology',

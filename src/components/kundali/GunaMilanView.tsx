@@ -5,17 +5,20 @@ import { useUserProfile } from '../../context/UserProfileContext';
 import { calculateAshtakootaMilan } from '../../lib/ashtakootaMilan';
 import { calculateCouplePowerDominanceReport } from '../../lib/grahaPowerAndDominance';
 import { AshtakootaRadarSvg } from './KundaliChartVisuals';
+import { KundaliSynergyMatchRadar } from './KundaliSynergyMatchRadar';
 
 interface GunaMilanViewProps {
   selectedDate: Date;
   onOpenShareCard?: () => void;
   onOpenAddPartnerModal?: () => void;
+  onOpen3DSynastry?: () => void;
 }
 
 export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
   selectedDate,
   onOpenShareCard,
   onOpenAddPartnerModal,
+  onOpen3DSynastry,
 }) => {
   const { languageMode } = useAppSettings();
   const {
@@ -91,6 +94,18 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
 
         {hasPartnerSelected && (
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onOpen3DSynastry && (
+              <button
+                type="button"
+                onClick={onOpen3DSynastry}
+                className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-primary dark:bg-dark-primary text-label-md text-light-on-primary dark:text-dark-on-primary hover:opacity-90 whitespace-nowrap shrink-0"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  layers
+                </span>
+                <span>{isEn ? 'Overlay in 3D' : '३D मिलान देखें'}</span>
+              </button>
+            )}
             {onOpenShareCard && (
               <button
                 type="button"
@@ -402,6 +417,9 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
           ))}
         </div>
       </section>
+
+      {/* Interactive Kundali Synergy Match Radar */}
+      <KundaliSynergyMatchRadar languageMode={languageMode} />
         </>
       )}
     </div>

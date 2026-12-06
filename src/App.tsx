@@ -23,6 +23,7 @@ import {
 import { AppSettingsProvider, useAppSettings } from './context/AppSettingsContext';
 import { UserProfileProvider, useUserProfile } from './context/UserProfileContext';
 import { CloudSyncProvider } from './context/CloudSyncContext';
+import { AmbientAudioProvider } from './context/AmbientAudioContext';
 import { KundaliSubViewId, WorkspaceTabId } from './types/navigation';
 import { AppShellHeader } from './components/AppShellHeader';
 import {
@@ -37,6 +38,8 @@ import {
 import { HomeDashboard } from './components/HomeDashboard';
 import { PanchangWorkspace } from './components/panchang/PanchangWorkspace';
 import { KundaliWorkspace } from './components/kundali/KundaliWorkspace';
+import { LiveOrreryTransitView } from './components/kundali/LiveOrreryTransitView';
+import { TransitsDashboardSection } from './components/kundali/TransitsDashboardSection';
 import { JyotishBehaviourWorkspace } from './components/jyotish/JyotishBehaviourWorkspace';
 import { BhaktiPoojaWorkspace } from './components/bhakti/BhaktiPoojaWorkspace';
 import { SettingsWorkspace } from './components/settings/SettingsWorkspace';
@@ -46,6 +49,7 @@ import {
 } from './components/share/VisualShareCardStudio';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { FirebaseErrorBoundary } from './components/FirebaseErrorBoundary';
+import { WhatsAppMorningBulletinModal } from './components/share/WhatsAppMorningBulletinModal';
 
 const STORAGE_CITY_KEY = 'astropi_selected_city_v1';
 const KNOWN_BHAKTI_IDS = new Set<string>(BHAKTI_ENTRIES.map((e) => e.id));
@@ -142,6 +146,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
   const [dateCityOpen, setDateCityOpen] = useState(false);
   const [quickJumpOpen, setQuickJumpOpen] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [whatsAppModalOpen, setWhatsAppModalOpen] = useState(false);
   const [shareStudio, setShareStudio] = useState<ShareStudioLaunchState>({
     open: false,
     mode: 'panchang',
@@ -230,7 +235,17 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
   );
 
   const handleAddBehaviourLog = useCallback(
-    (input: { mood: BehaviourMoodId; energy: number; focus: number; note: string }) => {
+    (input: {
+      mood: BehaviourMoodId;
+      energy: number;
+      focus: number;
+      note: string;
+      actualMood?: BehaviourMoodId;
+      actualEnergy?: number;
+      actualFocus?: number;
+      alignmentScore?: number;
+      reflectionNote?: string;
+    }) => {
       const tithiLimb = panchang.limbs.find((l) => l.key === 'tithi');
       const nakshatraLimb = panchang.limbs.find((l) => l.key === 'nakshatra');
       const updated = saveBehaviourCheckIn({
@@ -245,6 +260,11 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         chandraRashiHi: panchang.chandraRashiHi,
         mahadashaHi: dasha.activeMahadasha.planet.nameHi,
         antardashaHi: dasha.activeAntardasha.planet.nameHi,
+        actualMood: input.actualMood,
+        actualEnergy: input.actualEnergy,
+        actualFocus: input.actualFocus,
+        alignmentScore: input.alignmentScore,
+        reflectionNote: input.reflectionNote?.trim(),
       });
       setBehaviourLogs(updated);
     },
@@ -263,7 +283,8 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background pb-20 lg:pb-10">
+    <AmbientAudioProvider behaviourLogs={behaviourLogs} selectedDate={selectedDate}>
+      <div className="min-h-screen flex flex-col bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background vedic-cosmic-bg transition-colors duration-300 pb-20 lg:pb-10">
       <AppShellHeader
         activeTab={routeState.activeTab}
         onSelectTab={handleSelectTab}
@@ -279,21 +300,30 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         onOpenShareStudio={() => openShareStudio('panchang', null)}
         onOpenGlossary={() => setGlossaryOpen(true)}
         onOpenCloudSettings={onOpenCloudSettings}
+        onOpenWhatsAppBulletin={() => setWhatsAppModalOpen(true)}
         panchang={panchang}
+        onShiftDate={handleShiftDate}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-6 pt-5 lg:pt-7">
+      <main
+        className={
+          routeState.activeTab === 'observatory'
+            ? 'flex-1 w-full flex flex-col'
+            : 'flex-1 max-w-7xl w-full mx-auto px-4 lg:px-6 pt-5 lg:pt-7'
+        }
+      >
         {routeState.activeTab === 'home' ? (
           <HomeDashboard
             panchang={panchang}
             selectedDate={selectedDate}
             onShiftDate={handleShiftDate}
+            onResetToday={() => setSelectedDate(new Date())}
             nowMinutes={effectiveNowMinutes}
             languageMode={languageMode}
             onNavigate={handleSelectTab}
             behaviourLogs={behaviourLogs}
             onQuickMoodLog={handleQuickMoodLog}
-            onOpenShareStudio={() => openShareStudio('panchang', null)}
+            onOpenShareStudio={(targetMode) => openShareStudio(targetMode ?? 'panchang', null)}
           />
         ) : routeState.activeTab === 'panchang' ? (
           <PanchangWorkspace
@@ -308,22 +338,52 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
               updateRoute({ activeTab: 'panchang', panchangSubView: subView })
             }
             onShareFestival={(ev) => openShareStudio('festival', ev)}
+            onOpenShareStudio={() => openShareStudio('panchang', null)}
             onOpenKundaliProfile={() => {
               setIsProfileEditorOpen(true);
               updateRoute({ activeTab: 'kundali', kundaliSubView: 'overview' });
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onNavigate={(tab) => updateRoute({ activeTab: tab })}
           />
         ) : routeState.activeTab === 'kundali' ? (
           <KundaliWorkspace
             panchang={panchang}
             selectedDate={selectedDate}
+            onSelectDate={(d) => setSelectedDate(d)}
             languageMode={languageMode}
             subView={routeState.kundaliSubView}
             onChangeSubView={(subView: KundaliSubViewId) =>
               updateRoute({ activeTab: 'kundali', kundaliSubView: subView })
             }
             onOpenGunaMilanShare={() => openShareStudio('guna-milan', null)}
+          />
+        ) : routeState.activeTab === 'observatory' ? (
+          <LiveOrreryTransitView
+            panchang={panchang}
+            selectedDate={selectedDate}
+            onSelectDate={(d) => setSelectedDate(d)}
+            showProfileSelector
+          />
+        ) : routeState.activeTab === 'transits' ? (
+          <PanchangWorkspace
+            panchang={panchang}
+            selectedDate={selectedDate}
+            onSelectDate={setSelectedDate}
+            onShiftDate={handleShiftDate}
+            nowMinutes={effectiveNowMinutes}
+            languageMode={languageMode}
+            subView="gochar"
+            onChangeSubView={(subView: PanchangSubViewId) =>
+              updateRoute({ activeTab: 'panchang', panchangSubView: subView })
+            }
+            onShareFestival={(ev) => openShareStudio('festival', ev)}
+            onOpenShareStudio={() => openShareStudio('panchang', null)}
+            onOpenKundaliProfile={() => {
+              setIsProfileEditorOpen(true);
+              updateRoute({ activeTab: 'kundali', kundaliSubView: 'overview' });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         ) : routeState.activeTab === 'mann' || routeState.activeTab === 'jyotish' ? (
           <JyotishBehaviourWorkspace
@@ -337,6 +397,9 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
             onChangeSubTab={(subTab: JyotishSubViewId) =>
               updateRoute({ activeTab: 'mann', jyotishSubView: subTab })
             }
+            onSelectDate={setSelectedDate}
+            onShiftDate={handleShiftDate}
+            onOpenShareStudio={() => openShareStudio('behaviour', null)}
           />
         ) : routeState.activeTab === 'sadhana' || routeState.activeTab === 'pooja' ? (
           <BhaktiPoojaWorkspace
@@ -409,13 +472,22 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         languageMode={languageMode}
         initialMode={shareStudio.mode}
         initialFestival={shareStudio.festival}
+        behaviourLogs={behaviourLogs}
         onJumpToGunaMilan={() =>
           updateRoute({ activeTab: 'kundali', kundaliSubView: 'compatibility' })
         }
       />
 
+      <WhatsAppMorningBulletinModal
+        isOpen={whatsAppModalOpen}
+        onClose={() => setWhatsAppModalOpen(false)}
+        panchang={panchang}
+        languageMode={languageMode}
+      />
+
       <OfflineIndicator languageMode={languageMode} />
-    </div>
+      </div>
+    </AmbientAudioProvider>
   );
 };
 

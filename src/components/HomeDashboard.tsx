@@ -25,17 +25,43 @@ import {
   HomepageBlockId,
 } from '../types/homepageConfig';
 import { SolarMuhuratDialCard } from './SolarMuhuratDialCard';
+import { DayRibbonTimeline } from './panchang/DayRibbonTimeline';
+import { InstantActionAdvisorCard } from './panchang/InstantActionAdvisorCard';
+import { ShubhMuhuratQuickPlannerCard } from './panchang/ShubhMuhuratQuickPlannerCard';
+import { PersonalDailyVedicScorecard } from './common/PersonalDailyVedicScorecard';
+import { DashaPsychologyInsightCard } from './dashboard/DashaPsychologyInsightCard';
+import { DashaTimelineCard } from './dashboard/DashaTimelineCard';
+import { CosmicAlignmentWidgets } from './dashboard/CosmicAlignmentWidgets';
+import { MonthlyCosmicTrendCard } from './dashboard/MonthlyCosmicTrendCard';
+import { CosmicTransitMapCard } from './dashboard/CosmicTransitMapCard';
+import { MuhuratDecisionPlannerCard } from './dashboard/MuhuratDecisionPlannerCard';
+import { MoodDashaCorrelationCard } from './dashboard/MoodDashaCorrelationCard';
+import { GuidedSadhanaSessionModal } from './dashboard/GuidedSadhanaSessionModal';
+import { AntardashaTransitionAlertBanner } from './dashboard/AntardashaTransitionAlertBanner';
+import { evaluateAntardashaTransitionAlert } from '../lib/antardashaTransitionAlert';
+import { DEEP_DASHA_PLANET_PROFILES } from '../lib/vedicDashaPsychology';
+import { WhatsAppMorningBulletinModal } from './share/WhatsAppMorningBulletinModal';
+import { MorningAudioBriefingBar } from './common/MorningAudioBriefingBar';
+import { CelestialSphere3DCanvas } from './kundali/CelestialSphere3DCanvas';
+import {
+  ObservatoryAspectKind,
+  ObservatoryChartMode,
+  buildObservatorySceneData,
+} from '../lib/observatory3d';
+import { PlanetKey } from '../lib/vedicKundali';
+import { StudioTemplateMode } from './share/VisualShareCardStudio';
 
 interface HomeDashboardProps {
   panchang: PanchangData;
   selectedDate: Date;
   onShiftDate: (deltaDays: number) => void;
+  onResetToday?: () => void;
   nowMinutes: number;
   languageMode: AppLanguageMode;
   onNavigate: (tab: WorkspaceTabId) => void;
   behaviourLogs: BehaviourCheckInEntry[];
   onQuickMoodLog: (mood: BehaviourMoodId) => void;
-  onOpenShareStudio: () => void;
+  onOpenShareStudio: (mode?: StudioTemplateMode) => void;
 }
 
 const WEEKDAY_MANTRAS: {
@@ -114,6 +140,41 @@ const PRESET_EN_LABELS: Record<string, string> = {
 
 const STORAGE_JAPA_KEY = 'astropi_daily_japa_v1';
 const STORAGE_SADHANA_DAYS_KEY = 'astropi_sadhana_days_v1';
+const STORAGE_DISMISSED_ANTAR_ALERTS_KEY = 'astropi_dismissed_antar_alerts_v1';
+const STORAGE_HOME_DENSITY_KEY = 'astropi_home_density_v1';
+
+const COMPACT_SECONDARY_BLOCKS = new Set<HomepageBlockId>([
+  'monthly-cosmic-trend',
+  'cosmic-transit-map',
+  'dasha-timeline',
+  'mood-correlation',
+  'jyotish-qa',
+  'vedic-insights',
+  'astronomy-fact',
+  'lunar-phase-calendar',
+]);
+
+function loadInitialDensityMode(): 'deep' | 'compact' {
+  try {
+    const raw = localStorage.getItem(STORAGE_HOME_DENSITY_KEY);
+    return raw === 'compact' ? 'compact' : 'deep';
+  } catch {
+    return 'deep';
+  }
+}
+
+function loadDismissedAntarAlerts(): string[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_DISMISSED_ANTAR_ALERTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 function getDateKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
@@ -151,6 +212,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   panchang,
   selectedDate,
   onShiftDate,
+  onResetToday,
   nowMinutes,
   languageMode,
   onNavigate,
@@ -159,13 +221,36 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onOpenShareStudio,
 }) => {
   const isEn = languageMode === 'en';
-  const { profile, kundali, dasha } = useUserProfile();
+  const { profile, kundali, dasha, ashtakavargaReport } = useUserProfile();
   const { homepageConfig, applyHomepagePreset } = useAppSettings();
   const dateKey = getDateKey(selectedDate);
+  const todayDateKey = getDateKey(new Date());
+  const isSelectedToday = dateKey === todayDateKey;
 
   const [japaCount, setJapaCount] = useState<number>(() => loadJapaCount(dateKey));
   const [sadhanaDays, setSadhanaDays] = useState<string[]>(() => loadSadhanaDays());
+  const [dismissedAlertIds, setDismissedAlertIds] = useState<string[]>(() =>
+    loadDismissedAntarAlerts()
+  );
+  const [densityMode, setDensityMode] = useState<'deep' | 'compact'>(() =>
+    loadInitialDensityMode()
+  );
+  const [guidedSadhanaOpen, setGuidedSadhanaOpen] = useState(false);
+  const [previewTransitionAlert, setPreviewTransitionAlert] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [whatsAppModalOpen, setWhatsAppModalOpen] = useState(false);
+  const [muhuratCardMode, setMuhuratCardMode] = useState<'ribbon' | 'dial'>('ribbon');
+  const [dashboardView, setDashboardView] = useState<'list' | 'celestial3d'>('list');
+  const [previewMode, setPreviewMode] = useState<ObservatoryChartMode>('sky');
+  const [previewSelectedPlanet, setPreviewSelectedPlanet] = useState<PlanetKey>('moon');
+  const [previewAutoRotate, setPreviewAutoRotate] = useState<boolean>(true);
+  const [previewAspects, setPreviewAspects] = useState<Set<ObservatoryAspectKind>>(
+    () => new Set<ObservatoryAspectKind>(['parashari', 'trine', 'conjunction'])
+  );
+  const [previewFocusRequest, setPreviewFocusRequest] = useState<{
+    key: PlanetKey;
+    nonce: number;
+  } | null>(null);
 
   const natalMoonPlanet = useMemo(
     () => kundali.planets.find((p) => p.key === 'moon'),
@@ -184,6 +269,19 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   useEffect(() => {
     setJapaCount(loadJapaCount(dateKey));
   }, [dateKey]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_HOME_DENSITY_KEY, densityMode);
+    } catch {
+      // ignore
+    }
+  }, [densityMode]);
+
+  const activeMahaDeepProfile = useMemo(
+    () => DEEP_DASHA_PLANET_PROFILES[dasha.activeMahadasha.planet.key],
+    [dasha.activeMahadasha.planet.key]
+  );
 
   useEffect(() => {
     const handleHydrated = () => {
@@ -257,6 +355,83 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     () => getUpcomingVedicFestivals(selectedDate, panchang.city, 30).slice(0, 3),
     [selectedDate, panchang.city]
   );
+
+  const antardashaTransitionAlert = useMemo(
+    () => evaluateAntardashaTransitionAlert(dasha, selectedDate, kundali),
+    [dasha, selectedDate, kundali]
+  );
+
+  const isLiveAlertActive = Boolean(
+    antardashaTransitionAlert &&
+      antardashaTransitionAlert.isWithinWindow &&
+      !dismissedAlertIds.includes(antardashaTransitionAlert.id)
+  );
+  const showTransitionAlert = Boolean(
+    antardashaTransitionAlert && (isLiveAlertActive || previewTransitionAlert)
+  );
+
+  const handleDismissTransitionAlert = () => {
+    if (previewTransitionAlert) {
+      setPreviewTransitionAlert(false);
+    }
+    if (antardashaTransitionAlert?.isWithinWindow) {
+      setDismissedAlertIds((prev) => {
+        if (prev.includes(antardashaTransitionAlert.id)) return prev;
+        const next = [antardashaTransitionAlert.id, ...prev].slice(0, 20);
+        try {
+          localStorage.setItem(STORAGE_DISMISSED_ANTAR_ALERTS_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    }
+  };
+
+  const handleTogglePreviewTransitionAlert = () => {
+    if (!antardashaTransitionAlert) return;
+    if (antardashaTransitionAlert.isWithinWindow) {
+      setDismissedAlertIds((prev) => {
+        const next = prev.filter((x) => x !== antardashaTransitionAlert.id);
+        try {
+          localStorage.setItem(STORAGE_DISMISSED_ANTAR_ALERTS_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setPreviewTransitionAlert((prev) => {
+      const next = !prev;
+      if (next) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return next;
+    });
+  };
+
+  const live3DSceneData = useMemo(() => {
+    if (dashboardView !== 'celestial3d') return null;
+    const transitMoment = new Date(selectedDate);
+    transitMoment.setHours(Math.floor(nowMinutes / 60), nowMinutes % 60, 0, 0);
+    return buildObservatorySceneData({
+      natalKundali: kundali,
+      transitDate: transitMoment,
+      city: panchang.city,
+      mode: previewMode,
+    });
+  }, [dashboardView, selectedDate, nowMinutes, kundali, panchang.city, previewMode]);
+
+  const togglePreviewAspect = (kind: ObservatoryAspectKind) => {
+    setPreviewAspects((prev) => {
+      const next = new Set(prev);
+      if (next.has(kind)) next.delete(kind);
+      else next.add(kind);
+      return next;
+    });
+  };
 
   const activeChoghadiya = useMemo(() => {
     const all = [...panchang.dayChoghadiya, ...panchang.nightChoghadiya];
@@ -382,24 +557,33 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const renderBehaviourPulseCard = () => (
     <article
       key="astropi-behaviour-pulse"
-      className="md:col-span-6 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col justify-between gap-4"
+      className="md:col-span-6 rounded-2xl border border-indigo-200/80 dark:border-indigo-800/80 bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/50 dark:from-indigo-950/40 dark:via-dark-surface-container-low dark:to-sky-950/30 p-5 md:p-6 shadow-sm flex flex-col justify-between gap-4 relative overflow-hidden"
     >
-      <header className="flex items-start justify-between gap-3">
-        <div>
-          <div className="text-xs font-medium text-light-tertiary dark:text-dark-tertiary">
-            {isEn ? 'AstroPI Behaviour Pulse' : 'AstroPI व्यवहार पल्स'} ·{' '}
-            {behaviourPulse.mahadashaNameHi} / {behaviourPulse.antardashaNameHi}{' '}
-            {isEn ? 'Dasha' : 'दशा'}
+      <div className="absolute -top-12 -right-12 w-36 h-36 rounded-full bg-gradient-to-br from-indigo-500/15 to-purple-500/15 blur-2xl pointer-events-none" />
+
+      <header className="flex items-start justify-between gap-3 relative z-10">
+        <div className="flex items-center gap-3">
+          <span className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 text-white flex items-center justify-center font-bold shadow-md shadow-indigo-500/25 shrink-0">
+            <span className="material-symbols-outlined text-[22px]">psychology</span>
+          </span>
+          <div>
+            <div className="text-xs font-semibold text-indigo-700 dark:text-indigo-300 flex flex-wrap items-center gap-1.5">
+              <span>{isEn ? 'AstroPI Behaviour Pulse' : 'AstroPI व्यवहार पल्स'}</span>
+              <span aria-hidden="true" className="text-indigo-400">·</span>
+              <span className="font-bold text-indigo-900 dark:text-indigo-200">
+                {behaviourPulse.mahadashaNameHi}/{behaviourPulse.antardashaNameHi} {isEn ? 'Dasha' : 'दशा'}
+              </span>
+            </div>
+            <h2 className="font-headline text-xl font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5 text-balance">
+              {isEn ? behaviourPulse.weatherLabelEn : behaviourPulse.weatherLabelHi}
+            </h2>
           </div>
-          <h2 className="font-headline text-xl font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
-            {isEn ? behaviourPulse.weatherLabelEn : behaviourPulse.weatherLabelHi}
-          </h2>
         </div>
-        <div className="text-right shrink-0">
-          <div className="font-mono text-xl font-semibold tabular-nums text-light-tertiary dark:text-dark-tertiary">
+        <div className="text-right shrink-0 px-3 py-1.5 rounded-xl bg-white/80 dark:bg-dark-surface-container border border-indigo-200/70 dark:border-indigo-800/70 shadow-xs">
+          <div className="font-mono text-xl font-bold tabular-nums text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-400 dark:to-purple-400">
             {behaviourPulse.harmonyScore}%
           </div>
-          <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <div className="text-[10px] font-semibold text-indigo-600/80 dark:text-indigo-300/80 uppercase tracking-wider">
             {isEn
               ? `Moon H${behaviourPulse.chandraHouseFromNatal}`
               : `चन्द्र भाव ${behaviourPulse.chandraHouseFromNatal}`}
@@ -407,45 +591,47 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
       </header>
 
-      <p className="text-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+      <p className="text-sm text-light-on-surface/90 dark:text-dark-on-surface/90 leading-relaxed relative z-10 font-medium">
         {isEn ? behaviourPulse.mindToneEn : behaviourPulse.mindToneHi}
       </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-        <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container">
-          <div className="font-medium text-light-tertiary dark:text-dark-tertiary mb-1">
-            {isEn ? 'Aligned Action' : 'आज का सार्थक अभ्यास'}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs relative z-10">
+        <div className="p-3.5 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs">
+          <div className="font-bold text-emerald-800 dark:text-emerald-300 mb-1 flex items-center gap-1.5">
+            <span className="material-symbols-outlined text-[16px] text-emerald-600 dark:text-emerald-400">check_circle</span>
+            <span>{isEn ? 'Aligned Action' : 'आज का सार्थक अभ्यास'}</span>
           </div>
-          <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+          <p className="text-emerald-950 dark:text-emerald-100 leading-relaxed font-medium">
             {isEn ? behaviourPulse.doActionEn : behaviourPulse.doActionHi}
           </p>
         </div>
-        <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container">
-          <div className="font-medium text-light-error dark:text-dark-error mb-1">
-            {isEn ? 'Watch Out For' : 'मानसिक सावधानी'}
+        <div className="p-3.5 rounded-xl bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-800/60 shadow-2xs">
+          <div className="font-bold text-rose-800 dark:text-rose-300 mb-1 flex items-center gap-1.5">
+            <span className="material-symbols-outlined text-[16px] text-rose-600 dark:text-rose-400">warning</span>
+            <span>{isEn ? 'Watch Out For' : 'मानसिक सावधानी'}</span>
           </div>
-          <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+          <p className="text-rose-950 dark:text-rose-100 leading-relaxed font-medium">
             {isEn ? behaviourPulse.avoidActionEn : behaviourPulse.avoidActionHi}
           </p>
         </div>
       </div>
 
       {/* 1-Tap Mood Check-in */}
-      <div className="pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+      <div className="pt-3 border-t border-indigo-100 dark:border-indigo-900/60 flex flex-col gap-2 relative z-10">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span className="font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {todayMoodLogged
               ? isEn
                 ? `Logged today: ${BEHAVIOUR_MOOD_META[todayMoodLogged.mood].labelEn}`
                 : `आज दर्ज मनःस्थिति: ${BEHAVIOUR_MOOD_META[todayMoodLogged.mood].labelHi}`
               : isEn
                 ? 'Quick Mood Check-in (auto-tagged with Tithi & Dasha):'
-                : 'त्वरित मनःस्थिति दर्ज करें (तिथि व दशा के साथ स्वतः टैग):'}
+                : 'त्वरित मनःस्थिति दर्ज करें:'}
           </span>
           <button
             type="button"
             onClick={() => onNavigate('jyotish')}
-            className="font-semibold text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap"
+            className="font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 hover:underline whitespace-nowrap"
           >
             {isEn ? 'Behaviour Hub →' : 'व्यवहार हब →'}
           </button>
@@ -459,10 +645,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 key={moodKey}
                 type="button"
                 onClick={() => onQuickMoodLog(moodKey)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
                   isSelected
-                    ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                    : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container'
+                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-sm'
+                    : 'border border-indigo-200/70 dark:border-indigo-800/60 bg-white/80 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:border-indigo-300'
                 }`}
               >
                 {isEn ? meta.labelEn.split(' ')[0] : meta.labelHi.split(' ')[0]}
@@ -480,25 +666,32 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         return (
           <article
             key={id}
-            className="md:col-span-5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-5 flex flex-col justify-between gap-4"
+            className="md:col-span-5 rounded-2xl border border-amber-300/80 dark:border-amber-700/70 bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-rose-500/10 dark:from-amber-950/50 dark:via-orange-950/30 dark:to-rose-950/35 p-5 md:p-6 shadow-sm flex flex-col justify-between gap-4 relative overflow-hidden"
           >
-            <header className="flex items-start justify-between gap-3">
-              <div>
-                <div className="text-xs font-medium text-light-primary dark:text-dark-primary">
-                  {isEn ? "Today's Panchang" : 'आज का पंचांग'} · {panchang.dateStrHi}
+            <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-gradient-to-br from-amber-500/20 to-orange-500/20 blur-2xl pointer-events-none" />
+
+            <header className="flex items-start justify-between gap-3 relative z-10">
+              <div className="flex items-center gap-3">
+                <span className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-500 text-white flex items-center justify-center font-bold shadow-md shadow-orange-500/25 shrink-0">
+                  <span className="material-symbols-outlined text-[24px]">wb_sunny</span>
+                </span>
+                <div>
+                  <div className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                    {isEn ? "Today's Panchang" : 'आज का पंचांग'} · {panchang.dateStrHi}
+                  </div>
+                  <h2 className="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                    {isEn
+                      ? WEEKDAY_EN[panchang.weekdayIndex]
+                      : `${panchang.weekdayHi} · ${WEEKDAY_EN[panchang.weekdayIndex].split(' · ')[0]}`}
+                  </h2>
                 </div>
-                <h2 className="font-headline text-2xl font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
-                  {isEn
-                    ? WEEKDAY_EN[panchang.weekdayIndex]
-                    : `${panchang.weekdayHi} · ${WEEKDAY_EN[panchang.weekdayIndex].split(' · ')[0]}`}
-                </h2>
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
                   onClick={() => onShiftDate(-1)}
                   aria-label={isEn ? 'Previous day' : 'पिछला दिन'}
-                  className="w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary"
+                  className="w-8 h-8 rounded-lg border border-amber-300/60 dark:border-amber-700/60 bg-white/80 dark:bg-dark-surface-container flex items-center justify-center text-amber-800 dark:text-amber-300 hover:bg-amber-100/60 transition-colors shadow-2xs"
                 >
                   <span className="material-symbols-outlined text-[16px]">chevron_left</span>
                 </button>
@@ -506,25 +699,41 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   type="button"
                   onClick={() => onShiftDate(1)}
                   aria-label={isEn ? 'Next day' : 'अगला दिन'}
-                  className="w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary"
+                  className="w-8 h-8 rounded-lg border border-amber-300/60 dark:border-amber-700/60 bg-white/80 dark:bg-dark-surface-container flex items-center justify-center text-amber-800 dark:text-amber-300 hover:bg-amber-100/60 transition-colors shadow-2xs"
                 >
                   <span className="material-symbols-outlined text-[16px]">chevron_right</span>
                 </button>
               </div>
             </header>
 
-            <div className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant border-y border-light-outline-variant dark:border-dark-outline-variant">
-              <div className="py-2.5 flex items-center justify-between gap-2 text-sm">
-                <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn ? 'Tithi' : 'तिथि (Tithi)'}
+            {/* Clean Hairline-Separated Auspicious & Caution Timing Summary */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 relative z-10 text-xs pt-0.5">
+              {abhijit && (
+                <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-800 dark:text-emerald-300 font-mono tabular-nums">
+                  <span className="material-symbols-outlined text-[15px] text-emerald-600 dark:text-emerald-400" aria-hidden="true">verified</span>
+                  <span>अभिजित: {formatTimeShortHi(abhijit.startMinutes)}–{formatTimeShortHi(abhijit.endMinutes)}</span>
                 </span>
-                <div className="text-right">
-                  <span className="font-medium text-light-on-surface dark:text-dark-on-surface">
+              )}
+              {rahuKaal && (
+                <span className="inline-flex items-center gap-1.5 font-semibold text-rose-800 dark:text-rose-300 font-mono tabular-nums">
+                  <span className="material-symbols-outlined text-[15px] text-rose-600 dark:text-rose-400" aria-hidden="true">block</span>
+                  <span>राहुकाल: {formatTimeShortHi(rahuKaal.startMinutes)}–{formatTimeShortHi(rahuKaal.endMinutes)}</span>
+                </span>
+              )}
+            </div>
+
+            <div className="divide-y divide-amber-200/60 dark:divide-amber-800/40 border-y border-amber-200/70 dark:border-amber-800/50 relative z-10">
+              <div className="py-2.5 flex items-center justify-between gap-2 text-sm">
+                <span className="text-xs font-semibold text-amber-900/80 dark:text-amber-200/80">
+                  {isEn ? 'Tithi' : 'तिथि'}
+                </span>
+                <div className="text-right flex items-center gap-2">
+                  <span className="font-bold text-sm text-light-on-surface dark:text-dark-on-surface">
                     {tithiLimb?.nameHi}
                   </span>
                   {tithiLimb?.endTimeMinutes !== null &&
                     tithiLimb?.endTimeMinutes !== undefined && (
-                      <span className="font-mono text-xs tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant ml-2">
+                      <span className="font-mono text-xs tabular-nums text-amber-800 dark:text-amber-300 font-semibold">
                         {isEn ? 'till' : 'तक'} {formatTimeShortHi(tithiLimb.endTimeMinutes)}
                       </span>
                     )}
@@ -532,16 +741,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </div>
 
               <div className="py-2.5 flex items-center justify-between gap-2 text-sm">
-                <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn ? 'Nakshatra' : 'नक्षत्र (Nakshatra)'}
+                <span className="text-xs font-semibold text-amber-900/80 dark:text-amber-200/80">
+                  {isEn ? 'Nakshatra' : 'नक्षत्र'}
                 </span>
-                <div className="text-right">
-                  <span className="font-medium text-light-on-surface dark:text-dark-on-surface">
+                <div className="text-right flex items-center gap-2">
+                  <span className="font-bold text-sm text-light-on-surface dark:text-dark-on-surface">
                     {nakshatraLimb?.nameHi}
                   </span>
                   {nakshatraLimb?.endTimeMinutes !== null &&
                     nakshatraLimb?.endTimeMinutes !== undefined && (
-                      <span className="font-mono text-xs tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant ml-2">
+                      <span className="font-mono text-xs tabular-nums text-emerald-800 dark:text-emerald-300 font-semibold">
                         {isEn ? 'till' : 'तक'} {formatTimeShortHi(nakshatraLimb.endTimeMinutes)}
                       </span>
                     )}
@@ -549,108 +758,195 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </div>
 
               <div className="py-2.5 flex items-center justify-between gap-2 text-sm">
-                <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn ? 'Yoga / Karana' : 'योग / करण'}
+                <span className="text-xs font-semibold text-amber-900/80 dark:text-amber-200/80">
+                  {isEn ? 'Yoga / Karana' : 'योग · करण'}
                 </span>
-                <span className="font-medium text-light-on-surface dark:text-dark-on-surface">
+                <span className="font-semibold text-xs text-light-on-surface dark:text-dark-on-surface">
                   {yogaLimb?.nameHi} · {karanaLimb?.nameHi}
                 </span>
               </div>
 
               <div className="py-2.5 flex items-center justify-between gap-2 text-sm">
-                <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn ? 'Sunrise / Sunset' : 'सूर्योदय / सूर्यास्त'}
+                <span className="text-xs font-semibold text-amber-900/80 dark:text-amber-200/80">
+                  {isEn ? 'Sunrise / Sunset' : 'सूर्योदय · सूर्यास्त'}
                 </span>
-                <span className="font-mono text-sm font-medium tabular-nums text-light-on-surface dark:text-dark-on-surface">
-                  {formatTimeShortHi(panchang.sunriseMinutes)} /{' '}
-                  {formatTimeShortHi(panchang.sunsetMinutes)}
+                <span className="font-mono text-xs font-bold tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                  {formatTimeShortHi(panchang.sunriseMinutes)} – {formatTimeShortHi(panchang.sunsetMinutes)}
                 </span>
               </div>
             </div>
 
-            <footer className="flex items-center justify-between gap-2">
-              <span className="text-xs text-light-secondary dark:text-dark-secondary font-medium">
-                {activeHoraState.activeHora.nameHi}
+            <footer className="flex items-center justify-between gap-2 relative z-10">
+              <span className="inline-flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300 font-bold">
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">schedule</span>
+                <span>होरा: {activeHoraState.activeHora.nameHi}</span>
               </span>
-              <button
-                type="button"
-                onClick={() => onNavigate('panchang')}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-light-primary dark:text-dark-primary hover:underline"
-              >
-                <span>{isEn ? 'Full Panchang' : 'संपूर्ण पंचांग'}</span>
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  arrow_forward
-                </span>
-              </button>
+              <div className="flex items-center gap-3">
+                {onOpenShareStudio && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenShareStudio('panchang')}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-200 hover:underline"
+                    title={isEn ? 'Share Panchang Card' : 'पंचांग कार्ड शेयर करें'}
+                  >
+                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                      auto_awesome_mosaic
+                    </span>
+                    <span>{isEn ? 'Share Card' : 'शेयर कार्ड'}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onNavigate('panchang')}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-200 hover:underline"
+                >
+                  <span>{isEn ? 'Full Panchang' : 'संपूर्ण पंचांग'}</span>
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    arrow_forward
+                  </span>
+                </button>
+              </div>
             </footer>
           </article>
         );
 
       case 'solar-dial':
         return (
-          <SolarMuhuratDialCard
-            key={id}
-            panchang={panchang}
-            nowMinutes={nowMinutes}
-            languageMode={languageMode}
-          />
+          <div key={id} className="md:col-span-7 flex flex-col gap-4">
+            {/* View Mode Toggle: 24h Ribbon vs Solar Dial */}
+            <div className="flex items-center justify-between px-1">
+              <span className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[16px] text-amber-500">
+                  {muhuratCardMode === 'ribbon' ? 'linear_scale' : 'timelapse'}
+                </span>
+                <span>{isEn ? 'Muhurat Timeline View' : 'मुहूर्त दृश्य मोड'}</span>
+              </span>
+              <div className="flex rounded-lg border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden p-0.5 bg-light-surface-container dark:bg-dark-surface-container text-xs">
+                <button
+                  type="button"
+                  onClick={() => setMuhuratCardMode('ribbon')}
+                  className={`px-3 py-1 rounded-md font-semibold transition-colors flex items-center gap-1 ${
+                    muhuratCardMode === 'ribbon'
+                      ? 'bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary shadow-xs'
+                      : 'text-light-on-surface dark:text-dark-on-surface hover:text-light-primary'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[14px]">linear_scale</span>
+                  <span>{isEn ? '24h Ribbon' : '२४-घंटे रेखा'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMuhuratCardMode('dial')}
+                  className={`px-3 py-1 rounded-md font-semibold transition-colors flex items-center gap-1 ${
+                    muhuratCardMode === 'dial'
+                      ? 'bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary shadow-xs'
+                      : 'text-light-on-surface dark:text-dark-on-surface hover:text-light-primary'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[14px]">timelapse</span>
+                  <span>{isEn ? 'Solar Dial' : 'सौर चक्र'}</span>
+                </button>
+              </div>
+            </div>
+
+            {muhuratCardMode === 'ribbon' ? (
+              <DayRibbonTimeline
+                panchang={panchang}
+                nowMinutes={nowMinutes}
+                languageMode={languageMode}
+              />
+            ) : (
+              <SolarMuhuratDialCard
+                panchang={panchang}
+                nowMinutes={nowMinutes}
+                languageMode={languageMode}
+              />
+            )}
+
+            {/* Instant Action Advisor */}
+            <InstantActionAdvisorCard
+              panchang={panchang}
+              nowMinutes={nowMinutes}
+              languageMode={languageMode}
+              onExploreMuhurat={() => onNavigate('panchang')}
+            />
+          </div>
         );
 
       case 'daily-mantra':
         return (
           <article
             key={id}
-            className="md:col-span-3 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-5 flex flex-col justify-between gap-4"
+            className="md:col-span-3 rounded-2xl border border-amber-300/80 dark:border-amber-700/70 bg-gradient-to-br from-amber-500/15 via-yellow-500/10 to-orange-500/15 dark:from-amber-950/50 dark:via-yellow-950/30 dark:to-orange-950/40 p-5 md:p-6 shadow-sm flex flex-col justify-between gap-4 relative overflow-hidden"
           >
-            <header className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="font-title text-lg font-semibold text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? 'Daily Mantra Japa' : 'दैनिक मंत्र जप'}
-                </h2>
-                <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn
-                    ? `${todayMantra.planetEn} · 108 Mala`
-                    : `${todayMantra.planetHi} · १०८ माला`}
-                </p>
+            <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full bg-gradient-to-br from-amber-400/20 to-orange-500/20 blur-2xl pointer-events-none" />
+
+            <header className="flex items-start justify-between gap-2 relative z-10">
+              <div className="flex items-center gap-2.5">
+                <span className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-600 text-white flex items-center justify-center font-bold shadow-md shadow-orange-500/25 shrink-0">
+                  <span className="material-symbols-outlined text-[20px]">temple_hindu</span>
+                </span>
+                <div>
+                  <h2 className="font-title text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+                    {isEn ? 'Daily Mantra Japa' : 'दैनिक मंत्र जप'}
+                  </h2>
+                  <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                    {isEn
+                      ? `${todayMantra.planetEn} · 108 Mala`
+                      : `${todayMantra.planetHi} · १०८ माला`}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={handleResetJapa}
                 aria-label={isEn ? 'Reset Japa count' : 'जप रीसेट करें'}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-amber-800 dark:text-amber-300 hover:bg-amber-100/60 dark:hover:bg-dark-surface-container transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px]">refresh</span>
               </button>
             </header>
 
-            <div className="flex flex-col gap-2">
-              <p className="font-headline text-xl leading-snug font-semibold text-light-primary dark:text-dark-primary">
+            <div className="flex flex-col gap-2 relative z-10">
+              <p className="font-headline text-xl leading-snug font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-700 via-orange-600 to-rose-700 dark:from-amber-300 dark:via-orange-300 dark:to-rose-300">
                 {todayMantra.mantra}
               </p>
-              <p className="text-xs leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <p className="text-xs leading-relaxed text-light-on-surface/90 dark:text-dark-on-surface/90 font-medium">
                 {isEn ? todayMantra.meaningEn : todayMantra.meaningHi}
               </p>
             </div>
 
-            <footer className="pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-2">
+            <footer className="pt-3 border-t border-amber-200/60 dark:border-amber-800/50 flex flex-wrap items-center justify-between gap-2 relative z-10">
               <div className="flex items-baseline gap-1 font-mono tabular-nums">
-                <span className="text-xl font-semibold text-light-on-surface dark:text-dark-on-surface">
+                <span className="text-2xl font-bold text-amber-800 dark:text-amber-300">
                   {japaCount}
                 </span>
-                <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
                   / 108
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={handleIncrementJapa}
-                className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container transition-transform active:scale-95 text-xs font-medium whitespace-nowrap"
-              >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  touch_app
-                </span>
-                <span>{isEn ? '+1 Bead' : '+१ मनका'}</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setGuidedSadhanaOpen(true)}
+                  className="inline-flex items-center gap-1 px-3 min-h-[40px] rounded-xl border border-amber-500/60 bg-white/80 dark:bg-dark-surface-container text-amber-900 dark:text-amber-200 hover:bg-amber-100/70 text-xs font-semibold transition-colors whitespace-nowrap"
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    self_improvement
+                  </span>
+                  <span>{isEn ? 'Guided' : 'सजीव साधना'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleIncrementJapa}
+                  className="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold transition-all active:scale-95 text-xs shadow-md shadow-orange-500/25 whitespace-nowrap"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    touch_app
+                  </span>
+                  <span>{isEn ? '+1 Bead' : '+१ मनका'}</span>
+                </button>
+              </div>
             </footer>
           </article>
         );
@@ -659,23 +955,28 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         return (
           <article
             key={id}
-            className="md:col-span-6 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col justify-between gap-4"
+            className="md:col-span-6 rounded-2xl border border-amber-200/80 dark:border-amber-800/60 bg-gradient-to-br from-amber-50/40 via-white to-orange-50/30 dark:from-dark-surface-container-low dark:to-dark-surface-container p-5 md:p-6 shadow-sm flex flex-col justify-between gap-4"
           >
             <header className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="font-title text-lg font-semibold text-light-on-surface dark:text-dark-on-surface">
-                  {dailyRashifal.rashiMeta.nameHi} {isEn ? 'Rashifal' : 'राशिफल'} ·{' '}
-                  {dailyRashifal.rashiMeta.nameEn.split(' · ')[0]}
-                </h2>
-                <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {dailyRashifal.forecast.chandrabalaLabelHi} · {dailyRashifal.forecast.toneHi}
-                </p>
+              <div className="flex items-center gap-3">
+                <span className="w-10 h-10 rounded-xl bg-gradient-to-tr from-rose-500 to-amber-500 text-white flex items-center justify-center font-bold shadow-md shadow-amber-500/25 shrink-0">
+                  <span className="material-symbols-outlined text-[22px]">auto_stories</span>
+                </span>
+                <div>
+                  <h2 className="font-title text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+                    {dailyRashifal.rashiMeta.nameHi} {isEn ? 'Rashifal' : 'राशिफल'} ·{' '}
+                    {dailyRashifal.rashiMeta.nameEn.split(' · ')[0]}
+                  </h2>
+                  <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                    {dailyRashifal.forecast.chandrabalaLabelHi} · {dailyRashifal.forecast.toneHi}
+                  </p>
+                </div>
               </div>
               <select
                 aria-label={isEn ? 'Select Moon Sign' : 'राशि चुनें'}
                 value={selectedRashiIdx}
                 onChange={(e) => setSelectedRashiIdx(Number(e.target.value))}
-                className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-2.5 py-1.5 text-xs font-medium text-light-on-surface dark:text-dark-on-surface"
+                className="rounded-xl border border-amber-300/80 dark:border-amber-700/80 bg-white/90 dark:bg-dark-surface-container px-3 py-1.5 text-xs font-bold text-amber-900 dark:text-amber-200 shadow-2xs"
               >
                 {RASHI_META_TABLE.map((r) => (
                   <option key={r.rashiIndex} value={r.rashiIndex}>
@@ -685,49 +986,54 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </select>
             </header>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-              <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container">
-                <div className="font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn ? 'Career & Work' : 'कार्य व कर्मक्षेत्र'}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-3.5 rounded-xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200/80 dark:border-sky-800/60 shadow-2xs">
+                <div className="font-bold text-sky-800 dark:text-sky-300 flex items-center gap-1.5 mb-1">
+                  <span className="material-symbols-outlined text-[16px] text-sky-600 dark:text-sky-400">work</span>
+                  <span>{isEn ? 'Career & Work' : 'कार्य व कर्मक्षेत्र'}</span>
                 </div>
-                <p className="text-light-on-surface dark:text-dark-on-surface mt-1 leading-relaxed">
+                <p className="text-sky-950 dark:text-sky-100 leading-relaxed font-medium">
                   {dailyRashifal.forecast.careerHi}
                 </p>
               </div>
-              <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container">
-                <div className="font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn ? 'Finance' : 'अर्थ व निर्णय'}
+              <div className="p-3.5 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs">
+                <div className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 mb-1">
+                  <span className="material-symbols-outlined text-[16px] text-emerald-600 dark:text-emerald-400">payments</span>
+                  <span>{isEn ? 'Finance' : 'अर्थ व निर्णय'}</span>
                 </div>
-                <p className="text-light-on-surface dark:text-dark-on-surface mt-1 leading-relaxed">
+                <p className="text-emerald-950 dark:text-emerald-100 leading-relaxed font-medium">
                   {dailyRashifal.forecast.financeHi}
                 </p>
               </div>
-              <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container">
-                <div className="font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn ? 'Family & Bonds' : 'परिवार व संबंध'}
+              <div className="p-3.5 rounded-xl bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-800/60 shadow-2xs">
+                <div className="font-bold text-rose-800 dark:text-rose-300 flex items-center gap-1.5 mb-1">
+                  <span className="material-symbols-outlined text-[16px] text-rose-600 dark:text-rose-400">diversity_1</span>
+                  <span>{isEn ? 'Family & Bonds' : 'परिवार व संबंध'}</span>
                 </div>
-                <p className="text-light-on-surface dark:text-dark-on-surface mt-1 leading-relaxed">
+                <p className="text-rose-950 dark:text-rose-100 leading-relaxed font-medium">
                   {dailyRashifal.forecast.familyHi}
                 </p>
               </div>
-              <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container">
-                <div className="font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn ? 'Health & Mind' : 'स्वास्थ्य व मन'}
+              <div className="p-3.5 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 shadow-2xs">
+                <div className="font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5 mb-1">
+                  <span className="material-symbols-outlined text-[16px] text-amber-600 dark:text-amber-400">self_improvement</span>
+                  <span>{isEn ? 'Health & Mind' : 'स्वास्थ्य व मन'}</span>
                 </div>
-                <p className="text-light-on-surface dark:text-dark-on-surface mt-1 leading-relaxed">
+                <p className="text-amber-950 dark:text-amber-100 leading-relaxed font-medium">
                   {dailyRashifal.forecast.healthHi}
                 </p>
               </div>
             </div>
 
-            <footer className="flex flex-wrap items-center justify-between gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
-              <span>
-                {isEn ? 'Lucky' : 'शुभ रंग/अंक'}:{' '}
-                <strong className="text-light-on-surface dark:text-dark-on-surface">
-                  {dailyRashifal.rashiMeta.luckyColorHi} · {dailyRashifal.rashiMeta.luckyNumber}
-                </strong>
+            <footer className="flex flex-wrap items-center justify-between gap-2 text-xs pt-3 border-t border-amber-200/50 dark:border-amber-800/50">
+              <span className="inline-flex items-center gap-1.5 font-medium text-light-on-surface dark:text-dark-on-surface">
+                <span>{isEn ? 'Lucky' : 'शुभ रंग/अंक'}:</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/80 font-bold text-amber-900 dark:text-amber-200 border border-amber-300/60">
+                  <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 inline-block shadow-2xs" />
+                  <span>{dailyRashifal.rashiMeta.luckyColorHi} · {dailyRashifal.rashiMeta.luckyNumber}</span>
+                </span>
               </span>
-              <span className="truncate max-w-full">
+              <span className="text-xs text-amber-800 dark:text-amber-300 font-semibold truncate max-w-full">
                 {isEn ? 'Upaya' : 'उपाय'}: {dailyRashifal.rashiMeta.dailyUpayaHi}
               </span>
             </footer>
@@ -739,71 +1045,75 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         return (
           <article
             key={id}
-            className="md:col-span-4 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col justify-between gap-4"
+            className="md:col-span-4 rounded-2xl border border-sky-200/80 dark:border-sky-800/60 bg-gradient-to-br from-sky-50/50 via-white to-indigo-50/40 dark:from-sky-950/40 dark:via-dark-surface-container-low dark:to-indigo-950/30 p-5 md:p-6 shadow-sm flex flex-col justify-between gap-4"
           >
             <header className="flex items-start justify-between">
-              <div>
-                <h2 className="font-title text-lg font-semibold text-light-on-surface dark:text-dark-on-surface">
-                  {id === 'chandra-gochar'
-                    ? isEn
-                      ? 'Chandra Gochar'
-                      : 'चन्द्र गोचर स्थिति'
-                    : isEn
-                      ? 'Graha Hora & Moon'
-                      : 'ग्रह होरा व चन्द्र गोचर'}
-                </h2>
-                <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {id === 'chandra-gochar'
-                    ? isEn
-                      ? 'Sidereal Lunar Transit & Nakshatra Pada'
-                      : 'वर्तमान चन्द्र राशि, नक्षत्र व पद'
-                    : isEn
-                      ? 'Live Planetary Hour & Transit'
-                      : 'सक्रिय होरा व चन्द्र राशि स्थिति'}
-                </p>
+              <div className="flex items-center gap-2.5">
+                <span className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 text-white flex items-center justify-center font-bold shadow-md shadow-sky-500/25 shrink-0">
+                  <span className="material-symbols-outlined text-[20px]">bedtime</span>
+                </span>
+                <div>
+                  <h2 className="font-title text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+                    {id === 'chandra-gochar'
+                      ? isEn
+                        ? 'Chandra Gochar'
+                        : 'चन्द्र गोचर स्थिति'
+                      : isEn
+                        ? 'Graha Hora & Moon'
+                        : 'ग्रह होरा व चन्द्र गोचर'}
+                  </h2>
+                  <p className="text-xs font-semibold text-sky-800 dark:text-sky-300">
+                    {id === 'chandra-gochar'
+                      ? isEn
+                        ? 'Sidereal Lunar Transit & Nakshatra Pada'
+                        : 'वर्तमान चन्द्र राशि, नक्षत्र व पद'
+                      : isEn
+                        ? 'Live Planetary Hour & Transit'
+                        : 'सक्रिय होरा व चन्द्र राशि स्थिति'}
+                  </p>
+                </div>
               </div>
-              <span
-                className="material-symbols-outlined text-light-secondary dark:text-dark-secondary"
-                aria-hidden="true"
-              >
-                bedtime
+              <span className="font-mono text-xs tabular-nums font-bold px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-950/80 text-sky-900 dark:text-sky-200 border border-sky-300/80">
+                {Math.round(panchang.moonIllumination)}% {isEn ? 'Moon' : 'प्रकाश'}
               </span>
             </header>
 
             <div className="flex flex-col gap-2.5">
-              <div className="p-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex items-center justify-between gap-2">
+              <div className="p-3.5 rounded-xl border border-amber-200/80 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 flex items-center justify-between gap-2 shadow-2xs">
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
-                    {activeHoraState.activeHora.nameHi}
+                  <div className="text-xs font-bold text-amber-950 dark:text-amber-200 truncate flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[15px] text-amber-600 dark:text-amber-400">schedule</span>
+                    <span>{activeHoraState.activeHora.nameHi}</span>
                   </div>
-                  <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-1">
+                  <p className="text-[11px] text-amber-800/90 dark:text-amber-300/90 line-clamp-1 font-medium mt-0.5">
                     {activeHoraState.activeHora.descriptionHi}
                   </p>
                 </div>
-                <span className="font-mono text-xs tabular-nums font-medium text-light-primary dark:text-dark-primary shrink-0">
+                <span className="font-mono text-xs tabular-nums font-bold text-amber-900 dark:text-amber-200 bg-amber-200/70 dark:bg-amber-900/60 px-2 py-0.5 rounded-md shrink-0">
                   {formatTimeShortHi(activeHoraState.activeHora.startMinutes)}–
                   {formatTimeShortHi(activeHoraState.activeHora.endMinutes)}
                 </span>
               </div>
 
-              <div className="p-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-2">
+              <div className="p-3.5 rounded-xl border border-sky-200/80 dark:border-sky-800/60 bg-sky-50/70 dark:bg-sky-950/30 flex items-center justify-between gap-2 shadow-2xs">
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
-                    {chandraGochar.currentRashi.nameHi} {isEn ? 'Moon' : 'राशि में चन्द्र'}
+                  <div className="text-xs font-bold text-sky-950 dark:text-sky-200 truncate flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[15px] text-sky-600 dark:text-sky-400">brightness_medium</span>
+                    <span>{chandraGochar.currentRashi.nameHi} {isEn ? 'Moon' : 'राशि में चन्द्र'}</span>
                   </div>
-                  <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                  <p className="text-[11px] text-sky-800/90 dark:text-sky-300/90 truncate font-medium mt-0.5">
                     {chandraGochar.currentNakshatraNameHi} · {isEn ? 'Pada' : 'पद'}{' '}
                     {chandraGochar.currentNakshatraPada}
                   </p>
                 </div>
-                <span className="font-mono text-xs tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
-                  {Math.round(panchang.moonIllumination)}%
+                <span className="font-bold text-xs text-sky-800 dark:text-sky-300">
+                  {chandraGochar.currentRashi.elementHi}
                 </span>
               </div>
             </div>
 
-            <footer className="flex items-center justify-between pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant text-xs">
-              <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+            <footer className="flex items-center justify-between pt-2.5 border-t border-sky-200/60 dark:border-sky-800/60 text-xs">
+              <span className="text-sky-800 dark:text-sky-300 font-semibold truncate">
                 {activeHoraState.nextHora
                   ? `${isEn ? 'Next' : 'अगली'}: ${activeHoraState.nextHora.nameHi}`
                   : isEn
@@ -813,15 +1123,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate(id === 'chandra-gochar' ? 'jyotish' : 'panchang')}
-                className="font-semibold text-light-primary dark:text-dark-primary hover:underline shrink-0"
+                className="font-bold text-sky-700 dark:text-sky-400 hover:underline shrink-0"
               >
                 {id === 'chandra-gochar'
                   ? isEn
-                    ? 'Chandra Science'
-                    : 'चन्द्र विज्ञान'
+                    ? 'Chandra Science →'
+                    : 'चन्द्र विज्ञान →'
                   : isEn
-                    ? 'Hora Table'
-                    : 'होरा सारिणी'}
+                    ? 'Hora Table →'
+                    : 'होरा सारिणी →'}
               </button>
             </footer>
           </article>
@@ -831,74 +1141,73 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         return (
           <article
             key={id}
-            className="md:col-span-4 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col justify-between gap-4"
+            className="md:col-span-4 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 bg-gradient-to-br from-emerald-50/50 via-white to-teal-50/40 dark:from-emerald-950/40 dark:via-dark-surface-container-low dark:to-teal-950/30 p-5 md:p-6 shadow-sm flex flex-col justify-between gap-4"
           >
             <header className="flex items-start justify-between">
-              <div>
-                <h2 className="font-title text-lg font-semibold text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? 'Daily Guide' : 'दैनिक मार्गदर्शिका'}
-                </h2>
-                <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn ? 'Do, Avoid & Disha Shool' : 'शुभ कार्य, सावधानी व दिशाशूल'}
-                </p>
+              <div className="flex items-center gap-2.5">
+                <span className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-600 text-white flex items-center justify-center font-bold shadow-md shadow-emerald-500/25 shrink-0">
+                  <span className="material-symbols-outlined text-[20px]">explore</span>
+                </span>
+                <div>
+                  <h2 className="font-title text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+                    {isEn ? 'Daily Guide' : 'दैनिक मार्गदर्शिका'}
+                  </h2>
+                  <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                    {isEn ? 'Do, Avoid & Disha Shool' : 'शुभ कार्य, सावधानी व दिशाशूल'}
+                  </p>
+                </div>
               </div>
-              <span
-                className="material-symbols-outlined text-light-tertiary dark:text-dark-tertiary"
-                aria-hidden="true"
-              >
-                explore
-              </span>
             </header>
 
             <ul className="flex flex-col gap-2.5 text-xs">
-              <li className="flex items-start gap-2">
+              <li className="flex items-start gap-2 p-2.5 rounded-xl bg-emerald-100/60 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/60">
                 <span
-                  className="material-symbols-outlined text-[16px] text-light-tertiary dark:text-dark-tertiary mt-0.5 shrink-0"
+                  className="material-symbols-outlined text-[18px] text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0"
                   aria-hidden="true"
                 >
                   check_circle
                 </span>
-                <span className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                <span className="text-emerald-950 dark:text-emerald-100 leading-relaxed font-medium">
                   {tithiLimb?.guidanceHi ||
                     (isEn
                       ? 'Plan high-focus tasks around Abhijit Muhurat.'
                       : 'महत्वपूर्ण कार्य अभिजित मुहूर्त में प्रारंभ करें।')}
                 </span>
               </li>
-              <li className="flex items-start gap-2">
+              <li className="flex items-start gap-2 p-2.5 rounded-xl bg-teal-100/60 dark:bg-teal-950/40 border border-teal-200/70 dark:border-teal-800/60">
                 <span
-                  className="material-symbols-outlined text-[16px] text-light-tertiary dark:text-dark-tertiary mt-0.5 shrink-0"
+                  className="material-symbols-outlined text-[18px] text-teal-600 dark:text-teal-400 mt-0.5 shrink-0"
                   aria-hidden="true"
                 >
-                  check_circle
+                  spa
                 </span>
-                <span className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                <span className="text-teal-950 dark:text-teal-100 leading-relaxed font-medium">
                   {chandraGochar.currentRashi.sadhanaTipHi}
                 </span>
               </li>
-              <li className="flex items-start gap-2">
+              <li className="flex items-start gap-2 p-2.5 rounded-xl bg-rose-100/60 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-800/60">
                 <span
-                  className="material-symbols-outlined text-[16px] text-light-error dark:text-dark-error mt-0.5 shrink-0"
+                  className="material-symbols-outlined text-[18px] text-rose-600 dark:text-rose-400 mt-0.5 shrink-0"
                   aria-hidden="true"
                 >
                   cancel
                 </span>
-                <span className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                <span className="text-rose-950 dark:text-rose-100 leading-relaxed font-medium">
                   {isEn ? 'Disha Shool' : 'दिशाशूल'}: {panchang.dishaShoolHi} (
                   {panchang.dishaShoolRemedyHi})
                 </span>
               </li>
             </ul>
 
-            <footer className="pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center justify-between">
+            <footer className="pt-2.5 border-t border-emerald-200/60 dark:border-emerald-800/60 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between font-medium">
               <span>
                 {isEn ? 'Choghadiya' : 'चौघड़िया'}:{' '}
-                <strong className="text-light-on-surface dark:text-dark-on-surface">
+                <strong className="text-emerald-900 dark:text-emerald-100 font-bold">
                   {activeChoghadiya?.nameHi ?? '—'}
                 </strong>
               </span>
               {activeChoghadiya && (
-                <span className="font-mono tabular-nums">
+                <span className="font-mono tabular-nums font-bold px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200">
                   {formatTimeShortHi(activeChoghadiya.endMinutes)}
                 </span>
               )}
@@ -910,26 +1219,31 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         return (
           <article
             key={id}
-            className="md:col-span-4 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col justify-between gap-4"
+            className="md:col-span-4 rounded-2xl border border-rose-200/80 dark:border-rose-800/60 bg-gradient-to-br from-rose-50/50 via-white to-amber-50/40 dark:from-rose-950/40 dark:via-dark-surface-container-low dark:to-amber-950/30 p-5 md:p-6 shadow-sm flex flex-col justify-between gap-4"
           >
             <header className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="font-title text-lg font-semibold text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? 'Sadhana & Festivals' : 'साधना व आगामी व्रत'}
-                </h2>
-                <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn
-                    ? `${completedCount14}/14 Days Logged`
-                    : `गत १४ दिनों में ${completedCount14} दिन पूर्ण`}
-                </p>
+              <div className="flex items-center gap-2.5">
+                <span className="w-9 h-9 rounded-xl bg-gradient-to-tr from-rose-500 to-amber-500 text-white flex items-center justify-center font-bold shadow-md shadow-rose-500/25 shrink-0">
+                  <span className="material-symbols-outlined text-[20px]">self_improvement</span>
+                </span>
+                <div>
+                  <h2 className="font-title text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+                    {isEn ? 'Sadhana & Festivals' : 'साधना व आगामी व्रत'}
+                  </h2>
+                  <p className="text-xs font-semibold text-rose-800 dark:text-rose-300">
+                    {isEn
+                      ? `${completedCount14}/14 Days Logged`
+                      : `गत १४ दिनों में ${completedCount14} दिन पूर्ण`}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={toggleTodaySadhana}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shadow-xs ${
                   sadhanaDays.includes(dateKey)
-                    ? 'bg-light-tertiary dark:bg-dark-tertiary text-light-on-tertiary dark:text-dark-on-tertiary'
-                    : 'border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container'
+                    ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-emerald-500/20'
+                    : 'border border-rose-300 dark:border-rose-700 bg-white/80 dark:bg-dark-surface-container text-rose-800 dark:text-rose-300 hover:bg-rose-50'
                 }`}
               >
                 {sadhanaDays.includes(dateKey)
@@ -942,32 +1256,41 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </button>
             </header>
 
-            <div className="flex items-center gap-1.5 flex-wrap" aria-label="14 day Sadhana streak">
-              {recent14Days.map((d) => (
-                <span
-                  key={d.key}
-                  title={d.key}
-                  className={`w-5 h-5 rounded-xs ${
-                    d.done
-                      ? 'bg-light-tertiary dark:bg-dark-tertiary'
-                      : d.isToday
-                        ? 'bg-light-secondary dark:bg-dark-secondary'
-                        : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container'
-                  }`}
-                />
-              ))}
+            {/* Glowing Jewel Beads for 14-day Sadhana Streak */}
+            <div>
+              <div className="text-[11px] font-semibold text-rose-900/80 dark:text-rose-300/80 mb-2">
+                {isEn ? '14-Day Sadhana Rhythm' : '१४-दिवसीय साधना चक्र'}:
+              </div>
+              <div className="flex items-center gap-2 flex-wrap" aria-label="14 day Sadhana streak">
+                {recent14Days.map((d) => (
+                  <span
+                    key={d.key}
+                    title={d.key}
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold transition-transform ${
+                      d.done
+                        ? 'bg-gradient-to-tr from-emerald-500 to-teal-400 text-white shadow-xs shadow-emerald-500/30 scale-105'
+                        : d.isToday
+                          ? 'bg-gradient-to-tr from-amber-500 to-orange-500 text-white ring-2 ring-amber-300 dark:ring-amber-700 animate-pulse'
+                          : 'border border-rose-200 dark:border-rose-800/60 bg-white/60 dark:bg-dark-surface-container text-rose-300'
+                    }`}
+                  >
+                    {d.done ? '✓' : ''}
+                  </span>
+                ))}
+              </div>
             </div>
 
-            <div className="flex flex-col gap-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <div className="flex flex-col gap-2 pt-2.5 border-t border-rose-200/60 dark:border-rose-800/60">
               {upcomingFestivals.slice(0, 2).map((fest) => (
                 <div
                   key={fest.id}
-                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container text-xs"
+                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50/80 dark:bg-dark-surface-container border border-amber-200/70 dark:border-amber-800/60 text-xs shadow-2xs"
                 >
-                  <span className="font-medium text-light-on-surface dark:text-dark-on-surface truncate">
-                    {fest.titleHi}
+                  <span className="font-bold text-amber-950 dark:text-amber-200 truncate flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[15px] text-amber-600 dark:text-amber-400">celebration</span>
+                    <span>{fest.titleHi}</span>
                   </span>
-                  <span className="font-mono tabular-nums text-light-primary dark:text-dark-primary shrink-0">
+                  <span className="font-mono tabular-nums font-bold text-amber-800 dark:text-amber-300 bg-amber-200/60 dark:bg-amber-900/40 px-2 py-0.5 rounded-md shrink-0">
                     {fest.dayNum} {fest.monthShortHi}
                   </span>
                 </div>
@@ -980,27 +1303,30 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         return (
           <article
             key={id}
-            className="md:col-span-4 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col justify-between gap-3"
+            className="md:col-span-4 rounded-2xl border border-amber-200/80 dark:border-amber-800/60 bg-gradient-to-br from-amber-50/50 via-white to-orange-50/40 dark:from-amber-950/40 dark:via-dark-surface-container-low dark:to-orange-950/30 p-5 md:p-6 shadow-sm flex flex-col justify-between gap-3"
           >
             <header className="flex items-start justify-between">
-              <div>
-                <h2 className="font-title text-lg font-semibold text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? 'Muhurat & Rahu Kaal' : 'शुभ मुहूर्त व राहुकाल'}
-                </h2>
-                <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn ? 'Key Auspicious & Caution Windows' : 'प्रमुख शुभ व वर्ज्य समय'}
-                </p>
+              <div className="flex items-center gap-2.5">
+                <span className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-600 text-white flex items-center justify-center font-bold shadow-md shadow-amber-500/25 shrink-0">
+                  <span className="material-symbols-outlined text-[20px]">schedule</span>
+                </span>
+                <div>
+                  <h2 className="font-title text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+                    {isEn ? 'Muhurat & Rahu Kaal' : 'शुभ मुहूर्त व राहुकाल'}
+                  </h2>
+                  <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                    {isEn ? 'Key Auspicious & Caution Windows' : 'प्रमुख शुभ व वर्ज्य समय'}
+                  </p>
+                </div>
               </div>
-              <span className="material-symbols-outlined text-light-primary dark:text-dark-primary">
-                schedule
-              </span>
             </header>
             <div className="flex flex-col gap-2 text-xs">
-              <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container flex items-center justify-between">
-                <span className="font-semibold text-light-tertiary dark:text-dark-tertiary">
-                  {isEn ? 'Abhijit Muhurat' : 'अभिजित मुहूर्त'}
+              <div className="p-3.5 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between shadow-2xs">
+                <span className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px] text-emerald-600 dark:text-emerald-400">verified</span>
+                  <span>{isEn ? 'Abhijit Muhurat' : 'अभिजित मुहूर्त'}</span>
                 </span>
-                <span className="font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                <span className="font-mono tabular-nums font-bold text-emerald-900 dark:text-emerald-100">
                   {abhijit
                     ? `${formatTimeShortHi(abhijit.startMinutes)} – ${formatTimeShortHi(abhijit.endMinutes)}`
                     : isEn
@@ -1008,11 +1334,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       : 'आज नहीं'}
                 </span>
               </div>
-              <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container flex items-center justify-between">
-                <span className="font-semibold text-light-error dark:text-dark-error">
-                  {isEn ? 'Rahu Kaal' : 'राहुकाल'}
+              <div className="p-3.5 rounded-xl bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-800/60 flex items-center justify-between shadow-2xs">
+                <span className="font-bold text-rose-800 dark:text-rose-300 flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px] text-rose-600 dark:text-rose-400">block</span>
+                  <span>{isEn ? 'Rahu Kaal' : 'राहुकाल'}</span>
                 </span>
-                <span className="font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                <span className="font-mono tabular-nums font-bold text-rose-900 dark:text-rose-100">
                   {rahuKaal
                     ? `${formatTimeShortHi(rahuKaal.startMinutes)} – ${formatTimeShortHi(rahuKaal.endMinutes)}`
                     : '—'}
@@ -1022,7 +1349,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('panchang')}
-              className="self-end text-xs font-semibold text-light-primary dark:text-dark-primary hover:underline"
+              className="self-end text-xs font-bold text-amber-700 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-200 hover:underline"
             >
               {isEn ? 'All Choghadiya →' : 'संपूर्ण चौघड़िया →'}
             </button>
@@ -1273,26 +1600,142 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             )}
           </article>
         );
+
+      case 'dasha-psychology':
+        return (
+          <div key={id} id="home-dasha-psychology" className="md:col-span-12">
+            <DashaPsychologyInsightCard
+              dasha={dasha}
+              kundali={kundali}
+              selectedDate={selectedDate}
+              languageMode={languageMode}
+              onNavigate={onNavigate}
+              onOpenShareStudio={() => onOpenShareStudio('dasha')}
+            />
+          </div>
+        );
+
+      case 'dasha-timeline':
+        return (
+          <div key={id} id="home-dasha-timeline" className="md:col-span-12">
+            <DashaTimelineCard
+              dasha={dasha}
+              kundali={kundali}
+              selectedDate={selectedDate}
+              languageMode={languageMode}
+              onNavigate={onNavigate}
+              onOpenShareStudio={() => onOpenShareStudio('dasha')}
+              transitionAlert={antardashaTransitionAlert}
+              isAlertPreviewActive={previewTransitionAlert}
+              onToggleTransitionAlertPreview={handleTogglePreviewTransitionAlert}
+            />
+          </div>
+        );
+
+      case 'cosmic-alignment':
+        return (
+          <div key={id} id="home-cosmic-alignment" className="md:col-span-12">
+            <CosmicAlignmentWidgets
+              panchang={panchang}
+              chandraGochar={chandraGochar}
+              nowMinutes={nowMinutes}
+              kundali={kundali}
+              languageMode={languageMode}
+              onNavigate={onNavigate}
+            />
+          </div>
+        );
+
+      case 'monthly-cosmic-trend':
+        return (
+          <div key={id} id="home-monthly-cosmic-trend" className="md:col-span-12">
+            <MonthlyCosmicTrendCard
+              selectedDate={selectedDate}
+              city={panchang.city}
+              kundali={kundali}
+              languageMode={languageMode}
+              onShiftDate={onShiftDate}
+              onNavigate={onNavigate}
+              onOpenShareStudio={() => onOpenShareStudio('monthly-trend')}
+            />
+          </div>
+        );
+
+      case 'cosmic-transit-map':
+        return (
+          <div key={id} id="home-cosmic-transit-map" className="md:col-span-12">
+            <CosmicTransitMapCard
+              selectedDate={selectedDate}
+              kundali={kundali}
+              city={panchang.city}
+              ashtakavargaReport={ashtakavargaReport}
+              languageMode={languageMode}
+              onShiftDate={onShiftDate}
+              onNavigate={onNavigate}
+              onOpenShareStudio={() => onOpenShareStudio('transit-map')}
+            />
+          </div>
+        );
+
+      case 'muhurat-planner':
+        return (
+          <div key={id} id="home-muhurat-planner" className="md:col-span-12">
+            <MuhuratDecisionPlannerCard
+              selectedDate={selectedDate}
+              city={panchang.city}
+              kundali={kundali}
+              languageMode={languageMode}
+              onShiftDate={onShiftDate}
+              onNavigate={onNavigate}
+            />
+          </div>
+        );
+
+      case 'mood-correlation':
+        return (
+          <div key={id} id="home-mood-correlation" className="md:col-span-12">
+            <MoodDashaCorrelationCard
+              behaviourLogs={behaviourLogs}
+              selectedDate={selectedDate}
+              panchang={panchang}
+              kundali={kundali}
+              dasha={dasha}
+              languageMode={languageMode}
+              onQuickMoodLog={onQuickMoodLog}
+              onNavigate={onNavigate}
+            />
+          </div>
+        );
     }
   };
+
+  const visibleBlockIds = useMemo(
+    () =>
+      densityMode === 'compact'
+        ? enabledBlockIds.filter((id) => !COMPACT_SECONDARY_BLOCKS.has(id))
+        : enabledBlockIds,
+    [densityMode, enabledBlockIds]
+  );
+
+  const hiddenInCompactCount = enabledBlockIds.length - visibleBlockIds.length;
 
   // Build final ordered Bento elements, inserting AstroPI Behaviour Pulse right after the top trio (or at start if fewer blocks)
   const orderedBentoElements = useMemo(() => {
     const elements: React.ReactNode[] = [];
-    const pulseInsertIdx = Math.min(3, enabledBlockIds.length);
-    enabledBlockIds.forEach((id, idx) => {
+    const pulseInsertIdx = Math.min(3, visibleBlockIds.length);
+    visibleBlockIds.forEach((id, idx) => {
       if (idx === pulseInsertIdx) {
         elements.push(renderBehaviourPulseCard());
       }
       elements.push(renderBlock(id));
     });
-    if (enabledBlockIds.length <= pulseInsertIdx) {
+    if (visibleBlockIds.length <= pulseInsertIdx) {
       elements.push(renderBehaviourPulseCard());
     }
     return elements;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    enabledBlockIds,
+    visibleBlockIds,
     panchang,
     nowMinutes,
     languageMode,
@@ -1300,160 +1743,92 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     sadhanaDays,
     selectedRashiIdx,
     behaviourPulse,
+    behaviourLogs,
     todayMoodLogged,
     qaInput,
     qaLoading,
     qaAnswer,
     qaError,
+    dasha,
+    kundali,
+    ashtakavargaReport,
+    chandraGochar,
+    selectedDate,
+    antardashaTransitionAlert,
+    previewTransitionAlert,
   ]);
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Editorial Greeting + Samvat + Role Preset & Share Strip */}
-      <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-light-outline-variant dark:border-dark-outline-variant pb-5">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2 text-xs font-medium text-light-secondary dark:text-dark-secondary">
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-              wb_twilight
-            </span>
-            <span>
-              {isEn
-                ? `Vikram Samvat ${panchang.vikramSamvat} · ${panchang.purnimantaMonthHi} ${panchang.pakshaHi} · ${tithiLimb?.nameHi ?? ''}`
-                : `विक्रम संवत् ${panchang.vikramSamvat} · ${panchang.purnimantaMonthHi} ${panchang.pakshaHi} · ${tithiLimb?.nameHi ?? ''}`}
-            </span>
-          </div>
-          <h1 className="font-headline text-3xl md:text-4xl font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface">
-            {greetingText}
-          </h1>
-        </div>
 
-        {/* Role Presets + Share Card + Customize */}
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Dashboard Focus">
-          {HOMEPAGE_ROLE_PRESETS.map((preset) => {
-            const active = activePresetId === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => applyHomepagePreset(preset.blockIds)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
-                  active
-                    ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                    : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
-                }`}
-              >
-                {active && (
-                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                    check
-                  </span>
-                )}
-                <span>{isEn ? PRESET_EN_LABELS[preset.id] ?? preset.labelHi : preset.labelHi}</span>
-              </button>
-            );
-          })}
 
-          <button
-            type="button"
-            onClick={onOpenShareStudio}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-light-primary/40 dark:border-dark-primary/40 text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/15 text-xs font-semibold whitespace-nowrap transition-colors"
-          >
-            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-              auto_awesome_mosaic
-            </span>
-            <span>{isEn ? 'Share Card' : 'शेयर कार्ड'}</span>
-          </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('settings')}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary text-xs font-medium whitespace-nowrap transition-colors"
-            title={isEn ? 'Customize Homepage Widgets' : 'होमपेज विजेट कस्टमाइज़ करें'}
-          >
-            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-              dashboard_customize
-            </span>
-            <span className="hidden sm:inline">{isEn ? 'Customize' : 'सजाएँ'}</span>
-          </button>
-        </div>
-      </section>
 
-      {/* Intent-Driven Action Gateway (Behavioral Choice Hub to Eliminate Confusion) */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <button
-          type="button"
-          onClick={() => onNavigate('panchang')}
-          className="text-left rounded-2xl border border-amber-500/30 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 hover:border-light-primary dark:hover:border-light-primary transition-all group flex flex-col justify-between gap-3 shadow-sm hover:shadow"
-        >
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold text-lg group-hover:scale-105 transition-transform">
-              🧭
-            </div>
-            <span className="material-symbols-outlined text-light-on-surface-variant dark:text-dark-on-surface-variant group-hover:translate-x-1 transition-transform">
-              arrow_forward
-            </span>
-          </div>
-          <div>
-            <h2 className="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
-              {isEn ? 'Plan Time & Muhurats' : 'समय व मुहूर्त योजना'}
-            </h2>
-            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5 leading-relaxed">
-              {isEn ? 'Live Choghadiya, Rahu Kaal, Abhijit & travel Disha Shool.' : 'लाइव चौघड़िया, राहुकाल, अभिजित व दिशाशूल जाँचें।'}
-            </p>
-          </div>
-        </button>
+      {showTransitionAlert && antardashaTransitionAlert && (
+        <AntardashaTransitionAlertBanner
+          alert={antardashaTransitionAlert}
+          languageMode={languageMode}
+          isPreview={!isLiveAlertActive && previewTransitionAlert}
+          onDismiss={handleDismissTransitionAlert}
+          onOpenTimeline={() => {
+            const el = document.getElementById('home-dasha-timeline');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            else onNavigate('kundali');
+          }}
+          onOpenDeepPsychology={() => {
+            const el = document.getElementById('home-dasha-psychology');
+            if (el) {
+              el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              window.dispatchEvent(new CustomEvent('astropi:expand-dasha-detail'));
+            } else {
+              onNavigate('kundali');
+            }
+          }}
+        />
+      )}
 
-        <button
-          type="button"
-          onClick={() => onNavigate('jyotish')}
-          className="text-left rounded-2xl border border-emerald-500/30 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 hover:border-light-primary dark:hover:border-light-primary transition-all group flex flex-col justify-between gap-3 shadow-sm hover:shadow"
-        >
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-lg group-hover:scale-105 transition-transform">
-              🧠
-            </div>
-            <span className="material-symbols-outlined text-light-on-surface-variant dark:text-dark-on-surface-variant group-hover:translate-x-1 transition-transform">
-              arrow_forward
-            </span>
-          </div>
-          <div>
-            <h2 className="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
-              {isEn ? 'Mind & Dasha Psychology' : 'मनोविज्ञान व दशा पल्स'}
-            </h2>
-            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5 leading-relaxed">
-              {isEn ? 'Daily mental energy pulse, behavioral check-ins & Dasha rhythms.' : 'दैनिक मानसिक ऊर्जा पल्स, व्यवहार लॉग व दशा स्वभाव।'}
-            </p>
-          </div>
-        </button>
+      {/* Spoken Morning Panchang Briefing */}
+      <MorningAudioBriefingBar
+        panchang={panchang}
+        kundali={kundali}
+        dasha={dasha}
+        nowMinutes={nowMinutes}
+        languageMode={languageMode}
+        userName={profile.name}
+      />
 
-        <button
-          type="button"
-          onClick={() => onNavigate('pooja')}
-          className="text-left rounded-2xl border border-purple-500/30 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 hover:border-light-primary dark:hover:border-light-primary transition-all group flex flex-col justify-between gap-3 shadow-sm hover:shadow"
-        >
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold text-lg group-hover:scale-105 transition-transform">
-              🪔
-            </div>
-            <span className="material-symbols-outlined text-light-on-surface-variant dark:text-dark-on-surface-variant group-hover:translate-x-1 transition-transform">
-              arrow_forward
-            </span>
-          </div>
-          <div>
-            <h2 className="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
-              {isEn ? 'Soul & Daily Rituals' : 'साधना व भक्ति संग्रह'}
-            </h2>
-            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5 leading-relaxed">
-              {isEn ? 'Mantra Japa counter, Chalisa, Stotras & Aarti sanctuary.' : 'मंत्र जप काउंटर, चालीसा, स्तोत्र व आरती संग्रह।'}
-            </p>
-          </div>
-        </button>
-      </section>
+
+
+      {/* Personalized Daily Vedic Scorecard ("आज का आपका दिन") */}
+      <PersonalDailyVedicScorecard
+        panchang={panchang}
+        kundali={kundali}
+        dasha={dasha}
+        languageMode={languageMode}
+        onNavigate={onNavigate}
+      />
 
       {/* Broadsheet 12-Column Customizable Bento Grid */}
       <section className="grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-5 items-stretch">
         {orderedBentoElements}
       </section>
+
+      {densityMode === 'compact' && hiddenInCompactCount > 0 && (
+        <div className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/70 dark:bg-dark-surface-container/60 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {isEn
+              ? `Compact Focus View · ${hiddenInCompactCount} extended 30-day trend, D3 transit & deep insight cards collapsed.`
+              : `संक्षिप्त एकाग्र दृश्य सक्रिय · ${hiddenInCompactCount} ३०-दिवसीय प्रवृत्ति, गोचर मानचित्र व गहन विश्लेषक खंड छिपे हैं।`}
+          </span>
+          <button
+            type="button"
+            onClick={() => setDensityMode('deep')}
+            className="min-h-[40px] px-3.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
+          >
+            {isEn ? 'Expand Deep Dive' : 'विस्तृत दृश्य खोलें'}
+          </button>
+        </div>
+      )}
 
       {/* Progressive Disclosure: More Daily Insights & Astronomy Drawer */}
       <section className="border-t border-light-outline-variant dark:border-dark-outline-variant pt-4">
@@ -1515,6 +1890,27 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         )}
       </section>
+
+      {/* WhatsApp Morning Bulletin Modal */}
+      <WhatsAppMorningBulletinModal
+        isOpen={whatsAppModalOpen}
+        onClose={() => setWhatsAppModalOpen(false)}
+        panchang={panchang}
+        languageMode={languageMode}
+      />
+
+      {/* Guided Sadhana & Pranayama Session Modal */}
+      <GuidedSadhanaSessionModal
+        isOpen={guidedSadhanaOpen}
+        onClose={() => setGuidedSadhanaOpen(false)}
+        mahaPlanet={activeMahaDeepProfile}
+        languageMode={languageMode}
+        onJapaComplete={(delta) => {
+          for (let i = 0; i < delta; i++) {
+            handleIncrementJapa();
+          }
+        }}
+      />
     </div>
   );
 };

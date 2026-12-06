@@ -317,20 +317,31 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
             {LUNAR_PHASE_FILTERS.map((f) => {
               const active = lunarPhaseFilter === f.id;
               const count = phaseCounts[f.id];
+              const activeClasses =
+                f.id === 'purnima'
+                  ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-white shadow-sm shadow-amber-500/25'
+                  : f.id === 'amavasya'
+                  ? 'bg-gradient-to-r from-indigo-700 to-blue-800 text-white shadow-sm shadow-indigo-500/25'
+                  : f.id === 'ekadashi'
+                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm shadow-emerald-500/25'
+                  : f.id === 'pradosh'
+                  ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-sm shadow-purple-500/25'
+                  : 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-sm shadow-orange-500/25';
+
               return (
                 <button
                   key={f.id}
                   type="button"
                   aria-pressed={active}
                   onClick={() => setLunarPhaseFilter(f.id)}
-                  className={`px-3 min-h-[36px] rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                  className={`px-3 min-h-[36px] rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                     active
-                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                      : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:border-light-primary'
+                      ? activeClasses
+                      : 'border border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:border-amber-500/50 hover:bg-amber-500/[0.04]'
                   }`}
                 >
                   {f.labelHi}{' '}
-                  <span className="font-mono tabular-nums opacity-85">({count})</span>
+                  <span className="font-mono tabular-nums opacity-90">({count})</span>
                 </button>
               );
             })}
@@ -434,14 +445,16 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
                   </span>
                   {cell.ritualTagHi && (
                     <span
-                      className={`text-[10px] font-semibold truncate ${
+                      className={`text-[10px] font-bold truncate ${
                         cell.ritualCategory === 'purnima'
-                          ? 'text-light-secondary dark:text-dark-secondary'
+                          ? 'text-amber-600 dark:text-amber-400'
                           : cell.ritualCategory === 'amavasya'
-                            ? 'text-light-primary dark:text-dark-primary'
-                            : cell.ritualCategory === 'ekadashi' || cell.ritualCategory === 'pradosh'
-                              ? 'text-light-tertiary dark:text-dark-tertiary'
-                              : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                            ? 'text-indigo-600 dark:text-indigo-400'
+                            : cell.ritualCategory === 'ekadashi'
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : cell.ritualCategory === 'pradosh'
+                                ? 'text-purple-600 dark:text-purple-400'
+                                : 'text-orange-600 dark:text-orange-400'
                       }`}
                     >
                       {cell.ritualTagHi}

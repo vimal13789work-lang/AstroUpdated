@@ -1,0 +1,256 @@
+import { CityLocation } from '../data/indianCities';
+import { getUpcomingVedicFestivals } from './vedicFestivals';
+import {
+  calculateVedicPanchang,
+  formatDateFullHi,
+  formatTimeHi,
+  formatTimeShortHi,
+} from './vedicPanchang';
+
+export type VratParanaKind = 'ekadashi' | 'pradosh' | 'purnima';
+
+export interface VratParanaEntry {
+  id: string;
+  kind: VratParanaKind;
+  titleHi: string;
+  titleEn: string;
+  vratDate: Date;
+  vratDateStrHi: string;
+  vratWeekdayHi: string;
+  paranaDate: Date;
+  paranaDateStrHi: string;
+  paranaWeekdayHi: string;
+  sunriseHi: string;
+  sunsetHi: string;
+  tithiNameHi: string;
+  ekadashiStartHi?: string;
+  ekadashiEndHi?: string;
+  harivasaraEndHi?: string;
+  harivasaraNoteHi?: string;
+  harivasaraNoteEn?: string;
+  paranaWindowHi: string;
+  paranaWindowEn: string;
+  pujaWindowHi: string;
+  pujaWindowEn: string;
+  dashamiCautionHi?: string;
+  dashamiCautionEn?: string;
+  deityHi: string;
+  mantraHi: string;
+  paranaFoodHi: string;
+  paranaFoodEn: string;
+}
+
+function addDays(base: Date, days: number): Date {
+  return new Date(base.getFullYear(), base.getMonth(), base.getDate() + days);
+}
+
+export function computeUpcomingVratParanaList(
+  startDate: Date,
+  city: CityLocation,
+  lookaheadDays = 60
+): VratParanaEntry[] {
+  const events = getUpcomingVedicFestivals(startDate, city, lookaheadDays);
+  const results: VratParanaEntry[] = [];
+  const seenKeys = new Set<string>();
+
+  for (const ev of events) {
+    const idLower = ev.id.toLowerCase();
+    let kind: VratParanaKind | null = null;
+    if (idLower.includes('ekadashi')) kind = 'ekadashi';
+    else if (idLower.includes('pradosh')) kind = 'pradosh';
+    else if (idLower.includes('purnima')) kind = 'purnima';
+    if (!kind) continue;
+
+    const dateKey = `${kind}-${ev.date.getFullYear()}-${ev.date.getMonth()}-${ev.date.getDate()}`;
+    if (seenKeys.has(dateKey)) continue;
+    seenKeys.add(dateKey);
+
+    const vratDate = ev.date;
+    const prevDate = addDays(vratDate, -1);
+    const paranaDate = addDays(vratDate, 1);
+
+    const prevP = calculateVedicPanchang(prevDate, city);
+    const vratP = calculateVedicPanchang(vratDate, city);
+    const paranaP = calculateVedicPanchang(paranaDate, city);
+
+    const sunriseHi = formatTimeShortHi(vratP.sunriseMinutes);
+    const sunsetHi = formatTimeShortHi(vratP.sunsetMinutes);
+    const tithiLimb = vratP.limbs.find((l) => l.key === 'tithi');
+
+    if (kind === 'ekadashi') {
+      // Dashami ends before or around Ekadashi start
+      const prevEnd = prevP.limbs[0]?.endTimeMinutes;
+      const ekadashiStartRelVrat =
+        prevP.tithiNumber % 15 === 10 && prevEnd !== null ? prevEnd - 1440 : null;
+
+      // Ekadashi end relative to vratDate midnight
+      const ekadashiEndRelVrat = vratP.limbs[0]?.endTimeMinutes ?? 1440;
+      // Dwadashi end relative to paranaDate midnight
+      const dwadashiEndRelParana = paranaP.limbs[0]?.endTimeMinutes ?? 1440;
+
+      // Convert ekadashiEnd and dwadashiEnd onto paranaDate timeline (minutes from paranaDate 00:00)
+      const ekadashiEndOnParana = ekadashiEndRelVrat - 1440;
+      const dwadashiDuration = Math.max(
+        720,
+        dwadashiEndRelParana - ekadashiEndOnParana
+      );
+      // Harivasara = First quarter (25%) of Dwadashi Tithi
+      const harivasaraEndOnParana =
+        ekadashiEndOnParana + dwadashiDuration * 0.25;
+
+      const paranaSunrise = paranaP.sunriseMinutes;
+      const paranaStartMin = Math.max(paranaSunrise, harivasaraEndOnParana);
+      const defaultMorningEnd = Math.max(paranaStartMin + 135, paranaSunrise + 165);
+      const paranaEndMin = Math.min(
+        defaultMorningEnd,
+        Math.max(paranaStartMin + 30, dwadashiEndRelParana)
+      );
+
+      const harivasaraSpansMorning = harivasaraEndOnParana > paranaSunrise;
+
+      // Arunodaya Dashami viddha check (96 minutes prior to sunrise)
+      const arunodayaMin = vratP.sunriseMinutes - 96;
+      const hasDashamiOverlap =
+        ekadashiStartRelVrat !== null && ekadashiStartRelVrat > arunodayaMin;
+
+      results.push({
+        id: ev.id,
+        kind: 'ekadashi',
+        titleHi: ev.titleHi,
+        titleEn: `${ev.titleHi} (Ekadashi)`,
+        vratDate,
+        vratDateStrHi: formatDateFullHi(vratDate),
+        vratWeekdayHi: vratP.weekdayHi,
+        paranaDate,
+        paranaDateStrHi: formatDateFullHi(paranaDate),
+        paranaWeekdayHi: paranaP.weekdayHi,
+        sunriseHi,
+        sunsetHi,
+        tithiNameHi: `${vratP.pakshaHi} · ${tithiLimb?.nameHi ?? 'एकादशी'}`,
+        ekadashiStartHi:
+          ekadashiStartRelVrat !== null
+            ? formatTimeHi(ekadashiStartRelVrat, true)
+            : undefined,
+        ekadashiEndHi: formatTimeHi(ekadashiEndRelVrat, true),
+        harivasaraEndHi: formatTimeHi(harivasaraEndOnParana, true),
+        harivasaraNoteHi: harivasaraSpansMorning
+          ? `हरिवासर (द्वादशी का प्रथम चतुर्थांश) ${formatTimeHi(harivasaraEndOnParana)} तक रहेगा; इसके बाद ही पारण करें।`
+          : `हरिवासर प्रातः सूर्योदय (${formatTimeShortHi(paranaSunrise)}) से पूर्व ही समाप्त हो जाएगा, अतः सूर्योदय के तुरंत बाद पारण शुभ है।`,
+        harivasaraNoteEn: harivasaraSpansMorning
+          ? `Harivasara (first quarter of Dwadashi) ends at ${formatTimeHi(harivasaraEndOnParana)}. Break fast only after this time.`
+          : `Harivasara concludes before Dwadashi sunrise (${formatTimeShortHi(paranaSunrise)}), allowing Parana right after sunrise.`,
+        paranaWindowHi: `${formatTimeShortHi(paranaStartMin)} – ${formatTimeShortHi(paranaEndMin)}`,
+        paranaWindowEn: `${formatTimeShortHi(paranaStartMin)} – ${formatTimeShortHi(paranaEndMin)}`,
+        pujaWindowHi: `प्रातः ${sunriseHi} से श्री विष्णु पूजन व रात्रि जागरण`,
+        pujaWindowEn: `Morning Vishnu Archana from ${sunriseHi} & evening Tulsi lamp`,
+        dashamiCautionHi: hasDashamiOverlap
+          ? 'दशमी वेध सूर्योदय के समीप है — वैष्णव परंपरा के अनुसार अगले दिन वैकल्पिक उपवास की पुष्टि कर सकते हैं।'
+          : 'शुद्ध एकादशी (दशमी वेध रहित) — उपवास हेतु पूर्णतः उत्तम।',
+        dashamiCautionEn: hasDashamiOverlap
+          ? 'Dashami ends near Arunodaya; Vaishnava tradition may verify next-day observance.'
+          : 'Shuddha Ekadashi (free of Dashami overlap) — fully auspicious.',
+        deityHi: 'भगवान श्रीहरि विष्णु',
+        mantraHi: 'ॐ नमो भगवते वासुदेवाय',
+        paranaFoodHi: 'तुलसी दल व शुद्ध जल के साथ सात्विक अन्न (आँवला / खिचड़ी) से पारण करें।',
+        paranaFoodEn: 'Break fast humbly with Tulsi water and sattvic warm meal.',
+      });
+    } else if (kind === 'pradosh') {
+      const pradoshStart = vratP.sunsetMinutes - 72;
+      const pradoshEnd = vratP.sunsetMinutes + 72;
+      const paranaStart = paranaP.sunriseMinutes;
+      const paranaEnd = paranaP.sunriseMinutes + 120;
+
+      results.push({
+        id: ev.id,
+        kind: 'pradosh',
+        titleHi: ev.titleHi,
+        titleEn: `${ev.titleHi} (Pradosh)`,
+        vratDate,
+        vratDateStrHi: formatDateFullHi(vratDate),
+        vratWeekdayHi: vratP.weekdayHi,
+        paranaDate,
+        paranaDateStrHi: formatDateFullHi(paranaDate),
+        paranaWeekdayHi: paranaP.weekdayHi,
+        sunriseHi,
+        sunsetHi,
+        tithiNameHi: `${vratP.pakshaHi} · त्रयोदशी`,
+        paranaWindowHi: `${formatTimeShortHi(paranaStart)} – ${formatTimeShortHi(paranaEnd)}`,
+        paranaWindowEn: `${formatTimeShortHi(paranaStart)} – ${formatTimeShortHi(paranaEnd)}`,
+        pujaWindowHi: `प्रदोष वेला: ${formatTimeShortHi(pradoshStart)} – ${formatTimeShortHi(pradoshEnd)}`,
+        pujaWindowEn: `Pradosh Kaal: ${formatTimeShortHi(pradoshStart)} – ${formatTimeShortHi(pradoshEnd)}`,
+        deityHi: 'भगवान शिव एवं माँ पार्वती',
+        mantraHi: 'ॐ नमः शिवाय',
+        paranaFoodHi: 'संध्या प्रदोष पूजन के पश्चात सात्विक फलाहार अथवा अगले प्रातः अन्न ग्रहण करें।',
+        paranaFoodEn: 'Light sattvic fruit after dusk Shiva Puja or full meal at next sunrise.',
+      });
+    } else {
+      const moonRiseStr =
+        vratP.moonriseMinutes !== null
+          ? formatTimeShortHi(vratP.moonriseMinutes)
+          : sunsetHi;
+      results.push({
+        id: ev.id,
+        kind: 'purnima',
+        titleHi: ev.titleHi,
+        titleEn: `${ev.titleHi} (Purnima)`,
+        vratDate,
+        vratDateStrHi: formatDateFullHi(vratDate),
+        vratWeekdayHi: vratP.weekdayHi,
+        paranaDate,
+        paranaDateStrHi: formatDateFullHi(paranaDate),
+        paranaWeekdayHi: paranaP.weekdayHi,
+        sunriseHi,
+        sunsetHi,
+        tithiNameHi: 'शुक्ल पक्ष · पूर्णिमा',
+        paranaWindowHi: `${formatTimeShortHi(paranaP.sunriseMinutes)} – ${formatTimeShortHi(paranaP.sunriseMinutes + 120)}`,
+        paranaWindowEn: `${formatTimeShortHi(paranaP.sunriseMinutes)} – ${formatTimeShortHi(paranaP.sunriseMinutes + 120)}`,
+        pujaWindowHi: `सत्यनारायण कथा एवं चन्द्रोदय अर्घ्य (${moonRiseStr})`,
+        pujaWindowEn: `Satyanarayan Katha & Moonrise Arghya (${moonRiseStr})`,
+        deityHi: 'भगवान सत्यनारायण व चन्द्र देव',
+        mantraHi: 'ॐ सों सोमाय नमः',
+        paranaFoodHi: 'चन्द्र दर्शन व सत्यनारायण प्रसाद ग्रहण कर अथवा अगले प्रातः पारण करें।',
+        paranaFoodEn: 'Partake prasad after moonrise arghya or next morning after sunrise.',
+      });
+    }
+  }
+
+  return results;
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function toIcsDate(d: Date): string {
+  return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
+}
+
+export function buildVratParanaIcs(entry: VratParanaEntry, cityName: string): string {
+  const vratStart = toIcsDate(entry.vratDate);
+  const vratEnd = toIcsDate(entry.paranaDate);
+  const paranaEnd = toIcsDate(addDays(entry.paranaDate, 1));
+  const nowStamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//AstroPI Surya Panchang//Vrat Parana//EN',
+    'BEGIN:VEVENT',
+    `UID:vrat-${entry.id}-${vratStart}@astropi.local`,
+    `DTSTAMP:${nowStamp}`,
+    `DTSTART;VALUE=DATE:${vratStart}`,
+    `DTEND;VALUE=DATE:${vratEnd}`,
+    `SUMMARY:${entry.titleHi} (${cityName})`,
+    `DESCRIPTION:${entry.pujaWindowHi} | ${entry.mantraHi}`,
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    `UID:parana-${entry.id}-${vratEnd}@astropi.local`,
+    `DTSTAMP:${nowStamp}`,
+    `DTSTART;VALUE=DATE:${vratEnd}`,
+    `DTEND;VALUE=DATE:${paranaEnd}`,
+    `SUMMARY:पारण: ${entry.titleHi} (${entry.paranaWindowHi})`,
+    `DESCRIPTION:${entry.paranaFoodHi}${entry.harivasaraNoteHi ? ' ' + entry.harivasaraNoteHi : ''}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+}

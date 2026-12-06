@@ -3,9 +3,19 @@ import { ComputedDailyRashifal } from './dailyRashifal';
 import { UpcomingVedicEvent } from './vedicFestivals';
 import { AshtakootaMilanReport, KootaStatus } from './ashtakootaMilan';
 import { KundaliData } from './vedicKundali';
-import { VimshottariResult } from './vimshottariDasha';
-import { DailyBehaviourPulse } from './vedicBehaviour';
+import {
+  VimshottariResult,
+  buildDashaBhuktiGuidance,
+  formatShortHindiDate,
+} from './vimshottariDasha';
+import {
+  BEHAVIOUR_MOOD_META,
+  BehaviourCheckInEntry,
+  DailyBehaviourPulse,
+} from './vedicBehaviour';
 import { AppLanguageMode } from './i18n';
+import { MonthlyCosmicTrendSummary } from './monthlyCosmicTrend';
+import { CosmicTransitMapData } from './cosmicTransitMap';
 
 export type ShareCardMode =
   | 'panchang'
@@ -13,46 +23,87 @@ export type ShareCardMode =
   | 'kundali'
   | 'behaviour'
   | 'festival'
-  | 'guna-milan';
+  | 'guna-milan'
+  | 'dasha'
+  | 'monthly-trend'
+  | 'transit-map';
 export type ShareCardTheme = 'parchment' | 'sandhya';
+export type ShareCardAspectRatio = '4:5' | '9:16' | '1:1';
+
+export const SHARE_CARD_DIMENSIONS: Record<
+  ShareCardAspectRatio,
+  { width: number; height: number; labelHi: string; labelEn: string }
+> = {
+  '4:5': {
+    width: 1080,
+    height: 1350,
+    labelHi: '४:५ फ़ीड (1080×1350)',
+    labelEn: '4:5 Feed (1080×1350)',
+  },
+  '9:16': {
+    width: 1080,
+    height: 1920,
+    labelHi: '९:१६ स्टोरी / स्टेटस (1080×1920)',
+    labelEn: '9:16 Story (1080×1920)',
+  },
+  '1:1': {
+    width: 1080,
+    height: 1080,
+    labelHi: '१:१ स्क्वायर पोस्ट (1080×1080)',
+    labelEn: '1:1 Square (1080×1080)',
+  },
+};
+
+const FONT_DISPLAY = '"Noto Serif Devanagari", "Instrument Serif", Georgia, serif';
+const FONT_SANS = '"Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif';
+const FONT_MONO = '"JetBrains Mono", "Space Mono", monospace';
 
 interface ThemePalette {
   bg: string;
   surface: string;
   linen: string;
+  surfaceContainer: string;
   border: string;
   ink: string;
   muted: string;
+  primary: string;
   accent: string;
   shubh: string;
   ashubh: string;
   gold: string;
+  indigo: string;
 }
 
 const PALETTES: Record<ShareCardTheme, ThemePalette> = {
   parchment: {
-    bg: '#FAF8F4',
+    bg: '#FEF9F1',
     surface: '#FFFFFF',
-    linen: '#F3EFE7',
-    border: '#DDD4C5',
+    linen: '#FAF3E7',
+    surfaceContainer: '#F5ECDC',
+    border: '#D4C5B3',
     ink: '#1C1814',
     muted: '#645B50',
+    primary: '#6E091C',
     accent: '#B83B1D',
     shubh: '#1B6B46',
     ashubh: '#9F2B2B',
     gold: '#9A6314',
+    indigo: '#4F46E5',
   },
   sandhya: {
     bg: '#161210',
     surface: '#201A16',
-    linen: '#2A221C',
+    linen: '#261F1A',
+    surfaceContainer: '#302721',
     border: '#44372C',
     ink: '#F6F0E6',
     muted: '#BDB0A0',
+    primary: '#E5AA4E',
     accent: '#E2623D',
     shubh: '#48C789',
     ashubh: '#F07575',
     gold: '#E5AA4E',
+    indigo: '#818CF8',
   },
 };
 
@@ -156,6 +207,110 @@ function drawSolarEmblem(
     ctx.stroke();
   }
   ctx.restore();
+}
+
+function drawLunarPhaseDisc(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  illuminationPct: number,
+  phaseAngleDeg: number,
+  p: ThemePalette
+) {
+  ctx.save();
+  // Dark lunar sphere backdrop
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = p.surfaceContainer;
+  ctx.fill();
+  ctx.strokeStyle = p.gold;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  const ratio = Math.max(0.02, Math.min(1, illuminationPct / 100));
+  const waxing = phaseAngleDeg <= 180;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 1, 0, Math.PI * 2);
+  ctx.clip();
+
+  ctx.fillStyle = p.gold;
+  if (ratio > 0.96) {
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  } else {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, waxing ? -Math.PI / 2 : Math.PI / 2, waxing ? Math.PI / 2 : (Math.PI * 3) / 2);
+    const rx = Math.abs(Math.cos(ratio * Math.PI)) * r;
+    ctx.ellipse(
+      cx,
+      cy,
+      Math.max(1, rx),
+      r,
+      0,
+      waxing ? Math.PI / 2 : -Math.PI / 2,
+      waxing ? -Math.PI / 2 : Math.PI / 2,
+      ratio > 0.5 ? !waxing : waxing
+    );
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawDesignSystemBackdrop(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  theme: ShareCardTheme,
+  p: ThemePalette
+) {
+  ctx.fillStyle = p.bg;
+  ctx.fillRect(0, 0, width, height);
+
+  // Subtle .vedic-cosmic-bg radial mesh corners
+  const glows: { x: number; y: number; r: number; color: string }[] =
+    theme === 'sandhya'
+      ? [
+          { x: width * 0.12, y: height * 0.08, r: width * 0.55, color: 'rgba(245, 158, 11, 0.10)' },
+          { x: width * 0.9, y: height * 0.14, r: width * 0.5, color: 'rgba(99, 102, 241, 0.09)' },
+          { x: width * 0.5, y: height * 0.92, r: width * 0.6, color: 'rgba(225, 29, 72, 0.06)' },
+        ]
+      : [
+          { x: 0, y: 0, r: width * 0.58, color: 'rgba(251, 191, 36, 0.12)' },
+          { x: width, y: 0, r: width * 0.52, color: 'rgba(244, 63, 94, 0.08)' },
+          { x: width * 0.5, y: height, r: width * 0.6, color: 'rgba(99, 102, 241, 0.07)' },
+        ];
+
+  glows.forEach((g) => {
+    const grad = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r);
+    grad.addColorStop(0, g.color);
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+  });
+
+  // Top Vedic rainbow accent ribbon matching AppShellHeader
+  const ribbon = ctx.createLinearGradient(0, 0, width, 0);
+  ribbon.addColorStop(0, '#F59E0B');
+  ribbon.addColorStop(0.28, '#F43F5E');
+  ribbon.addColorStop(0.55, '#8B5CF6');
+  ribbon.addColorStop(0.78, '#4F46E5');
+  ribbon.addColorStop(1, '#10B981');
+  ctx.fillStyle = ribbon;
+  ctx.fillRect(0, 0, width, 6);
+
+  // Archival double hairline frame
+  ctx.strokeStyle = p.border;
+  ctx.lineWidth = 1.8;
+  ctx.strokeRect(36, 36, width - 72, height - 72);
+  ctx.strokeStyle = p.primary;
+  ctx.globalAlpha = 0.25;
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(48, 48, width - 96, height - 96);
+  ctx.globalAlpha = 1;
 }
 
 function drawSacredLampEmblem(
@@ -314,19 +469,134 @@ export function buildGunaMilanCardText(report: AshtakootaMilanReport): string {
   return lines.join('\n');
 }
 
+export function buildDashaShareCardText(
+  dasha: VimshottariResult,
+  kundali?: KundaliData,
+  profileName?: string,
+  isEn?: boolean
+): string {
+  const maha = dasha.activeMahadasha.planet;
+  const antar = dasha.activeAntardasha.planet;
+  const guidance = buildDashaBhuktiGuidance(maha, antar);
+  const name = profileName?.trim() || (isEn ? 'Birth Profile' : 'जातक विवरण');
+
+  if (isEn) {
+    return [
+      `AstroPI · Vimshottari Dasha Insight — ${name}`,
+      `Active Cycle: ${maha.nameHi} Mahadasha (${maha.years} yrs) / ${antar.nameHi} Antardasha`,
+      `Progress: ${Math.round(dasha.activeAntardasha.progressPct)}% elapsed (until ${dasha.activeAntardasha.endStrHi})`,
+      `Cognitive Flow: ${guidance.harmonyLabelHi}`,
+      `• Superpower: ${guidance.positiveBehaviourHi[0] ?? ''}`,
+      `• Mindful Watchout: ${guidance.behaviourWatchoutsHi[0] ?? ''}`,
+      `• Grounding Anchor: ${guidance.emotionalGroundingHi}`,
+      `• Peace Mantra: ${antar.mantraHi} (${antar.deityHi})`,
+      '',
+      '— AstroPI Surya Panchang',
+    ].filter(Boolean).join('\n');
+  }
+
+  return [
+    `सूर्य पंचांग · विंशोत्तरी दशा मनोविज्ञान — ${name}`,
+    `सक्रिय दशा: ${maha.nameHi} महादशा (${maha.years} वर्ष) · ${antar.nameHi} अन्तर्दशा`,
+    `अवधि: ${dasha.activeAntardasha.startStrHi} से ${dasha.activeAntardasha.endStrHi} (${Math.round(dasha.activeAntardasha.progressPct)}% पूर्ण)`,
+    `मानसिक तालमेल: ${guidance.harmonyLabelHi}`,
+    `• संज्ञानात्मक बल: ${guidance.positiveBehaviourHi.join(' ')}`,
+    `• मानसिक सावधानी: ${guidance.behaviourWatchoutsHi.join(' ')}`,
+    `• दैनिक मानसिक लंगर: ${guidance.emotionalGroundingHi}`,
+    `• शांति बीज मंत्र: ${antar.mantraHi} (${antar.deityHi})`,
+    '',
+    '— सूर्य पंचांग',
+  ].filter(Boolean).join('\n');
+}
+
+export function buildMonthlyTrendShareText(
+  trend: MonthlyCosmicTrendSummary,
+  cityNameHi: string,
+  isEn?: boolean
+): string {
+  const purnima = trend.purnimaDays[0];
+  const amavasya = trend.amavasyaDays[0];
+  const ekadashi = trend.ekadashiDays[0];
+  if (isEn) {
+    return [
+      `AstroPI · 30-Day Cosmic Horizon (${trend.rangeLabelEn}) · ${cityNameHi}`,
+      `• Moon Sign Shifts: ${trend.rashiChangeCount} · Nakshatra Transitions: ${trend.nakshatraChangeCount}`,
+      purnima ? `• Purnima: ${purnima.dateLabelEn} (${purnima.chandraRashiEn} Moon)` : '',
+      amavasya ? `• Amavasya: ${amavasya.dateLabelEn} (${amavasya.chandraRashiEn} Moon)` : '',
+      ekadashi ? `• Ekadashi: ${ekadashi.dateLabelEn} (${trend.ekadashiDays.length} in window)` : '',
+      trend.hasNatalMoon
+        ? `• Favorable Chandrabala: ${trend.favorableChandrabalaCount} / 30 days`
+        : `• Shubh Panchang Days: ${trend.auspiciousDaysCount} / 30 days`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+  return [
+    `सूर्य पंचांग · ३०-दिवसीय मासिक ब्रह्मांडीय प्रवृत्ति (${trend.rangeLabelHi}) · ${cityNameHi}`,
+    `• चन्द्र राशि परिवर्तन: ${trend.rashiChangeCount} · नक्षत्र परिवर्तन: ${trend.nakshatraChangeCount}`,
+    purnima ? `• पूर्णिमा: ${purnima.dateLabelHi} (${purnima.chandraRashiHi} चन्द्र)` : '',
+    amavasya ? `• अमावस्या: ${amavasya.dateLabelHi} (${amavasya.chandraRashiHi} चन्द्र)` : '',
+    ekadashi ? `• एकादशी: ${ekadashi.dateLabelHi} (${trend.ekadashiDays.length} बार)` : '',
+    trend.hasNatalMoon
+      ? `• शुभ चन्द्रबल दिवस: ${trend.favorableChandrabalaCount} / 30 दिन`
+      : `• शुभ पंचांग दिवस: ${trend.auspiciousDaysCount} / 30 दिन`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+export function buildCosmicTransitShareText(
+  transitMap: CosmicTransitMapData,
+  profileName?: string,
+  isEn?: boolean
+): string {
+  const holder = profileName?.trim() || (isEn ? 'Birth Chart' : 'जातक कुंडली');
+  const topIngresses = transitMap.ingresses
+    .slice(0, 4)
+    .map((ing) =>
+      isEn
+        ? `• ${ing.shortLabelEn}: ${ing.planetNameEn} → H${ing.toHouse} (${ing.rashiNameEn}, SAV ${ing.savBindus})`
+        : `• ${ing.shortLabelHi}: ${ing.planetNameHi} → भाव ${ing.toHouse} (${ing.rashiNameHi}, SAV ${ing.savBindus})`
+    );
+  const topTriggers = transitMap.natalTriggers
+    .slice(0, 2)
+    .map((tr) =>
+      isEn
+        ? `★ ${tr.shortLabelEn}: Transit ${tr.planetNameEn} Yuti Natal ${tr.targetNameEn} (${tr.orbDeg.toFixed(1)}°)`
+        : `★ ${tr.shortLabelHi}: गोचर ${tr.planetNameHi} × जन्म ${tr.targetNameHi} (${tr.orbDeg.toFixed(1)}°)`
+    );
+  return [
+    isEn
+      ? `AstroPI · 30-Day Cosmic Transit Map — ${holder} (${transitMap.rangeLabelEn})`
+      : `सूर्य पंचांग · ३०-दिवसीय ग्रह गोचर मानचित्र — ${holder} (${transitMap.rangeLabelHi})`,
+    isEn
+      ? `House Anchor: ${transitMap.anchorLabelEn} · ${transitMap.ingresses.length} House Crossings · ${transitMap.natalTriggers.length} Natal Triggers`
+      : `आधार: ${transitMap.anchorLabelHi} · ${transitMap.ingresses.length} भाव प्रवेश · ${transitMap.natalTriggers.length} जन्म योग`,
+    ...topIngresses,
+    ...topTriggers,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
 export interface RenderVisualShareCardOptions {
   mode: ShareCardMode;
   theme: ShareCardTheme;
+  aspectRatio?: ShareCardAspectRatio;
   panchang: PanchangData;
   rashifal?: ComputedDailyRashifal;
   kundali?: KundaliData;
   dasha?: VimshottariResult;
   behaviourPulse?: DailyBehaviourPulse;
+  todayCheckIn?: BehaviourCheckInEntry | null;
   festival?: UpcomingVedicEvent | null;
   festivalSenderName?: string;
   gunaMilan?: AshtakootaMilanReport | null;
+  monthlyTrend?: MonthlyCosmicTrendSummary | null;
+  cosmicTransitMap?: CosmicTransitMapData | null;
   profileName?: string;
   showMuhurat?: boolean;
+  showAlignment?: boolean;
   showCoordinates?: boolean;
   customBlessing?: string;
   languageMode?: AppLanguageMode;
@@ -343,8 +613,13 @@ export async function renderVisualShareCardDataUrl(
     }
   }
 
-  const width = 1080;
-  const height = 1350;
+  const aspectRatio: ShareCardAspectRatio = options.aspectRatio ?? '4:5';
+  const targetDims = SHARE_CARD_DIMENSIONS[aspectRatio];
+  const isNativeAdaptivePanchang = options.mode === 'panchang';
+
+  const width = isNativeAdaptivePanchang ? targetDims.width : 1080;
+  const height = isNativeAdaptivePanchang ? targetDims.height : 1350;
+
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -353,46 +628,34 @@ export async function renderVisualShareCardDataUrl(
 
   const p = PALETTES[options.theme];
   const { panchang } = options;
+  const isEn = options.languageMode === 'en';
 
-  // Background
-  ctx.fillStyle = p.bg;
-  ctx.fillRect(0, 0, width, height);
-
-  // Subtle archival double border
-  ctx.strokeStyle = p.border;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(36, 36, width - 72, height - 72);
-  ctx.strokeStyle = p.accent;
-  ctx.globalAlpha = 0.35;
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(48, 48, width - 96, height - 96);
-  ctx.globalAlpha = 1;
+  drawDesignSystemBackdrop(ctx, width, height, options.theme, p);
 
   // Top Header Band
-  drawSolarEmblem(ctx, 114, 118, 28, p.accent);
+  drawSolarEmblem(ctx, 114, 114, 27, p.primary);
 
-  ctx.fillStyle = p.accent;
-  ctx.font = '600 24px "Noto Sans Devanagari", sans-serif';
-  ctx.fillText('सूर्य पंचांग · वैदिक दर्शिका', 164, 108);
+  ctx.fillStyle = p.primary;
+  ctx.font = `600 23px ${FONT_SANS}`;
+  ctx.fillText(
+    isEn ? 'AstroPI · Surya Panchang' : 'AstroPI · सूर्य पंचांग दर्शिका',
+    162,
+    104
+  );
 
   ctx.fillStyle = p.muted;
-  ctx.font = '500 22px "Noto Sans Devanagari", sans-serif';
-  ctx.fillText(
-    truncateLine(
-      ctx,
-      `विक्रम संवत् ${panchang.vikramSamvat} · ${panchang.purnimantaMonthHi} मास (${panchang.pakshaHi}) · ${panchang.city.nameHi}`,
-      width - 244
-    ),
-    164,
-    144
-  );
+  ctx.font = `500 20px ${FONT_SANS}`;
+  const headerSub = isEn
+    ? `Vikram Samvat ${panchang.vikramSamvat} · ${panchang.purnimantaMonthHi} (${panchang.pakshaHi}) · ${panchang.city.nameEn}`
+    : `विक्रम संवत् ${panchang.vikramSamvat} · ${panchang.purnimantaMonthHi} (${panchang.pakshaHi}) · ${panchang.city.nameHi}`;
+  ctx.fillText(truncateLine(ctx, headerSub, width - 242), 162, 138);
 
   // Hairline divider
   ctx.strokeStyle = p.border;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(80, 180);
-  ctx.lineTo(width - 80, 180);
+  ctx.moveTo(80, 172);
+  ctx.lineTo(width - 80, 172);
   ctx.stroke();
 
   if (options.mode === 'panchang') {
@@ -405,162 +668,286 @@ export async function renderVisualShareCardDataUrl(
     const amrit = panchang.shubhMuhurats.find((w) => w.id === 'amrit-kaal');
     const rahu = panchang.ashubhKaals.find((w) => w.id === 'rahu-kaal');
 
+    const isSquare = aspectRatio === '1:1';
+    const isStory = aspectRatio === '9:16';
+
+    const showMuhurat = options.showMuhurat !== false;
+    const showAlignment = options.showAlignment !== false && Boolean(options.behaviourPulse);
+
     // Date Headline
     ctx.fillStyle = p.ink;
-    ctx.font = '600 54px "Tiro Devanagari Hindi", Georgia, serif';
-    ctx.fillText(`${panchang.dateStrHi}, ${panchang.weekdayHi}`, 80, 260);
+    ctx.font = `700 ${isSquare ? 46 : 52}px ${FONT_DISPLAY}`;
+    const dateHeadline = `${panchang.dateStrHi}, ${panchang.weekdayHi}`;
+    ctx.fillText(truncateLine(ctx, dateHeadline, width - 160), 80, isSquare ? 236 : 246);
 
     ctx.fillStyle = p.muted;
-    ctx.font = '500 24px "Noto Sans Devanagari", sans-serif';
-    ctx.fillText(
-      `${panchang.rituHi} · ${panchang.ayanaHi} · सूर्य ${panchang.suryaRashiHi} · चन्द्र ${panchang.chandraRashiHi}`,
-      80,
-      306
-    );
+    ctx.font = `500 ${isSquare ? 20 : 22}px ${FONT_SANS}`;
+    const cosmicMeta = isEn
+      ? `${panchang.rituHi} · ${panchang.ayanaHi} · Sun ${panchang.suryaRashiHi} · Moon ${panchang.chandraRashiHi}`
+      : `${panchang.rituHi} · ${panchang.ayanaHi} · सूर्य ${panchang.suryaRashiHi} · चन्द्र ${panchang.chandraRashiHi}`;
+    ctx.fillText(truncateLine(ctx, cosmicMeta, width - 160), 80, isSquare ? 276 : 288);
+
+    let cursorY = isSquare ? 302 : 316;
 
     if (panchang.specialNoteHi) {
-      drawRoundedRect(ctx, 80, 332, width - 160, 56, 10);
+      const noteH = isSquare ? 44 : 50;
+      drawRoundedRect(ctx, 80, cursorY, width - 160, noteH, 10);
       ctx.fillStyle = p.linen;
       ctx.fill();
-      ctx.strokeStyle = p.accent;
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = p.primary;
+      ctx.lineWidth = 1.4;
       ctx.stroke();
-      ctx.fillStyle = p.accent;
-      ctx.font = '600 24px "Noto Sans Devanagari", sans-serif';
+      ctx.fillStyle = p.primary;
+      ctx.font = `600 ${isSquare ? 19 : 21}px ${FONT_SANS}`;
       ctx.fillText(
-        truncateLine(ctx, `विशेष पर्व: ${panchang.specialNoteHi}`, width - 212),
-        106,
-        368
+        truncateLine(
+          ctx,
+          isEn ? `Observance: ${panchang.specialNoteHi}` : `विशेष पर्व: ${panchang.specialNoteHi}`,
+          width - 208
+        ),
+        104,
+        cursorY + (isSquare ? 29 : 33)
       );
+      cursorY += noteH + (isSquare ? 14 : 20);
     }
 
-    const startY = panchang.specialNoteHi ? 420 : 356;
-
-    // 4-Cell Panchang Grid
+    // 4-Cell Panchang Grid (Tithi, Nakshatra, Yoga, Karana)
     const cells = [
       {
-        label: 'तिथि (Tithi)',
+        label: isEn ? 'Tithi' : 'तिथि (Tithi)',
         value: tithi.nameHi,
         sub:
           tithi.endTimeMinutes !== null
-            ? `${formatTimeShortHi(tithi.endTimeMinutes)} तक`
-            : 'संपूर्ण दिवस',
+            ? isEn
+              ? `Until ${formatTimeShortHi(tithi.endTimeMinutes)}`
+              : `${formatTimeShortHi(tithi.endTimeMinutes)} तक`
+            : isEn
+              ? 'Full Day'
+              : 'संपूर्ण दिवस',
       },
       {
-        label: 'नक्षत्र (Nakshatra)',
+        label: isEn ? 'Nakshatra' : 'नक्षत्र (Nakshatra)',
         value: nakshatra.nameHi,
         sub:
           nakshatra.endTimeMinutes !== null
-            ? `${formatTimeShortHi(nakshatra.endTimeMinutes)} तक`
-            : 'संपूर्ण दिवस',
+            ? isEn
+              ? `Until ${formatTimeShortHi(nakshatra.endTimeMinutes)}`
+              : `${formatTimeShortHi(nakshatra.endTimeMinutes)} तक`
+            : isEn
+              ? 'Full Day'
+              : 'संपूर्ण दिवस',
       },
       {
-        label: 'योग (Yoga)',
+        label: isEn ? 'Yoga' : 'योग (Yoga)',
         value: yoga.nameHi,
         sub: yoga.qualityLabelHi,
       },
       {
-        label: 'करण (Karana)',
+        label: isEn ? 'Karana & Disha Shool' : 'करण व दिशाशूल',
         value: karana.nameHi,
-        sub: `दिशा शूल: ${panchang.dishaShoolHi}`,
+        sub: isEn ? `Shool: ${panchang.dishaShoolHi}` : `दिशाशूल: ${panchang.dishaShoolHi}`,
       },
     ];
 
     const colW = (width - 184) / 2;
-    const cellH = 158;
+    const cellH = isSquare ? 108 : isStory ? 162 : 138;
+    const cellGapY = isSquare ? 12 : isStory ? 22 : 16;
+
     cells.forEach((cell, idx) => {
       const col = idx % 2;
       const row = Math.floor(idx / 2);
       const cx = 80 + col * (colW + 24);
-      const cy = startY + row * (cellH + 20);
+      const cy = cursorY + row * (cellH + cellGapY);
 
-      drawRoundedRect(ctx, cx, cy, colW, cellH, 14);
+      drawRoundedRect(ctx, cx, cy, colW, cellH, 12);
       ctx.fillStyle = p.surface;
       ctx.fill();
       ctx.strokeStyle = p.border;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.4;
       ctx.stroke();
 
       ctx.fillStyle = p.muted;
-      ctx.font = '500 20px "Noto Sans Devanagari", sans-serif';
-      ctx.fillText(cell.label, cx + 26, cy + 44);
+      ctx.font = `500 ${isSquare ? 17 : 19}px ${FONT_SANS}`;
+      ctx.fillText(cell.label, cx + 22, cy + (isSquare ? 30 : 38));
 
       ctx.fillStyle = p.ink;
-      ctx.font = '600 34px "Tiro Devanagari Hindi", Georgia, serif';
-      ctx.fillText(truncateLine(ctx, cell.value, colW - 52), cx + 26, cy + 94);
+      ctx.font = `700 ${isSquare ? 26 : 31}px ${FONT_DISPLAY}`;
+      ctx.fillText(truncateLine(ctx, cell.value, colW - 44), cx + 22, cy + (isSquare ? 65 : 82));
 
       ctx.fillStyle = p.accent;
-      ctx.font = '500 20px "Noto Sans Devanagari", sans-serif';
-      ctx.fillText(truncateLine(ctx, cell.sub, colW - 52), cx + 26, cy + 132);
+      ctx.font = `500 ${isSquare ? 17 : 19}px ${FONT_SANS}`;
+      ctx.fillText(truncateLine(ctx, cell.sub, colW - 44), cx + 22, cy + (isSquare ? 94 : 116));
     });
 
-    // Sun & Moon strip
-    const sunY = startY + cellH * 2 + 48;
-    drawRoundedRect(ctx, 80, sunY, width - 160, 96, 14);
+    cursorY += cellH * 2 + cellGapY + (isSquare ? 14 : isStory ? 24 : 18);
+
+    // Sun & Moon Telemetry Strip (with live lunar illumination disc)
+    const sunH = isSquare ? 72 : isStory ? 104 : 84;
+    drawRoundedRect(ctx, 80, cursorY, width - 160, sunH, 12);
     ctx.fillStyle = p.linen;
     ctx.fill();
     ctx.strokeStyle = p.border;
+    ctx.lineWidth = 1.4;
     ctx.stroke();
 
+    const lblY = cursorY + (isSquare ? 26 : isStory ? 38 : 32);
+    const valY = cursorY + (isSquare ? 56 : isStory ? 78 : 66);
+
     ctx.fillStyle = p.muted;
-    ctx.font = '500 20px "Noto Sans Devanagari", sans-serif';
-    ctx.fillText('सूर्योदय', 114, sunY + 38);
-    ctx.fillText('सूर्यास्त', 420, sunY + 38);
-    ctx.fillText('चन्द्र प्रकाश', 720, sunY + 38);
+    ctx.font = `500 ${isSquare ? 17 : 19}px ${FONT_SANS}`;
+    ctx.fillText(isEn ? 'Sunrise' : 'सूर्योदय', 110, lblY);
+    ctx.fillText(isEn ? 'Sunset' : 'सूर्यास्त', 380, lblY);
+    ctx.fillText(isEn ? 'Moon Phase' : 'चन्द्र कला', 650, lblY);
 
     ctx.fillStyle = p.ink;
-    ctx.font = '600 28px "IBM Plex Mono", monospace';
-    ctx.fillText(formatTimeShortHi(panchang.sunriseMinutes), 114, sunY + 76);
-    ctx.fillText(formatTimeShortHi(panchang.sunsetMinutes), 420, sunY + 76);
-    ctx.fillText(`${Math.round(panchang.moonIllumination)}%`, 720, sunY + 76);
+    ctx.font = `600 ${isSquare ? 22 : 25}px ${FONT_MONO}`;
+    ctx.fillText(formatTimeShortHi(panchang.sunriseMinutes), 110, valY);
+    ctx.fillText(formatTimeShortHi(panchang.sunsetMinutes), 380, valY);
+    ctx.fillText(`${Math.round(panchang.moonIllumination)}%`, 650, valY);
 
-    // Key Muhurats Box (respects showMuhurat layer toggle)
-    const showMuhurat = options.showMuhurat !== false;
-    if (showMuhurat) {
-      const muhY = sunY + 124;
-      drawRoundedRect(ctx, 80, muhY, width - 160, 310, 14);
+    drawLunarPhaseDisc(
+      ctx,
+      width - 134,
+      cursorY + sunH / 2,
+      isSquare ? 21 : 26,
+      panchang.moonIllumination,
+      panchang.moonPhaseAngle,
+      p
+    );
+
+    cursorY += sunH + (isSquare ? 14 : isStory ? 24 : 18);
+
+    // Daily Alignment & Dasha Block
+    if (showAlignment && options.behaviourPulse) {
+      const bp = options.behaviourPulse;
+      const checkIn = options.todayCheckIn;
+      const alignH = isSquare ? (showMuhurat ? 124 : 210) : isStory ? 280 : showMuhurat ? 196 : 290;
+
+      drawRoundedRect(ctx, 80, cursorY, width - 160, alignH, 14);
       ctx.fillStyle = p.surface;
       ctx.fill();
-      ctx.strokeStyle = p.border;
+      ctx.strokeStyle = p.indigo;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
 
+      // Harmony Ring on Left
+      const ringR = isSquare && showMuhurat ? 36 : isStory ? 58 : 48;
+      const ringCx = 148 + (isSquare && showMuhurat ? 0 : 12);
+      const ringCy = cursorY + alignH / 2;
+      drawScoreRing(ctx, ringCx, ringCy, ringR, bp.harmonyScore / 100, p.border, p.shubh);
+
       ctx.fillStyle = p.ink;
-      ctx.font = '600 26px "Tiro Devanagari Hindi", Georgia, serif';
+      ctx.font = `700 ${isSquare && showMuhurat ? 22 : 28}px ${FONT_MONO}`;
+      const scoreTxt = `${bp.harmonyScore}%`;
+      const sw = ctx.measureText(scoreTxt).width;
+      ctx.fillText(scoreTxt, ringCx - sw / 2, ringCy + (isSquare && showMuhurat ? 4 : 6));
+
+      ctx.fillStyle = p.muted;
+      ctx.font = `500 ${isSquare && showMuhurat ? 12 : 14}px ${FONT_SANS}`;
+      const alignSub = isEn ? 'Aligned' : 'संतुलन';
+      const asw = ctx.measureText(alignSub).width;
+      ctx.fillText(alignSub, ringCx - asw / 2, ringCy + (isSquare && showMuhurat ? 20 : 27));
+
+      const tx = ringCx + ringR + 28;
+      const tmaxW = width - tx - 104;
+
+      // Alignment Kicker (Profile + Dasha + Focus/Energy if logged)
+      const checkInSuffix = checkIn
+        ? ` · ${isEn ? 'Focus' : 'एकाग्रता'} ${checkIn.actualFocus ?? checkIn.focus}/5 · ${
+            isEn ? 'Energy' : 'ऊर्जा'
+          } ${checkIn.actualEnergy ?? checkIn.energy}/5`
+        : '';
+      const moodSuffix = checkIn
+        ? ` · ${isEn ? BEHAVIOUR_MOOD_META[checkIn.mood].labelEn : BEHAVIOUR_MOOD_META[checkIn.mood].labelHi}`
+        : '';
+      const alignEyebrow = `${isEn ? 'Daily Alignment' : 'दैनिक संतुलन'}${
+        options.profileName ? ` (${options.profileName})` : ''
+      } · ${bp.mahadashaNameHi}/${bp.antardashaNameHi} ${isEn ? 'Dasha' : 'दशा'}${checkInSuffix}`;
+
+      ctx.fillStyle = p.indigo;
+      ctx.font = `600 ${isSquare && showMuhurat ? 16 : 18}px ${FONT_SANS}`;
       ctx.fillText(
-        options.languageMode === 'en'
-          ? "Today's Key Auspicious & Caution Windows"
-          : 'आज के प्रमुख शुभ एवं वर्ज्य काल',
-        112,
-        muhY + 48
+        truncateLine(ctx, alignEyebrow, tmaxW),
+        tx,
+        cursorY + (isSquare && showMuhurat ? 32 : 40)
       );
 
-      const rows = [
+      // Weather Label Headline
+      ctx.fillStyle = p.ink;
+      ctx.font = `700 ${isSquare && showMuhurat ? 23 : 28}px ${FONT_DISPLAY}`;
+      ctx.fillText(
+        truncateLine(
+          ctx,
+          `${isEn ? bp.weatherLabelEn : bp.weatherLabelHi}${moodSuffix}`,
+          tmaxW
+        ),
+        tx,
+        cursorY + (isSquare && showMuhurat ? 64 : 78)
+      );
+
+      // Actionable Cue / Mind Tone
+      ctx.fillStyle = p.muted;
+      ctx.font = `500 ${isSquare && showMuhurat ? 17 : 19}px ${FONT_SANS}`;
+      const cueText = isEn ? bp.doActionEn : bp.doActionHi;
+      const cueLines = wrapTextLines(
+        ctx,
+        cueText,
+        tmaxW,
+        isSquare && showMuhurat ? 1 : isStory ? 3 : 2
+      );
+      cueLines.forEach((ln, li) => {
+        ctx.fillText(ln, tx, cursorY + (isSquare && showMuhurat ? 96 : 118) + li * 28);
+      });
+
+      if (isStory) {
+        ctx.fillStyle = p.shubh;
+        ctx.font = `600 18px ${FONT_SANS}`;
+        ctx.fillText(
+          truncateLine(
+            ctx,
+            isEn
+              ? `Moon Transit: House ${bp.chandraHouseFromNatal} from Natal Moon · ${bp.mindToneEn}`
+              : `चन्द्र गोचर: जन्म राशि से भाव ${bp.chandraHouseFromNatal} · ${bp.mindToneHi}`,
+            tmaxW
+          ),
+          tx,
+          cursorY + alignH - 30
+        );
+      }
+
+      cursorY += alignH + (isSquare ? 14 : isStory ? 24 : 18);
+    }
+
+    // Key Auspicious & Caution Windows
+    if (showMuhurat) {
+      const muhRows = [
         {
-          label: options.languageMode === 'en' ? 'Brahma Muhurat' : 'ब्रह्म मुहूर्त',
+          label: isEn ? 'Brahma Muhurat' : 'ब्रह्म मुहूर्त',
           val: brahma
             ? `${formatTimeShortHi(brahma.startMinutes)} — ${formatTimeShortHi(brahma.endMinutes)}`
             : '—',
           color: p.shubh,
         },
         {
-          label:
-            options.languageMode === 'en'
-              ? 'Abhijit Muhurat (Peak)'
-              : 'अभिजित मुहूर्त (सर्वोत्तम)',
+          label: isEn ? 'Abhijit Muhurat (Peak)' : 'अभिजित मुहूर्त (सर्वोत्तम)',
           val: abhijit
             ? `${formatTimeShortHi(abhijit.startMinutes)} — ${formatTimeShortHi(abhijit.endMinutes)}`
             : '—',
           color: p.shubh,
         },
+        ...(isSquare && showAlignment
+          ? []
+          : [
+              {
+                label: isEn ? 'Amrit Kaal' : 'अमृत काल',
+                val: amrit
+                  ? `${formatTimeShortHi(amrit.startMinutes)} — ${formatTimeShortHi(amrit.endMinutes)}`
+                  : '—',
+                color: p.gold,
+              },
+            ]),
         {
-          label: options.languageMode === 'en' ? 'Amrit Kaal' : 'अमृत काल',
-          val: amrit
-            ? `${formatTimeShortHi(amrit.startMinutes)} — ${formatTimeShortHi(amrit.endMinutes)}`
-            : '—',
-          color: p.gold,
-        },
-        {
-          label: options.languageMode === 'en' ? 'Rahu Kaal (Caution)' : 'राहुकाल (वर्ज्य समय)',
+          label: isEn ? 'Rahu Kaal (Caution)' : 'राहुकाल (वर्ज्य समय)',
           val: rahu
             ? `${formatTimeShortHi(rahu.startMinutes)} — ${formatTimeShortHi(rahu.endMinutes)}`
             : '—',
@@ -568,37 +955,98 @@ export async function renderVisualShareCardDataUrl(
         },
       ];
 
-      rows.forEach((row, i) => {
-        const ry = muhY + 102 + i * 54;
+      const compactMuh = isSquare && showAlignment;
+      const rowStep = compactMuh ? 36 : isStory ? 54 : showAlignment ? 44 : 54;
+      const headerOff = compactMuh ? 34 : 44;
+      const muhH = headerOff + muhRows.length * rowStep + 14;
+
+      drawRoundedRect(ctx, 80, cursorY, width - 160, muhH, 12);
+      ctx.fillStyle = p.surface;
+      ctx.fill();
+      ctx.strokeStyle = p.border;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.fillStyle = p.ink;
+      ctx.font = `700 ${compactMuh ? 20 : 23}px ${FONT_DISPLAY}`;
+      ctx.fillText(
+        isEn ? "Today's Key Auspicious & Caution Windows" : 'आज के प्रमुख शुभ एवं वर्ज्य काल',
+        110,
+        cursorY + (compactMuh ? 30 : 38)
+      );
+
+      muhRows.forEach((row, i) => {
+        const ry = cursorY + headerOff + 32 + i * rowStep;
         if (i > 0) {
           ctx.strokeStyle = p.border;
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.moveTo(112, ry - 32);
-          ctx.lineTo(width - 112, ry - 32);
+          ctx.moveTo(110, ry - rowStep * 0.62);
+          ctx.lineTo(width - 110, ry - rowStep * 0.62);
           ctx.stroke();
         }
         ctx.fillStyle = row.color;
-        ctx.font = '600 23px "Noto Sans Devanagari", sans-serif';
-        ctx.fillText(row.label, 112, ry);
+        ctx.font = `600 ${compactMuh ? 18 : 21}px ${FONT_SANS}`;
+        ctx.fillText(row.label, 110, ry);
 
         ctx.fillStyle = p.ink;
-        ctx.font = '600 23px "IBM Plex Mono", monospace';
+        ctx.font = `600 ${compactMuh ? 18 : 21}px ${FONT_MONO}`;
         const valWidth = ctx.measureText(row.val).width;
-        ctx.fillText(row.val, width - 112 - valWidth, ry);
+        ctx.fillText(row.val, width - 110 - valWidth, ry);
       });
-    } else if (options.customBlessing?.trim()) {
-      const blessY = sunY + 148;
-      drawRoundedRect(ctx, 80, blessY, width - 160, 148, 14);
+
+      cursorY += muhH + (isStory ? 24 : 18);
+    }
+
+    // Extra Story-Format (9:16) Spiritual & Remedy Card
+    if (isStory && cursorY + 210 <= height - 130) {
+      const extraH = Math.min(240, height - 135 - cursorY);
+      drawRoundedRect(ctx, 80, cursorY, width - 160, extraH, 14);
+      ctx.fillStyle = p.linen;
+      ctx.fill();
+      ctx.strokeStyle = p.border;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.fillStyle = p.primary;
+      ctx.font = `600 21px ${FONT_SANS}`;
+      ctx.fillText(
+        isEn ? 'Daily Vedic Wisdom & Safeguards' : 'दैनिक वैदिक सूत्र व दिशाशूल परिहार',
+        110,
+        cursorY + 42
+      );
+
+      ctx.fillStyle = p.ink;
+      ctx.font = `500 21px ${FONT_SANS}`;
+      const wisdomText =
+        tithi.guidanceHi || `${panchang.chandraNivasHi} · ${panchang.agniVaasHi}`;
+      const wLines = wrapTextLines(ctx, wisdomText, width - 220, 3);
+      wLines.forEach((ln, idx) => {
+        ctx.fillText(ln, 110, cursorY + 86 + idx * 34);
+      });
+
+      ctx.fillStyle = p.gold;
+      ctx.font = `600 19px ${FONT_SANS}`;
+      ctx.fillText(
+        truncateLine(
+          ctx,
+          `${isEn ? 'Disha Shool Remedy' : 'दिशाशूल उपाय'}: ${panchang.dishaShoolHi} — ${panchang.dishaShoolRemedyHi} · ${panchang.chandraNivasHi}`,
+          width - 220
+        ),
+        110,
+        cursorY + extraH - 30
+      );
+    } else if (!showMuhurat && !showAlignment && options.customBlessing?.trim()) {
+      drawRoundedRect(ctx, 80, cursorY, width - 160, 148, 14);
       ctx.fillStyle = p.surface;
       ctx.fill();
       ctx.strokeStyle = p.gold;
       ctx.stroke();
       ctx.fillStyle = p.gold;
-      ctx.font = '600 26px "Tiro Devanagari Hindi", Georgia, serif';
+      ctx.font = `600 26px ${FONT_DISPLAY}`;
       const lines = wrapTextLines(ctx, options.customBlessing.trim(), width - 224, 3);
       lines.forEach((ln, idx) => {
-        ctx.fillText(ln, 112, blessY + 56 + idx * 38);
+        ctx.fillText(ln, 112, cursorY + 56 + idx * 38);
       });
     }
   } else if (options.mode === 'rashifal' && options.rashifal) {
@@ -832,14 +1280,9 @@ export async function renderVisualShareCardDataUrl(
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Left vertical accent stripe
-    drawRoundedRect(ctx, 96, descY + 24, 5, descH - 48, 3);
     ctx.fillStyle = p.accent;
-    ctx.fill();
-
-    ctx.fillStyle = p.accent;
-    ctx.font = '600 22px "Noto Sans Devanagari", sans-serif';
-    ctx.fillText(isEk ? 'एकादशी व्रत का पावन महत्व' : 'पर्व एवं तिथि का महत्व', 120, descY + 46);
+    ctx.font = `600 22px ${FONT_SANS}`;
+    ctx.fillText(isEk ? 'एकादशी व्रत का पावन महत्व' : 'पर्व एवं तिथि का महत्व', 112, descY + 46);
 
     ctx.fillStyle = p.ink;
     ctx.font = '400 24px "Noto Sans Devanagari", sans-serif';
@@ -1431,6 +1874,632 @@ export async function renderVisualShareCardDataUrl(
       const vw = ctx.measureText(fitted).width;
       ctx.fillText(fitted, width - 112 - vw, ry);
     });
+  } else if (options.mode === 'dasha' && options.dasha) {
+    const d = options.dasha;
+    const k = options.kundali;
+    const isEn = options.languageMode === 'en';
+    const maha = d.activeMahadasha.planet;
+    const antar = d.activeAntardasha.planet;
+    const guidance = buildDashaBhuktiGuidance(maha, antar);
+    const holderName = (options.profileName || k?.name || (isEn ? 'Personal Birth Chart' : 'जातक विवरण')).trim();
+
+    // Natal house lookups
+    const mahaNatal = k?.planets.find((pl) => pl.key === maha.key);
+    const antarNatal = k?.planets.find((pl) => pl.key === antar.key);
+    const mahaHouseStr = mahaNatal ? (isEn ? `House ${mahaNatal.house} (${mahaNatal.rashiNameHi})` : `भाव ${mahaNatal.house} (${mahaNatal.rashiNameHi})`) : '';
+    const antarHouseStr = antarNatal ? (isEn ? `House ${antarNatal.house} (${antarNatal.rashiNameHi})` : `भाव ${antarNatal.house} (${antarNatal.rashiNameHi})`) : '';
+
+    // Kicker & Title
+    ctx.fillStyle = p.accent;
+    ctx.font = '600 22px "Noto Sans Devanagari", sans-serif';
+    ctx.fillText(
+      isEn ? 'VIMSHOTTARI DASHA & PSYCHOLOGICAL INSIGHT' : 'वैदिक विंशोत्तरी दशा एवं चेतना अंतर्दृष्टि',
+      80,
+      226
+    );
+
+    ctx.fillStyle = p.ink;
+    ctx.font = '600 48px "Tiro Devanagari Hindi", Georgia, serif';
+    const mainTitle = isEn
+      ? `${maha.nameHi} / ${antar.nameHi} Dasha Cycle`
+      : `${maha.nameHi} महादशा · ${antar.nameHi} अन्तर्दशा`;
+    ctx.fillText(truncateLine(ctx, mainTitle, width - 160), 80, 288);
+
+    ctx.fillStyle = p.muted;
+    ctx.font = '500 21px "Noto Sans Devanagari", sans-serif';
+    const progressPct = Math.round(d.activeAntardasha.progressPct);
+    const dashaSub = `${holderName} · ${isEn ? 'Active until' : 'अवधि:'} ${d.activeAntardasha.endStrHi} · ${progressPct}% ${isEn ? 'elapsed' : 'पूर्ण'}`;
+    ctx.fillText(truncateLine(ctx, dashaSub, width - 160), 80, 330);
+
+    // 1. Dual Planetary Pillar Badges
+    const pColW = (width - 184) / 2;
+    const badgeH = 140;
+
+    // Left: Mahadasha Lord
+    drawRoundedRect(ctx, 80, 356, pColW, badgeH, 14);
+    ctx.fillStyle = p.surface;
+    ctx.fill();
+    ctx.strokeStyle = p.border;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = p.accent;
+    ctx.font = '600 18px "Noto Sans Devanagari", sans-serif';
+    ctx.fillText(isEn ? `MAHADASHA LORD (${maha.years} YRS)` : `महादशा स्वामी (${maha.years} वर्ष)`, 104, 390);
+
+    ctx.fillStyle = p.ink;
+    ctx.font = '600 28px "Tiro Devanagari Hindi", Georgia, serif';
+    ctx.fillText(`${maha.symbol}  ${maha.nameHi}`, 104, 432);
+
+    ctx.fillStyle = p.muted;
+    ctx.font = '500 18px "Noto Sans Devanagari", sans-serif';
+    ctx.fillText(truncateLine(ctx, mahaHouseStr ? `${mahaHouseStr} · ${maha.elementHi}` : maha.mahadashaThemeHi, pColW - 48), 104, 470);
+
+    // Right: Antardasha Lord
+    drawRoundedRect(ctx, 80 + pColW + 24, 356, pColW, badgeH, 14);
+    ctx.fillStyle = p.surface;
+    ctx.fill();
+    ctx.strokeStyle = p.border;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = p.accent;
+    ctx.font = '600 18px "Noto Sans Devanagari", sans-serif';
+    ctx.fillText(isEn ? 'ACTIVE ANTARDASHA (SUB-CYCLE)' : 'सक्रिय अन्तर्दशा (उप-दशा)', 80 + pColW + 48, 390);
+
+    ctx.fillStyle = p.ink;
+    ctx.font = '600 28px "Tiro Devanagari Hindi", Georgia, serif';
+    ctx.fillText(`${antar.symbol}  ${antar.nameHi}`, 80 + pColW + 48, 432);
+
+    ctx.fillStyle = p.muted;
+    ctx.font = '500 18px "Noto Sans Devanagari", sans-serif';
+    ctx.fillText(truncateLine(ctx, antarHouseStr ? `${antarHouseStr} · ${antar.elementHi}` : antar.antardashaNuanceHi, pColW - 48), 80 + pColW + 48, 470);
+
+    // 2. Antardasha Progress Bar
+    const trackY = 512;
+    const trackW = width - 160;
+    drawRoundedRect(ctx, 80, trackY, trackW, 8, 4);
+    ctx.fillStyle = p.surfaceContainer;
+    ctx.fill();
+
+    const fillW = Math.max(8, Math.min(trackW, (trackW * progressPct) / 100));
+    drawRoundedRect(ctx, 80, trackY, fillW, 8, 4);
+    ctx.fillStyle = p.primary;
+    ctx.fill();
+
+    // 3. Core Psychological Architecture Narrative Box
+    const synthY = 536;
+    const synthH = 200;
+    drawRoundedRect(ctx, 80, synthY, trackW, synthH, 14);
+    ctx.fillStyle = p.surface;
+    ctx.fill();
+    ctx.strokeStyle = p.border;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = p.primary;
+    ctx.font = '600 22px "Noto Sans Devanagari", sans-serif';
+    ctx.fillText(isEn ? 'Active Psychological Current & Cognitive Tone' : 'वर्तमान मानसिक प्रवाह एवं संज्ञानात्मक स्वर', 108, synthY + 40);
+
+    ctx.fillStyle = p.accent;
+    ctx.font = '600 19px "Noto Sans Devanagari", sans-serif';
+    const hw = ctx.measureText(guidance.harmonyLabelHi).width;
+    ctx.fillText(guidance.harmonyLabelHi, width - 108 - hw, synthY + 40);
+
+    ctx.fillStyle = p.ink;
+    ctx.font = '500 20px "Noto Sans Devanagari", sans-serif';
+    const synthLines = wrapTextLines(ctx, guidance.behaviourSummaryHi, trackW - 56, 3);
+    synthLines.forEach((ln, idx) => {
+      ctx.fillText(ln, 108, synthY + 84 + idx * 36);
+    });
+
+    // 4. Cognitive Superpower vs Stress Blindspot (2 Columns)
+    const splitY = 752;
+    const splitH = 216;
+
+    // Left Column: Superpower
+    drawRoundedRect(ctx, 80, splitY, pColW, splitH, 14);
+    ctx.fillStyle = p.surface;
+    ctx.fill();
+    ctx.strokeStyle = p.shubh;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = p.shubh;
+    ctx.font = '600 21px "Noto Sans Devanagari", sans-serif';
+    ctx.fillText(`✓  ${isEn ? 'Cognitive Asset (Superpower)' : 'सक्रिय मानसिक शक्ति व सामर्थ्य'}`, 104, splitY + 40);
+
+    ctx.fillStyle = p.ink;
+    ctx.font = '500 19px "Noto Sans Devanagari", sans-serif';
+    const powerText = guidance.positiveBehaviourHi.join(' ');
+    const powerLines = wrapTextLines(ctx, powerText, pColW - 48, 4);
+    powerLines.forEach((ln, idx) => {
+      ctx.fillText(ln, 104, splitY + 80 + idx * 32);
+    });
+
+    // Right Column: Stress Watchout
+    drawRoundedRect(ctx, 80 + pColW + 24, splitY, pColW, splitH, 14);
+    ctx.fillStyle = p.surface;
+    ctx.fill();
+    ctx.strokeStyle = p.ashubh;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = p.ashubh;
+    ctx.font = '600 21px "Noto Sans Devanagari", sans-serif';
+    ctx.fillText(`⚠  ${isEn ? 'Stress Blindspot (Watch Out)' : 'मानसिक छाया व सावधानी'}`, 80 + pColW + 48, splitY + 40);
+
+    ctx.fillStyle = p.ink;
+    ctx.font = '500 19px "Noto Sans Devanagari", sans-serif';
+    const watchText = guidance.behaviourWatchoutsHi.join(' ');
+    const watchLines = wrapTextLines(ctx, watchText, pColW - 48, 4);
+    watchLines.forEach((ln, idx) => {
+      ctx.fillText(ln, 80 + pColW + 48, splitY + 80 + idx * 32);
+    });
+
+    // 5. Daily Grounding Anchor & Peace Mantra (Bottom Container)
+    const groundY = 984;
+    const groundH = 220;
+    drawRoundedRect(ctx, 80, groundY, trackW, groundH, 14);
+    ctx.fillStyle = p.surfaceContainer;
+    ctx.fill();
+    ctx.strokeStyle = p.border;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Left sub-half: Grounding Anchor
+    ctx.fillStyle = p.gold;
+    ctx.font = '600 21px "Noto Sans Devanagari", sans-serif';
+    ctx.fillText(`⚓  ${isEn ? 'Daily Mindset Grounding' : 'दैनिक मानसिक संतुलन अभ्यास'}`, 108, groundY + 40);
+
+    ctx.fillStyle = p.ink;
+    ctx.font = '500 19px "Noto Sans Devanagari", sans-serif';
+    const groundLines = wrapTextLines(ctx, guidance.emotionalGroundingHi, 420, 4);
+    groundLines.forEach((ln, idx) => {
+      ctx.fillText(ln, 108, groundY + 80 + idx * 32);
+    });
+
+    // Vertical divider line in the box
+    ctx.strokeStyle = p.border;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(560, groundY + 24);
+    ctx.lineTo(560, groundY + groundH - 24);
+    ctx.stroke();
+
+    // Right sub-half: Vedic Peace Mantra
+    ctx.fillStyle = p.primary;
+    ctx.font = '600 21px "Noto Sans Devanagari", sans-serif';
+    ctx.fillText(`ॐ  ${isEn ? `${antar.nameHi} Peace Mantra` : `${antar.nameHi} शांति बीज मंत्र`}`, 588, groundY + 40);
+
+    ctx.fillStyle = p.ink;
+    ctx.font = '600 23px "Noto Sans Devanagari", sans-serif';
+    ctx.fillText(truncateLine(ctx, antar.mantraHi, 384), 588, groundY + 84);
+
+    ctx.fillStyle = p.muted;
+    ctx.font = '500 18px "Noto Sans Devanagari", sans-serif';
+    ctx.fillText(`${isEn ? 'Deity' : 'आराध्य'}: ${antar.deityHi} · ${isEn ? 'Element' : 'तत्व'}: ${antar.elementHi}`, 588, groundY + 124);
+
+    ctx.fillStyle = p.accent;
+    ctx.font = '500 18px "Noto Sans Devanagari", sans-serif';
+    ctx.fillText(truncateLine(ctx, antar.sadhanaUpayaHi, 384), 588, groundY + 164);
+  } else if (options.mode === 'monthly-trend' && options.monthlyTrend) {
+    const tr = options.monthlyTrend;
+    const isEn = options.languageMode === 'en';
+    const cardW = width - 160;
+
+    ctx.fillStyle = p.accent;
+    ctx.font = `600 22px ${FONT_SANS}`;
+    ctx.fillText(
+      isEn ? '30-DAY LUNAR & PANCHANG HORIZON' : '३०-दिवसीय मासिक ब्रह्मांडीय प्रवृत्ति क्षितिज',
+      80,
+      226
+    );
+
+    ctx.fillStyle = p.ink;
+    ctx.font = `600 46px ${FONT_DISPLAY}`;
+    ctx.fillText(
+      truncateLine(ctx, isEn ? tr.rangeLabelEn : tr.rangeLabelHi, cardW),
+      80,
+      284
+    );
+
+    ctx.fillStyle = p.muted;
+    ctx.font = `500 21px ${FONT_SANS}`;
+    const subMeta = isEn
+      ? `${tr.rashiChangeCount} Moon Sign Shifts · ${tr.nakshatraChangeCount} Nakshatra Changes · ${
+          tr.hasNatalMoon
+            ? `${tr.favorableChandrabalaCount}/30 Favorable Chandrabala`
+            : `${tr.auspiciousDaysCount}/30 Auspicious Days`
+        }`
+      : `${tr.rashiChangeCount} चन्द्र राशि परिवर्तन · ${tr.nakshatraChangeCount} नक्षत्र परिवर्तन · ${
+          tr.hasNatalMoon
+            ? `${tr.favorableChandrabalaCount}/30 शुभ चन्द्रबल दिवस`
+            : `${tr.auspiciousDaysCount}/30 शुभ पंचांग दिवस`
+        }`;
+    ctx.fillText(truncateLine(ctx, subMeta, cardW), 80, 326);
+
+    // 1. 30-day Lunar Illumination Curve Box
+    const chartY = 356;
+    const chartH = 310;
+    drawRoundedRect(ctx, 80, chartY, cardW, chartH, 14);
+    ctx.fillStyle = p.surface;
+    ctx.fill();
+    ctx.strokeStyle = p.border;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = p.primary;
+    ctx.font = `600 20px ${FONT_SANS}`;
+    ctx.fillText(
+      isEn ? '30-Day Lunar Illumination & Tithi Rhythm' : '३०-दिवसीय चन्द्र कला व तिथि वक्र',
+      110,
+      chartY + 40
+    );
+
+    const plotLeft = 114;
+    const plotRight = width - 114;
+    const plotTop = chartY + 72;
+    const plotBottom = chartY + chartH - 54;
+    const plotW = plotRight - plotLeft;
+    const plotH = plotBottom - plotTop;
+
+    // Grid lines
+    [0, 0.5, 1].forEach((frac) => {
+      const gy = plotBottom - frac * plotH;
+      ctx.strokeStyle = p.border;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(plotLeft, gy);
+      ctx.lineTo(plotRight, gy);
+      ctx.stroke();
+    });
+
+    const pts = tr.days.map((d, i) => ({
+      x: plotLeft + ((i + 0.5) / Math.max(1, tr.days.length)) * plotW,
+      y: plotBottom - (d.moonIllumination / 100) * plotH,
+      day: d,
+    }));
+
+    if (pts.length > 0) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, plotBottom);
+      pts.forEach((pt) => ctx.lineTo(pt.x, pt.y));
+      ctx.lineTo(pts[pts.length - 1].x, plotBottom);
+      ctx.closePath();
+      ctx.fillStyle = options.theme === 'sandhya' ? 'rgba(229, 170, 78, 0.18)' : 'rgba(184, 59, 29, 0.12)';
+      ctx.fill();
+
+      ctx.beginPath();
+      pts.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.strokeStyle = p.gold;
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+
+      pts.forEach((pt) => {
+        const isMile = pt.day.isPurnima || pt.day.isAmavasya || pt.day.isEkadashi;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, isMile ? 6.5 : 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = pt.day.isPurnima
+          ? p.gold
+          : pt.day.isAmavasya
+            ? p.indigo
+            : pt.day.isEkadashi
+              ? p.shubh
+              : p.primary;
+        ctx.fill();
+
+        if (pt.day.dayIndex % 5 === 0 || pt.day.dayIndex === tr.days.length - 1) {
+          ctx.fillStyle = p.muted;
+          ctx.font = `500 15px ${FONT_MONO}`;
+          const lbl = String(pt.day.dayNum);
+          const lw = ctx.measureText(lbl).width;
+          ctx.fillText(lbl, pt.x - lw / 2, plotBottom + 24);
+        }
+      });
+    }
+
+    // 2. Four Anchor Milestones Grid
+    const gridY = 690;
+    const colW = (cardW - 24) / 2;
+    const tileH = 120;
+    const nextPurnima = tr.purnimaDays[0];
+    const nextAmavasya = tr.amavasyaDays[0];
+    const nextEkadashi = tr.ekadashiDays[0];
+    const nextSankranti = tr.sankrantiDays[0];
+
+    const tiles = [
+      {
+        title: isEn ? 'FULL MOON (PURNIMA)' : 'पूर्णिमा (पूर्ण चन्द्र)',
+        val: nextPurnima
+          ? isEn
+            ? `${nextPurnima.dateLabelEn} · ${nextPurnima.chandraRashiEn}`
+            : `${nextPurnima.dateLabelHi} · ${nextPurnima.chandraRashiHi}`
+          : isEn
+            ? 'Beyond 30d window'
+            : '३०-दिवस अवधि से परे',
+        accent: p.gold,
+      },
+      {
+        title: isEn ? 'NEW MOON (AMAVASYA)' : 'अमावस्या (नव चन्द्र)',
+        val: nextAmavasya
+          ? isEn
+            ? `${nextAmavasya.dateLabelEn} · ${nextAmavasya.chandraRashiEn}`
+            : `${nextAmavasya.dateLabelHi} · ${nextAmavasya.chandraRashiHi}`
+          : isEn
+            ? 'Beyond 30d window'
+            : '३०-दिवस अवधि से परे',
+        accent: p.indigo,
+      },
+      {
+        title: isEn ? 'EKADASHI VRAT' : 'आगामी एकादशी व्रत',
+        val: nextEkadashi
+          ? isEn
+            ? `${nextEkadashi.dateLabelEn} (${tr.ekadashiDays.length} in month)`
+            : `${nextEkadashi.dateLabelHi} (${tr.ekadashiDays.length} बार)`
+          : '—',
+        accent: p.shubh,
+      },
+      {
+        title: isEn ? 'SURYA SANKRANTI' : 'सूर्य संक्रांति',
+        val: nextSankranti
+          ? isEn
+            ? `${nextSankranti.dateLabelEn} · ${nextSankranti.suryaRashiEn}`
+            : `${nextSankranti.dateLabelHi} · ${nextSankranti.suryaRashiHi}`
+          : isEn
+            ? 'Steady Solar Sign'
+            : 'सूर्य स्थिर राशि संचरण',
+        accent: p.accent,
+      },
+    ];
+
+    tiles.forEach((t, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const tx = 80 + col * (colW + 24);
+      const ty = gridY + row * (tileH + 18);
+      drawRoundedRect(ctx, tx, ty, colW, tileH, 12);
+      ctx.fillStyle = p.surface;
+      ctx.fill();
+      ctx.strokeStyle = p.border;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.fillStyle = t.accent;
+      ctx.font = `600 18px ${FONT_SANS}`;
+      ctx.fillText(t.title, tx + 22, ty + 42);
+
+      ctx.fillStyle = p.ink;
+      ctx.font = `600 24px ${FONT_SANS}`;
+      ctx.fillText(truncateLine(ctx, t.val, colW - 44), tx + 22, ty + 84);
+    });
+
+    // 3. Moon Rashi Sequence Strip at Bottom
+    const seqY = 974;
+    const seqH = 228;
+    drawRoundedRect(ctx, 80, seqY, cardW, seqH, 14);
+    ctx.fillStyle = p.surfaceContainer;
+    ctx.fill();
+    ctx.strokeStyle = p.border;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.fillStyle = p.primary;
+    ctx.font = `600 21px ${FONT_SANS}`;
+    ctx.fillText(
+      isEn ? 'Moon Transit Sequence Through Rashis' : '३० दिनों में चन्द्र राशि संचरण क्रम',
+      110,
+      seqY + 42
+    );
+
+    const spanSummary = tr.rashiSpans
+      .slice(0, 12)
+      .map((s) => `${s.symbol} ${isEn ? s.rashiShortEn : s.rashiHi} (${s.spanDays}d)`)
+      .join('  →  ');
+    ctx.fillStyle = p.ink;
+    ctx.font = `500 21px ${FONT_SANS}`;
+    const spanLines = wrapTextLines(ctx, spanSummary, cardW - 60, 4);
+    spanLines.forEach((ln, idx) => {
+      ctx.fillText(ln, 110, seqY + 86 + idx * 34);
+    });
+  } else if (options.mode === 'transit-map' && options.cosmicTransitMap) {
+    const tm = options.cosmicTransitMap;
+    const isEn = options.languageMode === 'en';
+    const cardW = width - 160;
+    const holderName = (options.profileName || options.kundali?.name || (isEn ? 'Personal Chart' : 'जातक कुंडली')).trim();
+
+    ctx.fillStyle = p.accent;
+    ctx.font = `600 22px ${FONT_SANS}`;
+    ctx.fillText(
+      isEn ? '30-DAY NAVAGRAHA HOUSE TRANSIT MAP' : '३०-दिवसीय नवग्रह भाव गोचर मानचित्र',
+      80,
+      226
+    );
+
+    ctx.fillStyle = p.ink;
+    ctx.font = `600 46px ${FONT_DISPLAY}`;
+    ctx.fillText(
+      truncateLine(ctx, isEn ? `${holderName} · ${tm.rangeLabelEn}` : `${holderName} · ${tm.rangeLabelHi}`, cardW),
+      80,
+      284
+    );
+
+    ctx.fillStyle = p.muted;
+    ctx.font = `500 21px ${FONT_SANS}`;
+    ctx.fillText(
+      truncateLine(
+        ctx,
+        isEn
+          ? `${tm.anchorLabelEn} · ${tm.ingresses.length} House Crossings · ${tm.natalTriggers.length} Exact Natal Yutis`
+          : `${tm.anchorLabelHi} · ${tm.ingresses.length} भाव प्रवेश · ${tm.natalTriggers.length} सघन जन्म युतियाँ`,
+        cardW
+      ),
+      80,
+      326
+    );
+
+    // 1. 12-House Occupancy & Planet Trajectory Chart Box
+    const mapY = 354;
+    const mapH = 440;
+    drawRoundedRect(ctx, 80, mapY, cardW, mapH, 14);
+    ctx.fillStyle = p.surface;
+    ctx.fill();
+    ctx.strokeStyle = p.border;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    const gLeft = 175;
+    const gRight = width - 110;
+    const gTop = mapY + 34;
+    const gBottom = mapY + mapH - 36;
+    const gW = gRight - gLeft;
+    const gH = gBottom - gTop;
+    const rowH = gH / 12;
+
+    tm.houses.forEach((h, idx) => {
+      const hy = gTop + idx * rowH;
+      if (h.savTier === 'strong') {
+        ctx.fillStyle = options.theme === 'sandhya' ? 'rgba(72, 199, 137, 0.09)' : 'rgba(27, 107, 70, 0.06)';
+        ctx.fillRect(gLeft, hy, gW, rowH);
+      }
+      ctx.strokeStyle = p.border;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(gLeft, hy + rowH);
+      ctx.lineTo(gRight, hy + rowH);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = p.muted;
+      ctx.font = `600 15px ${FONT_MONO}`;
+      ctx.fillText(`H${h.houseNumber} ${isEn ? h.rashiShortEn : h.rashiNameHi}`, 98, hy + rowH * 0.68);
+    });
+
+    // Draw planet lines across 30 days
+    tm.tracks.forEach((track) => {
+      ctx.save();
+      ctx.strokeStyle = track.color;
+      ctx.lineWidth = track.speedTier === 'fast' ? 3 : 2.2;
+      let prevH: number | null = null;
+      ctx.beginPath();
+      track.points.forEach((pt, idx) => {
+        const px = gLeft + ((idx + 0.5) / Math.max(1, track.points.length)) * gW;
+        const py = gTop + (pt.house - 0.5) * rowH;
+        if (idx === 0 || (prevH !== null && Math.abs(pt.house - prevH) > 6)) {
+          ctx.moveTo(px, py);
+        } else {
+          ctx.lineTo(px, py);
+        }
+        prevH = pt.house;
+      });
+      ctx.stroke();
+
+      const lastPt = track.points[track.points.length - 1];
+      if (lastPt) {
+        const lx = gLeft + ((lastPt.dayIndex + 0.5) / Math.max(1, track.points.length)) * gW;
+        const ly = gTop + (lastPt.house - 0.5) * rowH;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = track.color;
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    // 2. Bottom Split: Upcoming House Crossings & Natal Yuti Triggers
+    const botY = 816;
+    const botH = 388;
+    const colW = (cardW - 24) / 2;
+
+    // Left: Key House Crossings
+    drawRoundedRect(ctx, 80, botY, colW, botH, 14);
+    ctx.fillStyle = p.surface;
+    ctx.fill();
+    ctx.strokeStyle = p.border;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.fillStyle = p.primary;
+    ctx.font = `600 21px ${FONT_SANS}`;
+    ctx.fillText(
+      isEn ? 'Major House Crossings' : 'प्रमुख भाव परिवर्तन (गोचर)',
+      106,
+      botY + 42
+    );
+
+    const ingList = tm.ingresses.slice(0, 6);
+    if (ingList.length === 0) {
+      ctx.fillStyle = p.muted;
+      ctx.font = `500 18px ${FONT_SANS}`;
+      ctx.fillText(
+        isEn ? 'Steady planetary house positions.' : 'इस अवधि में ग्रह भाव स्थिर हैं।',
+        106,
+        botY + 96
+      );
+    } else {
+      ingList.forEach((ing, i) => {
+        const iy = botY + 86 + i * 48;
+        ctx.fillStyle = ing.color;
+        ctx.font = `600 19px ${FONT_SANS}`;
+        const line = isEn
+          ? `${ing.shortLabelEn}: ${ing.planetNameEn} → H${ing.toHouse} (${ing.rashiNameEn})`
+          : `${ing.shortLabelHi}: ${ing.planetNameHi} → भाव ${ing.toHouse} (${ing.rashiNameHi})`;
+        ctx.fillText(truncateLine(ctx, line, colW - 48), 106, iy);
+      });
+    }
+
+    // Right: Natal Triggers & SAV Bindu Highlights
+    drawRoundedRect(ctx, 80 + colW + 24, botY, colW, botH, 14);
+    ctx.fillStyle = p.surfaceContainer;
+    ctx.fill();
+    ctx.strokeStyle = p.gold;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.fillStyle = p.gold;
+    ctx.font = `600 21px ${FONT_SANS}`;
+    ctx.fillText(
+      isEn ? 'Personal Yuti Triggers & Bindus' : 'व्यक्तिगत जन्म युति व अष्टकवर्ग',
+      80 + colW + 50,
+      botY + 42
+    );
+
+    const trigList = tm.natalTriggers.slice(0, 5);
+    if (trigList.length === 0) {
+      const strongHouses = [...tm.houses]
+        .sort((a, b) => b.savBindus - a.savBindus)
+        .slice(0, 4);
+      strongHouses.forEach((sh, i) => {
+        const sy = botY + 90 + i * 54;
+        ctx.fillStyle = p.ink;
+        ctx.font = `500 19px ${FONT_SANS}`;
+        ctx.fillText(
+          truncateLine(
+            ctx,
+            isEn
+              ? `House ${sh.houseNumber} (${sh.rashiNameEn}) · SAV ${sh.savBindus} Bindus`
+              : `भाव ${sh.houseNumber} (${sh.rashiNameHi}) · SAV ${sh.savBindus} बिंदु`,
+            colW - 52
+          ),
+          80 + colW + 50,
+          sy
+        );
+      });
+    } else {
+      trigList.forEach((tr, i) => {
+        const ty = botY + 90 + i * 54;
+        ctx.fillStyle = p.ink;
+        ctx.font = `500 19px ${FONT_SANS}`;
+        const tStr = isEn
+          ? `★ ${tr.shortLabelEn}: ${tr.planetNameEn} × Natal ${tr.targetNameEn} (${tr.orbDeg.toFixed(1)}°)`
+          : `★ ${tr.shortLabelHi}: ${tr.planetNameHi} × जन्म ${tr.targetNameHi} (${tr.orbDeg.toFixed(1)}°)`;
+        ctx.fillText(truncateLine(ctx, tStr, colW - 52), 80 + colW + 50, ty);
+      });
+    }
   }
 
   // Footer (respects customBlessing & showCoordinates)
@@ -1438,22 +2507,42 @@ export async function renderVisualShareCardDataUrl(
   const showCoords = options.showCoordinates !== false;
   if (blessing) {
     ctx.fillStyle = p.gold;
-    ctx.font = 'italic 500 20px "Noto Sans Devanagari", sans-serif';
-    ctx.fillText(truncateLine(ctx, blessing, width - 160), 80, height - 102);
+    ctx.font = `italic 500 19px ${FONT_SANS}`;
+    ctx.fillText(truncateLine(ctx, blessing, width - 160), 80, height - 96);
   }
   ctx.fillStyle = p.muted;
-  ctx.font = '500 19px "Noto Sans Devanagari", sans-serif';
-  const footerLeft =
-    options.languageMode === 'en'
-      ? 'AstroPI · Surya Panchang · Lahiri Chitrapaksha'
-      : 'AstroPI · सूर्य पंचांग · लाहिड़ी चित्रपक्ष अयनांश';
-  ctx.fillText(footerLeft, 80, height - 64);
+  ctx.font = `500 18px ${FONT_SANS}`;
+  const footerLeft = isEn
+    ? 'AstroPI · Surya Panchang · Lahiri Chitrapaksha'
+    : 'AstroPI · सूर्य पंचांग · लाहिड़ी चित्रपक्ष अयनांश';
+  ctx.fillText(footerLeft, 80, height - 60);
 
   if (showCoords) {
-    const coordStr = `${panchang.city.nameHi} · ${panchang.city.lat.toFixed(2)}°N, ${panchang.city.lon.toFixed(2)}°E`;
-    ctx.font = '500 19px "IBM Plex Mono", monospace';
+    const coordStr = `${isEn ? panchang.city.nameEn : panchang.city.nameHi} · ${panchang.city.lat.toFixed(2)}°N, ${panchang.city.lon.toFixed(2)}°E`;
+    ctx.font = `500 18px ${FONT_MONO}`;
     const cw = ctx.measureText(coordStr).width;
-    ctx.fillText(coordStr, width - 80 - cw, height - 64);
+    ctx.fillText(coordStr, width - 80 - cw, height - 60);
+  }
+
+  // If non-panchang mode requested 9:16 or 1:1, cleanly frame the 1080x1350 card inside the target social aspect ratio
+  if (!isNativeAdaptivePanchang && aspectRatio !== '4:5') {
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = targetDims.width;
+    outCanvas.height = targetDims.height;
+    const outCtx = outCanvas.getContext('2d');
+    if (outCtx) {
+      drawDesignSystemBackdrop(outCtx, targetDims.width, targetDims.height, options.theme, p);
+      const pad = 48;
+      const availW = targetDims.width - pad * 2;
+      const availH = targetDims.height - pad * 2;
+      const scale = Math.min(availW / width, availH / height);
+      const drawW = width * scale;
+      const drawH = height * scale;
+      const dx = (targetDims.width - drawW) / 2;
+      const dy = (targetDims.height - drawH) / 2;
+      outCtx.drawImage(canvas, dx, dy, drawW, drawH);
+      return outCanvas.toDataURL('image/png');
+    }
   }
 
   return canvas.toDataURL('image/png');

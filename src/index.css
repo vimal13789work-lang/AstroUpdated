@@ -2,95 +2,134 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Heritage Vedic Editorial Palette — Step 1 Design Tokens */
+  /* AstroPI Swarna Patra (Light) & Sandhya Deep (Dark) Original Palette */
   --color-brand: #6E091C;
-  --color-accent: #D98A1E;
-  --color-good: #1F7A4D;
-  --color-caution: #B26A00;
-  --color-bad: #C62828;
+  --color-accent: #C2410C;
+  --color-good: #1B6B46;
+  --color-caution: #B45309;
+  --color-bad: #BA1A1A;
 
-  --color-success: #1F7A4D;
-  --color-warning: #B26A00;
+  --color-success: #1B6B46;
+  --color-warning: #B45309;
 
-  /* Light Mode (Swarna Patra — Warm Ivory Parchment) */
+  /* Navagraha Colors */
+  --color-surya: #EA580C;
+  --color-chandra: #0284C7;
+  --color-mangal: #DC2626;
+  --color-budha: #059669;
+  --color-guru: #D97706;
+  --color-shukra: #D946EF;
+  --color-shani: #4F46E5;
+  --color-rahu: #7C3AED;
+  --color-ketu: #0D9488;
+
+  /* Light Mode — Swarna Patra (Archival Parchment) */
   --color-light-primary: #6E091C;
   --color-light-on-primary: #FFFFFF;
-  --color-light-primary-container: #8E2430;
-  --color-light-on-primary-container: #FFA4A6;
-  --color-light-secondary: #855400;
+  --color-light-primary-container: #F5D5D9;
+  --color-light-on-primary-container: #4C0411;
+  --color-light-secondary: #B83B1D;
   --color-light-on-secondary: #FFFFFF;
-  --color-light-secondary-container: #FEB95F;
-  --color-light-on-secondary-container: #744900;
-  --color-light-tertiary: #003E32;
+  --color-light-secondary-container: #FDE5DC;
+  --color-light-on-secondary-container: #5D1900;
+  --color-light-tertiary: #9A6314;
   --color-light-on-tertiary: #FFFFFF;
-  --color-light-tertiary-container: #005747;
-  --color-light-on-tertiary-container: #85CBB6;
-  --color-light-error: #C62828;
+  --color-light-tertiary-container: #FAECD1;
+  --color-light-on-tertiary-container: #4D2F02;
+  --color-light-error: #9F2B2B;
   --color-light-on-error: #FFFFFF;
   --color-light-error-container: #FFDAD6;
-  --color-light-on-error-container: #93000A;
+  --color-light-on-error-container: #690005;
   --color-light-background: #FEF9F1;
-  --color-light-on-background: #1D1C17;
+  --color-light-on-background: #1C1814;
   --color-light-surface: #FEF9F1;
-  --color-light-surface-dim: #DED9D2;
-  --color-light-surface-bright: #FEF9F1;
+  --color-light-surface-dim: #EFE5D5;
+  --color-light-surface-bright: #FFFFFF;
   --color-light-surface-container-lowest: #FFFFFF;
-  --color-light-surface-container-low: #F8F3EB;
-  --color-light-surface-container: #F2EDE5;
-  --color-light-surface-container-high: #ECE8E0;
-  --color-light-surface-container-highest: #E7E2DA;
-  --color-light-on-surface: #1D1C17;
-  --color-light-surface-variant: #FBDBDB;
-  --color-light-on-surface-variant: #5A4A46;
-  --color-light-outline: #8A7171;
-  --color-light-outline-variant: #DEBFBF;
-  --color-light-inverse-surface: #32302B;
-  --color-light-inverse-on-surface: #F5F0E8;
-  --color-light-inverse-primary: #FFB3B4;
+  --color-light-surface-container-low: #FAF3E7;
+  --color-light-surface-container: #F5ECDC;
+  --color-light-surface-container-high: #EFE2CD;
+  --color-light-surface-container-highest: #E8D8BE;
+  --color-light-on-surface: #1C1814;
+  --color-light-surface-variant: #EFE2CE;
+  --color-light-on-surface-variant: #645B50;
+  --color-light-outline: #8D7F6E;
+  --color-light-outline-variant: #D4C5B3;
+  --color-light-inverse-surface: #2A221C;
+  --color-light-inverse-on-surface: #FAF8F4;
+  --color-light-inverse-primary: #E5AA4E;
 
-  /* Dark Mode (Sandhya Deep — Warm Obsidian) */
-  --color-dark-primary: #FFB3B4;
-  --color-dark-on-primary: #670317;
-  --color-dark-primary-container: #8E2430;
-  --color-dark-on-primary-container: #FFA4A6;
-  --color-dark-secondary: #FEB95F;
-  --color-dark-on-secondary: #462A00;
-  --color-dark-secondary-container: #8E5A00;
-  --color-dark-on-secondary-container: #FFDFBB;
-  --color-dark-tertiary: #8ED4BF;
-  --color-dark-on-tertiary: #00382D;
-  --color-dark-tertiary-container: #005747;
-  --color-dark-on-tertiary-container: #85CBB6;
-  --color-dark-error: #FF6B6B;
-  --color-dark-on-error: #690005;
-  --color-dark-error-container: #93000A;
+  /* Dark Mode — Sandhya Deep (Evening Sanctuary) */
+  --color-dark-primary: #E5AA4E;
+  --color-dark-on-primary: #2B1900;
+  --color-dark-primary-container: #5B3C0A;
+  --color-dark-on-primary-container: #FCE0AD;
+  --color-dark-secondary: #E2623D;
+  --color-dark-on-secondary: #2B0900;
+  --color-dark-secondary-container: #68210B;
+  --color-dark-on-secondary-container: #FFD8CC;
+  --color-dark-tertiary: #48C789;
+  --color-dark-on-tertiary: #002916;
+  --color-dark-tertiary-container: #0D5634;
+  --color-dark-on-tertiary-container: #B5F5D4;
+  --color-dark-error: #F07575;
+  --color-dark-on-error: #3B0000;
+  --color-dark-error-container: #731818;
   --color-dark-on-error-container: #FFDAD6;
-  --color-dark-background: #14130F;
-  --color-dark-on-background: #E7E2DA;
-  --color-dark-surface: #14130F;
-  --color-dark-surface-dim: #14130F;
-  --color-dark-surface-bright: #3B3934;
-  --color-dark-surface-container-lowest: #0F0E0A;
-  --color-dark-surface-container-low: #1D1C17;
-  --color-dark-surface-container: #21201B;
-  --color-dark-surface-container-high: #2B2A25;
-  --color-dark-surface-container-highest: #36352F;
-  --color-dark-on-surface: #E7E2DA;
-  --color-dark-surface-variant: #574142;
-  --color-dark-on-surface-variant: #DEBFBF;
-  --color-dark-outline: #A58A8A;
-  --color-dark-outline-variant: #574142;
-  --color-dark-inverse-surface: #E7E2DA;
-  --color-dark-inverse-on-surface: #32302B;
-  --color-dark-inverse-primary: #A73741;
+  --color-dark-background: #161210;
+  --color-dark-on-background: #F6F0E6;
+  --color-dark-surface: #161210;
+  --color-dark-surface-dim: #100D0B;
+  --color-dark-surface-bright: #2A221C;
+  --color-dark-surface-container-lowest: #120E0C;
+  --color-dark-surface-container-low: #201A16;
+  --color-dark-surface-container: #261F1A;
+  --color-dark-surface-container-high: #302721;
+  --color-dark-surface-container-highest: #3B3029;
+  --color-dark-on-surface: #F6F0E6;
+  --color-dark-surface-variant: #342A23;
+  --color-dark-on-surface-variant: #BDB0A0;
+  --color-dark-outline: #8B7D6E;
+  --color-dark-outline-variant: #44372C;
+  --color-dark-inverse-surface: #FAF8F4;
+  --color-dark-inverse-on-surface: #1C1814;
+  --color-dark-inverse-primary: #6E091C;
 
-  /* Typography Families with Tabular Numerals Support */
-  --font-display: "Poppins", system-ui, sans-serif;
-  --font-headline: "Poppins", system-ui, sans-serif;
-  --font-title: "Poppins", system-ui, sans-serif;
-  --font-body: "Poppins", system-ui, sans-serif;
-  --font-label: "Poppins", system-ui, sans-serif;
-  --font-mono: "Source Code Pro", ui-monospace, monospace;
+  /* Typography Stacks */
+  --font-display: "Noto Serif Devanagari", "Instrument Serif", Georgia, serif;
+  --font-headline: "Noto Serif Devanagari", "Instrument Serif", Georgia, serif;
+  --font-title: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-label: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Space Mono", ui-monospace, monospace;
+
+  /* Type Scale Tokens used across AstroPI workspaces */
+  --text-display-lg: 2rem;
+  --text-display-lg--line-height: 2.5rem;
+  --text-headline-md: 1.375rem;
+  --text-headline-md--line-height: 1.85rem;
+  --text-headline-sm: 1.125rem;
+  --text-headline-sm--line-height: 1.55rem;
+  --text-title-xl: 1.25rem;
+  --text-title-xl--line-height: 1.7rem;
+  --text-title-lg: 1.125rem;
+  --text-title-lg--line-height: 1.55rem;
+  --text-title-md: 0.9375rem;
+  --text-title-md--line-height: 1.35rem;
+  --text-title-sm: 0.875rem;
+  --text-title-sm--line-height: 1.25rem;
+  --text-body-md: 0.9375rem;
+  --text-body-md--line-height: 1.45rem;
+  --text-body-sm: 0.8125rem;
+  --text-body-sm--line-height: 1.25rem;
+  --text-label-lg: 0.875rem;
+  --text-label-lg--line-height: 1.25rem;
+  --text-label-md: 0.8125rem;
+  --text-label-md--line-height: 1.15rem;
+  --text-label-sm: 0.75rem;
+  --text-label-sm--line-height: 1.05rem;
+  --text-mono-sm: 0.75rem;
+  --text-mono-sm--line-height: 1.05rem;
 
   /* Spacing Gutters (4px baseline) */
   --spacing-gutter-xs: 4px;
@@ -125,7 +164,7 @@
     font-family: var(--font-body);
     background-color: var(--color-light-background);
     color: var(--color-light-on-background);
-    font-size: 1rem; /* 16px min base */
+    font-size: 1rem;
     line-height: 1.65;
     font-variant-numeric: tabular-nums;
   }
@@ -133,36 +172,38 @@
   html.dark body {
     background-color: var(--color-dark-background);
     color: var(--color-dark-on-background);
-    letter-spacing: 0.008em;
+    letter-spacing: 0.01em;
   }
 
   h1 {
-    font-size: clamp(1.75rem, 3vw, 2.25rem);
-    font-weight: 600;
-    line-height: 1.3;
+    font-family: var(--font-headline);
+    font-size: clamp(1.5rem, 2.5vw, 2.1rem);
+    font-weight: 700;
+    line-height: 1.25;
     text-wrap: balance;
   }
 
   h2 {
-    font-size: clamp(1.25rem, 2.2vw, 1.5rem);
-    font-weight: 600;
-    line-height: 1.35;
+    font-family: var(--font-headline);
+    font-size: clamp(1.2rem, 2vw, 1.55rem);
+    font-weight: 700;
+    line-height: 1.3;
     text-wrap: balance;
   }
 
   p, span, li, a {
-    font-size: 1rem; /* 16px min for body */
+    font-size: 1rem;
   }
 
   small, .text-xs, .caption {
-    font-size: 0.875rem; /* 14px min for secondary/caption */
+    font-size: 0.875rem;
   }
 
   button:not(:disabled),
   a[href] {
     cursor: pointer;
-    min-height: 44px; /* Minimum touch target 44x44px */
-    min-width: 44px;
+    min-height: 40px;
+    min-width: 40px;
   }
 }
 
@@ -189,4 +230,36 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Luminous Vedic Cosmic Background & Accent Utilities */
+.vedic-cosmic-bg {
+  background-image:
+    radial-gradient(at 0% 0%, rgba(251, 191, 36, 0.08) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(244, 63, 94, 0.06) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(99, 102, 241, 0.05) 0px, transparent 50%);
+}
+
+html.dark .vedic-cosmic-bg {
+  background-image:
+    radial-gradient(at 10% 0%, rgba(245, 158, 11, 0.1) 0px, transparent 45%),
+    radial-gradient(at 90% 10%, rgba(99, 102, 241, 0.1) 0px, transparent 45%),
+    radial-gradient(at 50% 90%, rgba(225, 29, 72, 0.06) 0px, transparent 55%);
+}
+
+/* Planetary Glow Helpers */
+.glow-surya {
+  box-shadow: 0 4px 20px -2px rgba(249, 115, 22, 0.25);
+}
+.glow-chandra {
+  box-shadow: 0 4px 20px -2px rgba(56, 189, 248, 0.25);
+}
+.glow-guru {
+  box-shadow: 0 4px 20px -2px rgba(245, 158, 11, 0.28);
+}
+.glow-budha {
+  box-shadow: 0 4px 20px -2px rgba(16, 185, 129, 0.25);
+}
+.glow-shani {
+  box-shadow: 0 4px 20px -2px rgba(99, 102, 241, 0.25);
 }

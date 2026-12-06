@@ -12,6 +12,7 @@ import {
   SadhanaProgressMap,
   toLocalDateKey,
 } from './sadhanaStorage';
+import { playDeviceSpeechFallback } from '../../lib/bhaktiAudioEngine';
 
 interface MantraRitualsViewProps {
   panchang: PanchangData;
@@ -209,14 +210,34 @@ export const MantraRitualsView: React.FC<MantraRitualsViewProps> = ({
         return;
       }
       if (!res.ok || !data.audioBase64) {
-        setAudioError(
-          data.error ||
-            pickLang(
-              languageMode,
-              'ऑडियो सेवा अभी उपलब्ध नहीं है। आप मंत्र का शांत मानस जप कर सकते हैं।',
-              'Audio recitation temporarily unavailable. Silent mental Japa is always recommended.'
-            )
-        );
+        const cancel = playDeviceSpeechFallback({
+          text: scriptHi,
+          lang: 'hi-IN',
+          onStart: () => {
+            setAudioLoading(false);
+            setAudioError(null);
+          },
+          onError: () => {
+            setAudioError(
+              data.error ||
+                pickLang(
+                  languageMode,
+                  'ऑडियो सेवा अभी उपलब्ध नहीं है। आप मंत्र का शांत मानस जप कर सकते हैं।',
+                  'Audio recitation temporarily unavailable. Silent mental Japa is always recommended.'
+                )
+            );
+          },
+        });
+        if (!cancel) {
+          setAudioError(
+            data.error ||
+              pickLang(
+                languageMode,
+                'ऑडियो सेवा अभी उपलब्ध नहीं है। आप मंत्र का शांत मानस जप कर सकते हैं।',
+                'Audio recitation temporarily unavailable. Silent mental Japa is always recommended.'
+              )
+          );
+        }
       } else {
         const binary = atob(data.audioBase64);
         const bytes = new Uint8Array(binary.length);
@@ -232,13 +253,32 @@ export const MantraRitualsView: React.FC<MantraRitualsViewProps> = ({
         }, 120);
       }
     } catch {
-      setAudioError(
-        pickLang(
-          languageMode,
-          'ऑफ़लाइन होने के कारण ऑडियो तैयार नहीं हो सका।',
-          'Unable to synthesize audio while offline.'
-        )
-      );
+      const cancel = playDeviceSpeechFallback({
+        text: `${activeMantra.mantraTitleHi}। ${activeMantra.mantraDevanagari}। ${activeMantra.hindiMeaning}`,
+        lang: 'hi-IN',
+        onStart: () => {
+          setAudioLoading(false);
+          setAudioError(null);
+        },
+        onError: () => {
+          setAudioError(
+            pickLang(
+              languageMode,
+              'ऑफ़लाइन होने के कारण ऑडियो तैयार नहीं हो सका।',
+              'Unable to synthesize audio while offline.'
+            )
+          );
+        },
+      });
+      if (!cancel) {
+        setAudioError(
+          pickLang(
+            languageMode,
+            'ऑफ़लाइन होने के कारण ऑडियो तैयार नहीं हो सका।',
+            'Unable to synthesize audio while offline.'
+          )
+        );
+      }
     } finally {
       setAudioLoading(false);
     }

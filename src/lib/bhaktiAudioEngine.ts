@@ -285,3 +285,57 @@ export class DevotionalTanpuraDrone {
     }
   }
 }
+
+/**
+ * Standard browser-native SpeechSynthesis fallback for Sanskrit/Hindi text.
+ * Automatically activates if Gemini TTS is unavailable (e.g. offline or no API key set).
+ */
+export function playDeviceSpeechFallback(params: {
+  text: string;
+  lang?: string;
+  onStart?: () => void;
+  onEnd?: () => void;
+  onError?: (err?: unknown) => void;
+}): (() => void) | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return null;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const cleanText = params.text.replace(/[\n\r]+/g, ' ').trim();
+    if (!cleanText) return null;
+
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.lang = params.lang || 'hi-IN';
+    utterance.rate = 0.88; // Reverent, clear cadence for Vedic recitation
+    utterance.pitch = 1.0;
+
+    const voices = window.speechSynthesis.getVoices();
+    const match =
+      voices.find((v) => v.lang.toLowerCase().startsWith('hi')) ||
+      voices.find((v) => v.lang.toLowerCase().includes('in'));
+    if (match) {
+      utterance.voice = match;
+    }
+
+    utterance.onstart = () => params.onStart?.();
+    utterance.onend = () => params.onEnd?.();
+    utterance.onerror = (e) => {
+      if (e.error === 'canceled' || e.error === 'interrupted') return;
+      params.onError?.(e);
+    };
+
+    window.speechSynthesis.speak(utterance);
+
+    return () => {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+    };
+  } catch (err) {
+    params.onError?.(err);
+    return null;
+  }
+}

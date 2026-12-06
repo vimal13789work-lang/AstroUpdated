@@ -141,7 +141,7 @@ const RASHI_VARNA_HI = [
   'क्षत्रिय', 'वैश्य', 'शूद्र', 'ब्राह्मण',
 ];
 
-const NAKSHATRA_NAMES_HI = [
+export const NAKSHATRA_NAMES_HI = [
   'अश्विनी', 'भरणी', 'कृत्तिका', 'रोहिणी', 'मृगशिरा', 'आर्द्रा',
   'पुनर्वसु', 'पुष्य', 'आश्लेषा', 'मघा', 'पूर्वा फाल्गुनी', 'उत्तरा फाल्गुनी',
   'हस्त', 'चित्रा', 'स्वाति', 'विशाखा', 'अनुराधा', 'ज्येष्ठा',
@@ -1761,4 +1761,103 @@ export function calculateKundaliDoshas(kundali: KundaliData): KundaliDoshReport 
   };
 }
 
+// ============================================================================
+// FAST SIDEREAL LONGITUDE SNAPSHOT (FOR GRAHA GOCHAR / INGRESS ENGINE)
+// ============================================================================
 
+export function getPlanetSiderealLongitudesAtTimestamp(
+  utcMs: number
+): Record<PlanetKey, number> {
+  const jd = utcMs / 86400000 + 2440587.5;
+  const ayanamsa = getLahiriAyanamsa(jd);
+  const rahuTrop = getRahuTropicalLon(jd);
+
+  return {
+    sun: mod360(getSunTropicalLon(jd) - ayanamsa),
+    moon: mod360(getMoonTropicalLon(jd) - ayanamsa),
+    mars: mod360(getGeocentricPlanetTropicalLon('mars', jd) - ayanamsa),
+    mercury: mod360(getGeocentricPlanetTropicalLon('mercury', jd) - ayanamsa),
+    jupiter: mod360(getGeocentricPlanetTropicalLon('jupiter', jd) - ayanamsa),
+    venus: mod360(getGeocentricPlanetTropicalLon('venus', jd) - ayanamsa),
+    saturn: mod360(getGeocentricPlanetTropicalLon('saturn', jd) - ayanamsa),
+    rahu: mod360(rahuTrop - ayanamsa),
+    ketu: mod360(rahuTrop + 180 - ayanamsa),
+  };
+}
+
+export function getSinglePlanetSiderealLonAtTimestamp(
+  key: PlanetKey,
+  utcMs: number
+): number {
+  const jd = utcMs / 86400000 + 2440587.5;
+  const ayanamsa = getLahiriAyanamsa(jd);
+  switch (key) {
+    case 'sun':
+      return mod360(getSunTropicalLon(jd) - ayanamsa);
+    case 'moon':
+      return mod360(getMoonTropicalLon(jd) - ayanamsa);
+    case 'rahu':
+      return mod360(getRahuTropicalLon(jd) - ayanamsa);
+    case 'ketu':
+      return mod360(getRahuTropicalLon(jd) + 180 - ayanamsa);
+    default:
+      return mod360(getGeocentricPlanetTropicalLon(key, jd) - ayanamsa);
+  }
+}
+
+export function getPlanetMetaSummary(key: PlanetKey): {
+  nameHi: string;
+  shortHi: string;
+  symbol: string;
+} {
+  const m = PLANET_META[key];
+  return { nameHi: m.nameHi, shortHi: m.shortHi, symbol: m.symbol };
+}
+
+export function getPlanetDignityInRashi(
+  key: PlanetKey,
+  rashiIndex: number
+): { dignity: DignityLevel; dignityLabelHi: string } {
+  const dignity = evaluateDignity(key, rashiIndex);
+  return {
+    dignity,
+    dignityLabelHi: DIGNITY_LABELS_HI[dignity],
+  };
+}
+
+export interface HeliocentricBodySnapshot {
+  earth: { siderealLon: number; xAU: number; yAU: number; rAU: number };
+  mercury: { siderealLon: number; xAU: number; yAU: number; rAU: number };
+  venus: { siderealLon: number; xAU: number; yAU: number; rAU: number };
+  mars: { siderealLon: number; xAU: number; yAU: number; rAU: number };
+  jupiter: { siderealLon: number; xAU: number; yAU: number; rAU: number };
+  saturn: { siderealLon: number; xAU: number; yAU: number; rAU: number };
+  moonGeoSiderealLon: number;
+}
+
+export function getHeliocentricSnapshotAtTimestamp(
+  utcMs: number
+): HeliocentricBodySnapshot {
+  const jd = utcMs / 86400000 + 2440587.5;
+  const T = (jd - 2451545.0) / 36525.0;
+  const ayanamsa = getLahiriAyanamsa(jd);
+  const precession = 1.39697128 * T + 0.0003086 * T * T;
+
+  const project = (body: keyof typeof PLANET_ELEMENTS) => {
+    const xyz = getHeliocentricXYZ(body, T);
+    const lonJ2000 = mod360(Math.atan2(xyz.y, xyz.x) * RAD2DEG);
+    const siderealLon = mod360(lonJ2000 + precession - ayanamsa);
+    const rAU = Math.hypot(xyz.x, xyz.y, xyz.z);
+    return { siderealLon, xAU: xyz.x, yAU: xyz.y, rAU };
+  };
+
+  return {
+    earth: project('earth'),
+    mercury: project('mercury'),
+    venus: project('venus'),
+    mars: project('mars'),
+    jupiter: project('jupiter'),
+    saturn: project('saturn'),
+    moonGeoSiderealLon: mod360(getMoonTropicalLon(jd) - ayanamsa),
+  };
+}

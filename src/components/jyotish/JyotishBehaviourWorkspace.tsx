@@ -7,12 +7,16 @@ import {
 } from '../../lib/vedicBehaviour';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
+
 import { BehaviourHubView } from './BehaviourHubView';
 import { ChandraScienceView } from './ChandraScienceView';
 import { VedicWisdomGlossaryView } from './VedicWisdomGlossaryView';
 import { MantraRitualsView } from './MantraRitualsView';
 import { SadhanaTrackerJournalView } from './SadhanaTrackerJournalView';
 import { ScripturalAndPsychologicalGuideView } from './ScripturalAndPsychologicalGuideView';
+import { SwapnaShastraView } from './SwapnaShastraView';
+import { DinacharyaRitucharyaView } from './DinacharyaRitucharyaView';
+import { VastuDirectionView } from './VastuDirectionView';
 import {
   SadhanaHabitId,
   SadhanaProgressMap,
@@ -31,7 +35,10 @@ export type JyotishBehaviourTabId =
   | 'wisdom-glossary'
   | 'mantra-rituals'
   | 'sadhana-journal'
-  | 'scriptural-guide';
+  | 'scriptural-guide'
+  | 'swapna-shastra'
+  | 'dinacharya'
+  | 'vastu-shastra';
 
 interface JyotishBehaviourWorkspaceProps {
   panchang: PanchangData;
@@ -43,23 +50,35 @@ interface JyotishBehaviourWorkspaceProps {
     energy: number;
     focus: number;
     note: string;
+    actualMood?: BehaviourMoodId;
+    actualEnergy?: number;
+    actualFocus?: number;
+    alignmentScore?: number;
+    reflectionNote?: string;
   }) => void;
   onDeleteBehaviourLog: (id: string) => void;
   subTab?: JyotishBehaviourTabId;
   onChangeSubTab?: (tab: JyotishBehaviourTabId) => void;
+  onSelectDate?: (date: Date) => void;
+  onShiftDate?: (delta: number) => void;
+  onOpenShareStudio?: () => void;
 }
 
 const WORKSPACE_TABS: {
   id: JyotishBehaviourTabId;
   labelHi: string;
   labelEn: string;
+  icon: string;
 }[] = [
-  { id: 'behaviour-hub', labelHi: 'मनोविज्ञान व व्यवहार', labelEn: 'Behaviour Hub' },
-  { id: 'chandra-science', labelHi: 'चन्द्र विज्ञान व खगोल', labelEn: 'Chandra & Khagol' },
-  { id: 'wisdom-glossary', labelHi: 'ज्योतिष ज्ञान व शब्दकोश', labelEn: 'Wisdom & Glossary' },
-  { id: 'mantra-rituals', labelHi: 'दैनिक मंत्र व अनुष्ठान', labelEn: 'Mantras & Rituals' },
-  { id: 'sadhana-journal', labelHi: 'साधना प्रगति व डायरी', labelEn: 'Sadhana & Journal' },
-  { id: 'scriptural-guide', labelHi: 'शास्त्रीय मार्गदर्शिका', labelEn: 'Scriptural Guide' },
+  { id: 'behaviour-hub', labelHi: 'मनोविज्ञान व व्यवहार', labelEn: 'Behaviour Hub', icon: 'psychology' },
+  { id: 'chandra-science', labelHi: 'चन्द्र विज्ञान व खगोल', labelEn: 'Chandra & Khagol', icon: 'brightness_3' },
+  { id: 'wisdom-glossary', labelHi: 'ज्योतिष ज्ञान व शब्दकोश', labelEn: 'Wisdom & Glossary', icon: 'menu_book' },
+  { id: 'mantra-rituals', labelHi: 'दैनिक मंत्र व अनुष्ठान', labelEn: 'Mantras & Rituals', icon: 'spa' },
+  { id: 'sadhana-journal', labelHi: 'साधना प्रगति व डायरी', labelEn: 'Sadhana & Journal', icon: 'task_alt' },
+  { id: 'scriptural-guide', labelHi: 'शास्त्रीय मार्गदर्शिका', labelEn: 'Scriptural Guide', icon: 'auto_stories' },
+  { id: 'swapna-shastra', labelHi: 'स्वप्न शास्त्र', labelEn: 'Swapna Shastra', icon: 'bedtime' },
+  { id: 'dinacharya', labelHi: 'दिनचर्या व ऋतुचर्या', labelEn: 'Dinacharya & Ritu', icon: 'schedule' },
+  { id: 'vastu-shastra', labelHi: 'वास्तु व दिशा दर्शक', labelEn: 'Vedic Vastu', icon: 'explore' },
 ];
 
 export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps> = ({
@@ -71,6 +90,9 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
   onDeleteBehaviourLog,
   subTab: controlledSubTab,
   onChangeSubTab,
+  onSelectDate,
+  onShiftDate,
+  onOpenShareStudio,
 }) => {
   const isEn = languageMode === 'en';
   const { profile, kundali, dasha } = useUserProfile();
@@ -85,6 +107,19 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
       setInternalSubTab(controlledSubTab);
     }
   }, [controlledSubTab]);
+
+  // Update dynamic page title & metadata for date & user
+  useEffect(() => {
+    const formattedDate = selectedDate.toLocaleDateString(isEn ? 'en-US' : 'hi-IN', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    });
+    const baseTitle = isEn
+      ? `Daily Behaviour & Mind · ${profile.name} · ${formattedDate}`
+      : `दैनिक मनःस्थिति व व्यवहार · ${profile.name} · ${formattedDate}`;
+    document.title = `${baseTitle} | Surya Panchang`;
+  }, [selectedDate, profile.name, isEn]);
 
   const setActiveSubTab = (next: JyotishBehaviourTabId) => {
     setInternalSubTab(next);
@@ -136,41 +171,12 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Editorial Header + Underline Sub-Tabs (matches code_5c4a4ebd.html) */}
-      <section className="flex flex-col gap-4 border-b border-light-outline-variant dark:border-dark-outline-variant">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-2">
-          <div className="flex flex-col gap-1">
-            <div className="text-xs font-medium text-light-secondary dark:text-dark-secondary">
-              {pickLang(
-                languageMode,
-                'मानव व्यवहार विज्ञान, चन्द्र खगोल, वैदिक कोष व साधना',
-                'Human Behaviour × Vedic Astrology, Chandra Science & Sadhana'
-              )}
-            </div>
-            <h1 className="font-headline text-3xl sm:text-4xl font-bold text-light-on-surface dark:text-dark-on-surface text-balance">
-              {pickLang(languageMode, 'व्यवहार, ज्योतिष ज्ञान व साधना', 'Behaviour, Jyotish Gyan & Sadhana')}
-            </h1>
-          </div>
-
-          <div className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
-              {profile.name}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums text-light-tertiary dark:text-dark-tertiary font-semibold">
-              {dailyPulse.harmonyScore}% {pickLang(languageMode, 'मनःसंतुलन', 'Harmony')}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {tithiLimb?.nameHi} · {nakshatraLimb?.nameHi}
-            </span>
-          </div>
-        </div>
-
+      {/* Editorial Header + Underline Sub-Tabs */}
+      <section className="sticky top-14 md:top-16 z-25 bg-light-surface-container-low/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-b border-light-outline-variant dark:border-dark-outline-variant shadow-2xs px-4 lg:px-6 py-3 -mx-4 lg:-mx-6 flex flex-col gap-3">
         <nav
           role="tablist"
           aria-label={pickLang(languageMode, 'व्यवहार व ज्योतिष ज्ञान अनुभाग', 'Behaviour & Jyotish Sub-Views')}
-          className="flex items-center gap-6 overflow-x-auto -mb-px"
+          className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 py-1"
         >
           {WORKSPACE_TABS.map((tab) => {
             const active = activeSubTab === tab.id;
@@ -181,18 +187,23 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveSubTab(tab.id)}
-                className={`pb-3 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-1.5 ${
                   active
-                    ? 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-semibold'
-                    : 'border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                    ? 'bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-600 text-white shadow-md shadow-sky-500/25 font-bold scale-[1.02]'
+                    : 'border border-sky-200/70 dark:border-sky-800/60 bg-white/80 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-sky-50 dark:hover:bg-sky-950/40'
                 }`}
               >
-                {isEn ? tab.labelEn : tab.labelHi}
+                <span className={`material-symbols-outlined text-[15px] ${active ? 'text-white' : 'text-sky-600 dark:text-sky-400'}`} aria-hidden="true">
+                  {tab.icon}
+                </span>
+                <span>{isEn ? tab.labelEn : tab.labelHi}</span>
               </button>
             );
           })}
         </nav>
       </section>
+
+
 
       {/* Active Sub-View */}
       {activeSubTab === 'behaviour-hub' ? (
@@ -203,6 +214,9 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
           behaviourLogs={behaviourLogs}
           onAddBehaviourLog={onAddBehaviourLog}
           onDeleteBehaviourLog={onDeleteBehaviourLog}
+          onSelectDate={onSelectDate}
+          onShiftDate={onShiftDate}
+          onOpenShareStudio={onOpenShareStudio}
         />
       ) : activeSubTab === 'chandra-science' ? (
         <ChandraScienceView
@@ -222,6 +236,23 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
         />
       ) : activeSubTab === 'scriptural-guide' ? (
         <ScripturalAndPsychologicalGuideView languageMode={languageMode} />
+      ) : activeSubTab === 'swapna-shastra' ? (
+        <SwapnaShastraView
+          panchang={panchang}
+          selectedDate={selectedDate}
+          languageMode={languageMode}
+        />
+      ) : activeSubTab === 'dinacharya' ? (
+        <DinacharyaRitucharyaView
+          panchang={panchang}
+          selectedDate={selectedDate}
+          languageMode={languageMode}
+        />
+      ) : activeSubTab === 'vastu-shastra' ? (
+        <VastuDirectionView
+          panchang={panchang}
+          languageMode={languageMode}
+        />
       ) : (
         <SadhanaTrackerJournalView
           panchang={panchang}

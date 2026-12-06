@@ -6,7 +6,7 @@ import { PanchangData } from '../lib/vedicPanchang';
 import { useTodayCautions } from '../hooks/useTodayCautions';
 import { useAppSettings } from '../context/AppSettingsContext';
 import { PWAInstallButton } from './PWAInstallButton';
-import { CloudSyncPopover } from './CloudSyncPopover';
+import { useAmbientAudio } from '../context/AmbientAudioContext';
 
 interface AppShellHeaderProps {
   activeTab: WorkspaceTabId;
@@ -23,7 +23,9 @@ interface AppShellHeaderProps {
   onOpenShareStudio: () => void;
   onOpenGlossary: () => void;
   onOpenCloudSettings: () => void;
+  onOpenWhatsAppBulletin?: () => void;
   panchang: PanchangData;
+  onShiftDate?: (deltaDays: number) => void;
 }
 
 const NAV_ITEMS: {
@@ -33,26 +35,90 @@ const NAV_ITEMS: {
   en: string;
   mobileHi: string;
   mobileEn: string;
+  activeGradient: string;
+  activeGlow: string;
+  inactiveIconColor: string;
 }[] = [
-  { id: 'home', icon: 'home', hi: 'आज', en: 'Today', mobileHi: 'आज', mobileEn: 'Today' },
-  { id: 'panchang', icon: 'calendar_month', hi: 'पंचांग', en: 'Panchang', mobileHi: 'पंचांग', mobileEn: 'Panchang' },
-  { id: 'kundali', icon: 'auto_awesome', hi: 'कुंडली', en: 'Kundali', mobileHi: 'कुंडली', mobileEn: 'Kundali' },
-  { id: 'sadhana', icon: 'temple_hindu', hi: 'साधना', en: 'Sadhana', mobileHi: 'साधना', mobileEn: 'Sadhana' },
-  { id: 'mann', icon: 'psychology', hi: 'मन', en: 'Mann', mobileHi: 'मन', mobileEn: 'Mann' },
+  {
+    id: 'home',
+    icon: 'home',
+    hi: 'होम',
+    en: 'Home',
+    mobileHi: 'होम',
+    mobileEn: 'Home',
+    activeGradient: 'bg-gradient-to-r from-amber-500 to-orange-600 text-white',
+    activeGlow: 'shadow-md shadow-amber-500/25',
+    inactiveIconColor: 'text-amber-600 dark:text-amber-400',
+  },
+  {
+    id: 'panchang',
+    icon: 'calendar_month',
+    hi: 'पंचांग',
+    en: 'Panchang',
+    mobileHi: 'पंचांग',
+    mobileEn: 'Panchang',
+    activeGradient: 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white',
+    activeGlow: 'shadow-md shadow-emerald-500/25',
+    inactiveIconColor: 'text-emerald-600 dark:text-emerald-400',
+  },
+  {
+    id: 'kundali',
+    icon: 'auto_awesome',
+    hi: 'कुंडली',
+    en: 'Kundali',
+    mobileHi: 'कुंडली',
+    mobileEn: 'Kundali',
+    activeGradient: 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white',
+    activeGlow: 'shadow-md shadow-indigo-500/25',
+    inactiveIconColor: 'text-indigo-600 dark:text-indigo-400',
+  },
+  {
+    id: 'observatory',
+    icon: 'public',
+    hi: '३D खगोल',
+    en: '3D Sky',
+    mobileHi: '३D खगोल',
+    mobileEn: '3D Sky',
+    activeGradient: 'bg-gradient-to-r from-teal-700 to-emerald-600 text-white',
+    activeGlow: 'shadow-md shadow-teal-600/25',
+    inactiveIconColor: 'text-teal-700 dark:text-teal-300',
+  },
+  {
+    id: 'sadhana',
+    icon: 'temple_hindu',
+    hi: 'साधना',
+    en: 'Sadhana',
+    mobileHi: 'साधना',
+    mobileEn: 'Sadhana',
+    activeGradient: 'bg-gradient-to-r from-rose-600 to-amber-600 text-white',
+    activeGlow: 'shadow-md shadow-rose-500/25',
+    inactiveIconColor: 'text-rose-600 dark:text-rose-400',
+  },
+  {
+    id: 'mann',
+    icon: 'psychology',
+    hi: 'मन',
+    en: 'Mann',
+    mobileHi: 'मन',
+    mobileEn: 'Mann',
+    activeGradient: 'bg-gradient-to-r from-sky-500 to-blue-600 text-white',
+    activeGlow: 'shadow-md shadow-sky-500/25',
+    inactiveIconColor: 'text-sky-600 dark:text-sky-400',
+  },
 ];
+
+function formatHeaderDate(date: Date, lang: AppLanguageMode): string {
+  const day = date.getDate();
+  const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthsHi = ['जनवरी', 'फरवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
+  return lang === 'en' ? `${day} ${monthsEn[date.getMonth()]}` : `${day} ${monthsHi[date.getMonth()]}`;
+}
 
 function formatCompactDate(date: Date, lang: AppLanguageMode): string {
   const day = date.getDate();
   const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const monthsHi = ['जन', 'फर', 'मार्च', 'अप्रै', 'मई', 'जून', 'जुल', 'अग', 'सित', 'अक्तू', 'नव', 'दिस'];
   return lang === 'en' ? `${day} ${monthsEn[date.getMonth()]}` : `${day} ${monthsHi[date.getMonth()]}`;
-}
-
-function formatCompactClock(minutes: number): string {
-  const normalized = ((Math.round(minutes) % 1440) + 1440) % 1440;
-  const h = Math.floor(normalized / 60);
-  const m = normalized % 60;
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
 export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
@@ -70,7 +136,9 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
   onOpenShareStudio,
   onOpenGlossary,
   onOpenCloudSettings,
+  onOpenWhatsAppBulletin,
   panchang,
+  onShiftDate,
 }) => {
   const isEn = languageMode === 'en';
   const langBadge = LANGUAGE_MODE_META[languageMode].nativeLabel;
@@ -79,19 +147,41 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
   const { textScale, setTextScale, uiMode, toggleUiMode } = useAppSettings();
 
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const {
+    isPlaying: isSoundscapePlaying,
+    togglePlay: toggleSoundscapePlay,
+  } = useAmbientAudio();
 
   return (
     <>
-      {/* Persistent TopBar — Heritage Broadsheet Header (Step 3 Simplified) */}
-      <header className="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 lg:px-6 h-14 md:h-16 flex items-center justify-between gap-3 lg:gap-6">
-          {/* Brand Zone */}
+      {/* Radiant Vedic Rainbow Accent Ribbon */}
+      <div className="h-[2.5px] w-full bg-gradient-to-r from-amber-500 via-rose-500 via-purple-500 via-indigo-500 to-emerald-500 shrink-0" />
+
+      {/* Persistent Marquee Ticker Bar (Vikram Samvat & Today Caution) */}
+      <div className="bg-amber-100/90 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-900/60 text-amber-900 dark:text-amber-200 text-xs py-1.5 px-4 overflow-x-auto whitespace-nowrap flex items-center gap-4 shrink-0 shadow-2xs">
+        <div className="inline-flex items-center gap-2">
+          <span className="font-bold inline-flex items-center gap-1.5 text-amber-800 dark:text-amber-200">
+            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">wb_twilight</span>
+            <span>विक्रम संवत् {panchang.vikramSamvat} · {panchang.purnimantaMonthHi} {panchang.pakshaHi} · {panchang.limbs.find(l => l.key === 'tithi')?.nameHi}</span>
+          </span>
+          <span className="text-amber-400 dark:text-amber-600">·</span>
+          <span className="font-semibold inline-flex items-center gap-1.5 text-rose-800 dark:text-rose-300">
+            <span className="material-symbols-outlined text-[15px] animate-pulse" aria-hidden="true">warning</span>
+            <span>आज की सावधानी: {cautions.length > 0 ? cautions.map(c => `${c.titleHi} (${c.timeRangeHi})`).join(' · ') : (isEn ? 'No malefic hour' : 'आज कोई विशेष अशुभ काल नहीं')}</span>
+          </span>
+        </div>
+      </div>
+
+      {/* Persistent TopBar — Luminous Header */}
+      <header className="sticky top-0 z-30 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/80 bg-light-surface/90 dark:bg-dark-surface/90 backdrop-blur-md shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 lg:px-6 h-14 md:h-16 flex items-center justify-start gap-3 lg:gap-5">
+          {/* Brand Zone with Radiant Sunburst Badge */}
           <button
             type="button"
             onClick={() => onSelectTab('home')}
-            className="flex items-center gap-2.5 shrink-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary rounded-md"
+            className="group flex items-center gap-2.5 shrink-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary rounded-md"
           >
-            <span className="w-8 h-8 md:w-9 md:h-9 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 md:w-9 md:h-9 rounded-full bg-gradient-to-tr from-amber-600 via-orange-500 to-yellow-400 text-white flex items-center justify-center shrink-0 shadow-md shadow-orange-500/30 group-hover:scale-105 transition-transform">
               <svg viewBox="0 0 24 24" className="w-4 h-4 md:w-5 md:h-5 fill-current" aria-hidden="true">
                 <circle cx="12" cy="12" r="4.5" />
                 <path
@@ -102,90 +192,71 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                 />
               </svg>
             </span>
-            <span className="font-headline font-semibold text-base md:text-lg tracking-tight text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
-              {isEn ? 'AstroPI' : 'AstroPI · सूर्य पंचांग'}
+            <span className="font-headline font-bold text-base md:text-lg tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-700 via-orange-600 to-rose-700 dark:from-amber-300 dark:via-orange-300 dark:to-rose-300 whitespace-nowrap">
+              AstroPI
             </span>
           </button>
 
-          {/* Primary 5 Workspace Tabs (Desktop) */}
-          <nav aria-label="Primary Workspaces" className="hidden lg:flex items-center gap-1.5">
+          {/* Location & Date Pill Button (Left of Home Tab) */}
+          <button
+            type="button"
+            onClick={onOpenDateCity}
+            className="hidden lg:flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-amber-300/80 dark:border-amber-700/70 bg-amber-50/70 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200 hover:bg-amber-100/80 transition-all shrink-0 shadow-2xs group"
+            title="स्थान व तिथि बदलें (Change City & Date)"
+          >
+            <span className="material-symbols-outlined text-[18px] text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform">
+              location_on
+            </span>
+            <span className="font-bold text-xs tracking-tight">
+              {city.nameHi} <span className="text-amber-500 font-bold px-0.5">·</span> {formatCompactDate(selectedDate, languageMode)}
+            </span>
+          </button>
+
+          {/* Primary Workspace Tabs (Desktop) */}
+          <nav aria-label="Primary Workspaces" className="hidden lg:flex items-center gap-1.5 p-1 rounded-full bg-light-surface-container/60 dark:bg-dark-surface-container/60 border border-light-outline-variant/40 dark:border-dark-outline-variant/40">
             {NAV_ITEMS.map((item) => {
-              const isActive = activeTab === item.id || (item.id === 'sadhana' && activeTab === 'pooja') || (item.id === 'mann' && activeTab === 'jyotish');
+              const isActive =
+                activeTab === item.id ||
+                (item.id === 'sadhana' && activeTab === 'pooja') ||
+                (item.id === 'mann' && activeTab === 'jyotish');
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => onSelectTab(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 ${
                     isActive
-                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-sm'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-light-on-surface'
+                      ? `${item.activeGradient} ${item.activeGlow}`
+                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high/80 dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-white'
                   }`}
                 >
-                  {isEn ? item.en : item.hi}
+                  <span
+                    className={`material-symbols-outlined text-[16px] ${
+                      isActive ? 'text-white' : item.inactiveIconColor
+                    }`}
+                  >
+                    {item.icon}
+                  </span>
+                  <span>{isEn ? item.en : item.hi}</span>
                 </button>
               );
             })}
           </nav>
 
-          {/* Simplified Quick Controls (Location pill, Language chip, Search, Profile menu) */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Minimalist Right Controls (PWA Install + Unified Profile/Settings Menu) */}
+          <div className="flex items-center gap-2 shrink-0 ml-auto">
             {/* PWA Install Button */}
             <PWAInstallButton languageMode={languageMode} variant="header" />
 
-            {/* Location & Date Pill */}
-            <button
-              type="button"
-              onClick={onOpenDateCity}
-              className={`inline-flex items-center gap-1.5 px-3 min-h-[38px] md:min-h-[40px] rounded-full border transition-colors text-xs font-medium whitespace-nowrap shrink-0 ${
-                customTimeMinutes !== null
-                  ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary'
-                  : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container'
-              }`}
-              title="वाराणसी · तिथि व स्थान बदलें"
-            >
-              <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">
-                location_on
-              </span>
-              <span className="max-w-[80px] sm:max-w-none truncate font-medium">
-                {city.nameHi}
-              </span>
-              <span className="text-light-outline dark:text-dark-outline" aria-hidden="true">·</span>
-              <span className="font-mono tabular-nums">{compactDate}</span>
-            </button>
-
-            {/* Language Chip */}
-            <button
-              type="button"
-              onClick={onCycleLanguage}
-              className="inline-flex items-center justify-center px-2.5 min-h-[38px] md:min-h-[40px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container transition-colors text-xs font-semibold whitespace-nowrap shrink-0"
-              title="भाषा बदलें (हिन्दी / Hinglish / English)"
-            >
-              {langBadge}
-            </button>
-
-            {/* Search Icon */}
-            <button
-              type="button"
-              onClick={onOpenQuickJump}
-              aria-label="त्वरित खोज"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container transition-colors shrink-0"
-              title="त्वरित खोज (⌘K)"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                search
-              </span>
-            </button>
-
-            {/* Profile Menu Dropdown Button */}
+            {/* Profile & Settings Unified Menu Button */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setProfileMenuOpen((prev) => !prev)}
-                aria-label="प्रोफ़ाइल मेन्यू"
-                className="w-10 h-10 rounded-full bg-light-primary/15 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary font-bold flex items-center justify-center border border-light-primary/30 dark:border-dark-primary/30 hover:opacity-90 transition-opacity shrink-0"
-                title="प्रोफ़ाइल व सेटिंग्स मेन्यू"
+                aria-label="प्रोफ़ाइल व सेटिंग्स मेन्यू"
+                className="w-10 h-10 rounded-full bg-light-primary/15 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary font-bold flex items-center justify-center border border-light-primary/30 dark:border-dark-primary/30 hover:opacity-90 transition-opacity shrink-0 shadow-2xs"
+                title="प्रोफ़ाइल, सेटिंग्स व उपयोगिता केंद्र"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                   account_circle
@@ -198,120 +269,171 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                     className="fixed inset-0 z-40"
                     onClick={() => setProfileMenuOpen(false)}
                   />
-                  <div className="absolute right-0 mt-2 w-64 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-xl z-50 p-3 flex flex-col gap-2">
-                    <div className="px-3 py-2 border-b border-light-outline-variant dark:border-dark-outline-variant">
-                      <div className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
-                        विमल जी 🙏
+                  <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-2xl z-50 p-3.5 flex flex-col gap-2 max-h-[85vh] overflow-y-auto">
+                    {/* User Profile Header / Sign In */}
+                    <div className="px-2 py-2 border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+                      <div>
+                        <div className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+                          विमल जी 🙏
+                        </div>
+                        <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          AstroPI · व्यक्तिगत सत्र
+                        </div>
                       </div>
-                      <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        AstroPI · व्यक्तिगत सत्र
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => { setProfileMenuOpen(false); onSelectTab('settings'); }}
+                        className="text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:underline"
+                      >
+                        SIGN IN
+                      </button>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileMenuOpen(false);
-                        onToggleTheme();
-                      }}
-                      className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container flex items-center justify-between"
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[16px]">
-                          {isDarkMode ? 'light_mode' : 'dark_mode'}
-                        </span>
-                        <span>{isDarkMode ? 'स्वर्ण पत्र (Light Mode)' : 'संध्या दीप (Dark Mode)'}</span>
-                      </span>
-                    </button>
+                    {/* Consolidated Settings & Options List */}
+                    <div className="flex flex-col gap-1 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => { setProfileMenuOpen(false); onSelectTab('kundali'); }}
+                        className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container flex items-center gap-2.5 transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[16px] text-emerald-500">chat</span>
+                        <span>आचार्य परामर्श (Chat with Astrologer)</span>
+                      </button>
 
-                    <div className="px-3 py-1.5 flex flex-col gap-1 border-t border-light-outline-variant dark:border-dark-outline-variant">
-                      <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium">
-                        टेक्स्ट साइज़ (A− A A+)
-                      </span>
-                      <div className="grid grid-cols-3 gap-1">
-                        {(['100', '112.5', '125'] as const).map((scale) => (
-                          <button
-                            key={scale}
-                            type="button"
-                            onClick={() => setTextScale(scale)}
-                            className={`py-1 rounded text-center text-xs font-semibold ${
-                              textScale === scale
-                                ? 'bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary'
-                                : 'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface'
-                            }`}
-                          >
-                            {scale === '100' ? 'A−' : scale === '112.5' ? 'A' : 'A+'}
-                          </button>
-                        ))}
+                      <button
+                        type="button"
+                        onClick={() => { setProfileMenuOpen(false); onOpenDateCity(); }}
+                        className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container flex items-center justify-between transition-colors"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <span className="material-symbols-outlined text-[16px] text-amber-600">location_on</span>
+                          <span>{city.nameHi} · {compactDate}</span>
+                        </span>
+                        <span className="text-[10px] text-light-on-surface-variant underline">बदलें</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => { setProfileMenuOpen(false); onCycleLanguage(); }}
+                        className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container flex items-center justify-between transition-colors"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <span className="material-symbols-outlined text-[16px] text-indigo-600">translate</span>
+                          <span>भाषा: {langBadge}</span>
+                        </span>
+                        <span className="text-[10px] text-light-on-surface-variant underline">बदलें</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => { setProfileMenuOpen(false); toggleSoundscapePlay(); }}
+                        className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container flex items-center justify-between transition-colors"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <span className="material-symbols-outlined text-[16px] text-rose-600">music_note</span>
+                          <span>नाद (Soundscapes)</span>
+                        </span>
+                        <span className="text-[10px] font-semibold text-light-primary">{isSoundscapePlaying ? 'चालू' : 'बंद'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => { setProfileMenuOpen(false); onOpenQuickJump(); }}
+                        className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container flex items-center gap-2.5 transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">search</span>
+                        <span>त्वरित खोज (Quick Search)</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => { setProfileMenuOpen(false); onOpenShareStudio(); }}
+                        className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container flex items-center gap-2.5 transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[16px] text-amber-600">auto_awesome_mosaic</span>
+                        <span>विजुअल शेयर कार्ड स्टूडियो</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => { setProfileMenuOpen(false); onOpenGlossary(); }}
+                        className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container flex items-center gap-2.5 transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[16px] text-violet-600">menu_book</span>
+                        <span>वैदिक ज्योतिष शब्दकोश</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => { setProfileMenuOpen(false); onOpenCloudSettings(); }}
+                        className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container flex items-center gap-2.5 transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[16px] text-teal-600">cloud_sync</span>
+                        <span>क्लाउड सिंक व बैकअप</span>
+                      </button>
+
+                      <div className="border-t border-light-outline-variant dark:border-dark-outline-variant my-1 pt-1 flex flex-col gap-1">
+                        <button
+                          type="button"
+                          onClick={() => { setProfileMenuOpen(false); onToggleTheme(); }}
+                          className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container flex items-center justify-between transition-colors"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <span className="material-symbols-outlined text-[16px]">
+                              {isDarkMode ? 'light_mode' : 'dark_mode'}
+                            </span>
+                            <span>{isDarkMode ? 'स्वर्ण पत्र (Light Mode)' : 'संध्या दीप (Dark Mode)'}</span>
+                          </span>
+                        </button>
+
+                        <div className="px-3 py-1.5 flex flex-col gap-1">
+                          <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium">
+                            टेक्स्ट साइज़ (A− A A+)
+                          </span>
+                          <div className="grid grid-cols-3 gap-1">
+                            {(['100', '112.5', '125'] as const).map((scale) => (
+                              <button
+                                key={scale}
+                                type="button"
+                                onClick={() => setTextScale(scale)}
+                                className={`py-1 rounded text-center text-xs font-semibold ${
+                                  textScale === scale
+                                    ? 'bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary'
+                                    : 'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface'
+                                }`}
+                              >
+                                {scale === '100' ? 'A−' : scale === '112.5' ? 'A' : 'A+'}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => { setProfileMenuOpen(false); toggleUiMode(); }}
+                          className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container flex items-center justify-between transition-colors"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <span className="material-symbols-outlined text-[16px]">
+                              {uiMode === 'expert' ? 'science' : 'person'}
+                            </span>
+                            <span>{uiMode === 'expert' ? 'विशेषज्ञ मोड (Expert)' : 'सरल मोड (Simple)'}</span>
+                          </span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-light-surface-container dark:bg-dark-surface-container">
+                            {uiMode === 'expert' ? 'विस्तृत' : 'आसान'}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => { setProfileMenuOpen(false); onSelectTab('settings'); }}
+                          className="w-full px-3 py-2 rounded-lg text-left text-xs font-bold text-light-primary dark:text-dark-primary hover:bg-light-primary/10 flex items-center gap-2.5 border-t border-light-outline-variant dark:border-dark-outline-variant mt-1 pt-2 transition-colors"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">tune</span>
+                          <span>{isEn ? 'All Settings & Preferences' : 'पूर्ण सेटिंग्स व प्राथमिकताएँ'}</span>
+                        </button>
                       </div>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileMenuOpen(false);
-                        toggleUiMode();
-                      }}
-                      className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container flex items-center justify-between"
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[16px]">
-                          {uiMode === 'expert' ? 'science' : 'person'}
-                        </span>
-                        <span>{uiMode === 'expert' ? 'विशेषज्ञ मोड (Expert)' : 'सरल मोड (Simple)'}</span>
-                      </span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-light-surface-container dark:bg-dark-surface-container">
-                        {uiMode === 'expert' ? 'विस्तृत' : 'आसान'}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileMenuOpen(false);
-                        onOpenShareStudio();
-                      }}
-                      className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container flex items-center gap-2"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">auto_awesome_mosaic</span>
-                      <span>विजुअल शेयर कार्ड स्टूडियो</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileMenuOpen(false);
-                        onOpenGlossary();
-                      }}
-                      className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container flex items-center gap-2"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">menu_book</span>
-                      <span>वैदिक ज्योतिष शब्दकोश</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileMenuOpen(false);
-                        onOpenCloudSettings();
-                      }}
-                      className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container flex items-center gap-2"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">cloud_sync</span>
-                      <span>क्लाउड सिंक व बैकअप</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileMenuOpen(false);
-                        onSelectTab('settings');
-                      }}
-                      className="w-full px-3 py-2 rounded-lg text-left text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/10 flex items-center gap-2 border-t border-light-outline-variant dark:border-dark-outline-variant"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">tune</span>
-                      <span>पूर्ण सेटिंग्स</span>
-                    </button>
                   </div>
                 </>
               )}
@@ -320,54 +442,56 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
         </div>
       </header>
 
-      {/* "आज की सावधानी" Permanent Thin Strip (Step 3) */}
-      <div className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200/60 dark:border-amber-800/60 px-4 py-1.5 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-center gap-3 overflow-x-auto whitespace-nowrap">
-        <span className="font-semibold flex items-center gap-1 shrink-0">
-          <span className="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[14px]">warning</span>
-          आज की सावधानी:
-        </span>
-        {cautions.length > 0 ? (
-          cautions.map((c) => (
-            <span key={c.key} className="inline-flex items-center gap-1.5 text-[11px] font-medium shrink-0">
-              <span className={`w-2 h-2 rounded-full ${c.variant === 'bad' ? 'bg-rose-600' : 'bg-amber-600'}`} />
-              <strong>{c.titleHi}</strong> ({c.timeRangeHi})
-            </span>
-          ))
-        ) : (
-          <span className="text-[11px] text-emerald-800 dark:text-emerald-300 font-medium">
-            ✓ आज कोई विशेष अशुभ काल नहीं · सभी कार्य शुभ
-          </span>
-        )}
-      </div>
-
-      {/* Thumb-Friendly Mobile Bottom Navigation Bar (5 core items: आज, पंचांग, कुंडली, साधना, मन) */}
+      {/* Thumb-Friendly Native Mobile Bottom Navigation Bar (6 Tabs) */}
       <nav
         aria-label="Mobile Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-md px-1 h-[60px] grid grid-cols-5 items-center shadow-lg"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-lg px-2 h-[64px] grid grid-cols-6 items-center shadow-[0_-4px_24px_rgba(0,0,0,0.08)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.5)]"
       >
         {NAV_ITEMS.map((item) => {
-          const isActive = activeTab === item.id || (item.id === 'sadhana' && activeTab === 'pooja') || (item.id === 'mann' && activeTab === 'jyotish');
+          const isActive =
+            activeTab === item.id ||
+            (item.id === 'sadhana' && activeTab === 'pooja') ||
+            (item.id === 'mann' && activeTab === 'jyotish');
+
+          const hasPanchangAlert = item.id === 'panchang' && cautions.length > 0;
+
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => onSelectTab(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 transition-colors ${
+              className={`relative flex flex-col items-center justify-center min-h-[48px] py-1 px-1 rounded-xl transition-all duration-150 active:scale-95 ${
                 isActive
-                  ? 'text-light-primary dark:text-dark-primary font-bold'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                  ? `${item.activeGradient} ${item.activeGlow} font-bold`
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
               }`}
             >
-              <span
-                className={`material-symbols-outlined text-[20px] ${
-                  isActive ? 'material-symbols-filled' : ''
-                }`}
-                aria-hidden="true"
-              >
-                {item.icon}
-              </span>
-              <span className="text-[11px] leading-none whitespace-nowrap">
+              <div className="relative">
+                <span
+                  className={`material-symbols-outlined text-[22px] transition-transform ${
+                    isActive ? 'scale-110 font-bold' : ''
+                  }`}
+                  aria-hidden="true"
+                >
+                  {item.icon}
+                </span>
+
+                {/* Live Context Indicators */}
+                {hasPanchangAlert && (
+                  <span
+                    className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-rose-500 animate-pulse ring-2 ring-light-surface dark:ring-dark-surface"
+                    title="आज की सावधानी"
+                  />
+                )}
+                {item.id === 'sadhana' && (
+                  <span
+                    className="absolute -top-0.5 -right-1 w-1.5 h-1.5 rounded-full bg-amber-400 ring-2 ring-light-surface dark:ring-dark-surface"
+                    title="दैनिक साधना"
+                  />
+                )}
+              </div>
+              <span className="text-[10px] tracking-tight leading-none whitespace-nowrap mt-0.5">
                 {isEn ? item.mobileEn : item.mobileHi}
               </span>
             </button>

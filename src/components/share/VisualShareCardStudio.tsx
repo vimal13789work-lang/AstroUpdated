@@ -2,22 +2,33 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { INDIAN_CITIES } from '../../data/indianCities';
 import { PanchangData, formatTimeShortHi } from '../../lib/vedicPanchang';
 import { RASHI_META_TABLE, computeDailyRashifal } from '../../lib/dailyRashifal';
-import { calculateDailyBehaviourPulse } from '../../lib/vedicBehaviour';
+import {
+  BehaviourCheckInEntry,
+  calculateDailyBehaviourPulse,
+} from '../../lib/vedicBehaviour';
 import {
   UpcomingVedicEvent,
   getUpcomingVedicFestivals,
 } from '../../lib/vedicFestivals';
 import { calculateAshtakootaMilan } from '../../lib/ashtakootaMilan';
 import {
+  SHARE_CARD_DIMENSIONS,
+  ShareCardAspectRatio,
   ShareCardMode,
   ShareCardTheme,
+  buildCosmicTransitShareText,
+  buildDashaShareCardText,
   buildFestivalGreetingText,
   buildGunaMilanCardText,
+  buildMonthlyTrendShareText,
   renderVisualShareCardDataUrl,
 } from '../../lib/visualShareCard';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { useAppSettings } from '../../context/AppSettingsContext';
-import { AppLanguageMode } from '../../lib/i18n';
+import { formatDateParam } from '../../lib/appRouter';
+import { buildMonthlyCosmicTrend } from '../../lib/monthlyCosmicTrend';
+import { buildCosmicTransitMapData } from '../../lib/cosmicTransitMap';
+import { AppLanguageMode, pickLang } from '../../lib/i18n';
 
 export type StudioTemplateMode =
   | 'panchang'
@@ -25,7 +36,10 @@ export type StudioTemplateMode =
   | 'guna-milan'
   | 'rashifal'
   | 'kundali'
-  | 'behaviour';
+  | 'behaviour'
+  | 'dasha'
+  | 'monthly-trend'
+  | 'transit-map';
 
 interface VisualShareCardStudioProps {
   isOpen: boolean;
@@ -35,6 +49,7 @@ interface VisualShareCardStudioProps {
   languageMode: AppLanguageMode;
   initialMode?: StudioTemplateMode;
   initialFestival?: UpcomingVedicEvent | null;
+  behaviourLogs?: BehaviourCheckInEntry[];
   onJumpToGunaMilan?: () => void;
 }
 
@@ -42,43 +57,115 @@ const TEMPLATE_OPTIONS: {
   id: StudioTemplateMode;
   icon: string;
   titleHi: string;
+  titleEn: string;
   subHi: string;
+  subEn: string;
 }[] = [
   {
     id: 'panchang',
     icon: 'calendar_today',
     titleHi: 'दैनिक पंचांग',
-    subHi: 'पंचांग के पाँच अंग व शुभ-अशुभ समय',
+    titleEn: 'Daily Panchang',
+    subHi: 'पंचांग, मुहूर्त व दैनिक संतुलन',
+    subEn: '5 Limbs, Muhurat & Daily Alignment',
   },
   {
     id: 'festival',
     icon: 'celebration',
     titleHi: 'त्योहार व व्रत कार्ड',
+    titleEn: 'Festival & Vrat',
     subHi: 'एकादशी, पर्व व संक्रांति शुभकामना पत्र',
+    subEn: 'Ekadashi, Parva & Sankranti greeting',
   },
   {
     id: 'guna-milan',
     icon: 'favorite',
     titleHi: 'गुण मिलान कार्ड',
+    titleEn: 'Guna Milan',
     subHi: '३६-गुण अष्टकूट स्कोर व मांगलिक सारांश',
+    subEn: '36-point Ashtakoota & Manglik score',
   },
   {
     id: 'rashifal',
     icon: 'stars',
     titleHi: 'दैनिक राशिफल',
+    titleEn: 'Daily Rashifal',
     subHi: 'चन्द्रबल, कार्य, अर्थ व शुभ अंक',
+    subEn: 'Chandrabala, Career & Lucky cue',
   },
   {
     id: 'kundali',
     icon: 'auto_awesome',
     titleHi: 'कुंडली सारांश',
+    titleEn: 'Kundali Summary',
     subHi: 'लग्न, जन्म राशि, ग्रह स्थिति व दशा',
+    subEn: 'Lagna, Moon Sign, Planets & Dasha',
   },
   {
     id: 'behaviour',
     icon: 'psychology',
     titleHi: 'व्यवहार पल्स',
+    titleEn: 'Behaviour Pulse',
     subHi: 'संतुलन स्कोर, सार्थक अभ्यास व गोचर लय',
+    subEn: 'Harmony score & mind-transit rhythm',
+  },
+  {
+    id: 'dasha',
+    icon: 'hourglass_top',
+    titleHi: 'दशा अंतर्दृष्टि',
+    titleEn: 'Dasha Insights',
+    subHi: 'महादशा–अन्तर्दशा, मानसिक स्वर व उपाय',
+    subEn: 'Maha/Antardasha, Mindset & Remedies',
+  },
+  {
+    id: 'monthly-trend',
+    icon: 'ssid_chart',
+    titleHi: '३०-दिवसीय प्रवृत्ति',
+    titleEn: '30-Day Trend',
+    subHi: 'मासिक चन्द्र कला, पूर्णिमा, एकादशी व संक्रांति',
+    subEn: 'Monthly lunar curve, Purnima & Ekadashi',
+  },
+  {
+    id: 'transit-map',
+    icon: 'timeline',
+    titleHi: '३०-दिवसीय गोचर मानचित्र',
+    titleEn: 'Transit Map',
+    subHi: '१२-भाव ग्रह गोचर, अष्टकवर्ग व जन्म युति',
+    subEn: '12-house planetary map, SAV & natal triggers',
+  },
+];
+
+const ASPECT_OPTIONS: {
+  id: ShareCardAspectRatio;
+  icon: string;
+  shortHi: string;
+  shortEn: string;
+  channelHi: string;
+  channelEn: string;
+}[] = [
+  {
+    id: '4:5',
+    icon: 'crop_portrait',
+    shortHi: '४:५ फ़ीड',
+    shortEn: '4:5 Feed',
+    channelHi: 'Instagram / WhatsApp',
+    channelEn: 'Instagram / WhatsApp',
+  },
+  {
+    id: '9:16',
+    icon: 'smartphone',
+    shortHi: '९:१६ स्टोरी',
+    shortEn: '9:16 Story',
+    channelHi: 'Reels / Status',
+    channelEn: 'Stories / Status',
+  },
+  {
+    id: '1:1',
+    icon: 'crop_square',
+    shortHi: '१:१ स्क्वायर',
+    shortEn: '1:1 Square',
+    channelHi: 'X / LinkedIn',
+    channelEn: 'X / LinkedIn',
   },
 ];
 
@@ -99,15 +186,19 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
   onClose,
   panchang,
   selectedDate,
+  languageMode,
   initialMode = 'panchang',
   initialFestival = null,
+  behaviourLogs = [],
   onJumpToGunaMilan,
 }) => {
+  const isEn = languageMode === 'en';
   const { isDarkMode } = useAppSettings();
   const {
     profile,
     kundali,
     dasha,
+    ashtakavargaReport,
     effectiveMilanPerson1,
     effectiveMilanPerson2,
   } = useUserProfile();
@@ -122,13 +213,21 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
     [selectedDate, panchang.city]
   );
 
+  const selectedDateKey = useMemo(() => formatDateParam(selectedDate), [selectedDate]);
+  const todayCheckIn = useMemo(
+    () => behaviourLogs.find((entry) => entry.dateKey === selectedDateKey) ?? null,
+    [behaviourLogs, selectedDateKey]
+  );
+
   const [mode, setMode] = useState<StudioTemplateMode>(initialMode);
+  const [aspectRatio, setAspectRatio] = useState<ShareCardAspectRatio>('4:5');
   const [cardTheme, setCardTheme] = useState<ShareCardTheme>(
     isDarkMode ? 'sandhya' : 'parchment'
   );
   const [selectedRashiIdx, setSelectedRashiIdx] = useState<number>(natalMoonRashi);
   const [selectedFestivalId, setSelectedFestivalId] = useState<string>('');
   const [showMuhurat, setShowMuhurat] = useState(true);
+  const [showAlignment, setShowAlignment] = useState(true);
   const [showCoordinates, setShowCoordinates] = useState(true);
   const [customBlessing, setCustomBlessing] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -201,6 +300,31 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
     [panchang, kundali, dasha]
   );
 
+  const monthlyTrend = useMemo(
+    () =>
+      mode === 'monthly-trend'
+        ? buildMonthlyCosmicTrend(selectedDate, panchang.city, kundali, 'forward30', 30)
+        : null,
+    [mode, selectedDate, panchang.city, kundali]
+  );
+
+  const cosmicTransitMap = useMemo(
+    () =>
+      mode === 'transit-map'
+        ? buildCosmicTransitMapData({
+            selectedDate,
+            kundali,
+            city: panchang.city,
+            ashtakavargaReport,
+            anchorMode: 'lagna',
+            windowMode: 'forward30',
+          })
+        : null,
+    [mode, selectedDate, kundali, panchang.city, ashtakavargaReport]
+  );
+
+  const activeDimensions = SHARE_CARD_DIMENSIONS[aspectRatio];
+
   useEffect(() => {
     if (!isOpen) return;
     if (mode === 'festival' && !activeFestival) {
@@ -216,33 +340,44 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
         const url = await renderVisualShareCardDataUrl({
           mode: mode as ShareCardMode,
           theme: cardTheme,
+          aspectRatio,
           panchang,
           rashifal: dailyRashifal,
           kundali,
           dasha,
           behaviourPulse,
+          todayCheckIn,
           festival: activeFestival,
           festivalSenderName: customBlessing.trim() || profile.name.trim() || undefined,
           gunaMilan: milanReport,
+          monthlyTrend,
+          cosmicTransitMap,
           profileName: profile.name.trim() || undefined,
           showMuhurat,
+          showAlignment,
           showCoordinates,
           customBlessing: customBlessing.trim() || undefined,
-          languageMode: 'hi',
+          languageMode,
         });
         if (!cancelled) {
           setPreviewUrl(url);
         }
       } catch {
         if (!cancelled) {
-          setStatusMessage('इस ब्राउज़र में शेयर कार्ड प्रीव्यू तैयार नहीं हो सका।');
+          setStatusMessage(
+            pickLang(
+              languageMode,
+              'इस ब्राउज़र में शेयर कार्ड प्रीव्यू तैयार नहीं हो सका।',
+              'Could not render share card preview in this browser.'
+            )
+          );
         }
       } finally {
         if (!cancelled) {
           setRendering(false);
         }
       }
-    }, 100);
+    }, 90);
 
     return () => {
       cancelled = true;
@@ -251,18 +386,24 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
   }, [
     isOpen,
     mode,
+    aspectRatio,
     cardTheme,
     panchang,
     dailyRashifal,
     kundali,
     dasha,
     behaviourPulse,
+    todayCheckIn,
     activeFestival,
     milanReport,
+    monthlyTrend,
+    cosmicTransitMap,
     profile.name,
     showMuhurat,
+    showAlignment,
     showCoordinates,
     customBlessing,
+    languageMode,
   ]);
 
   const textSummary = useMemo(() => {
@@ -309,11 +450,43 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
         `सावधानी: ${behaviourPulse.avoidActionHi}`,
       ].join('\n');
     }
+    if (mode === 'dasha') {
+      return buildDashaShareCardText(dasha, kundali, profile.name, isEn);
+    }
+    if (mode === 'monthly-trend' && monthlyTrend) {
+      return buildMonthlyTrendShareText(monthlyTrend, panchang.city.nameHi, isEn);
+    }
+    if (mode === 'transit-map' && cosmicTransitMap) {
+      return buildCosmicTransitShareText(cosmicTransitMap, profile.name, isEn);
+    }
+
+    if (isEn) {
+      return [
+        `Surya Panchang — ${panchang.dateStrHi} (${panchang.city.nameEn})`,
+        `Tithi: ${tithi} · Nakshatra: ${nakshatra} · Yoga: ${yoga}`,
+        `Sunrise: ${formatTimeShortHi(panchang.sunriseMinutes)} · Sunset: ${formatTimeShortHi(panchang.sunsetMinutes)}`,
+        showAlignment
+          ? `Daily Alignment: ${behaviourPulse.harmonyScore}% (${behaviourPulse.weatherLabelHi}) · Dasha: ${dasha.activeMahadasha.planet.nameHi} / ${dasha.activeAntardasha.planet.nameHi}`
+          : '',
+        abhijit
+          ? `Abhijit Muhurat: ${formatTimeShortHi(abhijit.startMinutes)} – ${formatTimeShortHi(abhijit.endMinutes)}`
+          : '',
+        rahu
+          ? `Rahu Kaal: ${formatTimeShortHi(rahu.startMinutes)} – ${formatTimeShortHi(rahu.endMinutes)}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+    }
+
     return [
       `सूर्य पंचांग — ${panchang.dateStrHi} (${panchang.weekdayHi})`,
       `नगर: ${panchang.city.nameHi} · विक्रम संवत् ${panchang.vikramSamvat}`,
       `तिथि: ${tithi} · नक्षत्र: ${nakshatra} · योग: ${yoga}`,
       `सूर्योदय: ${formatTimeShortHi(panchang.sunriseMinutes)} · सूर्यास्त: ${formatTimeShortHi(panchang.sunsetMinutes)}`,
+      showAlignment
+        ? `दैनिक संतुलन: ${behaviourPulse.harmonyScore}% (${behaviourPulse.weatherLabelHi}) · दशा: ${dasha.activeMahadasha.planet.nameHi} / ${dasha.activeAntardasha.planet.nameHi}`
+        : '',
       abhijit
         ? `अभिजित मुहूर्त: ${formatTimeShortHi(abhijit.startMinutes)} – ${formatTimeShortHi(abhijit.endMinutes)}`
         : '',
@@ -332,15 +505,16 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
     kundali,
     dasha,
     behaviourPulse,
+    monthlyTrend,
+    cosmicTransitMap,
     profile.name,
     customBlessing,
+    showAlignment,
+    isEn,
   ]);
 
-  const dateStamp = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(
-    2,
-    '0'
-  )}-${String(selectedDate.getDate()).padStart(2, '0')}`;
-  const fileName = `surya-panchang-${mode}-${dateStamp}.png`;
+  const dateStamp = selectedDateKey;
+  const fileName = `surya-panchang-${mode}-${aspectRatio.replace(':', 'x')}-${dateStamp}.png`;
 
   const handleDownloadPng = () => {
     if (!previewUrl) return;
@@ -351,7 +525,40 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    setStatusMessage(`${fileName} (1080×1350 PNG) सफलतापूर्वक डाउनलोड हो गया।`);
+    setStatusMessage(
+      pickLang(
+        languageMode,
+        `${fileName} (${activeDimensions.width}×${activeDimensions.height} PNG) डाउनलोड हो गया।`,
+        `Saved ${fileName} (${activeDimensions.width}×${activeDimensions.height} PNG).`
+      )
+    );
+  };
+
+  const handleCopyImage = async () => {
+    if (!previewUrl) return;
+    try {
+      if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
+        handleDownloadPng();
+        return;
+      }
+      const blob = dataUrlToBlob(previewUrl);
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      setStatusMessage(
+        pickLang(
+          languageMode,
+          'PNG कार्ड छवि क्लिपबोर्ड पर कॉपी हो गई — सीधे पेस्ट करें।',
+          'Card image copied to clipboard — ready to paste.'
+        )
+      );
+    } catch {
+      setStatusMessage(
+        pickLang(
+          languageMode,
+          'छवि क्लिपबोर्ड पर कॉपी नहीं हो सकी — PNG डाउनलोड बटन का उपयोग करें।',
+          'Clipboard image copy is blocked here — use Download PNG instead.'
+        )
+      );
+    }
   };
 
   const handleNativeShare = async () => {
@@ -366,19 +573,23 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
         navigator.canShare({ files: [file] })
       ) {
         await navigator.share({
-          title: 'सूर्य पंचांग — विजुअल शेयर कार्ड',
+          title: pickLang(languageMode, 'सूर्य पंचांग — विजुअल शेयर कार्ड', 'Surya Panchang — Share Card'),
           text: textSummary,
           files: [file],
         });
-        setStatusMessage('कार्ड सफलतापूर्वक साझा किया गया।');
+        setStatusMessage(
+          pickLang(languageMode, 'कार्ड सफलतापूर्वक साझा किया गया।', 'Card shared successfully.')
+        );
         return;
       }
       if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
         await navigator.share({
-          title: 'सूर्य पंचांग',
+          title: pickLang(languageMode, 'सूर्य पंचांग', 'Surya Panchang'),
           text: textSummary,
         });
-        setStatusMessage('सारांश साझा किया गया।');
+        setStatusMessage(
+          pickLang(languageMode, 'सारांश साझा किया गया।', 'Summary shared.')
+        );
         return;
       }
     } catch (err) {
@@ -390,20 +601,35 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
   const handleCopyText = async () => {
     try {
       await navigator.clipboard.writeText(textSummary);
-      setStatusMessage('कार्ड का टेक्स्ट सारांश क्लिपबोर्ड पर कॉपी हो गया।');
+      setStatusMessage(
+        pickLang(
+          languageMode,
+          'कार्ड का टेक्स्ट सारांश क्लिपबोर्ड पर कॉपी हो गया।',
+          'Text summary copied to clipboard.'
+        )
+      );
     } catch {
-      setStatusMessage('क्लिपबोर्ड अनुमति उपलब्ध नहीं है।');
+      setStatusMessage(
+        pickLang(languageMode, 'क्लिपबोर्ड अनुमति उपलब्ध नहीं है।', 'Clipboard permission unavailable.')
+      );
     }
   };
 
   if (!isOpen) return null;
+
+  const previewFrameClass =
+    aspectRatio === '9:16'
+      ? 'w-full max-w-[260px] aspect-[9/16]'
+      : aspectRatio === '1:1'
+        ? 'w-full max-w-[380px] aspect-square'
+        : 'w-full max-w-[380px] aspect-[4/5]';
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
-      aria-label="विजुअल शेयर कार्ड स्टूडियो"
+      aria-label={pickLang(languageMode, 'विजुअल शेयर कार्ड स्टूडियो', 'Visual Share Card Studio')}
       onClick={onClose}
     >
       <div
@@ -420,10 +646,14 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
             </span>
             <div className="min-w-0">
               <h2 className="font-headline text-xl font-bold text-light-on-surface dark:text-dark-on-surface truncate">
-                विजुअल शेयर कार्ड स्टूडियो
+                {pickLang(languageMode, 'विजुअल शेयर कार्ड स्टूडियो', 'Visual Share Card Studio')}
               </h2>
               <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                व्हाट्सऐप, इंस्टाग्राम व परिवार हेतु 4:5 (1080×1350) उच्च-गुणवत्ता हिंदी PNG कार्ड तैयार करें
+                {pickLang(
+                  languageMode,
+                  'सोशल मीडिया फ़ीड, स्टोरी और स्टेटस के लिए उच्च-गुणवत्ता पंचांग व संतुलन कार्ड तैयार करें',
+                  'Export high-resolution Panchang & Daily Alignment cards for Feed, Stories, and Social'
+                )}
               </p>
             </div>
           </div>
@@ -431,7 +661,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="स्टूडियो बंद करें"
+            aria-label={pickLang(languageMode, 'स्टूडियो बंद करें', 'Close studio')}
             className="w-10 h-10 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container shrink-0"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
@@ -442,10 +672,10 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
         <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 lg:grid-cols-12">
           {/* Left Column: Controls */}
           <div className="lg:col-span-5 p-5 border-b lg:border-b-0 lg:border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-5">
-            {/* Template Picker (6 Templates including Festival & Guna Milan) */}
+            {/* Template Picker */}
             <div className="flex flex-col gap-2">
               <span className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                १. कार्ड टेम्पलेट चुनें
+                {pickLang(languageMode, '१. कार्ड टेम्पलेट चुनें', '1. Select Card Template')}
               </span>
               <div className="grid grid-cols-2 gap-2">
                 {TEMPLATE_OPTIONS.map((tpl) => {
@@ -465,10 +695,48 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                         <span className="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">
                           {tpl.icon}
                         </span>
-                        <span className="text-xs font-semibold truncate">{tpl.titleHi}</span>
+                        <span className="text-xs font-semibold truncate">
+                          {isEn ? tpl.titleEn : tpl.titleHi}
+                        </span>
                       </div>
                       <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-1">
-                        {tpl.subHi}
+                        {isEn ? tpl.subEn : tpl.subHi}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Social Aspect Ratio Selector */}
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {pickLang(languageMode, '२. सोशल मीडिया आकार', '2. Social Aspect Ratio')}
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                {ASPECT_OPTIONS.map((opt) => {
+                  const active = aspectRatio === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setAspectRatio(opt.id)}
+                      className={`p-2.5 rounded-lg border text-left transition-colors flex flex-col gap-0.5 ${
+                        active
+                          ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary'
+                          : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1">
+                        <span className="material-symbols-outlined text-[15px] shrink-0" aria-hidden="true">
+                          {opt.icon}
+                        </span>
+                        <span className="text-xs font-semibold tabular-nums whitespace-nowrap">
+                          {isEn ? opt.shortEn : opt.shortHi}
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                        {isEn ? opt.channelEn : opt.channelHi}
                       </span>
                     </button>
                   );
@@ -483,11 +751,19 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                   htmlFor="share-festival-select"
                   className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant"
                 >
-                  आगामी पर्व या व्रत चुनें (अगले ६० दिन)
+                  {pickLang(
+                    languageMode,
+                    'आगामी पर्व या व्रत चुनें (अगले ६० दिन)',
+                    'Upcoming Festival or Vrat (Next 60 Days)'
+                  )}
                 </label>
                 {upcomingFestivals.length === 0 ? (
                   <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant p-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant">
-                    इस अवधि में कोई आगामी पर्व उपलब्ध नहीं है।
+                    {pickLang(
+                      languageMode,
+                      'इस अवधि में कोई आगामी पर्व उपलब्ध नहीं है।',
+                      'No upcoming festivals in this 60-day window.'
+                    )}
                   </p>
                 ) : (
                   <select
@@ -529,9 +805,26 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                     }}
                     className="self-start text-xs font-medium text-light-primary dark:text-dark-primary hover:underline pt-0.5 whitespace-nowrap"
                   >
-                    वर / वधू विवरण बदलें →
+                    {pickLang(languageMode, 'वर / वधू विवरण बदलें →', 'Edit Partner Details →')}
                   </button>
                 )}
+              </div>
+            )}
+
+            {/* Active Dasha Summary */}
+            {mode === 'dasha' && (
+              <div className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-3 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
+                    {dasha.activeMahadasha.planet.nameHi} महादशा / {dasha.activeAntardasha.planet.nameHi} अन्तर्दशा
+                  </span>
+                  <span className="text-xs font-mono tabular-nums font-semibold text-light-primary dark:text-dark-primary shrink-0">
+                    {Math.round(dasha.activeAntardasha.progressPct)}% {isEn ? 'elapsed' : 'पूर्ण'}
+                  </span>
+                </div>
+                <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {isEn ? `Active until ${dasha.activeAntardasha.endStrHi}` : `${dasha.activeAntardasha.endStrHi} तक सक्रिय`} · {dasha.activeMahadasha.planet.mahadashaThemeHi}
+                </div>
               </div>
             )}
 
@@ -542,7 +835,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                   htmlFor="share-rashi-select"
                   className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant"
                 >
-                  जन्म राशि चुनें
+                  {pickLang(languageMode, 'जन्म राशि चुनें', 'Select Moon Sign')}
                 </label>
                 <select
                   id="share-rashi-select"
@@ -552,7 +845,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                 >
                   {RASHI_META_TABLE.map((r) => (
                     <option key={r.rashiIndex} value={r.rashiIndex}>
-                      {r.nameHi} राशि
+                      {isEn ? `${r.nameEn} (${r.nameHi})` : `${r.nameHi} राशि`}
                     </option>
                   ))}
                 </select>
@@ -562,7 +855,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
             {/* Theme Picker */}
             <div className="flex flex-col gap-2">
               <span className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                २. कार्ड थीम चुनें
+                {pickLang(languageMode, '३. डिज़ाइन थीम चुनें', '3. Card Theme')}
               </span>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -574,13 +867,15 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                       : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container'
                   }`}
                 >
-                  <span className="w-6 h-6 rounded-full border border-[#DDD4C5] bg-[#FAF8F4] shrink-0" />
+                  <span className="w-6 h-6 rounded-md border border-[#D4C5B3] bg-[#FEF9F1] flex items-center justify-center shrink-0">
+                    <span className="w-2.5 h-2.5 rounded-xs bg-[#6E091C]" />
+                  </span>
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
-                      स्वर्ण पत्र
+                      {pickLang(languageMode, 'स्वर्ण पत्र', 'Swarna Patra')}
                     </div>
                     <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      उज्ज्वल हस्तपत्र
+                      {pickLang(languageMode, 'उज्ज्वल हस्तपत्र', 'Warm Parchment')}
                     </div>
                   </div>
                 </button>
@@ -593,13 +888,15 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                       : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container'
                   }`}
                 >
-                  <span className="w-6 h-6 rounded-full border border-[#44372C] bg-[#161210] shrink-0" />
+                  <span className="w-6 h-6 rounded-md border border-[#44372C] bg-[#161210] flex items-center justify-center shrink-0">
+                    <span className="w-2.5 h-2.5 rounded-xs bg-[#E5AA4E]" />
+                  </span>
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
-                      संध्या दीप
+                      {pickLang(languageMode, 'संध्या दीप', 'Sandhya Deep')}
                     </div>
                     <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      गहन संध्या
+                      {pickLang(languageMode, 'गहन संध्या', 'Observatory Dark')}
                     </div>
                   </div>
                 </button>
@@ -607,34 +904,71 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
             </div>
 
             {/* Layer Toggles & Blessing / Sender */}
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2.5">
               <span className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                ३. कार्ड विवरण व शुभकामना पंक्ति
+                {pickLang(languageMode, '४. विवरण व शुभकामना पंक्ति', '4. Details & Personal Note')}
               </span>
 
               {mode === 'panchang' && (
                 <label className="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container cursor-pointer">
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
+                      {pickLang(
+                        languageMode,
+                        'दैनिक संतुलन, दशा व चेक-इन जोड़ें',
+                        'Include Daily Alignment & Dasha'
+                      )}
+                    </div>
+                    {todayCheckIn && (
+                      <div className="text-[11px] text-light-tertiary dark:text-dark-tertiary tabular-nums">
+                        {pickLang(
+                          languageMode,
+                          `आज का लॉग शामिल: फ़ोकस ${todayCheckIn.focus}/5 · ऊर्जा ${todayCheckIn.energy}/5`,
+                          `Includes check-in: Focus ${todayCheckIn.focus}/5 · Energy ${todayCheckIn.energy}/5`
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={showAlignment}
+                    onChange={(e) => setShowAlignment(e.target.checked)}
+                    className="w-4 h-4 accent-[#6E091C] shrink-0"
+                  />
+                </label>
+              )}
+
+              {mode === 'panchang' && (
+                <label className="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container cursor-pointer">
                   <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
-                    अभिजित मुहूर्त व राहुकाल दर्शाएँ
+                    {pickLang(
+                      languageMode,
+                      'अभिजित मुहूर्त व राहुकाल दर्शाएँ',
+                      'Show Abhijit Muhurat & Rahu Kaal'
+                    )}
                   </span>
                   <input
                     type="checkbox"
                     checked={showMuhurat}
                     onChange={(e) => setShowMuhurat(e.target.checked)}
-                    className="w-4 h-4 accent-[#6E091C]"
+                    className="w-4 h-4 accent-[#6E091C] shrink-0"
                   />
                 </label>
               )}
 
               <label className="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container cursor-pointer">
                 <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
-                  नगर अक्षांश-देशांतर फ़ुटर दिखाएँ
+                  {pickLang(
+                    languageMode,
+                    'नगर अक्षांश-देशांतर फ़ुटर दिखाएँ',
+                    'Show Location Coordinates Footer'
+                  )}
                 </span>
                 <input
                   type="checkbox"
                   checked={showCoordinates}
                   onChange={(e) => setShowCoordinates(e.target.checked)}
-                  className="w-4 h-4 accent-[#6E091C]"
+                  className="w-4 h-4 accent-[#6E091C] shrink-0"
                 />
               </label>
 
@@ -644,8 +978,8 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                   className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant"
                 >
                   {mode === 'festival'
-                    ? 'प्रेषक का नाम / परिवार (वैकल्पिक)'
-                    : 'व्यक्तिगत शुभकामना / नाम (वैकल्पिक)'}
+                    ? pickLang(languageMode, 'प्रेषक का नाम / परिवार (वैकल्पिक)', 'Sender / Family Name (Optional)')
+                    : pickLang(languageMode, 'व्यक्तिगत शुभकामना / नाम (वैकल्पिक)', 'Personal Blessing / Name (Optional)')}
                 </label>
                 <input
                   id="share-custom-blessing"
@@ -655,8 +989,8 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                   onChange={(e) => setCustomBlessing(e.target.value)}
                   placeholder={
                     mode === 'festival'
-                      ? 'उदा. शर्मा परिवार की ओर से सस्नेह शुभकामनाएँ'
-                      : 'उदा. शुभं भवतु — शर्मा परिवार'
+                      ? pickLang(languageMode, 'उदा. शर्मा परिवार की ओर से सस्नेह शुभकामनाएँ', 'e.g. Warm wishes from Sharma Family')
+                      : pickLang(languageMode, 'उदा. शुभं भवतु — शर्मा परिवार', 'e.g. Shubham Bhavatu — Focused & Aligned')
                   }
                   className="min-h-[40px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline"
                 />
@@ -675,7 +1009,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     download
                   </span>
-                  <span>PNG डाउनलोड</span>
+                  <span>{pickLang(languageMode, 'PNG डाउनलोड', 'Download PNG')}</span>
                 </button>
                 <button
                   type="button"
@@ -686,19 +1020,32 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     share
                   </span>
-                  <span>कार्ड साझा करें</span>
+                  <span>{pickLang(languageMode, 'कार्ड साझा करें', 'Share Card')}</span>
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={handleCopyText}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-medium hover:bg-light-surface-container whitespace-nowrap shrink-0"
-              >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  content_copy
-                </span>
-                <span>टेक्स्ट सारांश कॉपी करें</span>
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyImage}
+                  disabled={!previewUrl || rendering}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-medium hover:bg-light-surface-container disabled:opacity-50 whitespace-nowrap shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    image
+                  </span>
+                  <span>{pickLang(languageMode, 'छवि कॉपी करें', 'Copy Image')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyText}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-medium hover:bg-light-surface-container whitespace-nowrap shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    content_copy
+                  </span>
+                  <span>{pickLang(languageMode, 'टेक्स्ट कॉपी करें', 'Copy Text')}</span>
+                </button>
+              </div>
               {statusMessage && (
                 <p className="text-xs text-light-tertiary dark:text-dark-tertiary font-medium pt-1">
                   {statusMessage}
@@ -707,13 +1054,15 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
             </div>
           </div>
 
-          {/* Right Column: Live 4:5 Preview Stage */}
+          {/* Right Column: Live Preview Stage */}
           <div className="lg:col-span-7 p-5 bg-light-surface-container-low dark:bg-dark-surface flex flex-col items-center justify-center gap-3">
-            <div className="w-full max-w-[380px] aspect-[4/5] rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container overflow-hidden shadow-lg flex items-center justify-center relative">
+            <div
+              className={`${previewFrameClass} rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container overflow-hidden shadow-lg flex items-center justify-center relative transition-all duration-200`}
+            >
               {previewUrl ? (
                 <img
                   src={previewUrl}
-                  alt="विजुअल शेयर कार्ड प्रीव्यू"
+                  alt={pickLang(languageMode, 'विजुअल शेयर कार्ड प्रीव्यू', 'Visual share card preview')}
                   className={`w-full h-full object-contain transition-opacity duration-150 ${
                     rendering ? 'opacity-65' : 'opacity-100'
                   }`}
@@ -723,14 +1072,19 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                   <span className="material-symbols-outlined text-[28px] animate-spin">
                     progress_activity
                   </span>
-                  <span>1080×1350 कार्ड तैयार हो रहा है...</span>
+                  <span className="tabular-nums">
+                    {activeDimensions.width}×{activeDimensions.height}{' '}
+                    {pickLang(languageMode, 'कार्ड तैयार हो रहा है...', 'card rendering...')}
+                  </span>
                 </div>
               )}
             </div>
             <div className="flex items-center gap-3 text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              <span>1080 × 1350 px (4:5)</span>
+              <span>
+                {activeDimensions.width} × {activeDimensions.height} px ({aspectRatio})
+              </span>
               <span>·</span>
-              <span>{panchang.city.nameHi}</span>
+              <span>{isEn ? panchang.city.nameEn : panchang.city.nameHi}</span>
               <span>·</span>
               <span>{dateStamp}</span>
             </div>

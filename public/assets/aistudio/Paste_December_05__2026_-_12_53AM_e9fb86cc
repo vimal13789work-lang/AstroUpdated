@@ -1,0 +1,863 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aurelia Observatory — 3D Astrology Dashboard</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#C2410C',
+        'success': '#0F766E',
+        'warning': '#B45309',
+        'light-primary': '#004541',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#115E59',
+        'light-on-primary-container': '#91D5CE',
+        'light-secondary': '#AC3400',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFDBD0',
+        'light-on-secondary-container': '#5D1900',
+        'light-tertiary': '#612F1A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDBCE',
+        'light-on-tertiary-container': '#51230F',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF8',
+        'light-on-background': '#191C1C',
+        'light-surface': '#F8FAF8',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F3',
+        'light-surface-container': '#ECEEED',
+        'light-surface-container-high': '#E6E9E7',
+        'light-surface-container-highest': '#E1E3E2',
+        'light-on-surface': '#191C1C',
+        'light-surface-variant': '#DAE5E2',
+        'light-on-surface-variant': '#3F4947',
+        'light-outline': '#6F7977',
+        'light-outline-variant': '#BEC9C7',
+        'dark-primary': '#8FD3CC',
+        'dark-on-primary': '#003734',
+        'dark-primary-container': '#115E59',
+        'dark-on-primary-container': '#91D5CE',
+        'dark-secondary': '#FFB59D',
+        'dark-on-secondary': '#5D1800',
+        'dark-secondary-container': '#B43700',
+        'dark-on-secondary-container': '#FFD8CC',
+        'dark-tertiary': '#FFB59A',
+        'dark-on-tertiary': '#51230F',
+        'dark-tertiary-container': '#7D452F',
+        'dark-on-tertiary-container': '#FFB89E',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111414',
+        'dark-on-background': '#E1E3E2',
+        'dark-surface': '#111414',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#191C1C',
+        'dark-surface-container': '#1D2020',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323535',
+        'dark-on-surface': '#E1E3E2',
+        'dark-surface-variant': '#3F4947',
+        'dark-on-surface-variant': '#BEC9C7',
+        'dark-outline': '#899391',
+        'dark-outline-variant': '#3F4947',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Serif"', 'sans-serif'],
+        'headline': ['"Instrument Serif"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-md': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+        'orbital-glide': '450ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'orbital-glide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'orbital-glide': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    canvas#celestial-sphere {
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas#celestial-sphere:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col gap-gutter-lg px-page-margin py-gutter-lg max-w-[1440px] mx-auto" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Observatory Header -->
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-sm border-b border-light-outline-variant">
+      <div class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-gutter-md">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
+            Aurelia Observatory
+          </h1>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary tabular-nums">
+            37°46&#39;N · 122°25&#39;W
+          </span>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+          Maya Lin · Sun Taurus 24°18&#39; · Moon Libra 11°04&#39; · Rising Scorpio 03°41&#39;
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-md">
+        <!-- Chart Mode Switcher -->
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+          <div role="tablist" aria-label="Chart mode" class="inline-flex items-center p-1 rounded-full bg-light-surface-container border border-light-outline-variant">
+            <button role="tab" id="mode-natal" data-chart-mode="natal" aria-selected="true" tabindex="0" class="px-4 py-1.5 rounded-full bg-light-primary text-light-on-primary transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Natal + Transits</span>
+            </button>
+            <button role="tab" id="mode-sky" data-chart-mode="sky" aria-selected="false" tabindex="-1" class="px-4 py-1.5 rounded-full text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Live Sky</span>
+            </button>
+            <button role="tab" id="mode-synastry" data-chart-mode="synastry" aria-selected="false" tabindex="-1" class="px-4 py-1.5 rounded-full text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Synastry</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Lunar Phase Assist Chip -->
+        <button id="lunar-phase-btn" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container hover:opacity-90 transition-opacity duration-state-change">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">wb_twilight</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">Waxing Gibbous · 78%</span>
+        </button>
+
+        <!-- Primary Action -->
+        <button id="focus-checkin-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded-full bg-light-secondary text-light-on-secondary hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-secondary transition-opacity duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Log daily check-in</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 12-Column Observatory Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch flex-1">
+
+      <!-- Left Rail: Natal Placements -->
+      <aside class="lg:col-span-3 flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">
+            Natal Placements
+          </h2>
+          <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-5 h-5 px-2 rounded-full bg-light-primary text-light-on-primary">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">7</span>
+          </span>
+        </div>
+
+        <div id="placements-list" class="flex flex-col gap-gutter-sm">
+          <!-- Populated & synced with 3D sphere via JS -->
+          <div role="button" tabindex="0" data-planet="Sun" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="planet-row rounded-lg bg-light-surface-container-lowest border border-light-outline-variant ring-2 ring-light-primary p-gutter-md flex flex-col gap-gutter-xs hover:bg-light-surface-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary transition-colors duration-state-change cursor-pointer">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">☉ Sun in Taurus</h3>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-primary tabular-nums">24°18&#39;</span>
+            </header>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">7th House · Fixed Earth</p>
+          </div>
+
+          <div role="button" tabindex="0" data-planet="Moon" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="planet-row rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs hover:bg-light-surface-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary transition-colors duration-state-change cursor-pointer">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">☽ Moon in Libra</h3>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-primary tabular-nums">11°04&#39;</span>
+            </header>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">12th House · Cardinal Air</p>
+          </div>
+
+          <div role="button" tabindex="0" data-planet="Mercury" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="planet-row rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs hover:bg-light-surface-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary transition-colors duration-state-change cursor-pointer">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">☿ Mercury in Gemini</h3>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-primary tabular-nums">06°52&#39;</span>
+            </header>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">8th House · Mutable Air</p>
+          </div>
+
+          <div role="button" tabindex="0" data-planet="Venus" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="planet-row rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs hover:bg-light-surface-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary transition-colors duration-state-change cursor-pointer">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">♀ Venus in Taurus</h3>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-primary tabular-nums">19°30&#39;</span>
+            </header>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">7th House · Domicile</p>
+          </div>
+
+          <div role="button" tabindex="0" data-planet="Mars" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="planet-row rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs hover:bg-light-surface-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary transition-colors duration-state-change cursor-pointer">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">♂ Mars in Leo</h3>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-secondary tabular-nums">14°09&#39;</span>
+            </header>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">10th House · Fixed Fire</p>
+          </div>
+
+          <div role="button" tabindex="0" data-planet="Jupiter" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="planet-row rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs hover:bg-light-surface-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary transition-colors duration-state-change cursor-pointer">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">♃ Jupiter in Pisces</h3>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-primary tabular-nums">28°44&#39;</span>
+            </header>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">5th House · Mutable Water</p>
+          </div>
+
+          <div role="button" tabindex="0" data-planet="Saturn" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="planet-row rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs hover:bg-light-surface-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary transition-colors duration-state-change cursor-pointer">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">♄ Saturn in Aquarius</h3>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-primary tabular-nums">02°15&#39;</span>
+            </header>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">4th House · Retrograde</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Centerpiece: Interactive 3D Celestial Sphere -->
+      <section class="lg:col-span-6 flex flex-col">
+        <div class="relative flex-1 min-h-[540px] rounded-xl bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden flex flex-col justify-between p-gutter-md">
+          <!-- 3D WebGL/Perspective Canvas -->
+          <canvas id="celestial-sphere" class="absolute inset-0 w-full h-full" aria-label="Interactive 3D Astrology Chart"></canvas>
+
+          <!-- Top HUD Row -->
+          <div class="relative z-10 flex items-start justify-between gap-gutter-md pointer-events-none">
+            <!-- Selected Planet Telemetry Pill -->
+            <div class="pointer-events-auto rounded-lg bg-light-surface-container-low border border-light-outline-variant px-4 py-3 max-w-xs flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-md">
+                <span id="hud-planet-name" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">
+                  ☉ Sun in Taurus
+                </span>
+                <span id="hud-planet-deg" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary tabular-nums">
+                  24°18&#39; · H7
+                </span>
+              </div>
+              <p id="hud-planet-note" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+                Drag sphere to orbit · Click any planet node to inspect aspects
+              </p>
+            </div>
+
+            <!-- 3D Camera Controls -->
+            <div class="pointer-events-auto flex items-center gap-gutter-xs">
+              <button id="btn-zoom-in" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Zoom in 3D chart" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-variant transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+              </button>
+              <button id="btn-zoom-out" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Zoom out 3D chart" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-variant transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">remove</span>
+              </button>
+              <button id="btn-reset-orbit" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs h-9 px-3.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">my_location</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Reset orbit</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bottom HUD Row: Aspect Beam Filters -->
+          <div class="relative z-10 flex flex-wrap items-center justify-between gap-gutter-sm pointer-events-none">
+            <div class="pointer-events-auto flex flex-wrap items-center gap-gutter-xs">
+              <button data-aspect="trine" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="true" type="button" class="aspect-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-light-primary text-light-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Trines (120°)</span>
+              </button>
+              <button data-aspect="square" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="true" type="button" class="aspect-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-light-primary text-light-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Squares (90°)</span>
+              </button>
+              <button data-aspect="conjunction" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="true" type="button" class="aspect-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-light-primary text-light-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Conjunctions (0°)</span>
+              </button>
+            </div>
+
+            <span id="hud-mode-badge" data-design-text-token="mono-sm" class="pointer-events-auto font-mono text-mono-sm text-light-on-surface-variant bg-light-surface-container-low px-3 py-1 rounded-full border border-light-outline-variant">
+              3D Ecliptic · Natal + Live Transits
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Rail: Daily Transits, Synastry & Guided Check-in -->
+      <aside class="lg:col-span-3 flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">
+          Cosmic Weather
+        </h2>
+
+        <!-- Card 1: Peak Daily Transit -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Peak Transit</span>
+            </span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary tabular-nums">0°42&#39; orb</span>
+          </header>
+          <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">
+            Venus trine Natal Moon
+          </h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+            Emotional warmth flows easily today; ideal for honest conversations and creative collaboration.
+          </p>
+        </article>
+
+        <!-- Card 2: Synastry Pulse -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Synastry Pulse</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Maya Lin &amp; Leo Vance</p>
+            </div>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-primary tabular-nums">86%</span>
+          </header>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+            Leo&#39;s Aquarius Moon trines your Libra Moon, creating effortless emotional pacing.
+          </p>
+          <footer class="flex items-center justify-end gap-gutter-sm">
+            <button id="btn-overlay-synastry" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Overlay in 3D</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Card 3: Guided Daily Check-in -->
+        <article id="checkin-card" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex flex-col gap-gutter-xs">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Guided Daily Check-in</h3>
+            <p id="checkin-prompt" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+              How does today&#39;s sky feel? Tap to highlight its ruling planet.
+            </p>
+          </header>
+          <div class="flex flex-wrap items-center gap-gutter-xs">
+            <button type="button" data-mood="Grounded" data-ruler="Sun" class="mood-chip px-3 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-variant transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Grounded</span>
+            </button>
+            <button type="button" data-mood="Reflective" data-ruler="Moon" class="mood-chip px-3 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-variant transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Reflective</span>
+            </button>
+            <button type="button" data-mood="Magnetic" data-ruler="Venus" class="mood-chip px-3 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-variant transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Magnetic</span>
+            </button>
+            <button type="button" data-mood="Driven" data-ruler="Mars" class="mood-chip px-3 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-variant transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Driven</span>
+            </button>
+          </div>
+        </article>
+      </aside>
+    </main>
+
+    <!-- Bottom Ephemeris Time Scrubber Dock -->
+    <footer class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-lg">
+      <div class="flex items-center gap-gutter-md">
+        <button id="btn-play-orbit" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle live orbital motion" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-variant transition-colors duration-state-change">
+          <span id="play-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">pause</span>
+        </button>
+        <div class="flex flex-col">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Ephemeris Time Scrubber</span>
+          <span id="ephemeris-date" data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">
+            Dec 04, 2026 · 11:16 PST
+          </span>
+        </div>
+      </div>
+
+      <div class="flex-1 min-w-[240px] flex items-center gap-gutter-md">
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">-30d</span>
+        <input id="time-scrubber" type="range" min="-30" max="30" step="1" value="0" aria-label="Scrub planetary transits across days" class="w-full accent-light-primary cursor-pointer">
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">+30d</span>
+      </div>
+
+      <div class="flex items-center gap-gutter-xs">
+        <button type="button" data-day-offset="-7" class="time-jump px-3 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-variant transition-colors duration-state-change">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">-7d</span>
+        </button>
+        <button type="button" data-day-offset="0" class="time-jump px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary transition-colors duration-state-change">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Now</span>
+        </button>
+        <button type="button" data-day-offset="7" class="time-jump px-3 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-variant transition-colors duration-state-change">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">+7d</span>
+        </button>
+        <button type="button" data-day-offset="30" class="time-jump px-3 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-variant transition-colors duration-state-change">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">+30d</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Interactive 3D Celestial Sphere Engine -->
+  <script>
+    (function () {
+      const canvas = document.getElementById('celestial-sphere');
+      const ctx = canvas.getContext('2d');
+
+      const ZODIAC = [
+        { sym: '♈', name: 'Ari' }, { sym: '♉', name: 'Tau' }, { sym: '♊', name: 'Gem' },
+        { sym: '♋', name: 'Can' }, { sym: '♌', name: 'Leo' }, { sym: '♍', name: 'Vir' },
+        { sym: '♎', name: 'Lib' }, { sym: '♏', name: 'Sco' }, { sym: '♐', name: 'Sag' },
+        { sym: '♑', name: 'Cap' }, { sym: '♒', name: 'Aqu' }, { sym: '♓', name: 'Pis' }
+      ];
+
+      const NATAL_PLANETS = [
+        { name: 'Sun',     sym: '☉', deg: 54.3,  lat: 0,    r: 1.0,  size: 11, color: '#C2410C', sign: 'Taurus 24°18\'',  house: 'H7', note: 'Core vitality anchored in steady, sensory Taurus.' },
+        { name: 'Moon',    sym: '☽', deg: 191.1, lat: 4.5,  r: 0.84, size: 9,  color: '#004541', sign: 'Libra 11°04\'',   house: 'H12', note: 'Reflective emotional rhythm seeking harmony and quiet.' },
+        { name: 'Mercury', sym: '☿', deg: 66.9,  lat: -3.2, r: 0.72, size: 7,  color: '#0F766E', sign: 'Gemini 06°52\'',  house: 'H8', note: 'Quick, curious mind drawn to hidden patterns.' },
+        { name: 'Venus',   sym: '♀', deg: 49.5,  lat: 2.8,  r: 0.90, size: 9,  color: '#115E59', sign: 'Taurus 19°30\'',  house: 'H7', note: 'Warm, loyal affection expressed through tactile presence.' },
+        { name: 'Mars',    sym: '♂', deg: 134.1, lat: -2.0, r: 1.12, size: 8,  color: '#AC3400', sign: 'Leo 14°09\'',     house: 'H10', note: 'Creative ambition and bold visibility in public work.' },
+        { name: 'Jupiter', sym: '♃', deg: 358.7, lat: 1.5,  r: 1.24, size: 10, color: '#B45309', sign: 'Pisces 28°44\'',  house: 'H5', note: 'Expansive imagination and generous creative flow.' },
+        { name: 'Saturn',  sym: '♄', deg: 302.3, lat: -2.5, r: 1.34, size: 9,  color: '#3F4947', sign: 'Aquarius 02°15\'',house: 'H4', note: 'Structured foundations and deliberate long-term craft.' }
+      ];
+
+      const TRANSIT_SPEEDS = {
+        Sun: 0.985, Moon: 13.17, Mercury: 1.38, Venus: 1.2, Mars: 0.52, Jupiter: 0.083, Saturn: 0.033
+      };
+
+      const SYNASTRY_PLANETS = [
+        { name: 'Leo Sun',   sym: '☉', deg: 261.2, lat: 1.2,  r: 1.42, size: 8, color: '#C2410C' },
+        { name: 'Leo Moon',  sym: '☽', deg: 311.5, lat: -3.0, r: 1.42, size: 8, color: '#B45309' },
+        { name: 'Leo Venus', sym: '♀', deg: 284.0, lat: 2.0,  r: 1.42, size: 8, color: '#AC3400' }
+      ];
+
+      const ASPECTS = [
+        { a: 'Sun', b: 'Moon', type: 'trine', color: '#0F766E' },
+        { a: 'Venus', b: 'Saturn', type: 'square', color: '#C2410C' },
+        { a: 'Sun', b: 'Venus', type: 'conjunction', color: '#B45309' },
+        { a: 'Mars', b: 'Moon', type: 'trine', color: '#0F766E' },
+        { a: 'Jupiter', b: 'Mercury', type: 'square', color: '#C2410C' }
+      ];
+
+      const state = {
+        yaw: -0.55,
+        pitch: 0.48,
+        zoom: 1.0,
+        autoRotate: true,
+        dragging: false,
+        lastX: 0,
+        lastY: 0,
+        dayOffset: 0,
+        mode: 'natal', // 'natal' | 'sky' | 'synastry'
+        selectedPlanet: 'Sun',
+        activeAspects: new Set(['trine', 'square', 'conjunction']),
+        hitTargets: []
+      };
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(300, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      function project(x, y, z, w, h) {
+        const cosY = Math.cos(state.yaw), sinY = Math.sin(state.yaw);
+        const cosP = Math.cos(state.pitch), sinP = Math.sin(state.pitch);
+
+        // Rotate around Y
+        const x1 = x * cosY - z * sinY;
+        const z1 = x * sinY + z * cosY;
+        // Rotate around X
+        const y2 = y * cosP - z1 * sinP;
+        const z2 = y * sinP + z1 * cosP;
+
+        const fov = 560 * state.zoom;
+        const dist = 4.2;
+        const scale = fov / (dist + z2);
+        return {
+          sx: w / 2 + x1 * scale,
+          sy: h / 2 + y2 * scale,
+          z: z2,
+          scale: scale
+        };
+      }
+
+      function sphToCart(deg, latDeg, radius) {
+        const rad = (deg * Math.PI) / 180;
+        const lat = (latDeg * Math.PI) / 180;
+        return {
+          x: radius * Math.cos(lat) * Math.cos(rad),
+          y: radius * Math.sin(lat),
+          z: radius * Math.cos(lat) * Math.sin(rad)
+        };
+      }
+
+      function drawRing(radius, latDeg, color, lineWidth, w, h, dashed) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        if (dashed) ctx.setLineDash([4, 5]);
+        const steps = 90;
+        for (let i = 0; i <= steps; i++) {
+          const deg = (i / steps) * 360;
+          const p3 = sphToCart(deg, latDeg, radius);
+          const p2 = project(p3.x, p3.y, p3.z, w, h);
+          if (i === 0) ctx.moveTo(p2.sx, p2.sy);
+          else ctx.lineTo(p2.sx, p2.sy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function render() {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        if (state.autoRotate && !state.dragging) {
+          state.yaw += 0.0022;
+        }
+
+        // Subtle armillary meridian rings
+        drawRing(1.52, 0, '#DAE5E2', 1.5, w, h, false);
+        drawRing(1.25, 0, '#BEC9C7', 1, w, h, true);
+        drawRing(0.95, 0, '#DAE5E2', 1, w, h, true);
+
+        // Tilted celestial equator ring
+        ctx.save();
+        ctx.beginPath();
+        ctx.strokeStyle = '#BEC9C7';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 90; i++) {
+          const a = (i / 90) * Math.PI * 2;
+          const x = 1.52 * Math.cos(a);
+          const y = 1.52 * Math.sin(a) * Math.sin(0.41);
+          const z = 1.52 * Math.sin(a) * Math.cos(0.41);
+          const p2 = project(x, y, z, w, h);
+          if (i === 0) ctx.moveTo(p2.sx, p2.sy);
+          else ctx.lineTo(p2.sx, p2.sy);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // 12 Zodiac house spokes & labels around outer ecliptic
+        for (let i = 0; i < 12; i++) {
+          const deg = i * 30;
+          const inner = sphToCart(deg, 0, 1.25);
+          const outer = sphToCart(deg, 0, 1.52);
+          const pIn = project(inner.x, inner.y, inner.z, w, h);
+          const pOut = project(outer.x, outer.y, outer.z, w, h);
+          ctx.beginPath();
+          ctx.strokeStyle = '#DAE5E2';
+          ctx.lineWidth = 1;
+          ctx.moveTo(pIn.sx, pIn.sy);
+          ctx.lineTo(pOut.sx, pOut.sy);
+          ctx.stroke();
+
+          const labelPos = sphToCart(deg + 15, 0, 1.64);
+          const pl = project(labelPos.x, labelPos.y, labelPos.z, w, h);
+          ctx.fillStyle = pl.z < 0.2 ? '#3F4947' : '#BEC9C7';
+          ctx.font = '12px "Space Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(ZODIAC[i].sym + ' ' + ZODIAC[i].name, pl.sx, pl.sy);
+        }
+
+        // Compute current planet 3D positions
+        const nodes = [];
+        const planetMap = {};
+
+        NATAL_PLANETS.forEach((p) => {
+          const transitShift = state.mode === 'sky'
+            ? state.dayOffset * (TRANSIT_SPEEDS[p.name] || 0.5)
+            : state.dayOffset * (TRANSIT_SPEEDS[p.name] || 0.5) * 0.35;
+          const deg = (p.deg + transitShift + 3600) % 360;
+          const pos3 = sphToCart(deg, p.lat * 2.5, p.r);
+          const p2 = project(pos3.x, pos3.y, pos3.z, w, h);
+          const item = { ...p, deg, p2, kind: 'natal' };
+          nodes.push(item);
+          planetMap[p.name] = item;
+        });
+
+        if (state.mode === 'synastry') {
+          SYNASTRY_PLANETS.forEach((sp) => {
+            const pos3 = sphToCart(sp.deg, sp.lat * 2.5, sp.r);
+            const p2 = project(pos3.x, pos3.y, pos3.z, w, h);
+            nodes.push({ ...sp, p2, kind: 'synastry' });
+          });
+        }
+
+        // Draw Aspect Chords inside sphere
+        ASPECTS.forEach((asp) => {
+          if (!state.activeAspects.has(asp.type)) return;
+          const pa = planetMap[asp.a];
+          const pb = planetMap[asp.b];
+          if (!pa || !pb) return;
+          const isFocused = pa.name === state.selectedPlanet || pb.name === state.selectedPlanet;
+          ctx.save();
+          ctx.beginPath();
+          ctx.strokeStyle = asp.color;
+          ctx.globalAlpha = isFocused ? 0.85 : 0.28;
+          ctx.lineWidth = isFocused ? 2 : 1;
+          if (asp.type === 'square') ctx.setLineDash([4, 4]);
+          ctx.moveTo(pa.p2.sx, pa.p2.sy);
+          ctx.lineTo(pb.p2.sx, pb.p2.sy);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Earth / Observer core at center
+        const center2 = project(0, 0, 0, w, h);
+        ctx.beginPath();
+        ctx.arc(center2.sx, center2.sy, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#004541';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(center2.sx, center2.sy, 14, 0, Math.PI * 2);
+        ctx.strokeStyle = '#DAE5E2';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Depth-sort planets back-to-front
+        nodes.sort((a, b) => b.p2.z - a.p2.z);
+        state.hitTargets = [];
+
+        nodes.forEach((n) => {
+          const isSel = n.name === state.selectedPlanet;
+          const radius = n.size * (isSel ? 1.3 : 1.0);
+
+          if (isSel) {
+            ctx.beginPath();
+            ctx.arc(n.p2.sx, n.p2.sy, radius + 6, 0, Math.PI * 2);
+            ctx.strokeStyle = n.color;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+
+          ctx.beginPath();
+          ctx.arc(n.p2.sx, n.p2.sy, radius, 0, Math.PI * 2);
+          ctx.fillStyle = n.color;
+          ctx.fill();
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#191C1C';
+          ctx.font = (isSel ? '600 ' : '500 ') + '12px "Inter", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(n.sym + ' ' + n.name, n.p2.sx + radius + 6, n.p2.sy);
+
+          state.hitTargets.push({ name: n.name, x: n.p2.sx, y: n.p2.sy, r: radius + 10 });
+        });
+
+        requestAnimationFrame(render);
+      }
+
+      requestAnimationFrame(render);
+
+      // Pointer drag-to-orbit & click-to-select
+      canvas.addEventListener('pointerdown', (e) => {
+        state.dragging = true;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.dragging) return;
+        const dx = e.clientX - state.lastX;
+        const dy = e.clientY - state.lastY;
+        state.yaw += dx * 0.008;
+        state.pitch = Math.max(-1.2, Math.min(1.2, state.pitch + dy * 0.008));
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        if (!state.dragging) return;
+        state.dragging = false;
+        const rect = canvas.getBoundingClientRect();
+        const cx = e.clientX - rect.left;
+        const cy = e.clientY - rect.top;
+        for (let i = state.hitTargets.length - 1; i >= 0; i--) {
+          const t = state.hitTargets[i];
+          if (Math.hypot(cx - t.x, cy - t.y) <= t.r) {
+            selectPlanet(t.name);
+            break;
+          }
+        }
+      });
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        state.zoom = Math.max(0.65, Math.min(1.65, state.zoom - e.deltaY * 0.0008));
+      }, { passive: false });
+
+      function selectPlanet(name) {
+        const found = NATAL_PLANETS.find((p) => p.name === name);
+        if (!found) return;
+        state.selectedPlanet = found.name;
+        document.getElementById('hud-planet-name').textContent = found.sym + ' ' + found.name + ' in ' + found.sign.split(' ')[0];
+        document.getElementById('hud-planet-deg').textContent = found.sign.split(' ')[1] + ' · ' + found.house;
+        document.getElementById('hud-planet-note').textContent = found.note;
+
+        document.querySelectorAll('.planet-row').forEach((row) => {
+          const active = row.dataset.planet === found.name;
+          row.classList.toggle('ring-2', active);
+          row.classList.toggle('ring-light-primary', active);
+        });
+      }
+
+      document.querySelectorAll('.planet-row').forEach((row) => {
+        row.addEventListener('click', () => selectPlanet(row.dataset.planet));
+      });
+
+      // Mode tabs
+      document.querySelectorAll('[data-chart-mode]').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.mode = tab.dataset.chartMode;
+          document.querySelectorAll('[data-chart-mode]').forEach((t) => {
+            const on = t === tab;
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+            t.classList.toggle('bg-light-primary', on);
+            t.classList.toggle('text-light-on-primary', on);
+            t.classList.toggle('text-light-on-surface-variant', !on);
+          });
+          const labels = {
+            natal: '3D Ecliptic · Natal + Live Transits',
+            sky: '3D Ecliptic · Live Sky Progression',
+            synastry: '3D Ecliptic · Maya & Leo Synastry'
+          };
+          document.getElementById('hud-mode-badge').textContent = labels[state.mode];
+        });
+      });
+
+      document.getElementById('btn-overlay-synastry').addEventListener('click', () => {
+        document.getElementById('mode-synastry').click();
+      });
+
+      // Aspect chips
+      document.querySelectorAll('.aspect-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const asp = chip.dataset.aspect;
+          const active = !state.activeAspects.has(asp);
+          if (active) state.activeAspects.add(asp);
+          else state.activeAspects.delete(asp);
+          chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+          chip.classList.toggle('bg-light-primary', active);
+          chip.classList.toggle('text-light-on-primary', active);
+          chip.classList.toggle('bg-light-surface-container-lowest', !active);
+          chip.classList.toggle('text-light-on-surface-variant', !active);
+          chip.classList.toggle('border', !active);
+          chip.classList.toggle('border-light-outline-variant', !active);
+        });
+      });
+
+      // Camera & playback controls
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        state.zoom = Math.min(1.65, state.zoom + 0.15);
+      });
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        state.zoom = Math.max(0.65, state.zoom - 0.15);
+      });
+      document.getElementById('btn-reset-orbit').addEventListener('click', () => {
+        state.yaw = -0.55;
+        state.pitch = 0.48;
+        state.zoom = 1.0;
+      });
+      document.getElementById('btn-play-orbit').addEventListener('click', () => {
+        state.autoRotate = !state.autoRotate;
+        document.getElementById('play-icon').textContent = state.autoRotate ? 'pause' : 'play_arrow';
+      });
+
+      // Ephemeris Time Scrubber
+      const scrubber = document.getElementById('time-scrubber');
+      const dateLabel = document.getElementById('ephemeris-date');
+      const baseDate = new Date('2026-12-04T11:16:00');
+
+      function updateDayOffset(days) {
+        state.dayOffset = Number(days);
+        scrubber.value = String(days);
+        const d = new Date(baseDate.getTime() + state.dayOffset * 86400000);
+        const formatted = d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+        dateLabel.textContent = formatted + ' · 11:16 PST';
+      }
+
+      scrubber.addEventListener('input', (e) => updateDayOffset(e.target.value));
+      document.querySelectorAll('.time-jump').forEach((btn) => {
+        btn.addEventListener('click', () => updateDayOffset(btn.dataset.dayOffset));
+      });
+
+      // Guided Daily Check-in
+      document.querySelectorAll('.mood-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('.mood-chip').forEach((c) => {
+            c.classList.remove('bg-light-primary', 'text-light-on-primary');
+            c.classList.add('bg-light-surface-container-low', 'text-light-on-surface-variant');
+          });
+          chip.classList.remove('bg-light-surface-container-low', 'text-light-on-surface-variant');
+          chip.classList.add('bg-light-primary', 'text-light-on-primary');
+          selectPlanet(chip.dataset.ruler);
+          document.getElementById('checkin-prompt').textContent =
+            'Logged "' + chip.dataset.mood + '" — highlighting ' + chip.dataset.ruler + ' in your 3D chart.';
+        });
+      });
+
+      document.getElementById('focus-checkin-btn').addEventListener('click', () => {
+        document.getElementById('checkin-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    })();
+  </script>
+
+
+</body></html>

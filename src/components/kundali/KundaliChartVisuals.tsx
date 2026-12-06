@@ -58,6 +58,18 @@ export const PLANET_NAME_EN: Record<PlanetKey, string> = {
   ketu: 'Ketu',
 };
 
+export const PLANET_GEM_COLORS: Record<PlanetKey, { light: string; dark: string }> = {
+  sun: { light: '#DC2626', dark: '#F87171' }, // Ruby Coral / Surya Crimson
+  moon: { light: '#0284C7', dark: '#38BDF8' }, // Pearl Azure / Chandra Blue
+  mars: { light: '#E11D48', dark: '#FB7185' }, // Fiery Red / Mangal Coral
+  mercury: { light: '#059669', dark: '#34D399' }, // Emerald Jade / Budha Green
+  jupiter: { light: '#D97706', dark: '#FBBF24' }, // Royal Gold Topaz / Guru Amber
+  venus: { light: '#D946EF', dark: '#F472B6' }, // Diamond Rose / Shukra Magenta
+  saturn: { light: '#4F46E5', dark: '#818CF8' }, // Blue Sapphire / Shani Indigo
+  rahu: { light: '#7C3AED', dark: '#A78BFA' }, // Ultraviolet / Rahu Amethyst
+  ketu: { light: '#0D9488', dark: '#2DD4BF' }, // Turquoise / Ketu Peacock
+};
+
 // North Indian Diamond house centers (viewBox 0 0 360 360, inner box 14..346)
 const NORTH_HOUSE_POSITIONS: Record<
   number,
@@ -106,7 +118,7 @@ export const NorthIndianChartSvg: React.FC<{
   return (
     <svg
       viewBox="0 0 360 360"
-      className="w-full max-w-[340px] mx-auto aspect-square select-none"
+      className="w-full max-w-[340px] mx-auto aspect-square select-none drop-shadow-sm"
       role="img"
       aria-label={ariaLabel}
     >
@@ -115,15 +127,24 @@ export const NorthIndianChartSvg: React.FC<{
         y="14"
         width="332"
         height="332"
-        rx="4"
-        className="fill-light-surface-container-low dark:fill-dark-surface-container stroke-light-outline dark:stroke-dark-outline"
-        strokeWidth="1.5"
+        rx="8"
+        className="fill-amber-50/40 dark:fill-[#0c0f20] stroke-amber-500/70 dark:stroke-amber-400/60"
+        strokeWidth="1.8"
       />
 
-      {/* Clickable house regions */}
+      {/* Clickable house regions with Kendra (Gold) and Trikona (Emerald) Auspicious Fills */}
       {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((hNum) => {
         const pos = NORTH_HOUSE_POSITIONS[hNum];
         const isSelected = selectedHouse === hNum;
+        const isKendra = hNum === 1 || hNum === 4 || hNum === 7 || hNum === 10;
+        const isTrikona = hNum === 5 || hNum === 9;
+
+        const defaultFill = isKendra
+          ? 'fill-amber-500/[0.08] dark:fill-amber-400/[0.12]'
+          : isTrikona
+            ? 'fill-emerald-500/[0.08] dark:fill-emerald-400/[0.10]'
+            : 'fill-transparent';
+
         return (
           <polygon
             key={hNum}
@@ -133,23 +154,23 @@ export const NorthIndianChartSvg: React.FC<{
               onSelectHouse
                 ? `cursor-pointer transition-colors ${
                     isSelected
-                      ? 'fill-light-primary/14 dark:fill-dark-primary/18'
-                      : 'fill-transparent hover:fill-light-secondary/10 dark:hover:fill-dark-secondary/12'
+                      ? 'fill-light-primary/20 dark:fill-dark-primary/25'
+                      : `${defaultFill} hover:fill-amber-500/20 dark:hover:fill-amber-400/20`
                   }`
-                : 'fill-transparent'
+                : defaultFill
             }
           />
         );
       })}
 
       {/* Outer diagonals & inner diamond */}
-      <line x1="14" y1="14" x2="346" y2="346" className="stroke-light-outline-variant dark:stroke-dark-outline-variant" strokeWidth="1.25" />
-      <line x1="346" y1="14" x2="14" y2="346" className="stroke-light-outline-variant dark:stroke-dark-outline-variant" strokeWidth="1.25" />
+      <line x1="14" y1="14" x2="346" y2="346" className="stroke-amber-400/50 dark:stroke-amber-600/40" strokeWidth="1.3" />
+      <line x1="346" y1="14" x2="14" y2="346" className="stroke-amber-400/50 dark:stroke-amber-600/40" strokeWidth="1.3" />
       <polygon
         points="180,14 346,180 180,346 14,180"
         fill="none"
-        className="stroke-light-outline dark:stroke-dark-outline"
-        strokeWidth="1.35"
+        className="stroke-amber-500/80 dark:stroke-amber-400/70"
+        strokeWidth="1.6"
       />
 
       {/* Rashi numbers & planet labels */}
@@ -158,29 +179,16 @@ export const NorthIndianChartSvg: React.FC<{
         const cell = byHouse.get(hNum);
         if (!cell) return null;
 
-        const planetLabels = cell.planets.map((p) => {
-          const base = useEnglish ? PLANET_SHORT_EN[p.key] : p.shortHi;
-          const suffix = `${p.isRetrograde ? '*' : ''}${p.badge ? p.badge : ''}`;
-          return `${base}${suffix}`;
-        });
-
-        // Split into 2 rows if > 2 planets
-        const rows: string[] = [];
-        if (planetLabels.length <= 2) {
-          if (planetLabels.length > 0) rows.push(planetLabels.join(' '));
-        } else if (planetLabels.length <= 4) {
-          rows.push(planetLabels.slice(0, 2).join(' '));
-          rows.push(planetLabels.slice(2).join(' '));
-        } else {
-          rows.push(planetLabels.slice(0, 2).join(' '));
-          rows.push(planetLabels.slice(2, 4).join(' '));
-          rows.push(planetLabels.slice(4).join(' '));
+        // Group planets into rows of max 2
+        const planetRows: (typeof cell.planets)[] = [];
+        for (let i = 0; i < cell.planets.length; i += 2) {
+          planetRows.push(cell.planets.slice(i, i + 2));
         }
 
         const startY =
-          rows.length === 1
+          planetRows.length === 1
             ? pos.textY + 4
-            : rows.length === 2
+            : planetRows.length === 2
               ? pos.textY - 4
               : pos.textY - 11;
 
@@ -191,7 +199,7 @@ export const NorthIndianChartSvg: React.FC<{
               y={pos.rashiY}
               textAnchor="middle"
               dominantBaseline="central"
-              className="fill-light-on-surface-variant dark:fill-dark-on-surface-variant font-mono text-[10px] font-semibold"
+              className="fill-amber-900/70 dark:fill-amber-200/70 font-mono text-[10px] font-bold"
             >
               {cell.rashiNumber}
             </text>
@@ -200,24 +208,33 @@ export const NorthIndianChartSvg: React.FC<{
                 x={180}
                 y={64}
                 textAnchor="middle"
-                className="fill-light-secondary dark:fill-dark-secondary font-body text-[9px] font-semibold uppercase tracking-wider"
+                className="fill-amber-600 dark:fill-amber-400 font-headline text-[9.5px] font-extrabold uppercase tracking-wider"
               >
                 {useEnglish ? 'Asc' : 'लग्न'}
               </text>
             )}
-            {rows.map((line, idx) => (
+            {planetRows.map((rowPlanets, idx) => (
               <text
                 key={idx}
                 x={pos.textX}
                 y={startY + idx * 14}
                 textAnchor="middle"
-                className={`font-mono text-[11px] font-semibold ${
-                  hNum === 1
-                    ? 'fill-light-primary dark:fill-dark-primary'
-                    : 'fill-light-on-surface dark:fill-dark-on-surface'
-                }`}
+                className="font-mono text-[11px] font-bold"
               >
-                {line}
+                {rowPlanets.map((p, pIdx) => {
+                  const label = `${useEnglish ? PLANET_SHORT_EN[p.key] : p.shortHi}${p.isRetrograde ? '*' : ''}${p.badge ?? ''}`;
+                  const color = PLANET_GEM_COLORS[p.key]?.light ?? '#D97706';
+                  return (
+                    <tspan
+                      key={p.key}
+                      dx={pIdx > 0 ? 5 : 0}
+                      fill={color}
+                      className="font-bold"
+                    >
+                      {label}
+                    </tspan>
+                  );
+                })}
               </text>
             ))}
           </g>
@@ -334,14 +351,14 @@ export const SouthIndianChartSvg: React.FC<{
               y={y}
               width={cellW}
               height={cellW}
-              className={`stroke-light-outline-variant dark:stroke-dark-outline-variant transition-colors ${
+              className={`stroke-amber-300/70 dark:stroke-amber-700/60 transition-colors ${
                 isSelected
-                  ? 'fill-light-primary/14 dark:fill-dark-primary/18'
+                  ? 'fill-amber-500/20 dark:fill-amber-400/25'
                   : isLagna
-                    ? 'fill-light-secondary/10 dark:fill-dark-secondary/12'
-                    : 'fill-light-surface-container-lowest dark:fill-dark-surface-container-low hover:fill-light-surface-container dark:hover:fill-dark-surface-container-high'
+                    ? 'fill-amber-500/[0.12] dark:fill-amber-400/[0.15]'
+                    : 'fill-white/80 dark:fill-[#12162a] hover:fill-amber-50 dark:hover:fill-[#1a2038]'
               }`}
-              strokeWidth="1"
+              strokeWidth="1.2"
             />
             {isLagna && (
               <line
@@ -349,14 +366,14 @@ export const SouthIndianChartSvg: React.FC<{
                 y1={y + 18}
                 x2={x + 18}
                 y2={y}
-                className="stroke-light-primary dark:stroke-dark-primary"
-                strokeWidth="1.6"
+                className="stroke-amber-600 dark:stroke-amber-400"
+                strokeWidth="2"
               />
             )}
             <text
               x={x + 6}
               y={y + 14}
-              className="fill-light-on-surface-variant dark:fill-dark-on-surface-variant font-body text-[9px]"
+              className="fill-amber-900/70 dark:fill-amber-200/70 font-body text-[9px] font-semibold"
             >
               {signShort}
             </text>
@@ -365,39 +382,66 @@ export const SouthIndianChartSvg: React.FC<{
                 x={x + cellW - 6}
                 y={y + 14}
                 textAnchor="end"
-                className="fill-light-secondary dark:fill-dark-secondary font-mono text-[9px] font-semibold"
+                className="fill-amber-700 dark:fill-amber-300 font-mono text-[9px] font-bold"
               >
                 {isLagna ? (useEnglish ? 'Asc' : 'ल') : `H${cell.houseNumber}`}
               </text>
             )}
-            {planetLabels.length > 0 && (
+            {cell && cell.planets.length > 0 && (
               <>
                 <text
                   x={x + cellW / 2}
                   y={y + cellW / 2 + 2}
                   textAnchor="middle"
-                  className="fill-light-on-surface dark:fill-dark-on-surface font-mono text-[11px] font-semibold"
+                  className="font-mono text-[11px] font-bold"
                 >
-                  {planetLabels.slice(0, 2).join(' ')}
+                  {cell.planets.slice(0, 2).map((p, pIdx) => (
+                    <tspan
+                      key={p.key}
+                      dx={pIdx > 0 ? 4 : 0}
+                      fill={PLANET_GEM_COLORS[p.key]?.light ?? '#D97706'}
+                      className="font-bold"
+                    >
+                      {`${useEnglish ? PLANET_SHORT_EN[p.key] : p.shortHi}${p.isRetrograde ? '*' : ''}`}
+                    </tspan>
+                  ))}
                 </text>
-                {planetLabels.length > 2 && (
+                {cell.planets.length > 2 && (
                   <text
                     x={x + cellW / 2}
                     y={y + cellW / 2 + 16}
                     textAnchor="middle"
-                    className="fill-light-on-surface dark:fill-dark-on-surface font-mono text-[11px] font-semibold"
+                    className="font-mono text-[11px] font-bold"
                   >
-                    {planetLabels.slice(2, 4).join(' ')}
+                    {cell.planets.slice(2, 4).map((p, pIdx) => (
+                      <tspan
+                        key={p.key}
+                        dx={pIdx > 0 ? 4 : 0}
+                        fill={PLANET_GEM_COLORS[p.key]?.light ?? '#D97706'}
+                        className="font-bold"
+                      >
+                        {`${useEnglish ? PLANET_SHORT_EN[p.key] : p.shortHi}${p.isRetrograde ? '*' : ''}`}
+                      </tspan>
+                    ))}
                   </text>
                 )}
-                {planetLabels.length > 4 && (
+                {cell.planets.length > 4 && (
                   <text
                     x={x + cellW / 2}
-                    y={y + cellW / 2 + 29}
+                    y={y + cellW / 2 + 28}
                     textAnchor="middle"
-                    className="fill-light-on-surface dark:fill-dark-on-surface font-mono text-[10px] font-semibold"
+                    className="font-mono text-[10px] font-bold"
                   >
-                    {planetLabels.slice(4).join(' ')}
+                    {cell.planets.slice(4).map((p, pIdx) => (
+                      <tspan
+                        key={p.key}
+                        dx={pIdx > 0 ? 3 : 0}
+                        fill={PLANET_GEM_COLORS[p.key]?.light ?? '#D97706'}
+                        className="font-bold"
+                      >
+                        {`${useEnglish ? PLANET_SHORT_EN[p.key] : p.shortHi}${p.isRetrograde ? '*' : ''}`}
+                      </tspan>
+                    ))}
                   </text>
                 )}
               </>

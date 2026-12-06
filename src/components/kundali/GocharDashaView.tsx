@@ -17,12 +17,15 @@ import {
 } from '../../lib/icsExporter';
 import { NorthIndianChartSvg, PLANET_NAME_EN, RASHI_SHORT_EN, type SimpleHouseCell } from './KundaliChartVisuals';
 import { VedicDeepAnalysisPanel } from './VedicDeepAnalysisPanel';
+import { playDeviceSpeechFallback } from '../../lib/bhaktiAudioEngine';
+import { DualTransitNatalChartCard } from './DualTransitNatalChartCard';
 
 type GocharSectionTab = 'dasha-gochar' | 'varshaphal-prashna' | 'life-events';
 
 interface GocharDashaViewProps {
   selectedDate: Date;
   initialSection?: GocharSectionTab;
+  onOpenDashaCalendar?: () => void;
 }
 
 const TRANSIT_PLANET_KEYS: PlanetKey[] = [
@@ -60,9 +63,33 @@ const AVG_DAYS_PER_SIGN: Record<PlanetKey, number> = {
   ketu: 548,
 };
 
+function formatDaysDurationEn(totalDays: number): string {
+  const safeDays = Math.max(0, Math.round(totalDays));
+  if (safeDays === 0) return '< 1 day';
+  const years = Math.floor(safeDays / 365.2425);
+  const remAfterYears = Math.max(0, Math.round(safeDays - years * 365.2425));
+  const months = Math.floor(remAfterYears / 30.437);
+  const days = Math.max(0, Math.round(remAfterYears - months * 30.437));
+  const parts: string[] = [];
+  if (years > 0) parts.push(`${years}y`);
+  if (months > 0) parts.push(`${months}m`);
+  if (years === 0 && days > 0) parts.push(`${days}d`);
+  return parts.length > 0 ? parts.join(' ') : '< 1 day';
+}
+
+function formatDashaDateStr(date: Date, fallbackHi: string, isEn: boolean): string {
+  if (!isEn) return fallbackHi;
+  return date.toLocaleDateString('en-US', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
   selectedDate,
   initialSection = 'dasha-gochar',
+  onOpenDashaCalendar,
 }) => {
   const { languageMode } = useAppSettings();
   const { kundali, transitKundali, dasha, birthCity } = useUserProfile();
@@ -223,14 +250,29 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
       window.setTimeout(() => {
         audioRef.current?.play().catch(() => undefined);
       }, 150);
-    } catch (err) {
-      setAudioError(
-        err instanceof Error
-          ? err.message
-          : isEn
+    } catch {
+      const cancel = playDeviceSpeechFallback({
+        text: `${kundali.name ? `${kundali.name} जी के लिए ` : ''}वर्तमान विंशोत्तरी दशा मार्गदर्शन। आपकी सक्रिय महादशा ${dasha.activeMahadasha.planet.nameHi} की है और अन्तर्दशा ${dasha.activeAntardasha.planet.nameHi} की चल रही है। ${dasha.spiritualSynthesisHi} इस चरण के लिए साधना उपाय: ${dasha.activeAntardasha.planet.sadhanaUpayaHi}`,
+        lang: 'hi-IN',
+        onStart: () => {
+          setAudioLoading(false);
+          setAudioError(null);
+        },
+        onError: () => {
+          setAudioError(
+            isEn
+              ? 'Audio narrator is currently offline.'
+              : 'ऑडियो वाचन अभी उपलब्ध नहीं है।'
+          );
+        },
+      });
+      if (!cancel) {
+        setAudioError(
+          isEn
             ? 'Audio narrator is currently offline.'
             : 'ऑडियो वाचन अभी उपलब्ध नहीं है।'
-      );
+        );
+      }
     } finally {
       setAudioLoading(false);
     }
@@ -257,6 +299,16 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-gutter-sm">
+          {onOpenDashaCalendar && (
+            <button
+              type="button"
+              onClick={onOpenDashaCalendar}
+              className="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded border border-light-primary/40 dark:border-dark-primary/40 bg-light-primary/10 dark:bg-dark-primary/15 text-label-md font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/20 dark:hover:bg-dark-primary/25"
+            >
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">date_range</span>
+              <span>{isEn ? 'Dasha Calendar' : 'दशा कैलेंडर'}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={handleExportDashaIcs}
@@ -369,6 +421,153 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
               })}
             </div>
 
+            {/* Current Mahadasha & Antardasha Elapsed Progress Bars */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+              {/* Active Mahadasha Progress */}
+              <div className="rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-md flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-primary/12 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary text-sm shrink-0">
+                      {dasha.activeMahadasha.planet.symbol}
+                    </span>
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-medium uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant block">
+                        {isEn ? 'Current Mahadasha' : 'वर्तमान महादशा प्रगति'}
+                      </span>
+                      <span className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface truncate block">
+                        {isEn
+                          ? `${PLANET_NAME_EN[dasha.activeMahadasha.planet.key]} (${dasha.activeMahadasha.durationYears}y)`
+                          : `${dasha.activeMahadasha.planet.nameHi} महादशा (${dasha.activeMahadasha.durationYears} वर्ष)`}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="font-mono text-title-sm font-semibold tabular-nums text-light-primary dark:text-dark-primary block">
+                      {dasha.mahaElapsed.elapsedPctExact.toFixed(1)}%
+                    </span>
+                    <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {isEn
+                        ? `${dasha.mahaElapsed.remainingPctExact.toFixed(1)}% left`
+                        : `${dasha.mahaElapsed.remainingPctExact.toFixed(1)}% शेष`}
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  role="progressbar"
+                  aria-label={
+                    isEn
+                      ? `Current Mahadasha progress: ${dasha.mahaElapsed.elapsedPctExact.toFixed(1)}% elapsed`
+                      : `वर्तमान महादशा प्रगति: ${dasha.mahaElapsed.elapsedPctExact.toFixed(1)}% पूर्ण`
+                  }
+                  aria-valuenow={Math.round(dasha.mahaElapsed.elapsedPctExact)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  className="relative h-3 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden"
+                >
+                  <div
+                    className="h-full rounded-full bg-light-primary dark:bg-dark-primary transition-all duration-500"
+                    style={{
+                      width: `${Math.max(2, Math.min(100, dasha.mahaElapsed.elapsedPctExact))}%`,
+                    }}
+                  />
+                  {[25, 50, 75].map((mark) => (
+                    <span
+                      key={mark}
+                      aria-hidden="true"
+                      style={{ left: `${mark}%` }}
+                      className="absolute top-0 bottom-0 w-px bg-light-surface-container-lowest/45 dark:bg-dark-surface-container-lowest/45"
+                    />
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <span>
+                    {isEn
+                      ? `Elapsed: ${formatDaysDurationEn(dasha.mahaElapsed.elapsedDays)} · From ${formatDashaDateStr(dasha.activeMahadasha.startDate, dasha.activeMahadasha.startStrHi, true)}`
+                      : `व्यतीत: ${dasha.mahaElapsed.elapsedDurationHi} · ${dasha.activeMahadasha.startStrHi}`}
+                  </span>
+                  <span>
+                    {isEn
+                      ? `Left: ${formatDaysDurationEn(dasha.mahaElapsed.totalDays - dasha.mahaElapsed.elapsedDays)} · Ends ${formatDashaDateStr(dasha.activeMahadasha.endDate, dasha.activeMahadasha.endStrHi, true)}`
+                      : `शेष: ${dasha.mahaElapsed.remainingDurationHi} · ${dasha.activeMahadasha.endStrHi}`}
+                  </span>
+                </div>
+              </div>
+
+              {/* Active Antardasha Progress */}
+              <div className="rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-md flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-secondary/15 dark:bg-dark-secondary/20 text-light-secondary dark:text-dark-secondary text-sm shrink-0">
+                      {dasha.activeAntardasha.planet.symbol}
+                    </span>
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-medium uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant block">
+                        {isEn ? 'Current Antardasha (Bhukti)' : 'वर्तमान अन्तर्दशा (भुक्ति) प्रगति'}
+                      </span>
+                      <span className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface truncate block">
+                        {isEn
+                          ? `${PLANET_NAME_EN[dasha.activeMahadasha.planet.key]} → ${PLANET_NAME_EN[dasha.activeAntardasha.planet.key]}`
+                          : `${dasha.activeMahadasha.planet.nameHi} → ${dasha.activeAntardasha.planet.nameHi} अन्तर्दशा`}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="font-mono text-title-sm font-semibold tabular-nums text-light-secondary dark:text-dark-secondary block">
+                      {dasha.antarElapsed.elapsedPctExact.toFixed(1)}%
+                    </span>
+                    <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {isEn
+                        ? `${dasha.antarElapsed.remainingPctExact.toFixed(1)}% left`
+                        : `${dasha.antarElapsed.remainingPctExact.toFixed(1)}% शेष`}
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  role="progressbar"
+                  aria-label={
+                    isEn
+                      ? `Current Antardasha progress: ${dasha.antarElapsed.elapsedPctExact.toFixed(1)}% elapsed`
+                      : `वर्तमान अन्तर्दशा प्रगति: ${dasha.antarElapsed.elapsedPctExact.toFixed(1)}% पूर्ण`
+                  }
+                  aria-valuenow={Math.round(dasha.antarElapsed.elapsedPctExact)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  className="relative h-3 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden"
+                >
+                  <div
+                    className="h-full rounded-full bg-light-secondary dark:bg-dark-secondary transition-all duration-500"
+                    style={{
+                      width: `${Math.max(2, Math.min(100, dasha.antarElapsed.elapsedPctExact))}%`,
+                    }}
+                  />
+                  {[25, 50, 75].map((mark) => (
+                    <span
+                      key={mark}
+                      aria-hidden="true"
+                      style={{ left: `${mark}%` }}
+                      className="absolute top-0 bottom-0 w-px bg-light-surface-container-lowest/45 dark:bg-dark-surface-container-lowest/45"
+                    />
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <span>
+                    {isEn
+                      ? `Elapsed: ${formatDaysDurationEn(dasha.antarElapsed.elapsedDays)} · From ${formatDashaDateStr(dasha.activeAntardasha.startDate, dasha.activeAntardasha.startStrHi, true)}`
+                      : `व्यतीत: ${dasha.antarElapsed.elapsedDurationHi} · ${dasha.activeAntardasha.startStrHi}`}
+                  </span>
+                  <span>
+                    {isEn
+                      ? `Left: ${formatDaysDurationEn(dasha.antarElapsed.totalDays - dasha.antarElapsed.elapsedDays)} · Ends ${formatDashaDateStr(dasha.activeAntardasha.endDate, dasha.activeAntardasha.endStrHi, true)}`
+                      : `शेष: ${dasha.antarElapsed.remainingDurationHi} · ${dasha.activeAntardasha.endStrHi}`}
+                  </span>
+                </div>
+              </div>
+            </div>
+
             {/* Active Phase Synthesis + Selected Mahadasha Antardasha Table */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg pt-gutter-xs">
               <div className="lg:col-span-5 flex flex-col gap-gutter-sm">
@@ -421,17 +620,33 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                           {antar.planet.symbol} {isEn ? PLANET_NAME_EN[antar.planet.key] : antar.planet.nameHi}
                         </td>
                         <td className="py-2 px-gutter-sm font-mono text-mono-sm tabular-nums whitespace-nowrap">
-                          {antar.startStrHi}
+                          {formatDashaDateStr(antar.startDate, antar.startStrHi, isEn)}
                         </td>
                         <td className="py-2 px-gutter-sm font-mono text-mono-sm tabular-nums whitespace-nowrap">
-                          {antar.endStrHi}
+                          {formatDashaDateStr(antar.endDate, antar.endStrHi, isEn)}
                         </td>
                         <td className="py-2 pl-gutter-sm text-right font-mono text-mono-sm tabular-nums whitespace-nowrap">
-                          {antar.isActive
-                            ? isEn ? `Active (${antar.progressPct}%)` : `सक्रिय (${antar.progressPct}%)`
-                            : antar.progressPct === 100
-                              ? isEn ? 'Completed' : 'पूर्ण'
-                              : isEn ? 'Upcoming' : 'आगामी'}
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <span className="hidden sm:inline-block w-14 h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+                              <span
+                                className={`block h-full rounded-full ${
+                                  antar.isActive
+                                    ? 'bg-light-secondary dark:bg-dark-secondary'
+                                    : antar.progressPct === 100
+                                      ? 'bg-light-primary/65 dark:bg-dark-primary/65'
+                                      : 'bg-transparent'
+                                }`}
+                                style={{ width: `${antar.progressPct}%` }}
+                              />
+                            </span>
+                            <span>
+                              {antar.isActive
+                                ? isEn ? `Active (${antar.progressPct}%)` : `सक्रिय (${antar.progressPct}%)`
+                                : antar.progressPct === 100
+                                  ? isEn ? 'Completed' : 'पूर्ण'
+                                  : isEn ? 'Upcoming' : 'आगामी'}
+                            </span>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -440,6 +655,9 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
               </div>
             </div>
           </section>
+
+          {/* Dual Transit-over-Natal Interactive Chart Overlay */}
+          <DualTransitNatalChartCard />
 
           {/* 7-Planet Live Gochar Transit Progress Bars */}
           <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">

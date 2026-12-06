@@ -10,7 +10,14 @@ export type PanchangSubViewId =
   | 'muhurat'
   | 'table'
   | 'calendar'
-  | 'muhurat-calendar';
+  | 'muhurat-calendar'
+  | 'personal-muhurat'
+  | 'panchapakshi'
+  | 'compare-dates'
+  | 'vrat-parana'
+  | 'sky-dome'
+  | 'grahan-vakri'
+  | 'gochar';
 
 export type JyotishSubViewId =
   | 'behaviour-hub'
@@ -18,7 +25,10 @@ export type JyotishSubViewId =
   | 'wisdom-glossary'
   | 'mantra-rituals'
   | 'sadhana-journal'
-  | 'scriptural-guide';
+  | 'scriptural-guide'
+  | 'swapna-shastra'
+  | 'dinacharya'
+  | 'vastu-shastra';
 
 export type SettingsSubViewId =
   | 'general'
@@ -56,6 +66,12 @@ const PANCHANG_SLUG_TO_ID: Record<string, PanchangSubViewId> = {
   table: 'table',
   calendar: 'calendar',
   'muhurat-calendar': 'muhurat-calendar',
+  'personal-muhurat': 'personal-muhurat',
+  panchapakshi: 'panchapakshi',
+  'compare-dates': 'compare-dates',
+  'vrat-parana': 'vrat-parana',
+  'sky-dome': 'sky-dome',
+  'grahan-vakri': 'grahan-vakri',
 };
 
 const KUNDALI_SLUG_TO_ID: Record<string, KundaliSubViewId> = {
@@ -67,6 +83,7 @@ const KUNDALI_SLUG_TO_ID: Record<string, KundaliSubViewId> = {
   'yogas-doshas': 'yogas-doshas',
   dasha: 'gochar-dasha',
   'gochar-dasha': 'gochar-dasha',
+  'dasha-calendar': 'dasha-calendar',
   'life-events': 'life-events',
   compatibility: 'compatibility',
   milan: 'compatibility',
@@ -76,6 +93,9 @@ const KUNDALI_SLUG_TO_ID: Record<string, KundaliSubViewId> = {
   orrery: 'orrery',
   'dasha-psychology': 'dasha-psychology',
   'gemstones-remedies': 'gemstones-remedies',
+  'family-pulse': 'family-pulse',
+  'learn-chart': 'learn-chart',
+  rectification: 'rectification',
 };
 
 const KUNDALI_ID_TO_SLUG: Record<KundaliSubViewId, string> = {
@@ -84,13 +104,19 @@ const KUNDALI_ID_TO_SLUG: Record<KundaliSubViewId, string> = {
   'varshaphal-prashna': 'varshaphal',
   'yogas-doshas': 'yogas',
   'gochar-dasha': 'dasha',
+  'dasha-calendar': 'dasha-calendar',
   'life-events': 'life-events',
   compatibility: 'compatibility',
   'baby-names': 'baby-names',
+  'rashi-psychology': 'rashi-psychology',
+  'dasha-tree': 'dasha-tree',
   'acharya-qa': 'acharya',
   orrery: 'orrery',
   'dasha-psychology': 'dasha-psychology',
   'gemstones-remedies': 'gemstones-remedies',
+  'family-pulse': 'family-pulse',
+  'learn-chart': 'learn-chart',
+  rectification: 'rectification',
 };
 
 const CHART_SLUG_TO_ID: Record<string, ChartSubModeId> = {
@@ -134,6 +160,11 @@ const JYOTISH_SLUG_TO_ID: Record<string, JyotishSubViewId> = {
   'sadhana-journal': 'sadhana-journal',
   scriptural: 'scriptural-guide',
   'scriptural-guide': 'scriptural-guide',
+  swapna: 'swapna-shastra',
+  'swapna-shastra': 'swapna-shastra',
+  dinacharya: 'dinacharya',
+  vastu: 'vastu-shastra',
+  'vastu-shastra': 'vastu-shastra',
 };
 
 const JYOTISH_ID_TO_SLUG: Record<JyotishSubViewId, string> = {
@@ -143,6 +174,9 @@ const JYOTISH_ID_TO_SLUG: Record<JyotishSubViewId, string> = {
   'mantra-rituals': 'rituals',
   'sadhana-journal': 'tracker',
   'scriptural-guide': 'scriptural',
+  'swapna-shastra': 'swapna',
+  dinacharya: 'dinacharya',
+  'vastu-shastra': 'vastu',
 };
 
 const SETTINGS_SLUG_TO_ID: Record<string, SettingsSubViewId> = {
@@ -250,6 +284,10 @@ export function parseLocationToRoute(
   }
 
   if (root === 'kundali') {
+    if (sub === 'orrery') {
+      state.activeTab = 'observatory';
+      return state;
+    }
     state.activeTab = 'kundali';
     if (sub && KUNDALI_SLUG_TO_ID[sub]) {
       state.kundaliSubView = KUNDALI_SLUG_TO_ID[sub];
@@ -257,6 +295,16 @@ export function parseLocationToRoute(
     if (state.kundaliSubView === 'charts' && third && CHART_SLUG_TO_ID[third]) {
       state.chartSubMode = CHART_SLUG_TO_ID[third];
     }
+    return state;
+  }
+
+  if (root === 'observatory' || root === '3d-observatory' || root === 'orrery') {
+    state.activeTab = 'observatory';
+    return state;
+  }
+
+  if (root === 'transits' || root === 'gochar' || root === 'ingress') {
+    state.activeTab = 'transits';
     return state;
   }
 
@@ -314,6 +362,10 @@ export function buildPathFromRoute(
     } else {
       path = `/kundali/${KUNDALI_ID_TO_SLUG[state.kundaliSubView]}`;
     }
+  } else if (state.activeTab === 'observatory') {
+    path = '/observatory';
+  } else if (state.activeTab === 'transits') {
+    path = '/transits';
   } else if (state.activeTab === 'sadhana' || state.activeTab === 'pooja') {
     path = `/sadhana/${state.bhaktiCategory}`;
     if (state.bhaktiEntryId) {
@@ -346,6 +398,13 @@ export const PANCHANG_SUB_LABELS: Record<PanchangSubViewId, string> = {
   table: 'संपूर्ण पंचांग तालिका',
   calendar: 'चन्द्र, पर्व व कैलेंडर',
   'muhurat-calendar': '१२-माह शुभ मुहूर्त',
+  'personal-muhurat': 'व्यक्तिगत ताराबल मुहूर्त',
+  panchapakshi: 'पंचपक्षी कार्य-समय',
+  'compare-dates': 'पंचांग व गोचर तुलना',
+  'vrat-parana': 'व्रत व पारण समय कैलकुलेटर',
+  'sky-dome': 'स्थानीय क्षितिज व आकाश दर्शक',
+  'grahan-vakri': 'ग्रहण, सूतक व वक्री ग्रह दर्शक',
+  gochar: 'गोचर (ग्रह स्थिति)',
 };
 
 export const KUNDALI_SUB_LABELS: Record<KundaliSubViewId, string> = {
@@ -354,13 +413,19 @@ export const KUNDALI_SUB_LABELS: Record<KundaliSubViewId, string> = {
   'varshaphal-prashna': 'वर्षफल व प्रश्न कुंडली',
   'yogas-doshas': 'योग, दोष व उपाय',
   'gochar-dasha': 'गोचर व विंशोत्तरी दशा',
+  'dasha-calendar': 'दशा दृश्य कैलेंडर',
   'life-events': 'जीवन घटना पूर्वानुमान',
   compatibility: 'कुंडली मिलान (३६-गुण)',
   'baby-names': 'नामकरण संस्कार खोजक',
+  'rashi-psychology': 'राशि मनोविज्ञान',
+  'dasha-tree': 'दशा वृक्ष चार्ट',
   'acharya-qa': 'आचार्य ज्योतिष प्रश्नोत्तरी',
   orrery: 'लाइव ग्रह गोचर व चक्र',
   'dasha-psychology': 'AI दशा मनोविज्ञान',
   'gemstones-remedies': 'रत्न व रुद्राक्ष उपाय',
+  'family-pulse': 'पारिवारिक कुंडली समूह',
+  'learn-chart': 'स्व-कुंडली पाठशाला',
+  rectification: 'जन्म-समय शुद्धि सहायक',
 };
 
 export const CHART_SUB_LABELS: Record<ChartSubModeId, string> = {
@@ -378,6 +443,9 @@ export const JYOTISH_SUB_LABELS: Record<JyotishSubViewId, string> = {
   'mantra-rituals': 'दैनिक मंत्र व अनुष्ठान',
   'sadhana-journal': 'साधना प्रगति व दैनंदिनी',
   'scriptural-guide': 'शास्त्रीय मार्गदर्शिका',
+  'swapna-shastra': 'स्वप्न शास्त्र दैनंदिनी',
+  dinacharya: 'दिनचर्या व ऋतुचर्या',
+  'vastu-shastra': 'वैदिक वास्तु व दिशा दर्शक',
 };
 
 export const SETTINGS_SUB_LABELS: Record<SettingsSubViewId, string> = {

@@ -126,49 +126,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
 
   return (
     <div className="flex flex-col gap-gutter-xl">
-      {/* Page Header + Actions */}
-      <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
-        <div className="flex flex-col gap-gutter-xs">
-          <span className="font-body text-label-sm text-light-secondary dark:text-dark-secondary uppercase tracking-wider">
-            {pickLang(
-              languageMode,
-              'संपूर्ण जन्म कुंडली एवं पारिवारिक कोष',
-              'Personal Birth Horoscope & Family Vault',
-              'Sampurna Janam Kundali & Family Vault'
-            )}
-          </span>
-          <h1 className="font-headline text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-            {pickLang(
-              languageMode,
-              `${kundali.name || 'जातक'} — जन्म कुंडली अवलोकन`,
-              `${kundali.name || 'Native'} — Kundali Overview`,
-              `${kundali.name || 'Native'} — Kundali Overview`
-            )}
-          </h1>
-          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {kundali.birthDateStr} · {kundali.birthTimeStr} ·{' '}
-            {isEn ? (birthCity.nameEn ?? birthCity.nameHi) : birthCity.nameHi} ·{' '}
-            {isEn ? `${RASHI_SHORT_EN[kundali.lagnaRashiIndex]} Lagna` : `${kundali.lagnaRashiNameHi} लग्न`} ·{' '}
-            {kundali.ayanamsaFormatted}
-          </p>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
-          <button
-            type="button"
-            onClick={handleDownloadPdf}
-            disabled={pdfExporting}
-            className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-95 disabled:opacity-60 transition-opacity"
-          >
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">picture_as_pdf</span>
-            <span className="font-body text-label-md">
-              {pdfExporting
-                ? isEn ? 'Generating PDF…' : 'PDF बन रही है…'
-                : isEn ? 'Janam Patrika PDF' : 'जन्म पत्रिका PDF'}
-            </span>
-          </button>
-        </div>
-      </section>
 
       {pdfStatus && (
         <div className="px-gutter-md py-gutter-sm rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface flex items-center justify-between gap-gutter-sm">
@@ -292,15 +250,72 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant text-body-sm">
-            <div>
-              <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">
-                {isEn ? 'Active Dasha' : 'सक्रिय महादशा'}
-              </span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant text-body-sm">
+            <button
+              type="button"
+              onClick={() => onNavigateSubView('gochar-dasha')}
+              className="text-left group flex flex-col gap-1.5 rounded p-1.5 -m-1.5 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {isEn ? 'Active Dasha' : 'सक्रिय महादशा'}
+                </span>
+                <span className="font-mono text-[11px] tabular-nums text-light-primary dark:text-dark-primary group-hover:underline">
+                  {isEn ? 'Details →' : 'विस्तार →'}
+                </span>
+              </div>
               <span className="font-title text-title-sm text-light-primary dark:text-dark-primary">
                 {dasha.activeMahadasha.planet.nameHi} / {dasha.activeAntardasha.planet.nameHi}
               </span>
-            </div>
+              <div className="flex flex-col gap-1 pt-0.5">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant w-6 shrink-0">
+                    MD
+                  </span>
+                  <div
+                    role="progressbar"
+                    aria-label={isEn ? 'Mahadasha progress' : 'महादशा प्रगति'}
+                    aria-valuenow={Math.round(dasha.mahaElapsed.elapsedPctExact)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    className="flex-1 h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden"
+                  >
+                    <div
+                      className="h-full rounded-full bg-light-primary dark:bg-dark-primary"
+                      style={{
+                        width: `${Math.max(2, Math.min(100, dasha.mahaElapsed.elapsedPctExact))}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="font-mono text-[10px] tabular-nums text-light-primary dark:text-dark-primary w-10 text-right shrink-0">
+                    {dasha.mahaElapsed.elapsedPctExact.toFixed(0)}%
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant w-6 shrink-0">
+                    AD
+                  </span>
+                  <div
+                    role="progressbar"
+                    aria-label={isEn ? 'Antardasha progress' : 'अन्तर्दशा प्रगति'}
+                    aria-valuenow={Math.round(dasha.antarElapsed.elapsedPctExact)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    className="flex-1 h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden"
+                  >
+                    <div
+                      className="h-full rounded-full bg-light-secondary dark:bg-dark-secondary"
+                      style={{
+                        width: `${Math.max(2, Math.min(100, dasha.antarElapsed.elapsedPctExact))}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="font-mono text-[10px] tabular-nums text-light-secondary dark:text-dark-secondary w-10 text-right shrink-0">
+                    {dasha.antarElapsed.elapsedPctExact.toFixed(0)}%
+                  </span>
+                </div>
+              </div>
+            </button>
             <div>
               <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">
                 {isEn ? 'Auspicious Yogas' : 'शुभ राजयोग'}

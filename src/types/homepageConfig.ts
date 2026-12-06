@@ -13,6 +13,13 @@ export type HomepageBlockId =
   | 'vedic-insights'
   | 'astronomy-fact'
   | 'sadhana-tracker'
+  | 'dasha-psychology'
+  | 'dasha-timeline'
+  | 'cosmic-alignment'
+  | 'monthly-cosmic-trend'
+  | 'cosmic-transit-map'
+  | 'muhurat-planner'
+  | 'mood-correlation'
   | 'jyotish-qa';
 
 export type HomepageBlockCategoryHi =
@@ -41,6 +48,41 @@ export const HOMEPAGE_BLOCK_REGISTRY: HomepageBlockMeta[] = [
     subtitleEn: 'Daily Summary',
     descriptionHi: 'आज की तिथि, नक्षत्र और योग का संक्षिप्त सार एवं विस्तृत पंचांग के त्वरित लिंक',
     categoryHi: 'पंचांग',
+  },
+  {
+    id: 'cosmic-alignment',
+    titleHi: 'ब्रह्मांडीय संरेखण (मिनी-विजेट्स)',
+    subtitleEn: 'Cosmic Alignment Mini-Widgets',
+    descriptionHi: 'चन्द्र राशि, तिथि, नक्षत्र और वर्तमान होरा के आधार पर आज का मुख्य केंद्र व सजग कर्म निर्देश',
+    categoryHi: 'पंचांग',
+  },
+  {
+    id: 'monthly-cosmic-trend',
+    titleHi: 'मासिक ब्रह्मांडीय प्रवृत्ति (३०-दिन)',
+    subtitleEn: 'Monthly Cosmic Trend',
+    descriptionHi: 'आगामी व समीपवर्ती ३० दिनों में तिथि, चन्द्र राशि और नक्षत्र परिवर्तन का समग्र क्षितिज दृश्य',
+    categoryHi: 'पंचांग',
+  },
+  {
+    id: 'cosmic-transit-map',
+    titleHi: 'ब्रह्मांडीय गोचर मानचित्र (३०-दिन D3)',
+    subtitleEn: 'Cosmic Transit Map',
+    descriptionHi: '३० दिनों में लग्न व चन्द्र भावों में नवग्रहों के सापेक्ष संचरण और भाव परिवर्तन का इंटरैक्टिव D3 मानचित्र',
+    categoryHi: 'ज्योतिष ज्ञान',
+  },
+  {
+    id: 'muhurat-planner',
+    titleHi: 'शुभ मुहूर्त निर्णय योजनाकार (.ics)',
+    subtitleEn: 'Muhurat Decision Planner & Calendar Export',
+    descriptionHi: 'यात्रा, व्यापार/निवेश, अध्ययन, स्वास्थ्य और पूजा हेतु अगले ७ दिनों के श्रेष्ठ मुहूर्त व .ics कैलेंडर निर्यात',
+    categoryHi: 'पंचांग',
+  },
+  {
+    id: 'mood-correlation',
+    titleHi: 'दशा व मनःस्थिति सहसंबंध पत्रिका',
+    subtitleEn: 'Dasha & Mood Correlation Journal',
+    descriptionHi: '३०-दिवसीय मनःस्थिति लॉग, शुक्ल-कृष्ण पक्ष और सक्रिय महादशा–चन्द्र राशि के साथ भावनात्मक लय का विश्लेषण',
+    categoryHi: 'जन्म कुंडली',
   },
   {
     id: 'daily-rashifal',
@@ -75,6 +117,20 @@ export const HOMEPAGE_BLOCK_REGISTRY: HomepageBlockMeta[] = [
     titleHi: 'आचार्य ज्योतिष प्रश्नोत्तरी',
     subtitleEn: 'Chart-Aware Jyotish Q&A',
     descriptionHi: 'आपकी सक्रिय जन्म कुंडली, महादशा–अन्तर्दशा व गोचर के आधार पर सीधे प्रश्न पूछें',
+    categoryHi: 'जन्म कुंडली',
+  },
+  {
+    id: 'dasha-psychology',
+    titleHi: 'दशा मनोविज्ञान अंतर्दृष्टि',
+    subtitleEn: 'Dasha Psychology & Mindset',
+    descriptionHi: 'सक्रिय महादशा व अन्तर्दशा के आधार पर वर्तमान मानसिक स्थिति, संज्ञानात्मक क्षमताएँ व मनोवैज्ञानिक संतुलन',
+    categoryHi: 'जन्म कुंडली',
+  },
+  {
+    id: 'dasha-timeline',
+    titleHi: 'दशा १२-माह समयरेखा',
+    subtitleEn: '12-Month Dasha Timeline',
+    descriptionHi: 'आगामी १२ महीनों में महादशा व अन्तर्दशा के संधि काल, समय-परिवर्तन व मनोवैज्ञानिक प्रभाव',
     categoryHi: 'जन्म कुंडली',
   },
   {
@@ -153,6 +209,13 @@ export const HOMEPAGE_BLOCK_MAP: Record<HomepageBlockId, HomepageBlockMeta> =
 
 export const POPULAR_HOMEPAGE_PRESET_IDS: HomepageBlockId[] = [
   'daily-summary',
+  'cosmic-alignment',
+  'muhurat-planner',
+  'monthly-cosmic-trend',
+  'cosmic-transit-map',
+  'dasha-psychology',
+  'dasha-timeline',
+  'mood-correlation',
   'solar-dial',
   'daily-mantra',
   'daily-rashifal',
@@ -173,9 +236,16 @@ export const HOMEPAGE_ROLE_PRESETS: HomepageRolePreset[] = [
   {
     id: 'daily-panchang',
     labelHi: 'दैनिक पंचांग',
-    subtitleHi: 'आज का पंचांग सार, लाइव होरा व मुहूर्त, दैनिक राशिफल और दैनिक मंत्र',
+    subtitleHi: 'आज का पंचांग सार, मुहूर्त निर्णय व .ics, ३०-दिवसीय प्रवृत्ति, लाइव होरा, दैनिक राशिफल और मंत्र',
     blockIds: [
       'daily-summary',
+      'cosmic-alignment',
+      'muhurat-planner',
+      'monthly-cosmic-trend',
+      'cosmic-transit-map',
+      'dasha-psychology',
+      'dasha-timeline',
+      'mood-correlation',
       'graha-hora',
       'daily-rashifal',
       'daily-mantra',
@@ -184,9 +254,16 @@ export const HOMEPAGE_ROLE_PRESETS: HomepageRolePreset[] = [
   {
     id: 'jyotish-analyst',
     labelHi: 'ज्योतिष विश्लेषक',
-    subtitleHi: 'दैनिक राशिफल, आचार्य ज्योतिष प्रश्नोत्तरी, चन्द्र गोचर और सूर्य मुहूर्त चक्र',
+    subtitleHi: 'दैनिक राशिफल, ३०-दिवसीय मासिक प्रवृत्ति, गोचर मानचित्र, दशा मनोविज्ञान व मनःस्थिति सहसंबंध, आचार्य प्रश्नोत्तरी और सूर्य मुहूर्त चक्र',
     blockIds: [
       'daily-summary',
+      'cosmic-alignment',
+      'muhurat-planner',
+      'monthly-cosmic-trend',
+      'cosmic-transit-map',
+      'dasha-psychology',
+      'dasha-timeline',
+      'mood-correlation',
       'daily-rashifal',
       'jyotish-qa',
       'chandra-gochar',
@@ -196,9 +273,12 @@ export const HOMEPAGE_ROLE_PRESETS: HomepageRolePreset[] = [
   {
     id: 'bhakti-sadhana',
     labelHi: 'भक्ति व साधना',
-    subtitleHi: 'दैनिक वैदिक मंत्र, दैनिक अनुष्ठान, ३०-दिवसीय साधना प्रगति और आगामी पर्व',
+    subtitleHi: 'दैनिक वैदिक मंत्र, दशा मनोविज्ञान, मनःस्थिति पत्रिका, दैनिक अनुष्ठान, ३०-दिवसीय साधना प्रगति और आगामी पर्व',
     blockIds: [
       'daily-summary',
+      'cosmic-alignment',
+      'dasha-psychology',
+      'mood-correlation',
       'daily-mantra',
       'daily-rituals',
       'sadhana-tracker',
@@ -211,7 +291,7 @@ const DEFAULT_ENABLED_SET = new Set<HomepageBlockId>(POPULAR_HOMEPAGE_PRESET_IDS
 
 /**
  * Curated default homepage configuration so first-time visitors immediately see
- * Today's Panchang Strip + Live Hora/Muhurat + Daily Rashifal + Daily Mantra.
+ * Today's Panchang Strip + Dasha Psychology + Live Hora/Muhurat + Daily Rashifal + Daily Mantra.
  */
 export const DEFAULT_HOMEPAGE_CONFIG: HomepageBlockConfigItem[] = [
   ...POPULAR_HOMEPAGE_PRESET_IDS.map((id) => ({ id, enabled: true })),
@@ -249,7 +329,9 @@ export function mergeHomepageConfig(
 
   for (const item of HOMEPAGE_BLOCK_REGISTRY) {
     if (!seen.has(item.id)) {
-      result.push({ id: item.id, enabled: false });
+      // If a newly introduced block is part of popular defaults, enable it
+      const shouldEnable = DEFAULT_ENABLED_SET.has(item.id);
+      result.push({ id: item.id, enabled: shouldEnable });
     }
   }
 

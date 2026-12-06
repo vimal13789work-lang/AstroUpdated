@@ -6,12 +6,21 @@ import {
 import { MuhuratEventCategoryId } from '../../lib/vedicMuhuratCalendar';
 import { UpcomingVedicEvent } from '../../lib/vedicFestivals';
 import { PanchangSubViewId } from '../../lib/appRouter';
+import { WorkspaceTabId } from '../../types/navigation';
 import { AppLanguageMode, PANCHANG_SUB_I18N, pickLang } from '../../lib/i18n';
 import { DailyRashifalView } from './DailyRashifalView';
 import { MuhuratChoghadiyaView } from './MuhuratChoghadiyaView';
 import { FullPanchangTableView } from './FullPanchangTableView';
 import { CalendarFestivalsView } from './CalendarFestivalsView';
 import { MuhuratCalendarView } from './MuhuratCalendarView';
+import { PersonalMuhuratFinderView } from './PersonalMuhuratFinderView';
+import { PanchapakshiSchedulerView } from './PanchapakshiSchedulerView';
+import { PanchangComparisonView } from './PanchangComparisonView';
+import { VratParanaCalculatorView } from './VratParanaCalculatorView';
+import { LocalSkyDomeView } from './LocalSkyDomeView';
+import { GrahanVakriTrackerView } from './GrahanVakriTrackerView';
+import { TransitsDashboardSection } from '../kundali/TransitsDashboardSection';
+
 
 interface PanchangWorkspaceProps {
   panchang: PanchangData;
@@ -24,6 +33,8 @@ interface PanchangWorkspaceProps {
   onChangeSubView?: (subView: PanchangSubViewId) => void;
   onShareFestival?: (event: UpcomingVedicEvent) => void;
   onOpenKundaliProfile?: () => void;
+  onOpenShareStudio?: () => void;
+  onNavigate?: (tab: WorkspaceTabId) => void;
 }
 
 const SUB_TABS: { id: PanchangSubViewId; icon: string }[] = [
@@ -32,6 +43,13 @@ const SUB_TABS: { id: PanchangSubViewId; icon: string }[] = [
   { id: 'table', icon: 'table_rows' },
   { id: 'calendar', icon: 'calendar_month' },
   { id: 'muhurat-calendar', icon: 'celebration' },
+  { id: 'personal-muhurat', icon: 'group_add' },
+  { id: 'panchapakshi', icon: 'flutter_dash' },
+  { id: 'compare-dates', icon: 'compare_arrows' },
+  { id: 'vrat-parana', icon: 'hourglass_bottom' },
+  { id: 'sky-dome', icon: 'nights_stay' },
+  { id: 'grahan-vakri', icon: 'contrast' },
+  { id: 'gochar', icon: 'timeline' },
 ];
 
 export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
@@ -45,6 +63,8 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
   onChangeSubView,
   onShareFestival,
   onOpenKundaliProfile,
+  onOpenShareStudio,
+  onNavigate,
 }) => {
   const [internalSubView, setInternalSubView] = useState<PanchangSubViewId>(
     controlledSubView ?? 'summary'
@@ -85,29 +105,10 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Workspace Breadcrumb + Live Astronomical Telemetry + Sub-View Tabs */}
-      <section className="flex flex-col gap-3 border-b border-light-outline-variant dark:border-dark-outline-variant pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            <span>{pickLang(languageMode, 'पंचांग', 'Panchang', 'Panchang')}</span>
-            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-              chevron_right
-            </span>
-            <span className="font-medium text-light-primary dark:text-dark-primary">
-              {activeSubLabel}
-            </span>
-          </nav>
-
-          <div className="font-mono text-[11px] sm:text-xs tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {subView === 'summary'
-              ? `${pickLang(languageMode, 'चन्द्र:', 'Moon:')} ${panchang.chandraRashiHi} · ${nakshatraLimb.nameHi}`
-              : `${pickLang(languageMode, 'सूर्योदय', 'Sunrise')} ${formatTimeShortHi(panchang.sunriseMinutes)} · ${pickLang(languageMode, 'सूर्यास्त', 'Sunset')} ${formatTimeShortHi(panchang.sunsetMinutes)}`}
-          </div>
-        </div>
-
-        {/* Panchang Sub-View Tabs (Single-line underline tabs matching workspace design screens) */}
+      {/* Panchang Sub-View Tabs Scrollbar */}
+      <section className="sticky top-14 md:top-16 z-25 bg-light-surface-container-low/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-b border-light-outline-variant dark:border-dark-outline-variant shadow-2xs px-3 lg:px-5 py-2 -mx-4 lg:-mx-6 flex flex-col gap-1.5">
         <div
-          className="flex items-center gap-5 sm:gap-7 overflow-x-auto"
+          className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 py-1"
           role="tablist"
           aria-label="Panchang Sub-Views"
         >
@@ -121,13 +122,13 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => setSubView(tab.id)}
-                className={`pb-2.5 border-b-2 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors inline-flex items-center gap-1.5 ${
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-1.5 ${
                   isSelected
-                    ? 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary'
-                    : 'border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                    ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-500/25 font-bold scale-[1.02]'
+                    : 'border border-emerald-200/70 dark:border-emerald-800/60 bg-white/80 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
                 }`}
               >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                <span className={`material-symbols-outlined text-[15px] ${isSelected ? 'text-white' : 'text-emerald-600 dark:text-emerald-400'}`} aria-hidden="true">
                   {tab.icon}
                 </span>
                 <span>{label}</span>
@@ -137,6 +138,8 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
         </div>
       </section>
 
+
+
       {/* Active Sub-View Content */}
       {subView === 'summary' && (
         <DailyRashifalView
@@ -144,6 +147,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
           selectedDate={selectedDate}
           languageMode={languageMode}
           onOpenKundaliProfile={onOpenKundaliProfile}
+          onOpenShareStudio={onOpenShareStudio}
         />
       )}
 
@@ -166,6 +170,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
           onResetToday={handleResetToday}
           onOpenMuhuratCalendar={handleOpenMuhuratCalendar}
           languageMode={languageMode}
+          onOpenShareStudio={onOpenShareStudio}
         />
       )}
 
@@ -186,6 +191,67 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
           initialCategory={muhuratCategory}
           onInspectDate={handleInspectDateInTable}
           languageMode={languageMode}
+        />
+      )}
+
+      {subView === 'personal-muhurat' && (
+        <PersonalMuhuratFinderView
+          selectedDate={selectedDate}
+          city={panchang.city}
+          languageMode={languageMode}
+          onInspectDate={handleInspectDateInTable}
+        />
+      )}
+
+      {subView === 'panchapakshi' && (
+        <PanchapakshiSchedulerView
+          panchang={panchang}
+          nowMinutes={nowMinutes}
+          languageMode={languageMode}
+        />
+      )}
+
+      {subView === 'compare-dates' && (
+        <PanchangComparisonView
+          selectedDate={selectedDate}
+          city={panchang.city}
+          languageMode={languageMode}
+          onInspectDate={handleInspectDateInTable}
+        />
+      )}
+
+      {subView === 'vrat-parana' && (
+        <VratParanaCalculatorView
+          selectedDate={selectedDate}
+          city={panchang.city}
+          languageMode={languageMode}
+          onInspectDate={handleInspectDateInTable}
+        />
+      )}
+
+      {subView === 'sky-dome' && (
+        <LocalSkyDomeView
+          panchang={panchang}
+          selectedDate={selectedDate}
+          nowMinutes={nowMinutes}
+          languageMode={languageMode}
+        />
+      )}
+
+      {subView === 'grahan-vakri' && (
+        <GrahanVakriTrackerView
+          selectedDate={selectedDate}
+          city={panchang.city}
+          languageMode={languageMode}
+          onInspectDate={handleInspectDateInTable}
+        />
+      )}
+
+      {subView === 'gochar' && (
+        <TransitsDashboardSection
+          panchang={panchang}
+          selectedDate={selectedDate}
+          onShiftDate={onShiftDate}
         />
       )}
     </div>

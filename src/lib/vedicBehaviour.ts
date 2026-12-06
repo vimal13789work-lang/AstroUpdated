@@ -23,6 +23,11 @@ export interface BehaviourCheckInEntry {
   chandraRashiHi: string;
   mahadashaHi: string;
   antardashaHi: string;
+  actualMood?: BehaviourMoodId;
+  actualEnergy?: number;
+  actualFocus?: number;
+  alignmentScore?: number;
+  reflectionNote?: string;
 }
 
 export interface NatalBehaviourProfile {

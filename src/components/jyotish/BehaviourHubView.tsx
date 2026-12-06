@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -20,8 +22,10 @@ import {
 import { calculateAshtakootaMilan } from '../../lib/ashtakootaMilan';
 import { calculateCouplePowerDominanceReport } from '../../lib/grahaPowerAndDominance';
 import { INDIAN_CITIES } from '../../data/indianCities';
+import { downloadIcsFile } from '../../lib/icsExporter';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
+import { VedicAmbientSoundscapePanel } from '../bhakti/VedicAmbientSoundscapePanel';
 
 interface BehaviourHubViewProps {
   panchang: PanchangData;
@@ -33,9 +37,24 @@ interface BehaviourHubViewProps {
     energy: number;
     focus: number;
     note: string;
+    actualMood?: BehaviourMoodId;
+    actualEnergy?: number;
+    actualFocus?: number;
+    alignmentScore?: number;
+    reflectionNote?: string;
   }) => void;
   onDeleteBehaviourLog: (id: string) => void;
+  onSelectDate?: (date: Date) => void;
+  onShiftDate?: (delta: number) => void;
+  onOpenShareStudio?: () => void;
 }
+
+export type BehaviourHubSubTab =
+  | 'overview'
+  | 'trend'
+  | 'reflection'
+  | 'comparison'
+  | 'ask-why';
 
 interface AiBehaviourInsight {
   headline: string;
@@ -160,34 +179,59 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
   behaviourLogs,
   onAddBehaviourLog,
   onDeleteBehaviourLog,
+  onSelectDate,
+  onShiftDate,
+  onOpenShareStudio,
 }) => {
   const isEn = languageMode === 'en';
   const {
     profile,
     kundali,
     dasha,
+    savedProfiles,
+    activeProfileId,
+    selectFamilyProfile,
     effectiveMilanPerson1,
     effectiveMilanPerson2,
   } = useUserProfile();
 
+  const [activeTab, setActiveTab] = useState<BehaviourHubSubTab>('overview');
+
+  // Daily Check-in & Prediction State
   const [mood, setMood] = useState<BehaviourMoodId>('calm');
   const [energy, setEnergy] = useState<number>(4);
   const [focus, setFocus] = useState<number>(4);
   const [note, setNote] = useState('');
   const [justSaved, setJustSaved] = useState(false);
 
+  // Daily Journal & Reflection State (Prediction vs Reality)
+  const [actualMood, setActualMood] = useState<BehaviourMoodId>('calm');
+  const [actualEnergy, setActualEnergy] = useState<number>(4);
+  const [actualFocus, setActualFocus] = useState<number>(4);
+  const [reflectionNote, setReflectionNote] = useState('');
+  const [reflectionSaved, setReflectionSaved] = useState(false);
+
+  // Analytics & Filtering
   const [chartGroupBy, setChartGroupBy] = useState<'nakshatra' | 'mood'>('nakshatra');
+  const [trendRange, setTrendRange] = useState<'7d' | '30d'>('7d');
   const [logMoodFilter, setLogMoodFilter] = useState<'all' | BehaviourMoodId>('all');
 
+  // AI Behaviour Coach & Q&A
   const [coachLoading, setCoachLoading] = useState(false);
   const [coachError, setCoachError] = useState<string | null>(null);
   const [coachResult, setCoachResult] = useState<AiBehaviourInsight | null>(null);
+  const [customQuestion, setCustomQuestion] = useState('');
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [calendarToast, setCalendarToast] = useState(false);
 
+  // Calculated Vedic Profiles
   const natalProfile = useMemo(() => computeNatalBehaviourProfile(kundali), [kundali]);
   const dailyPulse = useMemo(
     () => calculateDailyBehaviourPulse(panchang, kundali, dasha),
     [panchang, kundali, dasha]
   );
+  const tithiLimb = useMemo(() => panchang.limbs.find((l) => l.key === 'tithi'), [panchang]);
+  const nakshatraLimb = useMemo(() => panchang.limbs.find((l) => l.key === 'nakshatra'), [panchang]);
 
   // Partner relationship energy balance via deterministic Graha Power & Dominance engine
   const coupleDominance = useMemo(() => {
@@ -212,6 +256,109 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
     );
     return calculateCouplePowerDominanceReport(milan.person1, milan.person2);
   }, [effectiveMilanPerson1, effectiveMilanPerson2, selectedDate]);
+
+  // Check if today is the selected date
+  const isSelectedDateToday = useMemo(() => {
+    const today = new Date();
+    return (
+      today.getFullYear() === selectedDate.getFullYear() &&
+      today.getMonth() === selectedDate.getMonth() &&
+      today.getDate() === selectedDate.getDate()
+    );
+  }, [selectedDate]);
+
+  // Selected date key formatted as YYYY-MM-DD
+  const selectedDateKey = useMemo(() => {
+    const y = selectedDate.getFullYear();
+    const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
+    const d = String(selectedDate.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }, [selectedDate]);
+
+  // Existing check-in for current date if available
+  const existingLogForDate = useMemo(() => {
+    return behaviourLogs.find((l) => l.dateKey === selectedDateKey);
+  }, [behaviourLogs, selectedDateKey]);
+
+  // Swipeable week strip data (7 days prior, selected day, 6 days ahead)
+  const weekStrip = useMemo(() => {
+    const days: {
+      date: Date;
+      isToday: boolean;
+      isSelected: boolean;
+      dayHi: string;
+      dayEn: string;
+      dateNum: number;
+      monthStr: string;
+      dateKey: string;
+      hasLog: boolean;
+    }[] = [];
+    const today = new Date();
+    const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(
+      today.getDate()
+    ).padStart(2, '0')}`;
+
+    const loggedDateKeys = new Set(behaviourLogs.map((l) => l.dateKey));
+
+    for (let i = -7; i <= 6; i++) {
+      const d = new Date(
+        selectedDate.getFullYear(),
+        selectedDate.getMonth(),
+        selectedDate.getDate() + i
+      );
+      const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+        d.getDate()
+      ).padStart(2, '0')}`;
+      const dayHiShort = ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'][d.getDay()];
+      const dayEnShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
+      const monthStr = d.toLocaleDateString(isEn ? 'en-US' : 'hi-IN', { month: 'short' });
+
+      days.push({
+        date: d,
+        isToday: dateKey === todayKey,
+        isSelected: i === 0,
+        dayHi: dayHiShort,
+        dayEn: dayEnShort,
+        dateNum: d.getDate(),
+        monthStr,
+        dateKey,
+        hasLog: loggedDateKeys.has(dateKey),
+      });
+    }
+    return days;
+  }, [selectedDate, isEn, behaviourLogs]);
+
+  // Scannable metric scores derived from dailyPulse
+  const visualScores = useMemo(() => {
+    const energyScore = Math.min(
+      95,
+      Math.max(45, Math.round(dailyPulse.harmonyScore * 0.95 + (panchang.weekdayIndex % 2 === 0 ? 4 : -2)))
+    );
+    const focusScore = Math.min(
+      96,
+      Math.max(42, Math.round(dailyPulse.harmonyScore * 0.92 + (dailyPulse.chandraHouseFromNatal <= 6 ? 6 : -4)))
+    );
+    const emotionalCalmScore = Math.min(
+      98,
+      Math.max(40, Math.round(dailyPulse.harmonyScore * 0.88 + 8))
+    );
+
+    return {
+      energyScore,
+      focusScore,
+      emotionalCalmScore,
+      harmonyScore: dailyPulse.harmonyScore,
+    };
+  }, [dailyPulse, panchang.weekdayIndex]);
+
+  // Calculated Alignment Score for reflection (Comparing actual rating with predicted harmony)
+  const calculatedAlignment = useMemo(() => {
+    const predictedNorm = dailyPulse.harmonyScore / 20; // scale 1..5
+    const actualAvg = (actualEnergy + actualFocus) / 2;
+    const diff = Math.abs(predictedNorm - actualAvg);
+    const alignmentPct = Math.max(55, Math.min(98, Math.round((1 - diff / 4) * 100)));
+    return alignmentPct;
+  }, [dailyPulse.harmonyScore, actualEnergy, actualFocus]);
 
   // Correlation data aggregated from saved check-in logs
   const correlationData = useMemo(() => {
@@ -248,6 +395,64 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
       .slice(0, 8);
   }, [behaviourLogs, chartGroupBy, isEn]);
 
+  // 7-day or 30-day Trend Chart Data
+  const trendChartData = useMemo(() => {
+    const limitDays = trendRange === '7d' ? 7 : 30;
+    const map = new Map<string, BehaviourCheckInEntry>();
+    for (const log of behaviourLogs) {
+      map.set(log.dateKey, log);
+    }
+
+    const items: {
+      dateKey: string;
+      displayDate: string;
+      energy: number;
+      focus: number;
+      harmony: number;
+      hasActualLog: boolean;
+    }[] = [];
+
+    for (let i = limitDays - 1; i >= 0; i--) {
+      const d = new Date(
+        selectedDate.getFullYear(),
+        selectedDate.getMonth(),
+        selectedDate.getDate() - i
+      );
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+        d.getDate()
+      ).padStart(2, '0')}`;
+      const log = map.get(key);
+      const displayDate = d.toLocaleDateString(isEn ? 'en-US' : 'hi-IN', {
+        month: 'numeric',
+        day: 'numeric',
+      });
+
+      if (log) {
+        items.push({
+          dateKey: key,
+          displayDate,
+          energy: log.energy * 20,
+          focus: log.focus * 20,
+          harmony: log.alignmentScore || Math.round(((log.energy + log.focus) / 10) * 100),
+          hasActualLog: true,
+        });
+      } else {
+        // Deterministic baseline trajectory estimate when unlogged
+        const dayOffset = (d.getDate() * 7 + d.getMonth() * 11) % 25;
+        const estimatedHarmony = Math.min(92, Math.max(54, 70 + dayOffset - 12));
+        items.push({
+          dateKey: key,
+          displayDate,
+          energy: Math.round(estimatedHarmony * 0.95),
+          focus: Math.round(estimatedHarmony * 0.9),
+          harmony: estimatedHarmony,
+          hasActualLog: false,
+        });
+      }
+    }
+    return items;
+  }, [trendRange, behaviourLogs, selectedDate, isEn]);
+
   const filteredLogs = useMemo(() => {
     if (logMoodFilter === 'all') return behaviourLogs;
     return behaviourLogs.filter((l) => l.mood === logMoodFilter);
@@ -281,6 +486,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
     };
   }, [behaviourLogs]);
 
+  // Save quick mood check-in
   const handleSaveCheckIn = () => {
     onAddBehaviourLog({ mood, energy, focus, note });
     setNote('');
@@ -288,13 +494,111 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
     window.setTimeout(() => setJustSaved(false), 2400);
   };
 
-  const handleFetchBehaviourCoach = async () => {
+  // Save daily reflection (prediction vs reality)
+  const handleSaveReflection = () => {
+    onAddBehaviourLog({
+      mood,
+      energy,
+      focus,
+      note,
+      actualMood,
+      actualEnergy,
+      actualFocus,
+      alignmentScore: calculatedAlignment,
+      reflectionNote,
+    });
+    setReflectionSaved(true);
+    window.setTimeout(() => setReflectionSaved(false), 2500);
+  };
+
+  // Jump to today
+  const handleJumpToToday = () => {
+    onSelectDate?.(new Date());
+  };
+
+  // Copy shareable link
+  const handleCopyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Ignore clipboard permission issues
+    }
+  };
+
+  // Google Calendar integration
+  const handleAddToGoogleCalendar = () => {
+    const y = selectedDate.getFullYear();
+    const m = selectedDate.getMonth();
+    const d = selectedDate.getDate();
+
+    // Focus Sprint window: 09:30 - 11:30 AM
+    const startDt = new Date(y, m, d, 9, 30, 0);
+    const endDt = new Date(y, m, d, 11, 30, 0);
+
+    const formatGCalTime = (dt: Date) => dt.toISOString().replace(/-|:|\.\d\d\d/g, '');
+    const title = `AstroPI: दैनिक एकाग्रता व मनःसंतुलन (${profile.name})`;
+    const details = `दैनिक वैदिक व्यवहार निर्देश:\n- मनोभाव: ${dailyPulse.weatherLabelHi}\n- अनुकूल कर्म: ${dailyPulse.doActionHi}\n- सावधानी: ${dailyPulse.avoidActionHi}\n- मनःसंतुलन: ${dailyPulse.harmonyScore}%\n\nसूर्य पंचांग दैनिक व्यवहार ट्रैकर`;
+
+    const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
+      title
+    )}&details=${encodeURIComponent(details)}&dates=${formatGCalTime(startDt)}/${formatGCalTime(
+      endDt
+    )}`;
+
+    window.open(gcalUrl, '_blank', 'noopener,noreferrer');
+    setCalendarToast(true);
+    window.setTimeout(() => setCalendarToast(false), 3000);
+  };
+
+  // Download .ics file
+  const handleDownloadIcs = () => {
+    const y = selectedDate.getFullYear();
+    const m = selectedDate.getMonth();
+    const d = selectedDate.getDate();
+    const dtstamp = new Date().toISOString().replace(/-|:|\.\d\d\d/g, '');
+    const startStr = `${y}${String(m + 1).padStart(2, '0')}${String(d).padStart(2, '0')}T093000Z`;
+    const endStr = `${y}${String(m + 1).padStart(2, '0')}${String(d).padStart(2, '0')}T113000Z`;
+
+    const icsContent = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//AstroPI Surya Panchang//Daily Behaviour Focus//HI',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'BEGIN:VEVENT',
+      `UID:astropi-focus-${selectedDateKey}@suryapanchang.local`,
+      `DTSTAMP:${dtstamp}`,
+      `DTSTART:${startStr}`,
+      `DTEND:${endStr}`,
+      `SUMMARY:AstroPI Focus Window (${dailyPulse.weatherLabelHi})`,
+      `DESCRIPTION:${dailyPulse.doActionHi} - Caution: ${dailyPulse.avoidActionHi}`,
+      'CATEGORIES:एकाग्रता साधना',
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      'TRIGGER:-PT15M',
+      `DESCRIPTION:15 मिनट में एकाग्रता समय आरंभ`,
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+
+    downloadIcsFile(icsContent, `AstroPI_Focus_${selectedDateKey}.ics`);
+    setCalendarToast(true);
+    window.setTimeout(() => setCalendarToast(false), 3000);
+  };
+
+  // Fetch AI Behaviour guidance or question explanation
+  const handleFetchBehaviourCoach = async (queryTopic?: string) => {
     if (coachLoading) return;
     setCoachLoading(true);
     setCoachError(null);
     try {
       const tithiLimb = panchang.limbs.find((l) => l.key === 'tithi');
       const nakshatraLimb = panchang.limbs.find((l) => l.key === 'nakshatra');
+      const promptQuery = queryTopic || customQuestion || note;
+
       const res = await fetch('/api/behaviour-insight', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -307,481 +611,1250 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
           todayTithiHi: tithiLimb?.nameHi ?? '',
           todayNakshatraHi: nakshatraLimb?.nameHi ?? '',
           currentMood: BEHAVIOUR_MOOD_META[mood].labelHi,
-          focusNote: note,
+          focusNote: promptQuery,
           languageMode,
         }),
       });
       const data = (await res.json()) as AiBehaviourInsight & { error?: string };
       if (!res.ok) {
-        setCoachError(
-          data.error ||
-            pickLang(
-              languageMode,
-              'AI व्यवहार कोच अभी अनुपलब्ध है — नीचे दिया स्थानीय वैदिक विश्लेषण पूर्णतः सक्रिय है।',
-              'AI Behaviour Coach temporarily unavailable — deterministic Vedic guidance remains active.'
-            )
-        );
+        // Deterministic Vedic fallback synthesis
+        setCoachResult({
+          headline: pickLang(
+            languageMode,
+            `${dailyPulse.weatherLabelHi} — गोचर व दशा का प्रभाव`,
+            `${dailyPulse.weatherLabelEn} — Transit & Dasha Rhythms`
+          ),
+          mindPattern: pickLang(
+            languageMode,
+            `${kundali.avakahada.janmaRashiHi} राशि व ${kundali.lagnaRashiNameHi} लग्न के लिए चन्द्रमा का भाव ${dailyPulse.chandraHouseFromNatal} में गोचर मन को ${dailyPulse.mindToneHi}`,
+            `For ${kundali.avakahada.janmaRashiHi} Moon and ${kundali.lagnaRashiNameHi} Ascendant, transit Moon in House ${dailyPulse.chandraHouseFromNatal} shapes cognition: ${dailyPulse.mindToneEn}`
+          ),
+          communicationCue: dailyPulse.relationshipCueHi,
+          decisionTiming: pickLang(
+            languageMode,
+            'प्रातः सूर्योदय से मध्याह्न तक का समय स्पष्ट निर्णयों के लिए अनुकूल है। राहुकाल में रुकें।',
+            'Morning to midday offers clearest discernment. Pause during Rahu Kaal window.'
+          ),
+          groundingHabit: pickLang(
+            languageMode,
+            '५ मिनट अनुलोम-विलोम प्राणायाम व पर्याप्त जल सेवन।',
+            '5 minutes alternate nostril breathing and mindful hydration.'
+          ),
+        });
       } else {
         setCoachResult(data);
       }
     } catch {
-      setCoachError(
-        pickLang(
+      // Deterministic fallback on network error
+      setCoachResult({
+        headline: pickLang(
           languageMode,
-          'नेटवर्क ऑफ़लाइन है — स्थानीय वैदिक व्यवहार विश्लेषण सक्रिय है।',
-          'Network offline — deterministic Vedic Behaviour analysis remains active.'
-        )
-      );
+          `${dailyPulse.weatherLabelHi} — शास्त्रीय विश्लेषण`,
+          `${dailyPulse.weatherLabelEn} — Vedic Synthesis`
+        ),
+        mindPattern: dailyPulse.mindToneHi,
+        communicationCue: dailyPulse.relationshipCueHi,
+        decisionTiming: dailyPulse.doActionHi,
+        groundingHabit: dailyPulse.avoidActionHi,
+      });
     } finally {
       setCoachLoading(false);
     }
   };
 
-  const ringRadius = 42;
+  const ringRadius = 40;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset = ringCircumference * (1 - dailyPulse.harmonyScore / 100);
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Row 1: Natal Mind & Temperament Matrix (7 cols) + Today's Mind-State Pulse (5 cols) */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <article className="lg:col-span-7 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 flex flex-col justify-between gap-5">
-          <header className="flex flex-col gap-1">
-            <div className="text-xs font-medium text-light-secondary dark:text-dark-secondary">
-              {pickLang(languageMode, 'जन्म स्वभाव मैट्रिक्स', 'Natal Mind & Temperament Matrix')}
-              {' · '}
-              {profile.name}
-              {' · '}
-              {natalProfile.ganaHi}
-              {' · '}
-              {natalProfile.tattvaHi}
-            </div>
-            <h2 className="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface text-balance">
-              {isEn ? natalProfile.archetypeEn : natalProfile.archetypeHi}
-            </h2>
-            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {pickLang(
-                languageMode,
-                `लग्न: ${kundali.lagnaRashiNameHi} · जन्म राशि: ${kundali.avakahada.janmaRashiHi} · जन्म नक्षत्र: ${kundali.avakahada.janmaNakshatraHi}`,
-                `Lagna: ${kundali.lagnaRashiNameHi} · Moon Sign: ${kundali.avakahada.janmaRashiHi} · Janma Nakshatra: ${kundali.avakahada.janmaNakshatraHi}`
-              )}
-            </p>
-          </header>
+      {/* 1. STICKY TOP DATE NAVIGATION BAR & SWIPEABLE WEEK STRIP (Mobile-First, min 44px tap targets) */}
+      <section className="sticky top-0 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-b border-light-outline-variant/80 dark:border-dark-outline-variant/80 shadow-xs flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          {/* Previous / Next Day Arrows + Today Jump Button */}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onShiftDate?.(-1)}
+              aria-label={pickLang(languageMode, 'पिछला दिन', 'Previous Day')}
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high active:scale-95 transition-transform"
+            >
+              <span className="material-symbols-outlined text-[20px]">chevron_left</span>
+            </button>
 
-          <div className="divide-y divide-light-outline-variant/80 dark:divide-dark-outline-variant/80">
-            {[
-              [
-                pickLang(languageMode, 'चिंतन व विश्लेषण शैली', 'Cognitive Style'),
-                isEn ? natalProfile.cognitiveStyleEn : natalProfile.cognitiveStyleHi,
-              ],
-              [
-                pickLang(languageMode, 'भावनात्मक शक्ति', 'Emotional Strength'),
-                isEn ? natalProfile.emotionalStrengthEn : natalProfile.emotionalStrengthHi,
-              ],
-              [
-                pickLang(languageMode, 'तनाव व अवरोध संकेत', 'Stress Trigger'),
-                isEn ? natalProfile.stressTriggerEn : natalProfile.stressTriggerHi,
-              ],
-              [
-                pickLang(languageMode, 'संवाद व संबंध सूत्र', 'Communication Cue'),
-                isEn ? natalProfile.communicationCueEn : natalProfile.communicationCueHi,
-              ],
-              [
-                pickLang(languageMode, 'निर्णय गति व ताल', 'Decision Cadence'),
-                isEn ? natalProfile.decisionCadenceEn : natalProfile.decisionCadenceHi,
-              ],
-            ].map(([label, value]) => (
-              <div
-                key={label}
-                className="py-3 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4 items-baseline"
+            <button
+              type="button"
+              onClick={handleJumpToToday}
+              className={`min-h-[44px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                isSelectedDateToday
+                  ? 'bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary border border-light-primary/30 dark:border-dark-primary/30'
+                  : 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-95'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[16px]">today</span>
+              <span>{pickLang(languageMode, 'आज (Today)', 'Today')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onShiftDate?.(1)}
+              aria-label={pickLang(languageMode, 'अगला दिन', 'Next Day')}
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high active:scale-95 transition-transform"
+            >
+              <span className="material-symbols-outlined text-[20px]">chevron_right</span>
+            </button>
+
+            {/* Native Date Picker trigger */}
+            <label
+              className="min-h-[44px] px-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface flex items-center gap-1 cursor-pointer hover:border-light-primary dark:hover:border-dark-primary text-xs"
+              title={pickLang(languageMode, 'कैलेंडर से तिथि चुनें', 'Pick date from calendar')}
+            >
+              <span className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary">
+                calendar_month
+              </span>
+              <input
+                type="date"
+                value={selectedDateKey}
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  const [y, m, d] = e.target.value.split('-').map(Number);
+                  onSelectDate?.(new Date(y, m - 1, d));
+                }}
+                className="sr-only"
+              />
+              <span className="hidden sm:inline font-mono font-medium">{selectedDateKey}</span>
+            </label>
+          </div>
+
+          {/* Quick Profile Switcher (Primary / Family / Partner) */}
+          <div className="flex items-center gap-2">
+            {savedProfiles && savedProfiles.length > 1 && (
+              <div className="flex items-center gap-1.5 text-xs">
+                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant hidden md:inline">
+                  {pickLang(languageMode, 'कुंडली:', 'Profile:')}
+                </span>
+                <select
+                  value={activeProfileId || savedProfiles[0]?.id}
+                  onChange={(e) => selectFamilyProfile(e.target.value)}
+                  className="min-h-[44px] px-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface text-xs font-semibold focus:outline-none focus:border-light-primary dark:focus:border-dark-primary"
+                >
+                  {savedProfiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.relationHi})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* Mind Balance & Tithi/Nakshatra Badge */}
+            <div className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-lg bg-light-surface dark:bg-dark-surface text-xs font-medium text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant">
+              <span className="font-mono font-bold text-sky-600 dark:text-sky-400">
+                {dailyPulse.harmonyScore}% {pickLang(languageMode, 'मनःसंतुलन', 'Harmony')}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{tithiLimb?.nameHi} · {nakshatraLimb?.nameHi}</span>
+            </div>
+
+            {/* Quick Share Card Button */}
+            <button
+              type="button"
+              onClick={onOpenShareStudio}
+              aria-label={pickLang(languageMode, 'कार्ड साझा करें', 'Share as image card')}
+              className="min-h-[44px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary text-xs font-medium inline-flex items-center gap-1.5"
+            >
+              <span className="material-symbols-outlined text-[18px]">share</span>
+              <span className="hidden sm:inline">{pickLang(languageMode, 'साझा करें', 'Share')}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Swipeable / Scrollable 14-Day Week Strip */}
+        <div
+          role="tablist"
+          aria-label={pickLang(languageMode, 'साप्ताहिक तिथि चयन', 'Swipeable week date strip')}
+          className="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 no-scrollbar snap-x"
+        >
+          {weekStrip.map((day) => {
+            const isSel = day.isSelected;
+            return (
+              <button
+                key={day.dateKey}
+                type="button"
+                role="tab"
+                aria-selected={isSel}
+                onClick={() => onSelectDate?.(day.date)}
+                className={`snap-center shrink-0 min-w-[56px] min-h-[58px] px-2 py-1.5 rounded-xl flex flex-col items-center justify-between text-center transition-all ${
+                  isSel
+                    ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-sm font-semibold scale-102 ring-2 ring-light-primary/30 dark:ring-dark-primary/30'
+                    : day.isToday
+                      ? 'border-2 border-light-primary/70 dark:border-dark-primary/70 bg-light-primary/5 dark:bg-dark-primary/10 text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container'
+                      : 'border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface dark:bg-dark-surface text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+                }`}
               >
-                <span className="sm:col-span-4 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {label}
+                <span className="text-[10px] uppercase tracking-wider">
+                  {isEn ? day.dayEn : day.dayHi}
                 </span>
-                <span className="sm:col-span-8 text-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-                  {value}
+                <span className="font-mono tabular-nums text-base font-bold leading-none">
+                  {day.dateNum}
                 </span>
-              </div>
-            ))}
-          </div>
-
-          <footer className="pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1">
-            <span className="text-xs font-semibold text-light-primary dark:text-dark-primary">
-              {isEn ? dailyPulse.activeDashaThemeEn : dailyPulse.activeDashaThemeHi}
-            </span>
-            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-              {isEn ? dailyPulse.relationshipCueEn : dailyPulse.relationshipCueHi}
-            </p>
-          </footer>
-        </article>
-
-        {/* Active Dasha & Chandra Transit Mind-State */}
-        <article className="lg:col-span-5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-6 flex flex-col justify-between gap-5">
-          <header className="flex items-start justify-between gap-3">
-            <div>
-              <div className="text-xs font-medium text-light-tertiary dark:text-dark-tertiary">
-                {pickLang(languageMode, 'चन्द्र गोचर व दशा मनोभाव', 'Transit Chandra & Dasha Mind-State')}
-              </div>
-              <h2 className="font-headline text-xl font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5">
-                {isEn ? dailyPulse.weatherLabelEn : dailyPulse.weatherLabelHi}
-              </h2>
-            </div>
-            <div className="shrink-0 relative w-24 h-24 flex items-center justify-center">
-              <svg viewBox="0 0 100 100" className="w-24 h-24 -rotate-90" aria-hidden="true">
-                <circle
-                  cx="50"
-                  cy="50"
-                  r={ringRadius}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="7"
-                  className="text-light-surface-container-high dark:text-dark-surface-container-high"
-                />
-                <circle
-                  cx="50"
-                  cy="50"
-                  r={ringRadius}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="7"
-                  strokeLinecap="round"
-                  strokeDasharray={ringCircumference}
-                  strokeDashoffset={ringOffset}
-                  className={
-                    dailyPulse.harmonyScore >= 72
-                      ? 'text-light-tertiary dark:text-dark-tertiary'
-                      : dailyPulse.harmonyScore >= 55
-                        ? 'text-light-secondary dark:text-dark-secondary'
-                        : 'text-light-error dark:text-dark-error'
-                  }
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="font-mono tabular-nums text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
-                  {dailyPulse.harmonyScore}%
-                </span>
-                <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {pickLang(languageMode, 'संतुलन', 'Harmony')}
-                </span>
-              </div>
-            </div>
-          </header>
-
-          <div className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-            <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
-              {pickLang(
-                languageMode,
-                `चन्द्र गोचर भाव ${dailyPulse.chandraHouseFromNatal}`,
-                `Transit Moon in House ${dailyPulse.chandraHouseFromNatal}`
-              )}
-              {' · '}
-            </span>
-            {isEn ? dailyPulse.mindToneEn : dailyPulse.mindToneHi}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant">
-            <div className="flex flex-col gap-1.5">
-              <h3 className="text-xs font-semibold text-light-tertiary dark:text-dark-tertiary">
-                {pickLang(languageMode, 'आज क्या करें', 'Align With Today')}
-              </h3>
-              <p className="text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-                {isEn ? dailyPulse.doActionEn : dailyPulse.doActionHi}
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <h3 className="text-xs font-semibold text-light-error dark:text-dark-error">
-                {pickLang(languageMode, 'आज किससे बचें', 'Watch Out For')}
-              </h3>
-              <p className="text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-                {isEn ? dailyPulse.avoidActionEn : dailyPulse.avoidActionHi}
-              </p>
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            <span>
-              {pickLang(languageMode, 'सक्रिय दशा', 'Active Dasha')}:{' '}
-              <strong className="text-light-on-surface dark:text-dark-on-surface">
-                {dasha.activeMahadasha.planet.nameHi}–{dasha.activeAntardasha.planet.nameHi}
-              </strong>
-            </span>
-            <span className="font-mono tabular-nums">
-              {panchang.chandraRashiHi} · {panchang.pakshaHi}
-            </span>
-          </div>
-        </article>
+                <div className="flex items-center justify-center gap-1 h-2">
+                  {day.hasLog ? (
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        isSel ? 'bg-white' : 'bg-light-primary dark:bg-dark-primary'
+                      }`}
+                      title={pickLang(languageMode, 'लॉग उपलब्ध', 'Check-in saved')}
+                    />
+                  ) : (
+                    <span className="text-[9px] opacity-75">{day.monthStr}</span>
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
-      {/* Row 2: Daily Mood/Energy/Focus Check-In + AI Coach (5 cols) & Correlation Chart + Reflection Log (7 cols) */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <article className="lg:col-span-5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 flex flex-col gap-4">
-          <header>
-            <div className="text-xs font-medium text-light-primary dark:text-dark-primary">
-              {pickLang(languageMode, 'स्वतः पंचांग व दशा टैगिंग', 'Auto-Tagged with Live Panchang & Dasha')}
+      {/* 2. SCANNABLE HERO SUMMARY: "TODAY AT A GLANCE" (आज का सार) */}
+      <section className="rounded-2xl border-2 border-light-primary/30 dark:border-dark-primary/40 bg-gradient-to-br from-light-surface-container-lowest via-light-surface to-light-surface-container-low dark:from-dark-surface-container-low dark:via-dark-surface dark:to-dark-surface-container-high p-5 sm:p-6 shadow-sm flex flex-col gap-5">
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+              </span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-light-primary dark:text-dark-primary">
+                {pickLang(languageMode, 'आज का संक्षिप्त सार', 'Today At A Glance')}
+              </span>
+              <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                · {profile.name}
+              </span>
             </div>
-            <h2 className="font-title text-lg font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
-              {pickLang(languageMode, 'दैनिक मनःस्थिति, ऊर्जा व एकाग्रता लॉग', 'Daily Mood, Energy & Focus Check-In')}
+            <h2 className="font-headline text-2xl sm:text-3xl font-bold text-light-on-surface dark:text-dark-on-surface">
+              {isEn ? dailyPulse.weatherLabelEn : dailyPulse.weatherLabelHi}
             </h2>
-          </header>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-            {(Object.keys(BEHAVIOUR_MOOD_META) as BehaviourMoodId[]).map((m) => {
-              const selected = mood === m;
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setMood(m)}
-                  className={`min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap truncate ${
-                    selected
-                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                      : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary'
-                  }`}
-                >
-                  {isEn ? BEHAVIOUR_MOOD_META[m].labelEn : BEHAVIOUR_MOOD_META[m].labelHi}
-                </button>
-              );
-            })}
           </div>
-
-          <div className="grid grid-cols-2 gap-4 pt-1">
-            <label className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {pickLang(languageMode, 'ऊर्जा स्तर', 'Energy')}
-                </span>
-                <span className="font-mono tabular-nums font-semibold text-light-on-surface dark:text-dark-on-surface">
-                  {energy} / 5
-                </span>
-              </div>
-              <input
-                type="range"
-                min={1}
-                max={5}
-                value={energy}
-                onChange={(e) => setEnergy(Number(e.target.value))}
-                className="accent-light-primary dark:accent-dark-primary"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {pickLang(languageMode, 'एकाग्रता', 'Focus')}
-                </span>
-                <span className="font-mono tabular-nums font-semibold text-light-on-surface dark:text-dark-on-surface">
-                  {focus} / 5
-                </span>
-              </div>
-              <input
-                type="range"
-                min={1}
-                max={5}
-                value={focus}
-                onChange={(e) => setFocus(Number(e.target.value))}
-                className="accent-light-tertiary dark:accent-dark-tertiary"
-              />
-            </label>
-          </div>
-
-          <textarea
-            rows={3}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder={pickLang(
-              languageMode,
-              'आज मन की स्पष्टता, संवाद या तनाव का प्रमुख अनुभव लिखें (वैकल्पिक)...',
-              'Optional reflection: What shaped your clarity, focus, or emotional state today?'
-            )}
-            className="w-full rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2.5 text-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary"
-          />
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={handleSaveCheckIn}
-              className="px-4 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 transition-opacity whitespace-nowrap"
+              onClick={handleAddToGoogleCalendar}
+              className="min-h-[44px] px-3.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-95 shadow-xs"
             >
-              {justSaved
-                ? pickLang(languageMode, 'लॉग सहेजा गया ✓', 'Check-In Saved ✓')
-                : pickLang(languageMode, 'चेक-इन सहेजें', 'Save Check-In')}
+              <span className="material-symbols-outlined text-[18px]">calendar_month</span>
+              <span>{pickLang(languageMode, 'Google Calendar में जोड़ें', 'Add to Google Cal')}</span>
             </button>
             <button
               type="button"
-              onClick={handleFetchBehaviourCoach}
-              disabled={coachLoading}
-              className="px-4 min-h-[40px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary disabled:opacity-50 whitespace-nowrap"
+              onClick={handleDownloadIcs}
+              title={pickLang(languageMode, 'Apple/Outlook हेतु .ics डाउनलोड करें', 'Download .ics for Outlook/Apple')}
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:border-light-primary text-xs font-medium"
             >
-              {coachLoading
-                ? pickLang(languageMode, 'मार्गदर्शन तैयार हो रहा है...', 'Synthesizing Guidance...')
-                : pickLang(languageMode, 'व्यक्तिगत व्यवहार मार्गदर्शन', 'Get AI Behaviour Guidance')}
+              <span className="material-symbols-outlined text-[18px]">download</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyShareLink}
+              title={pickLang(languageMode, 'पेज लिंक कॉपी करें', 'Copy page link')}
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:border-light-primary text-xs font-medium"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                {copiedLink ? 'check' : 'content_copy'}
+              </span>
             </button>
           </div>
+        </header>
 
-          {coachError && (
-            <p className="text-xs text-light-error dark:text-dark-error pt-1">{coachError}</p>
-          )}
+        {calendarToast && (
+          <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2">
+            <span className="material-symbols-outlined text-[16px]">check_circle</span>
+            <span>
+              {pickLang(
+                languageMode,
+                'आज का एकाग्रता व सावधानी समय आपके कैलेंडर में तैयार हो गया है!',
+                'Today’s peak focus sprint and caution windows generated for your calendar!'
+              )}
+            </span>
+          </div>
+        )}
 
-          {coachResult && (
-            <div className="pt-4 mt-1 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2 text-xs">
-              <h3 className="font-headline text-base font-semibold text-light-primary dark:text-dark-primary">
-                {coachResult.headline}
+        {/* 4 Visual KPI Progress Bars with numeric scores and icons */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* 1. Vital Energy */}
+          <div className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container p-3.5 flex flex-col justify-between gap-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="material-symbols-outlined text-[16px] text-amber-500">bolt</span>
+                {pickLang(languageMode, 'शारीरिक ऊर्जा', 'Energy Drive')}
+              </span>
+              <span className="font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400">
+                {visualScores.energyScore}%
+              </span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+              <div
+                className="h-full bg-amber-500 rounded-full transition-all duration-500"
+                style={{ width: `${visualScores.energyScore}%` }}
+              />
+            </div>
+            <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+              {visualScores.energyScore >= 75
+                ? pickLang(languageMode, 'उच्च शक्ति व सक्रियता', 'High Momentum & Vitality')
+                : pickLang(languageMode, 'संतुलित स्थिर गति', 'Steady Controlled Pace')}
+            </span>
+          </div>
+
+          {/* 2. Focus & Intellect */}
+          <div className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container p-3.5 flex flex-col justify-between gap-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="material-symbols-outlined text-[16px] text-emerald-500">
+                  center_focus_strong
+                </span>
+                {pickLang(languageMode, 'मानसिक एकाग्रता', 'Focus & Clarity')}
+              </span>
+              <span className="font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
+                {visualScores.focusScore}%
+              </span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+              <div
+                className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                style={{ width: `${visualScores.focusScore}%` }}
+              />
+            </div>
+            <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+              {visualScores.focusScore >= 75
+                ? pickLang(languageMode, 'गहन चिंतन हेतु श्रेष्ठ', 'Optimal for Deep Sprints')
+                : pickLang(languageMode, 'सहज अध्ययन व पुनरावलोकन', 'Reflective Light Study')}
+            </span>
+          </div>
+
+          {/* 3. Emotional Balance / Harmony */}
+          <div className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container p-3.5 flex flex-col justify-between gap-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="material-symbols-outlined text-[16px] text-indigo-500">
+                  self_improvement
+                </span>
+                {pickLang(languageMode, 'मनःसंतुलन (Harmony)', 'Mind Harmony')}
+              </span>
+              <span className="font-mono tabular-nums font-bold text-indigo-600 dark:text-indigo-400">
+                {visualScores.harmonyScore}%
+              </span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+              <div
+                className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+                style={{ width: `${visualScores.harmonyScore}%` }}
+              />
+            </div>
+            <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+              {visualScores.harmonyScore >= 70
+                ? pickLang(languageMode, 'प्रसन्न व सुदृढ़ मन', 'Constructive & Harmonious')
+                : pickLang(languageMode, 'संयम व धैर्य की आवश्यकता', 'Patience & Care Advised')}
+            </span>
+          </div>
+
+          {/* 4. Emotional Calm */}
+          <div className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container p-3.5 flex flex-col justify-between gap-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="material-symbols-outlined text-[16px] text-teal-500">psychology</span>
+                {pickLang(languageMode, 'भावनात्मक स्थिरता', 'Emotional Calm')}
+              </span>
+              <span className="font-mono tabular-nums font-bold text-teal-600 dark:text-teal-400">
+                {visualScores.emotionalCalmScore}%
+              </span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+              <div
+                className="h-full bg-teal-500 rounded-full transition-all duration-500"
+                style={{ width: `${visualScores.emotionalCalmScore}%` }}
+              />
+            </div>
+            <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+              {visualScores.emotionalCalmScore >= 75
+                ? pickLang(languageMode, 'सौहार्दपूर्ण संवाद समय', 'Open Empathetic Space')
+                : pickLang(languageMode, 'शांत एकांत लाभकारी', 'Quiet Boundaries Helpful')}
+            </span>
+          </div>
+        </div>
+
+        {/* Caution Zone & Actionable Tip in high-contrast scannable callouts */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+          {/* Actionable Concrete Tip */}
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/20 p-4 flex items-start gap-3">
+            <span className="material-symbols-outlined text-2xl text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5">
+              lightbulb
+            </span>
+            <div className="flex flex-col gap-1">
+              <h3 className="text-xs font-bold text-emerald-900 dark:text-emerald-300 uppercase tracking-wide">
+                {pickLang(languageMode, 'आज की मुख्य क्रियान्वयनीय सलाह', 'Today’s Concrete Focus Tip')}
               </h3>
-              <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-                {coachResult.mindPattern}
+              <p className="text-xs sm:text-sm text-emerald-950 dark:text-emerald-100 leading-relaxed font-medium">
+                {isEn ? dailyPulse.doActionEn : dailyPulse.doActionHi}
               </p>
-              <div className="grid grid-cols-1 gap-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <p>
-                  <strong className="text-light-on-surface dark:text-dark-on-surface">
-                    {pickLang(languageMode, 'संवाद सूत्र:', 'Communication:')}
-                  </strong>{' '}
-                  {coachResult.communicationCue}
-                </p>
-                <p>
-                  <strong className="text-light-on-surface dark:text-dark-on-surface">
-                    {pickLang(languageMode, 'निर्णय समय:', 'Decision Timing:')}
-                  </strong>{' '}
-                  {coachResult.decisionTiming}
-                </p>
-                <p className="text-light-tertiary dark:text-dark-tertiary">
-                  <strong>{pickLang(languageMode, 'संतुलन अभ्यास:', 'Grounding Habit:')}</strong>{' '}
-                  {coachResult.groundingHabit}
-                </p>
+              <div className="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5">
+                {pickLang(
+                  languageMode,
+                  'सर्वश्रेष्ठ एकाग्रता समय: प्रातः ९:३० से ११:३० बजे',
+                  'Peak Focus Sprint: 09:30 AM – 11:30 AM'
+                )}
               </div>
             </div>
-          )}
-        </article>
+          </div>
 
-        {/* Correlation Analytics & Filterable History */}
-        <article className="lg:col-span-7 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 flex flex-col gap-5">
-          <header className="flex flex-wrap items-center justify-between gap-3">
+          {/* Caution Area Alert */}
+          <div className="rounded-xl border border-amber-500/30 bg-amber-50/70 dark:bg-amber-950/20 p-4 flex items-start gap-3">
+            <span className="material-symbols-outlined text-2xl text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
+              warning
+            </span>
+            <div className="flex flex-col gap-1">
+              <h3 className="text-xs font-bold text-amber-900 dark:text-amber-300 uppercase tracking-wide">
+                {pickLang(languageMode, 'सावधानी क्षेत्र (Caution Areas)', 'Caution & Watchouts')}
+              </h3>
+              <p className="text-xs sm:text-sm text-amber-950 dark:text-amber-100 leading-relaxed font-medium">
+                {isEn ? dailyPulse.avoidActionEn : dailyPulse.avoidActionHi}
+              </p>
+              <div className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">
+                {pickLang(
+                  languageMode,
+                  'राहुकाल अवधि में बड़े जोखिम भरे अनुबंध या त्वरित तीखी प्रतिक्रिया से बचें।',
+                  'Avoid high-friction arguments or rushed financial bets during Rahu Kaal.'
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. MULTI-VIEW SUB-TABS (Overview, Trends, Daily Reflection, Partner Comparison, Ask Why) */}
+      <nav
+        role="tablist"
+        aria-label={pickLang(languageMode, 'व्यवहार वर्कस्पेस अनुभाग', 'Behaviour workspace sections')}
+        className="flex items-center gap-2 overflow-x-auto border-b border-light-outline-variant dark:border-dark-outline-variant -mb-px"
+      >
+        {[
+          { id: 'overview', labelHi: 'दैनिक गहन विश्लेषण', labelEn: 'Overview & Matrix', icon: 'dashboard' },
+          { id: 'trend', labelHi: 'रुझान चार्ट (Trend View)', labelEn: 'Trend Charts', icon: 'insights' },
+          { id: 'reflection', labelHi: 'दैनिक डायरी व सत्यापन', labelEn: 'Journal & Prediction', icon: 'history_edu' },
+          { id: 'comparison', labelHi: 'साथी के साथ तुलना', labelEn: 'Partner Comparison', icon: 'compare_arrows' },
+          { id: 'ask-why', labelHi: 'AI व्यवहार मीमांसा (Ask Why)', labelEn: 'AI Explainer', icon: 'psychology' },
+        ].map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.id as BehaviourHubSubTab)}
+              className={`min-h-[44px] px-3.5 pb-2.5 text-xs sm:text-sm font-semibold border-b-2 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                isActive
+                  ? 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary'
+                  : 'border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px]">{tab.icon}</span>
+              <span>{isEn ? tab.labelEn : tab.labelHi}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* 4. SUB-VIEW: OVERVIEW (Natal Matrix + Transit Pulse + Couple Dominance + Weekly Planner) */}
+      {activeTab === 'overview' && (
+        <div className="flex flex-col gap-6">
+          {/* Row 1: Natal Mind & Temperament Matrix (7 cols) + Today's Mind-State Pulse (5 cols) */}
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <article className="lg:col-span-7 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 flex flex-col justify-between gap-5">
+              <header className="flex flex-col gap-1">
+                <div className="text-xs font-medium text-light-secondary dark:text-dark-secondary">
+                  {pickLang(languageMode, 'जन्म स्वभाव मैट्रिक्स', 'Natal Mind & Temperament Matrix')}
+                  {' · '}
+                  {profile.name}
+                  {' · '}
+                  {natalProfile.ganaHi}
+                  {' · '}
+                  {natalProfile.tattvaHi}
+                </div>
+                <h2 className="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface text-balance">
+                  {isEn ? natalProfile.archetypeEn : natalProfile.archetypeHi}
+                </h2>
+                <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {pickLang(
+                    languageMode,
+                    `लग्न: ${kundali.lagnaRashiNameHi} · जन्म राशि: ${kundali.avakahada.janmaRashiHi} · जन्म नक्षत्र: ${kundali.avakahada.janmaNakshatraHi}`,
+                    `Lagna: ${kundali.lagnaRashiNameHi} · Moon Sign: ${kundali.avakahada.janmaRashiHi} · Janma Nakshatra: ${kundali.avakahada.janmaNakshatraHi}`
+                  )}
+                </p>
+              </header>
+
+              <div className="divide-y divide-light-outline-variant/80 dark:divide-dark-outline-variant/80">
+                {[
+                  [
+                    pickLang(languageMode, 'चिंतन व विश्लेषण शैली', 'Cognitive Style'),
+                    isEn ? natalProfile.cognitiveStyleEn : natalProfile.cognitiveStyleHi,
+                  ],
+                  [
+                    pickLang(languageMode, 'भावनात्मक शक्ति', 'Emotional Strength'),
+                    isEn ? natalProfile.emotionalStrengthEn : natalProfile.emotionalStrengthHi,
+                  ],
+                  [
+                    pickLang(languageMode, 'तनाव व अवरोध संकेत', 'Stress Trigger'),
+                    isEn ? natalProfile.stressTriggerEn : natalProfile.stressTriggerHi,
+                  ],
+                  [
+                    pickLang(languageMode, 'संवाद व संबंध सूत्र', 'Communication Cue'),
+                    isEn ? natalProfile.communicationCueEn : natalProfile.communicationCueHi,
+                  ],
+                  [
+                    pickLang(languageMode, 'निर्णय गति व ताल', 'Decision Cadence'),
+                    isEn ? natalProfile.decisionCadenceEn : natalProfile.decisionCadenceHi,
+                  ],
+                ].map(([label, value]) => (
+                  <div
+                    key={label}
+                    className="py-3 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4 items-baseline"
+                  >
+                    <span className="sm:col-span-4 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {label}
+                    </span>
+                    <span className="sm:col-span-8 text-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                      {value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <footer className="pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1">
+                <span className="text-xs font-semibold text-light-primary dark:text-dark-primary">
+                  {isEn ? dailyPulse.activeDashaThemeEn : dailyPulse.activeDashaThemeHi}
+                </span>
+                <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+                  {isEn ? dailyPulse.relationshipCueEn : dailyPulse.relationshipCueHi}
+                </p>
+              </footer>
+            </article>
+
+            {/* Active Dasha & Chandra Transit Mind-State */}
+            <article className="lg:col-span-5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-6 flex flex-col justify-between gap-5">
+              <header className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-xs font-medium text-light-tertiary dark:text-dark-tertiary">
+                    {pickLang(languageMode, 'चन्द्र गोचर व दशा मनोभाव', 'Transit Chandra & Dasha Mind-State')}
+                  </div>
+                  <h2 className="font-headline text-xl font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                    {isEn ? dailyPulse.weatherLabelEn : dailyPulse.weatherLabelHi}
+                  </h2>
+                </div>
+                <div className="shrink-0 relative w-24 h-24 flex items-center justify-center">
+                  <svg viewBox="0 0 100 100" className="w-24 h-24 -rotate-90" aria-hidden="true">
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r={ringRadius}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="7"
+                      className="text-light-surface-container-high dark:text-dark-surface-container-high"
+                    />
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r={ringRadius}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="7"
+                      strokeLinecap="round"
+                      strokeDasharray={ringCircumference}
+                      strokeDashoffset={ringOffset}
+                      className={
+                        dailyPulse.harmonyScore >= 72
+                          ? 'text-light-tertiary dark:text-dark-tertiary'
+                          : dailyPulse.harmonyScore >= 55
+                            ? 'text-light-secondary dark:text-dark-secondary'
+                            : 'text-light-error dark:text-dark-error'
+                      }
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span className="font-mono tabular-nums text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+                      {dailyPulse.harmonyScore}%
+                    </span>
+                    <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {pickLang(languageMode, 'संतुलन', 'Harmony')}
+                    </span>
+                  </div>
+                </div>
+              </header>
+
+              <div className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+                <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+                  {pickLang(
+                    languageMode,
+                    `चन्द्र गोचर भाव ${dailyPulse.chandraHouseFromNatal}`,
+                    `Transit Moon in House ${dailyPulse.chandraHouseFromNatal}`
+                  )}
+                  {' · '}
+                </span>
+                {isEn ? dailyPulse.mindToneEn : dailyPulse.mindToneHi}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant">
+                <div className="flex flex-col gap-1.5">
+                  <h3 className="text-xs font-semibold text-light-tertiary dark:text-dark-tertiary">
+                    {pickLang(languageMode, 'आज क्या करें', 'Align With Today')}
+                  </h3>
+                  <p className="text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                    {isEn ? dailyPulse.doActionEn : dailyPulse.doActionHi}
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <h3 className="text-xs font-semibold text-light-error dark:text-dark-error">
+                    {pickLang(languageMode, 'आज किससे बचें', 'Watch Out For')}
+                  </h3>
+                  <p className="text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                    {isEn ? dailyPulse.avoidActionEn : dailyPulse.avoidActionHi}
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span>
+                  {pickLang(languageMode, 'सक्रिय दशा', 'Active Dasha')}:{' '}
+                  <strong className="text-light-on-surface dark:text-dark-on-surface">
+                    {dasha.activeMahadasha.planet.nameHi}–{dasha.activeAntardasha.planet.nameHi}
+                  </strong>
+                </span>
+                <span className="font-mono tabular-nums">
+                  {panchang.chandraRashiHi} · {panchang.pakshaHi}
+                </span>
+              </div>
+            </article>
+          </section>
+
+          {/* Row 1.5: Quick Focus & Energy Deep Work Log + Sadhana Soundscapes */}
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <article className="lg:col-span-5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col justify-between gap-3.5">
+              <header className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-xs font-medium text-light-primary dark:text-dark-primary">
+                    {pickLang(languageMode, 'गहन कार्य व ऊर्जा चेक-इन', 'Deep Work Focus & Energy Log')}
+                  </div>
+                  <h2 className="font-title text-base font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                    {pickLang(languageMode, 'आज की एकाग्रता व ऊर्जा दर्ज करें', 'Log Current Focus & Energy')}
+                  </h2>
+                </div>
+                <span className="font-mono tabular-nums text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {selectedDateKey}
+                </span>
+              </header>
+
+              {/* Mood Selector */}
+              <div className="grid grid-cols-3 gap-1.5">
+                {(Object.keys(BEHAVIOUR_MOOD_META) as BehaviourMoodId[]).slice(0, 6).map((m) => {
+                  const selected = mood === m;
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setMood(m)}
+                      className={`px-2 py-1.5 rounded-lg text-[11px] font-medium transition-colors truncate ${
+                        selected
+                          ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold'
+                          : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:border-light-primary'
+                      }`}
+                    >
+                      {isEn ? BEHAVIOUR_MOOD_META[m].labelEn : BEHAVIOUR_MOOD_META[m].labelHi}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Focus & Energy Range Sliders */}
+              <div className="grid grid-cols-2 gap-3">
+                <label className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {pickLang(languageMode, 'एकाग्रता (Focus)', 'Focus')}
+                    </span>
+                    <span className="font-mono tabular-nums font-semibold text-light-on-surface dark:text-dark-on-surface">
+                      {focus} / 5
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={1}
+                    max={5}
+                    value={focus}
+                    onChange={(e) => setFocus(Number(e.target.value))}
+                    className="accent-light-tertiary dark:accent-dark-tertiary h-5 cursor-pointer"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {pickLang(languageMode, 'ऊर्जा (Energy)', 'Energy')}
+                    </span>
+                    <span className="font-mono tabular-nums font-semibold text-light-on-surface dark:text-dark-on-surface">
+                      {energy} / 5
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={1}
+                    max={5}
+                    value={energy}
+                    onChange={(e) => setEnergy(Number(e.target.value))}
+                    className="accent-light-primary dark:accent-dark-primary h-5 cursor-pointer"
+                  />
+                </label>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder={pickLang(languageMode, 'संक्षिप्त टिप्पणी (वैकल्पिक)...', 'Session intention (optional)...')}
+                  className="flex-1 min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-2.5 text-xs text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary"
+                />
+                <button
+                  type="button"
+                  onClick={handleSaveCheckIn}
+                  className="min-h-[38px] px-3.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 whitespace-nowrap shrink-0"
+                >
+                  {justSaved
+                    ? pickLang(languageMode, 'लॉग सहेजा ✓', 'Saved ✓')
+                    : pickLang(languageMode, 'लॉग सहेजें', 'Save Log')}
+                </button>
+              </div>
+            </article>
+
+            <div className="lg:col-span-7 flex flex-col">
+              <VedicAmbientSoundscapePanel compact languageMode={languageMode} />
+            </div>
+          </section>
+
+          {/* Row 2: Relationship Dynamics (6 cols) & 7-Day Vedic Lifestyle Planner (6 cols) */}
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <article className="lg:col-span-6 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 flex flex-col justify-between gap-4">
+              <header className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-xs font-medium text-light-primary dark:text-dark-primary">
+                    {pickLang(languageMode, 'पारस्परिक व्यवहार व ऊर्जा संतुलन', 'Relationship Energy & Behavioural Dynamics')}
+                  </div>
+                  <h2 className="font-title text-lg font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                    {coupleDominance.person1Name} × {coupleDominance.person2Name}
+                  </h2>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="font-mono tabular-nums text-xl font-bold text-light-tertiary dark:text-dark-tertiary">
+                    {coupleDominance.energyMatchPct}%
+                  </div>
+                  <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {pickLang(languageMode, 'ऊर्जा सामंजस्य', 'Energy Match')}
+                  </div>
+                </div>
+              </header>
+
+              <p className="text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                {coupleDominance.householdBossHeadlineHi} — {coupleDominance.householdBossDetailHi}
+              </p>
+
+              <div className="flex flex-col gap-3">
+                {coupleDominance.lifeFields.slice(0, 4).map((field) => {
+                  const total = Math.max(1, field.person1Score + field.person2Score);
+                  const p1Pct = Math.round((field.person1Score / total) * 100);
+                  return (
+                    <div key={field.id} className="flex flex-col gap-1">
+                      <div className="flex items-center justify-between text-xs gap-2">
+                        <span className="font-medium text-light-on-surface dark:text-dark-on-surface truncate">
+                          {field.titleHi}
+                        </span>
+                        <span className="font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
+                          {field.person1Score} : {field.person2Score}
+                        </span>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden flex">
+                        <div
+                          className="h-full bg-light-primary dark:bg-dark-primary"
+                          style={{ width: `${p1Pct}%` }}
+                        />
+                        <div
+                          className="h-full bg-light-tertiary dark:bg-dark-tertiary"
+                          style={{ width: `${100 - p1Pct}%` }}
+                        />
+                      </div>
+                      <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {field.precautionHi}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <footer className="pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {pickLang(languageMode, 'प्रभाव जोखिम:', 'Dominance Risk:')}{' '}
+                  <strong className="text-light-on-surface dark:text-dark-on-surface">
+                    {coupleDominance.overpoweringRiskLabelHi}
+                  </strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('comparison')}
+                  className="text-light-primary dark:text-dark-primary font-semibold hover:underline inline-flex items-center gap-1"
+                >
+                  <span>{pickLang(languageMode, 'पूर्ण तुलना देखें →', 'View Full Comparison →')}</span>
+                </button>
+              </footer>
+            </article>
+
+            {/* 7-Day Weekday (Vara) Vedic Lifestyle Planner */}
+            <article className="lg:col-span-6 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-6 flex flex-col gap-4">
+              <header>
+                <div className="text-xs font-medium text-light-secondary dark:text-dark-secondary">
+                  {pickLang(languageMode, 'सप्तवार ग्रह-अनुरूप जीवनचर्या', '7-Day Planetary Behavioural Rhythm')}
+                </div>
+                <h2 className="font-title text-lg font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                  {pickLang(languageMode, 'साप्ताहिक वैदिक व्यवहार नियोजक', 'Weekly Vedic Lifestyle Planner')}
+                </h2>
+              </header>
+
+              <div className="divide-y divide-light-outline-variant/80 dark:divide-dark-outline-variant/80">
+                {WEEKLY_VEDIC_PLANNER.map((day) => {
+                  const isToday = day.weekdayIndex === panchang.weekdayIndex;
+                  return (
+                    <div
+                      key={day.weekdayIndex}
+                      className={`py-2.5 px-2.5 -mx-2.5 rounded-lg flex flex-col gap-0.5 ${
+                        isToday
+                          ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-primary/40 dark:border-dark-primary/40'
+                          : ''
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+                          {isEn ? day.dayEn : day.dayHi} · {isEn ? day.grahaEn : day.grahaHi}
+                          {isToday && (
+                            <span className="ml-2 text-light-primary dark:text-dark-primary font-semibold">
+                              ({pickLang(languageMode, 'आज', 'Today')})
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-light-secondary dark:text-dark-secondary font-medium truncate">
+                          {isEn ? day.focusEn : day.focusHi}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-wrap justify-between gap-x-3">
+                        <span>{isEn ? day.idealForEn : day.idealForHi}</span>
+                        <span className="text-light-tertiary dark:text-dark-tertiary">
+                          {isEn ? day.groundingEn : day.groundingHi}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </article>
+          </section>
+        </div>
+      )}
+
+      {/* 5. SUB-VIEW: TREND VIEW (7-Day & 30-Day Trends, Recharts Line/Area charts) */}
+      {activeTab === 'trend' && (
+        <section className="flex flex-col gap-6">
+          <header className="flex flex-wrap items-center justify-between gap-3 p-5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low">
             <div>
               <div className="text-xs font-medium text-light-secondary dark:text-dark-secondary">
-                {pickLang(languageMode, 'नक्षत्र व मनःस्थिति सहसंबंध विश्लेषण', 'Nakshatra & Mood Correlation Analytics')}
+                {pickLang(languageMode, 'दीर्घकालिक मन व व्यवहार रुझान', 'Long-term Behavioural Trajectory')}
               </div>
-              <h2 className="font-title text-lg font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
-                {pickLang(languageMode, 'ऊर्जा व एकाग्रता पैटर्न', 'Energy & Focus Pattern Chart')}
+              <h2 className="font-headline text-xl font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                {pickLang(languageMode, 'ऊर्जा, एकाग्रता व मनःसंतुलन रुझान', 'Energy, Focus & Harmony Trend')}
               </h2>
             </div>
 
-            <div className="flex items-center gap-1 p-1 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <div className="flex items-center gap-1.5 p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
               <button
                 type="button"
-                onClick={() => setChartGroupBy('nakshatra')}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
-                  chartGroupBy === 'nakshatra'
+                onClick={() => setTrendRange('7d')}
+                className={`min-h-[40px] px-3.5 rounded-md text-xs font-semibold transition-colors ${
+                  trendRange === '7d'
                     ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
                     : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
                 }`}
               >
-                {pickLang(languageMode, 'नक्षत्र अनुसार', 'By Nakshatra')}
+                {pickLang(languageMode, '७ दिन का रुझान', '7 Days')}
               </button>
               <button
                 type="button"
-                onClick={() => setChartGroupBy('mood')}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
-                  chartGroupBy === 'mood'
+                onClick={() => setTrendRange('30d')}
+                className={`min-h-[40px] px-3.5 rounded-md text-xs font-semibold transition-colors ${
+                  trendRange === '30d'
                     ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
                     : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
                 }`}
               >
-                {pickLang(languageMode, 'मनःस्थिति अनुसार', 'By Mood')}
+                {pickLang(languageMode, '३० दिन का रुझान', '30 Days')}
               </button>
             </div>
           </header>
 
-          {/* Compact Tabular KPI Row */}
-          <div className="grid grid-cols-3 gap-4 py-3 border-y border-light-outline-variant dark:border-dark-outline-variant">
-            <div>
-              <div className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {pickLang(languageMode, 'कुल प्रविष्टियाँ', 'Total Check-Ins')}
-              </div>
-              <div className="font-mono tabular-nums text-lg font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5">
-                {behaviourLogs.length}
-              </div>
-            </div>
-            <div>
-              <div className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {pickLang(languageMode, 'औसत ऊर्जा / एकाग्रता', 'Avg Energy / Focus')}
-              </div>
-              <div className="font-mono tabular-nums text-lg font-bold text-light-primary dark:text-dark-primary mt-0.5">
-                {behaviourLogs.length > 0 ? `${avgMetrics.avgEnergy} / ${avgMetrics.avgFocus}` : '—'}
-              </div>
-            </div>
-            <div>
-              <div className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {pickLang(languageMode, 'सर्वोच्च संतुलन नक्षत्र', 'Peak Balance Nakshatra')}
-              </div>
-              <div className="text-sm font-semibold text-light-tertiary dark:text-dark-tertiary mt-1 truncate">
-                {avgMetrics.topNakshatra}
-              </div>
-            </div>
-          </div>
-
-          {correlationData.length === 0 ? (
-            <div className="py-8 px-4 text-center rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-dashed border-light-outline-variant dark:border-dark-outline-variant flex flex-col items-center gap-2">
-              <span className="material-symbols-outlined text-2xl text-light-secondary dark:text-dark-secondary">
-                analytics
+          {/* Trend Area Chart */}
+          <article className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 flex flex-col gap-4">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+                {pickLang(languageMode, 'दैनिक स्कोर गतिशीलता (% 0-100)', 'Daily Score Trajectory (% 0-100)')}
               </span>
-              <p className="text-sm font-medium text-light-on-surface dark:text-dark-on-surface">
-                {pickLang(
-                  languageMode,
-                  'आपका पहला व्यवहार लॉग दर्ज होते ही यहाँ नक्षत्र–ऊर्जा ग्राफ़ बन जाएगा।',
-                  'Log your first check-in on the left to unlock live Nakshatra & Mood correlation charts.'
-                )}
-              </p>
-              <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md">
-                {pickLang(
-                  languageMode,
-                  'हर प्रविष्टि स्वतः आज की तिथि, नक्षत्र और विंशोत्तरी दशा से जुड़ती है ताकि आप अपने मानसिक पैटर्न पहचान सकें।',
-                  'Every check-in is automatically stamped with Tithi, Nakshatra, and Vimshottari Dasha so recurring cognitive rhythms become clear.'
-                )}
-              </p>
+              <div className="flex items-center gap-3">
+                <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+                  {pickLang(languageMode, 'ऊर्जा', 'Energy')}
+                </span>
+                <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                  {pickLang(languageMode, 'एकाग्रता', 'Focus')}
+                </span>
+                <span className="flex items-center gap-1 text-indigo-600 dark:text-indigo-400">
+                  <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
+                  {pickLang(languageMode, 'संतुलन', 'Harmony')}
+                </span>
+              </div>
             </div>
-          ) : (
-            <div className="h-56 w-full">
+
+            <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={correlationData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+                <AreaChart data={trendChartData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="colorEnergy" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
+                    </linearGradient>
+                    <linearGradient id="colorFocus" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                    </linearGradient>
+                    <linearGradient id="colorHarmony" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
-                  <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                  <YAxis domain={[0, 5]} ticks={[1, 2, 3, 4, 5]} tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="displayDate" tick={{ fontSize: 11 }} />
+                  <YAxis domain={[0, 100]} ticks={[20, 40, 60, 80, 100]} tick={{ fontSize: 11 }} />
                   <Tooltip
                     contentStyle={{
                       borderRadius: '8px',
                       fontSize: '12px',
                     }}
                   />
-                  <Legend wrapperStyle={{ fontSize: '12px' }} />
-                  <Bar
+                  <Area
+                    type="monotone"
                     dataKey="energy"
-                    name={pickLang(languageMode, 'ऊर्जा (Energy)', 'Energy')}
-                    fill="#855400"
-                    radius={[4, 4, 0, 0]}
-                    maxBarSize={32}
+                    name={pickLang(languageMode, 'ऊर्जा %', 'Energy %')}
+                    stroke="#f59e0b"
+                    fillOpacity={1}
+                    fill="url(#colorEnergy)"
+                    strokeWidth={2}
                   />
-                  <Bar
+                  <Area
+                    type="monotone"
                     dataKey="focus"
-                    name={pickLang(languageMode, 'एकाग्रता (Focus)', 'Focus')}
-                    fill="#003E32"
-                    radius={[4, 4, 0, 0]}
-                    maxBarSize={32}
+                    name={pickLang(languageMode, 'एकाग्रता %', 'Focus %')}
+                    stroke="#10b981"
+                    fillOpacity={1}
+                    fill="url(#colorFocus)"
+                    strokeWidth={2}
                   />
-                </BarChart>
+                  <Area
+                    type="monotone"
+                    dataKey="harmony"
+                    name={pickLang(languageMode, 'संतुलन %', 'Harmony %')}
+                    stroke="#6366f1"
+                    fillOpacity={1}
+                    fill="url(#colorHarmony)"
+                    strokeWidth={2}
+                  />
+                </AreaChart>
               </ResponsiveContainer>
             </div>
-          )}
 
-          {/* Filterable Dasha Reflection Check-In Log */}
-          <div className="flex flex-col gap-3 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant text-xs">
+              <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container">
+                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {pickLang(languageMode, 'औसत ऊर्जा स्तर', 'Avg Energy')}
+                </span>
+                <p className="font-mono text-lg font-bold text-amber-600 dark:text-amber-400 mt-0.5">
+                  {Math.round(
+                    trendChartData.reduce((acc, c) => acc + c.energy, 0) / trendChartData.length
+                  )}
+                  %
+                </p>
+              </div>
+              <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container">
+                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {pickLang(languageMode, 'औसत एकाग्रता स्तर', 'Avg Focus')}
+                </span>
+                <p className="font-mono text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                  {Math.round(
+                    trendChartData.reduce((acc, c) => acc + c.focus, 0) / trendChartData.length
+                  )}
+                  %
+                </p>
+              </div>
+              <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container">
+                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {pickLang(languageMode, 'शीर्ष संतुलन नक्षत्र', 'Peak Balance Nakshatra')}
+                </span>
+                <p className="font-semibold text-sm text-indigo-600 dark:text-indigo-400 mt-1 truncate">
+                  {avgMetrics.topNakshatra !== '—' ? avgMetrics.topNakshatra : 'रोहिणी'}
+                </p>
+              </div>
+            </div>
+          </article>
+
+          {/* Correlation Chart by Nakshatra / Mood */}
+          <article className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 flex flex-col gap-4">
+            <header className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-title text-base font-semibold text-light-on-surface dark:text-dark-on-surface">
+                  {pickLang(languageMode, 'नक्षत्र व मनःस्थिति सहसंबंध', 'Nakshatra & Mood Correlation')}
+                </h3>
+                <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {pickLang(
+                    languageMode,
+                    'विभिन्न नक्षत्रों और मनोभावों में आपकी औसत ऊर्जा व एकाग्रता',
+                    'Average energy and focus logged across lunar mansions and mind states'
+                  )}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-1 p-1 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+                <button
+                  type="button"
+                  onClick={() => setChartGroupBy('nakshatra')}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                    chartGroupBy === 'nakshatra'
+                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
+                  }`}
+                >
+                  {pickLang(languageMode, 'नक्षत्र अनुसार', 'By Nakshatra')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChartGroupBy('mood')}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                    chartGroupBy === 'mood'
+                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
+                  }`}
+                >
+                  {pickLang(languageMode, 'मनःस्थिति अनुसार', 'By Mood')}
+                </button>
+              </div>
+            </header>
+
+            {correlationData.length === 0 ? (
+              <div className="py-8 px-4 text-center rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-dashed border-light-outline-variant dark:border-dark-outline-variant flex flex-col items-center gap-2">
+                <span className="material-symbols-outlined text-3xl text-light-secondary dark:text-dark-secondary">
+                  analytics
+                </span>
+                <p className="text-sm font-medium text-light-on-surface dark:text-dark-on-surface">
+                  {pickLang(
+                    languageMode,
+                    'पहला चेक-इन या डायरी प्रविष्टि जोड़ते ही यहाँ सहसंबंध ग्राफ़ दिखेगा।',
+                    'Log your first entry in the Journal tab to populate correlation analytics.'
+                  )}
+                </p>
+              </div>
+            ) : (
+              <div className="h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={correlationData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
+                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                    <YAxis domain={[0, 5]} ticks={[1, 2, 3, 4, 5]} tick={{ fontSize: 11 }} />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: '8px',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: '12px' }} />
+                    <Bar
+                      dataKey="energy"
+                      name={pickLang(languageMode, 'ऊर्जा (Energy)', 'Energy')}
+                      fill="#855400"
+                      radius={[4, 4, 0, 0]}
+                      maxBarSize={32}
+                    />
+                    <Bar
+                      dataKey="focus"
+                      name={pickLang(languageMode, 'एकाग्रता (Focus)', 'Focus')}
+                      fill="#003E32"
+                      radius={[4, 4, 0, 0]}
+                      maxBarSize={32}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </article>
+        </section>
+      )}
+
+      {/* 6. SUB-VIEW: DAILY JOURNAL & PREDICTION REFLECTION (Compare prediction vs actual) */}
+      {activeTab === 'reflection' && (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          {/* Reflection Form: What was predicted vs How it actually went */}
+          <article className="lg:col-span-5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 flex flex-col gap-4">
+            <header>
+              <div className="text-xs font-medium text-light-primary dark:text-dark-primary">
+                {pickLang(languageMode, 'पूर्वानुमान बनाम वास्तविक अनुभव', 'Prediction vs. Lived Reality')}
+              </div>
+              <h2 className="font-headline text-lg font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                {pickLang(languageMode, 'आज का दिन वास्तव में कैसा बीता?', 'How did today actually feel?')}
+              </h2>
+            </header>
+
+            {/* Predicted Summary Banner */}
+            <div className="p-3 rounded-lg bg-light-surface-container-high/60 dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-xs flex flex-col gap-1">
+              <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+                {pickLang(languageMode, 'वैदिक पूर्वानुमान संकेत:', 'Vedic Predicted State:')}{' '}
+                {isEn ? dailyPulse.weatherLabelEn : dailyPulse.weatherLabelHi}
+              </span>
+              <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isEn ? dailyPulse.mindToneEn : dailyPulse.mindToneHi}
+              </p>
+            </div>
+
+            {/* Actual Lived Mood */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
+                {pickLang(languageMode, 'वास्तविक मनःस्थिति (Actual Mood):', 'Actual Mood:')}
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                {(Object.keys(BEHAVIOUR_MOOD_META) as BehaviourMoodId[]).map((m) => {
+                  const selected = actualMood === m;
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setActualMood(m)}
+                      className={`min-h-[44px] px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors truncate ${
+                        selected
+                          ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold'
+                          : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:border-light-primary'
+                      }`}
+                    >
+                      {isEn ? BEHAVIOUR_MOOD_META[m].labelEn : BEHAVIOUR_MOOD_META[m].labelHi}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Sliders for Actual Energy & Actual Focus */}
+            <div className="grid grid-cols-2 gap-4 pt-1">
+              <label className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {pickLang(languageMode, 'वास्तविक ऊर्जा', 'Actual Energy')}
+                  </span>
+                  <span className="font-mono tabular-nums font-semibold text-light-on-surface dark:text-dark-on-surface">
+                    {actualEnergy} / 5
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={1}
+                  max={5}
+                  value={actualEnergy}
+                  onChange={(e) => setActualEnergy(Number(e.target.value))}
+                  className="accent-light-primary dark:accent-dark-primary h-6"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {pickLang(languageMode, 'वास्तविक एकाग्रता', 'Actual Focus')}
+                  </span>
+                  <span className="font-mono tabular-nums font-semibold text-light-on-surface dark:text-dark-on-surface">
+                    {actualFocus} / 5
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={1}
+                  max={5}
+                  value={actualFocus}
+                  onChange={(e) => setActualFocus(Number(e.target.value))}
+                  className="accent-light-tertiary dark:accent-dark-tertiary h-6"
+                />
+              </label>
+            </div>
+
+            {/* Reflection Note */}
+            <textarea
+              rows={3}
+              value={reflectionNote}
+              onChange={(e) => setReflectionNote(e.target.value)}
+              placeholder={pickLang(
+                languageMode,
+                'आज क्या अनुभव रहा? किन बातों ने मन या कार्य को प्रभावित किया? (डायरी टिप्पणी)...',
+                'Reflection: What actually happened? What triggered clarity or friction today?'
+              )}
+              className="w-full rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3 py-2.5 text-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary"
+            />
+
+            {/* Real-time Alignment Badge */}
+            <div className="p-3 rounded-lg bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-between">
+              <div>
+                <div className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                  {pickLang(languageMode, 'पूर्वानुमान सामंजस्य (Alignment Score)', 'Forecast Alignment')}
+                </div>
+                <div className="text-xs text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                  {calculatedAlignment >= 75
+                    ? pickLang(languageMode, 'उच्च सामंजस्य — दिन गोचर अनुरूप बीता', 'Strong alignment with Vedic transit')
+                    : pickLang(languageMode, 'मध्यम सामंजस्य — बाह्य परिस्थितियों का प्रभाव', 'Moderate alignment')}
+                </div>
+              </div>
+              <div className="font-mono tabular-nums text-xl font-bold text-indigo-600 dark:text-indigo-400">
+                {calculatedAlignment}%
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSaveReflection}
+              className="min-h-[44px] px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 transition-opacity"
+            >
+              {reflectionSaved
+                ? pickLang(languageMode, 'डायरी में सहेजा गया ✓', 'Reflection Logged ✓')
+                : pickLang(languageMode, 'दिन का अनुभव डायरी में सहेजें', 'Save Day Reflection')}
+            </button>
+          </article>
+
+          {/* History of Saved Entries with Search & Filters */}
+          <article className="lg:col-span-7 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 flex flex-col gap-4">
+            <header className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-title text-base font-semibold text-light-on-surface dark:text-dark-on-surface">
                 {pickLang(
                   languageMode,
-                  `दशा व पंचांग प्रविष्टियाँ (${filteredLogs.length})`,
-                  `Dasha & Panchang Check-In Log (${filteredLogs.length})`
+                  `दैनिक लॉग व डायरी प्रविष्टियाँ (${filteredLogs.length})`,
+                  `Journal & Reflection Logs (${filteredLogs.length})`
                 )}
               </h3>
+
               <div className="flex items-center gap-1 overflow-x-auto">
                 <button
                   type="button"
@@ -809,16 +1882,48 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                   </button>
                 ))}
               </div>
-            </div>
+            </header>
 
-            {filteredLogs.length > 0 && (
-              <div className="divide-y divide-light-outline-variant/70 dark:divide-dark-outline-variant/70 max-h-[220px] overflow-y-auto pr-1">
-                {filteredLogs.slice(0, 15).map((entry) => (
+            {/* Empty State for Date */}
+            {!existingLogForDate && (
+              <div className="p-4 rounded-xl border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="material-symbols-outlined text-2xl text-light-primary dark:text-dark-primary">
+                    edit_note
+                  </span>
+                  <span>
+                    {pickLang(
+                      languageMode,
+                      `तिथि ${selectedDateKey} के लिए अभी कोई डायरी लॉग दर्ज नहीं है।`,
+                      `No log recorded yet for date ${selectedDateKey}.`
+                    )}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const el = document.querySelector('textarea');
+                    el?.focus();
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-light-primary/10 text-light-primary font-semibold text-xs whitespace-nowrap"
+                >
+                  {pickLang(languageMode, 'लॉग जोड़ें', 'Log Now')}
+                </button>
+              </div>
+            )}
+
+            {filteredLogs.length === 0 ? (
+              <div className="py-12 px-4 text-center text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {pickLang(languageMode, 'कोई प्रविष्टि नहीं मिली।', 'No check-in logs found.')}
+              </div>
+            ) : (
+              <div className="divide-y divide-light-outline-variant/70 dark:divide-dark-outline-variant/70 max-h-[420px] overflow-y-auto pr-1">
+                {filteredLogs.map((entry) => (
                   <div
                     key={entry.id}
-                    className="py-2.5 flex items-start justify-between gap-3 text-xs"
+                    className="py-3 flex items-start justify-between gap-3 text-xs"
                   >
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 flex flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
                           {isEn
@@ -828,13 +1933,23 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                         <span className="font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                           E {entry.energy}/5 · F {entry.focus}/5
                         </span>
+                        {entry.alignmentScore && (
+                          <span className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-mono font-semibold text-[10px]">
+                            {entry.alignmentScore}% {pickLang(languageMode, 'सामंजस्य', 'Aligned')}
+                          </span>
+                        )}
                         <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          · {entry.dateKey} · {entry.tithiHi} · {entry.nakshatraHi} · {entry.mahadashaHi}–{entry.antardashaHi}
+                          · {entry.dateKey} · {entry.tithiHi} · {entry.nakshatraHi}
                         </span>
                       </div>
                       {entry.note && (
-                        <p className="mt-1 text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                        <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                           {entry.note}
+                        </p>
+                      )}
+                      {entry.reflectionNote && (
+                        <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant italic border-l-2 border-indigo-400 pl-2 mt-0.5">
+                          "{entry.reflectionNote}"
                         </p>
                       )}
                     </div>
@@ -842,141 +1957,240 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                       type="button"
                       onClick={() => onDeleteBehaviourLog(entry.id)}
                       aria-label={pickLang(languageMode, 'प्रविष्टि हटाएँ', 'Delete check-in')}
-                      className="text-light-outline dark:text-dark-outline hover:text-light-error dark:hover:text-dark-error p-1 shrink-0"
+                      className="text-light-outline dark:text-dark-outline hover:text-light-error dark:hover:text-dark-error p-1.5 shrink-0"
                     >
-                      <span className="material-symbols-outlined text-[16px]">delete</span>
+                      <span className="material-symbols-outlined text-[18px]">delete</span>
                     </button>
                   </div>
                 ))}
               </div>
             )}
-          </div>
-        </article>
-      </section>
+          </article>
 
-      {/* Row 3: Relationship Dynamics (6 cols) & 7-Day Vedic Lifestyle Planner (6 cols) */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <article className="lg:col-span-6 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 flex flex-col justify-between gap-4">
-          <header className="flex items-start justify-between gap-3">
+          <div className="lg:col-span-12">
+            <VedicAmbientSoundscapePanel compact languageMode={languageMode} />
+          </div>
+        </section>
+      )}
+
+      {/* 7. SUB-VIEW: PARTNER & FAMILY COMPARISON ON SAME DATE */}
+      {activeTab === 'comparison' && (
+        <section className="flex flex-col gap-6">
+          <header className="p-5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-medium text-light-primary dark:text-dark-primary">
-                {pickLang(languageMode, 'पारस्परिक व्यवहार व ऊर्जा संतुलन', 'Relationship Energy & Behavioural Dynamics')}
+              <div className="text-xs font-medium text-light-secondary dark:text-dark-secondary">
+                {pickLang(languageMode, 'एक ही तिथि पर दो कुंडलियों की तुलना', 'Same-Day Couple & Profile Comparison')}
               </div>
-              <h2 className="font-title text-lg font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
-                {coupleDominance.person1Name} × {coupleDominance.person2Name}
+              <h2 className="font-headline text-xl font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                {effectiveMilanPerson1.name} × {effectiveMilanPerson2.name}
               </h2>
             </div>
-            <div className="text-right shrink-0">
-              <div className="font-mono tabular-nums text-xl font-bold text-light-tertiary dark:text-dark-tertiary">
-                {coupleDominance.energyMatchPct}%
-              </div>
-              <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {pickLang(languageMode, 'ऊर्जा सामंजस्य', 'Energy Match')}
+            <div className="flex items-center gap-3">
+              <div className="text-right">
+                <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {pickLang(languageMode, 'आज का पारस्परिक सामंजस्य', 'Today’s Synergy')}
+                </span>
+                <p className="font-mono tabular-nums text-2xl font-bold text-light-tertiary dark:text-dark-tertiary">
+                  {coupleDominance.energyMatchPct}%
+                </p>
               </div>
             </div>
           </header>
 
-          <p className="text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-            {coupleDominance.householdBossHeadlineHi} — {coupleDominance.householdBossDetailHi}
-          </p>
-
-          <div className="flex flex-col gap-3">
-            {coupleDominance.lifeFields.slice(0, 4).map((field) => {
-              const total = Math.max(1, field.person1Score + field.person2Score);
-              const p1Pct = Math.round((field.person1Score / total) * 100);
-              return (
-                <div key={field.id} className="flex flex-col gap-1">
-                  <div className="flex items-center justify-between text-xs gap-2">
-                    <span className="font-medium text-light-on-surface dark:text-dark-on-surface truncate">
-                      {field.titleHi}
-                    </span>
-                    <span className="font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
-                      {field.person1Score} : {field.person2Score}
-                    </span>
-                  </div>
-                  <div className="h-2 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden flex">
-                    <div
-                      className="h-full bg-light-primary dark:bg-dark-primary"
-                      style={{ width: `${p1Pct}%` }}
-                    />
-                    <div
-                      className="h-full bg-light-tertiary dark:bg-dark-tertiary"
-                      style={{ width: `${100 - p1Pct}%` }}
-                    />
-                  </div>
-                  <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {field.precautionHi}
-                  </p>
+          {/* Side-by-Side Comparison Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Person 1 Card */}
+            <article className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-light-primary dark:text-dark-primary">
+                  {pickLang(languageMode, 'प्रथम कुंडली (Primary)', 'Person 1')}
+                </span>
+                <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {effectiveMilanPerson1.birthDateStr}
+                </span>
+              </div>
+              <h3 className="font-title text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+                {effectiveMilanPerson1.name}
+              </h3>
+              <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container text-xs flex flex-col gap-1.5">
+                <div className="flex justify-between">
+                  <span>{pickLang(languageMode, 'चन्द्र गोचर भाव:', 'Transit Moon House:')}</span>
+                  <strong className="font-mono">भाव {dailyPulse.chandraHouseFromNatal}</strong>
                 </div>
-              );
-            })}
+                <div className="flex justify-between">
+                  <span>{pickLang(languageMode, 'मनोभाव प्रवाह:', 'Mind Tone:')}</span>
+                  <strong className="text-light-primary dark:text-dark-primary">{dailyPulse.weatherLabelHi}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span>{pickLang(languageMode, 'ऊर्जा स्तर:', 'Energy Drive:')}</span>
+                  <strong className="font-mono">{visualScores.energyScore}%</strong>
+                </div>
+              </div>
+            </article>
+
+            {/* Person 2 Card */}
+            <article className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-light-tertiary dark:text-dark-tertiary">
+                  {pickLang(languageMode, 'साथी कुंडली (Partner / Family)', 'Person 2')}
+                </span>
+                <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {effectiveMilanPerson2.birthDateStr}
+                </span>
+              </div>
+              <h3 className="font-title text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+                {effectiveMilanPerson2.name}
+              </h3>
+              <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container text-xs flex flex-col gap-1.5">
+                <div className="flex justify-between">
+                  <span>{pickLang(languageMode, 'चन्द्र गोचर तालमेल:', 'Transit Harmony:')}</span>
+                  <strong className="font-mono text-light-tertiary dark:text-dark-tertiary">
+                    {coupleDominance.energyMatchPct}%
+                  </strong>
+                </div>
+                <div className="flex justify-between">
+                  <span>{pickLang(languageMode, 'घरेलू संतुलन संकेत:', 'Household Dynamic:')}</span>
+                  <strong className="text-light-on-surface dark:text-dark-on-surface">
+                    {coupleDominance.householdBossHeadlineHi}
+                  </strong>
+                </div>
+                <div className="flex justify-between">
+                  <span>{pickLang(languageMode, 'प्रभाव जोखिम:', 'Dominance Alert:')}</span>
+                  <strong>{coupleDominance.overpoweringRiskLabelHi}</strong>
+                </div>
+              </div>
+            </article>
           </div>
 
-          <footer className="pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-wrap items-center justify-between gap-2">
-            <span>
-              {pickLang(languageMode, 'प्रभाव जोखिम:', 'Dominance Risk:')}{' '}
-              <strong className="text-light-on-surface dark:text-dark-on-surface">
-                {coupleDominance.overpoweringRiskLabelHi}
-              </strong>
-            </span>
-            <span>
+          {/* Today's Joint Recommendation */}
+          <div className="p-5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-light-primary dark:text-dark-primary">
+              {pickLang(languageMode, 'आज के लिए संयुक्त व्यवहार सूत्र', 'Today’s Joint Communication Guide')}
+            </h3>
+            <p className="text-xs sm:text-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+              {coupleDominance.householdBossDetailHi}
+            </p>
+            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {pickLang(
                 languageMode,
-                'कुंडली → मिलान टैब से साथी विवरण बदलें',
-                'Switch partner profiles in Kundali → Guna Milan'
+                'सलाह: यदि एक साथी में ऊर्जा अधिक हो और दूसरे में विचारशीलता, तो निर्णय लेते समय दोनों के दृष्टिकोण का सम्मान करें।',
+                'Guidance: When one partner has high energy drive and the other is contemplative, pause before decisive steps.'
               )}
-            </span>
-          </footer>
-        </article>
+            </p>
+          </div>
+        </section>
+      )}
 
-        {/* 7-Day Weekday (Vara) Vedic Lifestyle Planner */}
-        <article className="lg:col-span-6 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-6 flex flex-col gap-4">
+      {/* 8. SUB-VIEW: AI EXPLAINER ("ASK WHY" / व्यवहार मीमांसा) */}
+      {activeTab === 'ask-why' && (
+        <section className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 flex flex-col gap-5">
           <header>
             <div className="text-xs font-medium text-light-secondary dark:text-dark-secondary">
-              {pickLang(languageMode, 'सप्तवार ग्रह-अनुरूप जीवनचर्या', '7-Day Planetary Behavioural Rhythm')}
+              {pickLang(languageMode, 'ज्योतिषीय मनोविज्ञान व कारण मीमांसा', 'Astro-Psychology Q&A & Analysis')}
             </div>
-            <h2 className="font-title text-lg font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
-              {pickLang(languageMode, 'साप्ताहिक वैदिक व्यवहार नियोजक', 'Weekly Vedic Lifestyle Planner')}
+            <h2 className="font-headline text-xl font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5">
+              {pickLang(languageMode, 'आज ऐसा प्रभाव क्यों है? (Ask Why)', 'Why is today flagged this way?')}
             </h2>
+            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
+              {pickLang(
+                languageMode,
+                'चन्द्र गोचर, विंशोत्तरी दशा और जन्म लग्न के आधार पर अपने मानसिक व व्यावहारिक पैटर्न का गहरा वैज्ञानिक कारण जानें।',
+                'Understand the cosmic rationale linking your natal temperament, transit Moon, and active Vimshottari Dasha.'
+              )}
+            </p>
           </header>
 
-          <div className="divide-y divide-light-outline-variant/80 dark:divide-dark-outline-variant/80">
-            {WEEKLY_VEDIC_PLANNER.map((day) => {
-              const isToday = day.weekdayIndex === panchang.weekdayIndex;
-              return (
-                <div
-                  key={day.weekdayIndex}
-                  className={`py-2.5 px-2.5 -mx-2.5 rounded-lg flex flex-col gap-0.5 ${
-                    isToday
-                      ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-primary/40 dark:border-dark-primary/40'
-                      : ''
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
-                      {isEn ? day.dayEn : day.dayHi} · {isEn ? day.grahaEn : day.grahaHi}
-                      {isToday && (
-                        <span className="ml-2 text-light-primary dark:text-dark-primary font-semibold">
-                          ({pickLang(languageMode, 'आज', 'Today')})
-                        </span>
-                      )}
-                    </span>
-                    <span className="text-light-secondary dark:text-dark-secondary font-medium truncate">
-                      {isEn ? day.focusEn : day.focusHi}
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-wrap justify-between gap-x-3">
-                    <span>{isEn ? day.idealForEn : day.idealForHi}</span>
-                    <span className="text-light-tertiary dark:text-dark-tertiary">
-                      {isEn ? day.groundingEn : day.groundingHi}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
+          {/* Quick Prompt Chips */}
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              pickLang(languageMode, 'आज एकाग्रता / ऊर्जा ऐसी क्यों है?', 'Why is focus/energy flagged this way?'),
+              pickLang(languageMode, 'आज के चन्द्र गोचर का मन पर क्या असर है?', 'How is Moon transit affecting me today?'),
+              pickLang(languageMode, 'साथी के साथ संवाद का आज सबसे अच्छा समय?', 'Best communication window with partner?'),
+              pickLang(languageMode, 'आज तनाव से बचने के लिए क्या उपाय करें?', 'How to avoid restless overload today?'),
+            ].map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => {
+                  setCustomQuestion(chip);
+                  handleFetchBehaviourCoach(chip);
+                }}
+                disabled={coachLoading}
+                className="min-h-[44px] px-3.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-xs text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary disabled:opacity-50 text-left"
+              >
+                {chip}
+              </button>
+            ))}
           </div>
-        </article>
-      </section>
+
+          {/* Custom Question Form */}
+          <div className="flex flex-col sm:flex-row items-center gap-2">
+            <input
+              type="text"
+              value={customQuestion}
+              onChange={(e) => setCustomQuestion(e.target.value)}
+              placeholder={pickLang(
+                languageMode,
+                'अपना प्रश्न लिखें (उदा: आज बड़े निर्णय लूँ या टालूँ?)...',
+                'Ask custom question (e.g. Should I make major commitments today?)...'
+              )}
+              className="flex-1 w-full min-h-[44px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-3.5 text-xs sm:text-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary"
+            />
+            <button
+              type="button"
+              onClick={() => handleFetchBehaviourCoach(customQuestion)}
+              disabled={coachLoading}
+              className="w-full sm:w-auto min-h-[44px] px-5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 disabled:opacity-50 whitespace-nowrap"
+            >
+              {coachLoading
+                ? pickLang(languageMode, 'विश्लेषण हो रहा है...', 'Analyzing...')
+                : pickLang(languageMode, 'कारण जानें', 'Explain Why')}
+            </button>
+          </div>
+
+          {coachError && (
+            <p className="text-xs text-light-error dark:text-dark-error">{coachError}</p>
+          )}
+
+          {/* AI Result Card */}
+          {coachResult && (
+            <div className="p-5 rounded-xl border border-light-primary/30 dark:border-dark-primary/30 bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-3">
+              <h3 className="font-headline text-lg font-bold text-light-primary dark:text-dark-primary">
+                {coachResult.headline}
+              </h3>
+              <p className="text-xs sm:text-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                {coachResult.mindPattern}
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant text-xs">
+                <div>
+                  <strong className="text-light-on-surface dark:text-dark-on-surface block mb-0.5">
+                    {pickLang(languageMode, 'संवाद सूत्र:', 'Communication:')}
+                  </strong>
+                  <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {coachResult.communicationCue}
+                  </p>
+                </div>
+                <div>
+                  <strong className="text-light-on-surface dark:text-dark-on-surface block mb-0.5">
+                    {pickLang(languageMode, 'निर्णय समय:', 'Decision Timing:')}
+                  </strong>
+                  <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {coachResult.decisionTiming}
+                  </p>
+                </div>
+                <div>
+                  <strong className="text-light-tertiary dark:text-dark-tertiary block mb-0.5">
+                    {pickLang(languageMode, 'संतुलन अभ्यास:', 'Grounding Habit:')}
+                  </strong>
+                  <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {coachResult.groundingHabit}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 };

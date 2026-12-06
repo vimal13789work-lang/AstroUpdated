@@ -18,6 +18,9 @@ import {
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
 import { MonthlyMuhuratQuickSearchCard } from './MonthlyMuhuratQuickSearchCard';
 import { DishaShoolTravelAdvisorCard } from './DishaShoolTravelAdvisorCard';
+import { DayRibbonTimeline } from './DayRibbonTimeline';
+import { InstantActionAdvisorCard } from './InstantActionAdvisorCard';
+import { ShubhMuhuratQuickPlannerCard } from './ShubhMuhuratQuickPlannerCard';
 
 interface MuhuratChoghadiyaViewProps {
   panchang: PanchangData;
@@ -352,6 +355,21 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
           </section>
         );
       })()}
+
+      {/* 24-Hour Muhurat Day Ribbon */}
+      <DayRibbonTimeline
+        panchang={panchang}
+        nowMinutes={nowMinutes}
+        languageMode={languageMode}
+        onSelectTime={(m) => setScrubMinutes(m)}
+      />
+
+      {/* Instant Action Advisor */}
+      <InstantActionAdvisorCard
+        panchang={panchang}
+        nowMinutes={inspectedMinutes}
+        languageMode={languageMode}
+      />
 
       {/* Interactive 24-Hour Solar Muhurat Dial (5 cols) + Choghadiya Explorer (7 cols) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
@@ -985,6 +1003,14 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
       </section>
 
       <DishaShoolTravelAdvisorCard panchang={panchang} languageMode={languageMode} />
+
+      {/* 60-Day Goal-Based Shubh Muhurat Quick-Planner */}
+      <ShubhMuhuratQuickPlannerCard
+        selectedDate={selectedDate}
+        city={panchang.city}
+        languageMode={languageMode}
+        onSelectDate={onSelectDate}
+      />
     </div>
   );
 };

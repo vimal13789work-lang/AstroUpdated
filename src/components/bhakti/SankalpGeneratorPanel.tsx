@@ -6,6 +6,7 @@ import {
   DEVOTIONAL_VOICE_OPTIONS,
   GeminiTtsVoiceId,
   fetchGeminiTtsAudioUrl,
+  playDeviceSpeechFallback,
 } from '../../lib/bhaktiAudioEngine';
 
 const STORAGE_SANKALP_GOTRA_KEY = 'surya_panchang_sankalp_gotra_v1';
@@ -81,6 +82,7 @@ export const SankalpGeneratorPanel: React.FC<SankalpGeneratorPanelProps> = ({
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const cancelSpeechRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (profile.name.trim()) {
@@ -100,6 +102,10 @@ export const SankalpGeneratorPanel: React.FC<SankalpGeneratorPanelProps> = ({
 
   useEffect(() => {
     return () => {
+      cancelSpeechRef.current?.();
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;
@@ -149,8 +155,15 @@ export const SankalpGeneratorPanel: React.FC<SankalpGeneratorPanelProps> = ({
   };
 
   const handleToggleRecite = async () => {
-    if (audioPlaying && audioRef.current) {
-      audioRef.current.pause();
+    if (audioPlaying) {
+      cancelSpeechRef.current?.();
+      cancelSpeechRef.current = null;
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
       setAudioPlaying(false);
       return;
     }
@@ -179,14 +192,39 @@ export const SankalpGeneratorPanel: React.FC<SankalpGeneratorPanelProps> = ({
       audioRef.current = el;
       await el.play();
       setAudioPlaying(true);
-    } catch (err) {
-      setAudioError(
-        err instanceof Error
-          ? err.message
-          : isEn
+    } catch {
+      // Fallback seamlessly to device speech synthesis
+      const cancel = playDeviceSpeechFallback({
+        text: sankalpText,
+        lang: 'hi-IN',
+        onStart: () => {
+          setAudioPlaying(true);
+          setAudioError(null);
+        },
+        onEnd: () => {
+          setAudioPlaying(false);
+          cancelSpeechRef.current = null;
+        },
+        onError: () => {
+          setAudioPlaying(false);
+          setAudioError(
+            isEn
+              ? 'Audio recitation unavailable offline.'
+              : 'ऑडियो पाठ अभी उपलब्ध नहीं है।'
+          );
+        },
+      });
+
+      if (cancel) {
+        cancelSpeechRef.current = cancel;
+        setAudioPlaying(true);
+      } else {
+        setAudioError(
+          isEn
             ? 'Audio recitation unavailable offline.'
             : 'ऑडियो पाठ अभी उपलब्ध नहीं है।'
-      );
+        );
+      }
     } finally {
       setAudioLoading(false);
     }

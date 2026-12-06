@@ -11,6 +11,7 @@ import {
 } from './KundaliChartVisuals';
 import { DrishtiWheelAndSkyAnalyzer } from './DrishtiWheelAndSkyAnalyzer';
 import { VedicDeepAnalysisPanel } from './VedicDeepAnalysisPanel';
+import { DualTransitNatalChartCard } from './DualTransitNatalChartCard';
 
 export const PersonalChartsView: React.FC = () => {
   const { languageMode } = useAppSettings();
@@ -336,6 +337,9 @@ export const PersonalChartsView: React.FC = () => {
           </table>
         </div>
       </section>
+
+      {/* Dual Transit-over-Natal Interactive Chart Overlay */}
+      <DualTransitNatalChartCard />
 
       {/* Interactive SVG Drishti Wheel, 360° Sky & Graha Yuddha Analyzer */}
       <DrishtiWheelAndSkyAnalyzer />

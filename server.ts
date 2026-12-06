@@ -1744,6 +1744,107 @@ Respond in ${languageMode === 'en' ? 'clear, warm English with key Sanskrit/Vedi
     }
   });
 
+  app.post('/api/swapna-interpret', async (req, res) => {
+    try {
+      const ai = createGeminiClient();
+      if (!ai) {
+        res.status(503).json({
+          error:
+            'AI सेवा उपलब्ध नहीं है। कृपया Settings > Secrets में GEMINI_API_KEY जाँचें।',
+        });
+        return;
+      }
+
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const title = sanitizeShortText(body.title, 120) || 'स्वप्न विवरण';
+      const narrative = sanitizeShortText(body.narrative, 600);
+      const praharaLabel = sanitizeShortText(body.praharaLabel, 80) || 'चतुर्थ प्रहर';
+      const tone = sanitizeShortText(body.tone, 40) || 'vivid';
+      const symbols = Array.isArray(body.symbols)
+        ? body.symbols
+            .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+            .slice(0, 6)
+            .map((s) => sanitizeShortText(s, 60))
+        : [];
+      const tithiHi = sanitizeShortText(body.tithiHi, 60);
+      const nakshatraHi = sanitizeShortText(body.nakshatraHi, 60);
+      const pakshaHi = sanitizeShortText(body.pakshaHi, 40);
+      const chandraRashiHi = sanitizeShortText(body.chandraRashiHi, 40);
+      const mahadashaHi = sanitizeShortText(body.mahadashaHi, 40);
+      const antardashaHi = sanitizeShortText(body.antardashaHi, 40);
+      const lagnaHi = sanitizeShortText(body.lagnaHi, 40);
+      const languageMode = body.languageMode === 'en' ? 'en' : 'hi';
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: `You are a calm, scholarly Vedic Swapna Shastra & Behavioural Psychology guide.
+Interpret this recorded dream without superstition, fear-mongering, or fatalism:
+- Dream Title: ${title}
+- Dream Details: ${narrative || '(Only symbols & Prahara provided)'}
+- Night Watch (Prahara): ${praharaLabel}
+- Tone: ${tone}
+- Key Symbols: ${symbols.join(', ') || 'None specified'}
+- Panchang Context: Tithi ${tithiHi}, ${pakshaHi}, Moon Nakshatra ${nakshatraHi}, Chandra Rashi ${chandraRashiHi}
+- Native Context: Lagna ${lagnaHi}, Active Dasha ${mahadashaHi} Mahadasha / ${antardashaHi} Antardasha
+Respond in ${languageMode === 'en' ? 'clear, calm English incorporating authentic Sanskrit Swapna Shastra terms' : 'शुद्ध, शांत व सरल हिन्दी (देवनागरी)'}. No markdown formatting.`,
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              headline: { type: Type.STRING, description: 'Short 5-8 word insight headline' },
+              classicalLens: { type: Type.STRING, description: '2 sentences on classical Swapna Shastra meaning of Prahara & symbols' },
+              dashaMoonLink: { type: Type.STRING, description: '1-2 sentences linking Moon Nakshatra/Tithi and active Dasha state' },
+              psychologicalReflection: { type: Type.STRING, description: '2 sentences on emotional & behavioural reflection' },
+              gentleAction: { type: Type.STRING, description: '1 practical sattvic habit or mindfulness step' },
+            },
+            required: [
+              'headline',
+              'classicalLens',
+              'dashaMoonLink',
+              'psychologicalReflection',
+              'gentleAction',
+            ],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim());
+      if (!parsed.headline || !parsed.classicalLens) {
+        throw new Error('Incomplete Swapna Shastra response');
+      }
+      res.json({ interpretation: parsed });
+    } catch (err: unknown) {
+      const status =
+        typeof err === 'object' && err !== null && 'status' in err
+          ? Number((err as { status?: number }).status)
+          : 500;
+      const errMessage = err instanceof Error ? err.message : '';
+      if (
+        status === 403 ||
+        errMessage.includes('API_KEY_INVALID') ||
+        errMessage.includes('PERMISSION_DENIED')
+      ) {
+        res.status(403).json({
+          error:
+            'API कुंजी मान्य नहीं है। कृपया Settings > Secrets में जाकर कुंजी की जांच करें।',
+        });
+        return;
+      }
+      if (status === 429 || errMessage.includes('RESOURCE_EXHAUSTED')) {
+        res.status(429).json({
+          error: 'अनुरोध सीमा पूर्ण हो गई है। कृपया कुछ क्षणों बाद पुनः प्रयास करें।',
+        });
+        return;
+      }
+      res.status(500).json({
+        error:
+          'स्वप्न विवेचन तैयार करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।',
+      });
+    }
+  });
+
   if (!isProduction) {
     // Serve a zero-WebSocket /@vite/client shim when HMR is disabled in proxied preview environments
     // so CSS injection (updateStyle/removeStyle) and module hot contexts work without WebSocket errors.

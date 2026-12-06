@@ -28,6 +28,7 @@ interface FullPanchangTableViewProps {
   onResetToday: () => void;
   onOpenMuhuratCalendar: (category?: MuhuratEventCategoryId) => void;
   languageMode: AppLanguageMode;
+  onOpenShareStudio?: () => void;
 }
 
 function qualityTextTone(quality: QualityLevel): string {
@@ -47,6 +48,7 @@ export const FullPanchangTableView: React.FC<FullPanchangTableViewProps> = ({
   onResetToday,
   onOpenMuhuratCalendar,
   languageMode,
+  onOpenShareStudio,
 }) => {
   const isEn = languageMode === 'en';
   const { profile, kundali, dasha } = useUserProfile();
@@ -240,6 +242,17 @@ export const FullPanchangTableView: React.FC<FullPanchangTableViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onOpenShareStudio && (
+              <button
+                type="button"
+                onClick={onOpenShareStudio}
+                className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-lg border border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary text-xs font-semibold hover:bg-light-primary/20 whitespace-nowrap"
+                title={pickLang(languageMode, 'विजुअल शेयर कार्ड स्टूडियो खोलें', 'Open Visual Share Card Studio')}
+              >
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">auto_awesome_mosaic</span>
+                <span>{pickLang(languageMode, 'सोशल कार्ड', 'Social Card')}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleExportDayIcs}
