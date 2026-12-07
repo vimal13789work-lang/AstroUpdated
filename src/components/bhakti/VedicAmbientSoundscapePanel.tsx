@@ -58,7 +58,7 @@ export const VedicAmbientSoundscapePanel: React.FC<VedicAmbientSoundscapePanelPr
           <div
             role="group"
             aria-label={isEn ? 'Soundscape Presets' : 'नाद विकल्प'}
-            className="flex items-center gap-1.5 flex-wrap"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap py-0.5 max-w-full"
           >
             {presets.map((preset) => {
               const isSelected = activePreset === preset.id;

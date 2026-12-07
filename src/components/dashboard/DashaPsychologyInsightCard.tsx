@@ -325,22 +325,22 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
   return (
     <article
       aria-label={isEn ? 'Dasha Psychology and Mental Rhythm Insight' : 'दशा मनोविज्ञान एवं आंतरिक चेतना अंतर्दृष्टि'}
-      className={`rounded-2xl border border-indigo-200/80 dark:border-indigo-800/70 bg-gradient-to-br from-indigo-50/70 via-white to-amber-50/40 dark:from-indigo-950/40 dark:via-dark-surface-container-low dark:to-amber-950/20 p-5 md:p-6 shadow-sm flex flex-col justify-between gap-5 relative overflow-hidden transition-all ${className}`}
+      className={`rounded-2xl border border-indigo-300/80 dark:border-indigo-700/80 bg-gradient-to-br from-indigo-500/10 via-white to-amber-500/10 dark:from-indigo-950/45 dark:via-dark-surface-container-low dark:to-amber-950/30 p-3.5 sm:p-4 shadow-sm flex flex-col justify-between gap-3 relative overflow-hidden transition-all ${className}`}
     >
       {/* Decorative celestial background ambient aura */}
       <div
-        className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-amber-500/10 blur-3xl pointer-events-none"
+        className="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-gradient-to-br from-indigo-500/15 via-purple-500/15 to-amber-500/15 blur-2xl pointer-events-none"
         aria-hidden="true"
       />
 
       {/* Top Header Row: Icon, Macro/Micro Badges, Harmony Tier */}
-      <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 relative z-10">
-        <div className="flex items-start gap-3">
+      <header className="flex flex-col gap-2 relative z-10">
+        <div className="flex items-start gap-2.5">
           <span
-            className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center font-bold shadow-md shadow-indigo-500/20 shrink-0"
+            className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 via-purple-600 to-fuchsia-600 text-white flex items-center justify-center font-bold shadow-sm shadow-indigo-500/25 shrink-0"
             aria-hidden="true"
           >
-            <span className="material-symbols-outlined text-[22px]">psychology</span>
+            <span className="material-symbols-outlined text-[18px]">psychology</span>
           </span>
 
           <div className="flex flex-col gap-0.5">
@@ -369,7 +369,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
               </span>
             </div>
 
-            <h2 className="font-headline text-xl md:text-2xl font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface mt-0.5 text-balance">
+            <h2 className="font-headline text-base sm:text-lg font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface text-balance">
               {isEn
                 ? `${mahaEn.archetype} × ${antarEn.archetype}`
                 : `${maha.nameHi} महादशा में ${antar.nameHi} का मनोवैज्ञानिक प्रभाव`}
@@ -378,11 +378,11 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
         </div>
 
         {/* Harmony Status indicator & Copy Action */}
-        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${harmonyInfo.borderClass} ${harmonyInfo.bgClass} ${harmonyInfo.textClass}`}
+            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${harmonyInfo.borderClass} ${harmonyInfo.bgClass} ${harmonyInfo.textClass}`}
           >
-            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+            <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
               auto_awesome
             </span>
             <span>{harmonyInfo.label}</span>
@@ -397,13 +397,13 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
                 ? (isEn ? 'Collapse detailed analysis' : 'विस्तृत विश्लेषण समेटें')
                 : (isEn ? 'Reveal deeper psychological analysis' : 'गहन मनोवैज्ञानिक विश्लेषण खोलें')
             }
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-xs font-semibold transition-all shadow-2xs whitespace-nowrap ${
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all shadow-2xs whitespace-nowrap ${
               isExpanded
                 ? 'bg-indigo-600 text-white border-indigo-700 shadow-indigo-500/20'
                 : 'border-indigo-300 dark:border-indigo-700 bg-indigo-50/90 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/60'
             }`}
           >
-            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
               {isExpanded ? 'unfold_less' : 'cognition'}
             </span>
             <span>
@@ -418,12 +418,12 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
               type="button"
               onClick={onOpenShareStudio}
               title={isEn ? 'Generate & Export Visual Share Card' : 'विजुअल शेयर कार्ड तैयार करें'}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-indigo-200/80 dark:border-indigo-800/80 bg-white/80 dark:bg-dark-surface-container text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors shadow-2xs whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-200/80 dark:border-indigo-800/80 bg-white/80 dark:bg-dark-surface-container text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors shadow-2xs whitespace-nowrap"
             >
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                 auto_awesome_mosaic
               </span>
-              <span>{isEn ? 'Share Card' : 'शेयर कार्ड'}</span>
+              <span>{isEn ? 'Share' : 'शेयर कार्ड'}</span>
             </button>
           )}
 
@@ -431,9 +431,9 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
             type="button"
             onClick={handleCopyInsight}
             title={isEn ? 'Copy psychological summary' : 'मनोवैज्ञानिक सार कॉपी करें'}
-            className="w-8 h-8 rounded-lg border border-indigo-200/80 dark:border-indigo-800/80 bg-white/80 dark:bg-dark-surface-container flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+            className="w-7 h-7 rounded-lg border border-indigo-200/80 dark:border-indigo-800/80 bg-white/80 dark:bg-dark-surface-container flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
           >
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
               {copied ? 'done' : 'content_copy'}
             </span>
           </button>
@@ -457,9 +457,9 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
             ? (isEn ? 'Click to collapse detailed Vedic analysis' : 'गहन वैदिक विश्लेषण समेटने के लिए क्लिक करें')
             : (isEn ? 'Click to reveal deeper psychological analysis' : 'गहन मनोवैज्ञानिक विश्लेषण खोलने के लिए क्लिक करें')
         }
-        className="relative z-10 bg-white/70 dark:bg-dark-surface-container/60 hover:bg-white/90 dark:hover:bg-dark-surface-container border border-indigo-100/90 dark:border-indigo-900/60 hover:border-indigo-300 dark:hover:border-indigo-700 rounded-xl p-4 sm:p-4.5 flex flex-col gap-2.5 shadow-2xs transition-all cursor-pointer group"
+        className="relative z-10 bg-white/75 dark:bg-dark-surface-container/70 hover:bg-white/95 dark:hover:bg-dark-surface-container border border-indigo-200/80 dark:border-indigo-800/60 hover:border-indigo-400 dark:hover:border-indigo-600 rounded-xl p-3 flex flex-col gap-2 shadow-2xs transition-all cursor-pointer group"
       >
-        <p className="text-sm md:text-[15px] leading-relaxed text-light-on-surface dark:text-dark-on-surface font-medium">
+        <p className="text-xs sm:text-[13px] leading-relaxed text-light-on-surface dark:text-dark-on-surface font-medium">
           {synthesisSummary}
         </p>
 
@@ -523,20 +523,20 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
       </div>
 
       {/* Interactive Segmented Selector for Psychological Dimensions */}
-      <div className="flex flex-col gap-3 relative z-10">
+      <div className="flex flex-col gap-2.5 relative z-10">
         <div
           role="tablist"
           aria-label={isEn ? 'Psychological Insight Sections' : 'मनोवैज्ञानिक आयाम चयन'}
-          className="inline-flex p-1 rounded-xl bg-indigo-100/60 dark:bg-indigo-950/60 border border-indigo-200/60 dark:border-indigo-800/60 self-start text-xs font-semibold"
+          className="flex flex-wrap p-0.5 rounded-xl bg-indigo-100/70 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/60 self-start text-[11px] font-semibold gap-0.5"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'overview'}
             onClick={() => setActiveTab('overview')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-2.5 py-1 rounded-lg whitespace-nowrap transition-all ${
               activeTab === 'overview'
-                ? 'bg-white dark:bg-dark-surface-container text-indigo-950 dark:text-indigo-100 shadow-xs'
+                ? 'bg-indigo-600 text-white shadow-xs'
                 : 'text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-white'
             }`}
           >
@@ -547,9 +547,9 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
             role="tab"
             aria-selected={activeTab === 'shadows'}
             onClick={() => setActiveTab('shadows')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-2.5 py-1 rounded-lg whitespace-nowrap transition-all ${
               activeTab === 'shadows'
-                ? 'bg-white dark:bg-dark-surface-container text-indigo-950 dark:text-indigo-100 shadow-xs'
+                ? 'bg-indigo-600 text-white shadow-xs'
                 : 'text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-white'
             }`}
           >
@@ -560,9 +560,9 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
             role="tab"
             aria-selected={activeTab === 'grounding'}
             onClick={() => setActiveTab('grounding')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-2.5 py-1 rounded-lg whitespace-nowrap transition-all ${
               activeTab === 'grounding'
-                ? 'bg-white dark:bg-dark-surface-container text-indigo-950 dark:text-indigo-100 shadow-xs'
+                ? 'bg-indigo-600 text-white shadow-xs'
                 : 'text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-white'
             }`}
           >
@@ -572,27 +572,27 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
 
         {/* Tab Content 1: Overview */}
         {activeTab === 'overview' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            <div className="p-3.5 rounded-xl border border-indigo-200/70 dark:border-indigo-800/60 bg-white/80 dark:bg-dark-surface-container/80 flex flex-col gap-1.5 shadow-2xs">
-              <span className="font-semibold text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px] text-indigo-600 dark:text-indigo-400" aria-hidden="true">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div className="p-2.5 rounded-xl border border-sky-300/70 dark:border-sky-800/60 bg-sky-500/8 dark:bg-sky-950/35 flex flex-col gap-1 shadow-2xs">
+              <span className="font-semibold text-sky-900 dark:text-sky-300 flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[15px] text-sky-600 dark:text-sky-400" aria-hidden="true">
                   tune
                 </span>
                 <span>{isEn ? 'Cognitive Operating Tone' : 'सक्रिय संज्ञानात्मक स्वर'}</span>
               </span>
-              <p className="text-light-on-surface/90 dark:text-dark-on-surface/90 leading-relaxed font-medium">
+              <p className="text-light-on-surface/90 dark:text-dark-on-surface/90 leading-snug font-medium">
                 {isEn ? antarEn.coreDrive : guidance.behaviourSummaryHi}
               </p>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-indigo-200/70 dark:border-indigo-800/60 bg-white/80 dark:bg-dark-surface-container/80 flex flex-col gap-1.5 shadow-2xs">
-              <span className="font-semibold text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px] text-indigo-600 dark:text-indigo-400" aria-hidden="true">
+            <div className="p-2.5 rounded-xl border border-violet-300/70 dark:border-violet-800/60 bg-violet-500/8 dark:bg-violet-950/35 flex flex-col gap-1 shadow-2xs">
+              <span className="font-semibold text-violet-900 dark:text-violet-300 flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[15px] text-violet-600 dark:text-violet-400" aria-hidden="true">
                   work_history
                 </span>
                 <span>{isEn ? 'Vocational & Decision Pace' : 'व्यावहारिक निर्णय शैली'}</span>
               </span>
-              <p className="text-light-on-surface/90 dark:text-dark-on-surface/90 leading-relaxed font-medium">
+              <p className="text-light-on-surface/90 dark:text-dark-on-surface/90 leading-snug font-medium">
                 {isEn ? guidance.professionalOutlookHi : guidance.professionalOutlookHi}
               </p>
             </div>
@@ -601,27 +601,27 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
 
         {/* Tab Content 2: Strengths & Shadow Traps */}
         {activeTab === 'shadows' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            <div className="p-3.5 rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/40 flex flex-col gap-1.5 shadow-2xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div className="p-2.5 rounded-xl border border-emerald-300/80 dark:border-emerald-800/60 bg-emerald-500/10 dark:bg-emerald-950/40 flex flex-col gap-1 shadow-2xs">
               <div className="font-bold text-emerald-900 dark:text-emerald-300 flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px] text-emerald-600 dark:text-emerald-400" aria-hidden="true">
+                <span className="material-symbols-outlined text-[15px] text-emerald-600 dark:text-emerald-400" aria-hidden="true">
                   check_circle
                 </span>
                 <span>{isEn ? 'Cognitive Asset (Superpower)' : 'सक्रिय मानसिक शक्ति'}</span>
               </div>
-              <p className="text-emerald-950 dark:text-emerald-100 leading-relaxed font-medium">
+              <p className="text-emerald-950 dark:text-emerald-100 leading-snug font-medium">
                 {isEn ? antarEn.cognitiveStrength : guidance.positiveBehaviourHi.join(' ')}
               </p>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-rose-200/80 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/40 flex flex-col gap-1.5 shadow-2xs">
+            <div className="p-2.5 rounded-xl border border-rose-300/80 dark:border-rose-800/60 bg-rose-500/10 dark:bg-rose-950/40 flex flex-col gap-1 shadow-2xs">
               <div className="font-bold text-rose-900 dark:text-rose-300 flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px] text-rose-600 dark:text-rose-400" aria-hidden="true">
+                <span className="material-symbols-outlined text-[15px] text-rose-600 dark:text-rose-400" aria-hidden="true">
                   warning
                 </span>
                 <span>{isEn ? 'Stress Blindspot (Watch Out)' : 'मानसिक छाया व सावधानी'}</span>
               </div>
-              <p className="text-rose-950 dark:text-rose-100 leading-relaxed font-medium">
+              <p className="text-rose-950 dark:text-rose-100 leading-snug font-medium">
                 {isEn ? antarEn.stressWatchout : guidance.behaviourWatchoutsHi.join(' ')}
               </p>
             </div>
@@ -630,22 +630,22 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
 
         {/* Tab Content 3: Grounding & Mantra */}
         {activeTab === 'grounding' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            <div className="p-3.5 rounded-xl border border-amber-200/80 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/40 flex flex-col gap-1.5 shadow-2xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div className="p-2.5 rounded-xl border border-amber-300/80 dark:border-amber-800/60 bg-amber-500/10 dark:bg-amber-950/40 flex flex-col gap-1 shadow-2xs">
               <div className="font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px] text-amber-600 dark:text-amber-400" aria-hidden="true">
+                <span className="material-symbols-outlined text-[15px] text-amber-600 dark:text-amber-400" aria-hidden="true">
                   self_improvement
                 </span>
                 <span>{isEn ? 'Daily Mindset Grounding' : 'दैनिक मानसिक संतुलन अभ्यास'}</span>
               </div>
-              <p className="text-amber-950 dark:text-amber-100 leading-relaxed font-medium">
+              <p className="text-amber-950 dark:text-amber-100 leading-snug font-medium">
                 {isEn ? antarEn.groundingPractice : guidance.emotionalGroundingHi}
               </p>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-purple-200/80 dark:border-purple-800/60 bg-purple-50/70 dark:bg-purple-950/40 flex flex-col gap-1.5 shadow-2xs">
+            <div className="p-2.5 rounded-xl border border-purple-300/80 dark:border-purple-800/60 bg-purple-500/10 dark:bg-purple-950/40 flex flex-col gap-1 shadow-2xs">
               <div className="font-bold text-purple-900 dark:text-purple-300 flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px] text-purple-600 dark:text-purple-400" aria-hidden="true">
+                <span className="material-symbols-outlined text-[15px] text-purple-600 dark:text-purple-400" aria-hidden="true">
                   sound_sampler
                 </span>
                 <span>
@@ -654,7 +654,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
                     : `${antar.nameHi} शांति बीज मंत्र`}
                 </span>
               </div>
-              <p className="font-mono text-purple-950 dark:text-purple-100 text-[13px] leading-relaxed font-medium">
+              <p className="font-mono text-purple-950 dark:text-purple-100 text-xs leading-snug font-medium">
                 {antar.mantraHi}
               </p>
               <span className="text-[11px] text-purple-800/80 dark:text-purple-300/80">
@@ -681,7 +681,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
       )}
 
       {/* Footer Progress Strip & Deep Dive Navigation */}
-      <footer className="pt-3 border-t border-indigo-100 dark:border-indigo-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs relative z-10">
+      <footer className="pt-2.5 border-t border-indigo-200/70 dark:border-indigo-800/60 flex flex-wrap items-center justify-between gap-2.5 text-xs relative z-10">
         <div className="flex flex-col gap-1 sm:max-w-xs w-full">
           <div className="flex items-center justify-between font-mono tabular-nums text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <span>

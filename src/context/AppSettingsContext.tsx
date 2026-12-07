@@ -23,8 +23,10 @@ import {
 
 import {
   DEFAULT_HOMEPAGE_CONFIG,
+  DEFAULT_WIDGET_SPANS,
   HomepageBlockConfigItem,
   HomepageBlockId,
+  WidgetSpanOption,
   mergeHomepageConfig,
 } from '../types/homepageConfig';
 import { AppLanguageMode } from '../lib/i18n';
@@ -48,6 +50,7 @@ const STORAGE_THEME_KEY = 'surya_panchang_theme_v1';
 const STORAGE_LANGUAGE_KEY = 'surya_panchang_language_v1';
 const STORAGE_TEXT_SCALE_KEY = 'ui.textScale';
 const STORAGE_UI_MODE_KEY = 'ui.mode';
+const STORAGE_WIDGET_SPANS_KEY = 'surya_panchang_widget_spans_v1';
 
 export type TextScaleOption = '100' | '112.5' | '125';
 export type UiModeOption = 'simple' | 'expert';
@@ -147,6 +150,33 @@ function saveHomepageConfig(config: HomepageBlockConfigItem[]): void {
   }
 }
 
+function loadWidgetSpans(): Partial<Record<HomepageBlockId, WidgetSpanOption>> {
+  try {
+    const raw = localStorage.getItem(STORAGE_WIDGET_SPANS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const out: Partial<Record<HomepageBlockId, WidgetSpanOption>> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (v === 'sm' || v === 'md' || v === 'lg') {
+        out[k as HomepageBlockId] = v;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function saveWidgetSpans(
+  spans: Partial<Record<HomepageBlockId, WidgetSpanOption>>
+): void {
+  try {
+    localStorage.setItem(STORAGE_WIDGET_SPANS_KEY, JSON.stringify(spans));
+  } catch {
+    // ignore
+  }
+}
+
 interface AppSettingsContextValue {
   settings: AppConnectionSettings;
   isOffline: boolean;
@@ -179,12 +209,23 @@ interface AppSettingsContextValue {
   onOpenSettings: () => void;
   /** Customizable Homepage configuration (ordered blocks + visibility) */
   homepageConfig: HomepageBlockConfigItem[];
+  widgetSpans: Partial<Record<HomepageBlockId, WidgetSpanOption>>;
+  canUndoHomepageLayout: boolean;
   toggleHomepageBlock: (id: HomepageBlockId) => void;
   reorderHomepageBlocks: (fromIndex: number, toIndex: number) => void;
+  reorderHomepageBlockById: (sourceId: HomepageBlockId, targetId: HomepageBlockId) => void;
   moveHomepageBlockByStep: (id: HomepageBlockId, delta: -1 | 1) => void;
+  setWidgetSpan: (id: HomepageBlockId, span: WidgetSpanOption) => void;
+  cycleWidgetSpan: (id: HomepageBlockId) => void;
   setAllHomepageBlocks: (enabled: boolean) => void;
   applyHomepagePreset: (enabledIdsInOrder: HomepageBlockId[]) => void;
+  undoHomepageLayout: () => void;
   resetHomepageConfig: () => void;
+  /** Whole-page fullscreen state (native Browser Fullscreen API + mobile/iOS edge-to-edge fallback) */
+  isPageFullscreen: boolean;
+  enterPageFullscreen: () => void;
+  exitPageFullscreen: () => void;
+  togglePageFullscreen: () => void;
 }
 
 const AppSettingsContext = createContext<AppSettingsContextValue | null>(null);
@@ -216,14 +257,20 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   const [homepageConfig, setHomepageConfig] = useState<HomepageBlockConfigItem[]>(
     () => loadHomepageConfig()
   );
+  const [homepageHistory, setHomepageHistory] = useState<HomepageBlockConfigItem[][]>([]);
+  const [widgetSpans, setWidgetSpans] = useState<
+    Partial<Record<HomepageBlockId, WidgetSpanOption>>
+  >(() => loadWidgetSpans());
   const [cacheStats, setCacheStats] = useState<OfflineCacheStats>(() =>
     getOfflineCacheStats()
   );
   const [usageStats, setUsageStats] = useState<UsageAnalyticsStats>(() =>
     loadUsageAnalytics()
   );
+  const [isPageFullscreen, setIsPageFullscreen] = useState<boolean>(false);
 
   const skipAutoSyncRef = useRef(true);
+  const nativePageFsActiveRef = useRef(false);
 
   useEffect(() => {
     const handleHydrated = () => {
@@ -329,6 +376,10 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   }, [homepageConfig]);
 
   useEffect(() => {
+    saveWidgetSpans(widgetSpans);
+  }, [widgetSpans]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(STORAGE_LANGUAGE_KEY, languageMode);
     } catch {
@@ -387,31 +438,62 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
     setUsageStats(empty);
   }, []);
 
-  const toggleHomepageBlock = useCallback((id: HomepageBlockId) => {
-    setHomepageConfig((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, enabled: !item.enabled } : item
-      )
-    );
+  const pushHistory = useCallback((snapshot: HomepageBlockConfigItem[]) => {
+    setHomepageHistory((h) => [...h.slice(-14), snapshot.map((x) => ({ ...x }))]);
   }, []);
 
-  const reorderHomepageBlocks = useCallback((fromIndex: number, toIndex: number) => {
-    setHomepageConfig((prev) => {
-      if (
-        fromIndex < 0 ||
-        toIndex < 0 ||
-        fromIndex >= prev.length ||
-        toIndex >= prev.length ||
-        fromIndex === toIndex
-      ) {
-        return prev;
-      }
-      const next = [...prev];
-      const [moved] = next.splice(fromIndex, 1);
-      next.splice(toIndex, 0, moved);
-      return next;
-    });
-  }, []);
+  const toggleHomepageBlock = useCallback(
+    (id: HomepageBlockId) => {
+      setHomepageConfig((prev) => {
+        pushHistory(prev);
+        return prev.map((item) =>
+          item.id === id ? { ...item, enabled: !item.enabled } : item
+        );
+      });
+    },
+    [pushHistory]
+  );
+
+  const reorderHomepageBlocks = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      setHomepageConfig((prev) => {
+        if (
+          fromIndex < 0 ||
+          toIndex < 0 ||
+          fromIndex >= prev.length ||
+          toIndex >= prev.length ||
+          fromIndex === toIndex
+        ) {
+          return prev;
+        }
+        pushHistory(prev);
+        const next = [...prev];
+        const [moved] = next.splice(fromIndex, 1);
+        next.splice(toIndex, 0, moved);
+        return next;
+      });
+    },
+    [pushHistory]
+  );
+
+  const reorderHomepageBlockById = useCallback(
+    (sourceId: HomepageBlockId, targetId: HomepageBlockId) => {
+      if (sourceId === targetId) return;
+      setHomepageConfig((prev) => {
+        const fromIndex = prev.findIndex((item) => item.id === sourceId);
+        const toIndex = prev.findIndex((item) => item.id === targetId);
+        if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) {
+          return prev;
+        }
+        pushHistory(prev);
+        const next = [...prev];
+        const [moved] = next.splice(fromIndex, 1);
+        next.splice(toIndex, 0, moved);
+        return next;
+      });
+    },
+    [pushHistory]
+  );
 
   const moveHomepageBlockByStep = useCallback(
     (id: HomepageBlockId, delta: -1 | 1) => {
@@ -420,23 +502,44 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
         if (index === -1) return prev;
         const targetIndex = index + delta;
         if (targetIndex < 0 || targetIndex >= prev.length) return prev;
+        pushHistory(prev);
         const next = [...prev];
         const [moved] = next.splice(index, 1);
         next.splice(targetIndex, 0, moved);
         return next;
       });
     },
-    []
+    [pushHistory]
   );
 
-  const setAllHomepageBlocks = useCallback((enabled: boolean) => {
-    setHomepageConfig((prev) => prev.map((item) => ({ ...item, enabled })));
+  const setWidgetSpan = useCallback((id: HomepageBlockId, span: WidgetSpanOption) => {
+    setWidgetSpans((prev) => ({ ...prev, [id]: span }));
   }, []);
+
+  const cycleWidgetSpan = useCallback((id: HomepageBlockId) => {
+    setWidgetSpans((prev) => {
+      const current = prev[id] ?? DEFAULT_WIDGET_SPANS[id] ?? 'md';
+      const next: WidgetSpanOption =
+        current === 'sm' ? 'md' : current === 'md' ? 'lg' : 'sm';
+      return { ...prev, [id]: next };
+    });
+  }, []);
+
+  const setAllHomepageBlocks = useCallback(
+    (enabled: boolean) => {
+      setHomepageConfig((prev) => {
+        pushHistory(prev);
+        return prev.map((item) => ({ ...item, enabled }));
+      });
+    },
+    [pushHistory]
+  );
 
   const applyHomepagePreset = useCallback(
     (enabledIdsInOrder: HomepageBlockId[]) => {
       const presetSet = new Set(enabledIdsInOrder);
       setHomepageConfig((prev) => {
+        pushHistory(prev);
         const prioritized = enabledIdsInOrder.map((id) => ({
           id,
           enabled: true,
@@ -447,12 +550,148 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
         return [...prioritized, ...remaining];
       });
     },
-    []
+    [pushHistory]
   );
 
-  const resetHomepageConfig = useCallback(() => {
-    setHomepageConfig(DEFAULT_HOMEPAGE_CONFIG.map((item) => ({ ...item })));
+  const undoHomepageLayout = useCallback(() => {
+    setHomepageHistory((h) => {
+      if (h.length === 0) return h;
+      const last = h[h.length - 1];
+      setHomepageConfig(last);
+      return h.slice(0, -1);
+    });
   }, []);
+
+  const resetHomepageConfig = useCallback(() => {
+    setHomepageConfig((prev) => {
+      pushHistory(prev);
+      return DEFAULT_HOMEPAGE_CONFIG.map((item) => ({ ...item }));
+    });
+    setWidgetSpans({});
+  }, [pushHistory]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isPageFullscreen) {
+      root.setAttribute('data-page-fullscreen', 'true');
+    } else {
+      root.removeAttribute('data-page-fullscreen');
+    }
+  }, [isPageFullscreen]);
+
+  useEffect(() => {
+    const getFsElement = () => {
+      const doc = document as Document & {
+        webkitFullscreenElement?: Element | null;
+        mozFullScreenElement?: Element | null;
+        msFullscreenElement?: Element | null;
+      };
+      return (
+        doc.fullscreenElement ||
+        doc.webkitFullscreenElement ||
+        doc.mozFullScreenElement ||
+        doc.msFullscreenElement ||
+        null
+      );
+    };
+
+    const handleFsChange = () => {
+      const fsEl = getFsElement();
+      if (fsEl === document.documentElement) {
+        nativePageFsActiveRef.current = true;
+        setIsPageFullscreen(true);
+      } else if (!fsEl && nativePageFsActiveRef.current) {
+        nativePageFsActiveRef.current = false;
+        setIsPageFullscreen(false);
+      }
+    };
+
+    document.addEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
+    document.addEventListener('mozfullscreenchange', handleFsChange);
+    document.addEventListener('MSFullscreenChange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      document.removeEventListener('webkitfullscreenchange', handleFsChange);
+      document.removeEventListener('mozfullscreenchange', handleFsChange);
+      document.removeEventListener('MSFullscreenChange', handleFsChange);
+    };
+  }, []);
+
+  const enterPageFullscreen = useCallback(() => {
+    setIsPageFullscreen(true);
+    try {
+      const el = document.documentElement as HTMLElement & {
+        webkitRequestFullscreen?: (opts?: FullscreenOptions) => Promise<void> | void;
+        mozRequestFullScreen?: () => Promise<void> | void;
+        msRequestFullscreen?: () => Promise<void> | void;
+      };
+      if (el.requestFullscreen) {
+        nativePageFsActiveRef.current = true;
+        Promise.resolve(el.requestFullscreen({ navigationUI: 'hide' })).catch(() => {
+          try {
+            Promise.resolve(el.requestFullscreen()).catch(() => {
+              nativePageFsActiveRef.current = false;
+            });
+          } catch {
+            nativePageFsActiveRef.current = false;
+          }
+        });
+      } else if (el.webkitRequestFullscreen) {
+        nativePageFsActiveRef.current = true;
+        Promise.resolve(el.webkitRequestFullscreen()).catch(() => {
+          nativePageFsActiveRef.current = false;
+        });
+      } else if (el.mozRequestFullScreen) {
+        nativePageFsActiveRef.current = true;
+        Promise.resolve(el.mozRequestFullScreen()).catch(() => {
+          nativePageFsActiveRef.current = false;
+        });
+      } else if (el.msRequestFullscreen) {
+        nativePageFsActiveRef.current = true;
+        Promise.resolve(el.msRequestFullscreen()).catch(() => {
+          nativePageFsActiveRef.current = false;
+        });
+      }
+    } catch {
+      nativePageFsActiveRef.current = false;
+    }
+  }, []);
+
+  const exitPageFullscreen = useCallback(() => {
+    setIsPageFullscreen(false);
+    nativePageFsActiveRef.current = false;
+    try {
+      const doc = document as Document & {
+        webkitFullscreenElement?: Element | null;
+        webkitExitFullscreen?: () => Promise<void> | void;
+        mozCancelFullScreen?: () => Promise<void> | void;
+        msExitFullscreen?: () => Promise<void> | void;
+      };
+      const fsEl = doc.fullscreenElement || doc.webkitFullscreenElement;
+      if (fsEl) {
+        if (doc.exitFullscreen) {
+          Promise.resolve(doc.exitFullscreen()).catch(() => {});
+        } else if (doc.webkitExitFullscreen) {
+          Promise.resolve(doc.webkitExitFullscreen()).catch(() => {});
+        } else if (doc.mozCancelFullScreen) {
+          Promise.resolve(doc.mozCancelFullScreen()).catch(() => {});
+        } else if (doc.msExitFullscreen) {
+          Promise.resolve(doc.msExitFullscreen()).catch(() => {});
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const togglePageFullscreen = useCallback(() => {
+    if (isPageFullscreen) {
+      exitPageFullscreen();
+    } else {
+      enterPageFullscreen();
+    }
+  }, [isPageFullscreen, enterPageFullscreen, exitPageFullscreen]);
 
   const value = useMemo<AppSettingsContextValue>(
     () => ({
@@ -481,12 +720,22 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       resetUsageStats,
       onOpenSettings,
       homepageConfig,
+      widgetSpans,
+      canUndoHomepageLayout: homepageHistory.length > 0,
       toggleHomepageBlock,
       reorderHomepageBlocks,
+      reorderHomepageBlockById,
       moveHomepageBlockByStep,
+      setWidgetSpan,
+      cycleWidgetSpan,
       setAllHomepageBlocks,
       applyHomepagePreset,
+      undoHomepageLayout,
       resetHomepageConfig,
+      isPageFullscreen,
+      enterPageFullscreen,
+      exitPageFullscreen,
+      togglePageFullscreen,
     }),
     [
       settings,
@@ -511,12 +760,22 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       resetUsageStats,
       onOpenSettings,
       homepageConfig,
+      widgetSpans,
+      homepageHistory.length,
       toggleHomepageBlock,
       reorderHomepageBlocks,
+      reorderHomepageBlockById,
       moveHomepageBlockByStep,
+      setWidgetSpan,
+      cycleWidgetSpan,
       setAllHomepageBlocks,
       applyHomepagePreset,
+      undoHomepageLayout,
       resetHomepageConfig,
+      isPageFullscreen,
+      enterPageFullscreen,
+      exitPageFullscreen,
+      togglePageFullscreen,
     ]
   );
 

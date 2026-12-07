@@ -939,7 +939,7 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
               {(isEn ? WEEKDAYS_EN : WEEKDAYS_HI).map((dayLabel) => (
                 <div
                   key={dayLabel}
-                  className="py-1 text-[11px] font-semibold uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  className="py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant truncate"
                 >
                   {dayLabel}
                 </div>
@@ -978,7 +978,7 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
                         setViewMonth(cell.date.getMonth());
                       }
                     }}
-                    className={`relative min-h-[72px] sm:min-h-[84px] rounded-md border text-left flex flex-col justify-between overflow-hidden transition-all p-1.5 ${
+                    className={`relative min-w-0 min-h-[60px] sm:min-h-[84px] rounded-md border text-left flex flex-col justify-between overflow-hidden transition-all p-1 sm:p-1.5 ${
                       cell.inCurrentMonth ? aPal.softBg : 'bg-light-surface-container/30 dark:bg-dark-surface-container/25 opacity-45'
                     } ${
                       isSelected

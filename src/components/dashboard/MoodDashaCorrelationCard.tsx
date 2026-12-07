@@ -191,67 +191,60 @@ export const MoodDashaCorrelationCard: React.FC<MoodDashaCorrelationCardProps> =
           ? 'Dasha & Mood Correlation Journal'
           : 'दशा व मनःस्थिति सहसंबंध डायरी'
       }
-      className={`rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 md:p-6 shadow-sm flex flex-col gap-4 ${className}`}
+      className={`rounded-2xl border border-pink-300/80 dark:border-pink-800/70 bg-gradient-to-br from-pink-500/10 via-white to-violet-500/10 dark:from-pink-950/35 dark:via-dark-surface-container-low dark:to-violet-950/35 p-3.5 sm:p-4 shadow-sm flex flex-col gap-3 ${className}`}
     >
-      <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-light-outline-variant/80 dark:border-dark-outline-variant/80">
-        <div className="flex flex-col gap-0.5">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            <span className="font-semibold text-light-primary dark:text-dark-primary">
-              {isEn ? 'Dasha & Mood Journal' : 'दशा-मनःस्थिति सहसंबंध'}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">
+      <header className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-pink-200/70 dark:border-pink-900/60">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="w-8 h-8 rounded-lg bg-gradient-to-tr from-pink-500 to-violet-600 text-white flex items-center justify-center shadow-sm shadow-pink-500/25 shrink-0">
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">mood</span>
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-pink-800 dark:text-pink-300">
+              <span>{isEn ? 'Mood & Dasha Journal' : 'दशा-मनःस्थिति सहसंबंध'}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">
+                {stats.total} {isEn ? 'logs' : 'प्रविष्टियाँ'}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="truncate">{activePairLabel}</span>
+            </div>
+            <h2 className="font-headline text-base sm:text-lg font-bold text-light-on-surface dark:text-dark-on-surface leading-tight truncate">
               {isEn
-                ? `${stats.total} Check-ins Logged`
-                : `${stats.total} दर्ज मनःस्थिति`}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {activePairLabel} · {panchang.chandraRashiHi}{' '}
-              {isEn ? 'Moon' : 'चन्द्र'}
-            </span>
+                ? '30-Day Mood & Lunar Correlation'
+                : '३०-दिवसीय मनःस्थिति व चन्द्र विश्लेषण'}
+            </h2>
           </div>
-
-          <h2 className="font-headline text-xl font-bold text-light-on-surface dark:text-dark-on-surface text-balance">
-            {isEn
-              ? '30-Day Mood vs. Lunar & Dasha Correlation'
-              : '३०-दिवसीय मनःस्थिति, चन्द्र पक्ष व दशा विश्लेषण'}
-          </h2>
         </div>
 
         {onNavigate && (
           <button
             type="button"
             onClick={() => onNavigate('mann')}
-            className="min-h-[40px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/8 transition-colors self-start lg:self-auto whitespace-nowrap"
+            className="px-2.5 py-1 rounded-lg border border-pink-300/80 dark:border-pink-700/70 bg-white/85 dark:bg-dark-surface-container text-[11px] font-bold text-pink-800 dark:text-pink-300 hover:bg-pink-50 dark:hover:bg-pink-950/50 transition-colors whitespace-nowrap"
           >
-            {isEn ? 'Open Behaviour Journal →' : 'पूर्ण व्यवहार डायरी →'}
+            {isEn ? 'Journal →' : 'व्यवहार डायरी →'}
           </button>
         )}
       </header>
 
       {/* 30-Day Visual Strip */}
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          <span>
-            {isEn
-              ? 'Past 30 Days Mood Rhythm'
-              : 'विगत ३० दिनों की मानसिक लय'}
-          </span>
-          <span className="font-mono tabular-nums">
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium">
+          <span>{isEn ? 'Past 30 Days Mood Rhythm' : 'विगत ३० दिनों की मानसिक लय'}</span>
+          <span className="font-mono tabular-nums font-semibold">
             {recent30Days.filter((d) => d.entry !== null).length}/30{' '}
-            {isEn ? 'days logged' : 'दिन दर्ज'}
+            {isEn ? 'logged' : 'दर्ज'}
           </span>
         </div>
 
-        <div className="grid grid-cols-15 sm:grid-cols-30 gap-1">
+        <div className="grid grid-cols-[repeat(15,minmax(0,1fr))] sm:grid-cols-[repeat(30,minmax(0,1fr))] gap-1">
           {recent30Days.map((cell) => {
             const effectiveMood = cell.entry
               ? cell.entry.actualMood ?? cell.entry.mood
               : null;
             const barClass = effectiveMood
               ? MOOD_SWATCH_CLASS[effectiveMood]
-              : 'bg-light-surface-container-high dark:bg-dark-surface-container-high';
+              : 'bg-pink-100/80 dark:bg-dark-surface-container-high';
             const title = cell.entry
               ? `${cell.label}: ${
                   isEn
@@ -265,9 +258,9 @@ export const MoodDashaCorrelationCard: React.FC<MoodDashaCorrelationCardProps> =
                 key={cell.dateKey}
                 title={title}
                 aria-label={title}
-                className={`h-7 rounded-sm transition-all ${barClass} ${
+                className={`h-6 sm:h-5 rounded-sm transition-all ${barClass} ${
                   cell.isSelected
-                    ? 'ring-2 ring-offset-1 ring-light-primary dark:ring-dark-primary'
+                    ? 'ring-2 ring-offset-1 ring-pink-600 dark:ring-pink-400'
                     : ''
                 }`}
               />
@@ -277,77 +270,77 @@ export const MoodDashaCorrelationCard: React.FC<MoodDashaCorrelationCardProps> =
       </div>
 
       {/* Metrics & Pattern Insights */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-        <div className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-3.5 flex flex-col gap-1">
-          <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium">
-            {isEn ? 'Average Vitality & Focus' : 'औसत ऊर्जा एवं एकाग्रता'}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+        <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 bg-indigo-50/80 dark:bg-indigo-950/35 p-2.5 flex flex-col gap-0.5">
+          <span className="text-[10px] font-bold text-indigo-800 dark:text-indigo-300">
+            {isEn ? 'Vitality & Focus' : 'ऊर्जा एवं एकाग्रता'}
           </span>
-          <strong className="font-mono tabular-nums text-base font-bold text-light-on-surface dark:text-dark-on-surface">
+          <strong className="font-mono tabular-nums text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
             {stats.total > 0
               ? `${stats.avgEnergy}/5 · ${stats.avgFocus}/5`
               : isEn
-                ? 'Log 1st entry below'
-                : 'नीचे पहली प्रविष्टि दर्ज करें'}
+                ? 'Log 1st entry'
+                : 'प्रथम प्रविष्टि करें'}
           </strong>
-          <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
             {isEn
-              ? `Active Natal Moon: ${natalMoon?.rashiNameHi ?? ''}`
-              : `जन्म चन्द्र राशि: ${natalMoon?.rashiNameHi ?? ''}`}
+              ? `Moon: ${natalMoon?.rashiNameHi ?? ''}`
+              : `जन्म चन्द्र: ${natalMoon?.rashiNameHi ?? ''}`}
           </span>
         </div>
 
-        <div className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-3.5 flex flex-col gap-1">
-          <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium">
-            {isEn ? 'Paksha Stability Split' : 'शुक्ल बनाम कृष्ण पक्ष संतुलन'}
+        <div className="rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/80 dark:bg-emerald-950/35 p-2.5 flex flex-col gap-0.5">
+          <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
+            {isEn ? 'Paksha Stability' : 'पक्ष संतुलन'}
           </span>
-          <strong className="font-mono tabular-nums text-base font-bold text-emerald-700 dark:text-emerald-300">
+          <strong className="font-mono tabular-nums text-sm font-bold text-emerald-800 dark:text-emerald-300 truncate">
             {stats.total > 0
-              ? `${stats.shuklaCalmPct}% Shukla · ${stats.krishnaCalmPct}% Krishna`
+              ? `${stats.shuklaCalmPct}% S · ${stats.krishnaCalmPct}% K`
               : `${panchang.pakshaHi}`}
           </strong>
-          <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
             {stats.topCalmRashi
               ? isEn
-                ? `Steadiest Moon Transit: ${stats.topCalmRashi}`
-                : `सर्वाधिक स्थिर चन्द्र गोचर: ${stats.topCalmRashi}`
+                ? `Best: ${stats.topCalmRashi}`
+                : `स्थिर: ${stats.topCalmRashi}`
               : isEn
-                ? 'Tracks calm/focused days by lunar phase'
-                : 'चन्द्र पक्ष के अनुसार शांत दिनों की तुलना'}
+                ? 'Calm rhythm split'
+                : 'शुक्ल/कृष्ण तुलना'}
           </span>
         </div>
 
-        <div className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-3.5 flex flex-col gap-1">
-          <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium">
-            {isEn ? 'Dasha Resonance Anchor' : 'दशा मनोभाव आधार'}
+        <div className="rounded-xl border border-violet-200/80 dark:border-violet-800/60 bg-violet-50/80 dark:bg-violet-950/35 p-2.5 flex flex-col gap-0.5">
+          <span className="text-[10px] font-bold text-violet-800 dark:text-violet-300">
+            {isEn ? 'Dasha Anchor' : 'दशा आधार'}
           </span>
-          <strong className="text-sm font-bold text-light-on-surface dark:text-dark-on-surface truncate">
+          <strong className="text-xs sm:text-sm font-bold text-light-on-surface dark:text-dark-on-surface truncate">
             {stats.topCalmDasha ?? activePairLabel}
           </strong>
-          <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
             {todayEntry
               ? isEn
-                ? `Today logged: ${BEHAVIOUR_MOOD_META[todayEntry.mood].labelEn}`
-                : `आज दर्ज: ${BEHAVIOUR_MOOD_META[todayEntry.mood].labelHi}`
+                ? `Today: ${BEHAVIOUR_MOOD_META[todayEntry.mood].labelEn}`
+                : `आज: ${BEHAVIOUR_MOOD_META[todayEntry.mood].labelHi}`
               : isEn
-                ? 'No mood logged for selected date yet'
-                : 'आज के लिए मनःस्थिति अभी दर्ज नहीं'}
+                ? 'Not logged today'
+                : 'आज दर्ज नहीं'}
           </span>
         </div>
       </div>
 
       {/* Quick 1-Tap Check-In Row */}
-      <div className="pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <span className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <div className="pt-2 border-t border-pink-200/60 dark:border-pink-900/50 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
           {todayEntry
             ? isEn
-              ? 'Update today’s mood log:'
+              ? 'Update mood:'
               : 'आज की मनःस्थिति बदलें:'
             : isEn
-              ? '1-tap mood log (auto-tagged with Tithi & Antardasha):'
-              : '१-टैप मनःस्थिति दर्ज करें (तिथि व दशा के साथ):'}
+              ? '1-tap mood check-in:'
+              : '१-टैप मनःस्थिति दर्ज करें:'}
         </span>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1">
           {(Object.keys(BEHAVIOUR_MOOD_META) as BehaviourMoodId[]).map(
             (moodKey) => {
               const meta = BEHAVIOUR_MOOD_META[moodKey];
@@ -357,10 +350,10 @@ export const MoodDashaCorrelationCard: React.FC<MoodDashaCorrelationCardProps> =
                   key={moodKey}
                   type="button"
                   onClick={() => onQuickMoodLog(moodKey)}
-                  className={`min-h-[40px] px-3 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors whitespace-nowrap ${
                     isSelected
-                      ? 'border-light-primary dark:border-dark-primary bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                      : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary/60'
+                      ? 'border-pink-600 bg-gradient-to-r from-pink-600 to-violet-600 text-white shadow-2xs'
+                      : 'border-pink-200/80 dark:border-pink-800/60 bg-white/85 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-pink-400'
                   }`}
                 >
                   {isEn ? meta.labelEn.split(' ')[0] : meta.labelHi.split(' ')[0]}

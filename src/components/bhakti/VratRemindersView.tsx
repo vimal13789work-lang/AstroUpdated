@@ -231,7 +231,7 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleDeleteLog(log.id)}
-                      className="text-light-on-surface-variant hover:text-light-error shrink-0"
+                      className="w-9 h-9 rounded-lg flex items-center justify-center text-light-on-surface-variant hover:text-light-error shrink-0"
                       aria-label="Delete log"
                     >
                       <span className="material-symbols-outlined text-[16px]">delete</span>
@@ -245,7 +245,7 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
 
         {/* Right Details & Guidelines (8 cols) */}
         <div className="lg:col-span-8 flex flex-col gap-5">
-          <article className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 flex flex-col gap-5">
+          <article className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-6 flex flex-col gap-5">
             <header className="border-b border-light-outline-variant dark:border-dark-outline-variant pb-4">
               <div className="text-xs font-semibold text-light-secondary dark:text-dark-secondary">
                 {activeVrat.deityHi} · {activeVrat.frequencyHi}

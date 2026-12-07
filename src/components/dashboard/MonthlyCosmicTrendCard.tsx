@@ -136,54 +136,62 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
   return (
     <article
       aria-label={isEn ? 'Monthly Cosmic Trend' : 'मासिक ब्रह्मांडीय प्रवृत्ति'}
-      className={`rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 md:p-6 shadow-sm flex flex-col gap-5 ${className}`}
+      className={`rounded-2xl border border-sky-300/80 dark:border-sky-800/70 bg-gradient-to-br from-sky-500/10 via-white to-indigo-500/10 dark:from-sky-950/40 dark:via-dark-surface-container-low dark:to-indigo-950/35 p-3.5 sm:p-4 shadow-sm flex flex-col gap-3 ${className}`}
     >
       {/* Header Row */}
-      <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-light-outline-variant/80 dark:border-dark-outline-variant/80">
-        <div className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            <span className="font-semibold text-light-primary dark:text-dark-primary">
-              {isEn ? 'Monthly Cosmic Trend' : 'मासिक ब्रह्मांडीय प्रवृत्ति'}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">
-              {isEn ? trend.rangeLabelEn : trend.rangeLabelHi}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">
-              {trend.rashiChangeCount}{' '}
-              {isEn ? 'Moon Sign Shifts' : 'चन्द्र राशि परिवर्तन'}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">
-              {trend.nakshatraChangeCount}{' '}
-              {isEn ? 'Nakshatra Changes' : 'नक्षत्र परिवर्तन'}
-            </span>
-          </div>
+      <header className="flex flex-col gap-2 pb-2.5 border-b border-sky-200/70 dark:border-sky-800/60">
+        <div className="flex items-start gap-2.5">
+          <span
+            className="w-8 h-8 rounded-lg bg-gradient-to-tr from-sky-600 via-indigo-600 to-amber-500 text-white flex items-center justify-center shadow-sm shadow-sky-500/25 shrink-0"
+            aria-hidden="true"
+          >
+            <span className="material-symbols-outlined text-[18px]">calendar_month</span>
+          </span>
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-sky-900/80 dark:text-sky-200/90">
+              <span className="font-semibold text-sky-700 dark:text-sky-300">
+                {isEn ? 'Monthly Cosmic Trend' : 'मासिक ब्रह्मांडीय प्रवृत्ति'}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">
+                {isEn ? trend.rangeLabelEn : trend.rangeLabelHi}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">
+                {trend.rashiChangeCount}{' '}
+                {isEn ? 'Moon Shifts' : 'चन्द्र राशि परिवर्तन'}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">
+                {trend.nakshatraChangeCount}{' '}
+                {isEn ? 'Nakshatra' : 'नक्षत्र परिवर्तन'}
+              </span>
+            </div>
 
-          <h2 className="font-headline text-xl md:text-2xl font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface text-balance">
-            {isEn
-              ? '30-Day Tithi, Rashi & Nakshatra Horizon'
-              : '३०-दिवसीय तिथि, राशि व नक्षत्र गोचर क्षितिज'}
-          </h2>
+            <h2 className="font-headline text-base sm:text-lg font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface text-balance">
+              {isEn
+                ? '30-Day Tithi, Rashi & Nakshatra Horizon'
+                : '३०-दिवसीय तिथि, राशि व नक्षत्र गोचर क्षितिज'}
+            </h2>
+          </div>
         </div>
 
         {/* Segmented Horizon & View Switchers */}
-        <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5">
           <div
             role="tablist"
             aria-label={isEn ? '30-Day Window Range' : '३०-दिवसीय अवधि'}
-            className="inline-flex p-0.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-xs"
+            className="inline-flex p-0.5 rounded-lg border border-sky-200/80 dark:border-sky-800/70 bg-sky-100/60 dark:bg-sky-950/60 text-[11px]"
           >
             <button
               type="button"
               role="tab"
               aria-selected={windowMode === 'forward30'}
               onClick={() => setWindowMode('forward30')}
-              className={`px-3 py-1.5 rounded-md font-medium whitespace-nowrap transition-colors ${
+              className={`px-2.5 py-1 rounded-md font-semibold whitespace-nowrap transition-colors ${
                 windowMode === 'forward30'
-                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-2xs'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  ? 'bg-sky-600 text-white shadow-2xs'
+                  : 'text-sky-800 dark:text-sky-200 hover:text-sky-950 dark:hover:text-white'
               }`}
             >
               {isEn ? 'Next 30 Days' : 'आगामी ३० दिन'}
@@ -193,33 +201,33 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
               role="tab"
               aria-selected={windowMode === 'centered30'}
               onClick={() => setWindowMode('centered30')}
-              className={`px-3 py-1.5 rounded-md font-medium whitespace-nowrap transition-colors ${
+              className={`px-2.5 py-1 rounded-md font-semibold whitespace-nowrap transition-colors ${
                 windowMode === 'centered30'
-                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-2xs'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  ? 'bg-sky-600 text-white shadow-2xs'
+                  : 'text-sky-800 dark:text-sky-200 hover:text-sky-950 dark:hover:text-white'
               }`}
             >
-              {isEn ? '±15 Days Context' : '±१५ दिन संदर्भ'}
+              {isEn ? '±15 Days' : '±१५ दिन संदर्भ'}
             </button>
           </div>
 
           <div
             role="tablist"
             aria-label={isEn ? 'Visualization Format' : 'प्रदर्शन प्रकार'}
-            className="inline-flex p-0.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-xs"
+            className="inline-flex p-0.5 rounded-lg border border-indigo-200/80 dark:border-indigo-800/70 bg-indigo-100/60 dark:bg-indigo-950/60 text-[11px]"
           >
             <button
               type="button"
               role="tab"
               aria-selected={displayMode === 'chart'}
               onClick={() => setDisplayMode('chart')}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-md font-medium whitespace-nowrap transition-colors ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-semibold whitespace-nowrap transition-colors ${
                 displayMode === 'chart'
-                  ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface shadow-2xs'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'text-indigo-800 dark:text-indigo-200 hover:text-indigo-950 dark:hover:text-white'
               }`}
             >
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                 ssid_chart
               </span>
               <span>{isEn ? 'Trend Chart' : 'प्रवृत्ति ग्राफ़'}</span>
@@ -229,13 +237,13 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
               role="tab"
               aria-selected={displayMode === 'matrix'}
               onClick={() => setDisplayMode('matrix')}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-md font-medium whitespace-nowrap transition-colors ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-semibold whitespace-nowrap transition-colors ${
                 displayMode === 'matrix'
-                  ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface shadow-2xs'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'text-indigo-800 dark:text-indigo-200 hover:text-indigo-950 dark:hover:text-white'
               }`}
             >
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                 grid_view
               </span>
               <span>{isEn ? '30-Day Grid' : '३०-दिवसीय ग्रिड'}</span>
@@ -246,29 +254,29 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
             <button
               type="button"
               onClick={onOpenShareStudio}
-              className="min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-primary/50 dark:border-dark-primary/50 text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/8 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-sky-300 dark:border-sky-700 bg-white/80 dark:bg-dark-surface-container text-[11px] font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/50 transition-colors whitespace-nowrap"
             >
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                 auto_awesome_mosaic
               </span>
-              <span>{isEn ? 'Share Card' : 'शेयर कार्ड'}</span>
+              <span>{isEn ? 'Share' : 'शेयर कार्ड'}</span>
             </button>
           )}
         </div>
       </header>
 
-      {/* Key 30-Day Anchors Summary Strip (Unboxed 4-column interactive benchmarks) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-4">
+      {/* Key 30-Day Anchors Summary Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs pb-2.5 border-b border-sky-200/60 dark:border-sky-800/50">
         <button
           type="button"
           onClick={() => nextPurnima && setInspectedIdx(nextPurnima.dayIndex)}
           disabled={!nextPurnima}
-          className="text-left px-3 py-2 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/60 dark:bg-dark-surface-container/50 hover:border-amber-500/60 transition-colors disabled:opacity-60"
+          className="text-left px-2.5 py-1.5 rounded-lg border border-amber-300/80 dark:border-amber-700/70 bg-amber-500/10 dark:bg-amber-950/35 hover:border-amber-500 transition-colors disabled:opacity-60"
         >
-          <span className="block text-[11px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span className="block text-[10px] font-semibold text-amber-900 dark:text-amber-300">
             {isEn ? 'Full Moon (Purnima)' : 'पूर्णिमा (पूर्ण चन्द्र)'}
           </span>
-          <strong className="font-mono tabular-nums text-sm font-bold text-amber-700 dark:text-amber-300 mt-0.5 block">
+          <strong className="font-mono tabular-nums text-xs font-bold text-amber-800 dark:text-amber-200 mt-0.5 block truncate">
             {nextPurnima
               ? isEn
                 ? `${nextPurnima.dateLabelEn} · ${nextPurnima.chandraRashiEn}`
@@ -283,12 +291,12 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
           type="button"
           onClick={() => nextAmavasya && setInspectedIdx(nextAmavasya.dayIndex)}
           disabled={!nextAmavasya}
-          className="text-left px-3 py-2 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/60 dark:bg-dark-surface-container/50 hover:border-indigo-500/60 transition-colors disabled:opacity-60"
+          className="text-left px-2.5 py-1.5 rounded-lg border border-indigo-300/80 dark:border-indigo-700/70 bg-indigo-500/10 dark:bg-indigo-950/35 hover:border-indigo-500 transition-colors disabled:opacity-60"
         >
-          <span className="block text-[11px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span className="block text-[10px] font-semibold text-indigo-900 dark:text-indigo-300">
             {isEn ? 'New Moon (Amavasya)' : 'अमावस्या (नव चन्द्र)'}
           </span>
-          <strong className="font-mono tabular-nums text-sm font-bold text-indigo-700 dark:text-indigo-300 mt-0.5 block">
+          <strong className="font-mono tabular-nums text-xs font-bold text-indigo-800 dark:text-indigo-200 mt-0.5 block truncate">
             {nextAmavasya
               ? isEn
                 ? `${nextAmavasya.dateLabelEn} · ${nextAmavasya.chandraRashiEn}`
@@ -306,18 +314,18 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
               ? setInspectedIdx(nextEkadashi.dayIndex)
               : nextSankranti && setInspectedIdx(nextSankranti.dayIndex)
           }
-          className="text-left px-3 py-2 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/60 dark:bg-dark-surface-container/50 hover:border-emerald-500/60 transition-colors"
+          className="text-left px-2.5 py-1.5 rounded-lg border border-emerald-300/80 dark:border-emerald-700/70 bg-emerald-500/10 dark:bg-emerald-950/35 hover:border-emerald-500 transition-colors"
         >
-          <span className="block text-[11px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span className="block text-[10px] font-semibold text-emerald-900 dark:text-emerald-300 truncate">
             {nextSankranti
               ? isEn
-                ? 'Surya Sankranti & Ekadashi'
+                ? 'Sankranti & Ekadashi'
                 : 'सूर्य संक्रांति व एकादशी'
               : isEn
-                ? 'Ekadashi Vrat Windows'
+                ? 'Ekadashi Vrat'
                 : 'आगामी एकादशी व्रत'}
           </span>
-          <strong className="font-mono tabular-nums text-sm font-bold text-emerald-700 dark:text-emerald-300 mt-0.5 block truncate">
+          <strong className="font-mono tabular-nums text-xs font-bold text-emerald-800 dark:text-emerald-200 mt-0.5 block truncate">
             {nextSankranti
               ? isEn
                 ? `${nextSankranti.dateLabelEn} · ${nextSankranti.suryaRashiEn}`
@@ -330,8 +338,8 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
           </strong>
         </button>
 
-        <div className="px-3 py-2 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/60 dark:bg-dark-surface-container/50">
-          <span className="block text-[11px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <div className="px-2.5 py-1.5 rounded-lg border border-sky-300/80 dark:border-sky-700/70 bg-sky-500/10 dark:bg-sky-950/35">
+          <span className="block text-[10px] font-semibold text-sky-900 dark:text-sky-300 truncate">
             {trend.hasNatalMoon
               ? isEn
                 ? `Chandrabala (${trend.natalMoonRashiHi})`
@@ -340,7 +348,7 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
                 ? 'Shubh Panchang Days'
                 : 'शुभ पंचांग दिवस'}
           </span>
-          <strong className="font-mono tabular-nums text-sm font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5 block">
+          <strong className="font-mono tabular-nums text-xs font-bold text-sky-800 dark:text-sky-200 mt-0.5 block">
             {trend.hasNatalMoon
               ? `${trend.favorableChandrabalaCount} / 30 ${isEn ? 'days' : 'दिन'}`
               : `${trend.auspiciousDaysCount} / 30 ${isEn ? 'days' : 'दिन'}`}
@@ -369,6 +377,11 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
             <span className="font-medium">
               {isEn ? 'Hover or click any day to inspect' : 'विवरण देखने हेतु किसी भी दिन पर क्लिक करें'}
             </span>
+          </div>
+
+          <div className="sm:hidden flex items-center justify-end gap-1 text-[10px] font-medium text-sky-700 dark:text-sky-300">
+            <span className="material-symbols-outlined text-[13px]" aria-hidden="true">swipe</span>
+            <span>{isEn ? 'Swipe 30-day timeline horizontally' : '३०-दिवसीय रेखा देखने हेतु दाएँ-बाएँ खिसकाएँ'}</span>
           </div>
 
           {/* Synchronized 30-Day Multi-Track Canvas (scroll-safe on small screens) */}
@@ -447,7 +460,7 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
                   <svg
                     viewBox={`0 0 ${svgGeometry.W} ${svgGeometry.H}`}
                     preserveAspectRatio="none"
-                    className="w-full h-[132px] block cursor-crosshair"
+                    className="w-full h-[108px] block cursor-crosshair"
                     role="img"
                     aria-label={
                       isEn
@@ -769,11 +782,11 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
       {/* Interactive Inspected Day Deep-Dive Footer Panel */}
       <section
         aria-label={isEn ? 'Selected Day Cosmic Breakdown' : 'चयनित दिवस का पंचांग विवरण'}
-        className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/70 dark:bg-dark-surface-container/60 p-4 flex flex-col gap-3"
+        className="rounded-xl border border-sky-300/70 dark:border-sky-800/70 bg-white/75 dark:bg-dark-surface-container/70 p-3 flex flex-col gap-2.5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-sky-200/60 dark:border-sky-800/50">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-headline text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
               {isEn
                 ? `${inspectedDay.dateLabelEn} · ${inspectedDay.weekdayShortEn}`
                 : `${inspectedDay.dateLabelHi} · ${inspectedDay.weekdayHi}`}
@@ -848,7 +861,7 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
         </div>
 
         {/* 3 Hairline-Separated Inspection Columns */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 divide-y md:divide-y-0 md:divide-x divide-light-outline-variant/60 dark:divide-dark-outline-variant/60 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 divide-y sm:divide-y-0 sm:divide-x divide-sky-200/60 dark:divide-sky-800/50 text-xs">
           {/* Column 1: Tithi & Lunar Illumination */}
           <div className="flex flex-col gap-1 pt-2 md:pt-0">
             <div className="flex items-center justify-between gap-2">

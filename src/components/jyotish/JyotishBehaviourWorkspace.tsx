@@ -6,6 +6,7 @@ import {
   calculateDailyBehaviourPulse,
 } from '../../lib/vedicBehaviour';
 import { useUserProfile } from '../../context/UserProfileContext';
+import { useAppSettings } from '../../context/AppSettingsContext';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
 
 import { BehaviourHubView } from './BehaviourHubView';
@@ -96,6 +97,7 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
 }) => {
   const isEn = languageMode === 'en';
   const { profile, kundali, dasha } = useUserProfile();
+  const { isPageFullscreen } = useAppSettings();
 
   const [internalSubTab, setInternalSubTab] = useState<JyotishBehaviourTabId>(
     controlledSubTab ?? 'behaviour-hub'
@@ -169,16 +171,140 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
   const tithiLimb = panchang.limbs.find((l) => l.key === 'tithi');
   const nakshatraLimb = panchang.limbs.find((l) => l.key === 'nakshatra');
 
+  const JYOTISH_CATEGORIES = useMemo(
+    () => [
+      {
+        id: 'mind' as const,
+        labelHi: 'मन, साधना व दिनचर्या',
+        labelEn: 'Mind & Daily Rhythm',
+        icon: 'psychology',
+        tabs: ['behaviour-hub', 'sadhana-journal', 'dinacharya', 'swapna-shastra'] as JyotishBehaviourTabId[],
+      },
+      {
+        id: 'wisdom' as const,
+        labelHi: 'चन्द्र, मंत्र व वास्तु',
+        labelEn: 'Mantras, Wisdom & Vastu',
+        icon: 'spa',
+        tabs: [
+          'chandra-science',
+          'mantra-rituals',
+          'wisdom-glossary',
+          'scriptural-guide',
+          'vastu-shastra',
+        ] as JyotishBehaviourTabId[],
+      },
+    ],
+    []
+  );
+
+  const [activeCategoryId, setActiveCategoryId] = useState<'mind' | 'wisdom'>(() =>
+    ['chandra-science', 'mantra-rituals', 'wisdom-glossary', 'scriptural-guide', 'vastu-shastra'].includes(
+      controlledSubTab ?? 'behaviour-hub'
+    )
+      ? 'wisdom'
+      : 'mind'
+  );
+
+  useEffect(() => {
+    const found = JYOTISH_CATEGORIES.find((cat) => cat.tabs.includes(activeSubTab));
+    if (found) setActiveCategoryId(found.id);
+  }, [activeSubTab, JYOTISH_CATEGORIES]);
+
+  const tabMap = useMemo(() => new Map(WORKSPACE_TABS.map((t) => [t.id, t])), []);
+  const visibleTabs = useMemo(() => {
+    const cat = JYOTISH_CATEGORIES.find((c) => c.id === activeCategoryId) ?? JYOTISH_CATEGORIES[0];
+    return cat.tabs
+      .map((id) => tabMap.get(id))
+      .filter((t): t is NonNullable<typeof t> => Boolean(t));
+  }, [JYOTISH_CATEGORIES, activeCategoryId, tabMap]);
+
   return (
     <div className="flex flex-col gap-6">
-      {/* Editorial Header + Underline Sub-Tabs */}
-      <section className="sticky top-14 md:top-16 z-25 bg-light-surface-container-low/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-b border-light-outline-variant dark:border-dark-outline-variant shadow-2xs px-4 lg:px-6 py-3 -mx-4 lg:-mx-6 flex flex-col gap-3">
+      {/* Structured 2-Category Selector + Single-Row Scrollable Sub-Tabs */}
+      <section
+        className={`md:sticky ${
+          isPageFullscreen
+            ? 'md:top-14 -mx-2.5 sm:-mx-4 lg:-mx-6 px-2.5 sm:px-4 lg:px-6'
+            : 'md:top-16 -mx-4 lg:-mx-6 px-4 lg:px-6'
+        } z-25 bg-light-surface-container-low/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-b border-light-outline-variant dark:border-dark-outline-variant shadow-2xs py-2.5 flex flex-col gap-2`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label={pickLang(languageMode, 'मन व ज्ञान विभाग', 'Mind & Wisdom Categories')}
+            className="inline-flex max-w-full items-center p-1 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container gap-1 overflow-x-auto no-scrollbar"
+          >
+            {JYOTISH_CATEGORIES.map((cat) => {
+              const selected = activeCategoryId === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveCategoryId(cat.id);
+                    if (!cat.tabs.includes(activeSubTab)) {
+                      setActiveSubTab(cat.tabs[0]);
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                    selected
+                      ? 'bg-sky-600 text-white shadow-2xs'
+                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    {cat.icon}
+                  </span>
+                  <span>{isEn ? cat.labelEn : cat.labelHi}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="inline-flex items-center gap-1 shrink-0">
+            {(() => {
+              const idx = WORKSPACE_TABS.findIndex((t) => t.id === activeSubTab);
+              const prevTab = idx > 0 ? WORKSPACE_TABS[idx - 1] : WORKSPACE_TABS[WORKSPACE_TABS.length - 1];
+              const nextTab = idx >= 0 && idx < WORKSPACE_TABS.length - 1 ? WORKSPACE_TABS[idx + 1] : WORKSPACE_TABS[0];
+              return (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSubTab(prevTab.id)}
+                    title={isEn ? prevTab.labelEn : prevTab.labelHi}
+                    aria-label={isEn ? 'Previous Mind & Wisdom tab' : 'पिछला विभाग'}
+                    className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-sky-500 flex items-center justify-center transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      chevron_left
+                    </span>
+                  </button>
+                  <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant px-0.5">
+                    {idx + 1}/{WORKSPACE_TABS.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSubTab(nextTab.id)}
+                    title={isEn ? nextTab.labelEn : nextTab.labelHi}
+                    aria-label={isEn ? 'Next Mind & Wisdom tab' : 'अगला विभाग'}
+                    className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-sky-500 flex items-center justify-center transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      chevron_right
+                    </span>
+                  </button>
+                </>
+              );
+            })()}
+          </div>
+        </div>
+
         <nav
           role="tablist"
           aria-label={pickLang(languageMode, 'व्यवहार व ज्योतिष ज्ञान अनुभाग', 'Behaviour & Jyotish Sub-Views')}
-          className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 py-1"
+          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
         >
-          {WORKSPACE_TABS.map((tab) => {
+          {visibleTabs.map((tab) => {
             const active = activeSubTab === tab.id;
             return (
               <button
@@ -187,13 +313,18 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveSubTab(tab.id)}
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-1.5 ${
+                className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
                   active
-                    ? 'bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-600 text-white shadow-md shadow-sky-500/25 font-bold scale-[1.02]'
-                    : 'border border-sky-200/70 dark:border-sky-800/60 bg-white/80 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-sky-50 dark:hover:bg-sky-950/40'
+                    ? 'bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-600 text-white shadow-sm font-bold'
+                    : 'border border-sky-200/70 dark:border-sky-800/60 bg-white/85 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-sky-50 dark:hover:bg-sky-950/40'
                 }`}
               >
-                <span className={`material-symbols-outlined text-[15px] ${active ? 'text-white' : 'text-sky-600 dark:text-sky-400'}`} aria-hidden="true">
+                <span
+                  className={`material-symbols-outlined text-[15px] ${
+                    active ? 'text-white' : 'text-sky-600 dark:text-sky-400'
+                  }`}
+                  aria-hidden="true"
+                >
                   {tab.icon}
                 </span>
                 <span>{isEn ? tab.labelEn : tab.labelHi}</span>

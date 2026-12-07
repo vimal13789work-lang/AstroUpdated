@@ -226,7 +226,7 @@ export const OfflineIndicator: React.FC<{ languageMode: AppLanguageMode }> = ({
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-18 lg:bottom-4 left-4 z-50 flex items-center gap-2 rounded-lg border border-light-secondary dark:border-dark-secondary bg-light-surface-container-lowest dark:bg-dark-surface-container px-3.5 py-2 text-xs font-medium text-light-on-surface dark:text-dark-on-surface shadow-lg"
+      className="fixed bottom-[calc(74px+env(safe-area-inset-bottom))] lg:bottom-4 left-3 right-3 sm:right-auto sm:max-w-sm z-40 flex items-center gap-2 rounded-lg border border-light-secondary dark:border-dark-secondary bg-light-surface-container-lowest dark:bg-dark-surface-container px-3.5 py-2 text-xs font-medium text-light-on-surface dark:text-dark-on-surface shadow-lg"
     >
       <span className="material-symbols-outlined text-[16px] text-light-secondary dark:text-dark-secondary" aria-hidden="true">
         cloud_off

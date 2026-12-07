@@ -146,10 +146,27 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
     }
   };
 
+  const handleDialKeyDown = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    const step = e.shiftKey ? 60 : 15;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setScrubMinutes(((Math.round(inspectedMinutes) + step) % 1440 + 1440) % 1440);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      setScrubMinutes(((Math.round(inspectedMinutes) - step) % 1440 + 1440) % 1440);
+    } else if (e.key === 'Home' || e.key === '0' || e.key === 'Escape') {
+      e.preventDefault();
+      setScrubMinutes(null);
+    }
+  };
+
   const jumpToWindow = (win: TimeWindow | undefined) => {
     if (!win) return;
     setScrubMinutes(Math.round((win.startMinutes + win.endMinutes) / 2) % 1440);
   };
+
+  const isWindowActive = (win: TimeWindow | undefined) =>
+    Boolean(win && inspectedMinutes >= win.startMinutes && inspectedMinutes < win.endMinutes);
 
   const moment = useMemo(
     () => inspectMomentOfDay(panchang, inspectedMinutes),
@@ -277,7 +294,10 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
 
       {/* Quick Weekday Tabs Bar (Inspired by Reference Screenshot) */}
       <div className="flex items-center justify-between gap-1 p-1 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-amber-500/30 overflow-x-auto text-xs">
-        {['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'].map((dayName, idx) => {
+        {(isEn
+          ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+          : ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि']
+        ).map((dayName, idx) => {
           const isSelected = panchang.weekdayIndex === idx;
           return (
             <button
@@ -349,7 +369,9 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
               </div>
               <div className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium flex items-center justify-between pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
                 <span>{panchang.weekdayHi}, {panchang.dateStrHi}</span>
-                <span className="text-amber-600 dark:text-amber-400 font-semibold">{panchang.city.nameHi}</span>
+                <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                  {isEn ? panchang.city.nameEn || panchang.city.nameHi : panchang.city.nameHi}
+                </span>
               </div>
             </div>
           </section>
@@ -409,12 +431,18 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
             <svg
               ref={dialSvgRef}
               viewBox="0 0 220 220"
-              className="w-52 h-52 select-none touch-none cursor-grab active:cursor-grabbing"
+              tabIndex={0}
+              className="w-52 h-52 select-none touch-none cursor-grab active:cursor-grabbing rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
               role="slider"
-              aria-label="२४-घंटे का सूर्य मुहूर्त चक्र — समय चुनने हेतु घुमाएँ"
+              aria-label={
+                isEn
+                  ? '24-Hour Solar Muhurat Dial — drag or use arrow keys to inspect times'
+                  : '२४-घंटे का सूर्य मुहूर्त चक्र — समय चुनने हेतु घुमाएँ या तीर कुंजी दबाएँ'
+              }
               aria-valuemin={0}
               aria-valuemax={1439}
               aria-valuenow={Math.round(inspectedMinutes)}
+              onKeyDown={handleDialKeyDown}
               onPointerDown={handleDialPointerDown}
               onPointerMove={handleDialPointerMove}
               onPointerUp={handleDialPointerUp}
@@ -581,11 +609,16 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant text-xs">
             <button
               type="button"
+              aria-pressed={isWindowActive(brahma)}
               onClick={() => jumpToWindow(brahma)}
-              className="p-2 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container hover:border-light-tertiary text-left flex flex-col gap-0.5 transition-colors"
+              className={`p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-colors ${
+                isWindowActive(brahma)
+                  ? 'border-light-tertiary dark:border-dark-tertiary bg-light-tertiary/12 dark:bg-dark-tertiary/15'
+                  : 'border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container hover:border-light-tertiary'
+              }`}
             >
               <span className="font-medium text-light-tertiary dark:text-dark-tertiary whitespace-nowrap">
-                ब्रह्म मुहूर्त
+                {isEn ? 'Brahma' : 'ब्रह्म मुहूर्त'}
               </span>
               <span className="font-mono text-[11px] tabular-nums text-light-on-surface dark:text-dark-on-surface">
                 {brahma ? `${format24h(brahma.startMinutes)}–${format24h(brahma.endMinutes)}` : '—'}
@@ -593,11 +626,16 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
             </button>
             <button
               type="button"
+              aria-pressed={isWindowActive(abhijit)}
               onClick={() => jumpToWindow(abhijit)}
-              className="p-2 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container hover:border-light-secondary text-left flex flex-col gap-0.5 transition-colors"
+              className={`p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-colors ${
+                isWindowActive(abhijit)
+                  ? 'border-light-secondary dark:border-dark-secondary bg-light-secondary/12 dark:bg-dark-secondary/15'
+                  : 'border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container hover:border-light-secondary'
+              }`}
             >
               <span className="font-medium text-light-secondary dark:text-dark-secondary whitespace-nowrap">
-                अभिजित
+                {isEn ? 'Abhijit' : 'अभिजित'}
               </span>
               <span className="font-mono text-[11px] tabular-nums text-light-on-surface dark:text-dark-on-surface">
                 {abhijit ? `${format24h(abhijit.startMinutes)}–${format24h(abhijit.endMinutes)}` : '—'}
@@ -605,11 +643,16 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
             </button>
             <button
               type="button"
+              aria-pressed={isWindowActive(rahu)}
               onClick={() => jumpToWindow(rahu)}
-              className="p-2 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container hover:border-light-error text-left flex flex-col gap-0.5 transition-colors"
+              className={`p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-colors ${
+                isWindowActive(rahu)
+                  ? 'border-light-error dark:border-dark-error bg-light-error/12 dark:bg-dark-error/15'
+                  : 'border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container hover:border-light-error'
+              }`}
             >
               <span className="font-medium text-light-error dark:text-dark-error whitespace-nowrap">
-                राहुकाल
+                {isEn ? 'Rahu Kaal' : 'राहुकाल'}
               </span>
               <span className="font-mono text-[11px] tabular-nums text-light-on-surface dark:text-dark-on-surface">
                 {rahu ? `${format24h(rahu.startMinutes)}–${format24h(rahu.endMinutes)}` : '—'}
@@ -617,11 +660,16 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
             </button>
             <button
               type="button"
+              aria-pressed={isWindowActive(godhuli)}
               onClick={() => jumpToWindow(godhuli)}
-              className="p-2 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container hover:border-light-tertiary text-left flex flex-col gap-0.5 transition-colors"
+              className={`p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-colors ${
+                isWindowActive(godhuli)
+                  ? 'border-light-tertiary dark:border-dark-tertiary bg-light-tertiary/12 dark:bg-dark-tertiary/15'
+                  : 'border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container hover:border-light-tertiary'
+              }`}
             >
               <span className="font-medium text-light-tertiary dark:text-dark-tertiary whitespace-nowrap">
-                गोधूलि वेला
+                {isEn ? 'Godhuli' : 'गोधूलि वेला'}
               </span>
               <span className="font-mono text-[11px] tabular-nums text-light-on-surface dark:text-dark-on-surface">
                 {godhuli ? `${format24h(godhuli.startMinutes)}–${format24h(godhuli.endMinutes)}` : '—'}

@@ -56,8 +56,8 @@ export const D3AudioWaveformVisualizer: React.FC<D3AudioWaveformVisualizerProps>
   }, [isPlaying]);
 
   return (
-    <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/[0.05] via-light-surface-container-lowest to-orange-500/[0.04] p-5 shadow-sm space-y-3">
-      <div className="flex items-center justify-between">
+    <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/[0.06] via-light-surface-container-lowest to-orange-500/[0.04] dark:from-amber-950/35 dark:via-dark-surface-container-low dark:to-orange-950/25 p-4 sm:p-5 shadow-sm space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
             {pickLang(languageMode, 'मंत्र ऑडियो वेवफॉर्म स्पेक्ट्रम (D3 Visualizer)', 'Mantra Audio Waveform Spectrum (D3)')}
@@ -66,13 +66,13 @@ export const D3AudioWaveformVisualizer: React.FC<D3AudioWaveformVisualizerProps>
             {pickLang(languageMode, 'साधना के दौरान मंत्र जाप व ध्वनि तरंगों का जीवंत प्रदर्शन', 'Real-time meditative audio frequency visualization')}
           </p>
         </div>
-        <span className={`px-2.5 py-1 rounded-full text-xs font-mono font-bold ${isPlaying ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 animate-pulse' : 'bg-slate-200 dark:bg-slate-800 text-slate-600'}`}>
+        <span className={`px-2.5 py-1 rounded-full text-xs font-mono font-bold shrink-0 ${isPlaying ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 animate-pulse' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
           {isPlaying ? 'Playing Live' : 'Paused'}
         </span>
       </div>
 
       <div className="w-full overflow-x-auto bg-slate-950 rounded-xl p-3 shadow-inner">
-        <svg ref={svgRef} className="w-full h-auto min-w-[400px]" />
+        <svg ref={svgRef} className="w-full h-auto" />
       </div>
     </div>
   );

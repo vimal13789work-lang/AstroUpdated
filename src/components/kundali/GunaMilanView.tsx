@@ -419,7 +419,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
       </section>
 
       {/* Interactive Kundali Synergy Match Radar */}
-      <KundaliSynergyMatchRadar languageMode={languageMode} />
+      <KundaliSynergyMatchRadar languageMode={languageMode} milanReport={milanReport} />
         </>
       )}
     </div>

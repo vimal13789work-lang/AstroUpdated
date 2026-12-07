@@ -59,7 +59,9 @@ function qualityToneClass(quality: QualityLevel): string {
 export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
   panchang,
   nowMinutes,
+  languageMode,
 }) => {
+  const isEn = languageMode === 'en';
   const [scrubMinutes, setScrubMinutes] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -104,6 +106,14 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
 
   const needleAngle = ((inspectedMinutes % 1440) / 1440) * 360;
 
+  const isInWindow = (win: TimeWindow | undefined): boolean => {
+    if (!win) return false;
+    return inspectedMinutes >= win.startMinutes && inspectedMinutes <= win.endMinutes;
+  };
+  const inBrahma = isInWindow(brahma);
+  const inAbhijit = isInWindow(abhijit);
+  const inRahu = isInWindow(rahu);
+
   const updateMinutesFromPointer = useCallback((clientX: number, clientY: number) => {
     const svg = svgRef.current;
     if (!svg) return;
@@ -136,11 +146,34 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
     }
   };
 
+  const handleDialKeyDown = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    const step = e.shiftKey ? 60 : 15;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setScrubMinutes((prev) => (((prev ?? nowMinutes) + step) % 1440 + 1440) % 1440);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      setScrubMinutes((prev) => (((prev ?? nowMinutes) - step) % 1440 + 1440) % 1440);
+    } else if (e.key === 'Home' || e.key === '0' || e.key === 'Escape') {
+      e.preventDefault();
+      setScrubMinutes(null);
+    }
+  };
+
   const jumpToWindow = (win: TimeWindow | undefined) => {
     if (!win) return;
     const mid = Math.round((win.startMinutes + win.endMinutes) / 2) % 1440;
     setScrubMinutes(mid);
   };
+
+  const qualityLabelEn =
+    moment.overallQuality === 'ati-shubh'
+      ? 'Highly Auspicious'
+      : moment.overallQuality === 'shubh'
+        ? 'Auspicious Window'
+        : moment.overallQuality === 'ashubh'
+          ? 'Caution Window'
+          : 'Neutral Flow';
 
   return (
     <article className="md:col-span-4 rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.04] via-light-surface-container-lowest to-orange-500/[0.03] dark:from-amber-950/20 dark:via-dark-surface-container-low dark:to-orange-950/20 p-5 flex flex-col justify-between gap-3.5 shadow-sm">
@@ -153,10 +186,10 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
           </span>
           <div>
             <h2 className="font-title text-base sm:text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
-              सूर्य मुहूर्त चक्र
+              {isEn ? 'Solar Muhurat Dial' : 'सूर्य मुहूर्त चक्र'}
             </h2>
             <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              २४-घंटे का इंटरैक्टिव मुहूर्त स्क्रबर
+              {isEn ? '24h Interactive Muhurat Scrubber' : '२४-घंटे का इंटरैक्टिव मुहूर्त स्क्रबर'}
             </p>
           </div>
         </div>
@@ -170,20 +203,25 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
               onClick={() => setScrubMinutes(null)}
               className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 hover:underline whitespace-nowrap mt-1"
             >
-              वर्तमान समय
+              {isEn ? 'Live Time' : 'वर्तमान समय'}
             </button>
           )}
         </div>
       </header>
 
-      {/* Interactive Pointer-Scrubbable Circular SVG Dial */}
+      {/* Interactive Pointer-Scrubbable + Keyboard-Accessible Circular SVG Dial */}
       <div className="flex items-center justify-center py-1">
         <svg
           ref={svgRef}
           viewBox="0 0 200 200"
-          className="w-48 h-48 select-none touch-none cursor-grab active:cursor-grabbing drop-shadow"
+          tabIndex={0}
+          className="w-48 h-48 select-none touch-none cursor-grab active:cursor-grabbing drop-shadow rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
           role="slider"
-          aria-label="२४-घंटे सूर्य मुहूर्त चक्र समय चयन"
+          aria-label={
+            isEn
+              ? '24-hour Solar Muhurat scrubber (use Left and Right arrow keys to step time)'
+              : '२४-घंटे सूर्य मुहूर्त चक्र समय चयन (बाएँ-दाएँ तीर से समय बदलें)'
+          }
           aria-valuemin={0}
           aria-valuemax={1439}
           aria-valuenow={Math.round(inspectedMinutes)}
@@ -191,6 +229,7 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={() => setIsDragging(false)}
+          onKeyDown={handleDialKeyDown}
         >
           <defs>
             <radialGradient id="sunDialGlow" cx="50%" cy="50%" r="50%">
@@ -325,7 +364,7 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
             textAnchor="middle"
             className={`fill-current ${qualityToneClass(moment.overallQuality)} font-body text-[10px] font-medium`}
           >
-            {moment.overallLabelHi.slice(0, 18)}
+            {isEn ? qualityLabelEn : moment.overallLabelHi.slice(0, 18)}
           </text>
         </svg>
       </div>
@@ -338,12 +377,15 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
           max={1439}
           value={Math.max(0, Math.min(1439, Math.round(inspectedMinutes)))}
           onChange={(e) => setScrubMinutes(Number(e.target.value))}
-          aria-label="२४-घंटे का समय स्क्रब करें"
+          aria-label={isEn ? 'Scrub 24-hour time' : '२४-घंटे का समय स्क्रब करें'}
           className="w-full accent-light-primary dark:accent-dark-primary"
         />
         <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
           <span>{formatTimeShortHi(panchang.sunriseMinutes)} ↑</span>
-          <span>{activeHoraState.activeHora.nameHi}</span>
+          <span>
+            {isEn ? 'Hora: ' : ''}
+            {activeHoraState.activeHora.nameHi}
+          </span>
           <span>{formatTimeShortHi(panchang.sunsetMinutes)} ↓</span>
         </div>
       </div>
@@ -354,29 +396,44 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
           <button
             type="button"
             onClick={() => jumpToWindow(brahma)}
-            className="py-1.5 px-2 rounded-lg text-[11px] font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 transition-all whitespace-nowrap text-center"
+            aria-pressed={inBrahma}
+            className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap text-center border ${
+              inBrahma
+                ? 'bg-purple-600 text-white border-purple-600 shadow-2xs'
+                : 'text-purple-700 dark:text-purple-300 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/20'
+            }`}
           >
-            ब्रह्म मुहूर्त
+            {isEn ? 'Brahma' : 'ब्रह्म मुहूर्त'}
           </button>
           <button
             type="button"
             onClick={() => jumpToWindow(abhijit)}
-            className="py-1.5 px-2 rounded-lg text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition-all whitespace-nowrap text-center"
+            aria-pressed={inAbhijit}
+            className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap text-center border ${
+              inAbhijit
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                : 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/20'
+            }`}
           >
-            अभिजित
+            {isEn ? 'Abhijit' : 'अभिजित'}
           </button>
           <button
             type="button"
             onClick={() => jumpToWindow(rahu)}
-            className="py-1.5 px-2 rounded-lg text-[11px] font-semibold text-rose-700 dark:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-all whitespace-nowrap text-center"
+            aria-pressed={inRahu}
+            className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap text-center border ${
+              inRahu
+                ? 'bg-rose-600 text-white border-rose-600 shadow-2xs'
+                : 'text-rose-700 dark:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/20'
+            }`}
           >
-            राहुकाल
+            {isEn ? 'Rahu Kaal' : 'राहुकाल'}
           </button>
         </div>
 
         <p className="text-[11px] leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2">
           <span className={`font-semibold ${qualityToneClass(moment.overallQuality)}`}>
-            {moment.overallLabelHi}:
+            {isEn ? qualityLabelEn : moment.overallLabelHi}:
           </span>{' '}
           {moment.summaryHi}
         </p>

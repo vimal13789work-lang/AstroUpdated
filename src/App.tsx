@@ -23,7 +23,7 @@ import {
 import { AppSettingsProvider, useAppSettings } from './context/AppSettingsContext';
 import { UserProfileProvider, useUserProfile } from './context/UserProfileContext';
 import { CloudSyncProvider } from './context/CloudSyncContext';
-import { AmbientAudioProvider } from './context/AmbientAudioContext';
+import { AmbientAudioProvider, useAmbientAudio } from './context/AmbientAudioContext';
 import { KundaliSubViewId, WorkspaceTabId } from './types/navigation';
 import { AppShellHeader } from './components/AppShellHeader';
 import {
@@ -50,6 +50,7 @@ import {
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { FirebaseErrorBoundary } from './components/FirebaseErrorBoundary';
 import { WhatsAppMorningBulletinModal } from './components/share/WhatsAppMorningBulletinModal';
+import { AmbientAudioMiniBar } from './components/common/AmbientAudioMiniBar';
 
 const STORAGE_CITY_KEY = 'astropi_selected_city_v1';
 const KNOWN_BHAKTI_IDS = new Set<string>(BHAKTI_ENTRIES.map((e) => e.id));
@@ -116,6 +117,33 @@ interface ShareStudioLaunchState {
   festival: UpcomingVedicEvent | null;
 }
 
+const FloatingScrollTopButton: React.FC<{
+  show: boolean;
+  isObservatory: boolean;
+  languageMode: 'hi' | 'hinglish' | 'en';
+}> = ({ show, isObservatory, languageMode }) => {
+  const { isPlaying } = useAmbientAudio();
+  if (!show || isObservatory) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      aria-label={languageMode === 'en' ? 'Back to top' : 'ऊपर जाएँ'}
+      title={languageMode === 'en' ? 'Back to top' : 'पृष्ठ के शीर्ष पर जाएँ'}
+      className={`fixed ${
+        isPlaying
+          ? 'bottom-[calc(142px+env(safe-area-inset-bottom))] lg:bottom-5'
+          : 'bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-5'
+      } left-3 sm:left-5 z-35 w-11 h-11 rounded-full border border-amber-400/70 dark:border-amber-600/70 bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-high/95 backdrop-blur-md text-amber-800 dark:text-amber-300 shadow-lg hover:scale-105 active:scale-95 transition-all flex items-center justify-center print:hidden`}
+    >
+      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+        arrow_upward
+      </span>
+    </button>
+  );
+};
+
 interface InnerAppProps {
   routeState: AppRouteState;
   updateRoute: (patch: Partial<AppRouteState>) => void;
@@ -139,8 +167,15 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
   setCustomTimeMinutes,
   onOpenCloudSettings,
 }) => {
-  const { languageMode, cycleLanguageMode, isDarkMode, toggleThemeMode } =
-    useAppSettings();
+  const {
+    languageMode,
+    cycleLanguageMode,
+    isDarkMode,
+    toggleThemeMode,
+    isPageFullscreen,
+    togglePageFullscreen,
+    exitPageFullscreen,
+  } = useAppSettings();
   const { dasha, setIsProfileEditorOpen } = useUserProfile();
 
   const [dateCityOpen, setDateCityOpen] = useState(false);
@@ -187,16 +222,102 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
     return () => window.clearInterval(timer);
   }, []);
 
-  // Global Cmd/Ctrl + K shortcut for Quick Jump
+  // Global shortcuts: Cmd/Ctrl + K Quick Jump, Alt+1..6 Workspace tabs
   useEffect(() => {
+    const TAB_SHORTCUTS: WorkspaceTabId[] = [
+      'home',
+      'panchang',
+      'kundali',
+      'observatory',
+      'sadhana',
+      'mann',
+    ];
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setQuickJumpOpen((prev) => !prev);
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'f') {
+        const target = e.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable)
+        ) {
+          return;
+        }
+        e.preventDefault();
+        togglePageFullscreen();
+        return;
+      }
+      if (
+        e.key === 'Escape' &&
+        isPageFullscreen &&
+        !document.fullscreenElement &&
+        !dateCityOpen &&
+        !quickJumpOpen &&
+        !glossaryOpen &&
+        !whatsAppModalOpen &&
+        !shareStudio.open
+      ) {
+        exitPageFullscreen();
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        const target = e.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable)
+        ) {
+          return;
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          const delta = e.key === 'ArrowLeft' ? -1 : 1;
+          setSelectedDate((prev) => {
+            const next = new Date(prev);
+            next.setDate(next.getDate() + delta);
+            return next;
+          });
+          return;
+        }
+        const idx = Number(e.key) - 1;
+        if (idx >= 0 && idx < TAB_SHORTCUTS.length) {
+          e.preventDefault();
+          updateRoute({ activeTab: TAB_SHORTCUTS[idx] });
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    updateRoute,
+    togglePageFullscreen,
+    exitPageFullscreen,
+    isPageFullscreen,
+    dateCityOpen,
+    quickJumpOpen,
+    glossaryOpen,
+    whatsAppModalOpen,
+    shareStudio.open,
+  ]);
+
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowScrollTop(window.scrollY > 380);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   const panchang = useMemo(
@@ -284,13 +405,20 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
 
   return (
     <AmbientAudioProvider behaviourLogs={behaviourLogs} selectedDate={selectedDate}>
-      <div className="min-h-screen flex flex-col bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background vedic-cosmic-bg transition-colors duration-300 pb-20 lg:pb-10">
+      <div
+        className={`min-h-[100dvh] flex flex-col bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background vedic-cosmic-bg transition-colors duration-300 ${
+          isPageFullscreen
+            ? 'pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-4'
+            : 'pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-10'
+        }`}
+      >
       <AppShellHeader
         activeTab={routeState.activeTab}
         onSelectTab={handleSelectTab}
         city={selectedCity}
         selectedDate={selectedDate}
         customTimeMinutes={customTimeMinutes}
+        onClearCustomTime={() => setCustomTimeMinutes(null)}
         languageMode={languageMode}
         onCycleLanguage={cycleLanguageMode}
         isDarkMode={isDarkMode}
@@ -303,13 +431,19 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         onOpenWhatsAppBulletin={() => setWhatsAppModalOpen(true)}
         panchang={panchang}
         onShiftDate={handleShiftDate}
+        onResetToday={() => {
+          setSelectedDate(new Date());
+          setCustomTimeMinutes(null);
+        }}
       />
 
       <main
         className={
           routeState.activeTab === 'observatory'
             ? 'flex-1 w-full flex flex-col'
-            : 'flex-1 max-w-7xl w-full mx-auto px-4 lg:px-6 pt-5 lg:pt-7'
+            : isPageFullscreen
+              ? 'flex-1 w-full max-w-none mx-auto px-2.5 sm:px-4 lg:px-6 pt-3'
+              : 'flex-1 max-w-7xl w-full mx-auto px-4 lg:px-6 pt-5 lg:pt-7'
         }
       >
         {routeState.activeTab === 'home' ? (
@@ -319,8 +453,18 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
             onShiftDate={handleShiftDate}
             onResetToday={() => setSelectedDate(new Date())}
             nowMinutes={effectiveNowMinutes}
+            customTimeMinutes={customTimeMinutes}
+            onChangeCustomTimeMinutes={setCustomTimeMinutes}
             languageMode={languageMode}
             onNavigate={handleSelectTab}
+            onOpenHomepageBuilder={() =>
+              updateRoute({ activeTab: 'settings', settingsSubView: 'homepage' })
+            }
+            onEditBirthProfile={() => {
+              setIsProfileEditorOpen(true);
+              updateRoute({ activeTab: 'kundali', kundaliSubView: 'overview' });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             behaviourLogs={behaviourLogs}
             onQuickMoodLog={handleQuickMoodLog}
             onOpenShareStudio={(targetMode) => openShareStudio(targetMode ?? 'panchang', null)}
@@ -450,11 +594,33 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
       <QuickJumpModal
         isOpen={quickJumpOpen}
         onClose={() => setQuickJumpOpen(false)}
-        onJump={handleSelectTab}
+        onJump={(tab, subRoute) => {
+          const patch: Partial<AppRouteState> = { activeTab: tab };
+          if (subRoute?.panchangSubView) {
+            patch.panchangSubView = subRoute.panchangSubView as PanchangSubViewId;
+          }
+          if (subRoute?.kundaliSubView) {
+            patch.kundaliSubView = subRoute.kundaliSubView as KundaliSubViewId;
+          }
+          if (subRoute?.jyotishSubView) {
+            patch.jyotishSubView = subRoute.jyotishSubView as JyotishSubViewId;
+          }
+          if (subRoute?.bhaktiCategory) {
+            patch.bhaktiCategory = subRoute.bhaktiCategory;
+          }
+          if (subRoute?.bhaktiEntryId) {
+            patch.bhaktiEntryId = subRoute.bhaktiEntryId;
+          }
+          updateRoute(patch);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
         onOpenDateCity={() => setDateCityOpen(true)}
         onToggleTheme={toggleThemeMode}
         onOpenShareStudio={() => openShareStudio('panchang', null)}
         onOpenGlossary={() => setGlossaryOpen(true)}
+        onOpenWhatsAppBulletin={() => setWhatsAppModalOpen(true)}
+        onTogglePageFullscreen={togglePageFullscreen}
+        isPageFullscreen={isPageFullscreen}
         languageMode={languageMode}
       />
 
@@ -462,6 +628,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         isOpen={glossaryOpen}
         onClose={() => setGlossaryOpen(false)}
         onJumpToSection={handleGlossaryJump}
+        languageMode={languageMode}
       />
 
       <VisualShareCardStudio
@@ -482,6 +649,19 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         isOpen={whatsAppModalOpen}
         onClose={() => setWhatsAppModalOpen(false)}
         panchang={panchang}
+        languageMode={languageMode}
+      />
+
+      <AmbientAudioMiniBar
+        languageMode={languageMode}
+        onOpenSoundscapes={() =>
+          updateRoute({ activeTab: 'mann', jyotishSubView: 'behaviour-hub' })
+        }
+      />
+
+      <FloatingScrollTopButton
+        show={showScrollTop}
+        isObservatory={routeState.activeTab === 'observatory'}
         languageMode={languageMode}
       />
 

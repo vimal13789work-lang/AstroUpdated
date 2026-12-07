@@ -4,6 +4,7 @@ import {
   PanchangSubViewId,
 } from '../lib/appRouter';
 import { KundaliSubViewId, WorkspaceTabId } from '../types/navigation';
+import { AppLanguageMode } from '../lib/i18n';
 
 export type GlossaryCategoryId =
   | 'all'
@@ -33,13 +34,13 @@ export interface VedicGlossaryTerm {
   jumpTarget: GlossaryJumpTarget;
 }
 
-const CATEGORY_FILTERS: { id: GlossaryCategoryId; labelHi: string }[] = [
-  { id: 'all', labelHi: 'सभी शब्द' },
-  { id: 'panchang', labelHi: 'पंचांग अंग' },
-  { id: 'muhurat', labelHi: 'मुहूर्त व काल' },
-  { id: 'kundali', labelHi: 'कुंडली व वर्ग' },
-  { id: 'dasha-gochar', labelHi: 'दशा व गोचर' },
-  { id: 'yoga-milan', labelHi: 'योग, दोष व मिलान' },
+const CATEGORY_FILTERS: { id: GlossaryCategoryId; labelHi: string; labelEn: string }[] = [
+  { id: 'all', labelHi: 'सभी शब्द', labelEn: 'All Terms' },
+  { id: 'panchang', labelHi: 'पंचांग अंग', labelEn: 'Panchang Limbs' },
+  { id: 'muhurat', labelHi: 'मुहूर्त व काल', labelEn: 'Muhurat & Kaal' },
+  { id: 'kundali', labelHi: 'कुंडली व वर्ग', labelEn: 'Kundali & Vargas' },
+  { id: 'dasha-gochar', labelHi: 'दशा व गोचर', labelEn: 'Dasha & Gochar' },
+  { id: 'yoga-milan', labelHi: 'योग, दोष व मिलान', labelEn: 'Yogas & Match' },
 ];
 
 export const GLOBAL_VEDIC_GLOSSARY: VedicGlossaryTerm[] = [
@@ -525,15 +526,32 @@ interface VedicGlossaryModalProps {
   isOpen: boolean;
   onClose: () => void;
   onJumpToSection: (target: GlossaryJumpTarget) => void;
+  languageMode?: AppLanguageMode;
 }
 
 export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
   isOpen,
   onClose,
   onJumpToSection,
+  languageMode = 'hi',
 }) => {
+  const isEn = languageMode === 'en';
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<GlossaryCategoryId>('all');
+  const [copiedTermId, setCopiedTermId] = useState<string | null>(null);
+
+  const handleCopyTerm = async (item: VedicGlossaryTerm) => {
+    try {
+      const text = `${item.termHi} (${item.sanskritRootHi})\n${item.definitionHi}\n${
+        isEn ? 'Practical Use' : 'व्यावहारिक उपयोग'
+      }: ${item.practicalUseHi}`;
+      await navigator.clipboard.writeText(text);
+      setCopiedTermId(item.id);
+      window.setTimeout(() => setCopiedTermId((prev) => (prev === item.id ? null : prev)), 1500);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -568,27 +586,29 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
-      aria-label="वैदिक ज्योतिष एवं पंचांग शब्दकोश"
+      aria-label={isEn ? 'Vedic Jyotish & Panchang Glossary' : 'वैदिक ज्योतिष एवं पंचांग शब्दकोश'}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl max-h-[88vh] rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-4xl max-h-[90dvh] rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <header className="px-5 py-4 border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-3 shrink-0">
+        <header className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h2 className="font-headline text-xl sm:text-2xl font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
-              वैदिक ज्योतिष एवं पंचांग शब्दकोश
+              {isEn ? 'Vedic Jyotish & Panchang Glossary' : 'वैदिक ज्योतिष एवं पंचांग शब्दकोश'}
             </h2>
             <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
-              शास्त्रीय शब्दों का सरल अर्थ समझें और एक क्लिक में संबंधित अनुभाग पर सीधे जाएँ।
+              {isEn
+                ? 'Explore classical Sanskrit concepts and jump directly to the live interactive section.'
+                : 'शास्त्रीय शब्दों का सरल अर्थ समझें और एक क्लिक में संबंधित अनुभाग पर सीधे जाएँ।'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="शब्दकोश बंद करें"
+            aria-label={isEn ? 'Close glossary' : 'शब्दकोश बंद करें'}
             className="w-10 h-10 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container shrink-0"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
@@ -596,7 +616,7 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
         </header>
 
         {/* Search & Interactive Category Filters */}
-        <div className="px-5 py-3.5 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface flex flex-col gap-3 shrink-0">
+        <div className="px-4 sm:px-5 py-3 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface flex flex-col gap-3 shrink-0">
           <div className="flex items-center gap-2.5 px-3 min-h-[42px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container">
             <span
               className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary shrink-0"
@@ -609,7 +629,11 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="तिथि, अष्टकवर्ग, राहुकाल, साढ़े साती, नवांश, गुण मिलान खोजें..."
+              placeholder={
+                isEn
+                  ? 'Search Tithi, Ashtakavarga, Rahu Kaal, Sade Sati, Navamsha, Guna Milan...'
+                  : 'तिथि, अष्टकवर्ग, राहुकाल, साढ़े साती, नवांश, गुण मिलान खोजें...'
+              }
               className="flex-1 bg-transparent text-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:outline-none"
             />
             {query && (
@@ -618,16 +642,16 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
                 onClick={() => setQuery('')}
                 className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary whitespace-nowrap shrink-0"
               >
-                साफ़ करें
+                {isEn ? 'Clear' : 'साफ़ करें'}
               </button>
             )}
           </div>
 
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div
-              className="flex items-center gap-1.5 overflow-x-auto"
+              className="flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar pb-0.5"
               role="tablist"
-              aria-label="शब्दकोश श्रेणियाँ"
+              aria-label={isEn ? 'Glossary Categories' : 'शब्दकोश श्रेणियाँ'}
             >
               {CATEGORY_FILTERS.map((cat) => {
                 const active = selectedCategory === cat.id;
@@ -644,24 +668,27 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
                         : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container'
                     }`}
                   >
-                    {cat.labelHi}
+                    {isEn ? cat.labelEn : cat.labelHi}
                   </button>
                 );
               })}
             </div>
 
             <span className="text-xs font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">
-              {filteredTerms.length} / {GLOBAL_VEDIC_GLOSSARY.length} प्रविष्टियाँ
+              {filteredTerms.length} / {GLOBAL_VEDIC_GLOSSARY.length}{' '}
+              {isEn ? 'terms' : 'प्रविष्टियाँ'}
             </span>
           </div>
         </div>
 
         {/* Terms List */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-5">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5">
           {filteredTerms.length === 0 ? (
             <div className="py-12 text-center flex flex-col items-center gap-3">
               <p className="text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                “{query}” से संबंधित कोई वैदिक शब्द नहीं मिला।
+                {isEn
+                  ? `No Vedic terms matched “${query}”.`
+                  : `“${query}” से संबंधित कोई वैदिक शब्द नहीं मिला।`}
               </p>
               <button
                 type="button"
@@ -671,7 +698,7 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
                 }}
                 className="px-4 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-primary dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0"
               >
-                सभी शब्द देखें
+                {isEn ? 'Show All Terms' : 'सभी शब्द देखें'}
               </button>
             </div>
           ) : (
@@ -682,12 +709,25 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
                   className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-4 flex flex-col justify-between gap-3"
                 >
                   <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      <span className="font-medium text-light-secondary dark:text-dark-secondary">
-                        {item.categoryLabelHi}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="truncate">{item.sanskritRootHi}</span>
+                    <div className="flex items-center justify-between gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-medium text-light-secondary dark:text-dark-secondary">
+                          {item.categoryLabelHi}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="truncate">{item.sanskritRootHi}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyTerm(item)}
+                        aria-label={isEn ? 'Copy definition' : 'परिभाषा कॉपी करें'}
+                        title={isEn ? 'Copy term & meaning' : 'परिभाषा कॉपी करें'}
+                        className="w-8 h-8 rounded-md flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high shrink-0 transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">
+                          {copiedTermId === item.id ? 'check' : 'content_copy'}
+                        </span>
+                      </button>
                     </div>
 
                     <h3 className="font-headline text-lg font-semibold text-light-on-surface dark:text-dark-on-surface">
@@ -700,7 +740,7 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
 
                     <p className="text-xs leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant pt-1">
                       <span className="font-medium text-light-tertiary dark:text-dark-tertiary">
-                        व्यावहारिक उपयोग:
+                        {isEn ? 'Practical Use:' : 'व्यावहारिक उपयोग:'}
                       </span>{' '}
                       {item.practicalUseHi}
                     </p>
@@ -708,7 +748,7 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
 
                   <div className="pt-2.5 border-t border-light-outline-variant/70 dark:border-dark-outline-variant/70 flex items-center justify-between gap-2">
                     <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                      अनुभाग: {item.jumpTarget.sectionLabelHi}
+                      {isEn ? 'Section' : 'अनुभाग'}: {item.jumpTarget.sectionLabelHi}
                     </span>
                     <button
                       type="button"
@@ -718,7 +758,7 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
                       }}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-light-primary dark:border-dark-primary text-xs font-medium text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/15 transition-colors whitespace-nowrap shrink-0"
                     >
-                      <span>यहाँ देखें</span>
+                      <span>{isEn ? 'Open Section' : 'यहाँ देखें'}</span>
                       <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                         arrow_forward
                       </span>

@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import * as d3 from 'd3';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
+import { useUserProfile } from '../../context/UserProfileContext';
 
 interface D3TransitHeatmapMatrixProps {
   languageMode: AppLanguageMode;
@@ -8,19 +9,69 @@ interface D3TransitHeatmapMatrixProps {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const PLANETS = [
-  { key: 'guru', nameHi: 'गुरु (Jupiter)', nameEn: 'Jupiter' },
-  { key: 'shani', nameHi: 'शनि (Saturn)', nameEn: 'Saturn' },
-  { key: 'mangal', nameHi: 'मंगल (Mars)', nameEn: 'Mars' },
-  { key: 'surya', nameHi: 'सूर्य (Sun)', nameEn: 'Sun' },
-  { key: 'chandra', nameHi: 'चन्द्र (Moon)', nameEn: 'Moon' },
+  { key: 'jupiter', nameHi: 'गुरु (Jupiter)', nameEn: 'Jupiter', goodHouses: [2, 5, 7, 9, 11] },
+  { key: 'saturn', nameHi: 'शनि (Saturn)', nameEn: 'Saturn', goodHouses: [3, 6, 11] },
+  { key: 'mars', nameHi: 'मंगल (Mars)', nameEn: 'Mars', goodHouses: [3, 6, 11] },
+  { key: 'sun', nameHi: 'सूर्य (Sun)', nameEn: 'Sun', goodHouses: [3, 6, 10, 11] },
+  { key: 'moon', nameHi: 'चन्द्र (Moon)', nameEn: 'Moon', goodHouses: [1, 3, 6, 7, 10, 11] },
 ];
 
 export const D3TransitHeatmapMatrix: React.FC<D3TransitHeatmapMatrixProps> = ({ languageMode }) => {
   const isEn = languageMode === 'en';
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const { kundali, ashtakavargaReport, transitKundali } = useUserProfile();
+
+  const dataset = useMemo(() => {
+    const moon = kundali.planets.find((p) => p.key === 'moon');
+    const natalMoonRashi = moon?.rashiIndex ?? 0;
+    const currentMonth = new Date().getMonth();
+
+    const data: { planetIdx: number; monthIdx: number; intensity: number; transitHouse: number }[] = [];
+
+    PLANETS.forEach((planetMeta, pIdx) => {
+      const transitP = transitKundali?.planets?.find((p) => p.key === planetMeta.key);
+      const curTransitRashi = transitP ? transitP.rashiIndex : 0;
+      const bavRow = ashtakavargaReport.planetRows.find((r) => r.key === planetMeta.key);
+
+      MONTHS.forEach((_, mIdx) => {
+        const monthOffset = (mIdx - currentMonth + 12) % 12;
+        // Project transit rashi based on typical planetary speeds
+        let projectedRashiOffset = 0;
+        if (planetMeta.key === 'sun') {
+          projectedRashiOffset = monthOffset; // ~1 sign per month
+        } else if (planetMeta.key === 'moon') {
+          projectedRashiOffset = (monthOffset * 2) % 12;
+        } else if (planetMeta.key === 'mars') {
+          projectedRashiOffset = Math.floor(monthOffset * 0.67); // ~45 days per sign
+        } else if (planetMeta.key === 'jupiter') {
+          projectedRashiOffset = Math.floor(monthOffset / 12); // ~1 sign per year
+        } else if (planetMeta.key === 'saturn') {
+          projectedRashiOffset = 0; // ~2.5 years per sign
+        }
+
+        const projectedRashi = (curTransitRashi + projectedRashiOffset) % 12;
+        const transitHouseFromMoon = ((projectedRashi - natalMoonRashi + 12) % 12) + 1;
+        const isGoodHouse = planetMeta.goodHouses.includes(transitHouseFromMoon);
+
+        // Bindus in that transit house from BAV
+        const bavBindus = bavRow?.bindusByHouse[transitHouseFromMoon - 1] ?? 4;
+
+        // Classical scoring: Gochar house base (6 for good, 3 for challenging) + BAV modifier
+        let score = isGoodHouse ? 6 : 3;
+        if (bavBindus >= 5) score += 3;
+        else if (bavBindus >= 4) score += 2;
+        else if (bavBindus <= 2) score -= 1;
+
+        const intensity = Math.max(1, Math.min(10, score));
+        data.push({ planetIdx: pIdx, monthIdx: mIdx, intensity, transitHouse: transitHouseFromMoon });
+      });
+    });
+
+    return data;
+  }, [kundali, transitKundali, ashtakavargaReport]);
 
   useEffect(() => {
-    if (!svgRef.current) return;
+    if (!svgRef.current || !dataset.length) return;
     const svg = d3.select(svgRef.current);
     svg.selectAll('*').remove();
 
@@ -34,15 +85,6 @@ export const D3TransitHeatmapMatrix: React.FC<D3TransitHeatmapMatrixProps> = ({ 
       .attr('viewBox', `0 0 ${width} ${height}`)
       .append('g')
       .attr('transform', `translate(${margin.left},${margin.top})`);
-
-    // Generate matrix dataset: PLANETS x MONTHS intensity score (0 to 10)
-    const dataset: { planetIdx: number; monthIdx: number; intensity: number }[] = [];
-    PLANETS.forEach((_, pIdx) => {
-      MONTHS.forEach((_, mIdx) => {
-        const score = Math.floor(3 + Math.sin(pIdx + mIdx) * 3 + Math.cos(mIdx * 0.5) * 4);
-        dataset.push({ planetIdx: pIdx, monthIdx: mIdx, intensity: Math.max(1, Math.min(10, score + 2)) });
-      });
-    });
 
     const xScale = d3.scaleBand().domain(MONTHS).range([0, innerWidth]).padding(0.1);
     const yScale = d3.scaleBand().domain(PLANETS.map((p) => (isEn ? p.nameEn : p.nameHi))).range([0, innerHeight]).padding(0.15);
@@ -82,21 +124,21 @@ export const D3TransitHeatmapMatrix: React.FC<D3TransitHeatmapMatrixProps> = ({ 
 
     g.select('.domain').remove();
     g.selectAll('.domain').remove();
-  }, [isEn]);
+  }, [dataset, isEn]);
 
   return (
-    <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 shadow-sm space-y-3">
+    <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 shadow-sm space-y-3">
       <div>
         <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
           {pickLang(languageMode, 'वार्षिक ग्रह गोचर प्रभाव हीटमैप (D3 Matrix)', 'Yearly Planetary Transit Impact Heatmap (D3)')}
         </h3>
-        <p className="text-xs text-light-on-surface-variant dark:text-light-on-surface-variant">
+        <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
           {pickLang(languageMode, 'आगामी वर्ष में प्रमुख ग्रहों के गोचर की तीव्रता व अनुकूलता', 'Intensity of planetary transits across the upcoming year')}
         </p>
       </div>
 
       <div className="w-full overflow-x-auto">
-        <svg ref={svgRef} className="w-full h-auto min-w-[500px]" />
+        <svg ref={svgRef} className="w-full h-auto" />
       </div>
     </div>
   );

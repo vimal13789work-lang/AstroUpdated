@@ -527,13 +527,12 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
     }
   };
 
-  // Google Calendar integration
-  const handleAddToGoogleCalendar = () => {
+  // Google Calendar link (anchor-based, no window.open popup)
+  const googleCalendarHref = useMemo(() => {
     const y = selectedDate.getFullYear();
     const m = selectedDate.getMonth();
     const d = selectedDate.getDate();
 
-    // Focus Sprint window: 09:30 - 11:30 AM
     const startDt = new Date(y, m, d, 9, 30, 0);
     const endDt = new Date(y, m, d, 11, 30, 0);
 
@@ -541,16 +540,12 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
     const title = `AstroPI: दैनिक एकाग्रता व मनःसंतुलन (${profile.name})`;
     const details = `दैनिक वैदिक व्यवहार निर्देश:\n- मनोभाव: ${dailyPulse.weatherLabelHi}\n- अनुकूल कर्म: ${dailyPulse.doActionHi}\n- सावधानी: ${dailyPulse.avoidActionHi}\n- मनःसंतुलन: ${dailyPulse.harmonyScore}%\n\nसूर्य पंचांग दैनिक व्यवहार ट्रैकर`;
 
-    const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
+    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
       title
     )}&details=${encodeURIComponent(details)}&dates=${formatGCalTime(startDt)}/${formatGCalTime(
       endDt
     )}`;
-
-    window.open(gcalUrl, '_blank', 'noopener,noreferrer');
-    setCalendarToast(true);
-    window.setTimeout(() => setCalendarToast(false), 3000);
-  };
+  }, [selectedDate, profile.name, dailyPulse]);
 
   // Download .ics file
   const handleDownloadIcs = () => {
@@ -668,8 +663,8 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* 1. STICKY TOP DATE NAVIGATION BAR & SWIPEABLE WEEK STRIP (Mobile-First, min 44px tap targets) */}
-      <section className="sticky top-0 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-b border-light-outline-variant/80 dark:border-dark-outline-variant/80 shadow-xs flex flex-col gap-2.5">
+      {/* 1. TOP DATE NAVIGATION BAR & SWIPEABLE WEEK STRIP (Non-overlapping clean bar) */}
+      <section className="rounded-2xl px-4 sm:px-5 py-3 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant/80 dark:border-dark-outline-variant/80 shadow-2xs flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* Previous / Next Day Arrows + Today Jump Button */}
           <div className="flex items-center gap-1.5">
@@ -821,10 +816,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-              </span>
+              <span className="inline-flex rounded-full h-2 w-2 bg-emerald-500" aria-hidden="true" />
               <span className="text-xs font-semibold uppercase tracking-wider text-light-primary dark:text-dark-primary">
                 {pickLang(languageMode, 'आज का संक्षिप्त सार', 'Today At A Glance')}
               </span>
@@ -838,14 +830,19 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleAddToGoogleCalendar}
+            <a
+              href={googleCalendarHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                setCalendarToast(true);
+                window.setTimeout(() => setCalendarToast(false), 3000);
+              }}
               className="min-h-[44px] px-3.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-95 shadow-xs"
             >
               <span className="material-symbols-outlined text-[18px]">calendar_month</span>
               <span>{pickLang(languageMode, 'Google Calendar में जोड़ें', 'Add to Google Cal')}</span>
-            </button>
+            </a>
             <button
               type="button"
               onClick={handleDownloadIcs}

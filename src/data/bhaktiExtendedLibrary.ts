@@ -505,7 +505,7 @@ export const EXTENDED_STUTI_ENTRIES: BhaktiEntry[] = [
   // 1. SHRI SUKTAM (संपूर्ण श्री सूक्तम् — १६ ऋग्वैदिक ऋचाएँ एवं फलश्रुति)
   {
     id: 'stuti-shri-suktam',
-    category: 'stuti',
+    category: 'suktam',
     deityGroup: 'devi',
     deityNameHi: 'माँ महालक्ष्मी',
     titleHi: 'श्री सूक्तम् (संपूर्ण १६ ऋग्वैदिक मंत्र व भावार्थ)',
@@ -681,7 +681,7 @@ export const EXTENDED_STUTI_ENTRIES: BhaktiEntry[] = [
   // 2. DEVI APARADHA KSHAMAPANA STOTRAM (श्री देव्यपराध क्षमापन स्तोत्रम्)
   {
     id: 'stuti-devi-kshamapana',
-    category: 'stuti',
+    category: 'stotram',
     deityGroup: 'devi',
     deityNameHi: 'माँ जगदम्बा / दुर्गा जी',
     titleHi: 'श्री देव्यपराध क्षमापन स्तोत्रम् (संपूर्ण १२ श्लोक)',
@@ -836,7 +836,7 @@ export const EXTENDED_STUTI_ENTRIES: BhaktiEntry[] = [
   // 3. SHIV TANDAV STOTRAM (श्री शिव ताण्डव स्तोत्रम् — संपूर्ण १५ श्लोक व फलश्रुति)
   {
     id: 'stuti-shiv-tandav',
-    category: 'stuti',
+    category: 'stotram',
     deityGroup: 'shiva',
     deityNameHi: 'भगवान शिव (नटराज)',
     titleHi: 'श्री शिव ताण्डव स्तोत्रम् (संपूर्ण १५ श्लोक व भावार्थ)',
@@ -1026,7 +1026,7 @@ export const EXTENDED_STUTI_ENTRIES: BhaktiEntry[] = [
   // 4. SHIV STUTI — SHRI RUDRASHTAKAM (श्री शिव स्तुति / रुद्राष्टकम्)
   {
     id: 'stuti-shiv-rudrashtakam',
-    category: 'stuti',
+    category: 'ashtakam',
     deityGroup: 'shiva',
     deityNameHi: 'भगवान शिव (रुद्र)',
     titleHi: 'श्री शिव स्तुति — श्री रुद्राष्टकम् (नमामीशमीशान)',
@@ -1132,7 +1132,7 @@ export const EXTENDED_STUTI_ENTRIES: BhaktiEntry[] = [
   // 5. MAHALAKSHMI ASHTAKAM (श्री महालक्ष्मी अष्टकम् — संपूर्ण ८ श्लोक एवं ३ फलश्रुति श्लोक)
   {
     id: 'stuti-mahalakshmi-ashtakam',
-    category: 'stuti',
+    category: 'ashtakam',
     deityGroup: 'devi',
     deityNameHi: 'माँ महालक्ष्मी',
     titleHi: 'श्री महालक्ष्मी अष्टकम् (संपूर्ण ११ श्लोक व भावार्थ)',
@@ -1242,7 +1242,7 @@ export const EXTENDED_STUTI_ENTRIES: BhaktiEntry[] = [
   // 6. SHRI LINGASHTAKAM (श्री लिङ्गाष्टकम् — संपूर्ण ८ श्लोक एवं फलश्रुति)
   {
     id: 'stuti-lingashtakam',
-    category: 'stuti',
+    category: 'ashtakam',
     deityGroup: 'shiva',
     deityNameHi: 'भगवान शिव',
     titleHi: 'श्री लिङ्गाष्टकम् (ब्रह्ममुरारि सुरार्चित लिङ्गम्)',
@@ -1298,7 +1298,7 @@ export const EXTENDED_STUTI_ENTRIES: BhaktiEntry[] = [
   // 7. SANKATMOCHAN HANUMANASHTAK (श्री संकटमोचन हनुमानाष्टक — संपूर्ण ८ पद एवं दोहा)
   {
     id: 'stuti-hanumanashtak',
-    category: 'stuti',
+    category: 'ashtakam',
     deityGroup: 'hanuman',
     deityNameHi: 'श्री हनुमान जी',
     titleHi: 'श्री सङ्कटमोचन हनुमानाष्टक (संपूर्ण ८ पद व दोहा)',

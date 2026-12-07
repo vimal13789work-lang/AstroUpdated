@@ -8,6 +8,7 @@ import {
 import { formatTimeShortHi } from '../lib/vedicPanchang';
 import { AppLanguageMode } from '../lib/i18n';
 import { WorkspaceTabId } from '../types/navigation';
+import { BHAKTI_ENTRIES, BhaktiCategoryId } from '../data/bhaktiLibrary';
 
 export const STORAGE_CUSTOM_GPS_CITY_KEY = 'astropi_custom_gps_city_v1';
 
@@ -82,7 +83,9 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
   sunriseMinutes = 360,
   solarNoonMinutes = 735,
   sunsetMinutes = 1110,
+  languageMode,
 }) => {
+  const isEn = languageMode === 'en';
   const [cityQuery, setCityQuery] = useState('');
   const [regionFilter, setRegionFilter] = useState<'all' | CityRegion>('all');
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -127,11 +130,20 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
     onSelectDate(next);
   };
 
+  const shiftFromToday = (delta: number) => {
+    const next = new Date();
+    next.setHours(12, 0, 0, 0);
+    next.setDate(next.getDate() + delta);
+    onSelectDate(next);
+  };
+
   const handleDetectGpsLocation = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setGpsFeedback({
         tone: 'err',
-        message: 'इस ब्राउज़र में GPS लोकेशन सेवा उपलब्ध नहीं है। कृपया नीचे से शहर चुनें।',
+        message: isEn
+          ? 'GPS location is not available in this browser. Please select a city below.'
+          : 'इस ब्राउज़र में GPS लोकेशन सेवा उपलब्ध नहीं है। कृपया नीचे से शहर चुनें।',
       });
       return;
     }
@@ -159,10 +171,10 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
         const gpsCity: CityLocation = {
           id: 'gps-custom',
           nameHi: minDist <= 35 ? `${nearest.nameHi} (GPS)` : 'मेरा स्थान (GPS)',
-          nameEn: 'My GPS Location',
+          nameEn: minDist <= 35 ? `${nearest.nameEn} (GPS)` : 'My GPS Location',
           stateHi:
             minDist <= 120
-              ? `निकटतम: ${nearest.nameHi} (${formatUtcOffsetLabel(tzOffset)})`
+              ? `${isEn ? 'Near' : 'निकटतम'}: ${isEn ? nearest.nameEn : nearest.nameHi} (${formatUtcOffsetLabel(tzOffset)})`
               : `${lat.toFixed(2)}°, ${lon.toFixed(2)}° (${formatUtcOffsetLabel(tzOffset)})`,
           lat,
           lon,
@@ -180,7 +192,9 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
         setGpsLoading(false);
         setGpsFeedback({
           tone: 'ok',
-          message: `GPS स्थान लागू हुआ: ${gpsCity.nameHi} (${lat.toFixed(2)}°, ${lon.toFixed(2)}°)`,
+          message: isEn
+            ? `GPS location applied: ${gpsCity.nameEn} (${lat.toFixed(2)}°, ${lon.toFixed(2)}°)`
+            : `GPS स्थान लागू हुआ: ${gpsCity.nameHi} (${lat.toFixed(2)}°, ${lon.toFixed(2)}°)`,
         });
       },
       (err) => {
@@ -188,17 +202,23 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
         if (err.code === err.PERMISSION_DENIED) {
           setGpsFeedback({
             tone: 'err',
-            message: 'स्थान की अनुमति अस्वीकृत हुई। ब्राउज़र सेटिंग से अनुमति दें या नीचे शहर चुनें।',
+            message: isEn
+              ? 'Location permission denied. Allow access in browser settings or select a city below.'
+              : 'स्थान की अनुमति अस्वीकृत हुई। ब्राउज़र सेटिंग से अनुमति दें या नीचे शहर चुनें।',
           });
         } else if (err.code === err.TIMEOUT) {
           setGpsFeedback({
             tone: 'err',
-            message: 'GPS सिग्नल मिलने में अधिक समय लगा। पुनः प्रयास करें या शहर चुनें।',
+            message: isEn
+              ? 'GPS timed out. Retry or pick a city below.'
+              : 'GPS सिग्नल मिलने में अधिक समय लगा। पुनः प्रयास करें या शहर चुनें।',
           });
         } else {
           setGpsFeedback({
             tone: 'err',
-            message: 'वर्तमान GPS स्थान प्राप्त नहीं हो सका। कृपया सूची से शहर चुनें।',
+            message: isEn
+              ? 'Could not detect GPS location. Please choose a city from the list.'
+              : 'वर्तमान GPS स्थान प्राप्त नहीं हो सका। कृपया सूची से शहर चुनें।',
           });
         }
       },
@@ -214,45 +234,66 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="तिथि, समय व स्थान चयन"
+      aria-label={isEn ? 'Date, Time & Location Selection' : 'तिथि, समय व स्थान चयन'}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 shadow-xl flex flex-col gap-4 max-h-[90vh]"
+        className="w-full max-w-2xl rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 shadow-xl flex flex-col gap-4 max-h-[90dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 border-b border-light-outline-variant dark:border-dark-outline-variant pb-3 shrink-0">
           <div>
             <h2 className="font-headline text-xl font-semibold text-light-on-surface dark:text-dark-on-surface">
-              तिथि, समय व स्थान चयन
+              {isEn ? 'Date, Time & Location' : 'तिथि, समय व स्थान चयन'}
             </h2>
             <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              सूर्योदय, मुहूर्त, चौघड़िया, होरा और गोचर चयनित स्थान व समय के अनुसार तुरंत अद्यतन होंगे।
+              {isEn
+                ? 'Sunrise, Muhurat, Choghadiya, Hora & Gochar recalculate instantly for your selection.'
+                : 'सूर्योदय, मुहूर्त, चौघड़िया, होरा और गोचर चयनित स्थान व समय के अनुसार तुरंत अद्यतन होंगे।'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="बंद करें"
+            aria-label={isEn ? 'Close' : 'बंद करें'}
             className="w-10 h-10 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container shrink-0"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
           </button>
         </div>
 
-        <div className="flex flex-col gap-4 overflow-y-auto pr-1 min-h-0">
+        <div className="flex flex-col gap-4 overflow-y-auto overscroll-contain pr-1 min-h-0">
           {/* Date Controls */}
           <div className="flex flex-col gap-2">
-            <label className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              दिनांक चुनें
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isEn ? 'Select Date' : 'दिनांक चुनें'}
+              </label>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                {[
+                  { delta: -1, hi: 'कल (बीता)', en: 'Yesterday' },
+                  { delta: 0, hi: 'आज', en: 'Today' },
+                  { delta: 1, hi: 'कल (आगामी)', en: 'Tomorrow' },
+                  { delta: 7, hi: '+७ दिन', en: '+7 Days' },
+                ].map((preset) => (
+                  <button
+                    key={preset.delta}
+                    type="button"
+                    onClick={() => shiftFromToday(preset.delta)}
+                    className="px-2 py-1 rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary hover:text-light-primary whitespace-nowrap"
+                  >
+                    {isEn ? preset.en : preset.hi}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => shiftDays(-1)}
                 className="px-3 min-h-[40px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container whitespace-nowrap shrink-0"
               >
-                ← पिछला दिन
+                {isEn ? '← Prev Day' : '← पिछला दिन'}
               </button>
               <input
                 type="date"
@@ -269,14 +310,14 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
                 onClick={() => onSelectDate(new Date())}
                 className="px-3 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-medium whitespace-nowrap shrink-0"
               >
-                आज
+                {isEn ? 'Today' : 'आज'}
               </button>
               <button
                 type="button"
                 onClick={() => shiftDays(1)}
                 className="px-3 min-h-[40px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container whitespace-nowrap shrink-0"
               >
-                अगला दिन →
+                {isEn ? 'Next Day →' : 'अगला दिन →'}
               </button>
             </div>
           </div>
@@ -285,19 +326,25 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
           <div className="flex flex-col gap-2 pt-3 border-t border-light-outline-variant/70 dark:border-dark-outline-variant/70">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                कस्टम समय जांच (मुहूर्त, चौघड़िया व होरा हेतु)
+                {isEn
+                  ? 'Simulate Time (Muhurat, Choghadiya & Hora)'
+                  : 'कस्टम समय जांच (मुहूर्त, चौघड़िया व होरा हेतु)'}
               </span>
               <span className="text-xs font-mono tabular-nums text-light-tertiary dark:text-dark-tertiary">
                 {customTimeMinutes === null
-                  ? `लाइव घड़ी सक्रिय (${formatTimeShortHi(liveMinutes)})`
-                  : `कस्टम समय सक्रिय: ${formatTimeShortHi(customTimeMinutes)}`}
+                  ? isEn
+                    ? `Live clock active (${formatTimeShortHi(liveMinutes)})`
+                    : `लाइव घड़ी सक्रिय (${formatTimeShortHi(liveMinutes)})`
+                  : isEn
+                    ? `Simulated time: ${formatTimeShortHi(customTimeMinutes)}`
+                    : `कस्टम समय सक्रिय: ${formatTimeShortHi(customTimeMinutes)}`}
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <input
                 type="time"
-                aria-label="कस्टम समय चुनें"
+                aria-label={isEn ? 'Pick simulated time' : 'कस्टम समय चुनें'}
                 value={minutesToTimeInputValue(customTimeMinutes ?? liveMinutes)}
                 onChange={(e) => {
                   const parsed = timeInputValueToMinutes(e.target.value);
@@ -311,21 +358,21 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
                 onClick={() => onChangeCustomTimeMinutes(Math.round(sunriseMinutes))}
                 className="px-2.5 min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0"
               >
-                सूर्योदय
+                {isEn ? 'Sunrise' : 'सूर्योदय'}
               </button>
               <button
                 type="button"
                 onClick={() => onChangeCustomTimeMinutes(Math.round(solarNoonMinutes))}
                 className="px-2.5 min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0"
               >
-                मध्याह्न
+                {isEn ? 'Solar Noon' : 'मध्याह्न'}
               </button>
               <button
                 type="button"
                 onClick={() => onChangeCustomTimeMinutes(Math.round(sunsetMinutes))}
                 className="px-2.5 min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0"
               >
-                सूर्यास्त
+                {isEn ? 'Sunset' : 'सूर्यास्त'}
               </button>
 
               {customTimeMinutes !== null && (
@@ -334,7 +381,7 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
                   onClick={() => onChangeCustomTimeMinutes(null)}
                   className="px-3 min-h-[38px] rounded-lg border border-light-primary dark:border-dark-primary text-xs font-medium text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/15 whitespace-nowrap shrink-0"
                 >
-                  लाइव समय पर लौटें
+                  {isEn ? 'Return to Live Time' : 'लाइव समय पर लौटें'}
                 </button>
               )}
             </div>
@@ -344,7 +391,9 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
           <div className="flex flex-col gap-2.5 pt-3 border-t border-light-outline-variant/70 dark:border-dark-outline-variant/70">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                नगर / स्थान चुनें ({selectedCity.nameHi})
+                {isEn
+                  ? `Choose City / Location (${selectedCity.nameEn})`
+                  : `नगर / स्थान चुनें (${selectedCity.nameHi})`}
               </label>
 
               <button
@@ -361,7 +410,15 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
                 >
                   {gpsLoading ? 'progress_activity' : 'my_location'}
                 </span>
-                <span>{gpsLoading ? 'स्थान खोजा जा रहा है...' : 'मेरा स्थान (GPS)'}</span>
+                <span>
+                  {gpsLoading
+                    ? isEn
+                      ? 'Detecting location...'
+                      : 'स्थान खोजा जा रहा है...'
+                    : isEn
+                      ? 'Use My GPS'
+                      : 'मेरा स्थान (GPS)'}
+                </span>
               </button>
             </div>
 
@@ -378,12 +435,12 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
             )}
 
             {/* India vs Global/NRI Region Filter Tabs */}
-            <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="क्षेत्र फ़िल्टर">
+            <div className="flex flex-wrap items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar" role="tablist" aria-label={isEn ? 'Region filter' : 'क्षेत्र फ़िल्टर'}>
               {(
                 [
-                  { id: 'all', label: `सभी (${regionCounts.all})` },
-                  { id: 'india', label: `भारत (${regionCounts.india})` },
-                  { id: 'global', label: `विश्व / प्रवासी (${regionCounts.global})` },
+                  { id: 'all', label: isEn ? `All (${regionCounts.all})` : `सभी (${regionCounts.all})` },
+                  { id: 'india', label: isEn ? `India (${regionCounts.india})` : `भारत (${regionCounts.india})` },
+                  { id: 'global', label: isEn ? `Global / NRI (${regionCounts.global})` : `विश्व / प्रवासी (${regionCounts.global})` },
                 ] as const
               ).map((tab) => {
                 const active = regionFilter === tab.id;
@@ -406,24 +463,48 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
               })}
             </div>
 
-            <input
-              type="text"
-              value={cityQuery}
-              onChange={(e) => setCityQuery(e.target.value)}
-              placeholder="वाराणसी, दिल्ली, मुंबई, उज्जैन, लंदन, न्यूयॉर्क, दुबई खोजें..."
-              className="w-full min-h-[42px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline"
-            />
+            <div className="relative flex items-center">
+              <span
+                className="material-symbols-outlined text-[18px] text-light-outline dark:text-dark-outline absolute left-3 pointer-events-none"
+                aria-hidden="true"
+              >
+                search
+              </span>
+              <input
+                type="text"
+                value={cityQuery}
+                onChange={(e) => setCityQuery(e.target.value)}
+                placeholder={
+                  isEn
+                    ? 'Search Varanasi, Delhi, Mumbai, Ujjain, London, New York, Dubai...'
+                    : 'वाराणसी, दिल्ली, मुंबई, उज्जैन, लंदन, न्यूयॉर्क, दुबई खोजें...'
+                }
+                className="w-full min-h-[42px] pl-9 pr-9 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline"
+              />
+              {cityQuery && (
+                <button
+                  type="button"
+                  onClick={() => setCityQuery('')}
+                  aria-label={isEn ? 'Clear search' : 'खोज हटाएँ'}
+                  className="absolute right-1.5 w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                >
+                  <span className="material-symbols-outlined text-[16px]">close</span>
+                </button>
+              )}
+            </div>
 
             {filteredCities.length === 0 ? (
               <div className="py-6 text-center text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                इस खोज से कोई शहर नहीं मिला। ऊपर “मेरा स्थान (GPS)” का उपयोग करें या फ़िल्टर बदलें।
+                {isEn
+                  ? 'No matching city found. Try "Use My GPS" above or switch region filter.'
+                  : 'इस खोज से कोई शहर नहीं मिला। ऊपर “मेरा स्थान (GPS)” का उपयोग करें या फ़िल्टर बदलें।'}
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[250px] overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[250px] overflow-y-auto overscroll-contain pr-1">
                 {filteredCities.map((c) => {
                   const active = c.id === selectedCity.id;
-                  const latDir = c.lat >= 0 ? 'उ.' : 'द.';
-                  const lonDir = c.lon >= 0 ? 'पू.' : 'प.';
+                  const latDir = isEn ? (c.lat >= 0 ? 'N' : 'S') : (c.lat >= 0 ? 'उ.' : 'द.');
+                  const lonDir = isEn ? (c.lon >= 0 ? 'E' : 'W') : (c.lon >= 0 ? 'पू.' : 'प.');
                   return (
                     <button
                       key={c.id}
@@ -439,9 +520,9 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
                       }`}
                     >
                       <div className="text-sm font-medium flex items-center justify-between gap-2">
-                        <span className="truncate">{c.nameHi}</span>
+                        <span className="truncate">{isEn ? c.nameEn : c.nameHi}</span>
                         <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
-                          {c.region === 'global' ? 'विश्व' : 'भारत'}
+                          {c.region === 'global' ? (isEn ? 'Global' : 'विश्व') : (isEn ? 'India' : 'भारत')}
                         </span>
                       </div>
                       <div className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
@@ -460,49 +541,106 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
   );
 };
 
+interface QuickJumpSubRoute {
+  panchangSubView?: string;
+  kundaliSubView?: string;
+  jyotishSubView?: string;
+  bhaktiCategory?: BhaktiCategoryId;
+  bhaktiEntryId?: string;
+}
+
 interface QuickJumpModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onJump: (tab: WorkspaceTabId) => void;
+  onJump: (tab: WorkspaceTabId, subRoute?: QuickJumpSubRoute) => void;
   onOpenDateCity: () => void;
   onToggleTheme: () => void;
   onOpenShareStudio: () => void;
   onOpenGlossary: () => void;
+  onOpenWhatsAppBulletin?: () => void;
+  onTogglePageFullscreen?: () => void;
+  isPageFullscreen?: boolean;
   languageMode: AppLanguageMode;
 }
 
-const QUICK_COMMANDS: {
+interface QuickCommandItem {
   id: string;
   tab?: WorkspaceTabId;
-  action?: 'date-city' | 'theme' | 'share-studio' | 'glossary' | 'copy-link';
+  subRoute?: QuickJumpSubRoute;
+  action?: 'date-city' | 'theme' | 'share-studio' | 'glossary' | 'copy-link' | 'whatsapp' | 'toggle-fullscreen';
   icon: string;
   titleHi: string;
+  titleEn: string;
   descHi: string;
+  descEn: string;
   keywords: string;
-}[] = [
+}
+
+const QUICK_COMMANDS: QuickCommandItem[] = [
   {
     id: 'home',
     tab: 'home',
     icon: 'home',
     titleHi: 'होम डैशबोर्ड',
+    titleEn: 'Home Dashboard',
     descHi: 'दैनिक पंचांग, सूर्य मुहूर्त चक्र, व्यवहार पल्स और राशिफल',
+    descEn: 'Daily Panchang, Muhurat dial, Behaviour pulse & Rashifal',
     keywords: 'home dashboard panchang rashifal mantra dial होम',
   },
   {
     id: 'panchang',
     tab: 'panchang',
+    subRoute: { panchangSubView: 'summary' },
     icon: 'calendar_month',
-    titleHi: 'संपूर्ण पंचांग व चौघड़िया',
+    titleHi: 'संपूर्ण पंचांग व राशिफल',
+    titleEn: 'Panchang & Rashifal',
     descHi: 'तिथि, नक्षत्र, योग, करण, राहुकाल और मुहूर्त तालिका',
-    keywords: 'panchang tithi nakshatra choghadiya hora muhurat rahu kaal पंचांग',
+    descEn: 'Tithi, Nakshatra, Yoga, Karana, Rahu Kaal & Sunrise/Sunset',
+    keywords: 'panchang tithi nakshatra rashifal rahu kaal पंचांग',
+  },
+  {
+    id: 'muhurat-choghadiya',
+    tab: 'panchang',
+    subRoute: { panchangSubView: 'muhurat' },
+    icon: 'schedule',
+    titleHi: 'चौघड़िया, होरा व शुभ मुहूर्त',
+    titleEn: 'Choghadiya, Hora & Muhurat',
+    descHi: '२४-घंटे शुभ/अशुभ चौघड़िया, अभिजित मुहूर्त और होरा सारणी',
+    descEn: '24h Choghadiya blocks, Abhijit Muhurat & Planetary Hora',
+    keywords: 'choghadiya hora muhurat abhijit rahu kaal चौघड़िया होरा मुहूर्त',
   },
   {
     id: 'kundali',
     tab: 'kundali',
+    subRoute: { kundaliSubView: 'overview' },
     icon: 'auto_awesome',
-    titleHi: 'जन्म कुंडली व विंशोत्तरी दशा',
-    descHi: 'जन्म विवरण संपादन, लग्न, अवकहड़ा, ग्रह स्थिति और गुण मिलान',
-    keywords: 'kundali birth chart lagna navamsha dasha planets milan कुंडली',
+    titleHi: 'जन्म कुंडली अवलोकन व D1/D9',
+    titleEn: 'Janam Kundali Overview',
+    descHi: 'जन्म विवरण संपादन, लग्न, अवकहड़ा, ग्रह स्थिति और अष्टकवर्ग',
+    descEn: 'Birth profile, Lagna, Navamsha, Navagraha & Ashtakavarga',
+    keywords: 'kundali birth chart lagna navamsha planets ashtakavarga कुंडली',
+  },
+  {
+    id: 'guna-milan',
+    tab: 'kundali',
+    subRoute: { kundaliSubView: 'compatibility' },
+    icon: 'favorite',
+    titleHi: 'कुंडली मिलान (३६-गुण अष्टकूट)',
+    titleEn: 'Kundali Milan (36-Point Match)',
+    descHi: 'वर-वधू अष्टकूट गुण मिलान, भकूट/नाड़ी परीक्षण और ३D सिनैस्ट्री',
+    descEn: 'Ashtakoota compatibility, Manglik, Nadi check & 3D synastry',
+    keywords: 'milan guna matchmaking compatibility marriage partner गुण मिलान विवाह',
+  },
+  {
+    id: 'dasha-calendar',
+    tab: 'kundali',
+    subRoute: { kundaliSubView: 'dasha-calendar' },
+    icon: 'timeline',
+    titleHi: 'विंशोत्तरी दशा व कैलेंडर',
+    titleEn: 'Vimshottari Dasha Calendar',
+    descHi: 'महादशा, अन्तर्दशा व प्रत्यन्तर्दशा समयरेखा एवं जीवन चक्र',
+    descEn: 'Mahadasha, Antardasha & Pratyantardasha timeline',
+    keywords: 'dasha mahadasha antardasha calendar timeline दशा महादशा',
   },
   {
     id: 'observatory',
@@ -510,46 +648,80 @@ const QUICK_COMMANDS: {
     icon: 'public',
     titleHi: '३D खगोल वेधशाला (3D Celestial Model)',
     descHi: 'इंटरैक्टिव Three.js ३D ग्रह मॉडल, पराशरी दृष्टि, गोचर स्क्रबर व ३D मिलान',
+    titleEn: '3D Celestial Observatory',
+    descEn: 'Interactive Three.js 3D planetary longitudes, aspects & synastry',
     keywords: '3d observatory model orrery sphere celestial threejs खगोल वेधशाला गोचर',
   },
   {
     id: 'transits',
     tab: 'transits',
-    icon: 'timeline',
-    titleHi: 'आगामी ग्रह गोचर समयरेखा (3D Transits Timeline)',
-    descHi: 'Three.js ३D राशि-परिवर्तन कुंडल, आगामी सूर्य-गुरु-शनि-राहु गोचर तिथियाँ',
-    keywords: 'transits graha gochar ingress timeline zodiac change rashifal तीनडी गोचर समयरेखा',
+    icon: 'explore',
+    titleHi: 'आगामी ग्रह गोचर समयरेखा (Transits)',
+    titleEn: 'Planetary Transits (Gochar)',
+    descHi: 'राशि-परिवर्तन कुंडल, आगामी सूर्य-गुरु-शनि-राहु गोचर तिथियाँ',
+    descEn: 'Upcoming Sun, Jupiter, Saturn & Rahu zodiac ingress dates',
+    keywords: 'transits graha gochar ingress timeline zodiac change गोचर समयरेखा',
   },
   {
     id: 'behaviour',
-    tab: 'jyotish',
+    tab: 'mann',
+    subRoute: { jyotishSubView: 'behaviour-hub' },
     icon: 'psychology',
-    titleHi: 'व्यवहार हब व ज्योतिष ज्ञान',
-    descHi: 'जन्म स्वभाव, दशा मनोविज्ञान, मूड लॉगर और साधना डायरी',
-    keywords: 'behaviour psychology mood habit mind dasha journal jyotish व्यवहार',
+    titleHi: 'मन व व्यवहार हब',
+    titleEn: 'Mann & Behaviour Hub',
+    descHi: 'जन्म स्वभाव, दशा मनोविज्ञान, मूड लॉगर और दैनिक सामंजस्य',
+    descEn: 'Mood tracker, energy/focus harmony & transit reflection',
+    keywords: 'behaviour psychology mood habit mind dasha mann व्यवहार मन',
+  },
+  {
+    id: 'sadhana-journal',
+    tab: 'mann',
+    subRoute: { jyotishSubView: 'sadhana-journal' },
+    icon: 'task_alt',
+    titleHi: 'साधना प्रगति व दैनंदिनी',
+    titleEn: 'Sadhana Tracker & Journal',
+    descHi: 'दैनिक संकल्प नियम, १४-दिन स्ट्रीक और वैदिक जर्नल',
+    descEn: 'Daily habit checklist, 14-day rhythm & spiritual journal',
+    keywords: 'sadhana journal diary habit streak tracker साधना डायरी',
   },
   {
     id: 'pooja',
-    tab: 'pooja',
+    tab: 'sadhana',
     icon: 'temple_hindu',
-    titleHi: 'भक्ति व पूजा संग्रह',
-    descHi: 'आरती, स्तोत्रम्, मंत्र, चालीसा और व्रत कथा',
-    keywords: 'bhakti pooja aarti stotram mantra chalisa vrat katha भक्ति पूजा',
+    titleHi: 'भक्ति व साधना संग्रह',
+    titleEn: 'Bhakti & Pooja Library',
+    descHi: 'आरती, स्तोत्रम्, मंत्र, चालीसा, १०८ जप माला और वैदिक नाद',
+    descEn: 'Aarti, Stotram, Mantra, Chalisa, Digital Mala & Soundscapes',
+    keywords: 'bhakti pooja sadhana aarti stotram mantra chalisa mala जप माला भक्ति पूजा',
   },
   {
-    id: 'settings',
-    tab: 'settings',
-    icon: 'tune',
-    titleHi: 'सेटिंग्स व डेटा बैकअप',
-    descHi: 'थीम, शहर, होमपेज, सूचनाएँ व क्लाउड सिंक प्रबंधन',
-    keywords: 'settings language theme backup export offline pwa सेटिंग्स',
+    id: 'whatsapp',
+    action: 'whatsapp',
+    icon: 'chat',
+    titleHi: 'व्हाट्सऐप प्रातःकालीन बुलेटिन',
+    titleEn: 'WhatsApp Morning Bulletin',
+    descHi: 'आज के पंचांग, मुहूर्त व राहुकाल का त्वरित संदेश तैयार करें',
+    descEn: 'Generate ready-to-share daily Panchang & Muhurat summary',
+    keywords: 'whatsapp bulletin morning message share digest व्हाट्सऐप बुलेटिन',
+  },
+  {
+    id: 'share-studio',
+    action: 'share-studio',
+    icon: 'auto_awesome_mosaic',
+    titleHi: 'विजुअल शेयर कार्ड स्टूडियो',
+    titleEn: 'Visual Share Card Studio',
+    descHi: 'पंचांग, त्योहार, गुण मिलान, राशिफल व कुंडली PNG कार्ड तैयार करें',
+    descEn: 'Create high-resolution Panchang, festival & Kundali PNG cards',
+    keywords: 'share card studio png festival guna milan शेयर कार्ड',
   },
   {
     id: 'glossary',
     action: 'glossary',
     icon: 'menu_book',
     titleHi: 'वैदिक ज्योतिष शब्दकोश खोलें',
+    titleEn: 'Vedic Jyotish Glossary',
     descHi: 'तिथि, नक्षत्र, अष्टकवर्ग, दशा व योगों का अर्थ और सीधा अनुभाग लिंक',
+    descEn: 'Meanings of Tithi, Nakshatra, Ashtakavarga, Dasha & Yogas',
     keywords: 'glossary dictionary terms shabdkosh vedic शब्दकोश अर्थ',
   },
   {
@@ -557,32 +729,50 @@ const QUICK_COMMANDS: {
     action: 'date-city',
     icon: 'location_on',
     titleHi: 'तिथि, समय या स्थान बदलें',
+    titleEn: 'Change Date, Time or City',
     descHi: 'भारत / विश्व शहर, GPS लोकेशन या कस्टम समय जांच चुनें',
+    descEn: 'Switch city, GPS location, date or simulated clock time',
     keywords: 'date city location gps time varanasi delhi mumbai समय शहर',
-  },
-  {
-    id: 'share-studio',
-    action: 'share-studio',
-    icon: 'auto_awesome_mosaic',
-    titleHi: 'विजुअल शेयर कार्ड स्टूडियो',
-    descHi: 'पंचांग, त्योहार, गुण मिलान, राशिफल व कुंडली PNG कार्ड तैयार करें',
-    keywords: 'share card studio png festival guna milan शेयर कार्ड',
-  },
-  {
-    id: 'copy-link',
-    action: 'copy-link',
-    icon: 'link',
-    titleHi: 'इस पेज का सीधा लिंक कॉपी करें',
-    descHi: 'चयनित अनुभाग और तिथि (?date=) सहित URL क्लिपबोर्ड पर कॉपी करें',
-    keywords: 'copy link url share deep link लिंक कॉपी',
   },
   {
     id: 'theme',
     action: 'theme',
     icon: 'contrast',
     titleHi: 'थीम बदलें (स्वर्ण पत्र / संध्या दीप)',
+    titleEn: 'Toggle Theme (Light / Dark)',
     descHi: 'स्वर्ण पत्र (Light) और संध्या दीप (Dark) के बीच स्विच करें',
+    descEn: 'Switch between Swarna Patra Light and Sandhya Deep Dark',
     keywords: 'theme dark light mode swarna sandhya थीम',
+  },
+  {
+    id: 'copy-link',
+    action: 'copy-link',
+    icon: 'link',
+    titleHi: 'इस पेज का सीधा लिंक कॉपी करें',
+    titleEn: 'Copy Direct Page Link',
+    descHi: 'चयनित अनुभाग और तिथि (?date=) सहित URL क्लिपबोर्ड पर कॉपी करें',
+    descEn: 'Copy URL with active workspace and date query param',
+    keywords: 'copy link url share deep link लिंक कॉपी',
+  },
+  {
+    id: 'toggle-fullscreen',
+    action: 'toggle-fullscreen',
+    icon: 'fullscreen',
+    titleHi: 'पेज को पूर्ण स्क्रीन (Fullscreen) में देखें',
+    titleEn: 'Toggle Full Screen Page Mode',
+    descHi: 'कंप्यूटर या मोबाइल की पूरी स्क्रीन पर बिना किसी अवरोध के देखें (Alt+F)',
+    descEn: 'Expand AstroPI to fill your entire computer or mobile screen (Alt+F)',
+    keywords: 'fullscreen full screen maximize zen mobile desktop पूर्ण स्क्रीन बड़ा',
+  },
+  {
+    id: 'settings',
+    tab: 'settings',
+    icon: 'tune',
+    titleHi: 'सेटिंग्स, होमपेज व बैकअप',
+    titleEn: 'Settings, Layout & Backup',
+    descHi: 'थीम, शहर, होमपेज बिल्डर, सूचनाएँ व क्लाउड सिंक प्रबंधन',
+    descEn: 'Customize homepage blocks, alerts, offline PWA & Cloud Sync',
+    keywords: 'settings language theme backup export offline pwa homepage सेटिंग्स',
   },
 ];
 
@@ -594,47 +784,131 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
   onToggleTheme,
   onOpenShareStudio,
   onOpenGlossary,
+  onOpenWhatsAppBulletin,
+  onTogglePageFullscreen,
+  isPageFullscreen = false,
+  languageMode,
 }) => {
+  const isEn = languageMode === 'en';
   const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
   const [copyNote, setCopyNote] = useState<string | null>(null);
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return QUICK_COMMANDS;
+
+    const commandMatches = QUICK_COMMANDS.filter(
+      (c) =>
+        c.keywords.toLowerCase().includes(q) ||
+        c.titleHi.toLowerCase().includes(q) ||
+        c.titleEn.toLowerCase().includes(q) ||
+        c.descHi.toLowerCase().includes(q) ||
+        c.descEn.toLowerCase().includes(q)
+    );
+
+    const bhaktiMatches: QuickCommandItem[] = BHAKTI_ENTRIES.filter(
+      (entry) =>
+        entry.titleHi.toLowerCase().includes(q) ||
+        entry.subtitleHi.toLowerCase().includes(q) ||
+        entry.deityNameHi.toLowerCase().includes(q) ||
+        entry.keywords.toLowerCase().includes(q)
+    )
+      .slice(0, 8)
+      .map((entry) => ({
+        id: `bhakti-${entry.id}`,
+        tab: 'sadhana',
+        subRoute: {
+          bhaktiCategory: entry.category,
+          bhaktiEntryId: entry.id,
+        },
+        icon: entry.category === 'aarti' ? 'music_note' : 'temple_hindu',
+        titleHi: entry.titleHi,
+        titleEn: `${entry.titleHi} (${entry.deityNameHi})`,
+        descHi: `${entry.deityNameHi} · ${entry.subtitleHi}`,
+        descEn: `${entry.deityNameHi} · ${entry.subtitleHi}`,
+        keywords: entry.keywords,
+      }));
+
+    return [...commandMatches, ...bhaktiMatches];
+  }, [query]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query, isOpen]);
+
+  const executeItem = async (item: QuickCommandItem) => {
+    if (item.action === 'copy-link') {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        setCopyNote(
+          isEn
+            ? 'Direct page link copied to clipboard.'
+            : 'वर्तमान पेज का लिंक क्लिपबोर्ड पर कॉपी हो गया।'
+        );
+        window.setTimeout(() => onClose(), 700);
+      } catch {
+        setCopyNote(
+          isEn ? 'Clipboard permission unavailable.' : 'क्लिपबोर्ड अनुमति उपलब्ध नहीं है।'
+        );
+      }
+      return;
+    }
+    onClose();
+    if (item.tab) onJump(item.tab, item.subRoute);
+    else if (item.action === 'date-city') onOpenDateCity();
+    else if (item.action === 'theme') onToggleTheme();
+    else if (item.action === 'share-studio') onOpenShareStudio();
+    else if (item.action === 'glossary') onOpenGlossary();
+    else if (item.action === 'whatsapp') onOpenWhatsAppBulletin?.();
+    else if (item.action === 'toggle-fullscreen') onTogglePageFullscreen?.();
+  };
 
   useEffect(() => {
     if (!isOpen) return;
     setQuery('');
     setCopyNote(null);
+    setActiveIndex(0);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActiveIndex((prev) => (results.length === 0 ? 0 : (prev + 1) % results.length));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveIndex((prev) =>
+          results.length === 0 ? 0 : (prev - 1 + results.length) % results.length
+        );
+      } else if (e.key === 'Enter' && results[activeIndex]) {
+        e.preventDefault();
+        void executeItem(results[activeIndex]);
+      }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
-
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return QUICK_COMMANDS;
-    return QUICK_COMMANDS.filter(
-      (c) =>
-        c.keywords.includes(q) ||
-        c.titleHi.includes(q) ||
-        c.descHi.includes(q)
-    );
-  }, [query]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, onClose, results, activeIndex]);
 
   if (!isOpen) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/55 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[6vh] sm:pt-[10vh] bg-black/55 backdrop-blur-xs p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="त्वरित खोज"
+      aria-label={isEn ? 'Quick Jump Search' : 'त्वरित खोज'}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-xl overflow-hidden"
+        className="w-full max-w-lg rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2.5 px-4 py-3 border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <div className="flex items-center gap-2.5 px-3.5 sm:px-4 py-3 border-b border-light-outline-variant dark:border-dark-outline-variant">
           <span className="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary">
             search
           </span>
@@ -642,11 +916,31 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
             type="text"
             autoFocus
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="पंचांग, कुंडली, शब्दकोश, व्यवहार हब, भक्ति या सेटिंग्स खोजें..."
-            className="flex-1 bg-transparent text-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:outline-none"
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActiveIndex(0);
+            }}
+            placeholder={
+              isEn
+                ? 'Search Panchang, Guna Milan, Dasha, 3D Sky, Journal, Settings...'
+                : 'पंचांग, गुण मिलान, दशा, ३D खगोल, साधना, शब्दकोश या सेटिंग्स खोजें...'
+            }
+            className="flex-1 min-w-0 bg-transparent text-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:outline-none"
           />
-          <kbd className="text-[11px] font-mono px-1.5 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          {query && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                setActiveIndex(0);
+              }}
+              aria-label={isEn ? 'Clear query' : 'खोज हटाएँ'}
+              className="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container shrink-0"
+            >
+              <span className="material-symbols-outlined text-[15px]">close</span>
+            </button>
+          )}
+          <kbd className="text-[11px] font-mono px-1.5 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hidden sm:inline">
             ESC
           </kbd>
         </div>
@@ -657,54 +951,65 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
           </div>
         )}
 
-        <div className="max-h-[360px] overflow-y-auto divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">
-          {results.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={async () => {
-                if (item.action === 'copy-link') {
-                  try {
-                    await navigator.clipboard.writeText(window.location.href);
-                    setCopyNote('वर्तमान पेज का लिंक क्लिपबोर्ड पर कॉपी हो गया।');
-                    window.setTimeout(() => onClose(), 700);
-                  } catch {
-                    setCopyNote('क्लिपबोर्ड अनुमति उपलब्ध नहीं है।');
-                  }
-                  return;
-                }
-                onClose();
-                if (item.tab) onJump(item.tab);
-                else if (item.action === 'date-city') onOpenDateCity();
-                else if (item.action === 'theme') onToggleTheme();
-                else if (item.action === 'share-studio') onOpenShareStudio();
-                else if (item.action === 'glossary') onOpenGlossary();
-              }}
-              className="w-full px-4 py-3 flex items-center gap-3 text-left hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors"
-            >
-              <span className="w-9 h-9 rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[18px]">{item.icon}</span>
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium text-light-on-surface dark:text-dark-on-surface truncate">
-                  {item.titleHi}
+        <div className="max-h-[58dvh] sm:max-h-[380px] overflow-y-auto overscroll-contain divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">
+          {results.map((item, idx) => {
+            const isHighlighted = idx === activeIndex;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onMouseEnter={() => setActiveIndex(idx)}
+                onClick={() => void executeItem(item)}
+                className={`w-full px-4 py-3 flex items-center gap-3 text-left transition-colors ${
+                  isHighlighted
+                    ? 'bg-light-surface-container dark:bg-dark-surface-container'
+                    : 'hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
+                }`}
+              >
+                <span className="w-9 h-9 rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0 border border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+                  <span className="material-symbols-outlined text-[18px]">
+                    {item.action === 'toggle-fullscreen' && isPageFullscreen
+                      ? 'fullscreen_exit'
+                      : item.icon}
+                  </span>
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+                    {item.action === 'toggle-fullscreen' && isPageFullscreen
+                      ? isEn
+                        ? 'Exit Full Screen Page Mode'
+                        : 'पूर्ण स्क्रीन से बाहर निकलें'
+                      : isEn
+                        ? item.titleEn
+                        : item.titleHi}
+                  </div>
+                  <div className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                    {isEn ? item.descEn : item.descHi}
+                  </div>
                 </div>
-                <div className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                  {item.descHi}
-                </div>
-              </div>
-              <span className="material-symbols-outlined text-[16px] text-light-outline dark:text-dark-outline">
-                arrow_forward
-              </span>
-            </button>
-          ))}
+                <span className="material-symbols-outlined text-[16px] text-light-outline dark:text-dark-outline shrink-0">
+                  arrow_forward
+                </span>
+              </button>
+            );
+          })}
           {results.length === 0 && (
             <div className="px-4 py-8 text-center text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              कोई परिणाम नहीं मिला।
+              {isEn ? 'No matching commands found.' : 'कोई परिणाम नहीं मिला।'}
             </div>
           )}
+        </div>
+
+        <div className="px-4 py-2 border-t border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/70 dark:bg-dark-surface-container/60 flex flex-wrap items-center justify-between gap-2 text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span>
+            {isEn
+              ? '↑↓ Select · Enter Open · Alt+1–6 Tabs · Alt+←/→ Day'
+              : '↑↓ चुनें · Enter खोलें · Alt+1–6 टैब · Alt+←/→ तिथि'}
+          </span>
+          <span className="font-mono tabular-nums">{results.length}</span>
         </div>
       </div>
     </div>
   );
 };
+

@@ -135,7 +135,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
   return (
     <div className="flex flex-col gap-6">
       {/* Header & Plan Switcher */}
-      <section className="rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col gap-4">
+      <section className="rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <div className="text-xs font-semibold text-amber-700 dark:text-amber-300">
@@ -372,7 +372,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left 7 Cols: Live Progress, Check-in & Mandala Calendar */}
           <div className="lg:col-span-7 flex flex-col gap-4">
-            <article className="rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col gap-4">
+            <article className="rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="text-xs font-semibold text-amber-700 dark:text-amber-300 font-mono tabular-nums">
@@ -497,23 +497,23 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
                     key={amt}
                     type="button"
                     onClick={() => handleLogJapa(amt)}
-                    className="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-xs font-mono font-bold tabular-nums text-amber-900 dark:text-amber-200 transition-colors"
+                    className="px-3 min-h-[36px] rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-xs font-mono font-bold tabular-nums text-amber-900 dark:text-amber-200 transition-colors"
                   >
                     +{amt} {amt >= 108 ? `(${amt / 108}M)` : ''}
                   </button>
                 ))}
-                <div className="flex items-center gap-1 ml-auto">
+                <div className="flex items-center gap-1.5 w-full sm:w-auto sm:ml-auto">
                   <input
                     type="number"
                     min={1}
                     value={customAddCount}
                     onChange={(e) => setCustomAddCount(e.target.value)}
-                    className="w-20 px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-mono tabular-nums"
+                    className="flex-1 sm:flex-none w-24 min-h-[36px] px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-mono tabular-nums"
                   />
                   <button
                     type="button"
                     onClick={() => handleLogJapa(Number(customAddCount) || 0)}
-                    className="px-3 py-1.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-bold"
+                    className="px-3.5 min-h-[36px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-bold whitespace-nowrap shrink-0"
                   >
                     {isEn ? 'Add' : 'जोड़ें'}
                   </button>
@@ -522,7 +522,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
             </article>
 
             {/* Visual Day-by-Day Mandala Grid */}
-            <article className="rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col gap-3">
+            <article className="rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-3">
               <div className="flex items-center justify-between text-xs">
                 <h4 className="font-title text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
                   {isEn ? 'Mandala Day-by-Day Grid' : 'दैनिक अनुष्ठान मण्डल तालिका'}

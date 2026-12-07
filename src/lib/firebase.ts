@@ -78,14 +78,15 @@ export function getFirestoreUpgradeUrl(): string {
   return `https://console.firebase.google.com/project/${FIREBASE_PROJECT_ID}/firestore/databases/${FIREBASE_DATABASE_ID}/data?openUpgradeDialog=true`;
 }
 
-// Validate connection to Firestore on startup
+// Validate connection to Firestore on startup (silently ignored in offline or static hosting environments)
 async function testConnection(): Promise<void> {
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return;
     }
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch {
+    // Silently continue in local-first or static offline hosting mode
   }
 }
 

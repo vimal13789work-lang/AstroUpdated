@@ -1,17 +1,57 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import * as d3 from 'd3';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
+import { useUserProfile } from '../../context/UserProfileContext';
+import { AshtakootaMilanReport, calculateAshtakootaMilan } from '../../lib/ashtakootaMilan';
+import { INDIAN_CITIES } from '../../data/indianCities';
 
 interface D3AshtakootaRadarBreakdownProps {
   languageMode: AppLanguageMode;
+  milanReport?: AshtakootaMilanReport;
 }
 
-export const D3AshtakootaRadarBreakdown: React.FC<D3AshtakootaRadarBreakdownProps> = ({ languageMode }) => {
+export const D3AshtakootaRadarBreakdown: React.FC<D3AshtakootaRadarBreakdownProps> = ({
+  languageMode,
+  milanReport: passedReport,
+}) => {
   const isEn = languageMode === 'en';
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const { profile, birthCity, savedProfiles } = useUserProfile();
+
+  const criteria = useMemo(() => {
+    let report = passedReport;
+    if (!report) {
+      const partner = savedProfiles[1];
+      const partnerCity = partner
+        ? INDIAN_CITIES.find((c) => c.id === partner.cityId) ?? birthCity
+        : birthCity;
+
+      report = calculateAshtakootaMilan(
+        {
+          name: profile.name,
+          birthDateStr: profile.birthDateStr,
+          birthTimeStr: profile.birthTimeStr,
+          city: birthCity,
+        },
+        {
+          name: partner ? partner.name : isEn ? 'Partner' : 'साथी',
+          birthDateStr: partner ? partner.birthDateStr : '1996-07-20',
+          birthTimeStr: partner ? partner.birthTimeStr : '09:15',
+          city: partnerCity,
+        }
+      );
+    }
+
+    return report.kootas.map((item) => ({
+      axis: `${isEn ? item.id.toUpperCase() : item.nameHi} (${item.obtained}/${item.maxPoints})`,
+      normalizedScore: item.maxPoints > 0 ? item.obtained / item.maxPoints : 0,
+      obtained: item.obtained,
+      max: item.maxPoints,
+    }));
+  }, [passedReport, profile, birthCity, savedProfiles, isEn]);
 
   useEffect(() => {
-    if (!svgRef.current) return;
+    if (!svgRef.current || !criteria.length) return;
     const svg = d3.select(svgRef.current);
     svg.selectAll('*').remove();
 
@@ -24,17 +64,6 @@ export const D3AshtakootaRadarBreakdown: React.FC<D3AshtakootaRadarBreakdownProp
       .attr('viewBox', `0 0 ${width} ${height}`)
       .append('g')
       .attr('transform', `translate(${center.x},${center.y})`);
-
-    const criteria = [
-      { axis: 'Varna (1)', score: 1 },
-      { axis: 'Vashya (2)', score: 2 },
-      { axis: 'Tara (3)', score: 3 },
-      { axis: 'Yoni (4)', score: 4 },
-      { axis: 'Maitri (5)', score: 5 },
-      { axis: 'Gana (6)', score: 6 },
-      { axis: 'Bhakoot (7)', score: 7 },
-      { axis: 'Nadi (8)', score: 8 },
-    ];
 
     const angleSlice = (Math.PI * 2) / criteria.length;
 
@@ -56,8 +85,8 @@ export const D3AshtakootaRadarBreakdown: React.FC<D3AshtakootaRadarBreakdownProp
     });
 
     const radarLine = d3
-      .lineRadial<{ axis: string; score: number }>()
-      .radius((d) => (d.score / 8.0) * radius)
+      .lineRadial<typeof criteria[0]>()
+      .radius((d) => Math.max(0.08, d.normalizedScore) * radius)
       .angle((_, i) => i * angleSlice)
       .curve(d3.curveLinearClosed);
 
@@ -68,7 +97,7 @@ export const D3AshtakootaRadarBreakdown: React.FC<D3AshtakootaRadarBreakdownProp
       .attr('fill-opacity', 0.3)
       .attr('stroke', '#059669')
       .attr('stroke-width', 2);
-  }, [isEn]);
+  }, [criteria, isEn]);
 
   return (
     <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 shadow-sm space-y-3">

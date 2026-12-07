@@ -22,6 +22,7 @@ interface MorningAudioBriefingBarProps {
   nowMinutes: number;
   languageMode: AppLanguageMode;
   userName?: string;
+  onOpenBulletin?: () => void;
 }
 
 export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = ({
@@ -31,9 +32,12 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
   nowMinutes,
   languageMode,
   userName,
+  onOpenBulletin,
 }) => {
   const isEn = languageMode === 'en';
   const [voice, setVoice] = useState<GeminiTtsVoiceId>('Kore');
+  const [playbackRate, setPlaybackRate] = useState<0.9 | 1 | 1.2>(1);
+  const [copiedScript, setCopiedScript] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
@@ -126,10 +130,31 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
     };
   }, []);
 
+  // Sync live playback speed onto active audio element
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = playbackRate;
+    }
+  }, [playbackRate]);
+
   // Stop if date or language switches
   useEffect(() => {
     stopAudio();
   }, [panchang.dateStrHi, languageMode]);
+
+  const cyclePlaybackRate = () => {
+    setPlaybackRate((prev) => (prev === 1 ? 1.2 : prev === 1.2 ? 0.9 : 1));
+  };
+
+  const handleCopyScript = async () => {
+    try {
+      await navigator.clipboard.writeText(morningScript);
+      setCopiedScript(true);
+      window.setTimeout(() => setCopiedScript(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
 
   const handleTogglePlay = async () => {
     if (isPlaying) {
@@ -143,6 +168,7 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
     }
 
     if (audioRef.current && audioRef.current.paused && currentSec > 0) {
+      audioRef.current.playbackRate = playbackRate;
       await audioRef.current.play();
       setIsPlaying(true);
       return;
@@ -165,6 +191,7 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
       if (controller.signal.aborted) return;
 
       const audio = new Audio(objectUrl);
+      audio.playbackRate = playbackRate;
       audioRef.current = audio;
 
       audio.onloadedmetadata = () => {
@@ -226,15 +253,28 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
   return (
     <section
       aria-label={isEn ? 'Spoken Morning Panchang Briefing' : 'प्रातःकालीन श्रव्य पंचांग'}
-      className="rounded-2xl border border-amber-500/30 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 flex flex-col gap-3"
+      className="w-full h-full rounded-2xl border border-amber-500/30 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-3.5 sm:p-4 flex flex-col justify-between gap-2.5"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          {onOpenBulletin && (
+            <button
+              type="button"
+              onClick={onOpenBulletin}
+              title={isEn ? 'WhatsApp Morning Bulletin' : 'व्हाट्सऐप प्रातःकालीन बुलेटिन'}
+              className="inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary whitespace-nowrap shrink-0 transition-colors"
+            >
+              <span className="material-symbols-outlined text-[17px] text-emerald-600 dark:text-emerald-400" aria-hidden="true">
+                chat
+              </span>
+              <span>{isEn ? 'Bulletin' : 'बुलेटिन'}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void handleTogglePlay()}
             disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 text-white text-xs font-bold whitespace-nowrap shrink-0 hover:opacity-95 disabled:opacity-60 transition-opacity"
+            className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 text-white text-xs font-bold whitespace-nowrap shrink-0 hover:opacity-95 disabled:opacity-60 transition-opacity"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               {isLoading ? 'hourglass_top' : isPlaying ? 'pause' : 'volume_up'}
@@ -264,24 +304,24 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
               <span className="material-symbols-outlined text-[18px]">stop</span>
             </button>
           )}
-
-          <div className="min-w-0">
-            <div className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface truncate">
-              {isEn ? 'Daily Audio Panchang & Dasha Digest' : 'प्रातःकालीन श्रव्य पंचांग व दशा सार'}
-            </div>
-            <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-              {tithiLimb?.nameHi} · {nakshatraLimb?.nameHi} · {panchang.chandraRashiHi}{' '}
-              {isEn ? 'Moon' : 'चन्द्र'} · {kundali.lagnaRashiNameHi}
-            </div>
-          </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           {durationSec > 0 && (
             <span className="font-mono text-xs tabular-nums text-light-on-surface-variant">
               {formatAudioTime(currentSec)} / {formatAudioTime(durationSec)}
             </span>
           )}
+
+          <button
+            type="button"
+            onClick={cyclePlaybackRate}
+            title={isEn ? 'Playback speed' : 'बोलने की गति बदलें'}
+            aria-label={isEn ? `Playback speed ${playbackRate}x` : `गति ${playbackRate}x`}
+            className="px-2 min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono text-[11px] font-bold tabular-nums text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap"
+          >
+            {playbackRate}×
+          </button>
 
           <select
             aria-label={isEn ? 'Voice style' : 'स्वर चुनें'}
@@ -290,7 +330,7 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
               stopAudio();
               setVoice(e.target.value as GeminiTtsVoiceId);
             }}
-            className="min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-2.5 text-xs text-light-on-surface dark:text-dark-on-surface"
+            className="min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-2 text-xs text-light-on-surface dark:text-dark-on-surface"
           >
             {DEVOTIONAL_VOICE_OPTIONS.map((v) => (
               <option key={v.id} value={v.id}>
@@ -302,7 +342,7 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
           <button
             type="button"
             onClick={() => setShowTranscript((v) => !v)}
-            className="px-2.5 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary"
+            className="px-2.5 min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary whitespace-nowrap"
           >
             {showTranscript
               ? isEn
@@ -315,6 +355,16 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 min-w-0 pt-1 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+        <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface truncate">
+          {isEn ? 'Daily Audio Panchang & Dasha Digest' : 'प्रातःकालीन श्रव्य पंचांग व दशा सार'}
+        </span>
+        <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+          {tithiLimb?.nameHi} · {nakshatraLimb?.nameHi} · {panchang.chandraRashiHi}{' '}
+          {isEn ? 'Moon' : 'चन्द्र'} · {kundali.lagnaRashiNameHi}
+        </span>
+      </div>
+
       {durationSec > 0 && (
         <div className="h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
           <div
@@ -325,9 +375,31 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
       )}
 
       {showTranscript && (
-        <p className="text-xs leading-relaxed text-light-on-surface dark:text-dark-on-surface p-3 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container">
-          {morningScript}
-        </p>
+        <div className="p-3 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-2">
+          <p className="text-xs leading-relaxed text-light-on-surface dark:text-dark-on-surface">
+            {morningScript}
+          </p>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => void handleCopyScript()}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-[11px] font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                {copiedScript ? 'check' : 'content_copy'}
+              </span>
+              <span>
+                {copiedScript
+                  ? isEn
+                    ? 'Copied!'
+                    : 'कॉपी हो गया'
+                  : isEn
+                    ? 'Copy Script'
+                    : 'पाठ कॉपी करें'}
+              </span>
+            </button>
+          </div>
+        </div>
       )}
 
       {errorMsg && (

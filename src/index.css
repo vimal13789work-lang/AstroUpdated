@@ -146,6 +146,7 @@
     scroll-behavior: smooth;
     color-scheme: light;
     font-size: 100%;
+    overflow-x: clip;
   }
 
   html[data-text-scale="112.5"] {
@@ -167,12 +168,27 @@
     font-size: 1rem;
     line-height: 1.65;
     font-variant-numeric: tabular-nums;
+    overflow-x: clip;
   }
 
   html.dark body {
     background-color: var(--color-dark-background);
     color: var(--color-dark-on-background);
     letter-spacing: 0.01em;
+  }
+
+  html[data-page-fullscreen="true"],
+  html[data-page-fullscreen="true"] body {
+    min-height: 100dvh;
+    width: 100%;
+    overscroll-behavior-y: contain;
+  }
+
+  html[data-page-fullscreen="true"] body {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
   }
 
   h1 {
@@ -191,20 +207,39 @@
     text-wrap: balance;
   }
 
-  p, span, li, a {
-    font-size: 1rem;
-  }
-
-  small, .text-xs, .caption {
-    font-size: 0.875rem;
+  small, .caption {
+    font-size: 0.8125rem;
   }
 
   button:not(:disabled),
   a[href] {
     cursor: pointer;
-    min-height: 40px;
-    min-width: 40px;
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-light-primary);
+    outline-offset: 2px;
+  }
+
+  html.dark button:focus-visible,
+  html.dark a:focus-visible,
+  html.dark input:focus-visible,
+  html.dark select:focus-visible,
+  html.dark textarea:focus-visible {
+    outline-color: var(--color-dark-primary);
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .material-symbols-outlined {

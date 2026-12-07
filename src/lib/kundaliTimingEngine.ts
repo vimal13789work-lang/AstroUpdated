@@ -1,0 +1,1490 @@
+/**
+ * Kundali & Grah Gochar Timing Engine (कुंडली व गोचर कार्य मुहूर्त निर्णय इंजन)
+ * Evaluates whether the current time / day / week / month / quarter is favorable
+ * for major life activities based on the native's birth chart, active Dasha,
+ * real-time planetary transits (Grah Gochar), and Panchang limbs.
+ */
+
+import { CityLocation } from '../data/indianCities';
+import {
+  calculateVedicKundali,
+  KundaliData,
+  NAKSHATRA_NAMES_HI,
+  RASHI_NAMES_HI,
+} from './vedicKundali';
+import {
+  calculateVedicPanchang,
+  formatTimeShortHi,
+  PanchangData,
+  TimeWindow,
+} from './vedicPanchang';
+
+export const PLANET_NAMES_EN: Record<string, string> = {
+  sun: 'Sun',
+  moon: 'Moon',
+  mars: 'Mars',
+  mercury: 'Mercury',
+  jupiter: 'Jupiter',
+  venus: 'Venus',
+  saturn: 'Saturn',
+  rahu: 'Rahu',
+  ketu: 'Ketu',
+};
+
+export const RASHI_NAMES_EN: string[] = [
+  'Aries', 'Taurus', 'Gemini', 'Cancer',
+  'Leo', 'Virgo', 'Libra', 'Scorpio',
+  'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces',
+];
+
+export type TimingActivityId =
+  | 'purchase_land'
+  | 'purchase_flat'
+  | 'purchase_car'
+  | 'purchase_electronics'
+  | 'finance_risk'
+  | 'career_growth'
+  | 'leadership_luck'
+  | 'start_with_spouse'
+  | 'partnership_venture';
+
+export type TimingHorizonId = 'now' | 'today' | 'week' | 'month' | 'quarter';
+
+export interface TimingActivityMeta {
+  id: TimingActivityId;
+  titleHi: string;
+  titleEn: string;
+  subtitleHi: string;
+  subtitleEn: string;
+  icon: string;
+  primaryHouse: number;
+  karakaPlanets: string[];
+  beneficDeityHi: string;
+  favorableDescriptionHi: string;
+  favorableDescriptionEn: string;
+}
+
+export const TIMING_ACTIVITIES: TimingActivityMeta[] = [
+  {
+    id: 'purchase_land',
+    titleHi: 'भूमि व प्लॉट क्रय',
+    titleEn: 'Purchase Land / Plot',
+    subtitleHi: 'अचल संपत्ति, कृषि या आवासीय भूमि एवं रजिस्ट्री',
+    subtitleEn: 'Real estate, residential plot & land registration',
+    icon: 'landscape',
+    primaryHouse: 4,
+    karakaPlanets: ['mars', 'saturn'],
+    beneficDeityHi: 'भूमिपुत्र मंगल व वराहरूप विष्णु',
+    favorableDescriptionHi:
+      'चतुर्थ भाव (भूमि), मंगल (भूमि कारक) व शनि की अनुकूल गोचर स्थिति में भूमि क्रय चिरस्थायी लाभ देता है।',
+    favorableDescriptionEn:
+      'Harmonious transits of 4th house and Mars (Bhumi Karaka) ensure lasting property appreciation.',
+  },
+  {
+    id: 'purchase_flat',
+    titleHi: 'फ्लैट क्रय व गृह प्रवेश',
+    titleEn: 'Purchase Flat & Griha Pravesh',
+    subtitleHi: 'नया मकान, अपार्टमेंट, गृह वास्तु शांति व प्रवेश',
+    subtitleEn: 'Apartment purchase, housewarming & Vastu peace',
+    icon: 'home',
+    primaryHouse: 4,
+    karakaPlanets: ['venus', 'jupiter', 'mars'],
+    beneficDeityHi: 'माँ लक्ष्मी, वास्तु पुरुष व भगवान शिव',
+    favorableDescriptionHi:
+      'शुक्र, गुरु व चतुर्थेश की शुभ दृष्टि में गृह क्रय या प्रवेश परिवार में सुख, शांति व संवृद्धि लाता है।',
+    favorableDescriptionEn:
+      'Fortified Venus, Jupiter and 4th house ensure peace, family joy, and domestic flourishing.',
+  },
+  {
+    id: 'purchase_car',
+    titleHi: 'कार व वाहन क्रय',
+    titleEn: 'Purchase Car / Vehicle',
+    subtitleHi: 'चार पहिया, दुपहिया या व्यावसायिक वाहन क्रय',
+    subtitleEn: 'Cars, two-wheelers, EV or commercial vehicles',
+    icon: 'directions_car',
+    primaryHouse: 4,
+    karakaPlanets: ['venus', 'mercury'],
+    beneficDeityHi: 'माँ लक्ष्मी व भगवान विश्वकर्मा',
+    favorableDescriptionHi:
+      'शुक्र (वाहन कारक) व चतुर्थ भाव की शुभ स्थिति में वाहन क्रय यात्रा को निरापद, सुरक्षित व आनंदमय बनाता है।',
+    favorableDescriptionEn:
+      'Auspicious Venus and 4th lord alignment bring safe, prestigious, and trouble-free journeys.',
+  },
+  {
+    id: 'purchase_electronics',
+    titleHi: 'इलेक्ट्रॉनिक्स, गैजेट्स व धातु',
+    titleEn: 'Electronics, Tech & Gold',
+    subtitleHi: 'लैपटॉप, मोबाइल, होम एप्लायंस, स्वर्ण व आभूषण',
+    subtitleEn: 'Smartphones, computers, appliances & precious metals',
+    icon: 'devices',
+    primaryHouse: 2,
+    karakaPlanets: ['mercury', 'rahu', 'jupiter'],
+    beneficDeityHi: 'श्री गणेश व कुबेर देव',
+    favorableDescriptionHi:
+      'बुध (प्रौद्योगिकी) व गुरु (स्वर्ण/धन) की अनुकूलता से खरीदे गए उपकरण दीर्घायु व फलदायी सिद्ध होते हैं।',
+    favorableDescriptionEn:
+      'Strong Mercury (tech) and Jupiter (precious assets) support durable and trouble-free acquisitions.',
+  },
+  {
+    id: 'finance_risk',
+    titleHi: 'वित्तीय जोखिम व निवेश',
+    titleEn: 'Financial Growth & Trading Risk',
+    subtitleHi: 'शेयर बाजार, म्यूचुअल फंड, व्यापारिक जोखिम व बड़ा निवेश',
+    subtitleEn: 'Equity trading, high-growth investments & capital venture',
+    icon: 'trending_up',
+    primaryHouse: 2,
+    karakaPlanets: ['jupiter', 'mercury', 'sun'],
+    beneficDeityHi: 'महालक्ष्मी व भगवान नारायण',
+    favorableDescriptionHi:
+      '२रे (धन), ५वें (बुद्धि/सट्टेबाजी) व ११वें (लाभ) भाव के गोचर में लिए गए जोखिम प्रचुर लाभ प्रदान करते हैं।',
+    favorableDescriptionEn:
+      'Synchronized 2nd, 5th, and 11th houses activate speculative intuition and wealth multiplication.',
+  },
+  {
+    id: 'career_growth',
+    titleHi: 'करियर वृद्धि व जॉब स्विच',
+    titleEn: 'Career Growth & Job Switch',
+    subtitleHi: 'पदोन्नति, नया प्रोजेक्ट, वेतन वृद्धि व नई नौकरी आरंभ',
+    subtitleEn: 'Promotions, interviews, salary negotiations & career shifts',
+    icon: 'rocket_launch',
+    primaryHouse: 10,
+    karakaPlanets: ['sun', 'saturn', 'jupiter'],
+    beneficDeityHi: 'भगवान सूर्य देव व कर्मफलदाता शनि',
+    favorableDescriptionHi:
+      'दशम भाव (कर्म) व सूर्य की शुभ दृष्टि पदोन्नति, अधिकारियों की कृपा व आजीविका में स्थिरता दिलाती है।',
+    favorableDescriptionEn:
+      'Sun and 10th house strength empower successful interviews, leadership recognition, and authority.',
+  },
+  {
+    id: 'leadership_luck',
+    titleHi: 'नेतृत्व व भाग्य सहयोग',
+    titleEn: 'Leadership & Divine Luck',
+    subtitleHi: 'प्रशासनिक प्रभाव, मान-सम्मान, चुनाव व भाग्य अनुकूलता',
+    subtitleEn: 'Authority, social influence, elections & planetary luck',
+    icon: 'military_tech',
+    primaryHouse: 9,
+    karakaPlanets: ['sun', 'mars', 'jupiter'],
+    beneficDeityHi: 'देवगुरु बृहस्पति व गायत्री माता',
+    favorableDescriptionHi:
+      'नवम भाव (भाग्य) व लग्न पर शुभ गोचर से अप्रत्याशित दैवीय सहायता व सामाजिक प्रतिष्ठा की प्राप्ति होती है।',
+    favorableDescriptionEn:
+      '9th house (Bhagya) and 1st house (Lagna) synergy triggers serendipitous breakthroughs and high aura.',
+  },
+  {
+    id: 'start_with_spouse',
+    titleHi: 'पत्नी व परिवार संग शुरुआत',
+    titleEn: 'Venture with Spouse / Family',
+    subtitleHi: 'दंपति संयुक्त निवेश, पारिवारिक योजना या शुभ कार्य आरंभ',
+    subtitleEn: 'Joint spousal projects, family investments & beginnings',
+    icon: 'volunteer_activism',
+    primaryHouse: 7,
+    karakaPlanets: ['venus', 'jupiter', 'moon'],
+    beneficDeityHi: 'उमा-महेश्वर व राधा-कृष्ण',
+    favorableDescriptionHi:
+      'सप्तम भाव (जीवनसाथी) व चतुर्थ भाव (परिवार) का सामंजस्य संयुक्त कार्यों में अभूतपूर्व प्रेम व समृद्धि देता है।',
+    favorableDescriptionEn:
+      'Harmonious 7th and 4th house energies ensure deep marital alignment and joint prosperity.',
+  },
+  {
+    id: 'partnership_venture',
+    titleHi: 'मित्रों संग पार्टनरशिप',
+    titleEn: 'Partnership with Friends / Allies',
+    subtitleHi: 'व्यावसायिक साझेदारी, अनुबंध हस्ताक्षर व संयुक्त व्यापार',
+    subtitleEn: 'Business contracts, co-founder agreements & alliances',
+    icon: 'handshake',
+    primaryHouse: 7,
+    karakaPlanets: ['mercury', 'jupiter', 'saturn'],
+    beneficDeityHi: 'भगवान विष्णु व मित्र देव',
+    favorableDescriptionHi:
+      'सप्तम भाव (साझेदारी) व एकादश भाव (मित्र/लाभ) के शुभ गोचर में शुरू हुई पार्टनरशिप दीर्घकालिक व लाभप्रद रहती है।',
+    favorableDescriptionEn:
+      'Solid 7th and 11th houses guard against disputes and establish ethical, lucrative joint ventures.',
+  },
+];
+
+export interface BeneficialPlanetAnalysis {
+  planetKey: string;
+  nameHi: string;
+  nameEn: string;
+  symbol: string;
+  isYogakaraka: boolean;
+  roleSummaryHi: string;
+  roleSummaryEn: string;
+  natalPlacementSummaryHi: string;
+  natalPlacementSummaryEn: string;
+  currentGocharStatusHi: string;
+  currentGocharStatusEn: string;
+  activationGuidanceHi: string;
+  activationGuidanceEn: string;
+  favorableGemstoneOrMetalHi: string;
+  favorableGemstoneOrMetalEn: string;
+  favorableColorHi: string;
+  favorableColorEn: string;
+  favorableDirectionHi: string;
+  favorableDirectionEn: string;
+  favorableMantraHi: string;
+}
+
+export interface ClassicalScriptureReference {
+  textNameHi: string;
+  textNameEn: string;
+  chapterOrContextHi: string;
+  chapterOrContextEn: string;
+  shlokaSanskrit?: string;
+  meaningHi: string;
+  meaningEn: string;
+  ruleApplicationHi: string;
+  ruleApplicationEn: string;
+}
+
+export interface DetailedAstrologicalReason {
+  headlineHi: string;
+  headlineEn: string;
+  keyDriversHi: string[];
+  keyDriversEn: string[];
+  houseAndLordFactorHi: string;
+  houseAndLordFactorEn: string;
+  transitTriggerHi: string;
+  transitTriggerEn: string;
+  lunarCycleFactorHi: string;
+  lunarCycleFactorEn: string;
+}
+
+export interface ExpectedEffectsAnalysis {
+  positiveGainsHi: string[];
+  positiveGainsEn: string[];
+  risksAndPitfallsHi: string[];
+  risksAndPitfallsEn: string[];
+}
+
+export interface TimingRemedyItem {
+  type: 'daan' | 'japa' | 'puja' | 'ratna';
+  titleHi: string;
+  titleEn: string;
+  descHi: string;
+  descEn: string;
+  icon: string;
+}
+
+export interface TimingPrecautionItem {
+  titleHi: string;
+  titleEn: string;
+  descHi: string;
+  descEn: string;
+  icon: string;
+}
+
+export interface TimingEvaluationResult {
+  activityId: TimingActivityId;
+  horizon: TimingHorizonId;
+  overallScore: number; // 0 to 100
+  verdict: 'favorable' | 'moderate' | 'cautious';
+  verdictTitleHi: string;
+  verdictTitleEn: string;
+  verdictDescriptionHi: string;
+  verdictDescriptionEn: string;
+  kundaliHouseFactor: {
+    houseNumber: number;
+    houseLordHi: string;
+    houseLordEn: string;
+    houseRashiHi: string;
+    strengthStatus: 'strong' | 'average' | 'vulnerable';
+    analysisHi: string;
+    analysisEn: string;
+  };
+  gocharAlignments: {
+    planetKey: string;
+    planetNameHi: string;
+    planetNameEn: string;
+    transitRashiHi: string;
+    transitRashiEn: string;
+    transitHouseFromMoon: number;
+    transitHouseFromLagna: number;
+    isFavorableForActivity: boolean;
+    effectNoteHi: string;
+    effectNoteEn: string;
+  }[];
+  tarabala: {
+    taraNumber: number;
+    taraNameHi: string;
+    taraNameEn: string;
+    isFavorable: boolean;
+    descriptionHi: string;
+    descriptionEn: string;
+  };
+  chandrabala: {
+    houseDistance: number;
+    isFavorable: boolean;
+    descriptionHi: string;
+    descriptionEn: string;
+  };
+  panchangHighlights: {
+    limbHi: string;
+    limbEn: string;
+    valueHi: string;
+    isBenefic: boolean;
+    noteHi: string;
+  }[];
+  bestTimeSlotsToday: {
+    id: string;
+    titleHi: string;
+    titleEn: string;
+    timeRange: string;
+    type: 'abhijit' | 'choghadiya' | 'hora';
+    score: number;
+    guidanceHi: string;
+    guidanceEn: string;
+  }[];
+  horizonForecast: {
+    date: Date;
+    dateKey: string;
+    dayLabelHi: string;
+    dayLabelEn: string;
+    score: number;
+    verdict: 'favorable' | 'moderate' | 'cautious';
+    tithiHi: string;
+    nakshatraHi: string;
+    isOptimalForAction: boolean;
+    summaryHi: string;
+  }[];
+  partnerSynergy?: {
+    partnerName: string;
+    jointScore: number;
+    partnerTarabalaHi: string;
+    synergyVerdictHi: string;
+    synergyVerdictEn: string;
+  };
+  remedyAndSankalp: {
+    sankalpMantraHi: string;
+    deityHi: string;
+    practicalTipHi: string;
+    practicalTipEn: string;
+  };
+  detailedReason: DetailedAstrologicalReason;
+  expectedEffects: ExpectedEffectsAnalysis;
+  mostBeneficialPlanet: BeneficialPlanetAnalysis;
+  remediesList: TimingRemedyItem[];
+  precautionsList: TimingPrecautionItem[];
+  classicalReferences: ClassicalScriptureReference[];
+}
+
+const TARA_NAMES: { hi: string; en: string; good: boolean }[] = [
+  { hi: 'जन्म तारा (तनाव/आत्म-केंद्रित)', en: 'Janma (Neutral/Sensitive)', good: false },
+  { hi: 'सम्पत् तारा (अत्यंत धनप्रद)', en: 'Sampat (Wealth & Abundance)', good: true },
+  { hi: 'विपत् तारा (बाधा व हानि कारक)', en: 'Vipat (Obstacle & Caution)', good: false },
+  { hi: 'क्षेम तारा (कल्याणकारी व रक्षक)', en: 'Kshema (Wellbeing & Security)', good: true },
+  { hi: 'प्रत्यरि तारा (शत्रुता व विलंब)', en: 'Pratyak (Friction & Delay)', good: false },
+  { hi: 'साधक तारा (कार्य सिद्धि कारक)', en: 'Sadhaka (Success & Attainment)', good: true },
+  { hi: 'निधन तारा (कठिन व वर्जित)', en: 'Naidhana (Severe Caution)', good: false },
+  { hi: 'मित्र तारा (सुखद व फलदायी)', en: 'Mitra (Friendly & Auspicious)', good: true },
+  { hi: 'परम मित्र तारा (सर्वोत्तम सिद्धि)', en: 'Parama Mitra (Supreme Favor)', good: true },
+];
+
+/**
+ * Evaluates timing for any chosen activity using real astronomical calculations.
+ */
+export function evaluateKundaliGocharTiming(params: {
+  nativeChart: KundaliData;
+  panchang: PanchangData;
+  selectedDate: Date;
+  city: CityLocation;
+  activityId: TimingActivityId;
+  horizon: TimingHorizonId;
+  partnerChart?: KundaliData;
+  partnerName?: string;
+}): TimingEvaluationResult {
+  const {
+    nativeChart,
+    panchang,
+    selectedDate,
+    city,
+    activityId,
+    horizon,
+    partnerChart,
+    partnerName,
+  } = params;
+
+  const activity =
+    TIMING_ACTIVITIES.find((a) => a.id === activityId) || TIMING_ACTIVITIES[0];
+
+  // 1. Calculate Live Planetary Transit (Gochar) for selectedDate
+  const dateStr = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`;
+  const timeStr = `${String(selectedDate.getHours()).padStart(2, '0')}:${String(selectedDate.getMinutes()).padStart(2, '0')}`;
+
+  const transitChart = calculateVedicKundali({
+    name: 'Current Gochar',
+    birthDateStr: dateStr,
+    birthTimeStr: timeStr,
+    city,
+  });
+
+  const nativeMoon = nativeChart.planets.find((p) => p.key === 'moon') || {
+    rashiIndex: 0,
+    nakshatraIndex: 0,
+  };
+
+  const transitMoon = transitChart.planets.find((p) => p.key === 'moon') || {
+    rashiIndex: 0,
+    nakshatraIndex: 0,
+  };
+
+  // 2. Tarabala Calculation (9 Trikona Tara cycle)
+  const taraRaw =
+    (transitMoon.nakshatraIndex - nativeMoon.nakshatraIndex + 27) % 9;
+  const taraMeta = TARA_NAMES[taraRaw] || TARA_NAMES[1];
+  const isTarabalaGood = taraMeta.good;
+
+  // 3. Chandrabala Calculation (House distance of transit Moon from native Moon)
+  const chandraDistance =
+    ((transitMoon.rashiIndex - nativeMoon.rashiIndex + 12) % 12) + 1;
+  // 1, 3, 6, 7, 10, 11 are classical auspicious Chandrabala houses
+  const isChandrabalaGood = [1, 3, 6, 7, 10, 11].includes(chandraDistance);
+
+  // 4. Primary House Analysis in Native Chart
+  const primaryHouseIdx = activity.primaryHouse - 1;
+  const houseRashiIdx = (nativeChart.lagnaRashiIndex + primaryHouseIdx) % 12;
+  const houseRashiNameHi = RASHI_NAMES_HI[houseRashiIdx] || 'मेष';
+
+  // Lord of house
+  const RASHI_LORDS: Record<number, { key: string; nameHi: string; nameEn: string }> = {
+    0: { key: 'mars', nameHi: 'मंगल', nameEn: 'Mars' },
+    1: { key: 'venus', nameHi: 'शुक्र', nameEn: 'Venus' },
+    2: { key: 'mercury', nameHi: 'बुध', nameEn: 'Mercury' },
+    3: { key: 'moon', nameHi: 'चंद्रमा', nameEn: 'Moon' },
+    4: { key: 'sun', nameHi: 'सूर्य', nameEn: 'Sun' },
+    5: { key: 'mercury', nameHi: 'बुध', nameEn: 'Mercury' },
+    6: { key: 'venus', nameHi: 'शुक्र', nameEn: 'Venus' },
+    7: { key: 'mars', nameHi: 'मंगल', nameEn: 'Mars' },
+    8: { key: 'jupiter', nameHi: 'गुरु', nameEn: 'Jupiter' },
+    9: { key: 'saturn', nameHi: 'शनि', nameEn: 'Saturn' },
+    10: { key: 'saturn', nameHi: 'शनि', nameEn: 'Saturn' },
+    11: { key: 'jupiter', nameHi: 'गुरु', nameEn: 'Jupiter' },
+  };
+  const houseLord = RASHI_LORDS[houseRashiIdx] || RASHI_LORDS[0];
+
+  // 5. Gochar Alignments for Karaka Planets
+  const gocharAlignments: TimingEvaluationResult['gocharAlignments'] = [];
+  let gocharScoreDelta = 0;
+
+  const keyPlanetsToTrack = ['jupiter', 'saturn', 'mars', 'sun', 'venus', 'mercury'];
+
+  keyPlanetsToTrack.forEach((pk) => {
+    const tp = transitChart.planets.find((p) => p.key === pk);
+    if (!tp) return;
+
+    const houseFromMoon = ((tp.rashiIndex - nativeMoon.rashiIndex + 12) % 12) + 1;
+    const houseFromLagna = ((tp.rashiIndex - nativeChart.lagnaRashiIndex + 12) % 12) + 1;
+
+    let isFavorable = false;
+    let noteHi = '';
+    let noteEn = '';
+
+    if (pk === 'jupiter') {
+      // Jupiter favorable in 2, 5, 7, 9, 11 from Moon
+      isFavorable = [2, 5, 7, 9, 11].includes(houseFromMoon) || [1, 4, 5, 9, 10].includes(houseFromLagna);
+      noteHi = isFavorable
+        ? `गुरु का ${houseFromMoon}वें भाव में गोचर: ज्ञान, धन वृद्धि व दैवीय आशीर्वाद प्रदाता।`
+        : `गुरु का ${houseFromMoon}वें भाव में गोचर: सामान्य; धार्मिक नियमों के पालन से लाभ।`;
+      noteEn = isFavorable
+        ? `Jupiter transit in house ${houseFromMoon} expands fortune, clarity and blessings.`
+        : `Jupiter transit in house ${houseFromMoon} asks for disciplined counsel.`;
+      if (isFavorable) gocharScoreDelta += 14;
+    } else if (pk === 'saturn') {
+      // Saturn favorable in 3, 6, 11 from Moon
+      isFavorable = [3, 6, 11].includes(houseFromMoon);
+      noteHi = isFavorable
+        ? `शनि का ${houseFromMoon}वें भाव में गोचर: स्थायी संपत्ति, कर्म शुद्धि व प्रतिस्पर्धा में विजय।`
+        : `शनि का ${houseFromMoon}वें भाव में गोचर: धैर्य, सतर्कता व लिखित अनुबंध की मांग।`;
+      noteEn = isFavorable
+        ? `Saturn in house ${houseFromMoon} supports lasting stability and grounded grit.`
+        : `Saturn in house ${houseFromMoon} advises patience and thorough diligence.`;
+      if (isFavorable) gocharScoreDelta += 10;
+    } else if (pk === 'mars') {
+      // Mars favorable in 3, 6, 11 from Moon
+      isFavorable = [3, 6, 11].includes(houseFromMoon) || (activityId === 'purchase_land' && [1, 4, 10].includes(houseFromLagna));
+      noteHi = isFavorable
+        ? `मंगल का ${houseFromMoon}वें भाव में गोचर: भूमि, साहस व त्वरित निर्माण हेतु शक्तिवर्धक।`
+        : `मंगल का गोचर: क्रोध व जल्दबाजी से बचें; सोच-समझकर निर्णय लें।`;
+      noteEn = isFavorable
+        ? `Mars empowers property conquest, dynamic action and decisive initiatives.`
+        : `Mars urges avoidance of impulsive disputes or hasty contracts.`;
+      if (isFavorable && activity.karakaPlanets.includes('mars')) gocharScoreDelta += 12;
+    } else if (pk === 'sun') {
+      isFavorable = [3, 6, 10, 11].includes(houseFromMoon);
+      noteHi = isFavorable
+        ? `सूर्य का ${houseFromMoon}वें भाव में गोचर: राजसत्ता, प्रतिष्ठा व नेतृत्व में अनुकूलता।`
+        : `सूर्य गोचर: अहंकार से बचें; सहकर्मियों का सम्मान बनाए रखें।`;
+      noteEn = isFavorable
+        ? `Sun elevates administrative authority, confidence and luck.`
+        : `Sun suggests humble leadership without ego friction.`;
+      if (isFavorable && activity.karakaPlanets.includes('sun')) gocharScoreDelta += 10;
+    } else if (pk === 'venus') {
+      isFavorable = [1, 2, 3, 4, 5, 8, 9, 11, 12].includes(houseFromMoon);
+      noteHi = isFavorable
+        ? `शुक्र का ${houseFromMoon}वें भाव में गोचर: वाहन, गृह सुख, सौंदर्य व दांपत्य प्रीति में वृद्धि।`
+        : `शुक्र गोचर: व्यर्थ खर्चों पर नियंत्रण रखें।`;
+      noteEn = isFavorable
+        ? `Venus stimulates luxurious acquisitions, vehicles and joyful spousal harmony.`
+        : `Venus advises watchful restraint on excessive domestic expenses.`;
+      if (isFavorable && activity.karakaPlanets.includes('venus')) gocharScoreDelta += 10;
+    } else if (pk === 'mercury') {
+      isFavorable = [2, 4, 6, 8, 10, 11].includes(houseFromMoon);
+      noteHi = isFavorable
+        ? `बुध का ${houseFromMoon}वें भाव में गोचर: व्यापारिक समझ, दस्तावेजीकरण व वित्तीय लाभ।`
+        : `बुध गोचर: किसी भी कागज पर हस्ताक्षर से पूर्व पूर्ण जांच करें।`;
+      noteEn = isFavorable
+        ? `Mercury sharpens analytical acumen, trade negotiations and tech purchases.`
+        : `Mercury emphasizes double-checking legal and technical paperwork.`;
+      if (isFavorable && activity.karakaPlanets.includes('mercury')) gocharScoreDelta += 8;
+    }
+
+    gocharAlignments.push({
+      planetKey: pk,
+      planetNameHi: tp.nameHi || pk,
+      planetNameEn: PLANET_NAMES_EN[pk] || pk,
+      transitRashiHi: RASHI_NAMES_HI[tp.rashiIndex] || '',
+      transitRashiEn: RASHI_NAMES_EN[tp.rashiIndex] || '',
+      transitHouseFromMoon: houseFromMoon,
+      transitHouseFromLagna: houseFromLagna,
+      isFavorableForActivity: isFavorable,
+      effectNoteHi: noteHi,
+      effectNoteEn: noteEn,
+    });
+  });
+
+  // 6. Panchang Elements Score
+  let panchangScoreDelta = 0;
+  const rahuKaal = panchang.ashubhKaals.find((w) => w.id === 'rahu-kaal');
+  const isRahuKaalActiveNow = (() => {
+    if (!rahuKaal) return false;
+    const nowMin = selectedDate.getHours() * 60 + selectedDate.getMinutes();
+    return nowMin >= rahuKaal.startMinutes && nowMin <= rahuKaal.endMinutes;
+  })();
+
+  const isAbhijitActiveNow = (() => {
+    const abhijit = panchang.shubhMuhurats.find((m) => m.id === 'abhijit');
+    if (!abhijit) return false;
+    const nowMin = selectedDate.getHours() * 60 + selectedDate.getMinutes();
+    return nowMin >= abhijit.startMinutes && nowMin <= abhijit.endMinutes;
+  })();
+
+  if (isAbhijitActiveNow) panchangScoreDelta += 20;
+  if (isRahuKaalActiveNow) panchangScoreDelta -= 25;
+
+  // Good Choghadiya bonus
+  const nowMin = selectedDate.getHours() * 60 + selectedDate.getMinutes();
+  const allChoghadiyas = [...panchang.dayChoghadiya, ...panchang.nightChoghadiya];
+  const currentChoghadiya = allChoghadiyas.find(
+    (c: TimeWindow) => nowMin >= c.startMinutes && nowMin < c.endMinutes
+  );
+  if (
+    currentChoghadiya &&
+    (currentChoghadiya.quality === 'ati-shubh' ||
+      currentChoghadiya.quality === 'shubh' ||
+      currentChoghadiya.nameHi.includes('अमृत') ||
+      currentChoghadiya.nameHi.includes('शुभ') ||
+      currentChoghadiya.nameHi.includes('लाभ'))
+  ) {
+    panchangScoreDelta += 12;
+  }
+
+  // Tithi check: Rikta (4, 9, 14) or Amavasya (30) penalty for new purchases
+  const tithiIndex = panchang.tithiNumber || 1;
+  const isRiktaTithi = [4, 9, 14, 19, 24, 29].includes(tithiIndex);
+  const isAmavasya = tithiIndex === 30 || panchang.pakshaHi.includes('अमावस्या');
+  if (isRiktaTithi || isAmavasya) panchangScoreDelta -= 15;
+
+  // 7. Base Score Synthesis
+  let calculatedScore = 50;
+  if (isTarabalaGood) calculatedScore += 18;
+  else calculatedScore -= 12;
+
+  if (isChandrabalaGood) calculatedScore += 16;
+  else calculatedScore -= 14;
+
+  calculatedScore += gocharScoreDelta;
+  calculatedScore += panchangScoreDelta;
+
+  // Bound to 10..98
+  const overallScore = Math.max(12, Math.min(97, Math.round(calculatedScore)));
+
+  const verdict: TimingEvaluationResult['verdict'] =
+    overallScore >= 74 ? 'favorable' : overallScore >= 50 ? 'moderate' : 'cautious';
+
+  const verdictTitleHi =
+    verdict === 'favorable'
+      ? 'अति शुभ व अनुकूल समय'
+      : verdict === 'moderate'
+        ? 'मध्यम अनुकूल (सावधानी व शुभ होरा में करें)'
+        : 'प्रतीक्षा श्रेयस्कर (राहुकाल/अशुभ योग से बचें)';
+
+  const verdictTitleEn =
+    verdict === 'favorable'
+      ? 'Optimal & Favorable Window'
+      : verdict === 'moderate'
+        ? 'Moderate Alignment (Use Auspicious Hora)'
+        : 'Cautionary Timing (Wait for Better Window)';
+
+  const verdictDescriptionHi =
+    verdict === 'favorable'
+      ? `आपकी कुंडली व वर्तमान ग्रह गोचर अनुसार "${activity.titleHi}" हेतु यह काल अत्यंत सकारात्मक है। ताराबल (${taraMeta.hi}) व चंद्रबल शुभ स्थिति में हैं।`
+      : verdict === 'moderate'
+        ? `वर्तमान गोचर सामान्य रूप से सहयोगी है, किंतु कुछ ग्रहों की स्थिति पूर्ण सिद्धि हेतु शुभ चौघड़िया (अमृत/लाभ) अथवा अभिजित मुहूर्त के चयन की मांग करती है।`
+        : `वर्तमान में कुछ ग्रह गोचर अथवा पंचांग दोष (जैसे रिक्ता तिथि/राहुकाल/ताराबल संवेदनशीलता) विद्यमान हैं। महत्वपूर्ण वित्तीय या कानूनी निर्णय कुछ समय स्थगित करना हितकर रहेगा।`;
+
+  const verdictDescriptionEn =
+    verdict === 'favorable'
+      ? `Strong synergy detected between your birth chart and current planetary transits for "${activity.titleEn}". Tarabala (${taraMeta.en}) is favorable.`
+      : verdict === 'moderate'
+        ? `Moderate planetary favorability. Proceeding during peak Abhijit or auspicious Shubh/Labh Choghadiya hours will yield optimal results.`
+        : `Astrological caution advised for "${activity.titleEn}". Consider waiting for an upcoming peak window to maximize protection and gains.`;
+
+  // 8. Partner Synergy Calculation (if partnerChart provided)
+  let partnerSynergy: TimingEvaluationResult['partnerSynergy'] = undefined;
+  if (partnerChart) {
+    const partnerMoon = partnerChart.planets.find((p) => p.key === 'moon') || {
+      nakshatraIndex: 0,
+    };
+    const partnerTaraRaw =
+      (transitMoon.nakshatraIndex - partnerMoon.nakshatraIndex + 27) % 9;
+    const partnerTaraMeta = TARA_NAMES[partnerTaraRaw] || TARA_NAMES[1];
+    const partnerTarabalaGood = partnerTaraMeta.good;
+
+    const jointScore = Math.round(
+      overallScore * 0.55 + (partnerTarabalaGood ? 85 : 45) * 0.45
+    );
+
+    partnerSynergy = {
+      partnerName: partnerName || 'जीवनसाथी / साझेदार',
+      jointScore,
+      partnerTarabalaHi: partnerTaraMeta.hi,
+      synergyVerdictHi: partnerTarabalaGood
+        ? `दोनों की कुंडलियों में गोचर अनुकूल है। संयुक्त रूप से कार्य आरंभ करना अत्यंत वृद्धिदायक रहेगा!`
+        : `साझेदार की कुंडली में ताराबल थोड़ा संवेदनशील है; मुख्य निर्णय आपके हस्ताक्षर व नेतृत्व में करना शुभ रहेगा।`,
+      synergyVerdictEn: partnerTarabalaGood
+        ? `Dual-chart synergy is highly aligned! Starting together multiplies mutual luck and protection.`
+        : `Partner's Tarabala suggests keeping primary contractual custody under your name.`,
+    };
+  }
+
+  // 9. Best Time Slots for Today
+  const bestTimeSlotsToday: TimingEvaluationResult['bestTimeSlotsToday'] = [];
+
+  const abhijit = panchang.shubhMuhurats.find((m) => m.id === 'abhijit');
+  if (abhijit) {
+    bestTimeSlotsToday.push({
+      id: 'slot-abhijit',
+      titleHi: 'अभिजित मुहूर्त (सर्वदोष निवारक)',
+      titleEn: 'Abhijit Muhurat (Highest Auspiciousness)',
+      timeRange: `${formatTimeShortHi(abhijit.startMinutes)} – ${formatTimeShortHi(abhijit.endMinutes)}`,
+      type: 'abhijit',
+      score: 95,
+      guidanceHi: 'भगवान विष्णु का चक्र काल; भूमि, वाहन, चेक हस्ताक्षर व नए कार्य हेतु सर्वश्रेष्ठ।',
+      guidanceEn: 'Midday solar victory zenith; ideal for property, checks and launches.',
+    });
+  }
+
+  allChoghadiyas
+    .filter((c: TimeWindow) => c.quality === 'ati-shubh' || c.quality === 'shubh')
+    .slice(0, 3)
+    .forEach((c: TimeWindow, idx: number) => {
+      bestTimeSlotsToday.push({
+        id: `slot-choghadiya-${idx}`,
+        titleHi: `${c.nameHi} चौघड़िया`,
+        titleEn: `${c.nameHi} Choghadiya`,
+        timeRange: `${formatTimeShortHi(c.startMinutes)} – ${formatTimeShortHi(c.endMinutes)}`,
+        type: 'choghadiya',
+        score: c.quality === 'ati-shubh' ? 90 : 86,
+        guidanceHi: 'व्यापार, धन हस्तांतरण, वाहन क्रय व नए संपर्क स्थापित करने हेतु शुभ समय।',
+        guidanceEn: 'Auspicious for payments, key purchases, and negotiations.',
+      });
+    });
+
+  // 10. Horizon Forecast (Week / Month / Quarter day projections)
+  const horizonForecast: TimingEvaluationResult['horizonForecast'] = [];
+  const forecastDays = horizon === 'now' || horizon === 'today' ? 3 : horizon === 'week' ? 7 : horizon === 'month' ? 14 : 21;
+
+  for (let offset = 0; offset < forecastDays; offset++) {
+    const targetDate = new Date(selectedDate);
+    targetDate.setDate(selectedDate.getDate() + offset);
+
+    const targetPanchang = calculateVedicPanchang(targetDate, city);
+    const targetMoonNakIdx = Math.floor(targetPanchang.moonLongitude / (360 / 27)) % 27;
+    const targetTaraRaw = (targetMoonNakIdx - nativeMoon.nakshatraIndex + 27) % 9;
+    const targetTaraGood = TARA_NAMES[targetTaraRaw]?.good ?? true;
+
+    let dayScore = 55;
+    if (targetTaraGood) dayScore += 24;
+    else dayScore -= 14;
+
+    const dayTithiIdx = targetPanchang.tithiNumber || 1;
+    if ([4, 9, 14, 19, 24, 29].includes(dayTithiIdx)) dayScore -= 14;
+    if ([2, 3, 5, 7, 10, 11, 13].includes(dayTithiIdx)) dayScore += 12;
+
+    const finalDayScore = Math.max(20, Math.min(96, dayScore));
+    const dayVerdict: 'favorable' | 'moderate' | 'cautious' =
+      finalDayScore >= 74 ? 'favorable' : finalDayScore >= 50 ? 'moderate' : 'cautious';
+
+    const targetTithiLimb = targetPanchang.limbs.find((l) => l.key === 'tithi');
+    const targetNakLimb = targetPanchang.limbs.find((l) => l.key === 'nakshatra');
+
+    horizonForecast.push({
+      date: targetDate,
+      dateKey: `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, '0')}-${String(targetDate.getDate()).padStart(2, '0')}`,
+      dayLabelHi: targetPanchang.weekdayHi,
+      dayLabelEn: targetPanchang.weekdayHi,
+      score: finalDayScore,
+      verdict: dayVerdict,
+      tithiHi: targetTithiLimb?.nameHi || `तिथि ${targetPanchang.tithiNumber}`,
+      nakshatraHi: targetNakLimb?.nameHi || NAKSHATRA_NAMES_HI[targetMoonNakIdx] || '',
+      isOptimalForAction: dayVerdict === 'favorable',
+      summaryHi:
+        dayVerdict === 'favorable'
+          ? `ताराबल (${TARA_NAMES[targetTaraRaw]?.hi.split('(')[0].trim()}) उत्तम; कार्य सिद्धि हेतु श्रेष्ठ।`
+          : dayVerdict === 'moderate'
+            ? 'सामान्य दिन; केवल शुभ चौघड़िया में कार्य करें।'
+            : 'ताराबल संवेदनशील; महत्वपूर्ण जोखिम स्थगित रखें।',
+    });
+  }
+
+  // 11. Custom Remedy & Sankalp Tip
+  const remedyAndSankalp: TimingEvaluationResult['remedyAndSankalp'] = {
+    deityHi: activity.beneficDeityHi,
+    sankalpMantraHi:
+      activityId === 'purchase_land'
+        ? 'ॐ धरणीगर्भसंभूतं विद्युत्कान्तिसमप्रभम्। कुमारं शक्तिहस्तं च मंगलं प्रणमाम्यहम्॥'
+        : activityId === 'purchase_flat'
+          ? 'ॐ वास्तोष्पते प्रति जानीह्यस्मान् त्स्वावेशो अनमीवो भवा नः॥'
+          : activityId === 'purchase_car'
+            ? 'ॐ द्रां द्रीं द्रौं सः शुक्राय नमः॥ ॐ विष्णवे नमः॥'
+            : activityId === 'finance_risk'
+              ? 'ॐ श्रीं ह्रीं क्लीं श्रीं लक्ष्मीनारायणाय नमः॥ ॐ कुबेराय नमः॥'
+              : activityId === 'career_growth'
+                ? 'ॐ सूर्याय नमः॥ ॐ शं शनैश्चराय नमः॥ ॐ गं गणपतये नमः॥'
+                : 'ॐ श्रीं ह्रीं क्लीं सर्वमंगल मांगल्ये शिवे सर्वार्थ साधिके॥',
+    practicalTipHi:
+      verdict === 'favorable'
+        ? `कार्य आरंभ करने से पूर्व इष्टदेव को रोली, अक्षत व मिष्ठान्न अर्पित करें। गाय को गुड़-रोटी खिलाने से कार्य निर्विघ्न संपन्न होता है।`
+        : `यदि आज यह कार्य करना अपरिहार्य हो, तो अभिजित मुहूर्त अथवा गुरु होरा में ही कदम उठाएँ और गणेश जी को दूर्वा अर्पित करें।`,
+    practicalTipEn:
+      verdict === 'favorable'
+        ? 'Offer a sincere prayer to your chosen deity before signing or paying. Feeding a cow or bird ensures enduring prosperity.'
+        : 'If action is mandatory today, restrict execution strictly to Abhijit Muhurat or Jupiter Hora hours.',
+  };
+
+  const tithiLimb = panchang.limbs.find((l) => l.key === 'tithi');
+  const nakshatraLimb = panchang.limbs.find((l) => l.key === 'nakshatra');
+
+  // 12. Detailed Astrological Reason (कारण विश्लेषण)
+  const natalHouseLordPlanet = nativeChart.planets.find((p) => p.key === houseLord.key);
+  const natalHouseInfo = nativeChart.houses.find((h) => h.houseNumber === activity.primaryHouse);
+  const natalLordHouse = natalHouseLordPlanet?.house ?? activity.primaryHouse;
+  const natalLordDignity = natalHouseLordPlanet?.dignityLabelHi ?? 'सम';
+  const favorableTransits = gocharAlignments.filter((g) => g.isFavorableForActivity);
+  const challengingTransits = gocharAlignments.filter((g) => !g.isFavorableForActivity);
+
+  const keyDriversHi: string[] = [];
+  const keyDriversEn: string[] = [];
+
+  if (isTarabalaGood) {
+    keyDriversHi.push(`शुभ ताराबल: चंद्रमा आपकी जन्म नक्षत्र से ${taraMeta.hi.split('(')[0].trim()} में संचरण कर रहा है, जो कार्य सिद्धि प्रदान करता है।`);
+    keyDriversEn.push(`Auspicious Tarabala (${taraMeta.en}) activates supportive lunar resonance for your Janma Nakshatra.`);
+  } else {
+    keyDriversHi.push(`संवेदनशील ताराबल: ${taraMeta.hi} के कारण निर्णयों में शीघ्रता हानि या विलंब दे सकती है।`);
+    keyDriversEn.push(`Sensitive Tarabala phase (${taraMeta.en}) warns against rushed execution or impulsive commitments.`);
+  }
+
+  if (isChandrabalaGood) {
+    keyDriversHi.push(`बलवान चंद्रबल: गोचर चंद्रमा जन्म राशि से ${chandraDistance}वें शुभ भाव में स्थित होकर मानसिक स्पष्टता दे रहा है।`);
+    keyDriversEn.push(`Strong Chandrabala: Transit Moon in house ${chandraDistance} from natal Moon stabilizes judgment.`);
+  } else {
+    keyDriversHi.push(`चंद्रबल न्यूनता: गोचर चंद्रमा जन्म राशि से ${chandraDistance}वें भाव में होने से अनावश्यक मानसिक दबाव संभव है।`);
+    keyDriversEn.push(`Weak Chandrabala: Transit Moon in house ${chandraDistance} suggests pausing major emotional decisions.`);
+  }
+
+  if (favorableTransits.length > 0) {
+    keyDriversHi.push(`अनुकूल ग्रह गोचर: ${favorableTransits.map((g) => g.planetNameHi).join(', ')} वर्तमान में चंद्र राशि से शुभ भावों में विराजमान हैं।`);
+    keyDriversEn.push(`Supportive Gochar: ${favorableTransits.map((g) => g.planetNameEn).join(', ')} occupy benefic houses from natal Moon.`);
+  }
+  if (challengingTransits.length > 0) {
+    keyDriversHi.push(`सचेत गोचर प्रभाव: ${challengingTransits.slice(0, 2).map((g) => g.planetNameHi).join(' व ')} से अतिरिक्त सत्यापन एवं धैर्य की अपेक्षा है।`);
+    keyDriversEn.push(`Transit Caution: ${challengingTransits.slice(0, 2).map((g) => g.planetNameEn).join(' & ')} call for stricter verification.`);
+  }
+
+  if (isRahuKaalActiveNow) {
+    keyDriversHi.push('राहुकाल चेतावनी: चयनित समय वर्तमान में राहुकाल के अंतर्गत आ रहा है, जिसे शुभ आरंभ हेतु वर्जित माना जाता है।');
+    keyDriversEn.push('Active Rahu Kaal penalty: Selected timestamp overlaps Rahu Kaal.');
+  } else if (isAbhijitActiveNow) {
+    keyDriversHi.push('अभिजित मुहूर्त योग: वर्तमान समय सर्वदोष-नाशक अभिजित काल के अंतर्गत आता है।');
+    keyDriversEn.push('Abhijit Muhurat Zenith active: Solar midday strength overrides minor blemishes.');
+  }
+
+  const detailedReason = {
+    headlineHi:
+      verdict === 'favorable'
+        ? `${activity.titleHi} हेतु यह समय जन्मकुंडली के ${activity.primaryHouse}वें भाव, ${houseLord.nameHi} की स्थिति व शुभ गोचर के त्रिवेणी संगम से अत्यंत बलवान है।`
+        : verdict === 'moderate'
+          ? `आपकी कुंडली का ${activity.primaryHouse}वाँ भाव व कुछ गोचर ग्रह सहायक हैं, परंतु ${isRahuKaalActiveNow || !isTarabalaGood ? 'चंद्र/पंचांग दोष' : 'शनि/मंगल गोचर'} के कारण केवल शुभ चौघड़िया का चयन अनिवार्य है।`
+          : `जन्म राशि से चंद्रबल/ताराबल अथवा पंचांग के रिक्ता-राहुकाल योग की प्रतिकूलता के कारण इस समय बड़ा जोखिम या अनुबंध टालना श्रेष्ठ कारण है।`,
+    headlineEn:
+      verdict === 'favorable'
+        ? `Strong confluence between your ${activity.primaryHouse}th house (${houseRashiNameHi}), lord ${houseLord.nameEn}, and live planetary transits supports "${activity.titleEn}".`
+        : verdict === 'moderate'
+          ? `Mixed signals: core chart potential is open, yet specific lunar or transit friction requires restricting execution to auspicious Abhijit/Choghadiya slots.`
+          : `Unfavorable lunar-transit alignment or active Panchang blemish advises deferring high-stakes commitment for "${activity.titleEn}".`,
+    keyDriversHi,
+    keyDriversEn,
+    houseAndLordFactorHi: `आपकी कुंडली के ${activity.primaryHouse}वें भाव (${natalHouseInfo?.titleHi || 'प्रमुख कर्म भाव'}) में ${houseRashiNameHi} राशि स्थित है। इसके स्वामी ${houseLord.nameHi} जन्मकुंडली के ${natalLordHouse}वें भाव में (${natalLordDignity} अवस्था में${natalHouseLordPlanet?.isRetrograde ? ', वक्री' : ''}) विराजमान हैं।`,
+    houseAndLordFactorEn: `House ${activity.primaryHouse} holds ${RASHI_NAMES_EN[houseRashiIdx] || houseRashiNameHi}, governed by ${houseLord.nameEn} placed natally in House ${natalLordHouse}.`,
+    transitTriggerHi:
+      favorableTransits.length > 0
+        ? `${favorableTransits[0].planetNameHi} (${favorableTransits[0].transitRashiHi}, चंद्र से ${favorableTransits[0].transitHouseFromMoon}वें भाव) इस कार्य हेतु प्रमुख प्रेरक शक्ति (Trigger) दे रहा है।`
+        : `गोचर के मुख्य कारक ग्रह वर्तमान में मध्यस्थ भावों में हैं, अतः आंतरिक तैयारी पर ध्यान देना उत्तम है।`,
+    transitTriggerEn:
+      favorableTransits.length > 0
+        ? `${favorableTransits[0].planetNameEn} transiting House ${favorableTransits[0].transitHouseFromMoon} from natal Moon acts as the primary growth trigger.`
+        : `Major karaka transits occupy neutral zones, favoring planning and due diligence over immediate launch.`,
+    lunarCycleFactorHi: `${tithiLimb?.nameHi || `तिथि ${panchang.tithiNumber}`} · ${nakshatraLimb?.nameHi || 'नक्षत्र'} · ताराबल: ${taraMeta.hi.split('(')[0].trim()} · चंद्रबल: ${chandraDistance}वाँ भाव।`,
+    lunarCycleFactorEn: `${tithiLimb?.nameHi || `Tithi ${panchang.tithiNumber}`} · ${taraMeta.en} · Chandrabala House ${chandraDistance}.`,
+  };
+
+  // 13. Expected Effects (संभावित प्रभाव व परिणाम)
+  const ACTIVITY_EFFECTS_MAP: Record<
+    TimingActivityId,
+    {
+      posHi: string[];
+      posEn: string[];
+      riskHi: string[];
+      riskEn: string[];
+    }
+  > = {
+    purchase_land: {
+      posHi: [
+        'भूमि के मूल्य में दीर्घकालिक वृद्धि व अचल संपत्ति से स्थायी सुख।',
+        'स्पष्ट स्वामित्व (Clear Title) व निर्माण कार्यों का निर्विघ्न प्रारंभ।',
+        'परिवार की पैतृक प्रतिष्ठा और भविष्य की सुरक्षा में बढ़ोतरी।',
+      ],
+      posEn: [
+        'Long-term real estate appreciation and generational asset stability.',
+        'Smooth legal registration with minimal title or boundary ambiguity.',
+        'Strong foundational Vastu energy for future construction.',
+      ],
+      riskHi: [
+        'कागजात में छिपे विवाद, सीमा विवाद या सरकारी मंजूरी में विलंब।',
+        'मंगल/शनि की कमजोरी से निर्माण लागत बजट से अधिक बढ़ना।',
+      ],
+      riskEn: [
+        'Hidden encumbrances, boundary confusion, or delayed municipal approvals.',
+        'Cost overruns during site clearing or initial construction.',
+      ],
+    },
+    purchase_flat: {
+      posHi: [
+        'नए आवास में मानसिक शांति, पारिवारिक सौहार्द व लक्ष्मी का वास।',
+        'वास्तु संतुलन के साथ होम लोन व रजिस्ट्री की सुगम प्रक्रिया।',
+        'पड़ोस व सामाजिक परिवेश से सकारात्मक सहयोग की प्राप्ति।',
+      ],
+      posEn: [
+        'Harmonious domestic atmosphere and welcoming Vastu vibrations.',
+        'Smooth handover, financing approval, and key registration.',
+        'Favorable neighborhood rapport and family wellbeing.',
+      ],
+      riskHi: [
+        'बिल्डर द्वारा पजेशन में देरी या आंतरिक मरम्मत (Plumbing/Electrical) में अनपेक्षित खर्च।',
+        'गृह प्रवेश के समय अशांति या परिवार में मतभेद (अशुभ चंद्रबल होने पर)।',
+      ],
+      riskEn: [
+        'Possession delays or hidden maintenance defects in fittings.',
+        'Restless domestic energy if Griha Pravesh occurs during Rahu Kaal or Rikta Tithi.',
+      ],
+    },
+    purchase_car: {
+      posHi: [
+        'सुरक्षित यात्राएं, वाहन से व्यावसायिक उन्नति व सामाजिक आकर्षण।',
+        'न्यूनतम रखरखाव खर्च और लंबे समय तक भरोसेमंद प्रदर्शन।',
+      ],
+      posEn: [
+        'Safe, joyful journeys and reliable vehicle longevity.',
+        'Low maintenance surprises and smooth insurance/RTO formalities.',
+      ],
+      riskHi: [
+        'तकनीकी खराबी, खरोंच या छोटे-मोटे दुर्घटना योग (विशेषकर अशुभ मंगल/राहु काल में)।',
+        'अधिक ईएमआई बोझ या अनावश्यक अतिरिक्त एक्सेसरीज़ में व्यय।',
+      ],
+      riskEn: [
+        'Minor scratches, electrical glitches, or traffic penalties early on.',
+        'Higher financing burden or impulsive trim upgrades.',
+      ],
+    },
+    purchase_electronics: {
+      posHi: [
+        'उपकरण से कार्यक्षमता व रचनात्मक आय में वृद्धि।',
+        'वारंटी/बैटरी और सॉफ्टवेयर का सुचारु व दीर्घकालिक संचालन।',
+      ],
+      posEn: [
+        'Boost in daily productivity and digital/creative workflow.',
+        'Smooth warranty support, durable hardware, and fair pricing.',
+      ],
+      riskHi: [
+        'शीघ्र मॉडल पुराना पड़ना, सॉफ्टवेयर बग या स्क्रीन/हार्डवेयर दोष।',
+        'गलत स्पेसिफिकेशन चयन के कारण बाद में बदलने का पछतावा।',
+      ],
+      riskEn: [
+        'Early hardware glitches, rapid obsolescence, or buyer’s remorse.',
+        'Paying inflated prices without comparing vendor terms.',
+      ],
+    },
+    finance_risk: {
+      posHi: [
+        'निवेशित पूंजी पर संतुलित एवं चक्रवृद्धि लाभ की संभावना।',
+        'सही प्रवेश व निकास समय (Entry/Exit Timing) की अंतर्दृष्टि।',
+      ],
+      posEn: [
+        'Favorable risk-to-reward compounding and disciplined capital timing.',
+        'Sharp intuition for identifying undervalued opportunities.',
+      ],
+      riskHi: [
+        'भावनात्मक उत्तेजना (FOMO) या गलत टिप्स के कारण पूंजी हानि।',
+        'तरलता संकट (Liquidity Crunch) या बाजार में अचानक अस्थिरता।',
+      ],
+      riskEn: [
+        'Capital drawdown from FOMO, leverage, or unverified market rumors.',
+        'Sudden volatility catching short-term positions off-guard.',
+      ],
+    },
+    career_growth: {
+      posHi: [
+        'वरिष्ठ अधिकारियों का विश्वास, वेतन वृद्धि व पदोन्नति के मार्ग खुलना।',
+        'इंटरव्यू या नई भूमिका में प्रभावशाली संवाद और नेतृत्व क्षमता।',
+      ],
+      posEn: [
+        'Recognition from leadership, smoother salary negotiation, and role elevation.',
+        'Strong interview presence and clear career trajectory.',
+      ],
+      riskHi: [
+        'ऑफिस पॉलिटिक्स, अनुबंध के क्लॉज़ (Notice Period/Bonus) में अस्पष्टता।',
+        'अत्यधिक कार्यभार के साथ अपेक्षित सम्मान मिलने में थोड़ा विलंब।',
+      ],
+      riskEn: [
+        'Workplace miscommunication or vague offer-letter clauses.',
+        'Initial adjustment friction with new management expectations.',
+      ],
+    },
+    leadership_luck: {
+      posHi: [
+        'जनसमर्थन, प्रभावशाली वाणी और निर्णय क्षमता में दैवीय तेज।',
+        'प्रतिद्वंद्वियों पर नैतिक विजय व भाग्य का अप्रत्याशित सहयोग।',
+      ],
+      posEn: [
+        'Magnetic authority, team alignment, and decisive clarity.',
+        'Fortuitous breakthroughs and strong public or organizational goodwill.',
+      ],
+      riskHi: [
+        'अहंकार या कठोर वाणी से प्रमुख सहयोगियों का नाराज होना।',
+        'गोपनीय रणनीतियों का समय से पूर्व उजागर हो जाना।',
+      ],
+      riskEn: [
+        'Ego friction alienating loyal supporters or key stakeholders.',
+        'Premature disclosure of strategic plans inviting resistance.',
+      ],
+    },
+    start_with_spouse: {
+      posHi: [
+        'दंपति के संयुक्त भाग्य (भाग्योदय योग) का प्रबल जागरण व प्रेम वृद्धि।',
+        'पारिवारिक निर्णय में एकमतता व दीर्घकालीन आर्थिक सुरक्षा।',
+      ],
+      posEn: [
+        'Mutual Bhagya activation combining both partners’ natal strengths.',
+        'Deep emotional unity and shared long-term family prosperity.',
+      ],
+      riskHi: [
+        'कार्य व घरेलू जिम्मेदारियों के तालमेल में तनाव या संवादहीनता।',
+        'तीसरे व्यक्ति के हस्तक्षेप से पारिवारिक योजना में भ्रम।',
+      ],
+      riskEn: [
+        'Work-life boundary strain or mixed priorities between spouses.',
+        'Outside interference creating avoidable domestic hesitation.',
+      ],
+    },
+    partnership_venture: {
+      posHi: [
+        'साझेदारों की पूरक क्षमताओं से व्यापार का तीव्र व संतुलित विस्तार।',
+        'पारदर्शी लाभांश वितरण व दीर्घकालिक व्यावसायिक विश्वसनीयता।',
+      ],
+      posEn: [
+        'Complementary skills accelerating business scale and market trust.',
+        'Clear governance, equitable profit-sharing, and durable alliances.',
+      ],
+      riskHi: [
+        'दायित्व और हिस्सेदारी स्पष्ट न होने पर भविष्य में मतभेद या कानूनी उलझन।',
+        'साझेदार के अलग वित्तीय दृष्टिकोण से नकदी प्रवाह में असंतुलन।',
+      ],
+      riskEn: [
+        'Role ambiguity or unwritten profit-split expectations causing friction.',
+        'Mismatched risk appetite affecting joint working capital.',
+      ],
+    },
+  };
+
+  const baseEffects = ACTIVITY_EFFECTS_MAP[activityId];
+  const expectedEffects: ExpectedEffectsAnalysis = {
+    positiveGainsHi: [
+      ...baseEffects.posHi,
+      ...(verdict === 'favorable'
+        ? [`शुभ ताराबल (${taraMeta.hi.split('(')[0].trim()}) व गोचर बल से न्यूनतम प्रयास में भी उच्च परिणाम।`]
+        : [`अभिजित या अमृत चौघड़िया में कार्य करने से सकारात्मक परिणाम सुरक्षित रहेंगे।`]),
+    ],
+    positiveGainsEn: [
+      ...baseEffects.posEn,
+      ...(verdict === 'favorable'
+        ? [`Favorable Tarabala (${taraMeta.en}) amplifies returns with minimal friction.`]
+        : [`Executing within Abhijit Muhurat preserves upside benefits.`]),
+    ],
+    risksAndPitfallsHi: [
+      ...baseEffects.riskHi,
+      ...(isRahuKaalActiveNow ? ['वर्तमान राहुकाल में प्रारंभ करने से अनावश्यक भ्रम व बाधा आ सकती है।'] : []),
+      ...(isRiktaTithi ? ['रिक्ता तिथि के कारण कार्य अधूरा छूटने या दोहराने की स्थिति बन सकती है।'] : []),
+    ],
+    risksAndPitfallsEn: [
+      ...baseEffects.riskEn,
+      ...(isRahuKaalActiveNow ? ['Starting inside active Rahu Kaal risks unforeseen confusion or delays.'] : []),
+      ...(isRiktaTithi ? ['Rikta Tithi warns of incomplete closure unless remedied carefully.'] : []),
+    ],
+  };
+
+  // 14. Most Beneficial Planet According to User's Kundali (कुंडली के अनुसार सर्वाधिक लाभकारी ग्रह)
+  const YOGAKARAKA_BY_LAGNA: Record<number, string> = {
+    0: 'sun', // Aries -> Sun (5th lord) / Jupiter (9th lord)
+    1: 'saturn', // Taurus -> Saturn (9th & 10th)
+    2: 'venus', // Gemini -> Venus (5th & 12th)
+    3: 'mars', // Cancer -> Mars (5th & 10th)
+    4: 'mars', // Leo -> Mars (4th & 9th)
+    5: 'mercury', // Virgo -> Mercury (1st & 10th)
+    6: 'saturn', // Libra -> Saturn (4th & 5th)
+    7: 'jupiter', // Scorpio -> Jupiter (2nd & 5th)
+    8: 'sun', // Sagittarius -> Sun (9th)
+    9: 'venus', // Capricorn -> Venus (5th & 10th)
+    10: 'venus', // Aquarius -> Venus (4th & 9th)
+    11: 'mars', // Pisces -> Mars (2nd & 9th)
+  };
+  const lagnaYogakarakaKey = YOGAKARAKA_BY_LAGNA[nativeChart.lagnaRashiIndex] || 'jupiter';
+
+  const PLANET_META_DETAILS: Record<
+    string,
+    {
+      nameHi: string;
+      nameEn: string;
+      symbol: string;
+      gemHi: string;
+      gemEn: string;
+      colorHi: string;
+      colorEn: string;
+      dirHi: string;
+      dirEn: string;
+      mantra: string;
+      roleHi: string;
+      roleEn: string;
+    }
+  > = {
+    sun: {
+      nameHi: 'सूर्य (Sun)',
+      nameEn: 'Sun (Surya)',
+      symbol: '☉',
+      gemHi: 'माणिक्य (Ruby) या तांबे का कड़ा',
+      gemEn: 'Ruby or Copper',
+      colorHi: 'स्वर्णिम / केसरिया',
+      colorEn: 'Saffron / Gold',
+      dirHi: 'पूर्व (East)',
+      dirEn: 'East',
+      mantra: 'ॐ घृणि सूर्याय नमः',
+      roleHi: 'आत्मविश्वास, राजकृपा, नेतृत्व व अडिग निर्णय शक्ति का कारक',
+      roleEn: 'Governs authority, vitality, executive clarity and administrative luck',
+    },
+    moon: {
+      nameHi: 'चंद्रमा (Moon)',
+      nameEn: 'Moon (Chandra)',
+      symbol: '☽',
+      gemHi: 'मोती (Pearl) या चांदी',
+      gemEn: 'Natural Pearl or Silver',
+      colorHi: 'शुभ्र श्वेत / क्रीम',
+      colorEn: 'Pearl White / Cream',
+      dirHi: 'वायव्य (North-West)',
+      dirEn: 'North-West',
+      mantra: 'ॐ सोमाय नमः',
+      roleHi: 'मन की शांति, जनता का समर्थन, तरल धन व पारिवारिक प्रेम का कारक',
+      roleEn: 'Governs emotional harmony, public goodwill, liquidity and domestic peace',
+    },
+    mars: {
+      nameHi: 'मंगल (Mars)',
+      nameEn: 'Mars (Mangal)',
+      symbol: '♂',
+      gemHi: 'मूंगा (Red Coral) या तांबा',
+      gemEn: 'Red Coral or Copper',
+      colorHi: 'सिंदूरी लाल / गेरुआ',
+      colorEn: 'Coral Red / Terracotta',
+      dirHi: 'दक्षिण (South)',
+      dirEn: 'South',
+      mantra: 'ॐ क्रां क्रीं क्रौं सः भौमाय नमः',
+      roleHi: 'भूमि, अचल संपत्ति, पराक्रम, तकनीकी निष्पादन व साहस का कारक',
+      roleEn: 'Karaka of land, real estate, engineering drive and fearless execution',
+    },
+    mercury: {
+      nameHi: 'बुध (Mercury)',
+      nameEn: 'Mercury (Budha)',
+      symbol: '☿',
+      gemHi: 'पन्ना (Emerald) या कांस्य',
+      gemEn: 'Emerald or Bronze',
+      colorHi: 'पन्ना हरा',
+      colorEn: 'Emerald Green',
+      dirHi: 'उत्तर (North)',
+      dirEn: 'North',
+      mantra: 'ॐ बुं बुधाय नमः',
+      roleHi: 'वाणिज्य, तर्कशक्ति, अनुबंध लेखन, इलेक्ट्रॉनिक्स व निवेश बुद्धि का कारक',
+      roleEn: 'Karaka of commerce, analytics, technology, contracts and financial wit',
+    },
+    jupiter: {
+      nameHi: 'गुरु / बृहस्पति (Jupiter)',
+      nameEn: 'Jupiter (Guru)',
+      symbol: '♃',
+      gemHi: 'पुखराज (Yellow Sapphire) या स्वर्ण',
+      gemEn: 'Yellow Sapphire or Gold',
+      colorHi: 'पीला / हल्दी रंग',
+      colorEn: 'Turmeric Yellow / Gold',
+      dirHi: 'ईशान (North-East)',
+      dirEn: 'North-East',
+      mantra: 'ॐ बृं बृहस्पतये नमः',
+      roleHi: 'महाभाग्य, धन संचय, धर्म, गुरुकृपा व सर्वदोष-निवारण का सर्वोच्च कारक',
+      roleEn: 'Supreme protector of wealth, wisdom, dharma, and auspicious expansion',
+    },
+    venus: {
+      nameHi: 'शुक्र (Venus)',
+      nameEn: 'Venus (Shukra)',
+      symbol: '♀',
+      gemHi: 'हीरा / ओपल (Opal) या चांदी',
+      gemEn: 'Diamond / White Opal or Silver',
+      colorHi: 'चमकदार सफेद / गुलाबी',
+      colorEn: 'Ivory White / Pastel Pink',
+      dirHi: 'आग्नेय (South-East)',
+      dirEn: 'South-East',
+      mantra: 'ॐ शुं शुक्राय नमः',
+      roleHi: 'वाहन, विलासितापूर्ण आवास, दांपत्य सुख व श्री-समृद्धि का कारक',
+      roleEn: 'Karaka of vehicles, luxury homes, artistry, and spousal bliss',
+    },
+    saturn: {
+      nameHi: 'शनि (Saturn)',
+      nameEn: 'Saturn (Shani)',
+      symbol: '♄',
+      gemHi: 'नीलम (Blue Sapphire - परामर्श उपरांत) या लोहा',
+      gemEn: 'Blue Sapphire (with guidance) or Iron',
+      colorHi: 'गहरा नीला / स्लेटी',
+      colorEn: 'Indigo / Slate Blue',
+      dirHi: 'पश्चिम (West)',
+      dirEn: 'West',
+      mantra: 'ॐ शं शनैश्चराय नमः',
+      roleHi: 'दीर्घायु संपत्ति, कर्मशीलता, न्याय, साझेदारी स्थिरता व बड़े उद्योग का कारक',
+      roleEn: 'Governs enduring structures, karma discipline, industrial assets and patience',
+    },
+  };
+
+  // Score candidate planets for THIS user's natal Kundali + this activity
+  const candidateKeys = Array.from(new Set([houseLord.key, ...activity.karakaPlanets, lagnaYogakarakaKey]))
+    .filter((k) => Boolean(PLANET_META_DETAILS[k]));
+
+  let bestPlanetKey = candidateKeys[0] || 'jupiter';
+  let bestPlanetScore = -999;
+
+  candidateKeys.forEach((pk) => {
+    const np = nativeChart.planets.find((p) => p.key === pk);
+    const ga = gocharAlignments.find((g) => g.planetKey === pk);
+    let pScore = 0;
+    if (pk === houseLord.key) pScore += 30;
+    if (pk === lagnaYogakarakaKey) pScore += 28;
+    if (activity.karakaPlanets.includes(pk)) pScore += 22;
+    if (np) {
+      if (np.dignity === 'exalted') pScore += 25;
+      else if (np.dignity === 'own') pScore += 20;
+      else if (np.dignity === 'friend') pScore += 12;
+      else if (np.dignity === 'debilitated') pScore -= 10;
+      if ([1, 4, 5, 7, 9, 10, 11].includes(np.house)) pScore += 14;
+      if (np.isCombust) pScore -= 8;
+    }
+    if (ga?.isFavorableForActivity) pScore += 16;
+
+    if (pScore > bestPlanetScore) {
+      bestPlanetScore = pScore;
+      bestPlanetKey = pk;
+    }
+  });
+
+  const bestMeta = PLANET_META_DETAILS[bestPlanetKey] || PLANET_META_DETAILS.jupiter;
+  const bestNatalPlanet = nativeChart.planets.find((p) => p.key === bestPlanetKey);
+  const bestTransitAlignment = gocharAlignments.find((g) => g.planetKey === bestPlanetKey);
+  const isYogakarakaWinner = bestPlanetKey === lagnaYogakarakaKey;
+
+  const mostBeneficialPlanet: BeneficialPlanetAnalysis = {
+    planetKey: bestPlanetKey,
+    nameHi: bestMeta.nameHi,
+    nameEn: bestMeta.nameEn,
+    symbol: bestMeta.symbol,
+    isYogakaraka: isYogakarakaWinner,
+    roleSummaryHi: `${bestMeta.roleHi}${isYogakarakaWinner ? ` (आपके ${nativeChart.lagnaRashiNameHi} लग्न हेतु योगकारक ग्रह)` : ''}`,
+    roleSummaryEn: `${bestMeta.roleEn}${isYogakarakaWinner ? ` (Yogakaraka for ${RASHI_NAMES_EN[nativeChart.lagnaRashiIndex] || nativeChart.lagnaRashiNameHi} Lagna)` : ''}`,
+    natalPlacementSummaryHi: bestNatalPlanet
+      ? `जन्म कुंडली में ${bestNatalPlanet.house}वें भाव (${bestNatalPlanet.rashiNameHi}, ${bestNatalPlanet.degreeFormatted}) में ${bestNatalPlanet.dignityLabelHi} अवस्था में स्थित।`
+      : `जन्म कुंडली के प्रमुख केंद्र/त्रिकोण भाव से संबंध।`,
+    natalPlacementSummaryEn: bestNatalPlanet
+      ? `Placed natally in House ${bestNatalPlanet.house} (${RASHI_NAMES_EN[bestNatalPlanet.rashiIndex] || bestNatalPlanet.rashiNameHi}) with ${bestNatalPlanet.dignity} dignity.`
+      : `Strong natal link to your primary activity house.`,
+    currentGocharStatusHi: bestTransitAlignment
+      ? `वर्तमान में ${bestTransitAlignment.transitRashiHi} (जन्म चंद्र से ${bestTransitAlignment.transitHouseFromMoon}वें भाव) में ${bestTransitAlignment.isFavorableForActivity ? 'शुभ फलदायी गोचर' : 'सामान्य संचरण'} कर रहे हैं।`
+      : `वर्तमान गोचर में संतुलित प्रभाव प्रदान कर रहे हैं।`,
+    currentGocharStatusEn: bestTransitAlignment
+      ? `Currently transiting ${bestTransitAlignment.transitRashiEn} (House ${bestTransitAlignment.transitHouseFromMoon} from natal Moon) — ${bestTransitAlignment.isFavorableForActivity ? 'favorable support' : 'neutral focus'}.`
+      : `Providing steady planetary backing during this cycle.`,
+    activationGuidanceHi: `इस कार्य के दौरान ${bestMeta.dirHi} दिशा की ओर मुख कर शुभ संकल्प लें एवं ${bestMeta.colorHi} वस्त्र/वस्तु का प्रयोग बढ़ाएं।`,
+    activationGuidanceEn: `Face ${bestMeta.dirEn} when signing or starting, and favor ${bestMeta.colorEn} tones to harmonize with ${bestMeta.nameEn}.`,
+    favorableGemstoneOrMetalHi: bestMeta.gemHi,
+    favorableGemstoneOrMetalEn: bestMeta.gemEn,
+    favorableColorHi: bestMeta.colorHi,
+    favorableColorEn: bestMeta.colorEn,
+    favorableDirectionHi: bestMeta.dirHi,
+    favorableDirectionEn: bestMeta.dirEn,
+    favorableMantraHi: bestMeta.mantra,
+  };
+
+  // 15. Structured Remedies (उपाय) & Precautions (सावधानियाँ)
+  const remediesList: TimingRemedyItem[] = [
+    {
+      type: 'japa',
+      titleHi: `${bestMeta.nameHi.split('(')[0].trim()} मंत्र शक्ति जागृति`,
+      titleEn: `${bestMeta.nameEn} Mantra Activation`,
+      descHi: `शुभ कार्य आरंभ करने से पहले कम से कम २१ या १०८ बार "${bestMeta.mantra}" का शांत मन से जप करें।`,
+      descEn: `Chant "${bestMeta.mantra}" 21 or 108 times before initiating contracts or payments.`,
+      icon: 'record_voice_over',
+    },
+    {
+      type: 'daan',
+      titleHi: 'ग्रह-दोष शांति व दान उपाय',
+      titleEn: 'Charitable Altruism (Daan)',
+      descHi:
+        activityId === 'purchase_land' || activityId === 'purchase_flat'
+          ? 'मंगलवार या गुरुवार को गुड़, चना या पीले फलों का दान करें तथा भूमि/दहलीज पर हल्दी से स्वस्तिक अंकित करें।'
+          : activityId === 'finance_risk' || activityId === 'career_growth'
+            ? 'बुधवार को गौशाला में हरा चारा दें अथवा किसी विद्यार्थी को पुस्तक/लेखनी भेंट करें।'
+            : 'शुक्रवार को सुहागिन या कन्या को मिश्री-खीर भेंट करें एवं पक्षियों को दाना डालें।',
+      descEn:
+        activityId === 'purchase_land' || activityId === 'purchase_flat'
+          ? 'Offer jaggery/gram or yellow fruits on Tuesday/Thursday and draw a turmeric Swastik at the threshold.'
+          : activityId === 'finance_risk' || activityId === 'career_growth'
+            ? 'Feed green fodder to cows on Wednesday or gift stationery to deserving students.'
+            : 'Offer white sweets or rock candy on Friday and feed grains to birds for smooth blessings.',
+      icon: 'volunteer_activism',
+    },
+    {
+      type: 'puja',
+      titleHi: 'आराध्य देव एवं गणेश वंदना',
+      titleEn: 'Ishta & Ganesha Invocation',
+      descHi: `${activity.beneficDeityHi} का स्मरण कर प्रथम निमंत्रण श्री गणेश जी को दूर्वा-मोदक अर्पित करके दें।`,
+      descEn: `Invoke ${activity.beneficDeityHi} alongside Lord Ganesha before final signatures.`,
+      icon: 'temple_hindu',
+    },
+    {
+      type: 'ratna',
+      titleHi: 'रंग, धातु व दिशा अनुकूलन',
+      titleEn: 'Color, Metal & Direction Alignment',
+      descHi: `प्रमुख मुलाकात या दस्तावेज पर हस्ताक्षर करते समय ${bestMeta.colorHi} रंग धारण करें व ${bestMeta.gemHi.split('(')[0].trim()} पास रखें।`,
+      descEn: `Wear ${bestMeta.colorEn} accents and keep ${bestMeta.gemEn} near you during key negotiations.`,
+      icon: 'diamond',
+    },
+  ];
+
+  const precautionsList: TimingPrecautionItem[] = [
+    {
+      titleHi: 'राहुकाल एवं अशुभ चौघड़िया त्याग',
+      titleEn: 'Avoid Rahu Kaal & Kaal/Udveg Choghadiya',
+      descHi: rahuKaal
+        ? `आज ${formatTimeShortHi(rahuKaal.startMinutes)} से ${formatTimeShortHi(rahuKaal.endMinutes)} तक राहुकाल है — इस बीच चेक हस्ताक्षर या मुख्य भुगतान कदापि न करें।`
+        : 'दैनिक राहुकाल और गुलिक/यमगंड काल में मुख्य आर्थिक लेनदेन से बचें।',
+      descEn: rahuKaal
+        ? `Strictly avoid financial transfers or registry signing between ${formatTimeShortHi(rahuKaal.startMinutes)} – ${formatTimeShortHi(rahuKaal.endMinutes)} (Rahu Kaal).`
+        : 'Avoid critical payments during daily Rahu Kaal hours.',
+      icon: 'block',
+    },
+    {
+      titleHi: 'दिशाशूल एवं यात्रा सतर्कता',
+      titleEn: 'Disha Shool Directional Guard',
+      descHi: `${panchang.dishaShoolHi}। यदि उस दिशा में जाना आवश्यक हो, तो पंचांग परिहार (${panchang.dishaShoolRemedyHi}) अपनाकर ही प्रस्थान करें।`,
+      descEn: `Honor today's Disha Shool (${panchang.dishaShoolHi}) with traditional parihar before important travel.`,
+      icon: 'explore_off',
+    },
+    {
+      titleHi:
+        activityId === 'purchase_land' || activityId === 'purchase_flat'
+          ? 'दस्तावेज, RERA व जल-निकास जाँच'
+          : activityId === 'finance_risk'
+            ? 'अति-लोभ व बिना स्टॉप-लॉस जोखिम से बचाव'
+            : activityId === 'partnership_venture'
+              ? 'लिखित अनुबंध एवं दायित्व विभाजन'
+              : 'क्रय पूर्व तुलना व वारंटी सत्यापन',
+      titleEn:
+        activityId === 'purchase_land' || activityId === 'purchase_flat'
+          ? 'Title Chain, RERA & Encumbrance Audit'
+          : activityId === 'finance_risk'
+            ? 'Position Sizing & Stop-Loss Discipline'
+            : activityId === 'partnership_venture'
+              ? 'Written Equity & Exit Clauses'
+              : 'Specification & Warranty Inspection',
+      descHi:
+        activityId === 'purchase_land' || activityId === 'purchase_flat'
+          ? 'बुध गोचर अनुसार ३० वर्षीय चेन ऑफ टाइटल, नक्शा स्वीकृति व भूमि के ढलान/वास्तु की जांच किसी विशेषज्ञ से अवश्य कराएं।'
+          : activityId === 'finance_risk'
+            ? 'कुल पूंजी का २०% से अधिक एक ही जोखिमपूर्ण सौदे में न लगाएं और भावुक निर्णय (Revenge Trading) से बचें।'
+            : activityId === 'partnership_venture'
+              ? 'केवल मौखिक विश्वास पर नहीं, बल्कि मुनाफा, निवेश व निकास नियम (Exit Terms) की स्पष्ट लिखित डीड तैयार करें।'
+              : 'दस्तावेजों, रसीद, वारंटी शर्तों व छिपे शुल्कों को दो बार पढ़े बिना अंतिम भुगतान न करें।',
+      descEn:
+        activityId === 'purchase_land' || activityId === 'purchase_flat'
+          ? 'Verify 30-year title history, RERA approvals, and natural drainage/Vastu slope before token payment.'
+          : activityId === 'finance_risk'
+            ? 'Cap single-position exposure, enforce strict stop-losses, and avoid emotional averaging.'
+            : activityId === 'partnership_venture'
+              ? 'Document capital contributions, decision rights, and exit valuation upfront—never rely on verbal terms.'
+              : 'Double-check invoice terms, warranty coverage, and return policies prior to final payment.',
+      icon: 'fact_check',
+    },
+  ];
+
+  // 16. Classical Jyotish & Muhurat Shastra References (शास्त्रीय प्रमाण एवं संदर्भ)
+  const classicalReferences: ClassicalScriptureReference[] = [
+    {
+      textNameHi: 'बृहत् पाराशर होरा शास्त्र (BPHS)',
+      textNameEn: 'Brihat Parashara Hora Shastra (BPHS)',
+      chapterOrContextHi: `भावार्थ व गोचर सिद्धांत · ${activity.primaryHouse}वाँ भाव विवेचन`,
+      chapterOrContextEn: `House & Lordship Principles · Bhava ${activity.primaryHouse}`,
+      shlokaSanskrit: 'यद्भावस्य यदधिपो बलवान् शुभसंयुतः। तद्भावफलसिद्धिः स्यात् गोचरेऽपि शुभान्विते॥',
+      meaningHi: 'जिस भाव का स्वामी कुंडली में बली व शुभ युक्त हो तथा गोचर में भी अनुकूल स्थिति में संचरण करे, उस भाव से संबंधित कार्य अवश्य सिद्ध होता है।',
+      meaningEn: 'When the lord of a Bhava is strong natally and supported in transit, the affairs of that house attain fruition.',
+      ruleApplicationHi: `आपके ${activity.primaryHouse}वें भाव के स्वामी ${houseLord.nameHi} (लग्न से ${natalLordHouse}वें भाव में) एवं मुख्य योगकारक ${bestMeta.nameHi.split('(')[0].trim()} का विश्लेषण इसी सूत्र पर आधारित है।`,
+      ruleApplicationEn: `Evaluates your ${activity.primaryHouse}th lord ${houseLord.nameEn} (House ${natalLordHouse}) alongside ${bestMeta.nameEn}.`,
+    },
+    {
+      textNameHi: 'मुहूर्त चिंतामणि (आचार्य राम दैवज्ञ)',
+      textNameEn: 'Muhurta Chintamani (Acharya Rama Daivajna)',
+      chapterOrContextHi: 'शुभाशुभ प्रकरण · ताराबल एवं चंद्रबल नियम',
+      chapterOrContextEn: 'Shubhashubha Prakarana · Tarabala & Chandrabala',
+      shlokaSanskrit: 'जन्मर्क्षात् कर्मनक्षत्रं यावत् ताराबलं स्मृतम्। चंद्रबलं विना कार्यं न सिध्यति कदाचन॥',
+      meaningHi: 'जन्म नक्षत्र से कार्य दिवस के नक्षत्र की गणना कर ताराबल (सम्पत्, क्षेम, साधक, मित्र, परम मित्र) और जन्म राशि से शुभ चंद्रबल के बिना किसी भी महत्वपूर्ण कार्य में पूर्ण सिद्धि नहीं मिलती।',
+      meaningEn: 'Counting from natal Nakshatra gives Tarabala, and counting from natal Moon gives Chandrabala—both are foundational before major starts.',
+      ruleApplicationHi: `आज का ताराबल (${taraMeta.hi.split('(')[0].trim()}) व चंद्रबल (राशि से ${chandraDistance}वाँ भाव) इसी शास्त्रीय मानक से परखा गया है।`,
+      ruleApplicationEn: `Applied via your live Tarabala (${taraMeta.en}) and Chandrabala (House ${chandraDistance}).`,
+    },
+    {
+      textNameHi: 'फलदीपिका एवं बृहत् संहिता',
+      textNameEn: 'Phaladeepika & Brihat Samhita',
+      chapterOrContextHi:
+        activityId === 'purchase_land' || activityId === 'purchase_flat'
+          ? 'वास्तु व भूमि क्रय प्रकरण (चतुर्थ भाव एवं मंगल)'
+          : activityId === 'purchase_car' || activityId === 'start_with_spouse'
+            ? 'वाहन व दांपत्य सुख विवेचन (शुक्र एवं सप्तम भाव)'
+            : 'गोचर फल व अर्थ-लाभ प्रकरण',
+      chapterOrContextEn:
+        activityId === 'purchase_land' || activityId === 'purchase_flat'
+          ? 'Vastu & Bhoomi Prakarana (4th House & Mars)'
+          : activityId === 'purchase_car' || activityId === 'start_with_spouse'
+            ? 'Vehicle & Harmony Rules (Venus & 7th House)'
+            : 'Gocharaphala & Prosperity Rules',
+      shlokaSanskrit: 'मुहूर्तबलसंयुक्ता यात्रा वा कार्यमारभेत। अभिजित् सर्वदोषाणां नाशको विजयप्रदः॥',
+      meaningHi: 'शुभ मुहूर्त व अभिजित काल में प्रारंभ किए गए कार्य समस्त छोटे पंचांग दोषों को नष्ट कर विजय व स्थायित्व प्रदान करते हैं।',
+      meaningEn: 'Initiating deeds in Abhijit Muhurat neutralizes minor astrological blemishes and grants enduring success.',
+      ruleApplicationHi: `${activity.favorableDescriptionHi} इसलिए अभिजित व अमृत-लाभ चौघड़िया को सर्वोच्च प्राथमिकता दी गई है।`,
+      ruleApplicationEn: `Prioritizes Abhijit zenith and Shubh/Amrit Choghadiya windows for risk mitigation.`,
+    },
+  ];
+
+  return {
+    activityId,
+    horizon,
+    overallScore,
+    verdict,
+    verdictTitleHi,
+    verdictTitleEn,
+    verdictDescriptionHi,
+    verdictDescriptionEn,
+    kundaliHouseFactor: {
+      houseNumber: activity.primaryHouse,
+      houseLordHi: houseLord.nameHi,
+      houseLordEn: houseLord.nameEn,
+      houseRashiHi: houseRashiNameHi,
+      strengthStatus: natalHouseLordPlanet && ['exalted', 'own', 'friend'].includes(natalHouseLordPlanet.dignity) ? 'strong' : 'average',
+      analysisHi: `आपकी जन्मकुंडली में ${activity.primaryHouse}वें भाव में ${houseRashiNameHi} राशि है, जिसके अधिपति ${houseLord.nameHi} (कुंडली के ${natalLordHouse}वें भाव में ${natalLordDignity}) हैं।`,
+      analysisEn: `In your birth chart, the ${activity.primaryHouse}th house is ruled by ${houseLord.nameEn} (placed in House ${natalLordHouse}) in ${houseRashiNameHi}.`,
+    },
+    gocharAlignments,
+    tarabala: {
+      taraNumber: taraRaw + 1,
+      taraNameHi: taraMeta.hi,
+      taraNameEn: taraMeta.en,
+      isFavorable: isTarabalaGood,
+      descriptionHi: isTarabalaGood
+        ? 'वर्तमान चंद्र नक्षत्र आपकी जन्म राशि के अनुकूल ताराबल में संचरण कर रहा है।'
+        : 'वर्तमान चंद्र नक्षत्र जन्म नक्षत्र से संवेदनशील तारा चक्र में है; धैर्य रखें।',
+      descriptionEn: isTarabalaGood
+        ? 'Transit Moon is in a protective, fruitful Tarabala zone relative to your Janma Nakshatra.'
+        : 'Transit Moon falls in a sensitive Tara phase; strategic caution advised.',
+    },
+    chandrabala: {
+      houseDistance: chandraDistance,
+      isFavorable: isChandrabalaGood,
+      descriptionHi: isChandrabalaGood
+        ? `चंद्रमा जन्म राशि से ${chandraDistance}वें भाव में शुभ गोचर कर रहा है (शुभ चंद्रबल)।`
+        : `चंद्रमा जन्म राशि से ${chandraDistance}वें भाव में है (कंटक/अष्टम चंद्र सावधानी)।`,
+      descriptionEn: isChandrabalaGood
+        ? `Moon transits house ${chandraDistance} from natal Moon (Auspicious Chandrabala).`
+        : `Moon transits house ${chandraDistance} from natal Moon (Heightened mindfulness needed).`,
+    },
+    panchangHighlights: [
+      {
+        limbHi: 'तिथि',
+        limbEn: 'Tithi',
+        valueHi: tithiLimb?.nameHi || `तिथि ${panchang.tithiNumber}`,
+        isBenefic: !isRiktaTithi && !isAmavasya,
+        noteHi: isRiktaTithi ? 'रिक्ता तिथि (कार्य टालना श्रेयस्कर)' : 'शुभ तिथि',
+      },
+      {
+        limbHi: 'नक्षत्र',
+        limbEn: 'Nakshatra',
+        valueHi: nakshatraLimb?.nameHi || 'नक्षत्र',
+        isBenefic: isTarabalaGood,
+        noteHi: taraMeta.hi.split('(')[0].trim(),
+      },
+      {
+        limbHi: 'अभिजित मुहूर्त',
+        limbEn: 'Abhijit',
+        valueHi: abhijit
+          ? `${formatTimeShortHi(abhijit.startMinutes)} – ${formatTimeShortHi(abhijit.endMinutes)}`
+          : 'उपलब्ध नहीं',
+        isBenefic: Boolean(abhijit),
+        noteHi: isAbhijitActiveNow ? 'अभी लाइव सक्रिय!' : 'आज का सर्वश्रेष्ठ काल',
+      },
+      {
+        limbHi: 'राहुकाल',
+        limbEn: 'Rahu Kaal',
+        valueHi: rahuKaal
+          ? `${formatTimeShortHi(rahuKaal.startMinutes)} – ${formatTimeShortHi(rahuKaal.endMinutes)}`
+          : '',
+        isBenefic: !isRahuKaalActiveNow,
+        noteHi: isRahuKaalActiveNow ? 'अभी राहुकाल प्रभावी (विराम दें)' : 'राहुकाल से मुक्त',
+      },
+    ],
+    bestTimeSlotsToday,
+    horizonForecast,
+    partnerSynergy,
+    remedyAndSankalp,
+    detailedReason,
+    expectedEffects,
+    mostBeneficialPlanet,
+    remediesList,
+    precautionsList,
+    classicalReferences,
+  };
+}

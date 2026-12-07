@@ -11,7 +11,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   // =========================================================================
   {
     id: 'stotra-ganapati-atharvashirsha',
-    category: 'stuti',
+    category: 'stotram',
     deityGroup: 'ganesh',
     deityNameHi: 'श्री गणेश जी',
     titleHi: 'श्री गणपति अथर्वशीर्षम् (संपूर्ण वैदिक स्तोत्र)',
@@ -95,7 +95,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   },
   {
     id: 'stotra-rinaharta-ganesh',
-    category: 'stuti',
+    category: 'stotram',
     deityGroup: 'ganesh',
     deityNameHi: 'श्री गणेश जी',
     titleHi: 'श्री ऋणहर्ता गणेश स्तोत्रम् (ऋणमोचन स्तोत्र)',
@@ -153,7 +153,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   // =========================================================================
   {
     id: 'stotra-bilvashtakam',
-    category: 'stuti',
+    category: 'ashtakam',
     deityGroup: 'shiva',
     deityNameHi: 'भगवान शिव',
     titleHi: 'श्री बिल्वाष्टकम् (त्रिदलं त्रिगुणाकारम्)',
@@ -207,7 +207,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   },
   {
     id: 'stotra-kalabhairavashtakam',
-    category: 'stuti',
+    category: 'ashtakam',
     deityGroup: 'shiva',
     deityNameHi: 'श्री कालभैरव देव',
     titleHi: 'श्री कालभैरवाष्टकम् (देवराजसेव्यमान पावनाङ्घ्रिपङ्कजम्)',
@@ -265,7 +265,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   // =========================================================================
   {
     id: 'stotra-mahishasuramardini',
-    category: 'stuti',
+    category: 'stotram',
     deityGroup: 'devi',
     deityNameHi: 'माँ महिषासुरमर्दिनी दुर्गा',
     titleHi: 'श्री महिषासुरमर्दिनी स्तोत्रम् (अयि गिरिनन्दिनि)',
@@ -333,7 +333,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   },
   {
     id: 'stotra-argala',
-    category: 'stuti',
+    category: 'stotram',
     deityGroup: 'devi',
     deityNameHi: 'माँ दुर्गा (सप्तशती)',
     titleHi: 'श्री अर्गला स्तोत्रम् (दुर्गा सप्तशती अंग)',
@@ -391,7 +391,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   },
   {
     id: 'stotra-siddha-kunjika',
-    category: 'stuti',
+    category: 'stotram',
     deityGroup: 'devi',
     deityNameHi: 'माँ दुर्गा (शक्ति)',
     titleHi: 'श्री सिद्ध कुञ्जिका स्तोत्रम्',
@@ -455,7 +455,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   },
   {
     id: 'stotra-bhavani-ashtakam',
-    category: 'stuti',
+    category: 'ashtakam',
     deityGroup: 'devi',
     deityNameHi: 'माँ भवानी (पार्वती)',
     titleHi: 'श्री भवान्यष्टकम् (न तातो न माता न बन्धुर्न दाता)',
@@ -507,7 +507,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   },
   {
     id: 'stotra-kanakadhara',
-    category: 'stuti',
+    category: 'stotram',
     deityGroup: 'devi',
     deityNameHi: 'माँ महालक्ष्मी',
     titleHi: 'श्री कनकधारा स्तोत्रम् (अङ्गं हरेः पुलकभूषणमाश्रयन्ती)',
@@ -569,7 +569,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   // =========================================================================
   {
     id: 'stotra-vishnu-sahasranamam',
-    category: 'stuti',
+    category: 'stotram',
     deityGroup: 'vishnu-ram-krishna',
     deityNameHi: 'भगवान श्री विष्णु',
     titleHi: 'श्री विष्णु सहस्रनाम स्तोत्रम् (ध्यान, मूल पाठ एवं फलश्रुति)',
@@ -632,7 +632,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   },
   {
     id: 'stotra-ram-raksha',
-    category: 'stuti',
+    category: 'stotram',
     deityGroup: 'vishnu-ram-krishna',
     deityNameHi: 'भगवान श्री राम',
     titleHi: 'श्री राम रक्षा स्तोत्रम् (बुधकौशिक ऋषि विरचित)',
@@ -699,7 +699,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   },
   {
     id: 'stotra-madhurashtakam',
-    category: 'stuti',
+    category: 'ashtakam',
     deityGroup: 'vishnu-ram-krishna',
     deityNameHi: 'भगवान श्री कृष्ण',
     titleHi: 'श्री मधुराष्टकम् (अधरं मधुरं वदनं मधुरम्)',
@@ -751,7 +751,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   },
   {
     id: 'stotra-achyutashtakam',
-    category: 'stuti',
+    category: 'ashtakam',
     deityGroup: 'vishnu-ram-krishna',
     deityNameHi: 'भगवान श्री कृष्ण / विष्णु',
     titleHi: 'श्री अच्युताष्टकम् (अच्युतं केशवं रामनारायणम्)',
@@ -805,7 +805,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   },
   {
     id: 'stotra-narayana-kavacham',
-    category: 'stuti',
+    category: 'stotram',
     deityGroup: 'vishnu-ram-krishna',
     deityNameHi: 'भगवान श्री नारायण',
     titleHi: 'श्री नारायण कवचम् (श्रीमद्भागवत महापुराण)',
@@ -861,7 +861,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   // =========================================================================
   {
     id: 'stotra-aditya-hridaya',
-    category: 'stuti',
+    category: 'stotram',
     deityGroup: 'navagraha',
     deityNameHi: 'भगवान सूर्य देव',
     titleHi: 'श्री आदित्य हृदय स्तोत्रम् (वाल्मीकि रामायण)',
@@ -930,7 +930,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   },
   {
     id: 'stotra-navagraha',
-    category: 'stuti',
+    category: 'stotram',
     deityGroup: 'navagraha',
     deityNameHi: 'नवग्रह देव (सूर्य से केतु)',
     titleHi: 'श्री नवग्रह स्तोत्रम् (महर्षि वेदव्यास विरचित संपूर्ण पाठ)',
@@ -984,7 +984,7 @@ export const CLASSICAL_STOTRAM_ENTRIES: BhaktiEntry[] = [
   },
   {
     id: 'stotra-ganga',
-    category: 'stuti',
+    category: 'stotram',
     deityGroup: 'devi',
     deityNameHi: 'माँ गंगा जी',
     titleHi: 'श्री गङ्गा स्तोत्रम् (देवि सुरेश्वरि भगवति गङ्गे)',

@@ -5,15 +5,20 @@ import {
 } from './bhaktiExtendedLibrary';
 import { CLASSICAL_STOTRAM_ENTRIES } from './bhaktiStotramLibrary';
 import { ESSENTIAL_MANTRA_SHLOKA_ENTRIES } from './bhaktiMantraLibrary';
+import { VEDIC_TREASURY_ENTRIES } from './bhaktiVedicTreasury';
 
 export type BhaktiCategoryId =
   | 'aarti'
-  | 'stuti'
   | 'chalisa'
+  | 'stotram'
+  | 'ashtakam'
+  | 'stuti'
+  | 'satnaam'
+  | 'suktam'
   | 'mantra'
-  | 'katha'
+  | 'vrat'
   | 'pooja'
-  | 'vrat';
+  | 'katha';
 
 export type DeityFilterId =
   | 'all'
@@ -65,17 +70,37 @@ export const BHAKTI_CATEGORY_TABS: {
   {
     id: 'aarti',
     labelHi: 'आरती संग्रह',
-    shortDescHi: '१६ प्रमुख देवी-देवताओं की संपूर्ण पारंपरिक आरतियाँ एवं वार अनुसार आरती सारणी',
-  },
-  {
-    id: 'stuti',
-    labelHi: 'स्तुति व स्तोत्र',
-    shortDescHi: 'गणपति अथर्वशीर्ष, शिव ताण्डव, रुद्राष्टकम्, महिषासुरमर्दिनी, कनकधारा, विष्णु सहस्रनाम, राम रक्षा, मधुराष्टकम्, आदित्य हृदय, नवग्रह व गंगा स्तोत्र',
+    shortDescHi: 'प्रमुख देवी-देवताओं की संपूर्ण पारंपरिक आरतियाँ एवं वार अनुसार आरती सारणी',
   },
   {
     id: 'chalisa',
     labelHi: 'चालीसा पाठ',
-    shortDescHi: 'हनुमान, गणेश, शिव, दुर्गा, लक्ष्मी व शनि चालीसा',
+    shortDescHi: 'हनुमान, गणेश, शिव, दुर्गा, लक्ष्मी, सरस्वती, सूर्य, कृष्ण, राम, गायत्री व शनि चालीसा',
+  },
+  {
+    id: 'stotram',
+    labelHi: 'स्तोत्रम्',
+    shortDescHi: 'शिव ताण्डव, महिम्न, कनकधारा, विष्णु सहस्रनाम, आदित्य हृदय, महिषासुरमर्दिनी, कवच व ऋणमोचक स्तोत्र',
+  },
+  {
+    id: 'ashtakam',
+    labelHi: 'अष्टकम्',
+    shortDescHi: 'रुद्राष्टकम्, मधुराष्टकम्, बिल्वाष्टकम्, कालभैरवाष्टकम्, सूर्याष्टकम्, कृष्णाष्टकम्, अन्नपूर्णा व लिङ्गाष्टकम्',
+  },
+  {
+    id: 'stuti',
+    labelHi: 'स्तुति व वन्दना',
+    shortDescHi: 'श्री रामचन्द्र कृपालु, शिव पञ्चाक्षर, देवी अपराजिता, गजेन्द्र मोक्ष व कृष्ण कृपा कटाक्ष स्तुति',
+  },
+  {
+    id: 'satnaam',
+    labelHi: 'शतनाम (१०८ नाम)',
+    shortDescHi: 'शिव, गणेश, हनुमान, लक्ष्मी, दुर्गा, विष्णु, सूर्य व कृष्ण अष्टोत्तर शतनामावली व अर्चन विधि',
+  },
+  {
+    id: 'suktam',
+    labelHi: 'वैदिक सूक्तम्',
+    shortDescHi: 'श्री सूक्तम्, पुरुष सूक्तम्, दुर्गा सूक्तम्, नारायण सूक्तम्, मेधा सूक्तम् व शान्ति सूक्तम्',
   },
   {
     id: 'mantra',
@@ -85,17 +110,17 @@ export const BHAKTI_CATEGORY_TABS: {
   {
     id: 'vrat',
     labelHi: 'व्रत व उपवास',
-    shortDescHi: 'एकादशी, प्रदोष, संकाष्टी और पूर्णिमा व्रत संकल्प, नियम व मंत्र मार्गदर्शिका',
-  },
-  {
-    id: 'katha',
-    labelHi: 'ग्रह–नक्षत्र कथाएँ',
-    shortDescHi: 'नवग्रह, २७ नक्षत्र व पौराणिक कथा प्रसंग',
+    shortDescHi: 'एकादशी, प्रदोष, संकष्टी और पूर्णिमा व्रत संकल्प, नियम व मंत्र मार्गदर्शिका',
   },
   {
     id: 'pooja',
     labelHi: 'पूजा-पाठ विधि',
     shortDescHi: 'पंचोपचार, षोडशोपचार १६-चरण पूजन, संकल्प नियम व क्षमा प्रार्थना',
+  },
+  {
+    id: 'katha',
+    labelHi: 'ग्रह–नक्षत्र कथाएँ',
+    shortDescHi: 'नवग्रह, २७ नक्षत्र व पौराणिक कथा प्रसंग',
   },
 ];
 
@@ -2008,4 +2033,5 @@ export const BHAKTI_ENTRIES: BhaktiEntry[] = [
     keywords: 'kshama prarthana karpoor gauram tvameva mata क्षमा प्रार्थना आरती मंत्र पूजा समापन',
   },
   ...EXTENDED_POOJA_ENTRIES,
+  ...VEDIC_TREASURY_ENTRIES,
 ];

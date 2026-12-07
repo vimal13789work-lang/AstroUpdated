@@ -4,13 +4,10 @@ import { useUserProfile } from '../../context/UserProfileContext';
 import { computeVargaChart } from '../../lib/vargaAndChalit';
 import type { PanchangData } from '../../lib/vedicPanchang';
 
-interface JyotishQaStructuredAnswer {
-  directAnswerHi: string;
-  chartFactorsHi: string[];
-  timingGuidanceHi: string;
-  practicalUpayaHi: string[];
-  followUpSuggestionsHi: string[];
-}
+import {
+  generateOfflineAcharyaQa,
+  JyotishQaStructuredAnswer,
+} from '../../lib/offlineClientEngine';
 
 interface QaTurn {
   id: string;
@@ -56,46 +53,16 @@ export const AcharyaQaView: React.FC<AcharyaQaViewProps> = ({ panchang }) => {
   }, [panchang]);
 
   const buildOfflineFallback = (q: string): JyotishQaStructuredAnswer => {
-    const activeYogaNames = yogasReport.activeAuspicious.slice(0, 3).map((y) => y.nameHi);
-    const strongHouses = ashtakavargaReport.topThreeHouses
-      .map((h) => `भाव ${h.houseNumber} (${h.rashiNameHi}: ${h.savBindus} बिंदु)`)
-      .join(', ');
-
-    if (isEn) {
-      return {
-        directAnswerHi: `Based on your ${kundali.lagnaRashiNameHi} Lagna and ${kundali.avakahada.janmaRashiHi} Moon (${kundali.avakahada.janmaNakshatraHi}), your active ${dasha.activeMahadasha.planet.nameHi} Mahadasha and ${dasha.activeAntardasha.planet.nameHi} Antardasha frame your question (“${q}”) around steady discipline and well-timed action.`,
-        chartFactorsHi: [
-          `Ascendant: ${kundali.lagnaRashiNameHi} (Lord: ${kundali.avakahada.lagnaLordHi}) · Navamsha Lagna: ${kundali.navamshaLagnaRashiNameHi}`,
-          `Strongest SAV Houses: ${strongHouses}`,
-          activeYogaNames.length > 0
-            ? `Active Yogas: ${activeYogaNames.join(', ')}`
-            : `Balanced chart without extreme imbalances (${doshReport.clearCount}/6 doshas clear)`,
-        ],
-        timingGuidanceHi: `${dasha.activeMahadasha.planet.nameHi} MD (${dasha.activeMahadasha.startStrHi} – ${dasha.activeMahadasha.endStrHi}) with ${dasha.activeAntardasha.planet.nameHi} AD until ${dasha.activeAntardasha.endStrHi}.`,
-        practicalUpayaHi: [
-          dasha.activeAntardasha.planet.sadhanaUpayaHi,
-          `Recite calmly: ${dasha.activeAntardasha.planet.mantraHi}`,
-        ],
-        followUpSuggestionsHi: STARTER_QUESTIONS_EN.slice(0, 2),
-      };
-    }
-
-    return {
-      directAnswerHi: `आपकी ${kundali.lagnaRashiNameHi} लग्न और ${kundali.avakahada.janmaRashiHi} राशि (${kundali.avakahada.janmaNakshatraHi}) के अनुसार वर्तमान ${dasha.activeMahadasha.planet.nameHi} महादशा एवं ${dasha.activeAntardasha.planet.nameHi} अन्तर्दशा में आपके प्रश्न (“${q}”) का मूल संकेत धैर्य, स्पष्ट योजना और निरंतर प्रयास द्वारा प्रगति का है।`,
-      chartFactorsHi: [
-        `लग्न: ${kundali.lagnaRashiNameHi} (लग्नेश ${kundali.avakahada.lagnaLordHi}) · नवांश लग्न: ${kundali.navamshaLagnaRashiNameHi}`,
-        `सर्वाधिक प्रबल सर्वाष्टकवर्ग भाव: ${strongHouses}`,
-        activeYogaNames.length > 0
-          ? `सक्रिय शुभ योग: ${activeYogaNames.join(', ')}`
-          : `दोष स्थिति: ${doshReport.overallStatusHi}`,
-      ],
-      timingGuidanceHi: `${dasha.activeMahadasha.planet.nameHi} महादशा में वर्तमान ${dasha.activeAntardasha.planet.nameHi} अन्तर्दशा ${dasha.activeAntardasha.endStrHi} तक सक्रिय है।`,
-      practicalUpayaHi: [
-        dasha.activeAntardasha.planet.sadhanaUpayaHi,
-        `जप मंत्र: ${dasha.activeAntardasha.planet.mantraHi}`,
-      ],
-      followUpSuggestionsHi: STARTER_QUESTIONS_HI.slice(0, 2),
-    };
+    return generateOfflineAcharyaQa({
+      question: q,
+      kundali,
+      dasha,
+      yogasReport,
+      doshReport,
+      ashtakavargaReport,
+      panchang,
+      isEn,
+    });
   };
 
   const askAcharya = async (rawQ: string) => {
@@ -103,6 +70,21 @@ export const AcharyaQaView: React.FC<AcharyaQaViewProps> = ({ panchang }) => {
     if (!cleanQ || loading) return;
     setLoading(true);
     setQuestion('');
+
+    // Instant offline computation on static hosting or offline networks
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setTurns((prev) => [
+        ...prev,
+        {
+          id: `${Date.now()}`,
+          question: cleanQ,
+          answer: buildOfflineFallback(cleanQ),
+          isOfflineFallback: true,
+        },
+      ]);
+      setLoading(false);
+      return;
+    }
 
     const planetSummary = kundali.planets
       .map((p) => `${p.nameHi} H${p.house} (${p.rashiNameHi} ${p.degreeFormatted}, ${p.dignityLabelHi})`)
@@ -126,10 +108,14 @@ export const AcharyaQaView: React.FC<AcharyaQaViewProps> = ({ panchang }) => {
       { role: 'model' as const, text: t.answer.directAnswerHi },
     ]);
 
+    const timeoutCtrl = new AbortController();
+    const timer = window.setTimeout(() => timeoutCtrl.abort(), 3200);
+
     try {
       const res = await fetch('/api/jyotish-qa', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: timeoutCtrl.signal,
         body: JSON.stringify({
           question: cleanQ,
           responseLanguage: isEn ? 'en' : 'hi',
@@ -155,6 +141,7 @@ export const AcharyaQaView: React.FC<AcharyaQaViewProps> = ({ panchang }) => {
           },
         }),
       });
+      window.clearTimeout(timer);
       const data = await res.json();
       if (!res.ok || !data?.answer) {
         throw new Error(data?.error || 'Acharya service unavailable');
@@ -178,6 +165,7 @@ export const AcharyaQaView: React.FC<AcharyaQaViewProps> = ({ panchang }) => {
         },
       ]);
     } finally {
+      window.clearTimeout(timer);
       setLoading(false);
     }
   };

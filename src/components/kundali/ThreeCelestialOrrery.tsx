@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
+import { useUserProfile } from '../../context/UserProfileContext';
 
 interface ThreeCelestialOrreryProps {
   languageMode: AppLanguageMode;
@@ -8,6 +9,7 @@ interface ThreeCelestialOrreryProps {
 
 export const ThreeCelestialOrrery: React.FC<ThreeCelestialOrreryProps> = ({ languageMode }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const { kundali, transitKundali } = useUserProfile();
 
   useEffect(() => {
     const container = containerRef.current;
@@ -53,12 +55,18 @@ export const ThreeCelestialOrrery: React.FC<ThreeCelestialOrreryProps> = ({ lang
     const orbitMesh = new THREE.Mesh(orbitGeometry, orbitMaterial);
     scene.add(orbitMesh);
 
-    // Planets (Chandra, Mangal, Budha, Guru, Shukra, Shani)
+    // Planets (Chandra, Mangal, Guru, Shani) mapped to actual celestial longitudes
+    const sourcePlanets = transitKundali?.planets?.length ? transitKundali.planets : kundali.planets;
+    const getPlanetLon = (key: string) => {
+      const p = sourcePlanets.find((item) => item.key === key);
+      return p ? (p.siderealLon * Math.PI) / 180 : 0;
+    };
+
     const planetsData = [
-      { name: 'Chandra', color: 0xe2e8f0, distance: 7, size: 0.8, speed: 0.04 },
-      { name: 'Mangal', color: 0xf43f5e, distance: 12, size: 1.0, speed: 0.025 },
-      { name: 'Guru', color: 0xfbbf24, distance: 18, size: 1.8, speed: 0.012 },
-      { name: 'Shani', color: 0x60a5fa, distance: 23, size: 1.5, speed: 0.008 },
+      { name: 'Chandra', key: 'moon', color: 0xe2e8f0, distance: 7, size: 0.8, speed: 0.04, baseAngle: getPlanetLon('moon') },
+      { name: 'Mangal', key: 'mars', color: 0xf43f5e, distance: 12, size: 1.0, speed: 0.025, baseAngle: getPlanetLon('mars') },
+      { name: 'Guru', key: 'jupiter', color: 0xfbbf24, distance: 18, size: 1.8, speed: 0.012, baseAngle: getPlanetLon('jupiter') },
+      { name: 'Shani', key: 'saturn', color: 0x60a5fa, distance: 23, size: 1.5, speed: 0.008, baseAngle: getPlanetLon('saturn') },
     ];
 
     const planetMeshes: { mesh: THREE.Mesh; distance: number; angle: number; speed: number }[] = [];
@@ -68,7 +76,7 @@ export const ThreeCelestialOrrery: React.FC<ThreeCelestialOrreryProps> = ({ lang
       const mat = new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.4 });
       const mesh = new THREE.Mesh(geo, mat);
       scene.add(mesh);
-      planetMeshes.push({ mesh, distance: p.distance, angle: Math.random() * Math.PI * 2, speed: p.speed });
+      planetMeshes.push({ mesh, distance: p.distance, angle: p.baseAngle, speed: p.speed });
     });
 
     let animationFrameId: number;

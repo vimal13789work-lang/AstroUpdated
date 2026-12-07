@@ -166,6 +166,31 @@ export const PersonalMuhuratFinderView: React.FC<PersonalMuhuratFinderViewProps>
           </button>
         </div>
 
+        {/* Deep Kundali Timing Recommendation Link */}
+        <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 bg-indigo-50/70 dark:bg-indigo-950/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[22px] shrink-0" aria-hidden="true">
+              alarm_on
+            </span>
+            <span className="text-xs text-light-on-surface dark:text-dark-on-surface">
+              {isEn
+                ? 'Looking for birth chart & planetary transit decisions on Land, Flat, Car, Electronics, Risk or Career?'
+                : 'क्या आप भूमि, फ्लैट, वाहन, इलेक्ट्रॉनिक्स, वित्तीय जोखिम या करियर वृद्धि के लिए गोचर निर्णय चाहते हैं?'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              window.history.pushState(null, '', '/kundali/timing-muhurat');
+              window.dispatchEvent(new PopStateEvent('popstate'));
+            }}
+            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors self-start sm:self-auto cursor-pointer"
+          >
+            <span>{isEn ? 'Open Kundali Timing Hub' : 'कुंडली गोचर निर्णय'}</span>
+            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+          </button>
+        </div>
+
         {/* Event Category & Horizon Controls */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
           <label className="md:col-span-5 flex flex-col gap-1.5 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">

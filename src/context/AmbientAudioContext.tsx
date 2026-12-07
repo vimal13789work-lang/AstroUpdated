@@ -15,7 +15,10 @@ export type SoundscapePresetId =
   | 'temple-bells'
   | 'rain'
   | 'tanpura'
-  | 'ganga-jal';
+  | 'ganga-jal'
+  | 'shankh-naad'
+  | 'rudrabhishek'
+  | 'ashram-birds';
 
 export interface SoundscapePresetMeta {
   id: SoundscapePresetId;
@@ -72,6 +75,33 @@ export const SADHANA_SOUNDSCAPES: SoundscapePresetMeta[] = [
     descEn: 'Gentle Himalayan river current to soothe an overactive mind',
     icon: 'water_drop',
     colorClass: 'text-teal-700 dark:text-teal-300 bg-teal-500/12',
+  },
+  {
+    id: 'shankh-naad',
+    nameHi: 'दिव्य शंख व प्रातः आरती',
+    nameEn: 'Sacred Shankha Horn',
+    descHi: 'पवित्र शंख नाद व आरती कांस्य घण्टियों का दिव्य वायुमण्डल',
+    descEn: 'Resonant conch horn drone with sacred ambient prayer chimes',
+    icon: 'campaign',
+    colorClass: 'text-orange-700 dark:text-orange-300 bg-orange-500/12',
+  },
+  {
+    id: 'rudrabhishek',
+    nameHi: 'रुद्राभिषेक जलधारा',
+    nameEn: 'Rudrabhishek Stream',
+    descHi: 'शिवलिंग पर निरंतर शांत जलधारा टपकन व सूक्ष्म ॐ तरंग',
+    descEn: 'Continuous rhythmic water drops over stone Lingam with subtle Om drone',
+    icon: 'water',
+    colorClass: 'text-cyan-700 dark:text-cyan-300 bg-cyan-500/12',
+  },
+  {
+    id: 'ashram-birds',
+    nameHi: 'ऋषिकेश आश्रम प्रभात',
+    nameEn: 'Ashram Forest Dawn',
+    descHi: 'वन्य आश्रम की शीतल प्रातःकालीन बयार व शांतिपूर्ण प्राकृतिक सुर',
+    descEn: 'Himalayan dawn forest breeze and gentle meditative natural chime harmonics',
+    icon: 'forest',
+    colorClass: 'text-lime-700 dark:text-lime-300 bg-lime-500/12',
   },
 ];
 
@@ -417,6 +447,109 @@ class SadhanaSoundscapeEngine {
       g.connect(this.masterGain);
       src.start(now);
       this.nodes.push(src);
+    } else if (presetId === 'shankh-naad') {
+      const hornOsc = ctx.createOscillator();
+      hornOsc.type = 'sawtooth';
+      hornOsc.frequency.setValueAtTime(65.4, now);
+
+      const hornFilter = ctx.createBiquadFilter();
+      hornFilter.type = 'lowpass';
+      hornFilter.frequency.setValueAtTime(320, now);
+      hornFilter.Q.setValueAtTime(2.5, now);
+
+      const hornGain = ctx.createGain();
+      hornGain.gain.setValueAtTime(0.24, now);
+
+      const lfo = ctx.createOscillator();
+      lfo.frequency.setValueAtTime(0.08, now);
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.setValueAtTime(0.09, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(hornGain.gain);
+      lfo.start(now);
+      this.nodes.push(lfo);
+
+      hornOsc.connect(hornFilter);
+      hornFilter.connect(hornGain);
+      hornGain.connect(this.masterGain);
+      hornOsc.start(now);
+      this.nodes.push(hornOsc);
+
+      this.intervalId = window.setInterval(() => {
+        if (!this.ctx || !this.masterGain) return;
+        const chimeOsc = this.ctx.createOscillator();
+        const chimeGain = this.ctx.createGain();
+        chimeOsc.type = 'sine';
+        chimeOsc.frequency.setValueAtTime(1046.5, this.ctx.currentTime);
+        chimeGain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+        chimeGain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 3.2);
+        chimeOsc.connect(chimeGain);
+        chimeGain.connect(this.masterGain);
+        chimeOsc.start(this.ctx.currentTime);
+        chimeOsc.stop(this.ctx.currentTime + 3.3);
+      }, 7000);
+    } else if (presetId === 'rudrabhishek') {
+      const streamOsc = ctx.createOscillator();
+      streamOsc.type = 'triangle';
+      streamOsc.frequency.setValueAtTime(108, now);
+      const streamGain = ctx.createGain();
+      streamGain.gain.setValueAtTime(0.18, now);
+      streamOsc.connect(streamGain);
+      streamGain.connect(this.masterGain);
+      streamOsc.start(now);
+      this.nodes.push(streamOsc);
+
+      const dropFreqs = [1200, 1420, 980, 1600, 1100];
+      this.intervalId = window.setInterval(() => {
+        if (!this.ctx || !this.masterGain) return;
+        const dropOsc = this.ctx.createOscillator();
+        const dropGain = this.ctx.createGain();
+        const f = dropFreqs[Math.floor(Math.random() * dropFreqs.length)];
+        dropOsc.type = 'sine';
+        dropOsc.frequency.setValueAtTime(f, this.ctx.currentTime);
+        dropOsc.frequency.exponentialRampToValueAtTime(f * 0.7, this.ctx.currentTime + 0.08);
+        dropGain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+        dropGain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.12);
+        dropOsc.connect(dropGain);
+        dropGain.connect(this.masterGain);
+        dropOsc.start(this.ctx.currentTime);
+        dropOsc.stop(this.ctx.currentTime + 0.14);
+      }, 750);
+    } else if (presetId === 'ashram-birds') {
+      const breezeFilter = ctx.createBiquadFilter();
+      breezeFilter.type = 'bandpass';
+      breezeFilter.frequency.setValueAtTime(380, now);
+      breezeFilter.Q.setValueAtTime(0.8, now);
+
+      const bufferLen = ctx.sampleRate * 2;
+      const breezeBuf = ctx.createBuffer(1, bufferLen, ctx.sampleRate);
+      const data = breezeBuf.getChannelData(0);
+      for (let i = 0; i < bufferLen; i++) {
+        data[i] = (Math.random() * 2 - 1) * 0.22;
+      }
+      const breezeSrc = ctx.createBufferSource();
+      breezeSrc.buffer = breezeBuf;
+      breezeSrc.loop = true;
+      breezeSrc.connect(breezeFilter);
+      breezeFilter.connect(this.masterGain);
+      breezeSrc.start(now);
+      this.nodes.push(breezeSrc);
+
+      const chimeNotes = [528, 594, 660, 792, 880];
+      this.intervalId = window.setInterval(() => {
+        if (!this.ctx || !this.masterGain) return;
+        const chime = this.ctx.createOscillator();
+        const cg = this.ctx.createGain();
+        const note = chimeNotes[Math.floor(Math.random() * chimeNotes.length)];
+        chime.type = 'sine';
+        chime.frequency.setValueAtTime(note, this.ctx.currentTime);
+        cg.gain.setValueAtTime(0.08, this.ctx.currentTime);
+        cg.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 2.8);
+        chime.connect(cg);
+        cg.connect(this.masterGain);
+        chime.start(this.ctx.currentTime);
+        chime.stop(this.ctx.currentTime + 2.9);
+      }, 4500);
     }
   }
 

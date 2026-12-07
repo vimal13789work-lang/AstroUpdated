@@ -1,5 +1,5 @@
 export type GeminiTtsVoiceId = 'Kore' | 'Charon' | 'Zephyr';
-export type GeminiTtsMode = 'dasha' | 'bhakti' | 'sankalp' | 'acharya';
+export type GeminiTtsMode = 'dasha' | 'bhakti' | 'sankalp' | 'acharya' | 'katha';
 
 export interface WeightedTimelineSegment {
   index: number;
@@ -133,17 +133,30 @@ export async function fetchGeminiTtsAudioUrl(params: {
     return { objectUrl: existing, cached: true };
   }
 
-  const res = await fetch('/api/dasha-phala-audio', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    signal: params.signal,
-    body: JSON.stringify({
-      scriptHi: cleanScript,
-      voiceName: params.voiceName,
-      mode: params.mode,
-      styleHint: params.styleHint,
-    }),
-  });
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    throw new Error('OFFLINE_MODE');
+  }
+
+  const timeoutController = new AbortController();
+  const timer = window.setTimeout(() => timeoutController.abort(), 2800);
+  const combinedSignal = params.signal || timeoutController.signal;
+
+  let res: Response;
+  try {
+    res = await fetch('/api/dasha-phala-audio', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: combinedSignal,
+      body: JSON.stringify({
+        scriptHi: cleanScript,
+        voiceName: params.voiceName,
+        mode: params.mode,
+        styleHint: params.styleHint,
+      }),
+    });
+  } finally {
+    window.clearTimeout(timer);
+  }
 
   const rawText = await res.text();
   let data: {

@@ -1213,6 +1213,8 @@ async function startServer() {
       'Serene, resonant traditional Vedic mantra chanting in clear Sanskrit followed by calm Hindi explanation with peaceful meditative pauses',
     acharya:
       'Warm, wise, reassuring Indian Vedic astrology scholar speaking clearly in a calm, helpful conversational tone',
+    katha:
+      'Expressive, warm, captivating traditional Indian spiritual storyteller narrating sacred Hindu mythological katha and nakshatra origins with reverence, clear cadence, and gentle meditative pauses',
   };
 
   app.post('/api/dasha-phala-audio', async (req, res) => {

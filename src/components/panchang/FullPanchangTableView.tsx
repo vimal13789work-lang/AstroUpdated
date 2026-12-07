@@ -54,6 +54,7 @@ export const FullPanchangTableView: React.FC<FullPanchangTableViewProps> = ({
   const { profile, kundali, dasha } = useUserProfile();
   const [ceremonyFilter, setCeremonyFilter] = useState<'all' | 'vivah' | 'griha-pravesh' | 'vahan-sampatti'>('all');
   const [exportingFormat, setExportingFormat] = useState<'pdf' | 'png' | null>(null);
+  const [copiedTable, setCopiedTable] = useState(false);
 
   // Pull upcoming ceremony Muhurat highlights for current + next month
   const upcomingCeremonies = useMemo(() => {
@@ -132,6 +133,31 @@ export const FullPanchangTableView: React.FC<FullPanchangTableViewProps> = ({
     );
     const slug = `${panchang.date.getFullYear()}-${String(panchang.date.getMonth() + 1).padStart(2, '0')}-${String(panchang.date.getDate()).padStart(2, '0')}`;
     downloadIcsFile(ics, `surya-panchang-${slug}.ics`);
+  };
+
+  const handleCopyTableSummary = async () => {
+    const cityLabel = isEn ? panchang.city.nameEn || panchang.city.nameHi : panchang.city.nameHi;
+    const limbsText = panchang.limbs
+      .map((l) => {
+        const ends =
+          l.endTimeMinutes !== null
+            ? formatTimeShortHi(l.endTimeMinutes)
+            : isEn
+              ? 'Full Day'
+              : 'संपूर्ण दिन';
+        return `• ${l.labelHi}: ${l.nameHi} (${ends})`;
+      })
+      .join('\n');
+    const summary = isEn
+      ? `Surya Panchang — ${panchang.date.toLocaleDateString('en-IN')} (${cityLabel})\nSamvat: ${panchang.vikramSamvat} | Sunrise: ${formatTimeShortHi(panchang.sunriseMinutes)} | Sunset: ${formatTimeShortHi(panchang.sunsetMinutes)}\n${limbsText}`
+      : `सूर्य पंचांग — ${panchang.dateStrHi} (${panchang.weekdayHi}, ${cityLabel})\nविक्रम संवत् ${panchang.vikramSamvat} | सूर्योदय: ${formatTimeShortHi(panchang.sunriseMinutes)} | सूर्यास्त: ${formatTimeShortHi(panchang.sunsetMinutes)}\n${limbsText}`;
+    try {
+      await navigator.clipboard.writeText(summary);
+      setCopiedTable(true);
+      window.setTimeout(() => setCopiedTable(false), 2000);
+    } catch {
+      // Clipboard unavailable
+    }
   };
 
   return (
@@ -237,11 +263,30 @@ export const FullPanchangTableView: React.FC<FullPanchangTableViewProps> = ({
               {pickLang(languageMode, 'पंचांग के पाँच अंग (सविस्तार तालिका)', 'Detailed 5-Limbs Panchang Table')}
             </h2>
             <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {panchang.city.nameHi} ({formatCoordsHi(panchang.city.lat, panchang.city.lon)}) · {pickLang(languageMode, 'पूर्णिमान्त:', 'Purnimanta:')} {panchang.purnimantaMonthHi} · {pickLang(languageMode, 'अमान्त:', 'Amanta:')} {panchang.amantaMonthHi}
+              {isEn ? panchang.city.nameEn : panchang.city.nameHi} ({formatCoordsHi(panchang.city.lat, panchang.city.lon)}) · {pickLang(languageMode, 'पूर्णिमान्त:', 'Purnimanta:')} {panchang.purnimantaMonthHi} · {pickLang(languageMode, 'अमान्त:', 'Amanta:')} {panchang.amantaMonthHi}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyTableSummary}
+              className={`inline-flex items-center gap-1 px-3 min-h-[36px] rounded-lg border text-xs font-medium whitespace-nowrap transition-colors ${
+                copiedTable
+                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                  : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:border-light-primary'
+              }`}
+              title={pickLang(languageMode, '५-अंग पंचांग सारांश कॉपी करें', 'Copy 5-Limbs Panchang Summary')}
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                {copiedTable ? 'check' : 'content_copy'}
+              </span>
+              <span>
+                {copiedTable
+                  ? pickLang(languageMode, 'कॉपी हुआ', 'Copied')
+                  : pickLang(languageMode, 'कॉपी', 'Copy')}
+              </span>
+            </button>
             {onOpenShareStudio && (
               <button
                 type="button"

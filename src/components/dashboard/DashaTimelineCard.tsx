@@ -361,27 +361,27 @@ export const DashaTimelineCard: React.FC<DashaTimelineCardProps> = ({
   return (
     <article
       aria-label={isEn ? 'Vedic Dasha Timeline' : 'दशा १२-माह समयरेखा'}
-      className={`rounded-2xl border border-indigo-200/80 dark:border-indigo-800/70 bg-gradient-to-br from-indigo-50/70 via-white to-amber-50/40 dark:from-indigo-950/40 dark:via-dark-surface-container-low dark:to-amber-950/20 p-5 md:p-6 shadow-sm flex flex-col justify-between gap-5 relative overflow-hidden transition-all ${className}`}
+      className={`rounded-2xl border border-violet-300/80 dark:border-violet-700/80 bg-gradient-to-br from-violet-500/10 via-white to-amber-500/10 dark:from-violet-950/45 dark:via-dark-surface-container-low dark:to-amber-950/30 p-3.5 sm:p-4 shadow-sm flex flex-col justify-between gap-3 relative overflow-hidden transition-all ${className}`}
     >
       {/* Decorative celestial background aura */}
       <div
-        className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-amber-500/10 blur-3xl pointer-events-none"
+        className="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-gradient-to-br from-indigo-500/15 via-purple-500/15 to-amber-500/15 blur-2xl pointer-events-none"
         aria-hidden="true"
       />
 
       {/* Header Row */}
-      <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 relative z-10">
-        <div className="flex items-start gap-3">
+      <header className="flex flex-col gap-2 relative z-10">
+        <div className="flex items-start gap-2.5">
           <span
-            className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center font-bold shadow-md shadow-indigo-500/20 shrink-0"
+            className="w-8 h-8 rounded-lg bg-gradient-to-tr from-violet-600 via-indigo-600 to-amber-500 text-white flex items-center justify-center font-bold shadow-sm shadow-violet-500/25 shrink-0"
             aria-hidden="true"
           >
-            <span className="material-symbols-outlined text-[22px]">timeline</span>
+            <span className="material-symbols-outlined text-[18px]">timeline</span>
           </span>
 
-          <div className="flex flex-col gap-0.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-indigo-900/80 dark:text-indigo-200/90">
-              <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-indigo-900/80 dark:text-indigo-200/90">
+              <span className="font-semibold text-violet-700 dark:text-violet-300">
                 {isEn ? 'Dasha Timeline' : 'दशा संक्रमण समयरेखा'}
               </span>
               <span aria-hidden="true" className="text-indigo-400 dark:text-indigo-600">
@@ -395,7 +395,7 @@ export const DashaTimelineCard: React.FC<DashaTimelineCardProps> = ({
               </span>
             </div>
 
-            <h2 className="font-headline text-xl md:text-2xl font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface mt-0.5 text-balance">
+            <h2 className="font-headline text-base sm:text-lg font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface text-balance">
               {isEn ? 'Upcoming Psychological Shifts & Transitions' : 'आगामी महादशा व अन्तर्दशा परिवर्तन'}
             </h2>
           </div>
@@ -405,17 +405,17 @@ export const DashaTimelineCard: React.FC<DashaTimelineCardProps> = ({
         <div
           role="tablist"
           aria-label={isEn ? 'Timeline Horizon' : 'समय सीमा'}
-          className="inline-flex p-1 rounded-xl bg-indigo-100/60 dark:bg-indigo-950/60 border border-indigo-200/60 dark:border-indigo-800/60 self-start sm:self-auto text-xs font-semibold shrink-0"
+          className="inline-flex flex-wrap p-0.5 rounded-xl bg-violet-100/70 dark:bg-violet-950/60 border border-violet-200/70 dark:border-violet-800/60 self-start text-[11px] font-semibold gap-0.5"
         >
           <button
             type="button"
             role="tab"
             aria-selected={horizon === '12m'}
             onClick={() => setHorizon('12m')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-2.5 py-1 rounded-lg whitespace-nowrap transition-all ${
               horizon === '12m'
-                ? 'bg-white dark:bg-dark-surface-container text-indigo-950 dark:text-indigo-100 shadow-xs'
-                : 'text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-white'
+                ? 'bg-violet-600 text-white shadow-xs'
+                : 'text-violet-800 dark:text-violet-300 hover:text-violet-950 dark:hover:text-white'
             }`}
           >
             {isEn ? '12 Months' : '१२ माह'}
@@ -425,10 +425,10 @@ export const DashaTimelineCard: React.FC<DashaTimelineCardProps> = ({
             role="tab"
             aria-selected={horizon === '24m'}
             onClick={() => setHorizon('24m')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-2.5 py-1 rounded-lg whitespace-nowrap transition-all ${
               horizon === '24m'
-                ? 'bg-white dark:bg-dark-surface-container text-indigo-950 dark:text-indigo-100 shadow-xs'
-                : 'text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-white'
+                ? 'bg-violet-600 text-white shadow-xs'
+                : 'text-violet-800 dark:text-violet-300 hover:text-violet-950 dark:hover:text-white'
             }`}
           >
             {isEn ? '24 Months' : '२४ माह'}
@@ -438,10 +438,10 @@ export const DashaTimelineCard: React.FC<DashaTimelineCardProps> = ({
             role="tab"
             aria-selected={horizon === 'activeMaha'}
             onClick={() => setHorizon('activeMaha')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-2.5 py-1 rounded-lg whitespace-nowrap transition-all ${
               horizon === 'activeMaha'
-                ? 'bg-white dark:bg-dark-surface-container text-indigo-950 dark:text-indigo-100 shadow-xs'
-                : 'text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-white'
+                ? 'bg-violet-600 text-white shadow-xs'
+                : 'text-violet-800 dark:text-violet-300 hover:text-violet-950 dark:hover:text-white'
             }`}
           >
             {isEn ? 'Active Mahadasha' : 'सक्रिय महादशा'}
@@ -450,50 +450,50 @@ export const DashaTimelineCard: React.FC<DashaTimelineCardProps> = ({
       </header>
 
       {/* Main Vertical Timeline Container */}
-      <div className="relative z-10 pl-2 sm:pl-3">
+      <div className="relative z-10 pl-1">
         {/* Continuous Spine Line */}
         <div
-          className="absolute left-6 sm:left-7 top-4 bottom-6 w-0.5 bg-gradient-to-b from-indigo-500 via-indigo-300 to-indigo-100 dark:from-indigo-400 dark:via-indigo-800 dark:to-indigo-950 rounded-full"
+          className="absolute left-4.5 top-3 bottom-4 w-0.5 bg-gradient-to-b from-violet-500 via-indigo-400 to-amber-300 dark:from-violet-400 dark:via-indigo-700 dark:to-amber-800 rounded-full"
           aria-hidden="true"
         />
 
-        <div className="flex flex-col gap-4">
-          {visibleMilestones.map((m, idx) => {
+        <div className="flex flex-col gap-2.5">
+          {visibleMilestones.map((m) => {
             const isExpanded = expandedId === m.id;
             const isActive = m.kind === 'active_now';
             const isMaha = m.kind === 'maha_shift';
 
             return (
-              <div key={m.id} className="relative flex items-start gap-4 sm:gap-5 group">
+              <div key={m.id} className="relative flex items-start gap-2.5 group">
                 {/* Node on the Timeline Spine */}
                 <div
-                  className={`relative z-10 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 border-2 transition-all ${
+                  className={`relative z-10 w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 border-2 transition-all ${
                     isActive
-                      ? 'bg-gradient-to-tr from-indigo-600 to-purple-600 border-indigo-200 dark:border-indigo-400 text-white shadow-md shadow-indigo-500/30'
+                      ? 'bg-gradient-to-tr from-violet-600 to-indigo-600 border-violet-200 dark:border-violet-400 text-white shadow-sm shadow-violet-500/30'
                       : isMaha
-                        ? 'bg-gradient-to-tr from-amber-500 to-orange-500 border-amber-200 dark:border-amber-400 text-white shadow-md shadow-amber-500/25'
+                        ? 'bg-gradient-to-tr from-amber-500 to-orange-500 border-amber-200 dark:border-amber-400 text-white shadow-sm shadow-amber-500/25'
                         : 'bg-white dark:bg-dark-surface-container border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 shadow-2xs'
                   }`}
                   aria-hidden="true"
                 >
                   {isActive ? (
-                    <span className="material-symbols-outlined text-[20px]">adjust</span>
+                    <span className="material-symbols-outlined text-[16px]">adjust</span>
                   ) : isMaha ? (
-                    <span className="material-symbols-outlined text-[20px]">stars</span>
+                    <span className="material-symbols-outlined text-[16px]">stars</span>
                   ) : (
-                    <span className="text-base select-none">{m.toAntarPlanet.symbol}</span>
+                    <span className="text-sm select-none">{m.toAntarPlanet.symbol}</span>
                   )}
                 </div>
 
                 {/* Milestone Detail Card */}
                 <div
                   onClick={() => toggleExpand(m.id)}
-                  className={`flex-1 rounded-xl p-4 transition-all cursor-pointer border ${
+                  className={`flex-1 min-w-0 rounded-xl p-3 transition-all cursor-pointer border ${
                     isActive
-                      ? 'bg-white/90 dark:bg-dark-surface-container/90 border-indigo-200/90 dark:border-indigo-800/80 shadow-xs'
+                      ? 'bg-white/90 dark:bg-dark-surface-container/90 border-violet-300/90 dark:border-violet-700/80 shadow-xs'
                       : isMaha
-                        ? 'bg-amber-50/60 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-800/60 hover:bg-amber-50/90'
-                        : 'bg-white/70 dark:bg-dark-surface-container/60 border-indigo-100/90 dark:border-indigo-900/60 hover:bg-white/90 dark:hover:bg-dark-surface-container'
+                        ? 'bg-amber-500/10 dark:bg-amber-950/35 border-amber-300/80 dark:border-amber-700/60 hover:bg-amber-500/15'
+                        : 'bg-white/75 dark:bg-dark-surface-container/70 border-indigo-200/80 dark:border-indigo-800/60 hover:bg-white/95 dark:hover:bg-dark-surface-container'
                   }`}
                 >
                   {/* Card Header Row: Date / Status & Countdown */}
@@ -526,20 +526,20 @@ export const DashaTimelineCard: React.FC<DashaTimelineCardProps> = ({
                   </div>
 
                   {/* Title & Planetary Shift */}
-                  <h3 className="font-headline text-base sm:text-lg font-bold text-light-on-surface dark:text-dark-on-surface mt-1">
+                  <h3 className="font-headline text-sm sm:text-base font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5">
                     {isEn ? m.titleEn : m.titleHi}
                   </h3>
 
                   {/* Progress Bar for Active Phase */}
                   {isActive && typeof m.progressPct === 'number' && (
-                    <div className="mt-2 mb-2 flex flex-col gap-1 max-w-md">
-                      <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <div className="mt-1.5 mb-1.5 flex flex-col gap-1 max-w-md">
+                      <div className="flex items-center justify-between text-[10px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         <span>{isEn ? 'Antardasha Elapsed' : 'अन्तर्दशा पूर्णता'}</span>
                         <span className="font-bold">{m.progressPct}%</span>
                       </div>
                       <div className="w-full h-1.5 rounded-full bg-indigo-100 dark:bg-indigo-950 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all"
+                          className="h-full rounded-full bg-gradient-to-r from-violet-500 via-indigo-500 to-amber-500 transition-all"
                           style={{ width: `${Math.max(4, Math.min(100, m.progressPct))}%` }}
                         />
                       </div>
@@ -547,13 +547,13 @@ export const DashaTimelineCard: React.FC<DashaTimelineCardProps> = ({
                   )}
 
                   {/* Concise Human-Readable Psychological Shift Summary */}
-                  <p className="text-xs sm:text-sm text-light-on-surface/90 dark:text-dark-on-surface/90 leading-relaxed mt-1 font-medium">
+                  <p className="text-xs text-light-on-surface/90 dark:text-dark-on-surface/90 leading-snug mt-1 font-medium">
                     {isEn ? m.psychologicalShiftEn : m.psychologicalShiftHi}
                   </p>
 
                   {/* Active Phase Deep Detail Expansion Trigger */}
                   {isActive && (
-                    <div className="mt-2.5">
+                    <div className="mt-2">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -564,9 +564,9 @@ export const DashaTimelineCard: React.FC<DashaTimelineCardProps> = ({
                           }
                           window.dispatchEvent(new CustomEvent('astropi:expand-dasha-detail'));
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-indigo-300 dark:border-indigo-700 bg-indigo-50/90 dark:bg-indigo-950/60 text-xs font-semibold text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors shadow-2xs"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-300 dark:border-indigo-700 bg-indigo-50/90 dark:bg-indigo-950/60 text-[11px] font-semibold text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors shadow-2xs"
                       >
-                        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                           psychology
                         </span>
                         <span>{isEn ? 'Expand Deep Dasha Detail ↑' : 'गहन दशा मनोविज्ञान विश्लेषण खोलें ↑'}</span>
@@ -576,28 +576,28 @@ export const DashaTimelineCard: React.FC<DashaTimelineCardProps> = ({
 
                   {/* Expandable Psychological Nuance & Preparation */}
                   {isExpanded && (
-                    <div className="mt-3 pt-3 border-t border-indigo-100 dark:border-indigo-900/60 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                      <div className="p-3 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/60 flex flex-col gap-1">
+                    <div className="mt-2.5 pt-2.5 border-t border-indigo-100 dark:border-indigo-900/60 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      <div className="p-2.5 rounded-lg bg-indigo-500/8 dark:bg-indigo-950/40 border border-indigo-300/70 dark:border-indigo-800/60 flex flex-col gap-1">
                         <span className="font-bold text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5">
-                          <span className="material-symbols-outlined text-[15px]">psychology</span>
+                          <span className="material-symbols-outlined text-[14px]">psychology</span>
                           <span>{isEn ? 'Mindset & Cognitive Focus' : 'मानसिक विषय व चेतना'}</span>
                         </span>
-                        <p className="text-light-on-surface/90 dark:text-dark-on-surface/90 leading-relaxed font-medium">
+                        <p className="text-light-on-surface/90 dark:text-dark-on-surface/90 leading-snug font-medium">
                           {isEn ? m.mindsetThemeEn : m.mindsetThemeHi}
                         </p>
                       </div>
 
-                      <div className="p-3 rounded-lg bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/60 flex flex-col gap-1">
+                      <div className="p-2.5 rounded-lg bg-amber-500/10 dark:bg-amber-950/40 border border-amber-300/70 dark:border-amber-800/60 flex flex-col gap-1">
                         <span className="font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
-                          <span className="material-symbols-outlined text-[15px]">self_improvement</span>
+                          <span className="material-symbols-outlined text-[14px]">self_improvement</span>
                           <span>{isEn ? 'Preparation & Grounding' : 'तैयारी व मानसिक संतुलन'}</span>
                         </span>
-                        <p className="text-amber-950 dark:text-amber-100 leading-relaxed font-medium">
+                        <p className="text-amber-950 dark:text-amber-100 leading-snug font-medium">
                           {isEn ? m.preparationTipEn : m.preparationTipHi}
                         </p>
                       </div>
 
-                      <div className="md:col-span-2 p-2.5 rounded-lg bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200/60 dark:border-purple-800/50 flex flex-wrap items-center justify-between gap-2">
+                      <div className="sm:col-span-2 p-2 rounded-lg bg-purple-500/10 dark:bg-purple-950/35 border border-purple-300/70 dark:border-purple-800/50 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-purple-900 dark:text-purple-300">
                             {isEn ? 'Transition Peace Mantra:' : 'संधि शांति मंत्र:'}
@@ -620,7 +620,7 @@ export const DashaTimelineCard: React.FC<DashaTimelineCardProps> = ({
       </div>
 
       {/* Footer Strip */}
-      <footer className="pt-3 border-t border-indigo-100 dark:border-indigo-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs relative z-10">
+      <footer className="pt-2.5 border-t border-indigo-200/70 dark:border-indigo-800/60 flex flex-wrap items-center justify-between gap-2.5 text-xs relative z-10">
         <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
           {transitionAlert && !transitionAlert.isWithinWindow
             ? isEn

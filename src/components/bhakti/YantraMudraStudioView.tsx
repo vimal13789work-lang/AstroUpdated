@@ -249,7 +249,7 @@ export const YantraMudraStudioView: React.FC<YantraMudraStudioViewProps> = ({
         </div>
 
         {/* Plate Finish Selector */}
-        <div className="inline-flex items-center gap-1 p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container shrink-0">
+        <div className="inline-flex items-center gap-1 p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container max-w-full overflow-x-auto no-scrollbar self-start md:self-auto shrink-0">
           {(
             [
               { id: 'copper', hi: 'ताम्र पत्र', en: 'Copper' },
@@ -305,7 +305,7 @@ export const YantraMudraStudioView: React.FC<YantraMudraStudioViewProps> = ({
 
           {/* Sacred Geometry SVG Viewport */}
           <div
-            className={`rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant p-6 flex flex-col items-center justify-center gap-4 transition-colors ${plate.bgClass}`}
+            className={`rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant p-4 sm:p-6 flex flex-col items-center justify-center gap-4 transition-colors ${plate.bgClass}`}
           >
             <div className="w-full flex items-center justify-between text-xs font-mono" style={{ color: plate.labelColor }}>
               <span>{isEn ? activeYantra.deityEn : activeYantra.deityHi}</span>
@@ -439,7 +439,7 @@ export const YantraMudraStudioView: React.FC<YantraMudraStudioViewProps> = ({
                 {breathLabel}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 {[1, 3, 5, 11].map((mins) => (
                   <button
                     key={mins}
@@ -540,7 +540,7 @@ export const YantraMudraStudioView: React.FC<YantraMudraStudioViewProps> = ({
           </div>
 
           {/* Selected Mudra Detail + Geometric Hand Posture */}
-          <article className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col gap-4">
+          <article className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
             <div className="flex items-center gap-4">
               <div className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-2">
                 <MudraHandDiagram posture={activeMudra.fingerPosture} />

@@ -96,6 +96,7 @@ const KUNDALI_SLUG_TO_ID: Record<string, KundaliSubViewId> = {
   'family-pulse': 'family-pulse',
   'learn-chart': 'learn-chart',
   rectification: 'rectification',
+  'timing-muhurat': 'timing-muhurat',
 };
 
 const KUNDALI_ID_TO_SLUG: Record<KundaliSubViewId, string> = {
@@ -117,6 +118,7 @@ const KUNDALI_ID_TO_SLUG: Record<KundaliSubViewId, string> = {
   'family-pulse': 'family-pulse',
   'learn-chart': 'learn-chart',
   rectification: 'rectification',
+  'timing-muhurat': 'timing-muhurat',
 };
 
 const CHART_SLUG_TO_ID: Record<string, ChartSubModeId> = {
@@ -138,9 +140,14 @@ const CHART_ID_TO_SLUG: Record<ChartSubModeId, string> = {
 
 const BHAKTI_VALID_CATS = new Set<BhaktiCategoryId>([
   'aarti',
-  'stuti',
   'chalisa',
+  'stotram',
+  'ashtakam',
+  'stuti',
+  'satnaam',
+  'suktam',
   'mantra',
+  'vrat',
   'katha',
   'pooja',
 ]);
@@ -426,6 +433,7 @@ export const KUNDALI_SUB_LABELS: Record<KundaliSubViewId, string> = {
   'family-pulse': 'पारिवारिक कुंडली समूह',
   'learn-chart': 'स्व-कुंडली पाठशाला',
   rectification: 'जन्म-समय शुद्धि सहायक',
+  'timing-muhurat': 'कुंडली व गोचर कार्य मुहूर्त',
 };
 
 export const CHART_SUB_LABELS: Record<ChartSubModeId, string> = {

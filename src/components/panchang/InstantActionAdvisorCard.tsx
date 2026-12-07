@@ -71,21 +71,43 @@ export const InstantActionAdvisorCard: React.FC<InstantActionAdvisorCardProps> =
   const isChogBad = chog?.quality === 'ashubh';
   const horaPlanet = horaState.activeHora.planetKey;
 
-  // Next Upcoming Auspicious Window
+  // Next Upcoming Auspicious Window with real-time countdown
   const nextBestWindow = useMemo(() => {
-    // Check if right now is auspicious
-    if (activeAbhijit) return { labelHi: 'अभिजीत मुहूर्त अभी चालू है!', timeHi: `${formatTimeShortHi(activeAbhijit.startMinutes)} - ${formatTimeShortHi(activeAbhijit.endMinutes)}`, isNow: true };
-    if (!isRahuActive && isChogGood) return { labelHi: `शुभ चौघड़िया (${chog?.nameHi}) अभी चालू है`, timeHi: `${formatTimeShortHi(chog?.startMinutes ?? 0)} - ${formatTimeShortHi(chog?.endMinutes ?? 0)}`, isNow: true };
+    if (activeAbhijit) {
+      const minsLeft = Math.max(1, Math.round(activeAbhijit.endMinutes - nowMinutes));
+      return {
+        labelHi: 'अभिजीत मुहूर्त सक्रिय',
+        labelEn: 'Abhijit Muhurat Active',
+        timeHi: `${formatTimeShortHi(activeAbhijit.startMinutes)}–${formatTimeShortHi(activeAbhijit.endMinutes)}`,
+        countdownHi: `${minsLeft} मि शेष`,
+        countdownEn: `${minsLeft}m left`,
+        isNow: true,
+      };
+    }
+    if (!isRahuActive && isChogGood && chog) {
+      const minsLeft = Math.max(1, Math.round(chog.endMinutes - nowMinutes));
+      return {
+        labelHi: `शुभ चौघड़िया (${chog.nameHi})`,
+        labelEn: `Shubh Choghadiya (${chog.nameHi})`,
+        timeHi: `${formatTimeShortHi(chog.startMinutes)}–${formatTimeShortHi(chog.endMinutes)}`,
+        countdownHi: `${minsLeft} मि शेष`,
+        countdownEn: `${minsLeft}m left`,
+        isNow: true,
+      };
+    }
 
-    // Search upcoming windows today
     const upcoming = [...panchang.shubhMuhurats, ...panchang.dayChoghadiya, ...panchang.nightChoghadiya]
       .filter((w) => (w.quality === 'ati-shubh' || w.quality === 'shubh') && w.startMinutes > nowMinutes)
       .sort((a, b) => a.startMinutes - b.startMinutes)[0];
 
     if (upcoming) {
+      const minsUntil = Math.max(1, Math.round(upcoming.startMinutes - nowMinutes));
       return {
         labelHi: `${upcoming.nameHi} (${upcoming.qualityLabelHi})`,
-        timeHi: `${formatTimeShortHi(upcoming.startMinutes)} - ${formatTimeShortHi(upcoming.endMinutes)}`,
+        labelEn: `${upcoming.nameHi} (${upcoming.qualityLabelHi})`,
+        timeHi: `${formatTimeShortHi(upcoming.startMinutes)}–${formatTimeShortHi(upcoming.endMinutes)}`,
+        countdownHi: `${minsUntil} मि में`,
+        countdownEn: `in ${minsUntil}m`,
         isNow: false,
       };
     }
@@ -147,12 +169,11 @@ export const InstantActionAdvisorCard: React.FC<InstantActionAdvisorCardProps> =
     }
 
     // 4. Sadhana & Pooja (Spiritual Practice)
-    let sadhanaVerdict: ActionVerdict = 'favorable';
+    const sadhanaVerdict: ActionVerdict = 'favorable';
     let sadhanaReasonHi = 'ईश्वर स्मरण, नाम-जप व ध्यान हर क्षण कल्याणकारी है।';
-    let sadhanaTipHi = 'विशेष सिद्धि व शांति के लिए गायत्री या महामृत्युंजय मंत्र जपें।';
+    const sadhanaTipHi = 'विशेष सिद्धि व शांति के लिए गायत्री या महामृत्युंजय मंत्र जपें।';
 
     if (horaPlanet === 'sun' || horaPlanet === 'jupiter') {
-      sadhanaVerdict = 'favorable';
       sadhanaReasonHi = `${horaState.activeHora.nameHi} में किया गया जप आत्मबल व ज्ञान में वृद्धि करता है।`;
     }
 
@@ -171,7 +192,6 @@ export const InstantActionAdvisorCard: React.FC<InstantActionAdvisorCardProps> =
     }
 
     const yLabels = getVerdictLabels(yatraVerdict);
-    const vLabels = getVerdictLabels(vyaparVerdict);
     const pLabels = getVerdictLabels(purchaseVerdict);
     const mLabels = getVerdictLabels(manglikVerdict);
 
@@ -249,7 +269,7 @@ export const InstantActionAdvisorCard: React.FC<InstantActionAdvisorCardProps> =
       {/* Top Banner */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="w-8 h-8 rounded-lg bg-light-primary/10 text-light-primary dark:text-dark-primary flex items-center justify-center">
+          <span className="w-8 h-8 rounded-lg bg-light-primary/10 text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               checklist
             </span>
@@ -260,24 +280,41 @@ export const InstantActionAdvisorCard: React.FC<InstantActionAdvisorCardProps> =
             </h3>
             <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn
-                ? 'What can you do right now based on current Muhurat & Kaal?'
+                ? 'Right-now guidance from active Muhurat, Choghadiya & Rahu Kaal'
                 : 'वर्तमान मुहूर्त, चौघड़िया व राहुकाल अनुसार दैनिक कार्यों का निर्णय'}
             </p>
           </div>
         </div>
 
-        {/* Next Best Window Pill */}
-        {nextBestWindow && (
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs font-medium">
-            <span className="material-symbols-outlined text-[16px] text-emerald-600 dark:text-emerald-400">
-              stars
-            </span>
-            <span>
-              {nextBestWindow.isNow ? 'वर्तमान शुभ काल:' : 'अगला शुभ काल:'}{' '}
-              <strong className="font-bold">{nextBestWindow.labelHi}</strong> ({nextBestWindow.timeHi})
-            </span>
-          </div>
-        )}
+        {/* Next Best Window Live Countdown Tag + Explore Link */}
+        <div className="flex flex-wrap items-center gap-2">
+          {nextBestWindow && (
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs font-medium">
+              <span className="material-symbols-outlined text-[16px] text-emerald-600 dark:text-emerald-400" aria-hidden="true">
+                {nextBestWindow.isNow ? 'stars' : 'schedule'}
+              </span>
+              <span>
+                <strong className="font-bold">{isEn ? nextBestWindow.labelEn : nextBestWindow.labelHi}</strong>
+                <span className="mx-1.5 opacity-60">·</span>
+                <span className="font-mono tabular-nums">{nextBestWindow.timeHi}</span>
+                <span className="mx-1.5 opacity-60">·</span>
+                <span className="font-mono tabular-nums font-bold">
+                  {isEn ? nextBestWindow.countdownEn : nextBestWindow.countdownHi}
+                </span>
+              </span>
+            </div>
+          )}
+
+          {onExploreMuhurat && (
+            <button
+              type="button"
+              onClick={onExploreMuhurat}
+              className="text-xs font-semibold text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap"
+            >
+              {isEn ? 'Full Muhurat →' : 'संपूर्ण मुहूर्त →'}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Grid of 5 Activities */}
@@ -285,27 +322,36 @@ export const InstantActionAdvisorCard: React.FC<InstantActionAdvisorCardProps> =
         {activities.map((act) => {
           const badgeStyle =
             act.verdict === 'favorable'
-              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+              ? 'bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border-emerald-500/30'
               : act.verdict === 'caution'
-              ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30'
-              : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30';
+              ? 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/30'
+              : 'bg-rose-500/12 text-rose-800 dark:text-rose-300 border-rose-500/30';
+          const verdictIcon =
+            act.verdict === 'favorable'
+              ? 'check_circle'
+              : act.verdict === 'caution'
+              ? 'warning'
+              : 'block';
 
           return (
             <div
               key={act.id}
-              className="rounded-xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low dark:bg-dark-surface-container-low p-3.5 flex flex-col justify-between gap-2.5 transition-all hover:border-light-primary/40 dark:hover:border-dark-primary/40"
+              className="rounded-xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low dark:bg-dark-surface-container-low p-3.5 flex flex-col justify-between gap-2.5 transition-colors hover:border-light-primary/40 dark:hover:border-dark-primary/40"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <span className="w-7 h-7 rounded-md bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-center text-light-on-surface dark:text-dark-on-surface">
-                    <span className="material-symbols-outlined text-[18px]">
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                       {act.icon}
                     </span>
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${badgeStyle}`}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border ${badgeStyle}`}
                   >
-                    {isEn ? act.verdictEn : act.verdictHi}
+                    <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                      {verdictIcon}
+                    </span>
+                    <span>{isEn ? act.verdictEn : act.verdictHi}</span>
                   </span>
                 </div>
 
@@ -319,7 +365,7 @@ export const InstantActionAdvisorCard: React.FC<InstantActionAdvisorCardProps> =
               </div>
 
               <div className="pt-2 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 text-[10.5px] text-light-primary dark:text-dark-primary font-medium flex items-start gap-1">
-                <span className="material-symbols-outlined text-[13px] shrink-0 mt-0.5">
+                <span className="material-symbols-outlined text-[13px] shrink-0 mt-0.5" aria-hidden="true">
                   info
                 </span>
                 <span className="line-clamp-2 leading-tight">
@@ -333,3 +379,4 @@ export const InstantActionAdvisorCard: React.FC<InstantActionAdvisorCardProps> =
     </div>
   );
 };
+

@@ -14,6 +14,7 @@ import {
   saveSwapnaJournalEntry,
   updateSwapnaEntryAi,
 } from '../../lib/swapnaShastra';
+import { generateOfflineSwapnaInterpretation } from '../../lib/offlineClientEngine';
 
 interface SwapnaShastraViewProps {
   panchang: PanchangData;
@@ -115,6 +116,21 @@ export const SwapnaShastraView: React.FC<SwapnaShastraViewProps> = ({
   const handleRequestAiInterpretation = async (entry: SwapnaJournalEntry) => {
     setAiLoadingId(entry.id);
     setAiError(null);
+    // Instant offline computation on static hosting or offline networks
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      const localInterp = generateOfflineSwapnaInterpretation({
+        entry,
+        kundali,
+        isEn,
+      });
+      setEntries(updateSwapnaEntryAi(entry.id, localInterp));
+      setAiLoadingId(null);
+      return;
+    }
+
+    const timeoutCtrl = new AbortController();
+    const timer = window.setTimeout(() => timeoutCtrl.abort(), 3200);
+
     try {
       const symbolNames = entry.symbolIds
         .map((id) => DREAM_SYMBOLS.find((s) => s.id === id))
@@ -125,6 +141,7 @@ export const SwapnaShastraView: React.FC<SwapnaShastraViewProps> = ({
       const response = await fetch('/api/swapna-interpret', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: timeoutCtrl.signal,
         body: JSON.stringify({
           title: entry.title,
           narrative: entry.narrative,
@@ -141,28 +158,25 @@ export const SwapnaShastraView: React.FC<SwapnaShastraViewProps> = ({
           languageMode: isEn ? 'en' : 'hi',
         }),
       });
+      window.clearTimeout(timer);
       const data = (await response.json()) as {
         interpretation?: SwapnaAiInterpretation;
         error?: string;
       };
       if (!response.ok || !data.interpretation) {
-        throw new Error(
-          data.error ||
-            pickLang(
-              languageMode,
-              'स्वप्न व्याख्या प्राप्त करने में त्रुटि हुई।',
-              'Could not generate dream interpretation.'
-            )
-        );
+        throw new Error('Unavailable');
       }
       setEntries(updateSwapnaEntryAi(entry.id, data.interpretation));
-    } catch (err) {
-      setAiError(
-        err instanceof Error
-          ? err.message
-          : pickLang(languageMode, 'सेवा उपलब्ध नहीं है।', 'Service unavailable.')
-      );
+    } catch {
+      // Offline Classical Swapna Shastra interpretation
+      const localInterp = generateOfflineSwapnaInterpretation({
+        entry,
+        kundali,
+        isEn,
+      });
+      setEntries(updateSwapnaEntryAi(entry.id, localInterp));
     } finally {
+      window.clearTimeout(timer);
       setAiLoadingId(null);
     }
   };

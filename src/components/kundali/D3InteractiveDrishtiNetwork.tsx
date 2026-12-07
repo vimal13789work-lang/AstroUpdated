@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import * as d3 from 'd3';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
+import { useUserProfile } from '../../context/UserProfileContext';
 
 interface D3InteractiveDrishtiNetworkProps {
   languageMode: AppLanguageMode;
@@ -9,7 +10,20 @@ interface D3InteractiveDrishtiNetworkProps {
 export const D3InteractiveDrishtiNetwork: React.FC<D3InteractiveDrishtiNetworkProps> = ({ languageMode }) => {
   const isEn = languageMode === 'en';
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const [activePlanet, setActivePlanet] = useState<string | null>('Guru');
+  const { kundali } = useUserProfile();
+
+  const [activePlanetKey, setActivePlanetKey] = useState<string>('jupiter');
+
+  const chartPlanets = useMemo(() => {
+    const angleStep = (Math.PI * 2) / 12;
+    return kundali.planets.map((p) => ({
+      key: p.key,
+      nameHi: p.nameHi,
+      nameEn: p.key.charAt(0).toUpperCase() + p.key.slice(1),
+      house: p.house,
+      angle: angleStep * (p.house - 1) - Math.PI / 2,
+    }));
+  }, [kundali]);
 
   useEffect(() => {
     if (!svgRef.current) return;
@@ -48,19 +62,24 @@ export const D3InteractiveDrishtiNetwork: React.FC<D3InteractiveDrishtiNetworkPr
         .text(name);
     });
 
-    const planets = [
-      { id: 'Surya', nameHi: 'सूर्य', house: 1, angle: 0 },
-      { id: 'Chandra', nameHi: 'चन्द्र', house: 4, angle: angleStep * 3 },
-      { id: 'Guru', nameHi: 'गुरु', house: 5, angle: angleStep * 4 },
-      { id: 'Shani', nameHi: 'शनि', house: 10, angle: angleStep * 9 },
-      { id: 'Mangal', nameHi: 'मंगल', house: 7, angle: angleStep * 6 },
-    ];
+    // Classical Parashari Drishti rules (offsets from house, 1-indexed)
+    const getAspectOffsets = (key: string): number[] => {
+      const base = [7]; // All planets aspect 7th house
+      if (key === 'mars') return [4, 7, 8];
+      if (key === 'jupiter') return [5, 7, 9];
+      if (key === 'saturn') return [3, 7, 10];
+      if (key === 'rahu' || key === 'ketu') return [5, 7, 9];
+      return base;
+    };
 
-    if (activePlanet) {
-      const source = planets.find((p) => p.id === activePlanet);
+    if (activePlanetKey) {
+      const source = chartPlanets.find((p) => p.key === activePlanetKey);
       if (source) {
-        planets.forEach((target, idx) => {
-          if (target.id !== source.id) {
+        const aspectOffsets = getAspectOffsets(source.key);
+        const aspectedHouses = aspectOffsets.map((offset) => ((source.house - 1 + offset - 1) % 12) + 1);
+
+        chartPlanets.forEach((target, idx) => {
+          if (target.key !== source.key && aspectedHouses.includes(target.house)) {
             const x1 = (radius * 0.75) * Math.cos(source.angle);
             const y1 = (radius * 0.75) * Math.sin(source.angle);
             const x2 = (radius * 0.75) * Math.cos(target.angle);
@@ -80,30 +99,30 @@ export const D3InteractiveDrishtiNetwork: React.FC<D3InteractiveDrishtiNetworkPr
       }
     }
 
-    planets.forEach((p) => {
+    chartPlanets.forEach((p) => {
       const x = (radius * 0.75) * Math.cos(p.angle);
       const y = (radius * 0.75) * Math.sin(p.angle);
-      const isSelected = p.id === activePlanet;
+      const isSelected = p.key === activePlanetKey;
 
       const pGroup = g.append('g').attr('transform', `translate(${x},${y})`).style('cursor', 'pointer');
 
       pGroup
         .append('circle')
-        .attr('r', isSelected ? 22 : 16)
+        .attr('r', isSelected ? 20 : 15)
         .attr('fill', isSelected ? '#d97706' : '#f59e0b')
         .attr('stroke', '#ffffff')
         .attr('stroke-width', 2)
-        .on('mouseenter', () => setActivePlanet(p.id));
+        .on('mouseenter', () => setActivePlanetKey(p.key));
 
       pGroup
         .append('text')
         .attr('text-anchor', 'middle')
         .attr('dominant-baseline', 'central')
         .attr('class', 'text-[10px] font-bold fill-white')
-        .text(p.nameHi)
-        .on('mouseenter', () => setActivePlanet(p.id));
+        .text(isEn ? p.nameEn.slice(0, 2) : p.nameHi.slice(0, 2))
+        .on('mouseenter', () => setActivePlanetKey(p.key));
     });
-  }, [activePlanet, isEn]);
+  }, [chartPlanets, activePlanetKey, isEn]);
 
   return (
     <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 shadow-sm space-y-4">

@@ -87,7 +87,7 @@ export const D3NakshatraVriksha: React.FC<D3NakshatraVrikshaProps> = ({ language
   }, [isEn]);
 
   return (
-    <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 shadow-sm space-y-3">
+    <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 shadow-sm space-y-3">
       <div>
         <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
           {pickLang(languageMode, 'नक्षत्र वृक्ष व पदानुक्रम (D3 Hierarchy Tree)', 'Nakshatra Vriksha Hierarchy Tree (D3)')}
@@ -97,8 +97,12 @@ export const D3NakshatraVriksha: React.FC<D3NakshatraVrikshaProps> = ({ language
         </p>
       </div>
 
-      <div className="w-full overflow-x-auto">
-        <svg ref={svgRef} className="w-full h-auto min-w-[500px]" />
+      <p className="text-[11px] sm:hidden text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        {pickLang(languageMode, 'वृक्ष देखने के लिए बाएँ-दाएँ स्क्रॉल करें →', 'Swipe horizontally to inspect the tree →')}
+      </p>
+
+      <div className="w-full overflow-x-auto no-scrollbar">
+        <svg ref={svgRef} className="w-full h-auto min-w-[380px] sm:min-w-0" />
       </div>
     </div>
   );

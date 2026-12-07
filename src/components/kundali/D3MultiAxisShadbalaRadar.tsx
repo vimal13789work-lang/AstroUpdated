@@ -1,6 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import * as d3 from 'd3';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
+import { useUserProfile } from '../../context/UserProfileContext';
+import { calculateChartShadbala } from '../../lib/grahaPowerAndDominance';
 
 interface D3MultiAxisShadbalaRadarProps {
   languageMode: AppLanguageMode;
@@ -9,6 +11,57 @@ interface D3MultiAxisShadbalaRadarProps {
 export const D3MultiAxisShadbalaRadar: React.FC<D3MultiAxisShadbalaRadarProps> = ({ languageMode }) => {
   const isEn = languageMode === 'en';
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const { kundali, transitKundali } = useUserProfile();
+
+  const axes = useMemo(() => {
+    const natalSb = calculateChartShadbala(kundali);
+    const transitSb = transitKundali?.planets?.length
+      ? calculateChartShadbala(transitKundali)
+      : natalSb;
+
+    const calcAvgRupas = (
+      sb: typeof natalSb,
+      compKey: keyof typeof natalSb.rows[0]['components']
+    ) => {
+      if (!sb.rows.length) return 1.0;
+      const sumVirupas = sb.rows.reduce((acc, r) => acc + (r.components[compKey] ?? 0), 0);
+      const avgVirupas = sumVirupas / sb.rows.length;
+      return Math.max(0.4, Math.min(2.5, Math.round((avgVirupas / 60) * 100) / 100));
+    };
+
+    return [
+      {
+        axis: isEn ? 'Sthana Bala (Positional)' : 'स्थान बल',
+        natal: calcAvgRupas(natalSb, 'sthanaBala'),
+        transit: calcAvgRupas(transitSb, 'sthanaBala'),
+      },
+      {
+        axis: isEn ? 'Dig Bala (Directional)' : 'दिग् बल',
+        natal: calcAvgRupas(natalSb, 'digBala'),
+        transit: calcAvgRupas(transitSb, 'digBala'),
+      },
+      {
+        axis: isEn ? 'Kaala Bala (Temporal)' : 'काल बल',
+        natal: calcAvgRupas(natalSb, 'kalaBala'),
+        transit: calcAvgRupas(transitSb, 'kalaBala'),
+      },
+      {
+        axis: isEn ? 'Chesta Bala (Motional)' : 'चेष्टा बल',
+        natal: calcAvgRupas(natalSb, 'chestaBala'),
+        transit: calcAvgRupas(transitSb, 'chestaBala'),
+      },
+      {
+        axis: isEn ? 'Naisargika (Natural)' : 'नैसर्गिक बल',
+        natal: calcAvgRupas(natalSb, 'naisargikaBala'),
+        transit: calcAvgRupas(transitSb, 'naisargikaBala'),
+      },
+      {
+        axis: isEn ? 'Drik Bala (Aspectual)' : 'दृक् बल',
+        natal: calcAvgRupas(natalSb, 'drigBala'),
+        transit: calcAvgRupas(transitSb, 'drigBala'),
+      },
+    ];
+  }, [kundali, transitKundali, isEn]);
 
   useEffect(() => {
     if (!svgRef.current) return;
@@ -24,15 +77,6 @@ export const D3MultiAxisShadbalaRadar: React.FC<D3MultiAxisShadbalaRadarProps> =
       .attr('viewBox', `0 0 ${width} ${height}`)
       .append('g')
       .attr('transform', `translate(${center.x},${center.y})`);
-
-    const axes = [
-      { axis: isEn ? 'Sthana Bala (Positional)' : 'स्थान बल', natal: 1.3, transit: 1.1 },
-      { axis: isEn ? 'Dig Bala (Directional)' : 'दिग् बल', natal: 1.2, transit: 1.4 },
-      { axis: isEn ? 'Kaala Bala (Temporal)' : 'काल बल', natal: 1.4, transit: 1.2 },
-      { axis: isEn ? 'Chesta Bala (Motional)' : 'चेष्टा बल', natal: 1.1, transit: 1.3 },
-      { axis: isEn ? 'Naisargika (Natural)' : 'नैसर्गिक बल', natal: 1.5, transit: 1.5 },
-      { axis: isEn ? 'Drik Bala (Aspectual)' : 'दृक् बल', natal: 1.2, transit: 1.0 },
-    ];
 
     const levels = 4;
     const angleSlice = (Math.PI * 2) / axes.length;
@@ -95,7 +139,7 @@ export const D3MultiAxisShadbalaRadar: React.FC<D3MultiAxisShadbalaRadarProps> =
       .attr('stroke', '#0284c7')
       .attr('stroke-width', 2)
       .attr('stroke-dasharray', '3,3');
-  }, [isEn]);
+  }, [axes, isEn]);
 
   return (
     <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 shadow-sm space-y-4">

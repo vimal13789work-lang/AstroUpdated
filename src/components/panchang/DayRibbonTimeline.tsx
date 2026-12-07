@@ -181,7 +181,7 @@ export const DayRibbonTimeline: React.FC<DayRibbonTimelineProps> = ({
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span
-              className={`w-2.5 h-2.5 rounded-full animate-pulse ${
+              className={`w-2.5 h-2.5 rounded-full shrink-0 ${
                 moment.overallQuality === 'ashubh'
                   ? 'bg-rose-500'
                   : moment.overallQuality === 'samanya'

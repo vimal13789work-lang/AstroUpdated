@@ -5,8 +5,14 @@ import { useUserProfile } from '../../context/UserProfileContext';
 import { calculateAshtakootaMilan } from '../../lib/ashtakootaMilan';
 import { pickLang } from '../../lib/i18n';
 import {
+  buildAspectPracticalGuidance,
+  buildSkyConditionAlerts,
+  classifyAspectPolarity,
+} from '../../lib/aspectPracticalGuidance';
+import {
   DAILY_MOOD_CONFIGS,
   DailyCheckinMoodId,
+  ObservatoryAspectChord,
   ObservatoryAspectKind,
   ObservatoryChartMode,
   ObservatoryDashaHighlight,
@@ -119,7 +125,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
   initialHorizonDays,
   showProfileSelector = false,
 }) => {
-  const { languageMode, isDarkMode } = useAppSettings();
+  const { languageMode, isDarkMode, isPageFullscreen } = useAppSettings();
   const {
     kundali,
     ashtakavargaReport,
@@ -180,12 +186,20 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
   }, [initialMode, initialStage, initialHorizonDays, initialFilterGroup, initialIngressId, launchNonce]);
 
   const [selectedPlanetKey, setSelectedPlanetKey] = useState<PlanetKey>('sun');
+  const [selectedAspectId, setSelectedAspectId] = useState<string | null>(null);
+  const [aspectFocusRequest, setAspectFocusRequest] = useState<{
+    aspectId: string;
+    nonce: number;
+  } | null>(null);
+  const [guidanceFilter, setGuidanceFilter] = useState<
+    'all' | 'benefic' | 'malefic' | 'alerts'
+  >('all');
   const [focusRequest, setFocusRequest] = useState<{
     key: PlanetKey;
     nonce: number;
   } | null>(null);
   const [activeAspects, setActiveAspects] = useState<Set<ObservatoryAspectKind>>(
-    () => new Set<ObservatoryAspectKind>(['parashari', 'trine', 'conjunction'])
+    () => new Set<ObservatoryAspectKind>(['parashari', 'trine', 'square', 'conjunction'])
   );
   const [autoRotate, setAutoRotate] = useState<boolean>(() => {
     if (typeof window !== 'undefined' && window.matchMedia) {
@@ -426,9 +440,63 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
   };
 
   const focusPlanetIn3D = (key: PlanetKey) => {
+    setStageTab('sphere');
     setSelectedPlanetKey(key);
     setFocusRequest({ key, nonce: Date.now() });
   };
+
+  const focusAspectIn3D = (asp: ObservatoryAspectChord) => {
+    setStageTab('sphere');
+    setActiveAspects((prev) => {
+      if (prev.has(asp.kind)) return prev;
+      const next = new Set(prev);
+      next.add(asp.kind);
+      return next;
+    });
+    setSelectedAspectId(asp.id);
+    setAspectFocusRequest({ aspectId: asp.id, nonce: Date.now() });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const analyzedAspects = useMemo(() => {
+    return sceneData.aspects
+      .map((asp) => ({
+        aspect: asp,
+        guidance: buildAspectPracticalGuidance(asp, languageMode),
+      }))
+      .sort((a, b) => b.guidance.severityScore - a.guidance.severityScore);
+  }, [sceneData.aspects, languageMode]);
+
+  const aspectSummaryCounts = useMemo(() => {
+    let benefic = 0;
+    let malefic = 0;
+    analyzedAspects.forEach((item) => {
+      if (item.guidance.polarity === 'benefic') benefic += 1;
+      else if (item.guidance.polarity === 'malefic') malefic += 1;
+    });
+    return { benefic, malefic };
+  }, [analyzedAspects]);
+
+  const skyConditionAlerts = useMemo(
+    () =>
+      buildSkyConditionAlerts({
+        nodes: sceneData.primaryNodes,
+        telemetryByPlanet: observatoryExtras.telemetryByPlanet,
+        grahanStatus: observatoryExtras.grahanStatus,
+        sadeSatiZones: observatoryExtras.sadeSatiZones,
+        inRahuKaal: observatoryExtras.solarSkyData?.inRahuKaal,
+        inAbhijit: observatoryExtras.solarSkyData?.inAbhijit,
+        mode: languageMode,
+      }),
+    [
+      sceneData.primaryNodes,
+      observatoryExtras.telemetryByPlanet,
+      observatoryExtras.grahanStatus,
+      observatoryExtras.sadeSatiZones,
+      observatoryExtras.solarSkyData,
+      languageMode,
+    ]
+  );
 
   const activeMoodConfig = DAILY_MOOD_CONFIGS.find((m) => m.id === loggedMoodId) ?? null;
   const topPeakTransit = sceneData.peakTransits[0] ?? null;
@@ -463,6 +531,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
   }, [kundali, isEn]);
 
   const detailsSectionRef = useRef<HTMLDivElement | null>(null);
+  const practicalSectionRef = useRef<HTMLElement | null>(null);
 
   const pakshaSummary = `${
     panchang.isShuklaPaksha
@@ -486,24 +555,34 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
     ? `ASC ${observatoryExtras.lagnaRashiNameEn} ${observatoryExtras.lagnaDegreeFormatted}`
     : `लग्न ${observatoryExtras.lagnaRashiNameHi} ${observatoryExtras.lagnaDegreeFormatted}`;
 
+  const nativeIngressFsRef = useRef(false);
+
   const toggleIngressFullscreen = async () => {
     const next = !isIngressFullscreen;
     setIsIngressFullscreen(next);
     if (next) {
       try {
-        if (
-          ingressStageRef.current &&
-          document.fullscreenEnabled &&
-          !document.fullscreenElement
-        ) {
-          await ingressStageRef.current.requestFullscreen?.();
+        const el = ingressStageRef.current as
+          | (HTMLDivElement & {
+              webkitRequestFullscreen?: (opts?: FullscreenOptions) => Promise<void> | void;
+            })
+          | null;
+        if (el && !document.fullscreenElement) {
+          if (el.requestFullscreen) {
+            nativeIngressFsRef.current = true;
+            await el.requestFullscreen({ navigationUI: 'hide' }).catch(() => el.requestFullscreen());
+          } else if (el.webkitRequestFullscreen) {
+            nativeIngressFsRef.current = true;
+            await el.webkitRequestFullscreen();
+          }
         }
       } catch {
-        // Fallback to CSS fixed overlay
+        nativeIngressFsRef.current = false;
       }
     } else {
+      nativeIngressFsRef.current = false;
       try {
-        if (document.fullscreenElement) {
+        if (document.fullscreenElement && document.fullscreenElement === ingressStageRef.current) {
           await document.exitFullscreen?.();
         }
       } catch {
@@ -514,12 +593,17 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
 
   useEffect(() => {
     const handleFsChange = () => {
-      if (!document.fullscreenElement) {
+      if (!document.fullscreenElement && nativeIngressFsRef.current) {
+        nativeIngressFsRef.current = false;
         setIsIngressFullscreen(false);
       }
     };
     document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      document.removeEventListener('webkitfullscreenchange', handleFsChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -652,8 +736,12 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
   return (
     <div className="flex flex-col">
       {/* Unified 3D Khagol Stage Switcher Bar (Single Entry Point for all Three.js 3D Visualizations) */}
-      <div className="w-full border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-4 lg:px-6 py-2">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <div className="w-full border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 sm:px-4 lg:px-6 py-2">
+        <div
+          className={`${
+            isPageFullscreen ? 'w-full max-w-none' : 'max-w-7xl'
+          } mx-auto flex flex-wrap items-center justify-between gap-2`}
+        >
           <div className="flex items-center gap-2 text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
             <span
               className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary"
@@ -672,7 +760,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
           <div
             role="tablist"
             aria-label={isEn ? '3D Khagol Visualization Mode' : '३D खगोल दृश्य प्रकार'}
-            className="inline-flex p-0.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-xs"
+            className="inline-flex max-w-full overflow-x-auto no-scrollbar p-0.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-xs"
           >
             <button
               type="button"
@@ -725,7 +813,10 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
             orbitalArcs={sceneData.orbitalArcs}
             mode={chartMode}
             selectedPlanetKey={selectedPlanetKey}
+            selectedAspectId={selectedAspectId}
             onSelectPlanet={setSelectedPlanetKey}
+            onSelectAspect={(asp) => setSelectedAspectId(asp?.id ?? null)}
+            aspectFocusRequest={aspectFocusRequest}
             activeAspects={activeAspects}
             onToggleAspect={toggleAspect}
             autoRotate={autoRotate}
@@ -758,6 +849,9 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
               pakshaLabel: pakshaSummary,
               onJumpToDetails: () =>
                 detailsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+              onJumpToPracticalEffects: () =>
+                practicalSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+              aspectSummaryCounts,
               timeMinutes,
               onChangeTimeMinutes: setTimeMinutes,
               formattedTimeStr,
@@ -800,7 +894,11 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
             }}
           />
         ) : (
-          <div className="max-w-7xl w-full mx-auto px-4 lg:px-6 pt-4 flex flex-col gap-3">
+          <div
+            className={`${
+              isPageFullscreen ? 'max-w-none px-2.5 sm:px-4' : 'max-w-7xl px-4 lg:px-6'
+            } w-full mx-auto pt-4 flex flex-col gap-3`}
+          >
             {/* Horizon + Planet Filter Bar for 3D Ingress Helix */}
             <div className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-3 flex flex-col gap-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -856,8 +954,10 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                 ref={ingressStageRef}
                 className={`relative ${
                   isIngressFullscreen
-                    ? 'fixed inset-0 z-[100] w-screen h-screen bg-[#081115] p-4 sm:p-6 overflow-hidden flex flex-col justify-between shadow-2xl'
-                    : 'w-full h-[460px] sm:h-[540px] lg:h-[580px] bg-[#f7f2e8] dark:bg-[#081115]'
+                    ? 'fixed inset-0 z-[100] w-screen h-[100dvh] bg-[#081115] p-3 sm:p-6 overflow-hidden flex flex-col justify-between shadow-2xl'
+                    : isPageFullscreen
+                      ? 'w-full h-[calc(100dvh-215px)] sm:h-[calc(100dvh-195px)] min-h-[380px] sm:min-h-[460px] bg-[#f7f2e8] dark:bg-[#081115]'
+                      : 'w-full h-[390px] sm:h-[540px] lg:h-[580px] bg-[#f7f2e8] dark:bg-[#081115]'
                 } transition-all duration-150`}
               >
                 {!ingressFallback2D ? (
@@ -891,108 +991,108 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                 )}
 
                 {!ingressFallback2D && (
-                  <div className="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1 p-1 rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-sm">
-                    {(
-                      [
-                        { id: 'helix', hi: '३D कुंडल', en: '3D Helix', icon: '3d_rotation' },
-                        { id: 'zodiac-top', hi: 'राशि चक्र', en: 'Zodiac Top', icon: 'adjust' },
-                        { id: 'timeline-side', hi: 'समय अक्ष', en: 'Timeline Side', icon: 'view_timeline' },
-                      ] as const
-                    ).map((preset) => (
+                  <div className="pointer-events-none absolute top-2.5 inset-x-2.5 sm:top-3 sm:inset-x-3 z-10 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                    <div className="pointer-events-auto self-start max-w-full overflow-x-auto no-scrollbar flex items-center gap-1 p-1 rounded-xl bg-light-surface-container-lowest/95 dark:bg-dark-surface-container/95 backdrop-blur-sm border border-light-outline-variant dark:border-dark-outline-variant shadow-sm">
+                      {(
+                        [
+                          { id: 'helix', hi: '३D कुंडल', en: '3D Helix', icon: '3d_rotation' },
+                          { id: 'zodiac-top', hi: 'राशि चक्र', en: 'Zodiac Top', icon: 'adjust' },
+                          { id: 'timeline-side', hi: 'समय अक्ष', en: 'Timeline Side', icon: 'view_timeline' },
+                        ] as const
+                      ).map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => {
+                            setIngressViewPreset(preset.id);
+                            ingressWebglRef.current?.setViewPreset(preset.id);
+                          }}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                            ingressViewPreset === preset.id
+                              ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                              : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high'
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-[14px]">{preset.icon}</span>
+                          <span>{isEn ? preset.en : preset.hi}</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="pointer-events-auto self-end sm:self-auto flex items-center gap-1 p-1 rounded-xl bg-light-surface-container-lowest/95 dark:bg-dark-surface-container/95 backdrop-blur-sm border border-light-outline-variant dark:border-dark-outline-variant shadow-sm">
                       <button
-                        key={preset.id}
                         type="button"
-                        onClick={() => {
-                          setIngressViewPreset(preset.id);
-                          ingressWebglRef.current?.setViewPreset(preset.id);
-                        }}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
-                          ingressViewPreset === preset.id
-                            ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                            : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high'
+                        onClick={() => setAutoRotate((v) => !v)}
+                        aria-pressed={autoRotate}
+                        title={isEn ? 'Toggle Auto-Rotate' : 'स्वतः घूर्णन'}
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+                          autoRotate
+                            ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                            : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container'
                         }`}
                       >
-                        <span className="material-symbols-outlined text-[14px]">{preset.icon}</span>
-                        <span>{isEn ? preset.en : preset.hi}</span>
+                        <span className="material-symbols-outlined text-[18px]">
+                          {autoRotate ? 'pause_circle' : 'rotate_right'}
+                        </span>
                       </button>
-                    ))}
-                  </div>
-                )}
-
-                {!ingressFallback2D && (
-                  <div className="absolute top-3 right-3 z-10 flex items-center gap-1 p-1 rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-sm">
-                    <button
-                      type="button"
-                      onClick={() => setAutoRotate((v) => !v)}
-                      aria-pressed={autoRotate}
-                      title={isEn ? 'Toggle Auto-Rotate' : 'स्वतः घूर्णन'}
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                        autoRotate
-                          ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
-                          : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container'
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-[18px]">
-                        {autoRotate ? 'pause_circle' : 'rotate_right'}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => ingressWebglRef.current?.zoomIn()}
-                      title={isEn ? 'Zoom In' : 'ज़ूम इन'}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">add</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => ingressWebglRef.current?.zoomOut()}
-                      title={isEn ? 'Zoom Out' : 'ज़ूम आउट'}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">remove</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIngressViewPreset('helix');
-                        ingressWebglRef.current?.resetOrbit();
-                      }}
-                      title={isEn ? 'Reset View' : 'रीसेट दृश्य'}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">restart_alt</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={toggleIngressFullscreen}
-                      aria-label={isIngressFullscreen ? 'Exit Fullscreen' : 'Fullscreen 3D Timeline'}
-                      className={`h-8 px-2.5 rounded-lg flex items-center gap-1 font-semibold text-xs transition-colors ${
-                        isIngressFullscreen
-                          ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-md'
-                          : 'text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high'
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-[18px]">
-                        {isIngressFullscreen ? 'fullscreen_exit' : 'fullscreen'}
-                      </span>
-                      <span className="hidden sm:inline">
-                        {isIngressFullscreen
-                          ? isEn
-                            ? 'Exit'
-                            : 'बंद'
-                          : isEn
-                            ? 'Fullscreen'
-                            : 'पूर्णस्क्रीन'}
-                      </span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => ingressWebglRef.current?.zoomIn()}
+                        title={isEn ? 'Zoom In' : 'ज़ूम इन'}
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">add</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => ingressWebglRef.current?.zoomOut()}
+                        title={isEn ? 'Zoom Out' : 'ज़ूम आउट'}
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">remove</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIngressViewPreset('helix');
+                          ingressWebglRef.current?.resetOrbit();
+                        }}
+                        title={isEn ? 'Reset View' : 'रीसेट दृश्य'}
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">restart_alt</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={toggleIngressFullscreen}
+                        aria-label={isIngressFullscreen ? 'Exit Fullscreen' : 'Fullscreen 3D Timeline'}
+                        className={`h-8 px-2.5 rounded-lg flex items-center gap-1 font-semibold text-xs transition-colors ${
+                          isIngressFullscreen
+                            ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-md'
+                            : 'text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[18px]">
+                          {isIngressFullscreen ? 'fullscreen_exit' : 'fullscreen'}
+                        </span>
+                        <span className="hidden sm:inline">
+                          {isIngressFullscreen
+                            ? isEn
+                              ? 'Exit'
+                              : 'बंद'
+                            : isEn
+                              ? 'Fullscreen'
+                              : 'पूर्णस्क्रीन'}
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 )}
 
                 {clampedIngressTooltip && (
                   <div
                     style={{ left: clampedIngressTooltip.left, top: clampedIngressTooltip.top }}
-                    className="absolute z-20 w-[248px] pointer-events-none rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-high p-3 shadow-lg text-xs"
+                    className="absolute z-20 w-[min(248px,calc(100vw-2rem))] pointer-events-none rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-high p-3 shadow-lg text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-light-on-surface dark:text-dark-on-surface">
@@ -1016,7 +1116,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
               </div>
 
               {selectedIngressEvent && (
-                <div className="border-t border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/70 dark:bg-dark-surface-container/60 px-5 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="border-t border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/70 dark:bg-dark-surface-container/60 px-3.5 sm:px-5 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div
                       className="w-9 h-9 rounded-xl flex items-center justify-center text-base font-bold text-white shrink-0"
@@ -1051,7 +1151,13 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
       {/* Analytical Telemetry, Profile Selector & Cosmic Weather Below the 3D Viewport */}
       <div
         ref={detailsSectionRef}
-        className={`${showProfileSelector ? 'max-w-7xl w-full mx-auto px-4 lg:px-6' : 'w-full'} py-6 flex flex-col gap-6`}
+        className={`${
+          showProfileSelector
+            ? isPageFullscreen
+              ? 'max-w-none w-full mx-auto px-2.5 sm:px-4 lg:px-6'
+              : 'max-w-7xl w-full mx-auto px-4 lg:px-6'
+            : 'w-full'
+        } py-6 flex flex-col gap-6`}
       >
         <header className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-light-outline-variant dark:border-dark-outline-variant">
           <div className="flex flex-col gap-1">
@@ -1303,6 +1409,315 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
           </article>
         </section>
 
+        {/* Real-Life Practical Effects & Precautions Center (Benefic vs Malefic) */}
+        <section
+          ref={practicalSectionRef}
+          aria-label={
+            isEn
+              ? 'Practical Real-Life Effects & Precautions (Benefic vs Malefic)'
+              : 'शुभ व अशुभ ग्रह-दृष्टि: व्यावहारिक जीवन प्रभाव एवं सावधानियाँ'
+          }
+          className="rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4"
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+            <div className="flex flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="material-symbols-outlined text-[20px] text-amber-600 dark:text-amber-400" aria-hidden="true">
+                  shield
+                </span>
+                <h2 className="font-headline text-base sm:text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+                  {isEn
+                    ? 'Real-Life Aspect Effects & Precautions (Benefic vs Malefic)'
+                    : languageMode === 'hinglish'
+                      ? 'Shubh vs Ashubh Effects & Real-Life Precautions'
+                      : 'शुभ व अशुभ ग्रह-दृष्टि: व्यावहारिक जीवन प्रभाव एवं सावधानियाँ'}
+                </h2>
+              </div>
+              <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isEn
+                  ? 'Understand how active 3D planetary angles, combustion, retrograde states & Rahu Kaal affect real work, money, relations & health—and click any card to inspect its beam in 3D.'
+                  : 'सक्रिय ३D ग्रह-दृष्टि, अस्त, वक्री व राहुकाल का कार्य, धन, रिश्तों व स्वास्थ्य पर वास्तविक प्रभाव तथा स्पष्ट "क्या करें / क्या टालें" निर्देश।'}
+              </p>
+            </div>
+
+            {/* Segmented Filter Tabs */}
+            <div
+              role="tablist"
+              aria-label={isEn ? 'Filter Aspect Polarity' : 'प्रभाव श्रेणी चुनें'}
+              className="flex flex-wrap items-center gap-1 p-1 rounded-xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container dark:bg-dark-surface-container text-xs self-start"
+            >
+              {(
+                [
+                  {
+                    id: 'all' as const,
+                    label: isEn
+                      ? `All (${analyzedAspects.length + skyConditionAlerts.length})`
+                      : `सभी (${analyzedAspects.length + skyConditionAlerts.length})`,
+                  },
+                  {
+                    id: 'benefic' as const,
+                    label: isEn
+                      ? `Benefic (+${aspectSummaryCounts.benefic})`
+                      : `शुभ (+${aspectSummaryCounts.benefic})`,
+                  },
+                  {
+                    id: 'malefic' as const,
+                    label: isEn
+                      ? `Malefic / Caution (!${aspectSummaryCounts.malefic})`
+                      : `अशुभ व सावधानी (!${aspectSummaryCounts.malefic})`,
+                  },
+                  {
+                    id: 'alerts' as const,
+                    label: isEn
+                      ? `Sky Alerts (${skyConditionAlerts.length})`
+                      : `आकाशीय योग (${skyConditionAlerts.length})`,
+                  },
+                ] as const
+              ).map((tab) => {
+                const active = guidanceFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setGuidanceFilter(tab.id)}
+                    className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-2xs'
+                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Cosmic Polarity Balance Meter */}
+          {(() => {
+            const totalPol = Math.max(1, aspectSummaryCounts.benefic + aspectSummaryCounts.malefic);
+            const beneficPct = Math.round((aspectSummaryCounts.benefic / totalPol) * 100);
+            return (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums">
+                  <span className="text-emerald-700 dark:text-emerald-300 font-semibold">
+                    ● {aspectSummaryCounts.benefic} {isEn ? 'Benefic Flows' : 'शुभ संयोग'}
+                  </span>
+                  <span className="text-rose-700 dark:text-rose-300 font-semibold">
+                    ▲ {aspectSummaryCounts.malefic} {isEn ? 'Caution / Malefic' : 'सावधानी योग्य'}
+                  </span>
+                </div>
+                <div className="flex-1 max-w-md h-2 rounded-full bg-rose-500/25 overflow-hidden border border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+                  <div
+                    className="h-full bg-emerald-600 dark:bg-emerald-400 transition-all duration-300"
+                    style={{ width: `${beneficPct}%` }}
+                  />
+                </div>
+                <span className="font-mono text-[11px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {beneficPct}% {isEn ? 'Harmonic Balance' : 'शुभ संतुलन'}
+                </span>
+              </div>
+            );
+          })()}
+
+          {/* Sky Condition Alerts (Rahu Kaal, Abhijit, Combustion, War, Sade-Sati, Grahan) */}
+          {(guidanceFilter === 'all' || guidanceFilter === 'alerts' || guidanceFilter === 'malefic') &&
+            skyConditionAlerts.filter((al) =>
+              guidanceFilter === 'malefic' ? al.polarity === 'malefic' : true
+            ).length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {skyConditionAlerts
+                  .filter((al) => (guidanceFilter === 'malefic' ? al.polarity === 'malefic' : true))
+                  .map((al) => (
+                    <article
+                      key={al.id}
+                      className={`rounded-xl border p-3.5 flex flex-col gap-2 ${
+                        al.polarity === 'benefic'
+                          ? 'border-emerald-500/35 bg-emerald-500/5'
+                          : al.polarity === 'malefic'
+                            ? 'border-rose-500/35 bg-rose-500/5'
+                            : 'border-amber-500/35 bg-amber-500/5'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span
+                            className={`inline-block font-mono text-[10px] font-bold px-2 py-0.5 rounded border mb-1 ${
+                              al.polarity === 'benefic'
+                                ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
+                                : al.polarity === 'malefic'
+                                  ? 'bg-rose-600/15 text-rose-700 dark:text-rose-300 border-rose-500/40'
+                                  : 'bg-amber-600/15 text-amber-800 dark:text-amber-300 border-amber-500/40'
+                            }`}
+                          >
+                            {al.badgeLabel}
+                          </span>
+                          <h3 className="font-title text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
+                            {al.title}
+                          </h3>
+                          <span className="font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            {al.astroReason}
+                          </span>
+                        </div>
+                        {al.planetKey && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                              focusPlanetIn3D(al.planetKey!);
+                            }}
+                            className="shrink-0 px-2.5 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:border-light-primary"
+                          >
+                            {isEn ? 'Focus 3D' : '३D में देखें'}
+                          </button>
+                        )}
+                      </div>
+
+                      <p className="text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                        {al.realLifeEffect}
+                      </p>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                        <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1.5">
+                          <strong className="block font-mono text-[10px] text-emerald-800 dark:text-emerald-300">
+                            {isEn ? 'Do / Practice' : 'क्या करें'}
+                          </strong>
+                          {al.doAction}
+                        </div>
+                        <div className="rounded-lg bg-rose-500/10 border border-rose-500/25 px-2.5 py-1.5">
+                          <strong className="block font-mono text-[10px] text-rose-800 dark:text-rose-300">
+                            {isEn ? 'Precaution / Avoid' : 'सावधानी / क्या टालें'}
+                          </strong>
+                          {al.precautionAvoid}
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+              </div>
+            )}
+
+          {/* Active Aspect Practical Guidance Cards */}
+          {guidanceFilter !== 'alerts' && (() => {
+            const visibleList = analyzedAspects.filter((item) => {
+              if (guidanceFilter === 'benefic') return item.guidance.polarity === 'benefic';
+              if (guidanceFilter === 'malefic') return item.guidance.polarity === 'malefic';
+              return true;
+            });
+
+            if (visibleList.length === 0) {
+              return (
+                <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant py-2">
+                  {isEn
+                    ? 'No active aspects match this polarity on the current date. Scrub ±30 days on the 3D sphere or switch filter tabs.'
+                    : 'वर्तमान तिथि पर इस श्रेणी की कोई सक्रिय दृष्टि नहीं है। अन्य दिन देखने हेतु समय स्क्रबर बदलें।'}
+                </p>
+              );
+            }
+
+            return (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                {visibleList.slice(0, 8).map(({ aspect: asp, guidance }) => {
+                  const isSelected = selectedAspectId === asp.id;
+                  const virupas = asp.balaVirupas ?? Math.round((asp.balaScore ?? 0.6) * 60);
+                  return (
+                    <article
+                      key={asp.id}
+                      className={`rounded-xl border p-4 flex flex-col gap-2.5 transition-colors ${
+                        isSelected
+                          ? 'border-light-primary dark:border-dark-primary bg-light-primary/5 dark:bg-dark-primary/10'
+                          : 'border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/50 dark:bg-dark-surface-container/40'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                            <span
+                              className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded border ${
+                                guidance.polarity === 'benefic'
+                                  ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
+                                  : guidance.polarity === 'malefic'
+                                    ? 'bg-rose-600/15 text-rose-700 dark:text-rose-300 border-rose-500/40'
+                                    : 'bg-amber-600/15 text-amber-800 dark:text-amber-300 border-amber-500/40'
+                              }`}
+                            >
+                              {guidance.badgeLabel}
+                            </span>
+                            <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                              {asp.orbDeg.toFixed(1)}° {isEn ? 'orb' : 'अंतर'} · {virupas}/60 {isEn ? 'Bala' : 'बल'}
+                            </span>
+                          </div>
+                          <h3 className="font-headline text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
+                            {isEn
+                              ? asp.personalEffectTitleEn || `${asp.fromNameEn.split(' ')[0]} → ${asp.toNameEn.split(' ')[0]}`
+                              : asp.personalEffectTitleHi || `${asp.fromNameHi} → ${asp.toNameHi}`}
+                          </h3>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => focusAspectIn3D(asp)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[11px] font-semibold hover:opacity-90 shrink-0"
+                        >
+                          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                            3d_rotation
+                          </span>
+                          <span>{isEn ? 'View Beam in 3D' : '३D में देखें'}</span>
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                        {guidance.domains.map((dom) => (
+                          <span
+                            key={dom.id}
+                            className="px-2 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface"
+                          >
+                            {dom.label}
+                          </span>
+                        ))}
+                        {asp.dashaBoostEn && (
+                          <span className="px-2 py-0.5 rounded bg-amber-600/15 text-amber-800 dark:text-amber-300 border border-amber-500/35">
+                            {isEn ? asp.dashaBoostEn : asp.dashaBoostHi}
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                        {guidance.realLifeEffect}
+                      </p>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                        <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-2">
+                          <strong className="block font-mono text-[10px] text-emerald-800 dark:text-emerald-300 mb-0.5">
+                            {isEn ? 'Action / What To Do' : 'क्या करें'}
+                          </strong>
+                          <span className="text-light-on-surface dark:text-dark-on-surface leading-snug">
+                            {guidance.doAction}
+                          </span>
+                        </div>
+                        <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-2.5 py-2">
+                          <strong className="block font-mono text-[10px] text-rose-800 dark:text-rose-300 mb-0.5">
+                            {isEn ? 'Precaution / Avoid' : 'सावधानी व क्या टालें'}
+                          </strong>
+                          <span className="text-light-on-surface dark:text-dark-on-surface leading-snug">
+                            {guidance.precautionAvoid}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="text-[11px] font-medium text-light-primary dark:text-dark-primary pt-1 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+                        <strong>{isEn ? 'Practical Remedy: ' : 'उपाय: '}</strong>
+                        {guidance.remedy}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            );
+          })()}
+        </section>
+
         {/* Active Drishti Connections & Top Tightest Orbs Summary Strip */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Selected Planet Drishti Connections */}
@@ -1323,12 +1738,15 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                 const balaVal = asp.balaScore ?? 0.58;
                 const balaPct = Math.round(balaVal * 100);
                 const virupas = asp.balaVirupas ?? Math.round(balaVal * 60);
+                const polarity = classifyAspectPolarity(asp);
                 return (
-                  <div
+                  <button
                     key={asp.id}
-                    className="flex flex-col gap-1 text-xs py-1.5 border-b last:border-b-0 border-light-outline-variant/50 dark:border-dark-outline-variant/50"
+                    type="button"
+                    onClick={() => focusAspectIn3D(asp)}
+                    className="text-left flex flex-col gap-1 text-xs py-1.5 px-2 -mx-2 rounded-lg border-b last:border-b-0 border-light-outline-variant/50 dark:border-dark-outline-variant/50 hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2 w-full">
                       <div className="flex items-center gap-2 min-w-0">
                         <span
                           className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -1338,10 +1756,31 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                           }}
                           aria-hidden="true"
                         />
-                        <span className="text-light-on-surface dark:text-dark-on-surface truncate">
+                        <span className="text-light-on-surface dark:text-dark-on-surface truncate font-medium">
                           {isEn
                             ? `${asp.fromNameEn.split(' ')[0]} → ${asp.toNameEn.split(' ')[0]}`
                             : `${asp.fromNameHi} → ${asp.toNameHi}`}
+                        </span>
+                        <span
+                          className={`font-mono text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                            polarity === 'benefic'
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : polarity === 'malefic'
+                                ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                                : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                          }`}
+                        >
+                          {polarity === 'benefic'
+                            ? isEn
+                              ? 'Benefic'
+                              : 'शुभ'
+                            : polarity === 'malefic'
+                              ? isEn
+                                ? 'Caution'
+                                : 'सावधानी'
+                              : isEn
+                                ? 'Mixed'
+                                : 'संतुलित'}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
@@ -1363,7 +1802,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                         }}
                       />
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>

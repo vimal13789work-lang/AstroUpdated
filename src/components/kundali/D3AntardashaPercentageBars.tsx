@@ -1,34 +1,67 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
+import { useUserProfile } from '../../context/UserProfileContext';
 
 interface D3AntardashaPercentageBarsProps {
-  mahadashaName: string;
-  antardashas: { planetNameHi: string; planetNameEn: string; percentage: number; yearsLeft: string }[];
+  mahadashaName?: string;
+  antardashas?: { planetNameHi: string; planetNameEn: string; percentage: number; yearsLeft: string }[];
   languageMode: AppLanguageMode;
 }
 
 export const D3AntardashaPercentageBars: React.FC<D3AntardashaPercentageBarsProps> = ({
-  mahadashaName,
-  antardashas,
+  mahadashaName: passedMahaName,
+  antardashas: passedAntars,
   languageMode,
 }) => {
   const isEn = languageMode === 'en';
+  const { dasha } = useUserProfile();
 
-  const defaultAntars = antardashas.length
-    ? antardashas
-    : [
-        { planetNameHi: 'सूर्य (Sun)', planetNameEn: 'Sun', percentage: 25, yearsLeft: '1.2 Years' },
-        { planetNameHi: 'चन्द्र (Moon)', planetNameEn: 'Moon', percentage: 40, yearsLeft: '2.1 Years' },
-        { planetNameHi: 'मंगल (Mars)', planetNameEn: 'Mars', percentage: 15, yearsLeft: '0.8 Years' },
-        { planetNameHi: 'राहु (Rahu)', planetNameEn: 'Rahu', percentage: 20, yearsLeft: '1.0 Years' },
-      ];
+  const activeMaha = dasha.activeMahadasha;
+  const currentMahaName =
+    passedMahaName ||
+    (isEn
+      ? activeMaha.planet.key.charAt(0).toUpperCase() + activeMaha.planet.key.slice(1)
+      : activeMaha.planet.nameHi);
+
+  const calculatedAntars = useMemo(() => {
+    if (passedAntars && passedAntars.length > 0) return passedAntars;
+    const now = new Date().getTime();
+    const mahaDuration = Math.max(1, activeMaha.durationYears);
+
+    return activeMaha.antardashas.map((ant) => {
+      const startMs = new Date(ant.startDate).getTime();
+      const endMs = new Date(ant.endDate).getTime();
+      const totalSpan = Math.max(1, endMs - startMs);
+      const isPast = now >= endMs;
+      const isCurrent = now >= startMs && now < endMs;
+      const antYears = (endMs - startMs) / (365.25 * 86400000);
+
+      let pct = 0;
+      if (isPast) pct = 100;
+      else if (isCurrent) pct = Math.round(((now - startMs) / totalSpan) * 100);
+      else pct = 0;
+
+      const proportionOfMaha = Math.round((antYears / mahaDuration) * 100);
+      const yearsLeft = isCurrent
+        ? `${Math.max(0.1, (endMs - now) / (365.25 * 86400000)).toFixed(1)} ${isEn ? 'Years left' : 'वर्ष शेष'}`
+        : `${antYears.toFixed(1)} ${isEn ? 'Years' : 'वर्ष'}`;
+
+      const enName = ant.planet.key.charAt(0).toUpperCase() + ant.planet.key.slice(1);
+      return {
+        planetNameHi: `${ant.planet.nameHi} (${proportionOfMaha}% महादशा अंश)`,
+        planetNameEn: `${enName} (${proportionOfMaha}% span)`,
+        percentage: isCurrent ? pct : isPast ? 100 : proportionOfMaha,
+        yearsLeft,
+      };
+    });
+  }, [passedAntars, activeMaha, isEn]);
 
   return (
     <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 shadow-sm space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
-            {pickLang(languageMode, `${mahadashaName} महादशा के अंतर्गत अंतर्दशा प्रतिशत बार`, `Antardasha Percentage Breakdown (${mahadashaName})`)}
+            {pickLang(languageMode, `${currentMahaName} महादशा के अंतर्गत अंतर्दशा प्रतिशत बार`, `Antardasha Percentage Breakdown (${currentMahaName})`)}
           </h3>
           <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {pickLang(languageMode, 'प्रत्येक अंतर्दशा का शेष समयावधि प्रतिशत व काल', 'Remaining time percentage for each planetary influence')}
@@ -37,7 +70,7 @@ export const D3AntardashaPercentageBars: React.FC<D3AntardashaPercentageBarsProp
       </div>
 
       <div className="space-y-3">
-        {defaultAntars.map((ant, idx) => (
+        {calculatedAntars.map((ant, idx) => (
           <div key={idx} className="space-y-1">
             <div className="flex items-center justify-between text-xs font-semibold">
               <span className="text-light-on-surface dark:text-dark-on-surface">

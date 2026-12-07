@@ -294,7 +294,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
     { id: 'general', icon: 'tune', hi: 'सामान्य व ज्योतिष', en: 'General & Astro' },
     { id: 'homepage', icon: 'dashboard_customize', hi: 'होमपेज बिल्डर', en: 'Homepage Builder' },
     { id: 'alerts', icon: 'notifications_active', hi: 'मुहूर्त अलर्ट', en: 'Muhurat Alerts' },
-    { id: 'data-pwa', icon: 'cloud_done', hi: 'क्लाउड सिंक, बैकअप व PWA', en: 'Cloud Sync, Backup & PWA' },
+    { id: 'data-pwa', icon: 'database', hi: 'स्थानीय डेटाबेस, बैकअप व PWA', en: 'Local Database, Backup & PWA' },
   ];
 
   return (
@@ -327,7 +327,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
       {/* Sub-navigation Tabs */}
       <nav
         aria-label="Settings Sections"
-        className="flex flex-wrap items-center gap-2 border-b border-light-outline-variant dark:border-dark-outline-variant pb-3"
+        className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-light-outline-variant dark:border-dark-outline-variant pb-3"
       >
         {SUB_TABS.map((tab) => {
           const active = activeSubTab === tab.id;
@@ -336,9 +336,9 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setActiveSubTab(tab.id)}
-              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-full text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-semibold transition-colors whitespace-nowrap ${
                 active
-                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-2xs'
                   : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container'
               }`}
             >
@@ -697,26 +697,36 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
 
             {/* Curated Role Presets */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {HOMEPAGE_ROLE_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => applyHomepagePreset(preset.blockIds)}
-                  className="p-3.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container hover:border-light-primary dark:hover:border-dark-primary text-left transition-colors flex flex-col gap-1"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
-                      {preset.labelHi}
-                    </span>
-                    <span className="text-[11px] font-mono text-light-primary dark:text-dark-primary">
-                      {preset.blockIds.length} {isEn ? 'blocks' : 'खंड'}
-                    </span>
-                  </div>
-                  <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-                    {preset.subtitleHi}
-                  </p>
-                </button>
-              ))}
+              {HOMEPAGE_ROLE_PRESETS.map((preset) => {
+                const enabledSet = new Set(homepageConfig.filter((b) => b.enabled).map((b) => b.id));
+                const isPresetActive =
+                  preset.blockIds.length === enabledSet.size &&
+                  preset.blockIds.every((id) => enabledSet.has(id));
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => applyHomepagePreset(preset.blockIds)}
+                    className={`p-3.5 rounded-lg border text-left transition-colors flex flex-col gap-1 ${
+                      isPresetActive
+                        ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15'
+                        : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container hover:border-light-primary dark:hover:border-dark-primary'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
+                        {preset.labelHi}
+                      </span>
+                      <span className="text-[11px] font-mono tabular-nums text-light-primary dark:text-dark-primary">
+                        {preset.blockIds.length} {isEn ? 'blocks' : 'खंड'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+                      {preset.subtitleHi}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
           </article>
 
@@ -766,7 +776,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                         disabled={idx === 0}
                         onClick={() => moveHomepageBlockByStep(item.id, -1)}
                         aria-label={isEn ? 'Move up' : 'ऊपर ले जाएँ'}
-                        className="w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container disabled:opacity-35"
+                        className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container disabled:opacity-35"
                       >
                         <span className="material-symbols-outlined text-[16px]">arrow_upward</span>
                       </button>
@@ -775,7 +785,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                         disabled={idx === homepageConfig.length - 1}
                         onClick={() => moveHomepageBlockByStep(item.id, 1)}
                         aria-label={isEn ? 'Move down' : 'नीचे ले जाएँ'}
-                        className="w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container disabled:opacity-35"
+                        className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container disabled:opacity-35"
                       >
                         <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
                       </button>
@@ -1381,7 +1391,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                 type="button"
                 onClick={refreshCacheStats}
                 aria-label={isEn ? 'Refresh cache stats' : 'कैश ताज़ा करें'}
-                className="w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary"
+                className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary shrink-0"
               >
                 <span className="material-symbols-outlined text-[16px]">refresh</span>
               </button>

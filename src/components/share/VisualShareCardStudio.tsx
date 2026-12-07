@@ -633,11 +633,11 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-5xl max-h-[92vh] rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-5xl max-h-[92dvh] rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Studio Header */}
-        <header className="px-5 py-4 border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-3 shrink-0">
+        <header className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <span className="w-9 h-9 rounded-lg bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
@@ -645,7 +645,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
               </span>
             </span>
             <div className="min-w-0">
-              <h2 className="font-headline text-xl font-bold text-light-on-surface dark:text-dark-on-surface truncate">
+              <h2 className="font-headline text-lg sm:text-xl font-bold text-light-on-surface dark:text-dark-on-surface truncate">
                 {pickLang(languageMode, 'विजुअल शेयर कार्ड स्टूडियो', 'Visual Share Card Studio')}
               </h2>
               <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
@@ -669,9 +669,9 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
         </header>
 
         {/* Main Studio Grid */}
-        <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 lg:grid-cols-12">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain grid grid-cols-1 lg:grid-cols-12">
           {/* Left Column: Controls */}
-          <div className="lg:col-span-5 p-5 border-b lg:border-b-0 lg:border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-5">
+          <div className="lg:col-span-5 p-4 sm:p-5 border-b lg:border-b-0 lg:border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-5">
             {/* Template Picker */}
             <div className="flex flex-col gap-2">
               <span className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -713,7 +713,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
               <span className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {pickLang(languageMode, '२. सोशल मीडिया आकार', '2. Social Aspect Ratio')}
               </span>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                 {ASPECT_OPTIONS.map((opt) => {
                   const active = aspectRatio === opt.id;
                   return (
@@ -721,7 +721,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                       key={opt.id}
                       type="button"
                       onClick={() => setAspectRatio(opt.id)}
-                      className={`p-2.5 rounded-lg border text-left transition-colors flex flex-col gap-0.5 ${
+                      className={`p-2 sm:p-2.5 rounded-lg border text-left transition-colors flex flex-col gap-0.5 ${
                         active
                           ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary'
                           : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container'
@@ -999,7 +999,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
 
             {/* Export Actions */}
             <div className="pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={handleDownloadPng}
@@ -1023,7 +1023,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                   <span>{pickLang(languageMode, 'कार्ड साझा करें', 'Share Card')}</span>
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={handleCopyImage}
@@ -1055,7 +1055,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
           </div>
 
           {/* Right Column: Live Preview Stage */}
-          <div className="lg:col-span-7 p-5 bg-light-surface-container-low dark:bg-dark-surface flex flex-col items-center justify-center gap-3">
+          <div className="lg:col-span-7 p-4 sm:p-5 bg-light-surface-container-low dark:bg-dark-surface flex flex-col items-center justify-center gap-3">
             <div
               className={`${previewFrameClass} rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container overflow-hidden shadow-lg flex items-center justify-center relative transition-all duration-200`}
             >

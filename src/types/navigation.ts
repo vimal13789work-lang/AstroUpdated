@@ -39,7 +39,8 @@ export type KundaliSubViewId =
   | 'gemstones-remedies'
   | 'family-pulse'
   | 'learn-chart'
-  | 'rectification';
+  | 'rectification'
+  | 'timing-muhurat';
 
 export type ChartSubModeId =
   | 'main'

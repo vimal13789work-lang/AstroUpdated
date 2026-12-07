@@ -253,7 +253,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
         <div className="lg:col-span-7 rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5">
           {oracleMode === 'ram-shalaka' ? (
             <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 <span>
                   {isEn
                     ? 'Tap any Devanagari letter with calm faith (every 9th cell forms your Chaupai).'
@@ -263,45 +263,52 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedIndex(null)}
-                    className="text-amber-700 dark:text-amber-300 font-semibold hover:underline shrink-0 ml-2"
+                    className="text-amber-700 dark:text-amber-300 font-semibold hover:underline shrink-0"
                   >
                     {isEn ? 'Clear' : 'साफ़ करें'}
                   </button>
                 )}
               </div>
 
-              <div
-                className="grid grid-cols-15 gap-1 select-none"
-                style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))' }}
-                role="grid"
-                aria-label={isEn ? 'Ram Shalaka 15 by 15 letter matrix' : 'राम शलाका १५ गुणा १५ अक्षर तालिका'}
-              >
-                {gridCells.map((cell) => {
-                  const isOrigin = cell.index === selectedIndex;
-                  const isInChain = activeChainIndices.has(cell.index);
-                  return (
-                    <button
-                      key={cell.index}
-                      type="button"
-                      onClick={() => handleSelectShalakaCell(cell.index)}
-                      title={`(${cell.row + 1}, ${cell.col + 1}) · ${cell.akshara}`}
-                      className={`aspect-square rounded text-[11px] sm:text-xs font-semibold flex items-center justify-center transition-all tabular-nums ${
-                        isOrigin
-                          ? 'bg-orange-600 text-white ring-2 ring-amber-400 scale-105 font-bold shadow-sm'
-                          : isInChain
-                            ? 'bg-amber-500/25 dark:bg-amber-500/35 text-amber-900 dark:text-amber-100 border border-amber-500/50 font-bold'
-                            : 'bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-amber-500/15 border border-light-outline-variant/40 dark:border-dark-outline-variant/40'
-                      }`}
-                    >
-                      {cell.akshara}
-                    </button>
-                  );
-                })}
+              <div className="sm:hidden flex items-center justify-end gap-1 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                <span className="material-symbols-outlined text-[13px]" aria-hidden="true">swipe</span>
+                <span>{isEn ? 'Swipe 15×15 grid to tap clearly' : 'स्पष्ट चयन हेतु १५×१५ तालिका दाएँ-बाएँ खिसकाएँ'}</span>
+              </div>
+
+              <div className="w-full overflow-x-auto pb-1">
+                <div
+                  className="grid gap-1 select-none min-w-[460px] sm:min-w-0"
+                  style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))' }}
+                  role="grid"
+                  aria-label={isEn ? 'Ram Shalaka 15 by 15 letter matrix' : 'राम शलाका १५ गुणा १५ अक्षर तालिका'}
+                >
+                  {gridCells.map((cell) => {
+                    const isOrigin = cell.index === selectedIndex;
+                    const isInChain = activeChainIndices.has(cell.index);
+                    return (
+                      <button
+                        key={cell.index}
+                        type="button"
+                        onClick={() => handleSelectShalakaCell(cell.index)}
+                        title={`(${cell.row + 1}, ${cell.col + 1}) · ${cell.akshara}`}
+                        className={`aspect-square rounded text-xs font-semibold flex items-center justify-center transition-all tabular-nums ${
+                          isOrigin
+                            ? 'bg-orange-600 text-white ring-2 ring-amber-400 scale-105 font-bold shadow-sm'
+                            : isInChain
+                              ? 'bg-amber-500/25 dark:bg-amber-500/35 text-amber-900 dark:text-amber-100 border border-amber-500/50 font-bold'
+                              : 'bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-amber-500/15 border border-light-outline-variant/40 dark:border-dark-outline-variant/40'
+                        }`}
+                      >
+                        {cell.akshara}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           ) : (
             <div className="flex flex-col gap-4">
-              <div className="flex items-center justify-between text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 <span>
                   {isEn
                     ? 'Focus on Sri Hanuman and select a sacred number from 1 to 49.'
@@ -311,7 +318,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedHanumanNum(null)}
-                    className="text-orange-700 dark:text-orange-300 font-semibold hover:underline shrink-0 ml-2"
+                    className="text-orange-700 dark:text-orange-300 font-semibold hover:underline shrink-0"
                   >
                     {isEn ? 'Reset' : 'रीसेट'}
                   </button>
@@ -319,7 +326,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
               </div>
 
               {/* 7x7 Hanuman Prashna Grid inside sacred Chakra framing */}
-              <div className="grid grid-cols-7 gap-2">
+              <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
                 {Array.from({ length: 49 }, (_, i) => i + 1).map((num) => {
                   const active = selectedHanumanNum === num;
                   return (
@@ -327,7 +334,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
                       key={num}
                       type="button"
                       onClick={() => handleSelectHanumanNumber(num)}
-                      className={`aspect-square rounded-xl font-mono text-sm sm:text-base font-bold tabular-nums transition-all border ${
+                      className={`aspect-square min-h-[38px] rounded-xl font-mono text-sm sm:text-base font-bold tabular-nums transition-all border ${
                         active
                           ? 'bg-gradient-to-br from-orange-600 to-amber-600 text-white border-transparent scale-105 shadow-md'
                           : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-orange-500 hover:bg-orange-500/10'

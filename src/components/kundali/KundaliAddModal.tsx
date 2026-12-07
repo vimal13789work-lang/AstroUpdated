@@ -168,7 +168,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label={isEn ? 'Janmkundali Add & Matchmaking' : 'जन्मकुंडली जोड़ें एवं मिलान'}
@@ -176,20 +176,20 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="w-full max-w-lg rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
         {/* Modal Header */}
-        <header className="flex items-center justify-between gap-3 px-5 py-4 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
-          <div className="flex items-center gap-2.5">
+        <header className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-8 h-8 rounded-lg bg-light-primary/15 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 person_add
               </span>
             </span>
-            <div>
-              <h2 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface leading-tight">
+            <div className="min-w-0">
+              <h2 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface leading-tight truncate">
                 {isEn ? 'Janmkundali & Matchmaking' : 'जन्मकुंडली जोड़ें एवं मिलान'}
               </h2>
-              <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
                 {isEn
                   ? 'Add single horoscope, matchmaking partner, or edit birth details'
                   : 'नई कुंडली जोड़ें, मिलान साथी जोड़ें या जन्म विवरण संपादित करें'}
@@ -201,7 +201,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={isEn ? 'Close' : 'बंद करें'}
-            className="p-1.5 rounded-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors"
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors shrink-0"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               close
@@ -260,7 +260,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="p-5 overflow-y-auto">
+        <div className="p-4 sm:p-5 overflow-y-auto overscroll-contain">
           {/* MODE 1: Single User Horoscope Add */}
           {mode === 'single' && (
             <form onSubmit={handleSubmitSingle} className="flex flex-col gap-4">
@@ -359,7 +359,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                 <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {isEn ? 'After saving, set as:' : 'सहेजने के बाद चुनें:'}
                 </span>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setSingleTarget('primary')}
@@ -385,7 +385,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
                 <button
                   type="button"
                   onClick={onClose}
@@ -499,7 +499,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
                 <button
                   type="button"
                   onClick={onClose}
@@ -631,7 +631,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                 </label>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
                 {savedProfiles.length > 1 ? (
                   <button
                     type="button"

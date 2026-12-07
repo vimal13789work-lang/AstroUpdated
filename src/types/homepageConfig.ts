@@ -1,5 +1,6 @@
 export type HomepageBlockId =
   | 'daily-summary'
+  | 'behaviour-pulse'
   | 'daily-mantra'
   | 'chandra-gochar'
   | 'graha-hora'
@@ -21,6 +22,34 @@ export type HomepageBlockId =
   | 'muhurat-planner'
   | 'mood-correlation'
   | 'jyotish-qa';
+
+export type WidgetSpanOption = 'sm' | 'md' | 'lg';
+
+export const DEFAULT_WIDGET_SPANS: Record<HomepageBlockId, WidgetSpanOption> = {
+  'daily-summary': 'md',
+  'behaviour-pulse': 'md',
+  'cosmic-alignment': 'lg',
+  'muhurat-planner': 'md',
+  'monthly-cosmic-trend': 'md',
+  'cosmic-transit-map': 'md',
+  'dasha-psychology': 'md',
+  'dasha-timeline': 'md',
+  'mood-correlation': 'md',
+  'solar-dial': 'md',
+  'daily-rashifal': 'md',
+  'daily-mantra': 'sm',
+  'graha-hora': 'sm',
+  'chandra-gochar': 'sm',
+  'daily-quick-guide': 'sm',
+  'shubh-muhurat': 'sm',
+  'sadhana-tracker': 'sm',
+  'vedic-festivals': 'sm',
+  'daily-rituals': 'sm',
+  'lunar-phase-calendar': 'sm',
+  'vedic-insights': 'sm',
+  'astronomy-fact': 'sm',
+  'jyotish-qa': 'md',
+};
 
 export type HomepageBlockCategoryHi =
   | 'पंचांग'
@@ -48,6 +77,13 @@ export const HOMEPAGE_BLOCK_REGISTRY: HomepageBlockMeta[] = [
     subtitleEn: 'Daily Summary',
     descriptionHi: 'आज की तिथि, नक्षत्र और योग का संक्षिप्त सार एवं विस्तृत पंचांग के त्वरित लिंक',
     categoryHi: 'पंचांग',
+  },
+  {
+    id: 'behaviour-pulse',
+    titleHi: 'व्यवहार व मनःस्थिति पल्स',
+    subtitleEn: 'Behaviour Pulse',
+    descriptionHi: 'दशा–चन्द्र संतुलन स्कोर, सार्थक अभ्यास, मानसिक सावधानी और १-टैप मूड चेक-इन',
+    categoryHi: 'जन्म कुंडली',
   },
   {
     id: 'cosmic-alignment',
@@ -209,18 +245,19 @@ export const HOMEPAGE_BLOCK_MAP: Record<HomepageBlockId, HomepageBlockMeta> =
 
 export const POPULAR_HOMEPAGE_PRESET_IDS: HomepageBlockId[] = [
   'daily-summary',
-  'cosmic-alignment',
-  'muhurat-planner',
-  'monthly-cosmic-trend',
-  'cosmic-transit-map',
-  'dasha-psychology',
-  'dasha-timeline',
-  'mood-correlation',
-  'solar-dial',
+  'behaviour-pulse',
   'daily-mantra',
-  'daily-rashifal',
   'graha-hora',
   'daily-quick-guide',
+  'solar-dial',
+  'daily-rashifal',
+  'cosmic-alignment',
+  'muhurat-planner',
+  'dasha-psychology',
+  'monthly-cosmic-trend',
+  'cosmic-transit-map',
+  'dasha-timeline',
+  'mood-correlation',
   'sadhana-tracker',
   'jyotish-qa',
 ];
@@ -239,6 +276,7 @@ export const HOMEPAGE_ROLE_PRESETS: HomepageRolePreset[] = [
     subtitleHi: 'आज का पंचांग सार, मुहूर्त निर्णय व .ics, ३०-दिवसीय प्रवृत्ति, लाइव होरा, दैनिक राशिफल और मंत्र',
     blockIds: [
       'daily-summary',
+      'behaviour-pulse',
       'cosmic-alignment',
       'muhurat-planner',
       'monthly-cosmic-trend',
@@ -257,6 +295,7 @@ export const HOMEPAGE_ROLE_PRESETS: HomepageRolePreset[] = [
     subtitleHi: 'दैनिक राशिफल, ३०-दिवसीय मासिक प्रवृत्ति, गोचर मानचित्र, दशा मनोविज्ञान व मनःस्थिति सहसंबंध, आचार्य प्रश्नोत्तरी और सूर्य मुहूर्त चक्र',
     blockIds: [
       'daily-summary',
+      'behaviour-pulse',
       'cosmic-alignment',
       'muhurat-planner',
       'monthly-cosmic-trend',
@@ -276,6 +315,7 @@ export const HOMEPAGE_ROLE_PRESETS: HomepageRolePreset[] = [
     subtitleHi: 'दैनिक वैदिक मंत्र, दशा मनोविज्ञान, मनःस्थिति पत्रिका, दैनिक अनुष्ठान, ३०-दिवसीय साधना प्रगति और आगामी पर्व',
     blockIds: [
       'daily-summary',
+      'behaviour-pulse',
       'cosmic-alignment',
       'dasha-psychology',
       'mood-correlation',

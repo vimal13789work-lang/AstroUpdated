@@ -82,6 +82,17 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
   const handleFetchAiReading = async () => {
     setAiLoading(true);
     setAiError(null);
+
+    // Instant offline computation on static hosting or offline networks
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setAiReading(buildOfflineKundaliReading(kundali));
+      setAiLoading(false);
+      return;
+    }
+
+    const timeoutCtrl = new AbortController();
+    const timer = window.setTimeout(() => timeoutCtrl.abort(), 3200);
+
     try {
       const planetSummary = kundali.planets
         .map((p) => `${p.nameHi} भाव ${p.house} (${p.rashiNameHi}, ${p.degreeFormatted}, ${p.dignityLabelHi})`)
@@ -90,6 +101,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
       const res = await fetch('/api/kundali-analysis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: timeoutCtrl.signal,
         body: JSON.stringify({
           name: kundali.name,
           birthDateStr: kundali.birthDateStr,
@@ -106,20 +118,17 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
           sadeSatiStatus: kundali.sadeSati.statusLabelHi,
         }),
       });
+      window.clearTimeout(timer);
       const data = await res.json();
       if (!res.ok || !data?.analysis) {
-        throw new Error(data?.error || 'Analysis unavailable');
+        throw new Error('Analysis unavailable');
       }
       setAiReading(data.analysis as OfflineKundaliReading);
-    } catch (err) {
-      setAiError(
-        err instanceof Error
-          ? err.message
-          : isEn
-            ? 'Showing classical offline analysis.'
-            : 'ऑफ़लाइन शास्त्रीय विश्लेषण प्रदर्शित है।'
-      );
+    } catch {
+      // Seamlessly set local Parashari reading
+      setAiReading(buildOfflineKundaliReading(kundali));
     } finally {
+      window.clearTimeout(timer);
       setAiLoading(false);
     }
   };
@@ -336,6 +345,42 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
             </div>
           </div>
         </article>
+      </section>
+
+      {/* Quick Launch Banner: Timing & Gochar Decision Hub */}
+      <section className="rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 bg-gradient-to-r from-indigo-50/90 via-purple-50/80 to-amber-50/60 dark:from-indigo-950/40 dark:via-purple-950/30 dark:to-amber-950/20 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+        <div className="flex items-start gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <span className="material-symbols-outlined text-[24px]">alarm_on</span>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-600/10 dark:bg-indigo-400/20 text-indigo-700 dark:text-indigo-300">
+                {isEn ? 'Personal Timing Hub' : 'कुंडली व गोचर समय निर्णय'}
+              </span>
+              <span className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1">
+                <span className="material-symbols-outlined text-[13px]">bolt</span>
+                {isEn ? '9 Life Activities' : '९ प्रमुख कार्य'}
+              </span>
+            </div>
+            <h3 className="font-headline text-base sm:text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+              {isEn ? 'Is current time auspicious for land, vehicle, career or finance?' : 'क्या वर्तमान समय भूमि, वाहन, नया व्यवसाय या निवेश के लिए शुभ है?'}
+            </h3>
+            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-1 sm:line-clamp-none">
+              {isEn
+                ? 'Check real-time Gochar, 9-fold Tarabala, Chandrabala & partner synergy for 9 key life milestones.'
+                : 'अपनी जन्म-कुंडली, गोचर ग्रह, ताराबल, चन्द्रबल व साझीदार समन्वय से जानें श्रेष्ठ समय।'}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigateSubView('timing-muhurat')}
+          className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-all hover:scale-[1.02] active:scale-95 cursor-pointer"
+        >
+          <span>{isEn ? 'Open Timing Navigator' : 'मुहूर्त निर्णय देखें'}</span>
+          <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+        </button>
       </section>
 
       {/* Interactive 337-Bindu Ashtakavarga 12-House Benchmark Report + Recharts + Check-ins */}

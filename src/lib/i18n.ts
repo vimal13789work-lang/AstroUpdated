@@ -252,6 +252,11 @@ export const KUNDALI_SUB_I18N: Record<KundaliSubViewId, TrilingualText> = {
     en: 'Birth-Time Rectification',
     hinglish: 'Janam Samay Shuddhi',
   },
+  'timing-muhurat': {
+    hi: 'मुहूर्त व गोचर निर्णय',
+    en: 'Kundali & Gochar Timing Navigator',
+    hinglish: 'Kundali Timing & Muhurat',
+  },
 };
 
 export const CHART_SUB_I18N: Record<ChartSubModeId, TrilingualText> = {
@@ -355,10 +360,14 @@ export const SETTINGS_SUB_I18N: Record<SettingsSubViewId, TrilingualText> = {
 
 export const BHAKTI_CATEGORY_I18N: Record<BhaktiCategoryId, TrilingualText> = {
   aarti: { hi: 'आरती', en: 'Aarti', hinglish: 'Aarti' },
-  stuti: { hi: 'स्तुति व स्तोत्र', en: 'Stuti & Stotram', hinglish: 'Stuti & Stotram' },
   chalisa: { hi: 'चालीसा', en: 'Chalisa', hinglish: 'Chalisa' },
+  stotram: { hi: 'स्तोत्रम्', en: 'Stotram', hinglish: 'Stotram' },
+  ashtakam: { hi: 'अष्टकम्', en: 'Ashtakam', hinglish: 'Ashtakam' },
+  stuti: { hi: 'स्तुति', en: 'Stuti', hinglish: 'Stuti' },
+  satnaam: { hi: 'शतनाम (१०८ नाम)', en: '108 Divine Names', hinglish: '108 Divine Names' },
+  suktam: { hi: 'सूक्तम्', en: 'Suktam', hinglish: 'Suktam' },
   mantra: { hi: 'मंत्र संग्रह', en: 'Mantras', hinglish: 'Mantra Sangrah' },
-  katha: { hi: 'व्रत कथा', en: 'Vrat Katha', hinglish: 'Vrat Katha' },
+  katha: { hi: 'कथा प्रसंग', en: 'Katha', hinglish: 'Katha' },
   pooja: { hi: 'पूजा विधि', en: 'Pooja Vidhi', hinglish: 'Pooja Vidhi' },
   vrat: { hi: 'व्रत व उपवास', en: 'Vrat & Fasting', hinglish: 'Vrat & Upvas' },
 };

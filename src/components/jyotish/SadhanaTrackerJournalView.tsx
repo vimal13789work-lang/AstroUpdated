@@ -116,7 +116,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
       {/* Row 1: 30-Day Sadhana Streak Tracker (6 cols) + Personal Vedic Journal Composer (6 cols) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* 30-Day Sadhana Streak */}
-        <article className="lg:col-span-6 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 flex flex-col justify-between gap-5">
+        <article className="lg:col-span-6 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-6 flex flex-col justify-between gap-5">
           <header className="flex items-start justify-between gap-3">
             <div>
               <div className="text-xs font-medium text-light-tertiary dark:text-dark-tertiary">
@@ -166,7 +166,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
 
           {/* 30-Day Interactive Completion Heatmap Grid (10 columns × 3 rows) */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
               <span>
                 {pickLang(
                   languageMode,
@@ -178,7 +178,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
             </div>
 
             <div
-              className="grid grid-cols-10 gap-1.5"
+              className="grid grid-cols-5 sm:grid-cols-10 gap-1.5"
               role="grid"
               aria-label={pickLang(languageMode, '३०-दिवसीय साधना ग्रिड', '30-day Sadhana completion grid')}
             >
@@ -197,7 +197,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
                     type="button"
                     onClick={() => setFocusedDateKey(day.dateKey)}
                     title={`${day.dateKey} (${day.completedCount}/${SADHANA_HABITS.length})`}
-                    className={`h-8 rounded text-[10px] font-mono tabular-nums flex items-center justify-center transition-transform ${intensityClass} ${
+                    className={`h-10 sm:h-8 rounded text-[11px] sm:text-[10px] font-mono tabular-nums flex items-center justify-center transition-transform ${intensityClass} ${
                       isFocused
                         ? 'ring-2 ring-light-primary dark:ring-dark-primary ring-offset-1 ring-offset-light-surface-container-lowest dark:ring-offset-dark-surface-container-low'
                         : ''
@@ -272,19 +272,19 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
         </article>
 
         {/* Personal Vedic & Dasha Journal Composer */}
-        <article className="lg:col-span-6 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-6 flex flex-col justify-between gap-4">
+        <article className="lg:col-span-6 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-4 sm:p-6 flex flex-col justify-between gap-4">
           <header className="flex items-start justify-between gap-3">
             <div>
               <div className="text-xs font-medium text-light-secondary dark:text-dark-secondary">
                 {panchang.pakshaHi} {tithiLimb?.nameHi} · {nakshatraLimb?.nameHi} ·{' '}
                 {dasha.activeMahadasha.planet.nameHi}–{dasha.activeAntardasha.planet.nameHi}
               </div>
-              <h2 className="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5">
+              <h2 className="font-headline text-xl sm:text-2xl font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5">
                 {pickLang(languageMode, 'साधना डायरी व दशा दैनंदिनी', 'Personal Vedic Journal')}
               </h2>
             </div>
             <span
-              className="material-symbols-outlined text-light-primary dark:text-dark-primary"
+              className="material-symbols-outlined text-light-primary dark:text-dark-primary shrink-0"
               aria-hidden="true"
             >
               edit_note
@@ -292,7 +292,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
           </header>
 
           <form onSubmit={handleSubmitJournal} className="flex flex-col gap-3.5 flex-1">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-1">
               {JOURNAL_CATEGORIES.map((cat) => (
                 <button
                   key={cat.id}
@@ -356,7 +356,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
       </section>
 
       {/* Row 2: Searchable Vedic Journal Archive */}
-      <section className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 flex flex-col gap-4">
+      <section className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-6 flex flex-col gap-4">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-title text-lg font-semibold text-light-on-surface dark:text-dark-on-surface">
@@ -368,19 +368,19 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={pickLang(languageMode, 'डायरी में खोजें...', 'Search journal...')}
-              className="min-h-[36px] w-48 sm:w-56 px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary"
+              className="min-h-[38px] w-full sm:w-56 px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary"
             />
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 max-w-full overflow-x-auto no-scrollbar">
               <button
                 type="button"
                 onClick={() => setFilterCat('all')}
-                className={`px-2.5 py-1.5 rounded text-xs font-medium whitespace-nowrap ${
+                className={`px-2.5 py-1.5 rounded text-xs font-medium whitespace-nowrap shrink-0 ${
                   filterCat === 'all'
                     ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
                     : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
@@ -393,7 +393,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
                   key={cat.id}
                   type="button"
                   onClick={() => setFilterCat(cat.id)}
-                  className={`px-2.5 py-1.5 rounded text-xs font-medium whitespace-nowrap ${
+                  className={`px-2.5 py-1.5 rounded text-xs font-medium whitespace-nowrap shrink-0 ${
                     filterCat === cat.id
                       ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
                       : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
@@ -447,7 +447,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
                     type="button"
                     onClick={() => onDeleteJournalEntry(entry.id)}
                     aria-label={pickLang(languageMode, 'प्रविष्टि हटाएँ', 'Delete journal entry')}
-                    className="p-1.5 text-light-outline dark:text-dark-outline hover:text-light-error dark:hover:text-dark-error shrink-0"
+                    className="w-9 h-9 flex items-center justify-center rounded-lg text-light-outline dark:text-dark-outline hover:text-light-error dark:hover:text-dark-error shrink-0"
                   >
                     <span className="material-symbols-outlined text-[18px]">delete</span>
                   </button>

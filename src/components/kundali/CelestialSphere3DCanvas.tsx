@@ -40,6 +40,11 @@ import {
   RASHI_NAMES_HI,
 } from '../../lib/vedicKundali';
 import {
+  buildAspectPracticalGuidance,
+  buildPlanetQuickGuidance,
+  classifyAspectPolarity,
+} from '../../lib/aspectPracticalGuidance';
+import {
   ArmillaryViewPreset,
   CelestialArmillaryHandle,
   CelestialArmillaryWebGL,
@@ -98,6 +103,8 @@ export interface ObservatoryDockControls {
   natalKundali?: KundaliData;
   transitKundali?: KundaliData;
   natalLagnaRashiIndex?: number;
+  onJumpToPracticalEffects?: () => void;
+  aspectSummaryCounts?: { benefic: number; malefic: number };
 }
 
 interface CelestialSphere3DCanvasProps {
@@ -108,6 +115,9 @@ interface CelestialSphere3DCanvasProps {
   mode: ObservatoryChartMode;
   selectedPlanetKey: PlanetKey;
   onSelectPlanet: (key: PlanetKey) => void;
+  selectedAspectId?: string | null;
+  onSelectAspect?: (aspect: ObservatoryAspectChord | null) => void;
+  aspectFocusRequest?: { aspectId: string; nonce: number } | null;
   activeAspects: Set<ObservatoryAspectKind>;
   onToggleAspect: (kind: ObservatoryAspectKind) => void;
   autoRotate: boolean;
@@ -156,6 +166,9 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
   mode,
   selectedPlanetKey,
   onSelectPlanet,
+  selectedAspectId: controlledAspectId,
+  onSelectAspect: controlledOnSelectAspect,
+  aspectFocusRequest,
   activeAspects,
   onToggleAspect,
   autoRotate,
@@ -173,12 +186,15 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
   observatoryControls,
 }) => {
   const isEn = languageMode === 'en';
+  const isHinglish = languageMode === 'hinglish';
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const webglRef = useRef<CelestialArmillaryHandle | null>(null);
   const [useFallback2D, setUseFallback2D] = useState(false);
   const [viewPreset, setViewPreset] = useState<ArmillaryViewPreset>('oblique');
   const [hoveredTarget, setHoveredTarget] = useState<Hovered3DInfo | null>(null);
+  const [internalSelectedAspectId, setInternalSelectedAspectId] = useState<string | null>(null);
+  const [showShortcutsPopover, setShowShortcutsPopover] = useState(false);
   const [exploredNakIndex, setExploredNakIndex] = useState<number | null>(null);
   const [pinnedCompare, setPinnedCompare] = useState<ObservatoryCompareTarget | null>(null);
   const [pairTargetB, setPairTargetB] = useState<ObservatoryCompareTarget | null>(null);
@@ -186,16 +202,29 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
   const [viewSpace, setViewSpace] = useState<ObservatoryViewSpace>('ecliptic');
   const [internalPerspectiveFrame, setInternalPerspectiveFrame] =
     useState<ObservatoryPerspectiveFrame>('geocentric');
+  const isMobileScreen = typeof window !== 'undefined' && window.innerWidth < 768;
+  const [fastLoadMode, setFastLoadMode] = useState<boolean>(isMobileScreen);
   const [showNakshatraBelt, setShowNakshatraBelt] = useState(true);
-  const [showNakshatraSphere, setShowNakshatraSphere] = useState<boolean>(
-    variant !== 'compact'
-  );
+  const [showNakshatraSphere, setShowNakshatraSphere] = useState<boolean>(false);
   const [showSavOverlay, setShowSavOverlay] = useState(false);
-  const [showNodalPlane, setShowNodalPlane] = useState(true);
+  const [showNodalPlane, setShowNodalPlane] = useState(!isMobileScreen);
   const [showYogas, setShowYogas] = useState(false);
   const [selectedYogaId, setSelectedYogaId] = useState<string | null>(null);
   const [showYogataras, setShowYogataras] = useState(false);
-  const [showMuhuratArc, setShowMuhuratArc] = useState(true);
+  const [showMuhuratArc, setShowMuhuratArc] = useState(!isMobileScreen);
+
+  // Progressive Layer Deferral: Load core planets instantly, phase in outer sphere without blocking UI
+  useEffect(() => {
+    if (fastLoadMode) return;
+    const timer = setTimeout(() => {
+      setShowNodalPlane(true);
+      setShowMuhuratArc(true);
+      if (!isMobileScreen && variant !== 'compact') {
+        setShowNakshatraSphere(true);
+      }
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [fastLoadMode, isMobileScreen, variant]);
   const [showSadeSatiZones, setShowSadeSatiZones] = useState(false);
   const [showMoonTithiTrail, setShowMoonTithiTrail] = useState(false);
   const [showPrecessionSayana, setShowPrecessionSayana] = useState(false);
@@ -210,6 +239,35 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
   const [explodedFactor, setExplodedFactor] = useState(0);
   const [isDockCollapsed, setIsDockCollapsed] = useState(false);
   const [dockTab, setDockTab] = useState<'camera' | 'aspects' | 'ephemeris'>('camera');
+  const [aspectPolarityFilter, setAspectPolarityFilter] = useState<'all' | 'benefic' | 'malefic'>('all');
+  const [showCosmicSearch, setShowCosmicSearch] = useState(false);
+  const [cosmicSearchQuery, setCosmicSearchQuery] = useState('');
+  const [activeSceneLens, setActiveSceneLens] = useState<
+    'essential' | 'nakshatra' | 'shakti' | 'karmic' | 'eclipse' | null
+  >('essential');
+  const cosmicSearchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const selectedAspectId =
+    controlledAspectId !== undefined ? controlledAspectId : internalSelectedAspectId;
+  const handleSelectAspect = (asp: ObservatoryAspectChord | null) => {
+    if (controlledOnSelectAspect) {
+      controlledOnSelectAspect(asp);
+    } else {
+      setInternalSelectedAspectId(asp?.id ?? null);
+    }
+    if (asp) {
+      setExploredNakIndex(null);
+      setTourStepIdx(null);
+    }
+  };
+
+  useEffect(() => {
+    if (aspectFocusRequest?.aspectId) {
+      window.setTimeout(() => {
+        webglRef.current?.focusAspect(aspectFocusRequest.aspectId);
+      }, 60);
+    }
+  }, [aspectFocusRequest]);
 
   const perspectiveFrame =
     observatoryControls?.perspectiveFrame ?? internalPerspectiveFrame;
@@ -229,24 +287,39 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
   const isFullscreen =
     controlledFullscreen !== undefined ? controlledFullscreen : internalFullscreen;
 
+  const nativeContainerFsRef = useRef(false);
+
   const toggleFullscreen = async () => {
+    const next = !isFullscreen;
     if (controlledToggleFullscreen) {
       controlledToggleFullscreen();
-      return;
+    } else {
+      setInternalFullscreen(next);
     }
-    const next = !isFullscreen;
-    setInternalFullscreen(next);
+
     if (next) {
       try {
-        if (containerRef.current && document.fullscreenEnabled && !document.fullscreenElement) {
-          await containerRef.current.requestFullscreen?.();
+        const el = containerRef.current as
+          | (HTMLDivElement & {
+              webkitRequestFullscreen?: (opts?: FullscreenOptions) => Promise<void> | void;
+            })
+          | null;
+        if (el && !document.fullscreenElement) {
+          if (el.requestFullscreen) {
+            nativeContainerFsRef.current = true;
+            await el.requestFullscreen({ navigationUI: 'hide' }).catch(() => el.requestFullscreen());
+          } else if (el.webkitRequestFullscreen) {
+            nativeContainerFsRef.current = true;
+            await el.webkitRequestFullscreen();
+          }
         }
       } catch {
-        // Fallback to CSS fixed fullscreen overlay
+        nativeContainerFsRef.current = false;
       }
     } else {
+      nativeContainerFsRef.current = false;
       try {
-        if (document.fullscreenElement) {
+        if (document.fullscreenElement && document.fullscreenElement === containerRef.current) {
           await document.exitFullscreen?.();
         }
       } catch {
@@ -257,7 +330,8 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
 
   useEffect(() => {
     const handleFsChange = () => {
-      if (!document.fullscreenElement) {
+      if (!document.fullscreenElement && nativeContainerFsRef.current) {
+        nativeContainerFsRef.current = false;
         if (controlledToggleFullscreen && isFullscreen) {
           controlledToggleFullscreen();
         } else {
@@ -266,7 +340,11 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
       }
     };
     document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      document.removeEventListener('webkitfullscreenchange', handleFsChange);
+    };
   }, [isFullscreen, controlledToggleFullscreen]);
 
   useEffect(() => {
@@ -1108,6 +1186,24 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
     } else if ((e.key.toLowerCase() === 'f' && e.shiftKey) || e.key === 'F11') {
       e.preventDefault();
       toggleFullscreen();
+    } else if (e.key === '/') {
+      e.preventDefault();
+      setShowCosmicSearch(true);
+      setShowShortcutsPopover(false);
+      window.setTimeout(() => cosmicSearchInputRef.current?.focus(), 40);
+    } else if (e.key === '?') {
+      e.preventDefault();
+      setShowShortcutsPopover((v) => !v);
+    } else if (e.key === 'Escape') {
+      if (showCosmicSearch) {
+        setShowCosmicSearch(false);
+      } else if (showShortcutsPopover) {
+        setShowShortcutsPopover(false);
+      } else if (selectedAspectId) {
+        handleSelectAspect(null);
+      } else if (exploredNakIndex !== null) {
+        setExploredNakIndex(null);
+      }
     }
   };
 
@@ -1174,7 +1270,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
         })
       : null;
 
-  const displayAspects: ObservatoryAspectChord[] = React.useMemo(() => {
+  const rawDisplayAspects: ObservatoryAspectChord[] = React.useMemo(() => {
     if (
       !pinnedCompare ||
       pinnedCompare.kind !== 'planet' ||
@@ -1256,6 +1352,83 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
     return [compareChord, ...aspects];
   }, [aspects, pinnedCompare, pairTargetB, lockedPairSynthesis, primaryNodes, overlayNodes]);
 
+  const displayAspects: ObservatoryAspectChord[] = React.useMemo(() => {
+    if (aspectPolarityFilter === 'all') return rawDisplayAspects;
+    return rawDisplayAspects.filter((asp) => classifyAspectPolarity(asp) === aspectPolarityFilter);
+  }, [rawDisplayAspects, aspectPolarityFilter]);
+
+  const applyObservatorySceneLens = (
+    lens: 'essential' | 'nakshatra' | 'shakti' | 'karmic' | 'eclipse'
+  ) => {
+    setActiveSceneLens(lens);
+    if (lens === 'essential') {
+      setShowNakshatraBelt(true);
+      setShowNakshatraSphere(variant !== 'compact');
+      setShowNodalPlane(true);
+      setShowOrbitalArcs(true);
+      setShowSavOverlay(false);
+      setShowYogas(false);
+      setShowYogataras(false);
+      setShowSadeSatiZones(false);
+      setShowMoonTithiTrail(false);
+      setShowPrecessionSayana(false);
+      setShowEclipseCones(false);
+      setShowBhavaChalit(false);
+      setShowDigbalaPushkara(false);
+      setAspectPolarityFilter('all');
+    } else if (lens === 'nakshatra') {
+      setShowNakshatraBelt(true);
+      setShowNakshatraSphere(true);
+      setShowYogataras(true);
+      setShowMoonTithiTrail(true);
+      setShowOrbitalArcs(true);
+      setShowNodalPlane(false);
+      setShowSavOverlay(false);
+      setShowYogas(false);
+      setShowSadeSatiZones(false);
+      setShowPrecessionSayana(false);
+      setShowEclipseCones(false);
+      setShowBhavaChalit(false);
+      setShowDigbalaPushkara(false);
+    } else if (lens === 'shakti') {
+      setShowNakshatraBelt(true);
+      setShowSavOverlay(true);
+      setShowYogas(true);
+      setShowDigbalaPushkara(true);
+      setShowBhavaChalit(true);
+      setShowNakshatraSphere(false);
+      setShowNodalPlane(false);
+      setShowSadeSatiZones(false);
+      setShowMoonTithiTrail(false);
+      setShowPrecessionSayana(false);
+      setShowEclipseCones(false);
+      setAspectPolarityFilter('benefic');
+    } else if (lens === 'karmic') {
+      setShowNakshatraBelt(true);
+      setShowSadeSatiZones(true);
+      setShowNodalPlane(true);
+      setShowMoonTithiTrail(true);
+      setShowOrbitalArcs(true);
+      setShowSavOverlay(false);
+      setShowYogas(false);
+      setShowDigbalaPushkara(false);
+      setShowPrecessionSayana(false);
+      setShowEclipseCones(false);
+      setAspectPolarityFilter('malefic');
+    } else if (lens === 'eclipse') {
+      setShowNakshatraBelt(true);
+      setShowNodalPlane(true);
+      setShowEclipseCones(true);
+      setShowPrecessionSayana(true);
+      setShowNakshatraSphere(true);
+      setShowSavOverlay(false);
+      setShowYogas(false);
+      setShowSadeSatiZones(false);
+      setShowDigbalaPushkara(false);
+      setShowBhavaChalit(false);
+    }
+  };
+
   latestPropsRef.current.aspects = displayAspects;
 
   const aspectFilters: {
@@ -1311,10 +1484,10 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
     variant === 'compact'
       ? 'min-h-[340px]'
       : variant === 'chart'
-        ? 'min-h-[500px]'
+        ? 'min-h-[440px] sm:min-h-[500px]'
         : fullBleed
-          ? 'h-[calc(100vh-74px)] min-h-[560px]'
-          : 'min-h-[600px]';
+          ? 'h-[calc(100dvh-185px)] sm:h-[calc(100dvh-130px)] lg:h-[calc(100dvh-74px)] min-h-[480px] sm:min-h-[540px]'
+          : 'min-h-[480px] sm:min-h-[600px]';
 
   const tooltipPosition = hoveredTarget
     ? (() => {
@@ -1375,7 +1548,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
       }
       className={`relative ${
         isFullscreen
-          ? 'fixed inset-0 z-[100] w-screen h-screen bg-[#100D0B] overflow-hidden'
+          ? 'fixed inset-0 z-[100] w-screen h-[100dvh] bg-[#100D0B] overflow-hidden'
           : fullBleed
             ? `w-full ${heightClass} border-b border-light-outline-variant dark:border-dark-outline-variant bg-[#F4EAD8] dark:bg-[#100D0B] overflow-hidden`
             : `flex-1 ${heightClass} rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-[#F4EAD8] dark:bg-[#100D0B] overflow-hidden`
@@ -1392,7 +1565,9 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
           showOrbitalArcs={showOrbitalArcs}
           mode={mode}
           selectedPlanetKey={selectedPlanetKey}
+          selectedAspectId={selectedAspectId}
           onSelectPlanet={onSelectPlanet}
+          onSelectAspect={(asp) => handleSelectAspect(asp)}
           onSelectNakshatra={handleInspectNakshatra}
           onHoverTarget={setHoveredTarget}
           pinnedCompareTarget={pinnedCompare}
@@ -1478,7 +1653,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               ? 'translate(-50%, 0)'
               : 'translate(-50%, -100%)',
           }}
-          className={`pointer-events-none absolute z-30 w-max max-w-[330px] rounded-xl px-3 py-2.5 ${surfacePanelClass}`}
+          className={`pointer-events-none absolute z-30 w-max max-w-[min(330px,calc(100vw-2rem))] rounded-xl px-3 py-2.5 ${surfacePanelClass}`}
         >
           {hoveredTarget.target.kind === 'planet' &&
             (() => {
@@ -1696,6 +1871,35 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       {isEn ? asp.personalEffectEn : asp.personalEffectHi}
                     </p>
                   )}
+                  {(() => {
+                    const g = buildAspectPracticalGuidance(asp, languageMode);
+                    return (
+                      <div className="mt-1.5 pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1 text-[10px]">
+                        <div className="flex items-center justify-between gap-1">
+                          <span
+                            className={`px-1.5 py-0.5 rounded font-mono font-semibold border ${
+                              g.polarity === 'benefic'
+                                ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
+                                : g.polarity === 'malefic'
+                                  ? 'bg-rose-600/15 text-rose-700 dark:text-rose-300 border-rose-500/40'
+                                  : 'bg-amber-600/15 text-amber-800 dark:text-amber-300 border-amber-500/40'
+                            }`}
+                          >
+                            {g.badgeLabel}
+                          </span>
+                          <span className="font-mono text-[9px] text-light-primary dark:text-dark-primary">
+                            {isEn ? 'Click beam for precautions' : 'सावधानी हेतु क्लिक करें'}
+                          </span>
+                        </div>
+                        <p className="leading-snug text-light-on-surface dark:text-dark-on-surface">
+                          <strong className="text-rose-700 dark:text-rose-300">
+                            {isEn ? 'Avoid: ' : 'सावधानी: '}
+                          </strong>
+                          {g.precautionAvoid}
+                        </p>
+                      </div>
+                    );
+                  })()}
                 </>
               );
             })()}
@@ -1859,8 +2063,8 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
       )}
 
       {/* Minimal Top-Left Spec Badge (Zero side-panel clutter, unobstructed center & right) */}
-      <div className="pointer-events-none absolute top-3.5 left-3.5 right-3.5 z-10 flex items-start justify-between gap-3">
-        <div className={`pointer-events-auto rounded-xl px-3.5 py-2.5 max-w-xs flex flex-col gap-0.5 ${surfacePanelClass}`}>
+      <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 sm:top-3.5 sm:left-3.5 sm:right-3.5 z-10 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
+        <div className={`pointer-events-auto rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 w-full sm:w-auto sm:max-w-xs flex flex-col gap-0.5 ${surfacePanelClass}`}>
           {variant !== 'compact' && (
             <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-wider text-light-primary dark:text-dark-primary">
               <span className="truncate">{modeBadgeLabel}</span>
@@ -1926,6 +2130,67 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     </span>
                   </div>
                 )}
+              {variant !== 'compact' && observatoryControls && (
+                <div className="mt-1 pt-1 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 flex items-center justify-between gap-1.5 text-[10px] font-mono tabular-nums">
+                  <div className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        observatoryControls.onChangeDayOffset(Math.max(-30, observatoryControls.dayOffset - 1))
+                      }
+                      title={isEn ? 'Previous day ([)' : 'पिछला दिन ([)'}
+                      className="px-1.5 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container hover:bg-light-surface-variant"
+                    >
+                      −1d
+                    </button>
+                    <span className="px-1 text-light-on-surface dark:text-dark-on-surface truncate max-w-[115px]">
+                      {observatoryControls.formattedDateStr}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        observatoryControls.onChangeDayOffset(Math.min(30, observatoryControls.dayOffset + 1))
+                      }
+                      title={isEn ? 'Next day (])' : 'अगला दिन (])'}
+                      className="px-1.5 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container hover:bg-light-surface-variant"
+                    >
+                      +1d
+                    </button>
+                  </div>
+                  {observatoryControls.telemetryByPlanet?.[selectedNode.key] && (() => {
+                    const quickG = buildPlanetQuickGuidance(
+                      selectedNode,
+                      observatoryControls.telemetryByPlanet?.[selectedNode.key],
+                      languageMode
+                    );
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => setShowTelemetryDrawer(true)}
+                        className={`px-1.5 py-0.5 rounded border font-semibold whitespace-nowrap ${
+                          quickG.polarity === 'benefic'
+                            ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
+                            : quickG.polarity === 'malefic'
+                              ? 'bg-rose-600/15 text-rose-700 dark:text-rose-300 border-rose-500/40'
+                              : 'bg-amber-600/15 text-amber-800 dark:text-amber-300 border-amber-500/40'
+                        }`}
+                      >
+                        {quickG.polarity === 'benefic'
+                          ? isEn
+                            ? 'Benefic'
+                            : 'शुभ'
+                          : quickG.polarity === 'malefic'
+                            ? isEn
+                              ? 'Caution'
+                              : 'सावधानी'
+                            : isEn
+                              ? 'Mixed'
+                              : 'मिश्रित'}
+                      </button>
+                    );
+                  })()}
+                </div>
+              )}
               {variant !== 'compact' && (
                 <div className="mt-1 pt-1 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 flex items-center justify-between gap-1.5">
                   <button
@@ -1986,8 +2251,8 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
         </div>
 
         {/* Top-Right Quick Observatory Tools (Inspector, Guided Tour, PNG Snapshot, Details, Fullscreen Exit) */}
-        <div className="pointer-events-auto flex flex-col items-end gap-2">
-          <div className="flex flex-wrap items-center justify-end gap-1.5">
+        <div className="pointer-events-auto flex flex-col items-end gap-2 max-w-full">
+          <div className="flex items-center sm:flex-wrap sm:justify-end gap-1.5 max-w-full overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
             {!useFallback2D &&
               observatoryControls?.moonNakshatraPlacement &&
               variant !== 'compact' && (
@@ -2102,6 +2367,37 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               </button>
             )}
 
+            {observatoryControls?.onJumpToPracticalEffects && !isFullscreen && (
+              <button
+                type="button"
+                onClick={observatoryControls.onJumpToPracticalEffects}
+                title={
+                  isEn
+                    ? 'View Benefic & Malefic Real-Life Effects and Precautions'
+                    : 'शुभ-अशुभ व्यावहारिक प्रभाव व सावधानियाँ देखें'
+                }
+                className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-container-high transition-colors ${surfacePanelClass}`}
+              >
+                <span className="material-symbols-outlined text-[15px] text-amber-600 dark:text-amber-400" aria-hidden="true">
+                  shield
+                </span>
+                <span className="hidden sm:inline">
+                  {isEn ? 'Effects & Cautions' : isHinglish ? 'Shubh-Ashubh' : 'शुभ-अशुभ प्रभाव'}
+                </span>
+                {observatoryControls.aspectSummaryCounts && (
+                  <span className="font-mono text-[10px] tabular-nums inline-flex items-center gap-1">
+                    <span className="text-emerald-700 dark:text-emerald-300 font-bold">
+                      +{observatoryControls.aspectSummaryCounts.benefic}
+                    </span>
+                    <span className="opacity-40">/</span>
+                    <span className="text-rose-700 dark:text-rose-300 font-bold">
+                      !{observatoryControls.aspectSummaryCounts.malefic}
+                    </span>
+                  </span>
+                )}
+              </button>
+            )}
+
             {observatoryControls?.onJumpToDetails && !isFullscreen && (
               <button
                 type="button"
@@ -2114,6 +2410,53 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                 <span className="hidden sm:inline">
                   {isEn ? 'Gochar' : 'गोचर तालिका'}
                 </span>
+              </button>
+            )}
+
+            {variant !== 'compact' && (
+              <button
+                type="button"
+                aria-expanded={showCosmicSearch}
+                onClick={() => {
+                  setShowCosmicSearch((v) => {
+                    const next = !v;
+                    if (next) {
+                      setShowShortcutsPopover(false);
+                      window.setTimeout(() => cosmicSearchInputRef.current?.focus(), 40);
+                    }
+                    return next;
+                  });
+                }}
+                title={isEn ? 'Find Graha, Rashi or Nakshatra (/)' : 'ग्रह, राशि या नक्षत्र खोजें (/)'}
+                className={`inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  showCosmicSearch
+                    ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border border-transparent'
+                    : `text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-container-high ${surfacePanelClass}`
+                }`}
+              >
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                  search
+                </span>
+                <span className="hidden lg:inline">{isEn ? 'Find' : 'खोजें'}</span>
+              </button>
+            )}
+
+            {variant !== 'compact' && (
+              <button
+                type="button"
+                aria-expanded={showShortcutsPopover}
+                onClick={() => {
+                  setShowShortcutsPopover((v) => !v);
+                  setShowCosmicSearch(false);
+                }}
+                title={isEn ? '3D Controls & Shortcuts (?)' : '३D शॉर्टकट व सहायता (?)'}
+                className={`inline-flex items-center justify-center w-9 h-9 rounded-lg text-xs font-mono font-bold transition-colors ${
+                  showShortcutsPopover
+                    ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                    : `text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-container-high ${surfacePanelClass}`
+                }`}
+              >
+                ?
               </button>
             )}
 
@@ -2132,6 +2475,170 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
             )}
           </div>
 
+          {showCosmicSearch && (() => {
+            const q = cosmicSearchQuery.trim().toLowerCase();
+            type JumpCandidate =
+              | { id: string; kindLabel: string; label: string; sub: string; onJump: () => void }
+            ;
+            const candidates: JumpCandidate[] = [
+              ...primaryNodes.map((n) => ({
+                id: `p-${n.key}`,
+                kindLabel: isEn ? 'Graha' : 'ग्रह',
+                label: `${n.symbol} ${n.nameHi} (${n.nameEn.split(' ')[0]})`,
+                sub: `${n.rashiNameHi} · ${n.degreeFormatted}`,
+                onJump: () => {
+                  onSelectPlanet(n.key);
+                  webglRef.current?.focusPlanet(n.key);
+                  setShowCosmicSearch(false);
+                },
+              })),
+              ...RASHI_NAMES_HI.map((rHi, idx) => {
+                const rEn = RASHI_SHORT_EN_SYMBOLS[idx] ?? '';
+                return {
+                  id: `r-${idx}`,
+                  kindLabel: isEn ? 'Rashi' : 'राशि',
+                  label: `${rHi} (${rEn})`,
+                  sub: `${idx * 30}°–${(idx + 1) * 30}°`,
+                  onJump: () => {
+                    webglRef.current?.focusLongitude(idx * 30 + 15, 2.55);
+                    setShowCosmicSearch(false);
+                  },
+                };
+              }),
+              ...(observatoryControls?.nakshatraProfiles ?? []).map((nk) => ({
+                id: `nk-${nk.nakIndex}`,
+                kindLabel: isEn ? 'Nakshatra' : 'नक्षत्र',
+                label: `${nk.nameHi} (${nk.nameEn})`,
+                sub: nk.rulerHi,
+                onJump: () => {
+                  handleInspectNakshatra(nk.nakIndex);
+                  webglRef.current?.focusNakshatra(nk.nakIndex);
+                  setShowCosmicSearch(false);
+                },
+              })),
+            ];
+            const filtered = q
+              ? candidates.filter(
+                  (c) =>
+                    c.label.toLowerCase().includes(q) ||
+                    c.sub.toLowerCase().includes(q) ||
+                    c.kindLabel.toLowerCase().includes(q)
+                ).slice(0, 8)
+              : candidates.slice(0, 9);
+
+            return (
+              <aside
+                aria-label={isEn ? 'Cosmic 3D Quick-Jump Search' : '३D खगोल त्वरित खोज'}
+                className={`w-[min(290px,calc(100vw-1.5rem))] rounded-xl p-2.5 flex flex-col gap-2 text-xs ${surfacePanelClass}`}
+              >
+                <div className="flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">
+                    search
+                  </span>
+                  <input
+                    ref={cosmicSearchInputRef}
+                    type="search"
+                    value={cosmicSearchQuery}
+                    onChange={(e) => setCosmicSearchQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && filtered[0]) {
+                        e.preventDefault();
+                        filtered[0].onJump();
+                      } else if (e.key === 'Escape') {
+                        e.stopPropagation();
+                        setShowCosmicSearch(false);
+                      }
+                    }}
+                    placeholder={isEn ? 'Fly to Graha, Rashi, Nakshatra...' : 'ग्रह, राशि या नक्षत्र पर जाएँ...'}
+                    className="w-full bg-transparent text-xs text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCosmicSearch(false)}
+                    aria-label={isEn ? 'Close search' : 'बंद करें'}
+                    className="text-light-on-surface-variant hover:text-light-on-surface text-xs px-1"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <div className="max-h-52 overflow-y-auto flex flex-col gap-1 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 pt-1.5">
+                  {filtered.length === 0 ? (
+                    <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant px-1 py-2 text-center">
+                      {isEn ? 'No celestial match found' : 'कोई खगोल पिंड नहीं मिला'}
+                    </span>
+                  ) : (
+                    filtered.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={item.onJump}
+                        className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-light-surface-variant/70 dark:hover:bg-dark-surface-container-high flex items-center justify-between gap-2 transition-colors"
+                      >
+                        <span className="truncate font-medium text-light-on-surface dark:text-dark-on-surface">
+                          {item.label}
+                        </span>
+                        <span className="font-mono text-[10px] text-light-primary dark:text-dark-primary shrink-0">
+                          {item.kindLabel}
+                        </span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </aside>
+            );
+          })()}
+
+          {showShortcutsPopover && (
+            <aside
+              aria-label={isEn ? '3D Observatory Controls Help' : '३D वेधशाला नियंत्रण सहायता'}
+              className={`w-[min(272px,calc(100vw-1.5rem))] max-h-[45dvh] overflow-y-auto overscroll-contain rounded-xl p-3 flex flex-col gap-1.5 text-[11px] ${surfacePanelClass}`}
+            >
+              <div className="flex items-center justify-between border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-1">
+                <span className="font-title font-semibold text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? '3D Khagol Shortcuts' : '३D खगोल शॉर्टकट'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowShortcutsPopover(false)}
+                  className="text-light-on-surface-variant hover:text-light-on-surface"
+                  aria-label={isEn ? 'Close help' : 'बंद करें'}
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="grid grid-cols-[64px_1fr] gap-y-1 font-mono text-[10px]">
+                <span className="font-bold text-light-primary dark:text-dark-primary">/</span>
+                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Find Graha, Rashi or Nakshatra' : 'ग्रह, राशि या नक्षत्र खोजें'}
+                </span>
+                <span className="font-bold text-light-primary dark:text-dark-primary">Click Beam</span>
+                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Aspect effects & precautions' : 'दृष्टि प्रभाव व सावधानी देखें'}
+                </span>
+                <span className="font-bold text-light-primary dark:text-dark-primary">1 – 9</span>
+                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Select & focus Graha' : 'सीधे ग्रह पर ज़ूम करें'}
+                </span>
+                <span className="font-bold text-light-primary dark:text-dark-primary">[ / ]</span>
+                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Step Gochar ±1 day' : 'गोचर तिथि ±१ दिन बदलें'}
+                </span>
+                <span className="font-bold text-light-primary dark:text-dark-primary">Space</span>
+                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Play / Pause auto-orbit' : 'स्वतः घूर्णन चालू/बंद'}
+                </span>
+                <span className="font-bold text-light-primary dark:text-dark-primary">T / F / R</span>
+                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Camera angle / Focus / Reset' : 'कैमरा कोण / फ़ोकस / रीसेट'}
+                </span>
+                <span className="font-bold text-light-primary dark:text-dark-primary">H / I</span>
+                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Zen hide dock / Inspector' : 'ज़ेन दृश्य / सूक्ष्म विवरण'}
+                </span>
+              </div>
+            </aside>
+          )}
+
           {/* Collapsible In-Stage Planet Precision Telemetry Drawer */}
           {showTelemetryDrawer &&
             selectedNode &&
@@ -2149,7 +2656,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               return (
                 <aside
                   aria-label={isEn ? 'Planet Telemetry Inspector' : 'ग्रह सूक्ष्म विवरण'}
-                  className={`w-[258px] rounded-xl p-3 flex flex-col gap-2 text-xs ${surfacePanelClass}`}
+                  className={`w-[min(276px,calc(100vw-1.5rem))] max-h-[45dvh] sm:max-h-[62dvh] overflow-y-auto overscroll-contain rounded-xl p-3 flex flex-col gap-2 text-xs ${surfacePanelClass}`}
                 >
                   <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
                     <span className="font-title font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
@@ -2333,11 +2840,224 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       )}
                     </div>
                   )}
+
+                  {(() => {
+                    const pGuide = buildPlanetQuickGuidance(selectedNode, tel, languageMode);
+                    const planetAspects = displayAspects
+                      .filter(
+                        (a) =>
+                          activeAspects.has(a.kind) &&
+                          (a.fromKey === selectedNode.key || a.toKey === selectedNode.key)
+                      )
+                      .slice(0, 4);
+                    return (
+                      <>
+                        <div className="pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1 text-[11px]">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[10px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                              {isEn ? 'Life Impact & Precaution' : 'जीवन प्रभाव व सावधानी'}
+                            </span>
+                            <span
+                              className={`font-mono text-[9px] font-semibold px-1.5 py-0.5 rounded border ${
+                                pGuide.polarity === 'benefic'
+                                  ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
+                                  : pGuide.polarity === 'malefic'
+                                    ? 'bg-rose-600/15 text-rose-700 dark:text-rose-300 border-rose-500/40'
+                                    : 'bg-amber-600/15 text-amber-800 dark:text-amber-300 border-amber-500/40'
+                              }`}
+                            >
+                              {pGuide.badgeLabel}
+                            </span>
+                          </div>
+                          <p className="text-[10.5px] leading-snug text-light-on-surface dark:text-dark-on-surface">
+                            {pGuide.realLifeEffect}
+                          </p>
+                          <p className="text-[10.5px] leading-snug text-rose-700 dark:text-rose-300">
+                            <strong>{isEn ? 'Precaution: ' : 'सावधानी: '}</strong>
+                            {pGuide.precautionAvoid}
+                          </p>
+                        </div>
+
+                        {planetAspects.length > 0 && (
+                          <div className="pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1">
+                            <span className="text-[10px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                              {isEn ? 'Click Aspect to Inspect in 3D' : '३D में देखने हेतु दृष्टि चुनें'}
+                            </span>
+                            <div className="flex flex-col gap-1">
+                              {planetAspects.map((asp) => {
+                                const pol = classifyAspectPolarity(asp);
+                                const isSel = selectedAspectId === asp.id;
+                                return (
+                                  <button
+                                    key={asp.id}
+                                    type="button"
+                                    onClick={() => {
+                                      handleSelectAspect(asp);
+                                      webglRef.current?.focusAspect(asp.id);
+                                    }}
+                                    className={`text-left px-2 py-1 rounded-lg border text-[10px] flex items-center justify-between gap-1.5 transition-colors ${
+                                      isSel
+                                        ? 'border-light-primary dark:border-dark-primary bg-light-primary/15 dark:bg-dark-primary/20 font-semibold'
+                                        : 'border-light-outline-variant/60 dark:border-dark-outline-variant/60 hover:bg-light-surface-variant/60 dark:hover:bg-dark-surface-container-high'
+                                    }`}
+                                  >
+                                    <span className="truncate text-light-on-surface dark:text-dark-on-surface">
+                                      {isEn
+                                        ? `${asp.fromNameEn.split(' ')[0]} → ${asp.toNameEn.split(' ')[0]}`
+                                        : `${asp.fromNameHi} → ${asp.toNameHi}`}
+                                    </span>
+                                    <span
+                                      className={`font-mono text-[9px] shrink-0 px-1 rounded ${
+                                        pol === 'benefic'
+                                          ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/15'
+                                          : pol === 'malefic'
+                                            ? 'text-rose-700 dark:text-rose-300 bg-rose-500/15'
+                                            : 'text-amber-700 dark:text-amber-300 bg-amber-500/15'
+                                      }`}
+                                    >
+                                      {pol === 'benefic' ? 'शुभ' : pol === 'malefic' ? 'सावधानी' : 'संतुलित'}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
                 </aside>
               );
             })()}
         </div>
       </div>
+
+      {/* Selected 3D Aspect Practical Effect & Precautions HUD Card */}
+      {selectedAspectId &&
+        exploredNakIndex === null &&
+        !lockedPairSynthesis &&
+        (() => {
+          const asp = displayAspects.find((a) => a.id === selectedAspectId);
+          if (!asp) return null;
+          const guidance = buildAspectPracticalGuidance(asp, languageMode);
+          const virupas = asp.balaVirupas ?? Math.round((asp.balaScore ?? 0.6) * 60);
+          return (
+            <aside
+              aria-label={isEn ? 'Selected Aspect Practical Effects & Precautions' : 'चयनित दृष्टि का व्यावहारिक प्रभाव व सावधानी'}
+              className={`pointer-events-auto absolute ${
+                isDockCollapsed ? 'bottom-12' : 'bottom-[132px] sm:bottom-[122px]'
+              } left-1/2 -translate-x-1/2 z-20 w-[min(740px,95vw)] max-h-[46%] sm:max-h-[58%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-2 transition-all duration-200 ${surfacePanelClass}`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span
+                    className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded border whitespace-nowrap ${
+                      guidance.polarity === 'benefic'
+                        ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
+                        : guidance.polarity === 'malefic'
+                          ? 'bg-rose-600/15 text-rose-700 dark:text-rose-300 border-rose-500/40'
+                          : 'bg-amber-600/15 text-amber-800 dark:text-amber-300 border-amber-500/40'
+                    }`}
+                  >
+                    {guidance.badgeLabel}
+                  </span>
+                  <span className="font-title text-xs sm:text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+                    {isEn
+                      ? asp.personalEffectTitleEn || `${asp.fromNameEn.split(' ')[0]} → ${asp.toNameEn.split(' ')[0]} (${asp.labelEn})`
+                      : asp.personalEffectTitleHi || `${asp.fromNameHi} → ${asp.toNameHi} (${asp.labelHi})`}
+                  </span>
+                  <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {asp.orbDeg.toFixed(1)}° · {virupas}/60 {isEn ? 'Virupa' : 'विरूप'}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => webglRef.current?.focusAspect(asp.id)}
+                    className="px-2 py-1 rounded-md text-[11px] font-semibold bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90"
+                  >
+                    {isEn ? 'Frame Beam' : '३D फ़ोकस'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectPlanet(asp.fromKey);
+                      webglRef.current?.focusPlanet(asp.fromKey);
+                    }}
+                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant"
+                  >
+                    {isEn ? asp.fromNameEn.split(' ')[0] : asp.fromNameHi}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectPlanet(asp.toKey);
+                      webglRef.current?.focusPlanet(asp.toKey);
+                    }}
+                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant"
+                  >
+                    {isEn ? asp.toNameEn.split(' ')[0] : asp.toNameHi}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectAspect(null)}
+                    aria-label={isEn ? 'Close aspect guidance' : 'बंद करें'}
+                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant hover:text-light-on-surface"
+                  >
+                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                      close
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                {guidance.domains.map((dom) => (
+                  <span
+                    key={dom.id}
+                    className="px-1.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface"
+                  >
+                    {dom.label}
+                  </span>
+                ))}
+                {asp.dashaBoostEn && (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-600/15 text-amber-800 dark:text-amber-300 border border-amber-500/35">
+                    {isEn ? asp.dashaBoostEn : asp.dashaBoostHi}
+                  </span>
+                )}
+              </div>
+
+              <p className="font-body text-xs text-light-on-surface dark:text-dark-on-surface leading-snug">
+                {guidance.realLifeEffect}
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5">
+                  <span className="block font-mono text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
+                    {isEn ? 'What To Do' : isHinglish ? 'Kya Karein (Do)' : 'क्या करें'}
+                  </span>
+                  <span className="text-light-on-surface dark:text-dark-on-surface leading-snug">
+                    {guidance.doAction}
+                  </span>
+                </div>
+                <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5">
+                  <span className="block font-mono text-[10px] font-bold text-rose-800 dark:text-rose-300">
+                    {isEn ? 'Precaution / Avoid' : isHinglish ? 'Savdhani / Avoid' : 'सावधानी व क्या टालें'}
+                  </span>
+                  <span className="text-light-on-surface dark:text-dark-on-surface leading-snug">
+                    {guidance.precautionAvoid}
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-[11px] text-light-primary dark:text-dark-primary font-medium">
+                <strong>{isEn ? 'Simple Remedy: ' : isHinglish ? 'Upay: ' : 'सरल उपाय: '}</strong>
+                {guidance.remedy}
+              </div>
+            </aside>
+          );
+        })()}
 
       {/* Interactive 27-Nakshatra Celestial Explorer Inspector Card (Docked cleanly above bottom dock) */}
       {exploredNakIndex !== null &&
@@ -2350,8 +3070,8 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               role="region"
               aria-label={isEn ? 'Nakshatra Sphere Inspector' : 'नक्षत्र खगोल विवरण'}
               className={`pointer-events-auto absolute ${
-                isDockCollapsed ? 'bottom-12' : 'bottom-[138px] sm:bottom-[122px]'
-              } left-1/2 -translate-x-1/2 z-20 w-[min(660px,93vw)] rounded-xl px-4 py-3 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass}`}
+                isDockCollapsed ? 'bottom-12' : 'bottom-[132px] sm:bottom-[122px]'
+              } left-1/2 -translate-x-1/2 z-20 w-[min(660px,94vw)] max-h-[46%] sm:max-h-[58%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
@@ -2495,8 +3215,8 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               role="region"
               aria-label={isEn ? 'Two-Target Vedic Synthesis' : 'द्वि-लक्ष्य ज्योतिष तुलना'}
               className={`pointer-events-auto absolute ${
-                isDockCollapsed ? 'bottom-12' : 'bottom-[138px] sm:bottom-[122px]'
-              } left-1/2 -translate-x-1/2 z-20 w-[min(680px,94vw)] rounded-xl px-4 py-3 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass}`}
+                isDockCollapsed ? 'bottom-12' : 'bottom-[132px] sm:bottom-[122px]'
+              } left-1/2 -translate-x-1/2 z-20 w-[min(680px,94vw)] max-h-[46%] sm:max-h-[58%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -2575,8 +3295,8 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
         variant !== 'compact' && (
           <div
             className={`pointer-events-auto absolute ${
-              isDockCollapsed ? 'bottom-12' : 'bottom-[138px] sm:bottom-[122px]'
-            } left-1/2 -translate-x-1/2 z-20 rounded-full px-3.5 py-1.5 flex items-center gap-2 text-[11px] font-mono ${surfacePanelClass}`}
+              isDockCollapsed ? 'bottom-12' : 'bottom-[132px] sm:bottom-[122px]'
+            } left-1/2 -translate-x-1/2 z-20 max-w-[94vw] rounded-full px-3.5 py-1.5 flex items-center gap-2 text-[11px] font-mono ${surfacePanelClass}`}
           >
             <span className="text-amber-800 dark:text-amber-300 font-semibold">
               {isEn
@@ -2607,8 +3327,8 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               role="region"
               aria-label={isEn ? 'Guided Jyotish Tour' : 'निर्देशित खगोल भ्रमण'}
               className={`pointer-events-auto absolute ${
-                isDockCollapsed ? 'bottom-12' : 'bottom-[138px] sm:bottom-[122px]'
-              } left-1/2 -translate-x-1/2 z-20 w-[min(640px,92vw)] rounded-xl px-4 py-2.5 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass}`}
+                isDockCollapsed ? 'bottom-12' : 'bottom-[132px] sm:bottom-[122px]'
+              } left-1/2 -translate-x-1/2 z-20 w-[min(640px,94vw)] max-h-[45%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass}`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-title text-xs sm:text-sm font-semibold text-light-primary dark:text-dark-primary">
@@ -2724,7 +3444,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
         </div>
       ) : (
         <div
-          className={`pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-20 w-[min(940px,94vw)] flex flex-col items-center transition-transform duration-200 ease-out ${
+          className={`pointer-events-none absolute bottom-2.5 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 w-[min(940px,95vw)] flex flex-col items-center transition-transform duration-200 ease-out ${
             isDockCollapsed ? 'translate-y-[calc(100%-26px)]' : 'translate-y-0'
           }`}
         >
@@ -2752,7 +3472,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
 
           {/* Unified Compact Bottom Dock */}
           <div
-            className={`pointer-events-auto w-full rounded-2xl px-3.5 py-2.5 flex flex-col gap-2 ${surfacePanelClass}`}
+            className={`pointer-events-auto w-full max-h-[44dvh] sm:max-h-none overflow-y-auto overscroll-contain rounded-2xl px-3 sm:px-3.5 py-2 sm:py-2.5 flex flex-col gap-2 ${surfacePanelClass}`}
           >
             {/* Dock Tab Strip + Quick Transport Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -3071,9 +3791,74 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               </div>
             )}
 
-            {/* Tab 2: Mode Switcher + Drishti Filters + Nakshatra Belt + SAV Pillars + Nodal Axis + 30d Arcs */}
+            {/* Tab 2: Curated 3D Scene Lenses + Mode Switcher + Drishti Polarity & Geometry Filters + Astronomy Overlays */}
             {dockTab === 'aspects' && (
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50">
+                {/* 1-Click Curated Observatory Scene Lenses */}
+                <div className="w-full flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="font-mono text-[10px] font-bold text-light-on-surface-variant dark:text-dark-on-surface-variant mr-1">
+                      {isEn ? 'Scene Lenses:' : 'खगोल दृश्य:'}
+                    </span>
+                    {(
+                      [
+                        { id: 'essential', hi: 'मूल दृश्य', en: 'Essential' },
+                        { id: 'nakshatra', hi: 'नक्षत्र आकाश', en: 'Nakshatra Sky' },
+                        { id: 'shakti', hi: 'बल व योग', en: 'SAV & Shakti' },
+                        { id: 'karmic', hi: 'साढ़ेसाती व सावधानी', en: 'Karmic & Saturn' },
+                        { id: 'eclipse', hi: 'ग्रहण व अयन', en: 'Eclipse & Precession' },
+                      ] as const
+                    ).map((lens) => {
+                      const active = activeSceneLens === lens.id;
+                      return (
+                        <button
+                          key={lens.id}
+                          type="button"
+                          onClick={() => applyObservatorySceneLens(lens.id)}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold whitespace-nowrap border transition-colors ${
+                            active
+                              ? 'bg-amber-600 dark:bg-amber-500 text-white dark:text-slate-950 border-transparent'
+                              : 'bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant'
+                          }`}
+                        >
+                          {isEn ? lens.en : lens.hi}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Drishti Polarity Filter (All / Benefic / Caution) */}
+                  <div
+                    role="group"
+                    aria-label={isEn ? 'Drishti Polarity Filter' : 'दृष्टि शुभ-अशुभ फ़िल्टर'}
+                    className="inline-flex items-center rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-0.5 gap-0.5"
+                  >
+                    {(
+                      [
+                        { id: 'all', hi: 'सभी', en: 'All', cls: 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary' },
+                        { id: 'benefic', hi: 'शुभ', en: 'Benefic', cls: 'bg-emerald-600 text-white' },
+                        { id: 'malefic', hi: 'सावधानी', en: 'Caution', cls: 'bg-rose-600 text-white' },
+                      ] as const
+                    ).map((pol) => {
+                      const on = aspectPolarityFilter === pol.id;
+                      return (
+                        <button
+                          key={pol.id}
+                          type="button"
+                          onClick={() => setAspectPolarityFilter(pol.id)}
+                          className={`px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap transition-colors ${
+                            on
+                              ? pol.cls
+                              : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
+                          }`}
+                        >
+                          {isEn ? pol.en : pol.hi}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {observatoryControls && (
                   <div
                     role="tablist"
@@ -3138,6 +3923,35 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       </button>
                     );
                   })}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !fastLoadMode;
+                      setFastLoadMode(next);
+                      if (next) {
+                        setShowNakshatraSphere(false);
+                        setShowNodalPlane(false);
+                        setShowMuhuratArc(false);
+                      } else {
+                        setShowNakshatraBelt(true);
+                        setShowNakshatraSphere(true);
+                        setShowNodalPlane(true);
+                        setShowMuhuratArc(true);
+                      }
+                    }}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold whitespace-nowrap border transition-all ${
+                      fastLoadMode
+                        ? 'bg-amber-600 text-white border-transparent shadow-2xs'
+                        : 'bg-light-surface-container-lowest dark:bg-dark-surface-container text-amber-800 dark:text-amber-300 border-amber-300/80 dark:border-amber-700/80 hover:bg-amber-50'
+                    }`}
+                    title={isEn ? 'Toggle progressive fast load mode' : 'त्वरित लोड / सम्पूर्ण खगोल टॉगल'}
+                  >
+                    <span className="material-symbols-outlined text-[13px]">
+                      {fastLoadMode ? 'bolt' : 'all_inclusive'}
+                    </span>
+                    <span>{fastLoadMode ? (isEn ? '⚡ Fast Mode' : '⚡ त्वरित लोड') : (isEn ? '🌌 All Layers' : '🌌 सम्पूर्ण खगोल')}</span>
+                  </button>
 
                   <button
                     type="button"
@@ -3414,7 +4228,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                         ? `Axial Epoch: ${precessionYears === 0 ? 'Present (Dhruva · Polaris)' : `${precessionYears > 0 ? '+' : ''}${precessionYears} yrs`}`
                         : `अक्षीय युग: ${precessionYears === 0 ? 'वर्तमान (ध्रुव तारा)' : `${precessionYears > 0 ? '+' : ''}${precessionYears} वर्ष`}`}
                     </span>
-                    <div className="flex-1 min-w-[160px] flex items-center gap-2">
+                    <div className="flex-1 min-w-[120px] flex items-center gap-2">
                       <span className="font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         -13k
                       </span>
@@ -3508,7 +4322,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     </span>
                   </div>
 
-                  <div className="flex-1 min-w-[150px] flex items-center gap-2">
+                  <div className="flex-1 min-w-[120px] flex items-center gap-2">
                     <span className="font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       -30d
                     </span>
@@ -3575,7 +4389,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                         )}
                       </div>
 
-                      <div className="flex-1 min-w-[150px] flex items-center gap-2">
+                      <div className="flex-1 min-w-[120px] flex items-center gap-2">
                         <span className="font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                           00:00
                         </span>

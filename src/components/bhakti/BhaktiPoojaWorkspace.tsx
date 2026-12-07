@@ -26,6 +26,8 @@ import { VedicAmbientSoundscapePanel } from './VedicAmbientSoundscapePanel';
 import { PrashnavaliView } from './PrashnavaliView';
 import { AnushthanPlannerView } from './AnushthanPlannerView';
 import { YantraMudraStudioView } from './YantraMudraStudioView';
+import { VedicKathaStoriesView } from './VedicKathaStoriesView';
+import { SadhanaDailyTrackerCard } from './SadhanaDailyTrackerCard';
 
 const STORAGE_BHAKTI_FAVS_KEY = 'surya_panchang_bhakti_favorites_v1';
 const STORAGE_BHAKTI_FONT_KEY = 'surya_panchang_bhakti_fontsize_v1';
@@ -33,6 +35,113 @@ const STORAGE_BHAKTI_JAPA_MAP_KEY = 'astropi_bhakti_japa_map_v1';
 
 type ReaderFontSize = 'sm' | 'md' | 'lg';
 type CategoryFilter = 'all' | 'favorites' | BhaktiCategoryId;
+
+export const CATEGORY_EN_LABEL_MAP: Record<BhaktiCategoryId, string> = {
+  aarti: 'Aarti',
+  chalisa: 'Chalisa',
+  stotram: 'Stotram',
+  ashtakam: 'Ashtakam',
+  stuti: 'Stuti',
+  satnaam: '108 Names',
+  suktam: 'Suktam',
+  mantra: 'Mantras',
+  katha: 'Katha',
+  pooja: 'Pooja Vidhi',
+  vrat: 'Vrat & Fast',
+};
+
+export function getCategoryFilterEnLabel(cat: CategoryFilter): string {
+  if (cat === 'all') return 'All Texts';
+  if (cat === 'favorites') return 'Saved Bookmarks';
+  return CATEGORY_EN_LABEL_MAP[cat] || cat;
+}
+
+export function getCategoryIcon(category: BhaktiCategoryId): string {
+  switch (category) {
+    case 'aarti':
+      return 'music_note';
+    case 'chalisa':
+      return 'auto_stories';
+    case 'stotram':
+      return 'temple_hindu';
+    case 'ashtakam':
+      return 'spa';
+    case 'stuti':
+      return 'favorite';
+    case 'satnaam':
+      return 'format_list_numbered';
+    case 'suktam':
+      return 'menu_book';
+    case 'mantra':
+      return 'flare';
+    case 'vrat':
+      return 'calendar_month';
+    case 'pooja':
+      return 'local_fire_department';
+    case 'katha':
+      return 'history_edu';
+    default:
+      return 'auto_awesome';
+  }
+}
+
+export function normalizeSearchText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[०]/g, '0')
+    .replace(/[१]/g, '1')
+    .replace(/[२]/g, '2')
+    .replace(/[३]/g, '3')
+    .replace(/[४]/g, '4')
+    .replace(/[५]/g, '5')
+    .replace(/[६]/g, '6')
+    .replace(/[७]/g, '7')
+    .replace(/[८]/g, '8')
+    .replace(/[९]/g, '9')
+    .replace(/strotam/g, 'stotram')
+    .replace(/astakam/g, 'ashtakam')
+    .replace(/chalisha/g, 'chalisa')
+    .replace(/shatnam/g, 'satnaam')
+    .replace(/sooktam/g, 'suktam')
+    .replace(/[\u0902\u0901]/g, 'म')
+    .trim();
+}
+
+export function matchesBhaktiQuery(entry: BhaktiEntry, rawQ: string): boolean {
+  if (!rawQ.trim()) return true;
+  const q = rawQ.trim().toLowerCase();
+  const normQ = normalizeSearchText(rawQ);
+  const qTerms = normQ.split(/\s+/).filter(Boolean);
+
+  if (
+    entry.titleHi.toLowerCase().includes(q) ||
+    entry.keywords.toLowerCase().includes(q) ||
+    entry.deityNameHi.toLowerCase().includes(q)
+  ) {
+    return true;
+  }
+
+  const haystack = normalizeSearchText(
+    `${entry.titleHi} ${entry.subtitleHi} ${entry.deityNameHi} ${entry.category} ${CATEGORY_EN_LABEL_MAP[entry.category] || ''} ${entry.keywords} ${entry.bestDayHi} ${entry.sourceHi || ''}`
+  );
+
+  return qTerms.every((term) => haystack.includes(term));
+}
+
+const POPULAR_SEARCH_CHIPS = [
+  { hi: 'हनुमान चालीसा', en: 'Hanuman Chalisa', q: 'हनुमान चालीसा' },
+  { hi: 'शिव तांडव', en: 'Shiv Tandav', q: 'शिव तांडव' },
+  { hi: 'श्री सूक्तम्', en: 'Shri Suktam', q: 'श्री सूक्त' },
+  { hi: '१०८ नाम', en: '108 Divine Names', q: '१०८' },
+  { hi: 'खाटू श्याम आरती', en: 'Khatu Shyam', q: 'खाटू श्याम' },
+  { hi: 'महिषासुरमर्दिनी', en: 'Mahishasuramardini', q: 'महिषासुरमर्दिनी' },
+  { hi: 'रुद्राष्टकम्', en: 'Rudrashtakam', q: 'रुद्राष्टक' },
+  { hi: 'विष्णु सहस्रनाम', en: 'Vishnu Sahasranamam', q: 'सहस्रनाम' },
+  { hi: 'कनकधारा', en: 'Kanakadhara', q: 'कनकधारा' },
+  { hi: 'सूर्य अष्टकम्', en: 'Surya Ashtakam', q: 'सूर्य अष्टक' },
+  { hi: 'पुरुष सूक्तम्', en: 'Purusha Suktam', q: 'पुरुष सूक्त' },
+  { hi: 'गणेश आरती', en: 'Ganesh Aarti', q: 'गणेश आरती' },
+];
 
 interface BhaktiPoojaWorkspaceProps {
   panchang: PanchangData;
@@ -159,9 +268,12 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
   const [favorites, setFavorites] = useState<string[]>(() => loadFavorites());
   const [fontSize, setFontSize] = useState<ReaderFontSize>(() => loadFontSize());
   const [showMeanings, setShowMeanings] = useState<boolean>(true);
+  const [focusReader, setFocusReader] = useState<boolean>(false);
+  const [copiedEntry, setCopiedEntry] = useState<boolean>(false);
+  const [activeManualStanza, setActiveManualStanza] = useState<number | null>(null);
   const [checkedSamagri, setCheckedSamagri] = useState<Record<string, boolean>>({});
   const [workspaceMode, setWorkspaceMode] = useState<
-    'library' | 'mala' | 'prashnavali' | 'anushthan' | 'yantra' | 'sankalp'
+    'library' | 'mala' | 'prashnavali' | 'anushthan' | 'yantra' | 'sankalp' | 'katha'
   >('library');
 
   // 108-bead Japa counter state per entry
@@ -238,54 +350,31 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
     }
   }, [tanpuraEnabled]);
 
+  useEffect(() => {
+    setActiveManualStanza(null);
+  }, [selectedId]);
+
+  const totalMatchesAcrossAll = useMemo(() => {
+    const q = searchQuery.trim();
+    if (!q) return 0;
+    return BHAKTI_ENTRIES.filter((entry) => matchesBhaktiQuery(entry, q)).length;
+  }, [searchQuery]);
+
   const filteredEntries = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchQuery.trim();
     return BHAKTI_ENTRIES.filter((entry) => {
       if (categoryFilter === 'favorites') {
         if (!favorites.includes(entry.id)) return false;
       } else if (categoryFilter !== 'all' && entry.category !== categoryFilter) {
         return false;
       }
-      if (!q && deityFilter !== 'all' && entry.deityGroup !== deityFilter) {
+      if (!q && categoryFilter !== 'favorites' && deityFilter !== 'all' && entry.deityGroup !== deityFilter) {
         return false;
       }
       if (!q) return true;
-      return (
-        entry.titleHi.toLowerCase().includes(q) ||
-        entry.subtitleHi.toLowerCase().includes(q) ||
-        entry.deityNameHi.toLowerCase().includes(q) ||
-        entry.keywords.toLowerCase().includes(q)
-      );
+      return matchesBhaktiQuery(entry, q);
     });
   }, [categoryFilter, deityFilter, searchQuery, favorites]);
-
-  const groupedEntries = useMemo(() => {
-    if (categoryFilter !== 'aarti' && categoryFilter !== 'stuti') {
-      return null;
-    }
-    const map = new Map<string, { deityNameHi: string; entries: BhaktiEntry[] }>();
-    for (const entry of filteredEntries) {
-      const key = entry.deityGroup;
-      if (!map.has(key)) {
-        map.set(key, { deityNameHi: entry.deityNameHi, entries: [] });
-      }
-      map.get(key)!.entries.push(entry);
-    }
-    const order: DeityFilterId[] = ['ganesh', 'shiva', 'vishnu-ram-krishna', 'devi', 'hanuman', 'navagraha'];
-    const result: { deityGroup: string; deityNameHi: string; entries: BhaktiEntry[] }[] = [];
-    for (const gId of order) {
-      if (map.has(gId)) {
-        const item = map.get(gId)!;
-        result.push({ deityGroup: gId, deityNameHi: item.deityNameHi, entries: item.entries });
-      }
-    }
-    for (const [gId, item] of map.entries()) {
-      if (!order.includes(gId as DeityFilterId)) {
-        result.push({ deityGroup: gId, deityNameHi: item.deityNameHi, entries: item.entries });
-      }
-    }
-    return result;
-  }, [filteredEntries, categoryFilter]);
 
   const activeEntry: BhaktiEntry | null = useMemo(() => {
     return (
@@ -295,6 +384,15 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
       null
     );
   }, [filteredEntries, selectedId]);
+
+  const navPool = filteredEntries.length > 0 ? filteredEntries : BHAKTI_ENTRIES;
+  const activeNavIdx = activeEntry ? navPool.findIndex((e) => e.id === activeEntry.id) : -1;
+  const handleCycleEntry = (delta: number) => {
+    if (navPool.length <= 1) return;
+    const base = activeNavIdx >= 0 ? activeNavIdx : 0;
+    const nextIdx = (base + delta + navPool.length) % navPool.length;
+    setSelectedId(navPool[nextIdx].id);
+  };
 
   // Flat list of verse lines for audio chunking & line highlighting
   const flatLines = useMemo(() => {
@@ -477,6 +575,24 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
     );
   };
 
+  const handleCopyScripture = async (entry: BhaktiEntry) => {
+    const body = entry.stanzas
+      .map((s) =>
+        [s.headingHi ? `${s.headingHi}` : '', ...s.lines, s.meaningHi ? `(${s.meaningHi})` : '']
+          .filter(Boolean)
+          .join('\n')
+      )
+      .join('\n\n');
+    const text = `${entry.titleHi}\n${entry.subtitleHi}\n\n${body}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedEntry(true);
+      window.setTimeout(() => setCopiedEntry(false), 2000);
+    } catch {
+      // Ignore clipboard denial
+    }
+  };
+
   const activeEntryJapa = activeEntry
     ? japaMap[activeEntry.id] ?? { count: 0, malas: 0 }
     : { count: 0, malas: 0 };
@@ -533,149 +649,49 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
   // Track global line index across stanzas while rendering
   let runningLineIdx = 0;
 
+  const activeEntryIndex = activeEntry
+    ? filteredEntries.findIndex((e) => e.id === activeEntry.id)
+    : -1;
+  const prevEntry = activeEntryIndex > 0 ? filteredEntries[activeEntryIndex - 1] : null;
+  const nextEntry =
+    activeEntryIndex >= 0 && activeEntryIndex < filteredEntries.length - 1
+      ? filteredEntries[activeEntryIndex + 1]
+      : null;
+
   return (
-    <div className="flex flex-col gap-6">
-      {/* Workspace Editorial Header */}
-      <section className="flex flex-col gap-2.5 border-b border-light-outline-variant dark:border-dark-outline-variant pb-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              {
-                id: 'library',
-                icon: 'menu_book',
-                hi: 'पुस्तकालय',
-                en: 'Library',
-              },
-              {
-                id: 'mala',
-                icon: 'radio_button_checked',
-                hi: 'डिजिटल माला',
-                en: 'Digital Mala',
-              },
-              {
-                id: 'prashnavali',
-                icon: 'grid_on',
-                hi: 'प्रश्नावली',
-                en: 'Prashnavali',
-              },
-              {
-                id: 'anushthan',
-                icon: 'event_repeat',
-                hi: '४०-दिन अनुष्ठान',
-                en: 'Anushthan',
-              },
-              {
-                id: 'yantra',
-                icon: 'spa',
-                hi: 'यन्त्र व मुद्रा',
-                en: 'Yantra & Mudra',
-              },
-            ] as const
-          ).map((m) => {
-            const active = workspaceMode === m.id;
-            const tooltipText =
-              m.id === 'library'
-                ? isEn
-                  ? `${BHAKTI_ENTRIES.length} Sacred Texts Available Offline · ${panchang.weekdayHi}`
-                  : `${BHAKTI_ENTRIES.length} प्रामाणिक पाठ ऑफ़लाइन उपलब्ध · ${panchang.weekdayHi}`
-                : undefined;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setWorkspaceMode(m.id)}
-                title={tooltipText}
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-1.5 shrink-0 ${
-                  active
-                    ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-md shadow-amber-500/25 font-bold scale-[1.02]'
-                    : 'border border-amber-200/70 dark:border-amber-800/60 bg-white/80 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-amber-50 dark:hover:bg-amber-950/40'
-                }`}
-              >
-                <span className={`material-symbols-outlined text-[15px] ${active ? 'text-white' : 'text-amber-600 dark:text-amber-400'}`} aria-hidden="true">
-                  {m.icon}
-                </span>
-                <span>{isEn ? m.en : m.hi}</span>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            role="tab"
-            aria-selected={workspaceMode === 'sankalp'}
-            onClick={() => setWorkspaceMode('sankalp')}
-            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-1.5 shrink-0 ${
-              workspaceMode === 'sankalp'
-                ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-md shadow-amber-500/25 font-bold scale-[1.02]'
-                : 'border border-amber-200/70 dark:border-amber-800/60 bg-white/80 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-amber-50 dark:hover:bg-amber-950/40'
-            }`}
-            title={isEn ? 'Live-Panchang Sankalp Generator' : 'लाइव पंचांग संकल्प जनरेटर'}
-          >
-            <span className={`material-symbols-outlined text-[15px] ${workspaceMode === 'sankalp' ? 'text-white' : 'text-amber-600 dark:text-amber-400'}`} aria-hidden="true">volunteer_activism</span>
-            <span>{isEn ? 'Sankalp' : 'संकल्प'}</span>
-          </button>
-          <div className="relative shrink-0 w-full sm:w-48 ml-auto">
-            <span
-              className="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2"
-              aria-hidden="true"
+    <div className="flex flex-col gap-5">
+      {/* Workspace Mode Switcher + Search (Hidden in Focus Reader unless toggled back) */}
+      {!focusReader && (
+        <section className="flex flex-col gap-2.5 border-b border-light-outline-variant dark:border-dark-outline-variant pb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div
+              role="tablist"
+              aria-label={isEn ? 'Bhakti Workspaces' : 'भक्ति अनुभाग'}
+              className="flex flex-wrap items-center gap-1.5 py-0.5"
             >
-              search
-            </span>
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={
-                isEn
-                  ? 'Search Aarti, Mantra...'
-                  : 'आरती, मंत्र खोजें...'
-              }
-              className="w-full min-h-[40px] pl-9 pr-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:outline-none focus:border-light-primary dark:focus:border-dark-primary"
-            />
-          </div>
-        </div>
-
-        {/* Compact Ambient Vedic Soundscape Bar (next line after search box) */}
-        <VedicAmbientSoundscapePanel languageMode={languageMode} compact={true} />
-      </section>
-
-
-
-        {/* Deity Quick-Filter Bar (Left Aligned) */}
-        {workspaceMode === 'library' && (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-start gap-1.5" role="tablist" aria-label={isEn ? 'Deity Filter' : 'देवता फ़िल्टर'}>
-              {DEITY_FILTER_OPTIONS.filter((d) => d.id !== 'all').map((d) => {
-                const active = isDeityPillsOpen && deityFilter === d.id;
-                const deityIcons: Record<string, string> = {
-                  ganesh: 'temple_hindu',
-                  shiva: 'nights_stay',
-                  'vishnu-ram-krishna': 'local_florist',
-                  devi: 'flare',
-                  hanuman: 'local_fire_department',
-                  navagraha: 'wb_sunny',
-                };
-                const iconName = deityIcons[d.id] ?? 'auto_awesome';
-
+              {(
+                [
+                  { id: 'library', icon: 'menu_book', hi: 'पुस्तकालय', en: 'Library' },
+                  { id: 'mala', icon: 'radio_button_checked', hi: 'डिजिटल माला', en: 'Digital Mala' },
+                  { id: 'prashnavali', icon: 'grid_on', hi: 'प्रश्नावली', en: 'Prashnavali' },
+                  { id: 'anushthan', icon: 'event_repeat', hi: '४०-दिन अनुष्ठान', en: 'Anushthan' },
+                  { id: 'yantra', icon: 'spa', hi: 'यन्त्र व मुद्रा', en: 'Yantra & Mudra' },
+                  { id: 'sankalp', icon: 'volunteer_activism', hi: 'संकल्प', en: 'Sankalpa' },
+                  { id: 'katha', icon: 'auto_stories', hi: 'कहानी / कथा', en: 'Kahani / Katha' },
+                ] as const
+              ).map((m) => {
+                const active = workspaceMode === m.id;
                 return (
                   <button
-                    key={d.id}
+                    key={m.id}
                     type="button"
                     role="tab"
                     aria-selected={active}
-                    onClick={() => {
-                      if (isDeityPillsOpen && deityFilter === d.id) {
-                        setIsDeityPillsOpen(false);
-                      } else {
-                        setDeityFilter(d.id);
-                        setIsDeityPillsOpen(true);
-                      }
-                    }}
-                    className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
+                    onClick={() => setWorkspaceMode(m.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
                       active
-                        ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-md shadow-amber-500/25 font-bold scale-[1.02]'
-                        : 'border border-amber-200/70 dark:border-amber-800/60 bg-white/80 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                        ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-sm font-bold'
+                        : 'border border-amber-200/70 dark:border-amber-800/60 bg-white/85 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-amber-50 dark:hover:bg-amber-950/40'
                     }`}
                   >
                     <span
@@ -684,152 +700,405 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
                       }`}
                       aria-hidden="true"
                     >
-                      {iconName}
+                      {m.icon}
                     </span>
-                    <span>{d.labelHi}</span>
+                    <span>{isEn ? m.en : m.hi}</span>
                   </button>
                 );
               })}
             </div>
+          </div>
 
-            {/* Today's Pick & Sacred Text Pills (visible only after clicking a deity pill or searching) */}
-            {(isDeityPillsOpen || searchQuery.trim().length > 0) && (
-            <div className="flex flex-col gap-2 pt-2 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50">
-              {todayRecommended.length > 0 && todayRecommended[0].deityGroup === deityFilter && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant mr-1">
-                    {isEn ? "Today's Pick:" : 'आज का विशेष पाठ:'}
+          <VedicAmbientSoundscapePanel languageMode={languageMode} compact={true} />
+          <SadhanaDailyTrackerCard languageMode={languageMode} />
+        </section>
+      )}
+
+      {/* Compact Single-Row Library Controls (Category + Deity + Horizontal Scripture Strip) */}
+      {workspaceMode === 'library' && !focusReader && (
+        <section className="flex flex-col gap-3">
+          {/* Pustakalay Instant Scripture Search Bar */}
+          <div className="flex flex-col gap-2 rounded-xl border border-amber-200/80 dark:border-amber-800/70 bg-gradient-to-r from-amber-50/60 via-orange-50/40 to-amber-50/60 dark:from-amber-950/25 dark:via-dark-surface-container dark:to-amber-950/25 p-3 sm:p-3.5 shadow-2xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900 dark:text-amber-200">
+                <span className="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[18px]" aria-hidden="true">
+                  temple_hindu
+                </span>
+                <span>{isEn ? 'Pustakalay Scripture Search' : 'पुस्तकालय पाठ खोज'}</span>
+                <span className="text-[11px] font-normal text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  · {BHAKTI_ENTRIES.length} {isEn ? 'scriptures' : 'प्रामाणिक पाठ'}
+                </span>
+              </div>
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="self-end sm:self-auto text-[11px] font-semibold text-amber-800 dark:text-amber-300 hover:underline inline-flex items-center gap-1"
+                >
+                  <span className="material-symbols-outlined text-[13px]">close</span>
+                  <span>{isEn ? 'Clear Search' : 'खोज साफ़ करें'}</span>
+                </button>
+              )}
+            </div>
+
+            <div className="relative flex items-center">
+              <div className="absolute left-3.5 flex items-center pointer-events-none text-amber-700 dark:text-amber-400">
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  search
+                </span>
+              </div>
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setSearchQuery('');
+                  }
+                }}
+                placeholder={
+                  isEn
+                    ? 'Search Aarti, Stotram, Stuti, Ashtakam, Chalisa, 108 Names, Suktam by title...'
+                    : 'आरती, स्तोत्रम्, स्तुति, अष्टकम्, चालीसा, शतनाम, सूक्तम् शीर्षक से खोजें...'
+                }
+                aria-label={isEn ? 'Search scriptures by title' : 'शीर्षक द्वारा पाठ खोजें'}
+                className="w-full min-h-[42px] pl-10 pr-24 rounded-xl border border-amber-300/80 dark:border-amber-700/80 bg-white/95 dark:bg-dark-surface-container text-xs sm:text-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/60 dark:placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-600 dark:focus:border-amber-400 shadow-2xs transition-all"
+              />
+              <div className="absolute right-2.5 flex items-center gap-1.5">
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label={isEn ? 'Clear search text' : 'खोज शब्द साफ़ करें'}
+                    className="w-6 h-6 rounded-full flex items-center justify-center text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">close</span>
+                  </button>
+                )}
+                <span className="text-[11px] font-semibold text-amber-900 dark:text-amber-200 bg-amber-100/90 dark:bg-amber-900/60 px-2 py-0.5 rounded-md border border-amber-300/60 dark:border-amber-700/60 tabular-nums">
+                  {filteredEntries.length} {isEn ? 'found' : 'उपलब्ध'}
+                </span>
+              </div>
+            </div>
+
+            {/* Quick Suggestion Chips when no active search query */}
+            {!searchQuery.trim() ? (
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-[11px]">
+                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 font-medium text-[11px]">
+                  {isEn ? 'Quick Find:' : 'त्वरित खोज:'}
+                </span>
+                {POPULAR_SEARCH_CHIPS.map((chip) => (
+                  <button
+                    key={chip.q}
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery(chip.q);
+                      setCategoryFilter('all');
+                      setDeityFilter('all');
+                    }}
+                    className="shrink-0 px-2.5 py-1 rounded-lg border border-amber-200/80 dark:border-amber-800/60 bg-white/80 dark:bg-dark-surface-container text-amber-950 dark:text-amber-100 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 hover:border-amber-400 transition-colors inline-flex items-center gap-1"
+                  >
+                    <span className="material-symbols-outlined text-[13px] text-amber-600 dark:text-amber-400">
+                      auto_stories
+                    </span>
+                    <span>{isEn ? chip.en : chip.hi}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              /* Scope reminder if search is scoped to a specific category */
+              categoryFilter !== 'all' && categoryFilter !== 'favorites' && (
+                <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-amber-900 dark:text-amber-200 bg-amber-100/60 dark:bg-amber-950/50 px-2.5 py-1 rounded-lg border border-amber-200 dark:border-amber-800/60">
+                  <span>
+                    {isEn
+                      ? `Showing ${filteredEntries.length} matches within "${getCategoryFilterEnLabel(categoryFilter)}"`
+                      : `'${BHAKTI_CATEGORY_TABS.find((c) => c.id === categoryFilter)?.labelHi || categoryFilter}' श्रेणी में ${filteredEntries.length} पाठ`}
                   </span>
+                  {totalMatchesAcrossAll > filteredEntries.length && (
+                    <button
+                      type="button"
+                      onClick={() => setCategoryFilter('all')}
+                      className="font-bold underline text-amber-800 dark:text-amber-300 hover:text-amber-950 dark:hover:text-amber-100"
+                    >
+                      {isEn
+                        ? `Show all ${totalMatchesAcrossAll} matches across library`
+                        : `सभी श्रेणियों के ${totalMatchesAcrossAll} पाठ देखें`}
+                    </button>
+                  )}
+                </div>
+              )
+            )}
+          </div>
+
+          {/* Live Search Results Preview Cards Grid */}
+          {searchQuery.trim() && filteredEntries.length > 0 && (
+            <div className="rounded-xl border border-amber-200 dark:border-amber-800/80 bg-white/70 dark:bg-dark-surface-container-low p-3 flex flex-col gap-2">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-900 dark:text-amber-200 flex items-center justify-between">
+                <span>
+                  {isEn
+                    ? `Matching Scriptures (${filteredEntries.length})`
+                    : `खोज परिणाम — संबंधित पाठ (${filteredEntries.length})`}
+                </span>
+                <span className="text-[10px] font-normal text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {isEn ? 'Tap any scripture to read' : 'पाठ पढ़ने हेतु स्पर्श करें'}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
+                {filteredEntries.map((entry) => {
+                  const active = activeEntry?.id === entry.id;
+                  return (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      onClick={() => setSelectedId(entry.id)}
+                      className={`p-2.5 rounded-lg border text-left flex items-start gap-2.5 transition-all ${
+                        active
+                          ? 'border-amber-500 bg-amber-500/15 shadow-2xs ring-1 ring-amber-500/30'
+                          : 'border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-white/90 dark:bg-dark-surface-container hover:border-amber-400 dark:hover:border-amber-600'
+                      }`}
+                    >
+                      <span
+                        className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 text-[16px] ${
+                          active
+                            ? 'bg-amber-600 text-white'
+                            : 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[16px]">
+                          {getCategoryIcon(entry.category)}
+                        </span>
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                            {isEn
+                              ? CATEGORY_EN_LABEL_MAP[entry.category]
+                              : BHAKTI_CATEGORY_TABS.find((t) => t.id === entry.category)?.labelHi}
+                          </span>
+                          <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                            {entry.readTimeHi}
+                          </span>
+                        </div>
+                        <div className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface truncate mt-0.5">
+                          {entry.titleHi}
+                        </div>
+                        <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                          {entry.deityNameHi}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {/* Auto-arranging Category Filter, Saved Bookmarks, Today's Pick, & Deity Filters */}
+          <div className="flex flex-col gap-2 rounded-xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest/80 dark:bg-dark-surface-container/30 p-2.5 sm:p-3 shadow-2xs">
+            {/* Row 1: Auto-arranging Category Filter Pills + Saved Bookmarks + Today's Pick (Auto-wraps into 1, 2, or 3 lines based on screen size) */}
+            <div
+              className="flex flex-wrap items-center gap-1.5 sm:gap-2"
+              role="tablist"
+              aria-label={isEn ? 'Scripture Categories' : 'पाठ श्रेणियाँ'}
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={categoryFilter === 'all'}
+                onClick={() => setCategoryFilter('all')}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all inline-flex items-center gap-1.5 ${
+                  categoryFilter === 'all'
+                    ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-2xs font-bold'
+                    : 'border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-white/90 dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                  grid_view
+                </span>
+                <span>{isEn ? 'All Texts' : 'सभी पाठ'}</span>
+              </button>
+
+              {BHAKTI_CATEGORY_TABS.map((cat) => {
+                const active = categoryFilter === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setCategoryFilter(cat.id)}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-all ${
+                      active
+                        ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-2xs font-bold'
+                        : 'border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-white/90 dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                      {getCategoryIcon(cat.id)}
+                    </span>
+                    <span>{isEn ? CATEGORY_EN_LABEL_MAP[cat.id] : cat.labelHi}</span>
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={categoryFilter === 'favorites'}
+                onClick={() => setCategoryFilter('favorites')}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1 transition-all ${
+                  categoryFilter === 'favorites'
+                    ? 'bg-amber-600 text-white shadow-2xs font-bold'
+                    : 'border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-white/90 dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">bookmark</span>
+                <span>
+                  {isEn ? 'Saved' : 'सहेजे गए'} ({favorites.length})
+                </span>
+              </button>
+
+              {todayRecommended.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategoryFilter('all');
+                    setDeityFilter(todayRecommended[0].deityGroup);
+                    setIsDeityPillsOpen(true);
+                    setSelectedId(todayRecommended[0].id);
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg border border-amber-300/80 dark:border-amber-800/70 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/30 text-xs font-semibold whitespace-nowrap text-amber-900 dark:text-amber-200 inline-flex items-center gap-1 hover:border-amber-400 dark:hover:border-amber-700 transition-all shadow-2xs"
+                >
+                  <span className="material-symbols-outlined text-[14px] text-amber-600 dark:text-amber-400" aria-hidden="true">
+                    star
+                  </span>
+                  <span>
+                    {isEn ? "Today's Pick:" : 'आज का विशेष:'} {todayRecommended[0].titleHi}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {/* Row 2: Auto-arranging Deity Quick Filter (Auto-wraps into 1, 2, or 3 lines based on screen size) */}
+            {categoryFilter !== 'favorites' && categoryFilter !== 'vrat' && (
+              <div
+                className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40"
+                role="tablist"
+                aria-label={isEn ? 'Deity Filter' : 'देवता फ़िल्टर'}
+              >
+                <div className="flex items-center gap-1 text-[11px] font-bold text-amber-900 dark:text-amber-200 mr-0.5 shrink-0">
+                  <span className="material-symbols-outlined text-[14px] text-amber-600 dark:text-amber-400" aria-hidden="true">
+                    temple_hindu
+                  </span>
+                  <span>{isEn ? 'Deity:' : 'देवता:'}</span>
+                </div>
+
+                {DEITY_FILTER_OPTIONS.map((d) => {
+                  const active = (d.id === 'all' && !isDeityPillsOpen) || (isDeityPillsOpen && deityFilter === d.id);
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => {
+                        if (d.id === 'all') {
+                          setDeityFilter('all');
+                          setIsDeityPillsOpen(false);
+                        } else {
+                          setDeityFilter(d.id);
+                          setIsDeityPillsOpen(true);
+                        }
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all inline-flex items-center gap-1 ${
+                        active
+                          ? 'bg-amber-600 text-white shadow-2xs font-bold'
+                          : 'border border-amber-200/70 dark:border-amber-800/60 bg-white/90 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:border-amber-400'
+                      }`}
+                    >
+                      {d.id === 'all' && (
+                        <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                          diversity_3
+                        </span>
+                      )}
+                      <span>{d.id === 'all' ? (isEn ? 'All Deities' : 'सभी देव') : d.labelHi}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Row 3: Auto-arranging Scripture Selector (Wraps across 1, 2, or 3 lines) */}
+          {categoryFilter !== 'vrat' && (
+            filteredEntries.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1.5 py-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 pt-2 max-h-56 overflow-y-auto">
+                {filteredEntries.map((entry) => {
+                  const active = activeEntry?.id === entry.id;
+                  const isFav = favorites.includes(entry.id);
+                  return (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      onClick={() => setSelectedId(entry.id)}
+                      title={`${entry.titleHi} · ${entry.deityNameHi} · ${entry.readTimeHi}`}
+                      className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
+                        active
+                          ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-2xs'
+                          : 'border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary/60'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                        {getCategoryIcon(entry.category)}
+                      </span>
+                      <span>{entry.titleHi}</span>
+                      {isFav && (
+                        <span className="material-symbols-outlined material-symbols-filled text-[13px]" aria-hidden="true">
+                          bookmark
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 flex flex-col items-center gap-2.5 text-center text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span>
+                  {searchQuery
+                    ? isEn
+                      ? `No scriptures matching "${searchQuery}" in ${categoryFilter !== 'all' ? getCategoryFilterEnLabel(categoryFilter) : 'selected filters'}.`
+                      : `"${searchQuery}" के लिए ${categoryFilter !== 'all' ? (BHAKTI_CATEGORY_TABS.find((c) => c.id === categoryFilter)?.labelHi || categoryFilter) : 'चयनित फ़िल्टर'} में कोई पाठ नहीं मिला।`
+                    : isEn
+                      ? 'No devotional texts match your current filter or bookmarks.'
+                      : 'चयनित फ़िल्टर या बुकमार्क के अनुसार कोई पाठ नहीं मिला।'}
+                </span>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {searchQuery && categoryFilter !== 'all' && totalMatchesAcrossAll > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setCategoryFilter('all')}
+                      className="px-3 min-h-[34px] rounded-lg bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 whitespace-nowrap shadow-2xs"
+                    >
+                      {isEn ? `Search all categories (${totalMatchesAcrossAll} found)` : `सभी श्रेणियों में खोजें (${totalMatchesAcrossAll} मिले)`}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
+                      setSearchQuery('');
                       setCategoryFilter('all');
-                      setDeityFilter(todayRecommended[0].deityGroup);
-                      setIsDeityPillsOpen(true);
-                      setSelectedId(todayRecommended[0].id);
+                      setDeityFilter('all');
+                      setIsDeityPillsOpen(false);
                     }}
-                    title={`${todayRecommended[0].titleHi} · ${todayRecommended[0].readTimeHi}`}
-                    className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
-                      activeEntry?.id === todayRecommended[0].id
-                        ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-md shadow-amber-500/25 font-bold scale-[1.02]'
-                        : 'border border-amber-200/70 dark:border-amber-800/60 bg-white/80 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-amber-50 dark:hover:bg-amber-950/40'
-                    }`}
+                    className="px-3 min-h-[34px] rounded-lg border border-light-primary dark:border-dark-primary text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/15 whitespace-nowrap"
                   >
-                    <span
-                      className={`material-symbols-outlined text-[15px] ${
-                        activeEntry?.id === todayRecommended[0].id
-                          ? 'text-white'
-                          : 'text-amber-600 dark:text-amber-400'
-                      }`}
-                      aria-hidden="true"
-                    >
-                      star
-                    </span>
-                    <span>{todayRecommended[0].titleHi}</span>
+                    {isEn ? 'Reset Filters & Show All' : 'फ़िल्टर हटाएँ (सभी पाठ)'}
                   </button>
                 </div>
-              )}
-
-              {groupedEntries ? (
-                <div className="flex flex-col gap-2">
-                  {groupedEntries.map((group) => (
-                    <div key={group.deityGroup} className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider mr-1 shrink-0">
-                        {group.deityNameHi}:
-                      </span>
-                      {group.entries.map((entry) => {
-                        const active = activeEntry?.id === entry.id;
-                        const isFav = favorites.includes(entry.id);
-                        return (
-                          <button
-                            key={entry.id}
-                            type="button"
-                            onClick={() => setSelectedId(entry.id)}
-                            title={`${entry.titleHi} · ${entry.readTimeHi}`}
-                            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
-                              active
-                                ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-md shadow-amber-500/25 font-bold scale-[1.02]'
-                                : 'border border-amber-200/70 dark:border-amber-800/60 bg-white/80 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-amber-50 dark:hover:bg-amber-950/40'
-                            }`}
-                          >
-                            <span
-                              className={`material-symbols-outlined text-[15px] ${
-                                active ? 'text-white' : 'text-amber-600 dark:text-amber-400'
-                              }`}
-                              aria-hidden="true"
-                            >
-                              {entry.category === 'aarti' ? 'music_note' : 'menu_book'}
-                            </span>
-                            <span>{entry.titleHi}</span>
-                            {isFav && (
-                              <span
-                                className={`material-symbols-outlined material-symbols-filled text-[13px] ${
-                                  active ? 'text-white' : 'text-amber-600 dark:text-amber-400'
-                                }`}
-                                aria-hidden="true"
-                              >
-                                bookmark
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {filteredEntries.map((entry) => {
-                    const active = activeEntry?.id === entry.id;
-                    const isFav = favorites.includes(entry.id);
-                    return (
-                      <button
-                        key={entry.id}
-                        type="button"
-                        onClick={() => setSelectedId(entry.id)}
-                        title={`${entry.titleHi} · ${entry.deityNameHi} · ${entry.readTimeHi}`}
-                        className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
-                          active
-                            ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-md shadow-amber-500/25 font-bold scale-[1.02]'
-                            : 'border border-amber-200/70 dark:border-amber-800/60 bg-white/80 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-amber-50 dark:hover:bg-amber-950/40'
-                        }`}
-                      >
-                        <span
-                          className={`material-symbols-outlined text-[15px] ${
-                            active ? 'text-white' : 'text-amber-600 dark:text-amber-400'
-                          }`}
-                          aria-hidden="true"
-                        >
-                          {entry.category === 'aarti' ? 'music_note' : 'menu_book'}
-                        </span>
-                        <span>{entry.titleHi}</span>
-                        {isFav && (
-                          <span
-                            className={`material-symbols-outlined material-symbols-filled text-[13px] ${
-                              active ? 'text-white' : 'text-amber-600 dark:text-amber-400'
-                            }`}
-                            aria-hidden="true"
-                          >
-                            bookmark
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {filteredEntries.length === 0 && (
-                <div className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 text-center text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn
-                    ? 'No devotional texts match your filter.'
-                    : 'खोज के अनुसार कोई पाठ नहीं मिला।'}
-                </div>
-              )}
-            </div>
-            )}
-          </div>
-        )}
+              </div>
+            )
+          )}
+        </section>
+      )}
 
       {workspaceMode === 'mala' ? (
         <DigitalMalaTimerView />
@@ -846,6 +1115,8 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
             languageMode={languageMode}
           />
         </div>
+      ) : workspaceMode === 'katha' ? (
+        <VedicKathaStoriesView languageMode={languageMode} />
       ) : categoryFilter === 'vrat' ? (
         <VratRemindersView panchang={panchang} languageMode={languageMode} />
       ) : (
@@ -977,8 +1248,8 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
 
               {/* Interactive 108-Bead Jap Counter (Always open for Mantras, toggleable for others) */}
               {isMantraActive && (
-                <article className="rounded-xl border border-light-primary/35 dark:border-dark-primary/35 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col gap-3">
-                  <div className="flex items-center justify-between gap-2">
+                <article className="rounded-xl border border-light-primary/35 dark:border-dark-primary/35 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h3 className="font-title text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
                         {isEn ? '108-Bead Japa Mala Counter' : '१०८ मनका जप माला काउंटर'}
@@ -996,7 +1267,7 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
                           key={t}
                           type="button"
                           onClick={() => setJapaTarget(t)}
-                          className={`px-2 py-1 rounded text-[11px] font-mono tabular-nums font-medium ${
+                          className={`px-2.5 py-1.5 sm:px-2 sm:py-1 rounded text-[11px] font-mono tabular-nums font-medium ${
                             japaTarget === t
                               ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
                               : 'border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
@@ -1064,13 +1335,26 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
               )}
 
               {/* Devanagari Scripture Reader Card */}
-              <article className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 flex flex-col gap-5">
+              <article className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-6 flex flex-col gap-5">
                 <header className="flex flex-wrap items-start justify-between gap-3 border-b border-light-outline-variant dark:border-dark-outline-variant pb-4">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-medium text-light-secondary dark:text-dark-secondary">
-                      {activeEntry.deityNameHi} · {activeEntry.bestDayHi}
+                  <div className="min-w-0 flex-1 basis-full sm:basis-auto">
+                    <div className="flex items-center gap-2 flex-wrap text-xs font-medium text-light-secondary dark:text-dark-secondary">
+                      <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border border-amber-300/60 dark:border-amber-800/60 inline-flex items-center gap-1">
+                        <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                          {getCategoryIcon(activeEntry.category)}
+                        </span>
+                        <span>
+                          {isEn
+                            ? CATEGORY_EN_LABEL_MAP[activeEntry.category] || activeEntry.category
+                            : BHAKTI_CATEGORY_TABS.find((t) => t.id === activeEntry.category)?.labelHi || activeEntry.category}
+                        </span>
+                      </span>
+                      <span>·</span>
+                      <span>{activeEntry.deityNameHi}</span>
+                      <span>·</span>
+                      <span>{activeEntry.bestDayHi}</span>
                     </div>
-                    <h2 className="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface mt-1">
+                    <h2 className="font-headline text-xl sm:text-2xl font-bold text-light-on-surface dark:text-dark-on-surface mt-1.5">
                       {activeEntry.titleHi}
                     </h2>
                     <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
@@ -1079,18 +1363,62 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
                   </div>
 
                   {/* Reader Utility Controls */}
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    {navPool.length > 1 && (
+                      <div className="inline-flex items-center rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() => handleCycleEntry(-1)}
+                          aria-label={isEn ? 'Previous scripture' : 'पिछला पाठ'}
+                          title={isEn ? 'Previous scripture' : 'पिछला पाठ'}
+                          className="w-8 h-[34px] flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                        >
+                          <span className="material-symbols-outlined text-[17px]">chevron_left</span>
+                        </button>
+                        <span className="px-1.5 text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          {(activeNavIdx >= 0 ? activeNavIdx : 0) + 1}/{navPool.length}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCycleEntry(1)}
+                          aria-label={isEn ? 'Next scripture' : 'अगला पाठ'}
+                          title={isEn ? 'Next scripture' : 'अगला पाठ'}
+                          className="w-8 h-[34px] flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                        >
+                          <span className="material-symbols-outlined text-[17px]">chevron_right</span>
+                        </button>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setFocusReader((v) => !v)}
+                      className={`px-2.5 min-h-[34px] rounded-lg border text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
+                        focusReader
+                          ? 'border-amber-500 bg-amber-600 text-white'
+                          : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:border-light-primary'
+                      }`}
+                      title={isEn ? 'Distraction-free full-height reader' : 'एकाग्र पठन मोड'}
+                    >
+                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                        {focusReader ? 'close_fullscreen' : 'open_in_full'}
+                      </span>
+                      <span>{focusReader ? (isEn ? 'Exit Focus' : 'बाहर आएँ') : isEn ? 'Focus' : 'एकाग्र'}</span>
+                    </button>
+
                     {activeEntry.category !== 'mantra' && (
                       <button
                         type="button"
                         onClick={() => setShowJapaDrawer((v) => !v)}
-                        className={`px-2.5 min-h-[34px] rounded-lg border text-xs font-medium transition-colors ${
+                        className={`px-2.5 min-h-[34px] rounded-lg border text-xs font-medium inline-flex items-center gap-1 transition-colors ${
                           showJapaDrawer
-                            ? 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary'
-                            : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface'
+                            ? 'border-amber-500 bg-amber-500/10 text-amber-800 dark:text-amber-200 font-semibold'
+                            : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:border-light-primary'
                         }`}
+                        title={isEn ? 'Toggle Japa Counter' : '१०८ जप माला खोलें'}
                       >
-                        {isEn ? '108 Jap' : '१०८ जप'}
+                        <span className="material-symbols-outlined text-[14px]">counter_1</span>
+                        <span>{activeEntry.category === 'satnaam' ? (isEn ? '108 Jap' : '१०८ नामावली जप') : (isEn ? '108 Jap' : '१०८ जप')}</span>
                       </button>
                     )}
 
@@ -1121,6 +1449,18 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
 
                     <button
                       type="button"
+                      onClick={() => void handleCopyScripture(activeEntry)}
+                      aria-label={isEn ? 'Copy scripture text' : 'पाठ कॉपी करें'}
+                      title={isEn ? 'Copy Text' : 'पाठ कॉपी करें'}
+                      className="w-9 h-9 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">
+                        {copiedEntry ? 'check' : 'content_copy'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => toggleFavorite(activeEntry.id)}
                       aria-label={isEn ? 'Bookmark' : 'बुकमार्क'}
                       className="w-9 h-9 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-secondary dark:text-dark-secondary hover:bg-light-surface-container"
@@ -1147,14 +1487,45 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
                   </div>
                 )}
 
+                {/* Stanza Count & Interactive Verse Marker */}
+                <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <span className="font-mono tabular-nums">
+                    {isEn
+                      ? `${activeEntry.stanzas.length} sections · ${activeEntry.readTimeHi}`
+                      : `${activeEntry.stanzas.length} अनुच्छेद · ${activeEntry.readTimeHi}`}
+                  </span>
+                  <span>
+                    {activeManualStanza !== null
+                      ? isEn
+                        ? `Reading spot: Section ${activeManualStanza + 1}`
+                        : `सक्रिय पठन: खंड ${activeManualStanza + 1}`
+                      : isEn
+                        ? 'Tap any verse to mark reading spot'
+                        : 'पठन चिह्नित करने हेतु किसी भी श्लोक पर टैप करें'}
+                  </span>
+                </div>
+
                 {/* Stanzas */}
-                <div className="flex flex-col gap-5 max-h-[520px] overflow-y-auto pr-2">
-                  {activeEntry.stanzas.map((stanza, sIdx) => (
+                <div
+                  className={`flex flex-col gap-5 ${
+                    focusReader ? '' : 'max-h-[540px] overflow-y-auto pr-2'
+                  }`}
+                >
+                  {activeEntry.stanzas.map((stanza, sIdx) => {
+                    const isManuallyPinned = activeManualStanza === sIdx;
+                    return (
                     <div
                       key={sIdx}
-                      className={`flex flex-col gap-1.5 ${
+                      onClick={() =>
+                        setActiveManualStanza((prev) => (prev === sIdx ? null : sIdx))
+                      }
+                      className={`flex flex-col gap-1.5 rounded-xl p-2 -mx-2 cursor-pointer transition-colors ${
+                        isManuallyPinned
+                          ? 'bg-amber-50/80 dark:bg-amber-950/35 ring-1 ring-amber-400/50 dark:ring-amber-700/50'
+                          : 'hover:bg-light-surface-container-low/60 dark:hover:bg-dark-surface-container/40'
+                      } ${
                         sIdx > 0
-                          ? 'pt-4 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60'
+                          ? 'border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 pt-4'
                           : ''
                       }`}
                     >
@@ -1188,8 +1559,35 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
                         </p>
                       )}
                     </div>
-                  ))}
+                  );
+                  })}
                 </div>
+
+                {/* Previous / Next Sacred Text Stepper */}
+                {(prevEntry || nextEntry) && (
+                  <div className="pt-3 border-t border-light-outline-variant/70 dark:border-dark-outline-variant/70 flex items-center justify-between gap-3">
+                    {prevEntry ? (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(prevEntry.id)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary truncate max-w-[48%]"
+                      >
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span>
+                        <span className="truncate">{prevEntry.titleHi}</span>
+                      </button>
+                    ) : <span />}
+                    {nextEntry && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(nextEntry.id)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary truncate max-w-[48%]"
+                      >
+                        <span className="truncate">{nextEntry.titleHi}</span>
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 {/* Samagri Checklist, Vidhi & Phalashruti */}
                 {(activeEntry.poojaSamagriHi?.length ||

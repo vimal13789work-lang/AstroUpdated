@@ -28,7 +28,7 @@ export const D3ShadbalaRadar: React.FC<D3ShadbalaRadarProps> = ({ planets, langu
 
     const data = planets.slice(0, 7).map((p) => ({
       axis: isEn ? p.nameEn : p.nameHi,
-      value: Math.max(0.5, Math.min(2.0, p.shadbalaRupa || 1.1 + Math.random() * 0.6)),
+      value: Math.max(0.5, Math.min(2.5, p.shadbalaRupa > 0 ? p.shadbalaRupa : 1.0)),
     }));
 
     const levels = 4;

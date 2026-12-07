@@ -3,6 +3,7 @@ import type { PanchangData } from '../../lib/vedicPanchang';
 import { KUNDALI_SUB_I18N, pickLang, type AppLanguageMode } from '../../lib/i18n';
 import type { KundaliSubViewId } from '../../types/navigation';
 import { useUserProfile } from '../../context/UserProfileContext';
+import { useAppSettings } from '../../context/AppSettingsContext';
 import { useCloudSync } from '../../context/CloudSyncContext';
 import { KundaliOverviewView } from './KundaliOverviewView';
 import { PersonalChartsView } from './PersonalChartsView';
@@ -19,8 +20,9 @@ import { FamilyCollectivePulseView } from './FamilyCollectivePulseView';
 import { LearnFromChartView } from './LearnFromChartView';
 import { BirthTimeRectificationView } from './BirthTimeRectificationView';
 import { DashaCalendarView } from './DashaCalendarView';
+import { KundaliGocharTimingView } from './KundaliGocharTimingView';
 import { KundaliAddModal, type KundaliModalMode } from './KundaliAddModal';
-import { RASHI_SHORT_EN } from './KundaliChartVisuals';
+import { downloadCompleteJanamPatrikaPdf } from '../../lib/janamPatrikaPdfExporter';
 
 
 interface KundaliWorkspaceProps {
@@ -35,6 +37,7 @@ interface KundaliWorkspaceProps {
 
 const SUB_TABS: { id: KundaliSubViewId; shortEn: string; shortHi: string; icon: string }[] = [
   { id: 'overview', shortEn: 'Overview', shortHi: 'अवलोकन', icon: 'visibility' },
+  { id: 'timing-muhurat', shortEn: 'Timing Navigator', shortHi: 'मुहूर्त व गोचर निर्णय', icon: 'alarm_on' },
   { id: 'charts', shortEn: 'Charts (D1/D9)', shortHi: 'चक्र (D1/D9)', icon: 'grid_view' },
   { id: 'gochar-dasha', shortEn: 'Gochar & Dasha', shortHi: 'गोचर व दशा', icon: 'timeline' },
   { id: 'dasha-calendar', shortEn: 'Dasha Calendar', shortHi: 'दशा कैलेंडर', icon: 'calendar_month' },
@@ -92,6 +95,10 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
 
   const {
     kundali,
+    doshReport,
+    yogasReport,
+    dasha,
+    ashtakavargaReport,
     savedProfiles,
     activeProfileId,
     selectedPartnerId,
@@ -99,16 +106,58 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
     selectPartnerProfile,
     isProfileEditorOpen,
     setIsProfileEditorOpen,
+    birthCity,
   } = useUserProfile();
+  const { isPageFullscreen } = useAppSettings();
   const { user } = useCloudSync();
   const isEn = languageMode === 'en';
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [addModalMode, setAddModalMode] = useState<KundaliModalMode>('single');
+  const [pdfExporting, setPdfExporting] = useState(false);
+  const [pdfStatus, setPdfStatus] = useState<string | null>(null);
 
   const openUnifiedModal = (mode: KundaliModalMode) => {
     setAddModalMode(mode);
     setIsAddModalOpen(true);
+  };
+
+  const handleExportPatrikaPdf = async () => {
+    if (pdfExporting) return;
+    setPdfExporting(true);
+    setPdfStatus(
+      pickLang(
+        languageMode,
+        'जन्म पत्रिका PDF तैयार हो रही है…',
+        'Preparing Janam Patrika PDF…',
+        'Janam Patrika PDF ready ho rahi hai…'
+      )
+    );
+    try {
+      const result = await downloadCompleteJanamPatrikaPdf({
+        kundali,
+        chartStyle: 'north',
+        doshReport,
+        yogasReport,
+        dasha,
+        ashtakavarga: ashtakavargaReport,
+        onProgress: (cur, total, labelHi) => {
+          setPdfStatus(
+            isEn ? `Page ${cur}/${total}…` : `पृष्ठ ${cur}/${total}: ${labelHi}`
+          );
+        },
+      });
+      setPdfStatus(
+        isEn
+          ? `Downloaded ${result.pageCount}-page Patrika (${result.filename})`
+          : `${result.pageCount}-पृष्ठ जन्म पत्रिका डाउनलोड हुई`
+      );
+      window.setTimeout(() => setPdfStatus(null), 5000);
+    } catch {
+      setPdfStatus(isEn ? 'Could not generate Patrika PDF.' : 'PDF निर्माण में त्रुटि आई।');
+    } finally {
+      setPdfExporting(false);
+    }
   };
 
   // Honor external requests to open the profile editor (e.g. from HomeDashboard / Panchang)
@@ -120,26 +169,106 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
     }
   }, [isProfileEditorOpen, setIsProfileEditorOpen]);
 
-  const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState(false);
-  const KUNDALI_CATEGORIES = useMemo(() => [
-    {
-      titleHi: '🔭 मुख्य अवलोकन व चक्र',
-      titleEn: 'Core Overview & Charts',
-      tabs: ['overview', 'charts', 'orrery', 'family-pulse'] as KundaliSubViewId[],
-    },
-    {
-      titleHi: '⏳ गोचर, दशा व समय शुद्धि',
-      titleEn: 'Gochar, Dasha & Time',
-      tabs: ['gochar-dasha', 'dasha-calendar', 'dasha-psychology', 'varshaphal-prashna', 'life-events', 'rectification'] as KundaliSubViewId[],
-    },
-    {
-      titleHi: '💎 योग, मिलान व आचार्य',
-      titleEn: 'Remedies, Milan & Study',
-      tabs: ['yogas-doshas', 'compatibility', 'gemstones-remedies', 'baby-names', 'learn-chart', 'acharya-qa'] as KundaliSubViewId[],
-    },
-  ], []);
+  const KUNDALI_CATEGORIES = useMemo(
+    () => [
+      {
+        id: 'core' as const,
+        titleHi: 'मुख्य व चक्र',
+        titleEn: 'Charts & 3D',
+        icon: 'grid_view',
+        tabs: ['overview', 'charts', 'orrery', 'family-pulse'] as KundaliSubViewId[],
+      },
+      {
+        id: 'time' as const,
+        titleHi: 'गोचर व दशा',
+        titleEn: 'Dasha & Gochar',
+        icon: 'timeline',
+        tabs: [
+          'timing-muhurat',
+          'gochar-dasha',
+          'dasha-calendar',
+          'dasha-tree',
+          'dasha-psychology',
+          'varshaphal-prashna',
+          'life-events',
+          'rectification',
+        ] as KundaliSubViewId[],
+      },
+      {
+        id: 'remedies' as const,
+        titleHi: 'योग, मिलान व उपाय',
+        titleEn: 'Milan & Remedies',
+        icon: 'verified',
+        tabs: [
+          'yogas-doshas',
+          'compatibility',
+          'gemstones-remedies',
+          'rashi-psychology',
+          'baby-names',
+          'learn-chart',
+          'acharya-qa',
+        ] as KundaliSubViewId[],
+      },
+    ],
+    []
+  );
+
+  const [activeCategoryId, setActiveCategoryId] = useState<'core' | 'time' | 'remedies'>(() => {
+    if (
+      [
+        'timing-muhurat',
+        'gochar-dasha',
+        'dasha-calendar',
+        'dasha-tree',
+        'dasha-psychology',
+        'varshaphal-prashna',
+        'life-events',
+        'rectification',
+      ].includes(controlledSubView ?? 'overview')
+    ) {
+      return 'time';
+    }
+    if (
+      [
+        'yogas-doshas',
+        'compatibility',
+        'gemstones-remedies',
+        'rashi-psychology',
+        'baby-names',
+        'learn-chart',
+        'acharya-qa',
+      ].includes(controlledSubView ?? 'overview')
+    ) {
+      return 'remedies';
+    }
+    return 'core';
+  });
+
+  useEffect(() => {
+    const match = KUNDALI_CATEGORIES.find((cat) => cat.tabs.includes(subView));
+    if (match) {
+      setActiveCategoryId(match.id);
+    }
+  }, [subView, KUNDALI_CATEGORIES]);
+
+  const [subViewQuery, setSubViewQuery] = useState('');
 
   const subTabMap = useMemo(() => new Map(SUB_TABS.map((t) => [t.id, t])), []);
+  const activeCategoryTabs = useMemo(() => {
+    const cat = KUNDALI_CATEGORIES.find((c) => c.id === activeCategoryId) ?? KUNDALI_CATEGORIES[0];
+    return cat.tabs.map((id) => subTabMap.get(id)).filter((t): t is NonNullable<typeof t> => Boolean(t));
+  }, [KUNDALI_CATEGORIES, activeCategoryId, subTabMap]);
+
+  const normalizedSubQuery = subViewQuery.trim().toLowerCase();
+  const displayedSubTabs = useMemo(() => {
+    if (!normalizedSubQuery) return activeCategoryTabs;
+    return SUB_TABS.filter(
+      (t) =>
+        t.shortEn.toLowerCase().includes(normalizedSubQuery) ||
+        t.shortHi.toLowerCase().includes(normalizedSubQuery) ||
+        t.id.toLowerCase().includes(normalizedSubQuery)
+    );
+  }, [activeCategoryTabs, normalizedSubQuery]);
 
   const activeMeta = KUNDALI_SUB_I18N[subView];
   const activeLabel = pickLang(languageMode, activeMeta.hi, activeMeta.en, activeMeta.hinglish);
@@ -154,19 +283,23 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
 
   return (
     <div className="flex flex-col gap-gutter-lg">
-      {/* Sticky Top Kundali Profile & Partner Bar (Always on TOP for every Kundali feature) */}
+      {/* Top Kundali Profile & Partner Bar (Sticky only on desktop so mobile stays spacious) */}
       <section
         aria-label={isEn ? 'Family Kundali Vault Selector' : 'पारिवारिक कुंडली कोष'}
-        className="sticky top-14 md:top-16 z-25 bg-light-surface-container-low/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-b border-light-outline-variant dark:border-dark-outline-variant shadow-2xs px-4 lg:px-6 py-2.5 -mx-4 lg:-mx-6"
+        className={`md:sticky ${
+          isPageFullscreen
+            ? 'md:top-14 -mx-2.5 sm:-mx-4 lg:-mx-6 px-2.5 sm:px-4 lg:px-6'
+            : 'md:top-16 -mx-4 lg:-mx-6 px-4 lg:px-6'
+        } z-25 bg-light-surface-container-low/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-b border-light-outline-variant dark:border-dark-outline-variant shadow-2xs py-2.5`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
             <span className="font-body text-label-sm font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider whitespace-nowrap">
-              {isEn ? 'Family Kundali Vault' : 'पारिवारिक कुंडली कोष'}
+              {isEn ? 'Family Vault' : 'कुंडली कोष'}
             </span>
 
             {/* Dropdown 1: Primary User (defaults to logged-in / active primary user) */}
-            <label className="flex items-center gap-1.5 min-w-[175px] flex-1 sm:flex-initial">
+            <label className="flex items-center gap-1.5 min-w-[125px] sm:min-w-[155px] flex-1 sm:flex-initial">
               <span className="sr-only">
                 {isEn ? 'Primary User' : 'प्राथमिक कुंडली'}
               </span>
@@ -174,7 +307,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                 value={activeProfileId}
                 onChange={(e) => selectFamilyProfile(e.target.value)}
                 aria-label={isEn ? 'Primary User' : 'प्राथमिक कुंडली'}
-                className="w-full sm:w-52 px-3 py-1.5 rounded-lg border border-light-primary/40 dark:border-dark-primary/40 bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm font-medium text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary/40 dark:focus:ring-dark-primary/40"
+                className="w-full sm:w-48 min-h-[38px] sm:min-h-[34px] px-2.5 sm:px-3 py-1.5 rounded-lg border border-light-primary/40 dark:border-dark-primary/40 bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm font-medium text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary/40 dark:focus:ring-dark-primary/40"
               >
                 {savedProfiles.map((member) => (
                   <option key={member.id} value={member.id}>
@@ -184,8 +317,28 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
               </select>
             </label>
 
+            {/* 1-Click Swap Primary <-> Partner Button */}
+            {selectedPartnerId && selectedPartnerId !== activeProfileId && (
+              <button
+                type="button"
+                onClick={() => {
+                  const prevPrimary = activeProfileId;
+                  const prevPartner = selectedPartnerId;
+                  selectFamilyProfile(prevPartner);
+                  selectPartnerProfile(prevPrimary);
+                }}
+                title={isEn ? 'Swap Primary & Partner Charts' : 'प्राथमिक व साथी कुंडली आपस में बदलें'}
+                aria-label={isEn ? 'Swap Primary & Partner Charts' : 'प्राथमिक व साथी कुंडली बदलें'}
+                className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg border border-indigo-300/80 dark:border-indigo-700/80 bg-white dark:bg-dark-surface-container text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 flex items-center justify-center shrink-0 transition-colors"
+              >
+                <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                  swap_horiz
+                </span>
+              </button>
+            )}
+
             {/* Dropdown 2: Partner (blank "Select Partner" by default) */}
-            <label className="flex items-center gap-1.5 min-w-[175px] flex-1 sm:flex-initial">
+            <label className="flex items-center gap-1.5 min-w-[125px] sm:min-w-[145px] flex-1 sm:flex-initial">
               <span className="sr-only">
                 {isEn ? 'Select Partner' : 'साथी चुनें'}
               </span>
@@ -193,7 +346,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                 value={selectedPartnerId}
                 onChange={(e) => selectPartnerProfile(e.target.value)}
                 aria-label={isEn ? 'Select Partner' : 'साथी चुनें'}
-                className="w-full sm:w-52 px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary/40 dark:focus:ring-dark-primary/40"
+                className="w-full sm:w-44 min-h-[38px] sm:min-h-[34px] px-2.5 sm:px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary/40 dark:focus:ring-dark-primary/40"
               >
                 <option value="">
                   {isEn ? 'Select Partner' : 'साथी चुनें'}
@@ -207,9 +360,8 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
             </label>
           </div>
 
-          {/* Action Buttons Group (Plus Add + PDF Export) */}
+          {/* Action Buttons Group (Plus Add + Real Patrika PDF Export) */}
           <div className="flex items-center gap-2 shrink-0">
-            {/* Single Plus Button with Hover Tooltip: Janmkundali Add */}
             <div className="relative group shrink-0">
               <button
                 type="button"
@@ -226,57 +378,209 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
               </button>
               <span
                 role="tooltip"
-                className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-1.5 px-2.5 py-1 rounded-md bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface text-[11px] font-medium whitespace-nowrap shadow-md z-30"
+                className="hidden sm:block pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-1.5 px-2.5 py-1 rounded-md bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface text-[11px] font-medium whitespace-nowrap shadow-md z-30"
               >
                 {isEn ? 'Janmkundali Add' : 'जन्मकुंडली जोड़ें'}
               </span>
             </div>
 
-            {/* Janm Patrika PDF Export Button */}
             <button
               type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-light-primary whitespace-nowrap shrink-0 shadow-2xs"
-              title={isEn ? 'Janm Patrika PDF' : 'जन्म पत्रिका PDF'}
+              onClick={handleExportPatrikaPdf}
+              disabled={pdfExporting}
+              className="inline-flex items-center gap-1.5 px-3 min-h-[38px] sm:min-h-[34px] py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-light-primary whitespace-nowrap shrink-0 shadow-2xs disabled:opacity-60"
+              title={isEn ? 'Download 6-Chapter Janam Patrika PDF' : '६-अध्याय जन्म पत्रिका PDF डाउनलोड करें'}
             >
               <span className="material-symbols-outlined text-[16px] text-rose-600" aria-hidden="true">
-                picture_as_pdf
+                {pdfExporting ? 'hourglass_top' : 'picture_as_pdf'}
               </span>
-              <span>{isEn ? 'Patrika PDF' : 'जन्म पत्रिका PDF'}</span>
+              <span>
+                {pdfExporting
+                  ? isEn
+                    ? 'Exporting…'
+                    : 'बन रहा है…'
+                  : isEn
+                    ? 'Patrika PDF'
+                    : 'पत्रिका PDF'}
+              </span>
             </button>
           </div>
         </div>
+
+        {pdfStatus && (
+          <p className="mt-1.5 text-xs font-medium text-light-primary dark:text-dark-primary">
+            {pdfStatus}
+          </p>
+        )}
       </section>
 
-      {/* Breadcrumb + Underline Sub-View Tabs */}
-      <section className="flex flex-col gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-2">
+      {/* Structured 3-Category Selector + Single-Row Scrollable Sub-View Strip */}
+      <section className="flex flex-col gap-2.5 border-b border-light-outline-variant dark:border-dark-outline-variant pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label={isEn ? 'Kundali Section Categories' : 'कुंडली विभाग'}
+            className="inline-flex max-w-full items-center p-1 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container gap-1 overflow-x-auto no-scrollbar"
+          >
+            {KUNDALI_CATEGORIES.map((cat) => {
+              const isSelectedCat = activeCategoryId === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveCategoryId(cat.id);
+                    if (!cat.tabs.includes(subView)) {
+                      setSubView(cat.tabs[0]);
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                    isSelectedCat
+                      ? 'bg-indigo-600 text-white shadow-2xs'
+                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    {cat.icon}
+                  </span>
+                  <span>{isEn ? cat.titleEn : cat.titleHi}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+            {/* Cross-category quick search across all 18 Kundali tools */}
+            <div className="relative flex items-center flex-1 min-w-[140px] sm:flex-initial">
+              <span
+                className="material-symbols-outlined text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 pointer-events-none"
+                aria-hidden="true"
+              >
+                search
+              </span>
+              <input
+                type="search"
+                value={subViewQuery}
+                onChange={(e) => setSubViewQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape' && subViewQuery) {
+                    setSubViewQuery('');
+                  }
+                }}
+                placeholder={isEn ? 'Find tool…' : 'टूल खोजें…'}
+                aria-label={isEn ? 'Find Kundali tool across all categories' : 'सभी कुंडली विभाग खोजें'}
+                className="w-full sm:w-44 min-h-[38px] sm:min-h-[32px] pl-8 pr-7 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+              />
+              {subViewQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSubViewQuery('')}
+                  aria-label={isEn ? 'Clear search' : 'खोज हटाएँ'}
+                  className="absolute right-1.5 w-6 h-6 rounded-full hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    close
+                  </span>
+                </button>
+              )}
+            </div>
+
+            <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hidden md:inline">
+              {activeLabel}
+            </span>
+            <div className="inline-flex items-center gap-1 shrink-0">
+              {(() => {
+                const idx = SUB_TABS.findIndex((t) => t.id === subView);
+                const prevTab = idx > 0 ? SUB_TABS[idx - 1] : SUB_TABS[SUB_TABS.length - 1];
+                const nextTab = idx >= 0 && idx < SUB_TABS.length - 1 ? SUB_TABS[idx + 1] : SUB_TABS[0];
+                return (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setSubView(prevTab.id)}
+                      title={isEn ? `Previous: ${prevTab.shortEn}` : `पिछला: ${prevTab.shortHi}`}
+                      aria-label={isEn ? 'Previous Kundali section' : 'पिछला कुंडली विभाग'}
+                      className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-indigo-500 flex items-center justify-center transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                        chevron_left
+                      </span>
+                    </button>
+                    <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant px-0.5">
+                      {idx + 1}/{SUB_TABS.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSubView(nextTab.id)}
+                      title={isEn ? `Next: ${nextTab.shortEn}` : `अगला: ${nextTab.shortHi}`}
+                      aria-label={isEn ? 'Next Kundali section' : 'अगला कुंडली विभाग'}
+                      className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-indigo-500 flex items-center justify-center transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                        chevron_right
+                      </span>
+                    </button>
+                  </>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+
         <div
-          className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 py-1"
+          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
           role="tablist"
           aria-label="Kundali Sub-Views"
         >
-          {SUB_TABS.map((tab) => {
-            const isActive = subView === tab.id;
-            return (
+          {displayedSubTabs.length === 0 ? (
+            <div className="flex items-center gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant py-1">
+              <span>
+                {isEn
+                  ? `No Kundali tools matched "${subViewQuery}".`
+                  : `"${subViewQuery}" से कोई विभाग नहीं मिला।`}
+              </span>
               <button
-                key={tab.id}
                 type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setSubView(tab.id)}
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-1.5 ${
-                  isActive
-                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-500/25 font-bold scale-[1.02]'
-                    : 'border border-indigo-200/70 dark:border-indigo-800/60 bg-white/80 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-indigo-50 dark:hover:bg-indigo-950/40'
-                }`}
+                onClick={() => setSubViewQuery('')}
+                className="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline whitespace-nowrap"
               >
-                <span className={`material-symbols-outlined text-[15px] ${isActive ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'}`} aria-hidden="true">
-                  {tab.icon}
-                </span>
-                <span>{isEn ? tab.shortEn : tab.shortHi}</span>
+                {isEn ? 'Reset' : 'रीसेट करें'}
               </button>
-            );
-          })}
+            </div>
+          ) : (
+            displayedSubTabs.map((tab) => {
+              const isActive = subView === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => {
+                    setSubView(tab.id);
+                    if (normalizedSubQuery) {
+                      setSubViewQuery('');
+                    }
+                  }}
+                  className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
+                    isActive
+                      ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-sm font-bold'
+                      : 'border border-indigo-200/70 dark:border-indigo-800/60 bg-white/85 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-indigo-50 dark:hover:bg-indigo-950/40'
+                  }`}
+                >
+                  <span
+                    className={`material-symbols-outlined text-[15px] ${
+                      isActive ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {tab.icon}
+                  </span>
+                  <span>{isEn ? tab.shortEn : tab.shortHi}</span>
+                </button>
+              );
+            })
+          )}
         </div>
       </section>
 
@@ -285,6 +589,16 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
       {/* Active Sub-View */}
       {subView === 'overview' && (
         <KundaliOverviewView onNavigateSubView={setSubView} />
+      )}
+      {subView === 'timing-muhurat' && (
+        <KundaliGocharTimingView
+          kundali={kundali}
+          panchang={panchang}
+          selectedDate={selectedDate}
+          city={birthCity}
+          languageMode={languageMode}
+          onSelectDate={onSelectDate}
+        />
       )}
       {subView === 'charts' && <PersonalChartsView />}
       {subView === 'gochar-dasha' && (

@@ -73,18 +73,18 @@ export const D3RashiTransitAlert: React.FC<D3RashiTransitAlertProps> = ({ langua
   }, [isEn]);
 
   return (
-    <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 shadow-sm space-y-3">
+    <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 shadow-sm space-y-3">
       <div>
         <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
           {pickLang(languageMode, 'राशि गोचर प्रवेश अलर्ट (D3 Timeline)', 'Rashi Transit Ingress Alert Timeline (D3)')}
         </h3>
-        <p className="text-xs text-light-on-surface-variant dark:text-light-on-surface-variant">
+        <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
           {pickLang(languageMode, 'आगामी गोचर प्रवेश व उच्च-प्रभाव संकेतक', 'Upcoming planetary ingress events and high-impact indicators')}
         </p>
       </div>
 
-      <div className="w-full overflow-x-auto">
-        <svg ref={svgRef} className="w-full h-auto min-w-[450px]" />
+      <div className="w-full overflow-x-auto no-scrollbar">
+        <svg ref={svgRef} className="w-full h-auto min-w-[340px] sm:min-w-0" />
       </div>
     </div>
   );

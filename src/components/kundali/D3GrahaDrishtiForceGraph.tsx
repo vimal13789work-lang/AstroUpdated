@@ -1,44 +1,67 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import * as d3 from 'd3';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
+import { useUserProfile } from '../../context/UserProfileContext';
+import { calculatePlanetaryAspects, PlanetaryAspectLink } from '../../lib/vedicKundali';
 
 interface D3GrahaDrishtiForceGraphProps {
   languageMode: AppLanguageMode;
 }
 
+interface GraphNode {
+  id: string;
+  nameHi: string;
+  nameEn: string;
+  x?: number;
+  y?: number;
+}
+
+interface GraphLink {
+  source: string;
+  target: string;
+  value: number;
+  strengthPct: number;
+}
+
 export const D3GrahaDrishtiForceGraph: React.FC<D3GrahaDrishtiForceGraphProps> = ({ languageMode }) => {
   const isEn = languageMode === 'en';
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const { kundali } = useUserProfile();
+
+  const graphData = useMemo(() => {
+    const nodes: GraphNode[] = kundali.planets.map((p) => ({
+      id: p.key,
+      nameHi: p.nameHi,
+      nameEn: p.key.charAt(0).toUpperCase() + p.key.slice(1),
+    }));
+
+    const aspectReport = calculatePlanetaryAspects(kundali);
+    const rawLinks: GraphLink[] = aspectReport.aspects.map((link: PlanetaryAspectLink) => ({
+      source: link.from.key,
+      target: link.to.key,
+      value: Math.max(2, Math.round(link.strengthPct / 14)),
+      strengthPct: link.strengthPct,
+    }));
+
+    // Ensure links exist even if aspects are sparse
+    const links: GraphLink[] = rawLinks.length > 0 ? rawLinks : [
+      { source: nodes[0]?.id ?? 'sun', target: nodes[1]?.id ?? 'moon', value: 4, strengthPct: 60 }
+    ];
+
+    return { nodes, links };
+  }, [kundali]);
 
   useEffect(() => {
-    if (!svgRef.current) return;
+    if (!svgRef.current || !graphData.nodes.length) return;
     const svg = d3.select(svgRef.current);
     svg.selectAll('*').remove();
 
     const width = 500;
     const height = 360;
 
-    const nodes = [
-      { id: 'Surya', nameHi: 'सूर्य' },
-      { id: 'Chandra', nameHi: 'चन्द्र' },
-      { id: 'Mangal', nameHi: 'मंगल' },
-      { id: 'Budha', nameHi: 'बुध' },
-      { id: 'Guru', nameHi: 'गुरु' },
-      { id: 'Shukra', nameHi: 'शुक्र' },
-      { id: 'Shani', nameHi: 'शनि' },
-      { id: 'Rahu', nameHi: 'राहु' },
-      { id: 'Ketu', nameHi: 'केतु' },
-    ];
-
-    const links = [
-      { source: 'Guru', target: 'Surya', value: 8 },
-      { source: 'Guru', target: 'Chandra', value: 9 },
-      { source: 'Shani', target: 'Mangal', value: 7 },
-      { source: 'Mangal', target: 'Surya', value: 6 },
-      { source: 'Shukra', target: 'Chandra', value: 8 },
-      { source: 'Guru', target: 'Shani', value: 5 },
-      { source: 'Rahu', target: 'Surya', value: 6 },
-    ];
+    // Deep copy nodes and links for D3 mutation
+    const nodes = graphData.nodes.map((n) => ({ ...n }));
+    const links = graphData.links.map((l) => ({ ...l }));
 
     const simulation = d3
       .forceSimulation(nodes as any)
@@ -55,7 +78,7 @@ export const D3GrahaDrishtiForceGraph: React.FC<D3GrahaDrishtiForceGraphProps> =
       .enter()
       .append('line')
       .attr('stroke', '#f59e0b')
-      .attr('stroke-width', (d) => d.value / 2)
+      .attr('stroke-width', (d: any) => Math.max(1.5, (d.value ?? 4) / 2))
       .attr('stroke-opacity', 0.6);
 
     const node = g
@@ -77,7 +100,7 @@ export const D3GrahaDrishtiForceGraph: React.FC<D3GrahaDrishtiForceGraphProps> =
       .attr('text-anchor', 'middle')
       .attr('dominant-baseline', 'central')
       .attr('class', 'text-[10px] font-bold fill-white')
-      .text((d) => d.nameHi);
+      .text((d) => (isEn ? d.nameEn.slice(0, 3) : d.nameHi.slice(0, 2)));
 
     simulation.on('tick', () => {
       link
@@ -92,7 +115,7 @@ export const D3GrahaDrishtiForceGraph: React.FC<D3GrahaDrishtiForceGraphProps> =
     return () => {
       simulation.stop();
     };
-  }, [isEn]);
+  }, [graphData, isEn]);
 
   return (
     <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 shadow-sm space-y-3">

@@ -331,56 +331,64 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
   return (
     <article
       aria-label={isEn ? 'Cosmic Transit Map' : 'ब्रह्मांडीय गोचर मानचित्र'}
-      className={`rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 md:p-6 shadow-sm flex flex-col gap-5 ${className}`}
+      className={`rounded-2xl border border-purple-300/80 dark:border-purple-800/70 bg-gradient-to-br from-purple-500/10 via-white to-sky-500/10 dark:from-purple-950/40 dark:via-dark-surface-container-low dark:to-sky-950/35 p-3.5 sm:p-4 shadow-sm flex flex-col gap-3 ${className}`}
     >
       {/* Header Row */}
-      <header className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-light-outline-variant/80 dark:border-dark-outline-variant/80">
-        <div className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            <span className="font-semibold text-light-primary dark:text-dark-primary">
-              {isEn ? 'Cosmic Transit Map' : 'ब्रह्मांडीय गोचर मानचित्र'}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">
-              {isEn ? mapData.rangeLabelEn : mapData.rangeLabelHi}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {isEn ? mapData.anchorLabelEn : mapData.anchorLabelHi}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">
-              {isEn
-                ? `${mapData.ingresses.length} House Crossings`
-                : `${mapData.ingresses.length} भाव परिवर्तन`}
-            </span>
-          </div>
+      <header className="flex flex-col gap-2 pb-2.5 border-b border-purple-200/70 dark:border-purple-800/60">
+        <div className="flex items-start gap-2.5">
+          <span
+            className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 via-indigo-600 to-sky-500 text-white flex items-center justify-center shadow-sm shadow-purple-500/25 shrink-0"
+            aria-hidden="true"
+          >
+            <span className="material-symbols-outlined text-[18px]">planet</span>
+          </span>
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-purple-900/80 dark:text-purple-200/90">
+              <span className="font-semibold text-purple-700 dark:text-purple-300">
+                {isEn ? 'Cosmic Transit Map' : 'ब्रह्मांडीय गोचर मानचित्र'}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">
+                {isEn ? mapData.rangeLabelEn : mapData.rangeLabelHi}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {isEn ? mapData.anchorLabelEn : mapData.anchorLabelHi}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">
+                {isEn
+                  ? `${mapData.ingresses.length} Crossings`
+                  : `${mapData.ingresses.length} भाव परिवर्तन`}
+              </span>
+            </div>
 
-          <h2 className="font-headline text-xl sm:text-2xl font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface text-balance">
-            {isEn
-              ? '30-Day Planetary Movement Through Vedic Houses'
-              : '३०-दिवसीय नवग्रह भाव संचरण मानचित्र'}
-          </h2>
+            <h2 className="font-headline text-base sm:text-lg font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface text-balance">
+              {isEn
+                ? '30-Day Planetary Movement Through Vedic Houses'
+                : '३०-दिवसीय नवग्रह भाव संचरण मानचित्र'}
+            </h2>
+          </div>
         </div>
 
         {/* Interactive Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {/* Visualization View Toggle */}
           <div
             role="group"
             aria-label={isEn ? 'Map View Mode' : 'मानचित्र दृश्य'}
-            className="inline-flex items-center p-0.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-xs font-semibold"
+            className="inline-flex items-center p-0.5 rounded-lg border border-purple-200/80 dark:border-purple-800/70 bg-purple-100/60 dark:bg-purple-950/60 text-[11px] font-semibold"
           >
             <button
               type="button"
               onClick={() => setChartMode('matrix')}
-              className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 rounded-md transition-colors whitespace-nowrap ${
+              className={`min-h-[30px] inline-flex items-center gap-1 px-2.5 rounded-md transition-colors whitespace-nowrap ${
                 chartMode === 'matrix'
-                  ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-2xs'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  ? 'bg-purple-600 text-white shadow-2xs'
+                  : 'text-purple-800 dark:text-purple-200 hover:text-purple-950 dark:hover:text-white'
               }`}
             >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                 ssid_chart
               </span>
               <span>{isEn ? 'House Lanes' : 'भाव समयरेखा'}</span>
@@ -388,13 +396,13 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
             <button
               type="button"
               onClick={() => setChartMode('mandala')}
-              className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 rounded-md transition-colors whitespace-nowrap ${
+              className={`min-h-[30px] inline-flex items-center gap-1 px-2.5 rounded-md transition-colors whitespace-nowrap ${
                 chartMode === 'mandala'
-                  ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-2xs'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  ? 'bg-purple-600 text-white shadow-2xs'
+                  : 'text-purple-800 dark:text-purple-200 hover:text-purple-950 dark:hover:text-white'
               }`}
             >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                 donut_large
               </span>
               <span>{isEn ? 'Bhava Mandala' : 'भाव चक्र'}</span>
@@ -405,15 +413,15 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
           <div
             role="group"
             aria-label={isEn ? 'Reference House Frame' : 'आधार भाव चक्र'}
-            className="inline-flex items-center p-0.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-xs font-semibold"
+            className="inline-flex items-center p-0.5 rounded-lg border border-indigo-200/80 dark:border-indigo-800/70 bg-indigo-100/60 dark:bg-indigo-950/60 text-[11px] font-semibold"
           >
             <button
               type="button"
               onClick={() => setAnchorMode('lagna')}
-              className={`min-h-[40px] px-3 rounded-md transition-colors whitespace-nowrap ${
+              className={`min-h-[30px] px-2.5 rounded-md transition-colors whitespace-nowrap ${
                 anchorMode === 'lagna'
-                  ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-2xs'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'text-indigo-800 dark:text-indigo-200 hover:text-indigo-950 dark:hover:text-white'
               }`}
             >
               {isEn ? 'Lagna H1' : 'जन्म लग्न'}
@@ -421,10 +429,10 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
             <button
               type="button"
               onClick={() => setAnchorMode('moon')}
-              className={`min-h-[40px] px-3 rounded-md transition-colors whitespace-nowrap ${
+              className={`min-h-[30px] px-2.5 rounded-md transition-colors whitespace-nowrap ${
                 anchorMode === 'moon'
-                  ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-2xs'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'text-indigo-800 dark:text-indigo-200 hover:text-indigo-950 dark:hover:text-white'
               }`}
             >
               {isEn ? 'Moon Gochar' : 'चन्द्र लग्न'}
@@ -435,15 +443,15 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
           <div
             role="group"
             aria-label={isEn ? '30-Day Range' : '३०-दिवसीय अवधि'}
-            className="inline-flex items-center p-0.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-xs font-semibold"
+            className="inline-flex items-center p-0.5 rounded-lg border border-sky-200/80 dark:border-sky-800/70 bg-sky-100/60 dark:bg-sky-950/60 text-[11px] font-semibold"
           >
             <button
               type="button"
               onClick={() => setWindowMode('forward30')}
-              className={`min-h-[40px] px-3 rounded-md transition-colors whitespace-nowrap ${
+              className={`min-h-[30px] px-2.5 rounded-md transition-colors whitespace-nowrap ${
                 windowMode === 'forward30'
-                  ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-2xs'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  ? 'bg-sky-600 text-white shadow-2xs'
+                  : 'text-sky-800 dark:text-sky-200 hover:text-sky-950 dark:hover:text-white'
               }`}
             >
               {isEn ? 'Next 30d' : 'आगामी ३० दिन'}
@@ -451,13 +459,13 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
             <button
               type="button"
               onClick={() => setWindowMode('centered30')}
-              className={`min-h-[40px] px-3 rounded-md transition-colors whitespace-nowrap ${
+              className={`min-h-[30px] px-2.5 rounded-md transition-colors whitespace-nowrap ${
                 windowMode === 'centered30'
-                  ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-2xs'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  ? 'bg-sky-600 text-white shadow-2xs'
+                  : 'text-sky-800 dark:text-sky-200 hover:text-sky-950 dark:hover:text-white'
               }`}
             >
-              {isEn ? '±15d Window' : '±१५ दिन'}
+              {isEn ? '±15d' : '±१५ दिन'}
             </button>
           </div>
 
@@ -465,39 +473,39 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
             type="button"
             aria-pressed={showPersonalOverlay}
             onClick={() => setShowPersonalOverlay((v) => !v)}
-            className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+            className={`min-h-[30px] inline-flex items-center gap-1 px-2.5 rounded-lg border text-[11px] font-semibold transition-colors whitespace-nowrap ${
               showPersonalOverlay
-                ? 'border-emerald-500/70 bg-emerald-500/12 text-emerald-800 dark:text-emerald-200'
-                : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                ? 'border-emerald-500/70 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
+                : 'border-light-outline-variant dark:border-dark-outline-variant bg-white/80 dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant'
             }`}
           >
-            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
               layers
             </span>
-            <span>{isEn ? 'Bindus & Triggers' : 'अष्टकवर्ग व योग'}</span>
+            <span>{isEn ? 'Bindus' : 'अष्टकवर्ग व योग'}</span>
           </button>
 
           {onOpenShareStudio && (
             <button
               type="button"
               onClick={onOpenShareStudio}
-              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/10 transition-colors whitespace-nowrap"
+              className="min-h-[30px] inline-flex items-center gap-1 px-2.5 rounded-lg border border-purple-300 dark:border-purple-700 bg-white/80 dark:bg-dark-surface-container text-[11px] font-semibold text-purple-700 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition-colors whitespace-nowrap"
             >
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                 auto_awesome_mosaic
               </span>
-              <span>{isEn ? 'Share Card' : 'शेयर कार्ड'}</span>
+              <span>{isEn ? 'Share' : 'शेयर कार्ड'}</span>
             </button>
           )}
         </div>
       </header>
 
       {/* Planet Speed Filter + Planet Focus Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex flex-col gap-2">
         <div
           role="group"
           aria-label={isEn ? 'Planet Velocity Filter' : 'ग्रह गति फ़िल्टर'}
-          className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-lg border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container/70 dark:bg-dark-surface-container/70 self-start text-xs font-semibold"
+          className="inline-flex flex-wrap items-center gap-0.5 p-0.5 rounded-lg border border-purple-200/70 dark:border-purple-800/60 bg-white/75 dark:bg-dark-surface-container/70 self-start text-[11px] font-semibold"
         >
           {(
             [
@@ -513,9 +521,9 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
                 setFilterGroup(grp.id);
                 setFocusedPlanet(null);
               }}
-              className={`min-h-[40px] px-3 rounded-md transition-colors whitespace-nowrap ${
+              className={`min-h-[28px] px-2.5 rounded-md transition-colors whitespace-nowrap ${
                 filterGroup === grp.id
-                  ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-2xs'
+                  ? 'bg-purple-600 text-white shadow-2xs'
                   : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
               }`}
             >
@@ -528,7 +536,7 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
         <div
           role="group"
           aria-label={isEn ? 'Isolate Planet Track' : 'ग्रह पथ चुनें'}
-          className="flex flex-wrap items-center gap-1.5"
+          className="flex flex-wrap items-center gap-1"
         >
           {visibleTracks.map((track) => {
             const isSelected = focusedPlanet === track.planetKey;
@@ -543,21 +551,21 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
                     prev === track.planetKey ? null : track.planetKey
                   )
                 }
-                className={`min-h-[40px] inline-flex items-center gap-1.5 px-2.5 rounded-lg border text-xs font-semibold transition-all whitespace-nowrap ${
+                className={`min-h-[28px] inline-flex items-center gap-1 px-2 rounded-lg border text-[11px] font-semibold transition-all whitespace-nowrap ${
                   isSelected
-                    ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-light-on-surface dark:text-dark-on-surface shadow-2xs'
-                    : 'border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 text-light-on-surface dark:text-dark-on-surface hover:border-light-primary/60 dark:hover:border-dark-primary/60'
+                    ? 'border-purple-500 bg-purple-500/15 text-light-on-surface dark:text-dark-on-surface shadow-2xs'
+                    : 'border-purple-200/70 dark:border-purple-800/60 bg-white/75 dark:bg-dark-surface-container/60 text-light-on-surface dark:text-dark-on-surface hover:border-purple-400'
                 }`}
               >
                 <span
-                  className="text-sm font-bold leading-none"
+                  className="text-xs font-bold leading-none"
                   style={{ color: track.color }}
                   aria-hidden="true"
                 >
                   {track.symbol}
                 </span>
                 <span>{isEn ? track.nameEn : track.nameHi}</span>
-                <span className="font-mono text-[11px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   H{currentPt.house}
                 </span>
               </button>
@@ -567,7 +575,7 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
             <button
               type="button"
               onClick={() => setFocusedPlanet(null)}
-              className="min-h-[40px] px-2.5 rounded-lg text-xs font-semibold text-light-primary dark:text-dark-primary hover:underline"
+              className="min-h-[28px] px-2 rounded-lg text-[11px] font-semibold text-purple-700 dark:text-purple-300 hover:underline"
             >
               {isEn ? 'Show All' : 'सभी दिखाएँ'}
             </button>
@@ -576,11 +584,17 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
       </div>
 
       {/* Main Visualization Canvas + Inspected Day Inspector */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-1 2xl:grid-cols-12 gap-3.5 items-start">
         {/* D3 Chart Area */}
-        <div className="lg:col-span-8 flex flex-col gap-3 min-w-0">
+        <div className="2xl:col-span-8 flex flex-col gap-2 min-w-0">
+          {chartMode === 'matrix' && (
+            <div className="sm:hidden flex items-center justify-end gap-1 text-[10px] font-medium text-purple-700 dark:text-purple-300">
+              <span className="material-symbols-outlined text-[13px]" aria-hidden="true">swipe</span>
+              <span>{isEn ? 'Swipe matrix horizontally' : 'मैट्रिक्स दाएँ-बाएँ खिसकाएँ'}</span>
+            </div>
+          )}
           {chartMode === 'matrix' ? (
-            <div className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-2 sm:p-3 overflow-x-auto">
+            <div className="rounded-xl border border-purple-200/80 dark:border-purple-800/70 bg-white/80 dark:bg-dark-surface-container/70 p-2 overflow-x-auto">
               <svg
                 ref={svgMatrixRef}
                 tabIndex={0}
@@ -992,14 +1006,14 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
           )}
 
           {/* 30-Day Interactive Time Scrubber & Playback Bar */}
-          <div className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-xl border border-purple-200/80 dark:border-purple-800/70 bg-white/75 dark:bg-dark-surface-container/70 p-2.5 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setIsAnimating((v) => !v)}
-                className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-bold transition-colors whitespace-nowrap"
+                className="min-h-[32px] inline-flex items-center gap-1 px-3 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-[11px] font-bold transition-colors whitespace-nowrap"
               >
-                <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   {isAnimating ? 'pause' : 'play_arrow'}
                 </span>
                 <span>
@@ -1013,7 +1027,7 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
                 </span>
               </button>
 
-              <span className="text-xs font-mono tabular-nums font-semibold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
+              <span className="text-[11px] font-mono tabular-nums font-semibold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
                 {isEn ? inspectedDay.shortLabelEn : inspectedDay.shortLabelHi} ·{' '}
                 {isEn
                   ? `Day ${inspectedDayIndex + 1}/30`
@@ -1021,7 +1035,7 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center gap-3 flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-1 min-w-[160px]">
               <label htmlFor="cosmic-transit-day-slider" className="sr-only">
                 {isEn ? 'Scrub 30-day transit date' : '३०-दिवसीय गोचर तिथि चुनें'}
               </label>
@@ -1035,16 +1049,16 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
                   setIsAnimating(false);
                   setInspectedDayIndex(Number(e.target.value));
                 }}
-                className="w-full accent-indigo-600 dark:accent-indigo-400 cursor-pointer"
+                className="w-full accent-purple-600 dark:accent-purple-400 cursor-pointer"
               />
 
               {deltaDays !== 0 && (
                 <button
                   type="button"
                   onClick={() => onShiftDate(deltaDays)}
-                  className="min-h-[40px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-semibold text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap shrink-0"
+                  className="min-h-[30px] px-2.5 rounded-lg border border-purple-300 dark:border-purple-700 bg-white dark:bg-dark-surface-container text-[11px] font-semibold text-purple-700 dark:text-purple-300 hover:underline whitespace-nowrap shrink-0"
                 >
-                  {isEn ? 'Set Dashboard Date' : 'इस तिथि पर जाएँ'}
+                  {isEn ? 'Set Date' : 'इस तिथि पर जाएँ'}
                 </button>
               )}
             </div>
@@ -1052,7 +1066,7 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
         </div>
 
         {/* Right Column: Live Day Planetary House Table & Focused Details */}
-        <aside className="lg:col-span-4 flex flex-col gap-3 min-w-0">
+        <aside className="2xl:col-span-4 grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-1 gap-2.5 min-w-0">
           {/* Selected House Focus Banner if user clicked a house */}
           {focusedHouse !== null && (
             <div className="rounded-xl border border-indigo-300/70 dark:border-indigo-700/70 bg-indigo-50/70 dark:bg-indigo-950/35 p-3.5 flex flex-col gap-1">
@@ -1104,9 +1118,9 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
           )}
 
           {/* Inspected Day 9-Planet House Position Ledger */}
-          <div className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-3.5 flex flex-col gap-2.5">
-            <div className="flex items-center justify-between gap-2 pb-2 border-b border-light-outline-variant/70 dark:border-dark-outline-variant/70">
-              <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+          <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-800/70 bg-white/75 dark:bg-dark-surface-container/70 p-2.5 flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-indigo-200/60 dark:border-indigo-800/60">
+              <span className="text-xs font-bold text-indigo-900 dark:text-indigo-200">
                 {isEn
                   ? `House Positions · ${inspectedDay.shortLabelEn}`
                   : `भाव स्थिति · ${inspectedDay.shortLabelHi}`}
@@ -1116,7 +1130,7 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
               </span>
             </div>
 
-            <div className="divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">
+            <div className="divide-y divide-indigo-100/70 dark:divide-indigo-900/50">
               {inspectedTrackRows.map(({ track, point }) => {
                 const isPlanetActive = focusedPlanet === track.planetKey;
                 const isInFocusedHouse =
@@ -1130,10 +1144,10 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
                         prev === track.planetKey ? null : track.planetKey
                       )
                     }
-                    className={`w-full min-h-[40px] py-1.5 px-2 rounded-md text-left flex items-center justify-between gap-2 transition-colors text-xs ${
+                    className={`w-full py-1 px-2 rounded-md text-left flex items-center justify-between gap-2 transition-colors text-xs ${
                       isPlanetActive || isInFocusedHouse
-                        ? 'bg-indigo-500/10 dark:bg-indigo-400/15'
-                        : 'hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+                        ? 'bg-indigo-500/12 dark:bg-indigo-400/18'
+                        : 'hover:bg-indigo-500/5 dark:hover:bg-dark-surface-container'
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
@@ -1231,9 +1245,9 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
           )}
 
           {/* Notable House Ingress Events in 30-Day Window */}
-          <div className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-3.5 flex flex-col gap-2">
+          <div className="rounded-xl border border-sky-200/80 dark:border-sky-800/70 bg-white/75 dark:bg-dark-surface-container/70 p-2.5 flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-bold text-light-on-surface dark:text-dark-on-surface">
+              <span className="font-bold text-sky-900 dark:text-sky-200">
                 {isEn
                   ? '30-Day House Crossings'
                   : '३०-दिवसीय प्रमुख भाव परिवर्तन'}
@@ -1242,7 +1256,7 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('transits')}
-                  className="text-xs font-semibold text-light-primary dark:text-dark-primary hover:underline"
+                  className="text-xs font-semibold text-sky-700 dark:text-sky-300 hover:underline"
                 >
                   {isEn ? 'Full Transits →' : 'पूर्ण गोचर →'}
                 </button>
@@ -1250,7 +1264,7 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
             </div>
 
             {displayedIngresses.length > 0 ? (
-              <div className="flex flex-col gap-1 max-h-[150px] overflow-y-auto pr-1">
+              <div className="flex flex-col gap-1 max-h-[140px] overflow-y-auto pr-1">
                 {displayedIngresses.slice(0, 12).map((ev) => (
                   <button
                     key={ev.id}
@@ -1260,10 +1274,10 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
                       setInspectedDayIndex(ev.dayIndex);
                       setFocusedHouse(ev.toHouse);
                     }}
-                    className={`min-h-[40px] w-full px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between gap-2 text-xs border transition-colors ${
+                    className={`w-full px-2 py-1 rounded-lg text-left flex items-center justify-between gap-2 text-xs border transition-colors ${
                       inspectedDayIndex === ev.dayIndex
-                        ? 'border-indigo-400/70 bg-indigo-500/10 dark:bg-indigo-400/15'
-                        : 'border-transparent hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
+                        ? 'border-sky-400/70 bg-sky-500/12 dark:bg-sky-400/15'
+                        : 'border-transparent hover:bg-sky-500/8 dark:hover:bg-dark-surface-container'
                     }`}
                   >
                     <span className="flex items-center gap-1.5 min-w-0 truncate font-medium text-light-on-surface dark:text-dark-on-surface">

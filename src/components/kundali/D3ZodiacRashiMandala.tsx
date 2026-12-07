@@ -110,7 +110,7 @@ export const D3ZodiacRashiMandala: React.FC<D3ZodiacRashiMandalaProps> = ({ plan
   }, [planets, isEn]);
 
   return (
-    <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 shadow-sm space-y-4">
+    <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 shadow-sm space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
@@ -126,7 +126,7 @@ export const D3ZodiacRashiMandala: React.FC<D3ZodiacRashiMandalaProps> = ({ plan
         <svg ref={svgRef} className="w-full max-w-[360px] h-auto" />
 
         {selectedPlanet && (
-          <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 dark:bg-amber-950/40 space-y-2 min-w-[240px]">
+          <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 dark:bg-amber-950/40 space-y-2 w-full md:w-auto md:min-w-[240px]">
             <div className="flex items-center justify-between">
               <span className="font-headline font-bold text-sm text-light-on-surface dark:text-dark-on-surface">
                 {isEn ? selectedPlanet.nameEn : selectedPlanet.nameHi}

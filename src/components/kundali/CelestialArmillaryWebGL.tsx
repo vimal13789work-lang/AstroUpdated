@@ -92,6 +92,7 @@ export interface CelestialArmillaryHandle {
   zoomOut: () => void;
   resetOrbit: () => void;
   focusPlanet: (key?: PlanetKey) => void;
+  focusAspect: (aspectId: string) => void;
   focusLongitude: (deg: number, distance?: number) => void;
   focusMoonNakshatra: () => void;
   focusNakshatra: (nakIndex: number) => void;
@@ -108,7 +109,9 @@ interface CelestialArmillaryWebGLProps {
   showOrbitalArcs?: boolean;
   mode: ObservatoryChartMode;
   selectedPlanetKey: PlanetKey;
+  selectedAspectId?: string | null;
   onSelectPlanet: (key: PlanetKey) => void;
+  onSelectAspect?: (aspect: ObservatoryAspectChord) => void;
   onSelectNakshatra?: (nakIndex: number) => void;
   onHoverPlanet?: (info: HoveredPlanetInfo | null) => void;
   onHoverTarget?: (info: Hovered3DInfo | null) => void;
@@ -860,7 +863,9 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       showOrbitalArcs = true,
       mode,
       selectedPlanetKey,
+      selectedAspectId = null,
       onSelectPlanet,
+      onSelectAspect,
       onSelectNakshatra,
       onHoverPlanet,
       onHoverTarget,
@@ -928,6 +933,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       showOrbitalArcs,
       mode,
       selectedPlanetKey,
+      selectedAspectId,
       pinnedCompareTarget,
       natalLagnaRashiIndex,
       activeAspects,
@@ -985,6 +991,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       showOrbitalArcs,
       mode,
       selectedPlanetKey,
+      selectedAspectId,
       pinnedCompareTarget,
       natalLagnaRashiIndex,
       activeAspects,
@@ -1038,6 +1045,9 @@ export const CelestialArmillaryWebGL = React.forwardRef<
     const onSelectRef = useRef(onSelectPlanet);
     onSelectRef.current = onSelectPlanet;
 
+    const onSelectAspectRef = useRef(onSelectAspect);
+    onSelectAspectRef.current = onSelectAspect;
+
     const onSelectNakRef = useRef(onSelectNakshatra);
     onSelectNakRef.current = onSelectNakshatra;
 
@@ -1058,6 +1068,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       zoomOut: () => {},
       resetOrbit: () => {},
       focusPlanet: () => {},
+      focusAspect: () => {},
       focusLongitude: () => {},
       focusMoonNakshatra: () => {},
       focusNakshatra: () => {},
@@ -1071,6 +1082,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       zoomOut: () => actionsRef.current.zoomOut(),
       resetOrbit: () => actionsRef.current.resetOrbit(),
       focusPlanet: (key?: PlanetKey) => actionsRef.current.focusPlanet(key),
+      focusAspect: (aspectId: string) => actionsRef.current.focusAspect(aspectId),
       focusLongitude: (deg: number, distance?: number) =>
         actionsRef.current.focusLongitude(deg, distance),
       focusMoonNakshatra: () => actionsRef.current.focusMoonNakshatra(),
@@ -1090,6 +1102,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
     const updateMoonPhaseRef = useRef<(phaseDeg?: number) => void>(() => {});
     const updateExplodeRef = useRef<() => void>(() => {});
     const updateEcoModeRef = useRef<(eco: boolean) => void>(() => {});
+    const updateSelectedAspectRef = useRef<() => void>(() => {});
 
     useEffect(() => {
       const container = mountRef.current;
@@ -2699,7 +2712,9 @@ export const CelestialArmillaryWebGL = React.forwardRef<
 
       const updateDynamicAspectBeams = (dt: number, forceSnap = false): boolean => {
         let anySettling = false;
-        const hasHoverFocus = hoveredAspectId !== null || hoveredPlanetKey !== null;
+        const selectedAspectIdVal = stateRef.current.selectedAspectId ?? null;
+        const hasHoverFocus =
+          hoveredAspectId !== null || hoveredPlanetKey !== null || selectedAspectIdVal !== null;
         const inspectKey = hoveredPlanetKey ?? stateRef.current.selectedPlanetKey;
         const dark = stateRef.current.isDark;
         const curViewSpace = stateRef.current.viewSpace ?? 'ecliptic';
@@ -2718,7 +2733,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
           arcPulseClock += dt;
         }
 
-        // Resolve natal house wedge(s) to pulse on ecliptic dial during hover / compare pin
+        // Resolve natal house wedge(s) to pulse on ecliptic dial during hover / compare pin / selected aspect
         const lagnaRashiIdx =
           typeof stateRef.current.natalLagnaRashiIndex === 'number'
             ? ((stateRef.current.natalLagnaRashiIndex % 12) + 12) % 12
@@ -2728,6 +2743,10 @@ export const CelestialArmillaryWebGL = React.forwardRef<
         let wedgeHouseB: number | null = null;
         let wedgeColorA = dark ? 0xfbbf24 : 0xd97706;
         let wedgeColorB = dark ? 0x2dd4bf : 0x0d9488;
+
+        const selectedAspectChord = selectedAspectIdVal
+          ? stateRef.current.aspects.find((a) => a.id === selectedAspectIdVal) ?? null
+          : null;
 
         if (!isHorizonMode && !isHelioMode) {
           if (hoveredTargetState?.kind === 'aspect') {
@@ -2754,6 +2773,15 @@ export const CelestialArmillaryWebGL = React.forwardRef<
             wedgeHouseA =
               resHouse ?? (((Math.floor(midLon / 30) - lagnaRashiIdx + 12) % 12) + 1);
             wedgeColorA = dark ? 0x38bdf8 : 0x0284c7;
+          } else if (selectedAspectChord) {
+            wedgeHouseA = selectedAspectChord.toHouse ?? null;
+            if (
+              selectedAspectChord.fromHouse &&
+              selectedAspectChord.fromHouse !== selectedAspectChord.toHouse
+            ) {
+              wedgeHouseB = selectedAspectChord.fromHouse;
+            }
+            wedgeColorA = new THREE.Color(selectedAspectChord.color).getHex();
           }
 
           const pinned = stateRef.current.pinnedCompareTarget;
@@ -2901,7 +2929,9 @@ export const CelestialArmillaryWebGL = React.forwardRef<
           const focused =
             hoveredAspectId !== null
               ? rec.asp.id === hoveredAspectId
-              : rec.asp.fromKey === inspectKey || rec.asp.toKey === inspectKey;
+              : selectedAspectIdVal !== null
+                ? rec.asp.id === selectedAspectIdVal
+                : rec.asp.fromKey === inspectKey || rec.asp.toKey === inspectKey;
 
           // Advance progressive arc-drawing animation (pA -> pB)
           if (!forceSnap && rec.drawProgress < 1) {
@@ -2970,7 +3000,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
           );
           const balaOpScale = 0.58 + 0.44 * rec.balaScore;
           const targetOpacity =
-            rec.asp.id === hoveredAspectId
+            rec.asp.id === hoveredAspectId || rec.asp.id === selectedAspectIdVal
               ? 1.0
               : focused
                 ? (0.68 + 0.30 * rec.balaScore) * (0.86 + 0.14 * facing)
@@ -3573,6 +3603,11 @@ export const CelestialArmillaryWebGL = React.forwardRef<
             }
           }
 
+          if (hTarget?.kind === 'aspect') {
+            onSelectAspectRef.current?.(hTarget.aspect);
+            actionsRef.current.focusAspect(hTarget.aspect.id);
+            return;
+          }
           if (hTarget?.kind === 'nakshatra') {
             onSelectNakRef.current?.(hTarget.nakIndex);
             actionsRef.current.focusNakshatra(hTarget.nakIndex);
@@ -3648,6 +3683,27 @@ export const CelestialArmillaryWebGL = React.forwardRef<
           controls.minDistance = 0.65;
           controls.maxPolarAngle = Math.PI * 0.56;
           triggerFocusPlanet(key);
+        },
+        focusAspect: (aspectId: string) => {
+          const rec = aspectRecords.find((r) => r.asp.id === aspectId);
+          if (!rec) return;
+          desiredDistance = null;
+          controls.minDistance = 0.65;
+          controls.maxPolarAngle = Math.PI * 0.58;
+          _goalTarget.addVectors(rec.pA, rec.pB).multiplyScalar(0.5);
+          const radial = _goalTarget.clone();
+          radial.y = 0;
+          if (radial.lengthSq() < 0.01) {
+            radial.set(0.75, 0, 0.75);
+          }
+          radial.normalize();
+          const dist = THREE.MathUtils.clamp(1.65 + rec.pA.distanceTo(rec.pB) * 0.55, 1.9, 3.6);
+          _goalCamPos
+            .copy(_goalTarget)
+            .addScaledVector(radial, dist)
+            .add(new THREE.Vector3(0, dist * 0.42, 0));
+          hasCameraGoal = true;
+          requestRender();
         },
         focusLongitude: (deg: number, distance = 2.45) => {
           desiredDistance = null;
@@ -3840,6 +3896,11 @@ export const CelestialArmillaryWebGL = React.forwardRef<
         requestRender();
       };
 
+      updateSelectedAspectRef.current = () => {
+        updateDynamicAspectBeams(0, false);
+        requestRender();
+      };
+
       // Responsive ResizeObserver
       const ro = new ResizeObserver((entries) => {
         const entry = entries[0];
@@ -3958,6 +4019,10 @@ export const CelestialArmillaryWebGL = React.forwardRef<
     useEffect(() => {
       updateExplodeRef.current();
     }, [explodedFactor]);
+
+    useEffect(() => {
+      updateSelectedAspectRef.current();
+    }, [selectedAspectId]);
 
     useEffect(() => {
       if (focusRequest) {
