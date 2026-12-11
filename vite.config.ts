@@ -53,7 +53,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['**/assets/aistudio/**'],
+          globIgnores: ['**/assets/aistudio/**', '**/ephemeris/**'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//],
           maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
@@ -93,6 +93,24 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
+      // Ensures optional Swiss Ephemeris WASM pack is available on-demand at /ephemeris/*
+      // without being bundled into the default JS chunk or precached by the PWA service worker.
+      {
+        name: 'sync-optional-swisseph-ephemeris',
+        buildStart(): void {
+          const srcDir = path.resolve(__dirname, 'node_modules/swisseph-wasm/wasm');
+          const destDir = path.resolve(__dirname, 'public/ephemeris');
+          if (!fs.existsSync(srcDir)) return;
+          fs.mkdirSync(destDir, { recursive: true });
+          for (const file of ['swisseph.js', 'swisseph.wasm', 'swisseph.data']) {
+            const from = path.join(srcDir, file);
+            const to = path.join(destDir, file);
+            if (fs.existsSync(from) && !fs.existsSync(to)) {
+              fs.copyFileSync(from, to);
+            }
+          }
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

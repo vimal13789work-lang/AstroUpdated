@@ -1,4 +1,11 @@
 import { CityLocation } from '../data/indianCities';
+import {
+  calculateHighPrecisionMoonRiseSet,
+  calculateHighPrecisionSunTimes,
+  getMoonApparentTropical,
+  getSunApparentTropical,
+  getTrueLahiriAyanamsa,
+} from './highPrecisionEphemeris';
 
 export type QualityLevel = 'ati-shubh' | 'shubh' | 'samanya' | 'ashubh';
 
@@ -519,23 +526,14 @@ const DURMUHURTA_SLOTS: number[][] = [
 // ============================================================================
 
 const DEG2RAD = Math.PI / 180;
-const RAD2DEG = 180 / Math.PI;
 
 function mod360(deg: number): number {
   const r = deg % 360;
   return r < 0 ? r + 360 : r;
 }
 
-function sinD(deg: number): number {
-  return Math.sin(deg * DEG2RAD);
-}
-
 function cosD(deg: number): number {
   return Math.cos(deg * DEG2RAD);
-}
-
-function tanD(deg: number): number {
-  return Math.tan(deg * DEG2RAD);
 }
 
 function toJulianDayUTC(year: number, month: number, day: number, utcHours: number): number {
@@ -562,99 +560,12 @@ function localMinutesToJD(year: number, month: number, day: number, localMinutes
   return toJulianDayUTC(year, month, day, utcHours);
 }
 
+/**
+ * High-precision True Lahiri (Chitrapaksha) Ayanamsa with full 77-term IAU 2000B Nutation (Δψ)
+ * powered by NASA VSOP87 / astronomy-engine.
+ */
 function getLahiriAyanamsa(jd: number): number {
-  const T = (jd - 2451545.0) / 36525.0;
-  return 23.8530556 + 1.39697128 * T + 0.0003086 * T * T;
-}
-
-function getSunTropicalParams(jd: number): {
-  apparentLon: number;
-  declination: number;
-  eqOfTimeMin: number;
-  obliquity: number;
-} {
-  const T = (jd - 2451545.0) / 36525.0;
-  const L0 = mod360(280.46646 + T * (36000.76983 + 0.0003032 * T));
-  const M = mod360(357.52911 + T * (35999.05029 - 0.0001537 * T));
-  const e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
-
-  const C =
-    sinD(M) * (1.914602 - T * (0.004817 + 0.000014 * T)) +
-    sinD(2 * M) * (0.019993 - 0.000101 * T) +
-    sinD(3 * M) * 0.000289;
-
-  const trueLon = L0 + C;
-  const omega = 125.04 - 1934.136 * T;
-  const apparentLon = mod360(trueLon - 0.00569 - 0.00478 * sinD(omega));
-
-  const meanObliq = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60;
-  const obliquity = meanObliq + 0.00256 * cosD(omega);
-
-  const declination = Math.asin(sinD(obliquity) * sinD(apparentLon)) * RAD2DEG;
-
-  const y = Math.pow(tanD(obliquity / 2), 2);
-  const L0Rad = L0 * DEG2RAD;
-  const MRad = M * DEG2RAD;
-  const eqOfTimeRad =
-    y * Math.sin(2 * L0Rad) -
-    2 * e * Math.sin(MRad) +
-    4 * e * y * Math.sin(MRad) * Math.cos(2 * L0Rad) -
-    0.5 * y * y * Math.sin(4 * L0Rad) -
-    1.25 * e * e * Math.sin(2 * MRad);
-  const eqOfTimeMin = 4 * eqOfTimeRad * RAD2DEG;
-
-  return { apparentLon, declination, eqOfTimeMin, obliquity };
-}
-
-function getMoonTropicalParams(jd: number): {
-  lon: number;
-  lat: number;
-} {
-  const T = (jd - 2451545.0) / 36525.0;
-  const Lp = mod360(218.3164477 + 481267.88123421 * T - 0.0015786 * T * T);
-  const D = mod360(297.8501921 + 445267.1114034 * T - 0.0018819 * T * T);
-  const M = mod360(357.5291092 + 35999.0502909 * T - 0.0001536 * T * T);
-  const Mp = mod360(134.9633964 + 477198.8675055 * T + 0.0087414 * T * T);
-  const F = mod360(93.2720950 + 483202.0175233 * T - 0.0036539 * T * T);
-
-  const E = 1 - 0.002516 * T - 0.0000074 * T * T;
-
-  // Top 20 ELP-2000/Meeus longitude terms (units of 10^-6 degrees)
-  const sumL =
-    6288774 * sinD(Mp) +
-    1274027 * sinD(2 * D - Mp) +
-    658314 * sinD(2 * D) +
-    213618 * sinD(2 * Mp) -
-    185116 * E * sinD(M) -
-    114332 * sinD(2 * F) +
-    58793 * sinD(2 * D - 2 * Mp) +
-    57066 * E * sinD(2 * D - M - Mp) +
-    53322 * sinD(2 * D + Mp) +
-    45758 * E * sinD(2 * D - M) -
-    40923 * E * sinD(M - Mp) -
-    34720 * sinD(D) -
-    30383 * E * sinD(M + Mp) +
-    15327 * sinD(2 * D - 2 * F) -
-    12528 * sinD(Mp + 2 * F) +
-    10980 * sinD(Mp - 2 * F) +
-    10675 * sinD(4 * D - Mp) +
-    10034 * sinD(3 * Mp) +
-    8548 * sinD(4 * D - 2 * Mp) -
-    7888 * E * sinD(2 * D + M - Mp);
-
-  const sumB =
-    5128122 * sinD(F) +
-    280602 * sinD(Mp + F) +
-    277693 * sinD(Mp - F) +
-    173237 * sinD(2 * D - F) +
-    55413 * sinD(2 * D - Mp + F) +
-    46271 * sinD(2 * D - Mp - F) +
-    32573 * sinD(2 * D + F) +
-    17198 * sinD(2 * Mp + F);
-
-  const lon = mod360(Lp + sumL / 1000000);
-  const lat = sumB / 1000000;
-  return { lon, lat };
+  return getTrueLahiriAyanamsa(jd);
 }
 
 function getSiderealLongitudes(jd: number): {
@@ -664,8 +575,8 @@ function getSiderealLongitudes(jd: number): {
   moonSid: number;
   ayanamsa: number;
 } {
-  const sunTrop = getSunTropicalParams(jd).apparentLon;
-  const moonTrop = getMoonTropicalParams(jd).lon;
+  const sunTrop = getSunApparentTropical(jd).lon;
+  const moonTrop = getMoonApparentTropical(jd).lon;
   const ayanamsa = getLahiriAyanamsa(jd);
   return {
     sunTrop,
@@ -684,56 +595,7 @@ function calculateSunTimes(
   lon: number,
   tzOffset: number
 ): { sunriseMin: number; sunsetMin: number; solarNoonMin: number } {
-  const computePass = (estLocalMinutes: number, type: 'rise' | 'set' | 'noon') => {
-    const jd = localMinutesToJD(year, month, day, estLocalMinutes, tzOffset);
-    const { declination, eqOfTimeMin } = getSunTropicalParams(jd);
-    const solarNoon = 720 - 4 * lon - eqOfTimeMin + tzOffset * 60;
-    if (type === 'noon') return solarNoon;
-
-    const cosH =
-      cosD(90.833) / (cosD(lat) * cosD(declination)) - tanD(lat) * tanD(declination);
-    const clampedCosH = Math.max(-1, Math.min(1, cosH));
-    const haDeg = Math.acos(clampedCosH) * RAD2DEG;
-    return type === 'rise' ? solarNoon - 4 * haDeg : solarNoon + 4 * haDeg;
-  };
-
-  const noon1 = computePass(720, 'noon');
-  const solarNoonMin = computePass(noon1, 'noon');
-
-  const rise1 = computePass(360, 'rise');
-  const sunriseMin = computePass(rise1, 'rise');
-
-  const set1 = computePass(1080, 'set');
-  const sunsetMin = computePass(set1, 'set');
-
-  return { sunriseMin, sunsetMin, solarNoonMin };
-}
-
-function getMoonAltitudeDeg(jd: number, lat: number, lon: number): number {
-  const { lon: mLon, lat: mLat } = getMoonTropicalParams(jd);
-  const { obliquity } = getSunTropicalParams(jd);
-
-  const sinDec = sinD(mLat) * cosD(obliquity) + cosD(mLat) * sinD(obliquity) * sinD(mLon);
-  const decRad = Math.asin(Math.max(-1, Math.min(1, sinDec)));
-
-  const y = sinD(mLon) * cosD(obliquity) - tanD(mLat) * sinD(obliquity);
-  const x = cosD(mLon);
-  const raDeg = mod360(Math.atan2(y, x) * RAD2DEG);
-
-  // Greenwich Mean Sidereal Time in degrees
-  const T = (jd - 2451545.0) / 36525.0;
-  const gmst = mod360(
-    280.46061837 +
-      360.98564736629 * (jd - 2451545.0) +
-      0.000387933 * T * T -
-      (T * T * T) / 38710000
-  );
-  const lst = mod360(gmst + lon);
-  const haDeg = lst - raDeg;
-
-  const sinAlt =
-    sinD(lat) * Math.sin(decRad) + cosD(lat) * Math.cos(decRad) * cosD(haDeg);
-  return Math.asin(Math.max(-1, Math.min(1, sinAlt))) * RAD2DEG;
+  return calculateHighPrecisionSunTimes(year, month, day, lat, lon, tzOffset);
 }
 
 function calculateMoonRiseSet(
@@ -744,47 +606,7 @@ function calculateMoonRiseSet(
   lon: number,
   tzOffset: number
 ): { moonriseMin: number | null; moonsetMin: number | null } {
-  const horizonDeg = 0.125; // accounts for horizontal parallax (~0.95 deg) minus refraction & semi-diameter
-  const step = 20; // minutes
-  let moonriseMin: number | null = null;
-  let moonsetMin: number | null = null;
-
-  let prevAlt =
-    getMoonAltitudeDeg(localMinutesToJD(year, month, day, 0, tzOffset), lat, lon) - horizonDeg;
-
-  for (let m = step; m <= 1440; m += step) {
-    const curAlt =
-      getMoonAltitudeDeg(localMinutesToJD(year, month, day, m, tzOffset), lat, lon) - horizonDeg;
-
-    if (prevAlt < 0 && curAlt >= 0 && moonriseMin === null) {
-      let lo = m - step;
-      let hi = m;
-      for (let i = 0; i < 10; i++) {
-        const mid = (lo + hi) / 2;
-        const alt =
-          getMoonAltitudeDeg(localMinutesToJD(year, month, day, mid, tzOffset), lat, lon) -
-          horizonDeg;
-        if (alt < 0) lo = mid;
-        else hi = mid;
-      }
-      moonriseMin = (lo + hi) / 2;
-    } else if (prevAlt >= 0 && curAlt < 0 && moonsetMin === null) {
-      let lo = m - step;
-      let hi = m;
-      for (let i = 0; i < 10; i++) {
-        const mid = (lo + hi) / 2;
-        const alt =
-          getMoonAltitudeDeg(localMinutesToJD(year, month, day, mid, tzOffset), lat, lon) -
-          horizonDeg;
-        if (alt >= 0) lo = mid;
-        else hi = mid;
-      }
-      moonsetMin = (lo + hi) / 2;
-    }
-    prevAlt = curAlt;
-  }
-
-  return { moonriseMin, moonsetMin };
+  return calculateHighPrecisionMoonRiseSet(year, month, day, lat, lon, tzOffset);
 }
 
 function findTransitionMinutes(

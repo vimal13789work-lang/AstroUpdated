@@ -33,6 +33,7 @@ import {
   loadDashboardWidgetVisibility,
   saveDashboardWidgetVisibility,
 } from '../types/navigation';
+import { useAppSettings } from './AppSettingsContext';
 
 export const STORAGE_USER_PROFILE_KEY = 'surya_panchang_kundali_v1';
 export const STORAGE_FAMILY_PROFILES_KEY = 'surya_panchang_family_profiles_v1';
@@ -430,6 +431,7 @@ export const UserProfileProvider: React.FC<UserProfileProviderProps> = ({
   fallbackCity,
   children,
 }) => {
+  const { astroEngineRevision } = useAppSettings();
   const initialPrimary = useMemo(
     () => loadInitialUserProfile(fallbackCity.id),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -855,26 +857,27 @@ export const UserProfileProvider: React.FC<UserProfileProviderProps> = ({
   );
 
   // Single authoritative Natal Kundali calculation
-  const kundali = useMemo(
-    () =>
-      calculateVedicKundali({
-        name: profile.name,
-        birthDateStr: profile.birthDateStr,
-        birthTimeStr: profile.birthTimeStr,
-        city: birthCity,
-        referenceDate: selectedDate,
-      }),
-    [
-      profile.name,
-      profile.birthDateStr,
-      profile.birthTimeStr,
-      birthCity,
-      selectedDate,
-    ]
-  );
+  const kundali = useMemo(() => {
+    void astroEngineRevision;
+    return calculateVedicKundali({
+      name: profile.name,
+      birthDateStr: profile.birthDateStr,
+      birthTimeStr: profile.birthTimeStr,
+      city: birthCity,
+      referenceDate: selectedDate,
+    });
+  }, [
+    profile.name,
+    profile.birthDateStr,
+    profile.birthTimeStr,
+    birthCity,
+    selectedDate,
+    astroEngineRevision,
+  ]);
 
   // Single authoritative Live Transit (Gochar) sky snapshot for selectedDate
   const transitKundali = useMemo(() => {
+    void astroEngineRevision;
     const y = selectedDate.getFullYear();
     const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
     const d = String(selectedDate.getDate()).padStart(2, '0');
@@ -885,7 +888,7 @@ export const UserProfileProvider: React.FC<UserProfileProviderProps> = ({
       city: birthCity,
       referenceDate: selectedDate,
     });
-  }, [selectedDate, birthCity]);
+  }, [selectedDate, birthCity, astroEngineRevision]);
 
   const doshReport = useMemo(() => calculateKundaliDoshas(kundali), [kundali]);
   const yogasReport = useMemo(() => analyzeKundaliYogas(kundali), [kundali]);
@@ -894,29 +897,29 @@ export const UserProfileProvider: React.FC<UserProfileProviderProps> = ({
     [kundali]
   );
 
-  const dasha = useMemo(
-    () =>
-      calculateVimshottariDasha(
-        {
-          birthDateStr: profile.birthDateStr,
-          birthTimeStr: profile.birthTimeStr,
-          cityId: birthCity.id,
-          cityNameHi: birthCity.nameHi,
-          tzOffset: birthCity.tzOffset,
-          isDefault: Boolean(profile.isDefault),
-        },
-        selectedDate
-      ),
-    [
-      profile.birthDateStr,
-      profile.birthTimeStr,
-      profile.isDefault,
-      birthCity.id,
-      birthCity.nameHi,
-      birthCity.tzOffset,
-      selectedDate,
-    ]
-  );
+  const dasha = useMemo(() => {
+    void astroEngineRevision;
+    return calculateVimshottariDasha(
+      {
+        birthDateStr: profile.birthDateStr,
+        birthTimeStr: profile.birthTimeStr,
+        cityId: birthCity.id,
+        cityNameHi: birthCity.nameHi,
+        tzOffset: birthCity.tzOffset,
+        isDefault: Boolean(profile.isDefault),
+      },
+      selectedDate
+    );
+  }, [
+    profile.birthDateStr,
+    profile.birthTimeStr,
+    profile.isDefault,
+    birthCity.id,
+    birthCity.nameHi,
+    birthCity.tzOffset,
+    selectedDate,
+    astroEngineRevision,
+  ]);
 
   const value = useMemo<UserProfileContextValue>(
     () => ({

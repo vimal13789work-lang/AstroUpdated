@@ -31,6 +31,51 @@ export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error
 
 const STORAGE_AUTO_SYNC_KEY = 'astropi_cloud_autosync_v1';
 const STORAGE_LAST_SYNCED_KEY = 'astropi_cloud_last_synced_v1';
+const STORAGE_PENDING_CHANGES_KEY = 'astropi_cloud_pending_changes_v1';
+const STORAGE_LAST_MUTATION_KEY = 'astropi_cloud_last_mutation_v1';
+
+function loadPendingChangesCount(): number {
+  try {
+    const raw = localStorage.getItem(STORAGE_PENDING_CHANGES_KEY);
+    if (!raw) return 0;
+    const parsed = Number.parseInt(raw, 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function savePendingChangesCount(count: number): void {
+  try {
+    if (count <= 0) {
+      localStorage.removeItem(STORAGE_PENDING_CHANGES_KEY);
+    } else {
+      localStorage.setItem(STORAGE_PENDING_CHANGES_KEY, String(count));
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function loadLastLocalMutationAt(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_LAST_MUTATION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveLastLocalMutationAt(iso: string | null): void {
+  try {
+    if (!iso) {
+      localStorage.removeItem(STORAGE_LAST_MUTATION_KEY);
+    } else {
+      localStorage.setItem(STORAGE_LAST_MUTATION_KEY, iso);
+    }
+  } catch {
+    // ignore
+  }
+}
 
 interface CloudSyncContextValue {
   user: User | null;
@@ -39,6 +84,9 @@ interface CloudSyncContextValue {
   isOnlineNetwork: boolean;
   syncStatus: CloudSyncStatus;
   lastSyncedAt: string | null;
+  pendingChangesCount: number;
+  lastLocalMutationAt: string | null;
+  isAutoSyncQueued: boolean;
   syncSummary: CloudSyncSummary | null;
   autoSyncEnabled: boolean;
   setAutoSyncEnabled: (enabled: boolean) => void;
@@ -72,6 +120,13 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
       return null;
     }
   });
+  const [pendingChangesCount, setPendingChangesCount] = useState<number>(() =>
+    loadPendingChangesCount()
+  );
+  const [lastLocalMutationAt, setLastLocalMutationAt] = useState<string | null>(() =>
+    loadLastLocalMutationAt()
+  );
+  const [isAutoSyncQueued, setIsAutoSyncQueued] = useState<boolean>(false);
   const [syncSummary, setSyncSummary] = useState<CloudSyncSummary | null>(null);
   const [autoSyncEnabled, setAutoSyncEnabledState] = useState<boolean>(() => {
     try {
@@ -88,6 +143,8 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
   const syncInFlightRef = useRef(false);
   const initialUserSyncedRef = useRef<string | null>(null);
   const debounceTimerRef = useRef<number | null>(null);
+  const mutationSequenceRef = useRef(0);
+  const lastMutationBurstMsRef = useRef(0);
 
   const setAutoSyncEnabled = useCallback((enabled: boolean) => {
     setAutoSyncEnabledState(enabled);
@@ -113,9 +170,12 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
       if (syncInFlightRef.current) return;
 
       syncInFlightRef.current = true;
+      setIsAutoSyncQueued(false);
       setSyncStatus('syncing');
       setErrorMessage(null);
       setQuotaUpgradeUrl(null);
+
+      const sequenceAtStart = mutationSequenceRef.current;
 
       try {
         const summary = await runCloudSync(targetUser, mode);
@@ -124,6 +184,21 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
         setLastSyncedAt(nowIso);
         setAccountReadyUid(targetUser.uid);
         setSyncStatus('synced');
+
+        // Clear pending count on push/merge if no newer local mutation happened during upload
+        if (mode === 'push' || mode === 'merge') {
+          const addedWhileSyncing = Math.max(
+            0,
+            mutationSequenceRef.current - sequenceAtStart
+          );
+          setPendingChangesCount(addedWhileSyncing);
+          savePendingChangesCount(addedWhileSyncing);
+          if (addedWhileSyncing === 0) {
+            setLastLocalMutationAt(null);
+            saveLastLocalMutationAt(null);
+          }
+        }
+
         try {
           localStorage.setItem(STORAGE_LAST_SYNCED_KEY, nowIso);
         } catch {
@@ -154,6 +229,31 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
     []
   );
 
+  // Always track local mutations (even while offline, signed out, or auto-sync paused)
+  useEffect(() => {
+    const handleAnyLocalMutation = () => {
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      setLastLocalMutationAt(nowIso);
+      saveLastLocalMutationAt(nowIso);
+
+      // Coalesce multi-key writes dispatched within 200ms of a single user action into 1 pending change
+      if (nowMs - lastMutationBurstMsRef.current >= 200) {
+        lastMutationBurstMsRef.current = nowMs;
+        mutationSequenceRef.current += 1;
+        setPendingChangesCount((prev) => {
+          const next = prev + 1;
+          savePendingChangesCount(next);
+          return next;
+        });
+      }
+    };
+    window.addEventListener(EVENT_LOCAL_MUTATED, handleAnyLocalMutation);
+    return () => {
+      window.removeEventListener(EVENT_LOCAL_MUTATED, handleAnyLocalMutation);
+    };
+  }, []);
+
   // Track browser online/offline transitions for seamless local-first fallback
   useEffect(() => {
     const handleOnline = () => {
@@ -166,6 +266,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
     };
     const handleOffline = () => {
       setIsOnlineNetwork(false);
+      setIsAutoSyncQueued(false);
       setSyncStatus('offline');
     };
     window.addEventListener('online', handleOnline);
@@ -184,6 +285,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!firebaseUser) {
         initialUserSyncedRef.current = null;
         setAccountReadyUid(null);
+        setIsAutoSyncQueued(false);
         setSyncStatus(
           typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'idle'
         );
@@ -224,13 +326,18 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Debounced background push on local mutations when signed in & auto-sync enabled
   useEffect(() => {
-    if (!authReady || !user || !autoSyncEnabled || !isOnlineNetwork) return;
+    if (!authReady || !user || !autoSyncEnabled || !isOnlineNetwork) {
+      setIsAutoSyncQueued(false);
+      return;
+    }
     const handleLocalMutation = () => {
+      setIsAutoSyncQueued(true);
       if (debounceTimerRef.current !== null) {
         window.clearTimeout(debounceTimerRef.current);
       }
       debounceTimerRef.current = window.setTimeout(() => {
         debounceTimerRef.current = null;
+        setIsAutoSyncQueued(false);
         if (auth.currentUser && navigator.onLine) {
           void executeSync(auth.currentUser, 'push');
         }
@@ -245,6 +352,30 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     };
   }, [authReady, user, autoSyncEnabled, isOnlineNetwork, executeSync]);
+
+  // When user re-enables Auto-Sync while online with pending changes, flush them cleanly
+  useEffect(() => {
+    if (
+      authReady &&
+      user &&
+      autoSyncEnabled &&
+      isOnlineNetwork &&
+      pendingChangesCount > 0 &&
+      !syncInFlightRef.current &&
+      syncStatus !== 'error'
+    ) {
+      if (debounceTimerRef.current === null) {
+        setIsAutoSyncQueued(true);
+        debounceTimerRef.current = window.setTimeout(() => {
+          debounceTimerRef.current = null;
+          setIsAutoSyncQueued(false);
+          if (auth.currentUser && navigator.onLine) {
+            void executeSync(auth.currentUser, 'push');
+          }
+        }, 1200);
+      }
+    }
+  }, [authReady, user, autoSyncEnabled, isOnlineNetwork, pendingChangesCount, syncStatus, executeSync]);
 
   const signInWithGoogle = useCallback(async () => {
     setErrorMessage(null);
@@ -273,11 +404,24 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
         return;
       }
       setSyncStatus('error');
-      setErrorMessage(
-        code === 'auth/popup-blocked'
-          ? 'Sign-in popup was blocked by your browser. Please allow popups for this site and try again.'
-          : 'Google Sign-In could not complete. Your local data remains fully available.'
-      );
+      if (code === 'auth/unauthorized-domain') {
+        const currentHost =
+          typeof window !== 'undefined' ? window.location.hostname : 'astro.privacy360.online';
+        setErrorMessage(
+          `Domain "${currentHost}" is not authorized in Firebase. Add "${currentHost}" to Firebase Console > Authentication > Settings > Authorized Domains.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setErrorMessage(
+          'Sign-in popup was blocked by your browser. Please allow popups for this site and try again.'
+        );
+      } else {
+        const rawMsg = error instanceof Error ? error.message : '';
+        setErrorMessage(
+          rawMsg && rawMsg.length < 150
+            ? rawMsg
+            : 'Google Sign-In could not complete. Your local data remains fully available on this device.'
+        );
+      }
     }
   }, [executeSync]);
 
@@ -286,6 +430,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
       await signOut(auth);
       initialUserSyncedRef.current = null;
       setSyncSummary(null);
+      setIsAutoSyncQueued(false);
       setErrorMessage(null);
       setQuotaUpgradeUrl(null);
       setSyncStatus(
@@ -316,6 +461,9 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
       isOnlineNetwork,
       syncStatus,
       lastSyncedAt,
+      pendingChangesCount,
+      lastLocalMutationAt,
+      isAutoSyncQueued,
       syncSummary,
       autoSyncEnabled,
       setAutoSyncEnabled,
@@ -334,6 +482,9 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
       isOnlineNetwork,
       syncStatus,
       lastSyncedAt,
+      pendingChangesCount,
+      lastLocalMutationAt,
+      isAutoSyncQueued,
       syncSummary,
       autoSyncEnabled,
       setAutoSyncEnabled,

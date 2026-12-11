@@ -18,6 +18,16 @@ import {
   PanchangData,
   TimeWindow,
 } from './vedicPanchang';
+import { calculateAshtakavarga } from './ashtakavarga';
+import { calculateVimshottariDasha } from './vimshottariDasha';
+import {
+  analyzeLagnaFunctionalNature,
+  calculateFullShadbala,
+  evaluateGocharVedhaAndAshtakavarga,
+  evaluateSpecialMuhuratYogas,
+  SevenGrahaKey,
+  SpecialMuhuratItem,
+} from './advancedParashariEngine';
 
 export const PLANET_NAMES_EN: Record<string, string> = {
   sun: 'Sun',
@@ -303,6 +313,18 @@ export interface TimingEvaluationResult {
     isFavorableForActivity: boolean;
     effectNoteHi: string;
     effectNoteEn: string;
+    // Advanced Parashari Gochar telemetry
+    vedhaStatus?: 'none' | 'obstructed' | 'vipreet-relief';
+    vedhaSummaryHi?: string;
+    vedhaSummaryEn?: string;
+    bavBindus?: number;
+    savBindus?: number;
+    kakshyaNumber?: number;
+    kakshyaLordHi?: string;
+    kakshyaLordEn?: string;
+    hasKakshyaBindu?: boolean;
+    isTransitRetrograde?: boolean;
+    isTransitCombust?: boolean;
   }[];
   tarabala: {
     taraNumber: number;
@@ -366,6 +388,49 @@ export interface TimingEvaluationResult {
   remediesList: TimingRemedyItem[];
   precautionsList: TimingPrecautionItem[];
   classicalReferences: ClassicalScriptureReference[];
+  advancedMetrics?: {
+    dashaResonance: {
+      mahadashaHi: string;
+      mahadashaEn: string;
+      antardashaHi: string;
+      antardashaEn: string;
+      pratyantardashaHi: string;
+      scoreDelta: number;
+      verdictHi: string;
+      verdictEn: string;
+    };
+    shadbalaHighlights: {
+      houseLordRupas: number;
+      houseLordRequiredRupas: number;
+      houseLordRatio: number;
+      houseLordIshta: number;
+      houseLordKashta: number;
+      strongestPlanetHi: string;
+      strongestPlanetEn: string;
+      strongestRupas: number;
+      primaryHouseSavBindus: number;
+    };
+    functionalContext: {
+      yogakarakaHi: string;
+      yogakarakaEn: string;
+      badhakaHouse: number;
+      badhakeshHi: string;
+      badhakeshEn: string;
+      houseLordRoleHi: string;
+      houseLordRoleEn: string;
+    };
+    specialMuhuratYogas: SpecialMuhuratItem[];
+    vedhaBlockedCount: number;
+    vipreetReliefCount: number;
+    kakshyaBinduActiveCount: number;
+    scoreBreakdown: {
+      labelHi: string;
+      labelEn: string;
+      delta: number;
+      detailHi: string;
+      detailEn: string;
+    }[];
+  };
 }
 
 const TARA_NAMES: { hi: string; en: string; good: boolean }[] = [
@@ -462,81 +527,203 @@ export function evaluateKundaliGocharTiming(params: {
   };
   const houseLord = RASHI_LORDS[houseRashiIdx] || RASHI_LORDS[0];
 
-  // 5. Gochar Alignments for Karaka Planets
+  // 4B. Advanced Parashari Engines (Shadbala, Functional Nature, Ashtakavarga, Gochar Vedha + Kakshya, Dasha, Special Muhurat)
+  const ashtakavarga = calculateAshtakavarga(nativeChart);
+  const shadbalaReport = calculateFullShadbala(nativeChart);
+  const functionalAnalysis = analyzeLagnaFunctionalNature(nativeChart);
+  const advancedGocharMap = evaluateGocharVedhaAndAshtakavarga(
+    nativeChart,
+    transitChart,
+    ashtakavarga
+  );
+  const specialMuhuratReport = evaluateSpecialMuhuratYogas(
+    panchang,
+    transitChart,
+    activityId
+  );
+
+  // Active Vimshottari Dasha Resonance for selectedDate
+  const dashaResult = calculateVimshottariDasha(
+    {
+      birthDateStr: nativeChart.birthDateStr,
+      birthTimeStr: nativeChart.birthTimeStr,
+      cityId: nativeChart.city.id,
+      cityNameHi: nativeChart.city.nameHi,
+      tzOffset: nativeChart.city.tzOffset,
+      isDefault: false,
+    },
+    selectedDate
+  );
+  const activeMdKey = dashaResult.activeMahadasha.planet.key;
+  const activeAdKey = dashaResult.activeAntardasha.planet.key;
+  const activePdKey = dashaResult.activePratyantardasha.planet.key;
+
+  let dashaScoreDelta = 0;
+  const scoreDashaPlanet = (pk: string, weight: number) => {
+    let delta = 0;
+    const fProf = functionalAnalysis.profiles[pk as keyof typeof functionalAnalysis.profiles];
+    if (pk === houseLord.key) delta += 6 * weight;
+    if (activity.karakaPlanets.includes(pk)) delta += 4 * weight;
+    if (fProf?.isYogakaraka) delta += 5 * weight;
+    else if (fProf?.isFunctionalBenefic) delta += 3 * weight;
+    else if (fProf?.role === 'dusthana-malefic') delta -= 3 * weight;
+    if (fProf?.isBadhakesh && pk !== houseLord.key) delta -= 3 * weight;
+    return delta;
+  };
+  dashaScoreDelta = Math.round(
+    Math.max(
+      -12,
+      Math.min(
+        14,
+        scoreDashaPlanet(activeMdKey, 0.9) +
+          scoreDashaPlanet(activeAdKey, 1.1) +
+          scoreDashaPlanet(activePdKey, 0.4)
+      )
+    )
+  );
+
+  const dashaVerdictHi =
+    dashaScoreDelta >= 6
+      ? `वर्तमान ${dashaResult.activeMahadasha.planet.nameHi}–${dashaResult.activeAntardasha.planet.nameHi} दशा आपके ${activity.primaryHouse}वें भाव व लग्न के लिए अत्यंत सहयोगी है।`
+      : dashaScoreDelta >= 0
+        ? `${dashaResult.activeMahadasha.planet.nameHi}–${dashaResult.activeAntardasha.planet.nameHi} दशा संतुलित गति दे रही है; शुभ गोचर व मुहूर्त चयन से श्रेष्ठ सिद्धि मिलेगी।`
+        : `${dashaResult.activeMahadasha.planet.nameHi}–${dashaResult.activeAntardasha.planet.nameHi} दशा संवेदनशील चरण में है — धैर्य, लिखित सत्यापन व उपाय के साथ आगे बढ़ें।`;
+
+  const dashaVerdictEn =
+    dashaScoreDelta >= 6
+      ? `Active ${PLANET_NAMES_EN[activeMdKey] || activeMdKey}–${PLANET_NAMES_EN[activeAdKey] || activeAdKey} Dasha strongly resonates with House ${activity.primaryHouse} and your Lagna.`
+      : dashaScoreDelta >= 0
+        ? `Active ${PLANET_NAMES_EN[activeMdKey] || activeMdKey}–${PLANET_NAMES_EN[activeAdKey] || activeAdKey} Dasha is steady; lean on auspicious Muhurat windows.`
+        : `Active ${PLANET_NAMES_EN[activeMdKey] || activeMdKey}–${PLANET_NAMES_EN[activeAdKey] || activeAdKey} Dasha asks for heightened due diligence and remedies.`;
+
+  // Natal House Strength Bonus via SAV + Shadbala of House Lord
+  const primaryHouseSavBindus =
+    ashtakavarga.houses[primaryHouseIdx]?.savBindus ?? 28;
+  const houseLordShadbala =
+    shadbalaReport.planets[houseLord.key as SevenGrahaKey];
+  const houseLordFuncProfile =
+    functionalAnalysis.profiles[houseLord.key as keyof typeof functionalAnalysis.profiles];
+
+  let natalFoundationDelta = 0;
+  if (primaryHouseSavBindus >= 30) natalFoundationDelta += 5;
+  else if (primaryHouseSavBindus <= 24) natalFoundationDelta -= 4;
+  if (houseLordShadbala) {
+    if (houseLordShadbala.strengthRatio >= 1.15) natalFoundationDelta += 4;
+    else if (houseLordShadbala.strengthRatio < 0.85) natalFoundationDelta -= 3;
+  }
+
+  // 5. Vedha-Aware + Ashtakavarga BAV/SAV + Kakshya Gochar Alignments
   const gocharAlignments: TimingEvaluationResult['gocharAlignments'] = [];
   let gocharScoreDelta = 0;
+  let vedhaBlockedCount = 0;
+  let vipreetReliefCount = 0;
+  let kakshyaBinduActiveCount = 0;
 
-  const keyPlanetsToTrack = ['jupiter', 'saturn', 'mars', 'sun', 'venus', 'mercury'];
+  const keyPlanetsToTrack: SevenGrahaKey[] = [
+    'jupiter',
+    'saturn',
+    'mars',
+    'sun',
+    'venus',
+    'mercury',
+  ];
 
   keyPlanetsToTrack.forEach((pk) => {
     const tp = transitChart.planets.find((p) => p.key === pk);
-    if (!tp) return;
+    const adv = advancedGocharMap[pk];
+    if (!tp || !adv) return;
 
-    const houseFromMoon = ((tp.rashiIndex - nativeMoon.rashiIndex + 12) % 12) + 1;
-    const houseFromLagna = ((tp.rashiIndex - nativeChart.lagnaRashiIndex + 12) % 12) + 1;
+    const houseFromMoon = adv.houseFromMoon;
+    const houseFromLagna = adv.houseFromLagna;
+    const isActivityKaraka =
+      activity.karakaPlanets.includes(pk) || pk === houseLord.key;
 
-    let isFavorable = false;
-    let noteHi = '';
-    let noteEn = '';
+    if (adv.vedhaStatus === 'obstructed') vedhaBlockedCount += 1;
+    if (adv.vedhaStatus === 'vipreet-relief') vipreetReliefCount += 1;
+    if (adv.hasKakshyaBindu) kakshyaBinduActiveCount += 1;
+
+    // Effective favorability considers classical Gochar + Vedha + BAV bindus + Kakshya
+    const isFavorable =
+      adv.netTransitQuality === 'excellent' ||
+      adv.netTransitQuality === 'favorable' ||
+      (adv.isEffectiveGocharFavorable && adv.bavBindus >= 4);
+
+    // Weighted contribution to overall Gochar score
+    let pDelta = 0;
+    const baseWeight =
+      pk === 'jupiter' ? 7 : pk === 'saturn' ? 6 : isActivityKaraka ? 6 : 3;
+
+    if (adv.isEffectiveGocharFavorable) {
+      pDelta += baseWeight;
+    } else if (adv.vedhaStatus === 'obstructed') {
+      // Vedha neutralizes the favorable Gochar house!
+      pDelta -= 2;
+    } else if (adv.vedhaStatus === 'vipreet-relief') {
+      // Vipreet Vedha softens an unfavorable house
+      pDelta += 1;
+    } else {
+      pDelta -= isActivityKaraka ? 3 : 1;
+    }
+
+    // Ashtakavarga BAV (0..8) & Kakshya Bindu refinement
+    if (adv.bavBindus >= 5) pDelta += isActivityKaraka ? 3 : 2;
+    else if (adv.bavBindus <= 2) pDelta -= isActivityKaraka ? 3 : 2;
+
+    if (adv.hasKakshyaBindu) pDelta += isActivityKaraka ? 2 : 1;
+    if (tp.isCombust && isActivityKaraka) pDelta -= 3;
+
+    gocharScoreDelta += pDelta;
+
+    // Detailed bilingual effect notes combining classical meaning + Vedha + BAV + Kakshya
+    let baseNoteHi = '';
+    let baseNoteEn = '';
 
     if (pk === 'jupiter') {
-      // Jupiter favorable in 2, 5, 7, 9, 11 from Moon
-      isFavorable = [2, 5, 7, 9, 11].includes(houseFromMoon) || [1, 4, 5, 9, 10].includes(houseFromLagna);
-      noteHi = isFavorable
-        ? `गुरु का ${houseFromMoon}वें भाव में गोचर: ज्ञान, धन वृद्धि व दैवीय आशीर्वाद प्रदाता।`
-        : `गुरु का ${houseFromMoon}वें भाव में गोचर: सामान्य; धार्मिक नियमों के पालन से लाभ।`;
-      noteEn = isFavorable
-        ? `Jupiter transit in house ${houseFromMoon} expands fortune, clarity and blessings.`
-        : `Jupiter transit in house ${houseFromMoon} asks for disciplined counsel.`;
-      if (isFavorable) gocharScoreDelta += 14;
+      baseNoteHi = isFavorable
+        ? `गुरु का ${houseFromMoon}वें भाव में शुभ गोचर: ज्ञान, धन वृद्धि व दैवीय संरक्षण।`
+        : `गुरु गोचर (${houseFromMoon}वाँ भाव): अनुशासित सलाह व धैर्य से कार्य करें।`;
+      baseNoteEn = isFavorable
+        ? `Jupiter in H${houseFromMoon} expands wisdom, fortune and protective grace.`
+        : `Jupiter in H${houseFromMoon} calls for disciplined counsel.`;
     } else if (pk === 'saturn') {
-      // Saturn favorable in 3, 6, 11 from Moon
-      isFavorable = [3, 6, 11].includes(houseFromMoon);
-      noteHi = isFavorable
-        ? `शनि का ${houseFromMoon}वें भाव में गोचर: स्थायी संपत्ति, कर्म शुद्धि व प्रतिस्पर्धा में विजय।`
-        : `शनि का ${houseFromMoon}वें भाव में गोचर: धैर्य, सतर्कता व लिखित अनुबंध की मांग।`;
-      noteEn = isFavorable
-        ? `Saturn in house ${houseFromMoon} supports lasting stability and grounded grit.`
-        : `Saturn in house ${houseFromMoon} advises patience and thorough diligence.`;
-      if (isFavorable) gocharScoreDelta += 10;
+      baseNoteHi = isFavorable
+        ? `शनि का ${houseFromMoon}वें भाव में गोचर: स्थायी संपत्ति, कर्म सिद्धि व दीर्घकालीन स्थिरता।`
+        : `शनि गोचर (${houseFromMoon}वाँ भाव): धैर्य, सतर्कता व पूर्ण दस्तावेजीकरण आवश्यक।`;
+      baseNoteEn = isFavorable
+        ? `Saturn in H${houseFromMoon} supports durable assets and disciplined grit.`
+        : `Saturn in H${houseFromMoon} advises patience and written diligence.`;
     } else if (pk === 'mars') {
-      // Mars favorable in 3, 6, 11 from Moon
-      isFavorable = [3, 6, 11].includes(houseFromMoon) || (activityId === 'purchase_land' && [1, 4, 10].includes(houseFromLagna));
-      noteHi = isFavorable
-        ? `मंगल का ${houseFromMoon}वें भाव में गोचर: भूमि, साहस व त्वरित निर्माण हेतु शक्तिवर्धक।`
-        : `मंगल का गोचर: क्रोध व जल्दबाजी से बचें; सोच-समझकर निर्णय लें।`;
-      noteEn = isFavorable
-        ? `Mars empowers property conquest, dynamic action and decisive initiatives.`
-        : `Mars urges avoidance of impulsive disputes or hasty contracts.`;
-      if (isFavorable && activity.karakaPlanets.includes('mars')) gocharScoreDelta += 12;
+      baseNoteHi = isFavorable
+        ? `मंगल का ${houseFromMoon}वें भाव में गोचर: भूमि, पराक्रम व त्वरित निष्पादन हेतु शक्तिवर्धक।`
+        : `मंगल गोचर (${houseFromMoon}वाँ भाव): आवेग व विवाद टालकर संतुलित कदम उठाएँ।`;
+      baseNoteEn = isFavorable
+        ? `Mars in H${houseFromMoon} empowers real estate, courage and decisive execution.`
+        : `Mars in H${houseFromMoon} cautions against hasty friction or impulsive deals.`;
     } else if (pk === 'sun') {
-      isFavorable = [3, 6, 10, 11].includes(houseFromMoon);
-      noteHi = isFavorable
-        ? `सूर्य का ${houseFromMoon}वें भाव में गोचर: राजसत्ता, प्रतिष्ठा व नेतृत्व में अनुकूलता।`
-        : `सूर्य गोचर: अहंकार से बचें; सहकर्मियों का सम्मान बनाए रखें।`;
-      noteEn = isFavorable
-        ? `Sun elevates administrative authority, confidence and luck.`
-        : `Sun suggests humble leadership without ego friction.`;
-      if (isFavorable && activity.karakaPlanets.includes('sun')) gocharScoreDelta += 10;
+      baseNoteHi = isFavorable
+        ? `सूर्य का ${houseFromMoon}वें भाव में गोचर: राजकृपा, प्रतिष्ठा व नेतृत्व में अनुकूलता।`
+        : `सूर्य गोचर (${houseFromMoon}वाँ भाव): विनम्र नेतृत्व अपनाएँ व अहंकार से बचें।`;
+      baseNoteEn = isFavorable
+        ? `Sun in H${houseFromMoon} elevates authority, clarity and leadership luck.`
+        : `Sun in H${houseFromMoon} favors diplomatic collaboration without ego clash.`;
     } else if (pk === 'venus') {
-      isFavorable = [1, 2, 3, 4, 5, 8, 9, 11, 12].includes(houseFromMoon);
-      noteHi = isFavorable
-        ? `शुक्र का ${houseFromMoon}वें भाव में गोचर: वाहन, गृह सुख, सौंदर्य व दांपत्य प्रीति में वृद्धि।`
-        : `शुक्र गोचर: व्यर्थ खर्चों पर नियंत्रण रखें।`;
-      noteEn = isFavorable
-        ? `Venus stimulates luxurious acquisitions, vehicles and joyful spousal harmony.`
-        : `Venus advises watchful restraint on excessive domestic expenses.`;
-      if (isFavorable && activity.karakaPlanets.includes('venus')) gocharScoreDelta += 10;
-    } else if (pk === 'mercury') {
-      isFavorable = [2, 4, 6, 8, 10, 11].includes(houseFromMoon);
-      noteHi = isFavorable
-        ? `बुध का ${houseFromMoon}वें भाव में गोचर: व्यापारिक समझ, दस्तावेजीकरण व वित्तीय लाभ।`
-        : `बुध गोचर: किसी भी कागज पर हस्ताक्षर से पूर्व पूर्ण जांच करें।`;
-      noteEn = isFavorable
-        ? `Mercury sharpens analytical acumen, trade negotiations and tech purchases.`
-        : `Mercury emphasizes double-checking legal and technical paperwork.`;
-      if (isFavorable && activity.karakaPlanets.includes('mercury')) gocharScoreDelta += 8;
+      baseNoteHi = isFavorable
+        ? `शुक्र का ${houseFromMoon}वें भाव में गोचर: वाहन, आवास सुख व दांपत्य सौहार्द में वृद्धि।`
+        : `शुक्र गोचर (${houseFromMoon}वाँ भाव): विलासिता व अनियोजित व्यय पर संयम रखें।`;
+      baseNoteEn = isFavorable
+        ? `Venus in H${houseFromMoon} enriches vehicles, home harmony and agreements.`
+        : `Venus in H${houseFromMoon} advises mindful budget discipline.`;
+    } else {
+      baseNoteHi = isFavorable
+        ? `बुध का ${houseFromMoon}वें भाव में गोचर: व्यापारिक सूझबूझ, अनुबंध व तकनीकी लाभ।`
+        : `बुध गोचर (${houseFromMoon}वाँ भाव): हस्ताक्षर व शर्तों की दोहरी जाँच अनिवार्य।`;
+      baseNoteEn = isFavorable
+        ? `Mercury in H${houseFromMoon} sharpens commerce, contracts and tech decisions.`
+        : `Mercury in H${houseFromMoon} advises double-checking legal/technical clauses.`;
     }
+
+    const noteHi = `${baseNoteHi} (${adv.summaryHi}${tp.isCombust ? ' · अस्त सावधानी' : ''}${tp.isRetrograde ? ' · वक्री' : ''})`;
+    const noteEn = `${baseNoteEn} (${adv.summaryEn}${tp.isCombust ? ' · Combust' : ''}${tp.isRetrograde ? ' · Retrograde' : ''})`;
 
     gocharAlignments.push({
       planetKey: pk,
@@ -549,10 +736,24 @@ export function evaluateKundaliGocharTiming(params: {
       isFavorableForActivity: isFavorable,
       effectNoteHi: noteHi,
       effectNoteEn: noteEn,
+      vedhaStatus: adv.vedhaStatus,
+      vedhaSummaryHi: adv.summaryHi,
+      vedhaSummaryEn: adv.summaryEn,
+      bavBindus: adv.bavBindus,
+      savBindus: adv.savBindus,
+      kakshyaNumber: adv.kakshyaNumber,
+      kakshyaLordHi: adv.kakshyaLordHi,
+      kakshyaLordEn: adv.kakshyaLordEn,
+      hasKakshyaBindu: adv.hasKakshyaBindu,
+      isTransitRetrograde: tp.isRetrograde,
+      isTransitCombust: tp.isCombust,
     });
   });
 
-  // 6. Panchang Elements Score
+  // Clamp Gochar aggregate to keep balanced multi-factor scoring
+  const boundedGocharDelta = Math.max(-18, Math.min(24, Math.round(gocharScoreDelta * 0.72)));
+
+  // 6. Panchang Elements + Special Muhurat Yogas Score
   let panchangScoreDelta = 0;
   const rahuKaal = panchang.ashubhKaals.find((w) => w.id === 'rahu-kaal');
   const isRahuKaalActiveNow = (() => {
@@ -568,8 +769,8 @@ export function evaluateKundaliGocharTiming(params: {
     return nowMin >= abhijit.startMinutes && nowMin <= abhijit.endMinutes;
   })();
 
-  if (isAbhijitActiveNow) panchangScoreDelta += 20;
-  if (isRahuKaalActiveNow) panchangScoreDelta -= 25;
+  if (isAbhijitActiveNow) panchangScoreDelta += 14;
+  if (isRahuKaalActiveNow) panchangScoreDelta -= 20;
 
   // Good Choghadiya bonus
   const nowMin = selectedDate.getHours() * 60 + selectedDate.getMinutes();
@@ -585,38 +786,95 @@ export function evaluateKundaliGocharTiming(params: {
       currentChoghadiya.nameHi.includes('शुभ') ||
       currentChoghadiya.nameHi.includes('लाभ'))
   ) {
-    panchangScoreDelta += 12;
+    panchangScoreDelta += 8;
   }
 
   // Tithi check: Rikta (4, 9, 14) or Amavasya (30) penalty for new purchases
   const tithiIndex = panchang.tithiNumber || 1;
   const isRiktaTithi = [4, 9, 14, 19, 24, 29].includes(tithiIndex);
   const isAmavasya = tithiIndex === 30 || panchang.pakshaHi.includes('अमावस्या');
-  if (isRiktaTithi || isAmavasya) panchangScoreDelta -= 15;
+  if (isRiktaTithi || isAmavasya) panchangScoreDelta -= 12;
 
-  // 7. Base Score Synthesis
-  let calculatedScore = 50;
-  if (isTarabalaGood) calculatedScore += 18;
-  else calculatedScore -= 12;
+  const specialYogaDelta = Math.max(-18, Math.min(18, specialMuhuratReport.netScoreDelta));
 
-  if (isChandrabalaGood) calculatedScore += 16;
-  else calculatedScore -= 14;
+  // 7. Transparent Multi-Factor Score Synthesis
+  const tarabalaDelta = isTarabalaGood ? 12 : -10;
+  const chandrabalaDelta = isChandrabalaGood ? 10 : -10;
 
-  calculatedScore += gocharScoreDelta;
-  calculatedScore += panchangScoreDelta;
+  const calculatedScore =
+    50 +
+    tarabalaDelta +
+    chandrabalaDelta +
+    boundedGocharDelta +
+    dashaScoreDelta +
+    natalFoundationDelta +
+    panchangScoreDelta +
+    specialYogaDelta;
 
-  // Bound to 10..98
+  const scoreBreakdown = [
+    {
+      labelHi: 'ताराबल व चंद्रबल',
+      labelEn: 'Tarabala & Chandrabala',
+      delta: tarabalaDelta + chandrabalaDelta,
+      detailHi: `${taraMeta.hi.split('(')[0].trim()} · चंद्र ${chandraDistance}वाँ भाव`,
+      detailEn: `${taraMeta.en.split('(')[0].trim()} · Moon H${chandraDistance}`,
+    },
+    {
+      labelHi: 'वेध-युक्त गोचर + BAV/कक्ष्या',
+      labelEn: 'Vedha-Adjusted Gochar & BAV/Kakshya',
+      delta: boundedGocharDelta,
+      detailHi: `${vedhaBlockedCount > 0 ? `${vedhaBlockedCount} ग्रह वेध बाधित · ` : 'वेध-मुक्त · '}${kakshyaBinduActiveCount}/6 कक्ष्या बिंदु सक्रिय`,
+      detailEn: `${vedhaBlockedCount > 0 ? `${vedhaBlockedCount} Vedha blocked · ` : 'Vedha-clear · '}${kakshyaBinduActiveCount}/6 Kakshya Bindus`,
+    },
+    {
+      labelHi: 'सक्रिय विंशोत्तरी दशा सामंजस्य',
+      labelEn: 'Active Vimshottari Dasha Resonance',
+      delta: dashaScoreDelta,
+      detailHi: `${dashaResult.activeMahadasha.planet.nameHi} महादशा · ${dashaResult.activeAntardasha.planet.nameHi} अन्तर्दशा`,
+      detailEn: `${PLANET_NAMES_EN[activeMdKey] || activeMdKey} MD · ${PLANET_NAMES_EN[activeAdKey] || activeAdKey} AD`,
+    },
+    {
+      labelHi: 'जन्मकुंडली षड्बल व SAV आधार',
+      labelEn: 'Natal Shadbala & SAV Foundation',
+      delta: natalFoundationDelta,
+      detailHi: `${activity.primaryHouse}वाँ भाव SAV ${primaryHouseSavBindus} · ${houseLord.nameHi} ${houseLordShadbala?.totalRupas ?? '-'} रूप`,
+      detailEn: `House ${activity.primaryHouse} SAV ${primaryHouseSavBindus} · ${houseLord.nameEn} ${houseLordShadbala?.totalRupas ?? '-'} Rupas`,
+    },
+    {
+      labelHi: 'पंचांग व विशेष मुहूर्त योग',
+      labelEn: 'Panchang & Special Muhurat Yogas',
+      delta: panchangScoreDelta + specialYogaDelta,
+      detailHi:
+        specialMuhuratReport.items.length > 0
+          ? specialMuhuratReport.items.map((i) => i.nameHi).slice(0, 2).join(', ')
+          : isRahuKaalActiveNow
+            ? 'राहुकाल सक्रिय'
+            : isAbhijitActiveNow
+              ? 'अभिजित मुहूर्त सक्रिय'
+              : 'मानक पंचांग बल',
+      detailEn:
+        specialMuhuratReport.items.length > 0
+          ? specialMuhuratReport.items.map((i) => i.nameEn).slice(0, 2).join(', ')
+          : isRahuKaalActiveNow
+            ? 'Rahu Kaal active'
+            : isAbhijitActiveNow
+              ? 'Abhijit Zenith active'
+              : 'Standard Panchang alignment',
+    },
+  ];
+
+  // Bound to 12..97
   const overallScore = Math.max(12, Math.min(97, Math.round(calculatedScore)));
 
   const verdict: TimingEvaluationResult['verdict'] =
-    overallScore >= 74 ? 'favorable' : overallScore >= 50 ? 'moderate' : 'cautious';
+    overallScore >= 72 ? 'favorable' : overallScore >= 48 ? 'moderate' : 'cautious';
 
   const verdictTitleHi =
     verdict === 'favorable'
       ? 'अति शुभ व अनुकूल समय'
       : verdict === 'moderate'
         ? 'मध्यम अनुकूल (सावधानी व शुभ होरा में करें)'
-        : 'प्रतीक्षा श्रेयस्कर (राहुकाल/अशुभ योग से बचें)';
+        : 'प्रतीक्षा श्रेयस्कर (राहुकाल/वेध/अशुभ योग से बचें)';
 
   const verdictTitleEn =
     verdict === 'favorable'
@@ -625,19 +883,33 @@ export function evaluateKundaliGocharTiming(params: {
         ? 'Moderate Alignment (Use Auspicious Hora)'
         : 'Cautionary Timing (Wait for Better Window)';
 
+  const specialYogaNoteHi =
+    specialMuhuratReport.auspiciousYogas.length > 0
+      ? ` विशेष शुभ योग: ${specialMuhuratReport.auspiciousYogas.map((y) => y.nameHi).join(', ')}।`
+      : specialMuhuratReport.cautionDoshas.length > 0
+        ? ` सावधानी संकेत: ${specialMuhuratReport.cautionDoshas.map((d) => d.nameHi).join(', ')}।`
+        : '';
+
+  const specialYogaNoteEn =
+    specialMuhuratReport.auspiciousYogas.length > 0
+      ? ` Special Yoga active: ${specialMuhuratReport.auspiciousYogas.map((y) => y.nameEn).join(', ')}.`
+      : specialMuhuratReport.cautionDoshas.length > 0
+        ? ` Muhurat watchout: ${specialMuhuratReport.cautionDoshas.map((d) => d.nameEn).join(', ')}.`
+        : '';
+
   const verdictDescriptionHi =
     verdict === 'favorable'
-      ? `आपकी कुंडली व वर्तमान ग्रह गोचर अनुसार "${activity.titleHi}" हेतु यह काल अत्यंत सकारात्मक है। ताराबल (${taraMeta.hi}) व चंद्रबल शुभ स्थिति में हैं।`
+      ? `षड्बल, अष्टकवर्ग कक्ष्या, दशा (${dashaResult.activeMahadasha.planet.nameHi}–${dashaResult.activeAntardasha.planet.nameHi}) व वेध-मुक्त गोचर अनुसार "${activity.titleHi}" हेतु यह काल अत्यंत सकारात्मक है।${specialYogaNoteHi}`
       : verdict === 'moderate'
-        ? `वर्तमान गोचर सामान्य रूप से सहयोगी है, किंतु कुछ ग्रहों की स्थिति पूर्ण सिद्धि हेतु शुभ चौघड़िया (अमृत/लाभ) अथवा अभिजित मुहूर्त के चयन की मांग करती है।`
-        : `वर्तमान में कुछ ग्रह गोचर अथवा पंचांग दोष (जैसे रिक्ता तिथि/राहुकाल/ताराबल संवेदनशीलता) विद्यमान हैं। महत्वपूर्ण वित्तीय या कानूनी निर्णय कुछ समय स्थगित करना हितकर रहेगा।`;
+        ? `वर्तमान दशा व गोचर मिश्रित फल दे रहे हैं (${vedhaBlockedCount > 0 ? `${vedhaBlockedCount} ग्रह पर वेध प्रभाव सहित` : 'संतुलित अष्टकवर्ग बिंदु'}) — पूर्ण सिद्धि हेतु अभिजित मुहूर्त या अमृत/लाभ चौघड़िया चुनें।${specialYogaNoteHi}`
+        : `वर्तमान में वेध/चंद्रबल/ताराबल अथवा पंचांग दोष (रिक्ता/भद्रा/राहुकाल) प्रभावी हैं। बड़े वित्तीय या कानूनी निर्णय आगामी उच्च-स्कोर दिवस तक टालना हितकर है।${specialYogaNoteHi}`;
 
   const verdictDescriptionEn =
     verdict === 'favorable'
-      ? `Strong synergy detected between your birth chart and current planetary transits for "${activity.titleEn}". Tarabala (${taraMeta.en}) is favorable.`
+      ? `Strong multi-factor confluence across Shadbala, Ashtakavarga BAV/Kakshya, active ${PLANET_NAMES_EN[activeMdKey] || activeMdKey}–${PLANET_NAMES_EN[activeAdKey] || activeAdKey} Dasha, and Vedha-clear transits for "${activity.titleEn}".${specialYogaNoteEn}`
       : verdict === 'moderate'
-        ? `Moderate planetary favorability. Proceeding during peak Abhijit or auspicious Shubh/Labh Choghadiya hours will yield optimal results.`
-        : `Astrological caution advised for "${activity.titleEn}". Consider waiting for an upcoming peak window to maximize protection and gains.`;
+        ? `Mixed Parashari signals (${vedhaBlockedCount > 0 ? `${vedhaBlockedCount} Vedha obstruction(s)` : 'balanced BAV bindus'}). Restrict execution to peak Abhijit or Shubh/Labh Choghadiya hours.${specialYogaNoteEn}`
+        : `Multi-layer astrological caution detected (Vedha, lunar vulnerability, or Panchang dosha) for "${activity.titleEn}". Waiting for an upcoming optimal day is advised.${specialYogaNoteEn}`;
 
   // 8. Partner Synergy Calculation (if partnerChart provided)
   let partnerSynergy: TimingEvaluationResult['partnerSynergy'] = undefined;
@@ -700,7 +972,7 @@ export function evaluateKundaliGocharTiming(params: {
       });
     });
 
-  // 10. Horizon Forecast (Week / Month / Quarter day projections)
+  // 10. Horizon Forecast (Multi-factor Tarabala + Chandrabala + Moon SAV + Special Muhurat Yogas)
   const horizonForecast: TimingEvaluationResult['horizonForecast'] = [];
   const forecastDays = horizon === 'now' || horizon === 'today' ? 3 : horizon === 'week' ? 7 : horizon === 'month' ? 14 : 21;
 
@@ -710,23 +982,43 @@ export function evaluateKundaliGocharTiming(params: {
 
     const targetPanchang = calculateVedicPanchang(targetDate, city);
     const targetMoonNakIdx = Math.floor(targetPanchang.moonLongitude / (360 / 27)) % 27;
+    const targetMoonRashiIdx = Math.floor(targetPanchang.moonLongitude / 30) % 12;
     const targetTaraRaw = (targetMoonNakIdx - nativeMoon.nakshatraIndex + 27) % 9;
     const targetTaraGood = TARA_NAMES[targetTaraRaw]?.good ?? true;
 
-    let dayScore = 55;
-    if (targetTaraGood) dayScore += 24;
-    else dayScore -= 14;
+    // Chandrabala on target date
+    const targetChandraDist = ((targetMoonRashiIdx - nativeMoon.rashiIndex + 12) % 12) + 1;
+    const targetChandraGood = [1, 3, 6, 7, 10, 11].includes(targetChandraDist);
+
+    // Moon's transit SAV bindus in native chart
+    const targetMoonHouseFromLagnaIdx0 = (targetMoonRashiIdx - nativeChart.lagnaRashiIndex + 12) % 12;
+    const targetMoonSav = ashtakavarga.houses[targetMoonHouseFromLagnaIdx0]?.savBindus ?? 28;
+
+    // Special Muhurat Yogas / Doshas on target date (Sarvartha Siddhi, Amrit Siddhi, Bhadra, Panchak, Gandanta)
+    const daySpecialMuhurat = evaluateSpecialMuhuratYogas(targetPanchang, undefined, activityId);
+
+    let dayScore = 52 + Math.round((dashaScoreDelta + natalFoundationDelta) * 0.35);
+    dayScore += targetTaraGood ? 14 : -11;
+    dayScore += targetChandraGood ? 10 : -9;
+    if (targetMoonSav >= 30) dayScore += 5;
+    else if (targetMoonSav <= 24) dayScore -= 4;
 
     const dayTithiIdx = targetPanchang.tithiNumber || 1;
-    if ([4, 9, 14, 19, 24, 29].includes(dayTithiIdx)) dayScore -= 14;
-    if ([2, 3, 5, 7, 10, 11, 13].includes(dayTithiIdx)) dayScore += 12;
+    if ([4, 9, 14, 19, 24, 29, 30].includes(dayTithiIdx)) dayScore -= 10;
+    if ([2, 3, 5, 7, 10, 11, 13].includes(dayTithiIdx)) dayScore += 7;
 
-    const finalDayScore = Math.max(20, Math.min(96, dayScore));
+    dayScore += Math.max(-14, Math.min(14, daySpecialMuhurat.netScoreDelta));
+
+    const finalDayScore = Math.max(18, Math.min(96, Math.round(dayScore)));
     const dayVerdict: 'favorable' | 'moderate' | 'cautious' =
-      finalDayScore >= 74 ? 'favorable' : finalDayScore >= 50 ? 'moderate' : 'cautious';
+      finalDayScore >= 72 ? 'favorable' : finalDayScore >= 48 ? 'moderate' : 'cautious';
 
     const targetTithiLimb = targetPanchang.limbs.find((l) => l.key === 'tithi');
     const targetNakLimb = targetPanchang.limbs.find((l) => l.key === 'nakshatra');
+    const daySpecialTagHi =
+      daySpecialMuhurat.auspiciousYogas[0]?.nameHi ||
+      daySpecialMuhurat.cautionDoshas[0]?.nameHi ||
+      '';
 
     horizonForecast.push({
       date: targetDate,
@@ -740,10 +1032,10 @@ export function evaluateKundaliGocharTiming(params: {
       isOptimalForAction: dayVerdict === 'favorable',
       summaryHi:
         dayVerdict === 'favorable'
-          ? `ताराबल (${TARA_NAMES[targetTaraRaw]?.hi.split('(')[0].trim()}) उत्तम; कार्य सिद्धि हेतु श्रेष्ठ।`
+          ? `${daySpecialTagHi ? `${daySpecialTagHi} · ` : ''}ताराबल (${TARA_NAMES[targetTaraRaw]?.hi.split('(')[0].trim()}) व चंद्रबल (SAV ${targetMoonSav}) श्रेष्ठ।`
           : dayVerdict === 'moderate'
-            ? 'सामान्य दिन; केवल शुभ चौघड़िया में कार्य करें।'
-            : 'ताराबल संवेदनशील; महत्वपूर्ण जोखिम स्थगित रखें।',
+            ? `${daySpecialTagHi ? `${daySpecialTagHi} · ` : ''}मध्यम दिन (चंद्र ${targetChandraDist}वाँ भाव); शुभ चौघड़िया चुनें।`
+            : `${daySpecialTagHi ? `${daySpecialTagHi} · ` : ''}ताराबल/चंद्रबल संवेदनशील; बड़े जोखिम स्थगित रखें।`,
     });
   }
 
@@ -818,6 +1110,36 @@ export function evaluateKundaliGocharTiming(params: {
     keyDriversHi.push('अभिजित मुहूर्त योग: वर्तमान समय सर्वदोष-नाशक अभिजित काल के अंतर्गत आता है।');
     keyDriversEn.push('Abhijit Muhurat Zenith active: Solar midday strength overrides minor blemishes.');
   }
+
+  keyDriversHi.push(
+    `दशा सामंजस्य: ${dashaResult.activeMahadasha.planet.nameHi} महादशा में ${dashaResult.activeAntardasha.planet.nameHi} अन्तर्दशा सक्रिय है (${dashaScoreDelta >= 0 ? `+${dashaScoreDelta}` : dashaScoreDelta} अंक प्रभाव)।`
+  );
+  keyDriversEn.push(
+    `Dasha Resonance: ${PLANET_NAMES_EN[activeMdKey] || activeMdKey} MD / ${PLANET_NAMES_EN[activeAdKey] || activeAdKey} AD (${dashaScoreDelta >= 0 ? `+${dashaScoreDelta}` : dashaScoreDelta} pts).`
+  );
+
+  if (houseLordShadbala) {
+    keyDriversHi.push(
+      `षड्बल व अष्टकवर्ग आधार: ${activity.primaryHouse}वें भाव में ${primaryHouseSavBindus} SAV बिंदु हैं और भावेश ${houseLord.nameHi} का षड्बल ${houseLordShadbala.totalRupas} रूप (न्यूनतम मानक ${houseLordShadbala.requiredRupas} रूप, इष्टफल ${houseLordShadbala.ishtaPhala}) है।`
+    );
+    keyDriversEn.push(
+      `Shadbala & SAV Foundation: House ${activity.primaryHouse} holds ${primaryHouseSavBindus} SAV bindus; lord ${houseLord.nameEn} scores ${houseLordShadbala.totalRupas} Rupas (min ${houseLordShadbala.requiredRupas}, Ishta ${houseLordShadbala.ishtaPhala}).`
+    );
+  }
+
+  if (vedhaBlockedCount > 0) {
+    keyDriversHi.push(
+      `गोचर वेध विश्लेषण: ${vedhaBlockedCount} शुभ गोचर ग्रह पर अन्य ग्रह का वेध (अवरोध) सक्रिय है, जिसे अंतिम स्कोर में समायोजित किया गया है।`
+    );
+    keyDriversEn.push(
+      `Gochar Vedha Check: ${vedhaBlockedCount} favorable transit(s) face classical Vedha obstruction, factored directly into the score.`
+    );
+  }
+
+  specialMuhuratReport.items.slice(0, 2).forEach((item) => {
+    keyDriversHi.push(`${item.nameHi}: ${item.descHi}`);
+    keyDriversEn.push(`${item.nameEn}: ${item.descEn}`);
+  });
 
   const detailedReason = {
     headlineHi:
@@ -1186,9 +1508,15 @@ export function evaluateKundaliGocharTiming(params: {
     },
   };
 
-  // Score candidate planets for THIS user's natal Kundali + this activity
-  const candidateKeys = Array.from(new Set([houseLord.key, ...activity.karakaPlanets, lagnaYogakarakaKey]))
-    .filter((k) => Boolean(PLANET_META_DETAILS[k]));
+  // Score candidate planets for THIS user's natal Kundali + Shadbala + Functional Role + BAV + Vargottama/Pushkara
+  const candidateKeys = Array.from(
+    new Set([
+      houseLord.key,
+      ...activity.karakaPlanets,
+      ...functionalAnalysis.yogakarakaKeys,
+      lagnaYogakarakaKey,
+    ])
+  ).filter((k) => Boolean(PLANET_META_DETAILS[k]));
 
   let bestPlanetKey = candidateKeys[0] || 'jupiter';
   let bestPlanetScore = -999;
@@ -1196,19 +1524,43 @@ export function evaluateKundaliGocharTiming(params: {
   candidateKeys.forEach((pk) => {
     const np = nativeChart.planets.find((p) => p.key === pk);
     const ga = gocharAlignments.find((g) => g.planetKey === pk);
+    const sb = shadbalaReport.planets[pk as SevenGrahaKey];
+    const fn = functionalAnalysis.profiles[pk as keyof typeof functionalAnalysis.profiles];
+    const advG = advancedGocharMap[pk as SevenGrahaKey];
+
     let pScore = 0;
-    if (pk === houseLord.key) pScore += 30;
-    if (pk === lagnaYogakarakaKey) pScore += 28;
-    if (activity.karakaPlanets.includes(pk)) pScore += 22;
+    if (pk === houseLord.key) pScore += 28;
+    if (fn?.isYogakaraka) pScore += 30;
+    else if (pk === lagnaYogakarakaKey) pScore += 20;
+    else if (fn?.isFunctionalBenefic) pScore += 14;
+    if (fn?.isBadhakesh && pk !== houseLord.key) pScore -= 12;
+    if (activity.karakaPlanets.includes(pk)) pScore += 20;
+
     if (np) {
-      if (np.dignity === 'exalted') pScore += 25;
-      else if (np.dignity === 'own') pScore += 20;
-      else if (np.dignity === 'friend') pScore += 12;
-      else if (np.dignity === 'debilitated') pScore -= 10;
-      if ([1, 4, 5, 7, 9, 10, 11].includes(np.house)) pScore += 14;
-      if (np.isCombust) pScore -= 8;
+      if (np.dignity === 'exalted') pScore += 22;
+      else if (np.isMooltrikona) pScore += 20;
+      else if (np.dignity === 'own') pScore += 18;
+      else if (np.dignity === 'friend') pScore += 10;
+      else if (np.dignity === 'debilitated') pScore -= 12;
+      if (np.isVargottama) pScore += 12;
+      if (np.isPushkaraNavamsha) pScore += 10;
+      if (np.isGandanta) pScore -= 8;
+      if ([1, 4, 5, 7, 9, 10, 11].includes(np.house)) pScore += 12;
+      if (np.isCombust) pScore -= np.combustIntensity === 'deep' ? 12 : 6;
     }
-    if (ga?.isFavorableForActivity) pScore += 16;
+
+    if (sb) {
+      pScore += Math.round((sb.strengthRatio - 0.85) * 28);
+      if (sb.netIshtaBalance > 10) pScore += 6;
+    }
+    if (advG) {
+      if (advG.isEffectiveGocharFavorable) pScore += 14;
+      if (advG.bavBindus >= 5) pScore += 8;
+      if (advG.hasKakshyaBindu) pScore += 5;
+      if (advG.vedhaStatus === 'obstructed') pScore -= 6;
+    } else if (ga?.isFavorableForActivity) {
+      pScore += 12;
+    }
 
     if (pScore > bestPlanetScore) {
       bestPlanetScore = pScore;
@@ -1219,7 +1571,26 @@ export function evaluateKundaliGocharTiming(params: {
   const bestMeta = PLANET_META_DETAILS[bestPlanetKey] || PLANET_META_DETAILS.jupiter;
   const bestNatalPlanet = nativeChart.planets.find((p) => p.key === bestPlanetKey);
   const bestTransitAlignment = gocharAlignments.find((g) => g.planetKey === bestPlanetKey);
-  const isYogakarakaWinner = bestPlanetKey === lagnaYogakarakaKey;
+  const bestShadbala = shadbalaReport.planets[bestPlanetKey as SevenGrahaKey];
+  const bestFuncProfile =
+    functionalAnalysis.profiles[bestPlanetKey as keyof typeof functionalAnalysis.profiles];
+  const isYogakarakaWinner =
+    Boolean(bestFuncProfile?.isYogakaraka) || bestPlanetKey === lagnaYogakarakaKey;
+
+  const microTagsHi: string[] = [];
+  const microTagsEn: string[] = [];
+  if (bestNatalPlanet?.isVargottama) {
+    microTagsHi.push('वर्गोत्तम');
+    microTagsEn.push('Vargottama');
+  }
+  if (bestNatalPlanet?.isPushkaraNavamsha) {
+    microTagsHi.push('पुष्कर नवांश');
+    microTagsEn.push('Pushkara Navamsha');
+  }
+  if (bestNatalPlanet?.isMooltrikona) {
+    microTagsHi.push('मूलत्रिकोण');
+    microTagsEn.push('Mooltrikona');
+  }
 
   const mostBeneficialPlanet: BeneficialPlanetAnalysis = {
     planetKey: bestPlanetKey,
@@ -1227,13 +1598,13 @@ export function evaluateKundaliGocharTiming(params: {
     nameEn: bestMeta.nameEn,
     symbol: bestMeta.symbol,
     isYogakaraka: isYogakarakaWinner,
-    roleSummaryHi: `${bestMeta.roleHi}${isYogakarakaWinner ? ` (आपके ${nativeChart.lagnaRashiNameHi} लग्न हेतु योगकारक ग्रह)` : ''}`,
-    roleSummaryEn: `${bestMeta.roleEn}${isYogakarakaWinner ? ` (Yogakaraka for ${RASHI_NAMES_EN[nativeChart.lagnaRashiIndex] || nativeChart.lagnaRashiNameHi} Lagna)` : ''}`,
+    roleSummaryHi: `${bestMeta.roleHi} · ${bestFuncProfile?.roleLabelHi || (isYogakarakaWinner ? `${nativeChart.lagnaRashiNameHi} लग्न योगकारक` : '')}`,
+    roleSummaryEn: `${bestMeta.roleEn} · ${bestFuncProfile?.roleLabelEn || (isYogakarakaWinner ? `Yogakaraka for ${RASHI_NAMES_EN[nativeChart.lagnaRashiIndex] || nativeChart.lagnaRashiNameHi} Lagna` : '')}`,
     natalPlacementSummaryHi: bestNatalPlanet
-      ? `जन्म कुंडली में ${bestNatalPlanet.house}वें भाव (${bestNatalPlanet.rashiNameHi}, ${bestNatalPlanet.degreeFormatted}) में ${bestNatalPlanet.dignityLabelHi} अवस्था में स्थित।`
+      ? `जन्म कुंडली में ${bestNatalPlanet.house}वें भाव (${bestNatalPlanet.rashiNameHi}, ${bestNatalPlanet.degreeFormatted}) में ${bestNatalPlanet.dignityLabelHi}${microTagsHi.length ? ` · ${microTagsHi.join(', ')}` : ''} · षड्बल: ${bestShadbala ? `${bestShadbala.totalRupas} रूप (${Math.round(bestShadbala.strengthRatio * 100)}%)` : 'सबल'}।`
       : `जन्म कुंडली के प्रमुख केंद्र/त्रिकोण भाव से संबंध।`,
     natalPlacementSummaryEn: bestNatalPlanet
-      ? `Placed natally in House ${bestNatalPlanet.house} (${RASHI_NAMES_EN[bestNatalPlanet.rashiIndex] || bestNatalPlanet.rashiNameHi}) with ${bestNatalPlanet.dignity} dignity.`
+      ? `Natal House ${bestNatalPlanet.house} (${RASHI_NAMES_EN[bestNatalPlanet.rashiIndex] || bestNatalPlanet.rashiNameHi}, ${bestNatalPlanet.degreeFormatted}), ${bestNatalPlanet.dignity}${microTagsEn.length ? ` · ${microTagsEn.join(', ')}` : ''} · Shadbala: ${bestShadbala ? `${bestShadbala.totalRupas} Rupas (${Math.round(bestShadbala.strengthRatio * 100)}%)` : 'strong'}.`
       : `Strong natal link to your primary activity house.`,
     currentGocharStatusHi: bestTransitAlignment
       ? `वर्तमान में ${bestTransitAlignment.transitRashiHi} (जन्म चंद्र से ${bestTransitAlignment.transitHouseFromMoon}वें भाव) में ${bestTransitAlignment.isFavorableForActivity ? 'शुभ फलदायी गोचर' : 'सामान्य संचरण'} कर रहे हैं।`
@@ -1486,5 +1857,50 @@ export function evaluateKundaliGocharTiming(params: {
     remediesList,
     precautionsList,
     classicalReferences,
+    advancedMetrics: {
+      dashaResonance: {
+        mahadashaHi: dashaResult.activeMahadasha.planet.nameHi,
+        mahadashaEn: PLANET_NAMES_EN[activeMdKey] || activeMdKey,
+        antardashaHi: dashaResult.activeAntardasha.planet.nameHi,
+        antardashaEn: PLANET_NAMES_EN[activeAdKey] || activeAdKey,
+        pratyantardashaHi: dashaResult.activePratyantardasha.planet.nameHi,
+        scoreDelta: dashaScoreDelta,
+        verdictHi: dashaVerdictHi,
+        verdictEn: dashaVerdictEn,
+      },
+      shadbalaHighlights: {
+        houseLordRupas: houseLordShadbala?.totalRupas ?? 0,
+        houseLordRequiredRupas: houseLordShadbala?.requiredRupas ?? 5.5,
+        houseLordRatio: houseLordShadbala?.strengthRatio ?? 1,
+        houseLordIshta: houseLordShadbala?.ishtaPhala ?? 30,
+        houseLordKashta: houseLordShadbala?.kashtaPhala ?? 30,
+        strongestPlanetHi: shadbalaReport.strongestPlanet.nameHi,
+        strongestPlanetEn: shadbalaReport.strongestPlanet.nameEn,
+        strongestRupas: shadbalaReport.strongestPlanet.totalRupas,
+        primaryHouseSavBindus,
+      },
+      functionalContext: {
+        yogakarakaHi:
+          functionalAnalysis.yogakarakaKeys.length > 0
+            ? functionalAnalysis.yogakarakaKeys
+                .map((k) => PLANET_META_DETAILS[k]?.nameHi.split('(')[0].trim() || k)
+                .join(', ')
+            : PLANET_META_DETAILS[lagnaYogakarakaKey]?.nameHi.split('(')[0].trim() || 'गुरु',
+        yogakarakaEn:
+          functionalAnalysis.yogakarakaKeys.length > 0
+            ? functionalAnalysis.yogakarakaKeys.map((k) => PLANET_NAMES_EN[k] || k).join(', ')
+            : PLANET_NAMES_EN[lagnaYogakarakaKey] || 'Jupiter',
+        badhakaHouse: functionalAnalysis.badhakaHouse,
+        badhakeshHi: functionalAnalysis.badhakeshNameHi,
+        badhakeshEn: functionalAnalysis.badhakeshNameEn,
+        houseLordRoleHi: houseLordFuncProfile?.roleLabelHi || 'भाव स्वामी',
+        houseLordRoleEn: houseLordFuncProfile?.roleLabelEn || 'House Lord',
+      },
+      specialMuhuratYogas: specialMuhuratReport.items,
+      vedhaBlockedCount,
+      vipreetReliefCount,
+      kakshyaBinduActiveCount,
+      scoreBreakdown,
+    },
   };
 }

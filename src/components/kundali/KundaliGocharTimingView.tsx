@@ -462,6 +462,206 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         </div>
       </section>
 
+      {/* Advanced Classical Parashari Engine Breakdown (Shadbala, Dasha, Vedha, Muhurat Yogas & Score Matrix) */}
+      {evaluation.advancedMetrics && (
+        <section className="rounded-2xl border border-indigo-200/90 dark:border-indigo-800/80 bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 flex flex-col gap-4 shadow-2xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2.5">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[20px]">
+                analytics
+              </span>
+              <h4 className="font-headline text-sm sm:text-base font-bold text-light-on-surface dark:text-dark-on-surface">
+                {isEn
+                  ? 'Advanced Parashari Engine Diagnostics'
+                  : 'उच्च-स्तरीय पाराशरी गणना विश्लेषण (षड्बल · दशा · वेध · कक्ष्या)'}
+              </h4>
+            </div>
+            <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+              {isEn
+                ? '100% Calculated · BPHS + Muhurta Chintamani'
+                : 'पूर्णतः गणितीय · बृहत् पाराशर व मुहूर्त चिंतामणि'}
+            </span>
+          </div>
+
+          {/* 3-Column Classical Metrics Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            {/* Dasha Resonance */}
+            <div className="p-3 rounded-xl border border-indigo-200/70 dark:border-indigo-800/60 bg-indigo-50/40 dark:bg-indigo-950/20 flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-indigo-950 dark:text-indigo-100">
+                  {isEn ? 'Active Vimshottari Dasha' : 'सक्रिय विंशोत्तरी दशा'}
+                </span>
+                <span
+                  className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-extrabold ${
+                    evaluation.advancedMetrics.dashaResonance.scoreDelta >= 0
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-rose-600 text-white'
+                  }`}
+                >
+                  {evaluation.advancedMetrics.dashaResonance.scoreDelta >= 0 ? '+' : ''}
+                  {evaluation.advancedMetrics.dashaResonance.scoreDelta}
+                </span>
+              </div>
+              <div className="font-bold text-indigo-800 dark:text-indigo-200">
+                {isEn
+                  ? `${evaluation.advancedMetrics.dashaResonance.mahadashaEn} MD · ${evaluation.advancedMetrics.dashaResonance.antardashaEn} AD`
+                  : `${evaluation.advancedMetrics.dashaResonance.mahadashaHi} महादशा · ${evaluation.advancedMetrics.dashaResonance.antardashaHi} अन्तर्दशा`}
+              </div>
+              <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+                {isEn
+                  ? evaluation.advancedMetrics.dashaResonance.verdictEn
+                  : evaluation.advancedMetrics.dashaResonance.verdictHi}
+              </p>
+            </div>
+
+            {/* Shadbala & SAV Strength */}
+            <div className="p-3 rounded-xl border border-purple-200/70 dark:border-purple-800/60 bg-purple-50/40 dark:bg-purple-950/20 flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-purple-950 dark:text-purple-100">
+                  {isEn ? '6-Fold Shadbala & SAV' : 'षड्बल (रूप) व सर्वाष्टकवर्ग'}
+                </span>
+                <span className="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-purple-600 text-white">
+                  SAV {evaluation.advancedMetrics.shadbalaHighlights.primaryHouseSavBindus}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {isEn ? 'House Lord Shadbala:' : 'भावेश षड्बल:'}
+                </span>
+                <span className="font-bold text-purple-900 dark:text-purple-200 tabular-nums">
+                  {evaluation.advancedMetrics.shadbalaHighlights.houseLordRupas} /{' '}
+                  {evaluation.advancedMetrics.shadbalaHighlights.houseLordRequiredRupas} {isEn ? 'Rupas' : 'रूप'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {isEn ? 'Ishta / Kashta Phala:' : 'इष्ट / कष्ट फल:'}
+                </span>
+                <span className="font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                  {evaluation.advancedMetrics.shadbalaHighlights.houseLordIshta} /{' '}
+                  {evaluation.advancedMetrics.shadbalaHighlights.houseLordKashta}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {isEn ? 'Peak Chart Graha:' : 'सर्वाधिक बली ग्रह:'}
+                </span>
+                <span className="font-bold text-emerald-700 dark:text-emerald-300">
+                  {isEn
+                    ? evaluation.advancedMetrics.shadbalaHighlights.strongestPlanetEn
+                    : evaluation.advancedMetrics.shadbalaHighlights.strongestPlanetHi}{' '}
+                  ({evaluation.advancedMetrics.shadbalaHighlights.strongestRupas}R)
+                </span>
+              </div>
+            </div>
+
+            {/* Functional Roles & Badhakesh */}
+            <div className="p-3 rounded-xl border border-amber-200/70 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20 flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-amber-950 dark:text-amber-100">
+                  {isEn ? 'Functional Roles & Vedha' : 'कार्यात्मक भूमिका व वेध स्थिति'}
+                </span>
+                <span className="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-amber-600 text-white">
+                  {evaluation.advancedMetrics.kakshyaBinduActiveCount}/6 {isEn ? 'Kakshya' : 'कक्ष्या'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {isEn ? 'Yogakaraka:' : 'लग्न योगकारक:'}
+                </span>
+                <span className="font-bold text-emerald-700 dark:text-emerald-300">
+                  {isEn
+                    ? evaluation.advancedMetrics.functionalContext.yogakarakaEn
+                    : evaluation.advancedMetrics.functionalContext.yogakarakaHi}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {isEn ? `Badhakesh (H${evaluation.advancedMetrics.functionalContext.badhakaHouse}):` : `बाधकेश (${evaluation.advancedMetrics.functionalContext.badhakaHouse}वाँ भाव):`}
+                </span>
+                <span className="font-bold text-rose-700 dark:text-rose-300">
+                  {isEn
+                    ? evaluation.advancedMetrics.functionalContext.badhakeshEn
+                    : evaluation.advancedMetrics.functionalContext.badhakeshHi}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {isEn ? 'Gochar Vedha:' : 'गोचर वेध अवरोध:'}
+                </span>
+                <span className="font-bold text-light-on-surface dark:text-dark-on-surface">
+                  {evaluation.advancedMetrics.vedhaBlockedCount > 0
+                    ? isEn
+                      ? `${evaluation.advancedMetrics.vedhaBlockedCount} obstructed`
+                      : `${evaluation.advancedMetrics.vedhaBlockedCount} बाधित`
+                    : isEn
+                      ? 'Clear (No Vedha)'
+                      : 'वेध-मुक्त'}
+                  {evaluation.advancedMetrics.vipreetReliefCount > 0
+                    ? isEn
+                      ? ` · ${evaluation.advancedMetrics.vipreetReliefCount} Vipreet relief`
+                      : ` · ${evaluation.advancedMetrics.vipreetReliefCount} विपरीत रक्षा`
+                    : ''}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Special Muhurat Yogas / Doshas Row */}
+          {evaluation.advancedMetrics.specialMuhuratYogas.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {evaluation.advancedMetrics.specialMuhuratYogas.map((my) => (
+                <div
+                  key={my.id}
+                  className={`px-3 py-1.5 rounded-xl border text-xs flex items-center gap-2 ${
+                    my.kind === 'auspicious-yoga'
+                      ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-100'
+                      : 'border-rose-300 dark:border-rose-700 bg-rose-50/70 dark:bg-rose-950/30 text-rose-950 dark:text-rose-100'
+                  }`}
+                >
+                  <span className="font-extrabold">
+                    {my.kind === 'auspicious-yoga' ? '✦' : '▲'} {isEn ? my.nameEn : my.nameHi}
+                  </span>
+                  <span className="font-mono text-[10.5px] font-bold opacity-85">
+                    ({my.scoreDelta > 0 ? `+${my.scoreDelta}` : my.scoreDelta})
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Transparent Multi-Factor Score Contribution Table */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 pt-2 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50">
+            {evaluation.advancedMetrics.scoreBreakdown.map((sb, idx) => (
+              <div
+                key={idx}
+                className="p-2.5 rounded-xl bg-light-surface-container/60 dark:bg-dark-surface-container-high/60 border border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col justify-between gap-1 text-[11px]"
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-bold text-light-on-surface dark:text-dark-on-surface leading-tight">
+                    {isEn ? sb.labelEn : sb.labelHi}
+                  </span>
+                  <span
+                    className={`font-mono font-extrabold text-xs shrink-0 ${
+                      sb.delta > 0
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : sb.delta < 0
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-light-on-surface-variant'
+                    }`}
+                  >
+                    {sb.delta > 0 ? `+${sb.delta}` : sb.delta}
+                  </span>
+                </div>
+                <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug">
+                  {isEn ? sb.detailEn : sb.detailHi}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Planetary Transits (Grah Gochar) Matrix for the Activity */}
       <section className="rounded-2xl border border-light-outline-variant/80 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 flex flex-col gap-3 shadow-2xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2.5">
@@ -505,6 +705,54 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                 >
                   {g.transitHouseFromMoon}वाँ भाव
                 </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                {typeof g.bavBindus === 'number' && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded font-bold tabular-nums ${
+                      g.bavBindus >= 5
+                        ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200'
+                        : g.bavBindus <= 2
+                          ? 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200'
+                          : 'bg-indigo-100 text-indigo-900 dark:bg-indigo-950 dark:text-indigo-200'
+                    }`}
+                  >
+                    BAV {g.bavBindus}/8
+                  </span>
+                )}
+                {g.kakshyaLordHi && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded font-semibold ${
+                      g.hasKakshyaBindu
+                        ? 'bg-teal-100 text-teal-900 dark:bg-teal-950 dark:text-teal-200'
+                        : 'bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant'
+                    }`}
+                  >
+                    {isEn
+                      ? `${g.kakshyaLordEn} K${g.kakshyaNumber}${g.hasKakshyaBindu ? ' ✓' : ''}`
+                      : `${g.kakshyaLordHi} कक्ष्या${g.hasKakshyaBindu ? ' ✓' : ''}`}
+                  </span>
+                )}
+                {g.vedhaStatus === 'obstructed' && (
+                  <span className="px-1.5 py-0.5 rounded font-bold bg-rose-600 text-white">
+                    {isEn ? 'Vedha Blocked' : 'वेध बाधित'}
+                  </span>
+                )}
+                {g.vedhaStatus === 'vipreet-relief' && (
+                  <span className="px-1.5 py-0.5 rounded font-bold bg-amber-600 text-white">
+                    {isEn ? 'Vipreet Relief' : 'विपरीत वेध रक्षा'}
+                  </span>
+                )}
+                {g.isTransitRetrograde && (
+                  <span className="px-1.5 py-0.5 rounded font-bold bg-purple-100 text-purple-900 dark:bg-purple-950 dark:text-purple-200">
+                    {isEn ? 'Retro' : 'वक्री'}
+                  </span>
+                )}
+                {g.isTransitCombust && (
+                  <span className="px-1.5 py-0.5 rounded font-bold bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-200">
+                    {isEn ? 'Combust' : 'अस्त'}
+                  </span>
+                )}
               </div>
               <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
                 {isEn ? g.effectNoteEn : g.effectNoteHi}

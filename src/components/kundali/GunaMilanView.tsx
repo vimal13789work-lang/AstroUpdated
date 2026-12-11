@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { INDIAN_CITIES } from '../../data/indianCities';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -6,6 +6,7 @@ import { calculateAshtakootaMilan } from '../../lib/ashtakootaMilan';
 import { calculateCouplePowerDominanceReport } from '../../lib/grahaPowerAndDominance';
 import { AshtakootaRadarSvg } from './KundaliChartVisuals';
 import { KundaliSynergyMatchRadar } from './KundaliSynergyMatchRadar';
+import { NakshatraQuickChecker } from './NakshatraQuickChecker';
 
 interface GunaMilanViewProps {
   selectedDate: Date;
@@ -33,6 +34,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
 
   const isEn = languageMode === 'en';
   const hasPartnerSelected = Boolean(selectedPartnerProfile);
+  const [milanMode, setMilanMode] = useState<'full' | 'nakshatra'>('full');
 
   const city1 =
     INDIAN_CITIES.find((c) => c.id === effectiveMilanPerson1.cityId) ?? INDIAN_CITIES[0];
@@ -80,58 +82,104 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
   return (
     <div className="flex flex-col gap-gutter-xl">
       {/* Page Header */}
-      <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
-        <div className="flex flex-col gap-gutter-xs">
-          <span className="font-body text-label-sm text-light-secondary dark:text-dark-secondary uppercase tracking-wider">
-            {isEn
-              ? 'Ashtakoota 36-Guna Compatibility, Manglik & Graha Power Balance'
-              : 'अष्टकूट ३६-गुण मिलान, मांगलिक परीक्षण एवं ग्रह बल संतुलन'}
-          </span>
-          <h1 className="font-headline text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-            {isEn ? '36-Guna Ashtakoota Milan' : 'कुंडली मिलान (३६-गुण अष्टकूट)'}
-          </h1>
+      <section className="flex flex-col gap-gutter-md">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+          <div className="flex flex-col gap-gutter-xs">
+            <span className="font-body text-label-sm text-light-secondary dark:text-dark-secondary uppercase tracking-wider">
+              {isEn
+                ? 'Ashtakoota 36-Guna Compatibility, Detailed Dosha Analysis & Graha Balance'
+                : 'अष्टकूट ३६-गुण मिलान, विस्तृत दोष विश्लेषण एवं ग्रह बल संतुलन'}
+            </span>
+            <h1 className="font-headline text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+              {isEn ? '36-Guna Ashtakoota Milan' : 'कुंडली मिलान (३६-गुण अष्टकूट)'}
+            </h1>
+          </div>
+
+          {milanMode === 'full' && hasPartnerSelected && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {onOpen3DSynastry && (
+                <button
+                  type="button"
+                  onClick={onOpen3DSynastry}
+                  className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-primary dark:bg-dark-primary text-label-md text-light-on-primary dark:text-dark-on-primary hover:opacity-90 whitespace-nowrap shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    layers
+                  </span>
+                  <span>{isEn ? 'Overlay in 3D' : '३D मिलान देखें'}</span>
+                </button>
+              )}
+              {onOpenShareCard && (
+                <button
+                  type="button"
+                  onClick={onOpenShareCard}
+                  className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-label-md text-light-primary dark:text-dark-primary hover:bg-light-primary/15 dark:hover:bg-dark-primary/25 whitespace-nowrap shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    auto_awesome_mosaic
+                  </span>
+                  <span>{isEn ? 'Share Milan Card' : 'गुण मिलान कार्ड'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleSwapPartners}
+                className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high whitespace-nowrap shrink-0"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">swap_horiz</span>
+                <span>{isEn ? 'Swap Var / Vadhu' : 'वर / वधू अदला-बदली'}</span>
+              </button>
+            </div>
+          )}
         </div>
 
-        {hasPartnerSelected && (
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {onOpen3DSynastry && (
-              <button
-                type="button"
-                onClick={onOpen3DSynastry}
-                className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-primary dark:bg-dark-primary text-label-md text-light-on-primary dark:text-dark-on-primary hover:opacity-90 whitespace-nowrap shrink-0"
-              >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  layers
-                </span>
-                <span>{isEn ? 'Overlay in 3D' : '३D मिलान देखें'}</span>
-              </button>
-            )}
-            {onOpenShareCard && (
-              <button
-                type="button"
-                onClick={onOpenShareCard}
-                className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-label-md text-light-primary dark:text-dark-primary hover:bg-light-primary/15 dark:hover:bg-dark-primary/25 whitespace-nowrap shrink-0"
-              >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  auto_awesome_mosaic
-                </span>
-                <span>{isEn ? 'Share Milan Card' : 'गुण मिलान कार्ड'}</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleSwapPartners}
-              className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high whitespace-nowrap shrink-0"
-            >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">swap_horiz</span>
-              <span>{isEn ? 'Swap Var / Vadhu' : 'वर / वधू अदला-बदली'}</span>
-            </button>
-          </div>
-        )}
+        {/* Mode Switcher: Full Birth Chart Milan vs Quick Nakshatra Checker */}
+        <div
+          role="tablist"
+          aria-label={isEn ? 'Compatibility mode' : 'मिलान विधि'}
+          className="inline-flex flex-wrap items-center gap-1.5 self-start p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={milanMode === 'full'}
+            onClick={() => setMilanMode('full')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-label-md font-medium transition-colors whitespace-nowrap shrink-0 ${
+              milanMode === 'full'
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              favorite
+            </span>
+            <span>{isEn ? 'Full Birth Chart Milan' : 'पूर्ण कुंडली मिलान'}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={milanMode === 'nakshatra'}
+            onClick={() => setMilanMode('nakshatra')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-label-md font-medium transition-colors whitespace-nowrap shrink-0 ${
+              milanMode === 'nakshatra'
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              stars
+            </span>
+            <span>
+              {isEn ? 'Quick Nakshatra & Dosha Checker' : 'त्वरित नक्षत्र व दोष परीक्षक'}
+            </span>
+          </button>
+        </div>
       </section>
 
-      {/* Empty State when Partner Dropdown is Blank ("Select Partner") */}
-      {!hasPartnerSelected ? (
+      {milanMode === 'nakshatra' ? (
+        <NakshatraQuickChecker onSwitchToFullMilan={() => setMilanMode('full')} />
+      ) : !hasPartnerSelected ? (
+        /* Empty State when Partner Dropdown is Blank ("Select Partner") */
         <section className="rounded-lg border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-8 flex flex-col items-center text-center gap-4">
           <div className="w-12 h-12 rounded-full bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary flex items-center justify-center">
             <span className="material-symbols-outlined text-[26px]" aria-hidden="true">
@@ -144,22 +192,38 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn
-                ? `Primary User is set to "${effectiveMilanPerson1.name}". Choose a saved horoscope from the "Select Partner" dropdown in the top bar, or click "+" to add a new partner.`
-                : `प्राथमिक कुंडली "${effectiveMilanPerson1.name}" चुनी गई है। कृपया ऊपर दिए गए "साथी चुनें" ड्रॉपडाउन से सहेजी गई कुंडली चुनें, या "+" बटन से नई जन्मकुंडली जोड़ें।`}
+                ? `Primary User is set to "${effectiveMilanPerson1.name}". Choose a saved horoscope from the "Select Partner" dropdown in the top bar, add a new partner, or run a quick Nakshatra check without exact birth time.`
+                : `प्राथमिक कुंडली "${effectiveMilanPerson1.name}" चुनी गई है। कृपया ऊपर दिए गए "साथी चुनें" ड्रॉपडाउन से सहेजी गई कुंडली चुनें, नया साथी जोड़ें, या बिना जन्म समय के त्वरित नक्षत्र मिलान करें।`}
             </p>
           </div>
-          {onOpenAddPartnerModal && (
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            {onOpenAddPartnerModal && (
+              <button
+                type="button"
+                onClick={onOpenAddPartnerModal}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95 transition-opacity whitespace-nowrap shrink-0"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  add
+                </span>
+                <span>{isEn ? 'Add Partner Horoscope' : 'नया मिलान साथी जोड़ें'}</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={onOpenAddPartnerModal}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95 transition-opacity"
+              onClick={() => setMilanMode('nakshatra')}
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg border border-light-primary/50 dark:border-dark-primary/50 bg-light-primary/8 dark:bg-dark-primary/14 text-light-primary dark:text-dark-primary text-label-md font-medium hover:bg-light-primary/15 dark:hover:bg-dark-primary/20 transition-colors whitespace-nowrap shrink-0"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                add
+                stars
               </span>
-              <span>{isEn ? 'Add Partner Horoscope' : 'नया मिलान साथी जोड़ें'}</span>
+              <span>
+                {isEn
+                  ? 'Quick Nakshatra Checker (No Birth Time)'
+                  : 'त्वरित नक्षत्र मिलान (बिना जन्म समय)'}
+              </span>
             </button>
-          )}
+          </div>
         </section>
       ) : (
         <>

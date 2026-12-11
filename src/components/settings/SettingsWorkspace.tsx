@@ -38,6 +38,7 @@ import {
 import { AstroLeadDays } from '../../lib/astroAlerts';
 import { PWAInstallButton } from '../PWAInstallButton';
 import { useCloudSync } from '../../context/CloudSyncContext';
+import { AstroEngineSettingsCard } from './AstroEngineSettingsCard';
 
 export type SettingsTabId = 'general' | 'homepage' | 'alerts' | 'data-pwa';
 
@@ -100,6 +101,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
     cacheStats,
     refreshCacheStats,
     clearCache,
+    astroEngineStatus,
   } = useAppSettings();
 
   const { astrologyPrefs, updateAstrologyPrefs, resetAstrologyPrefs } = useUserProfile();
@@ -564,6 +566,9 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
               </span>
             </div>
           </article>
+
+          {/* Astro Engine Selection (Low Size vs. Downloadable High Size Offline WASM) */}
+          <AstroEngineSettingsCard languageMode={languageMode} />
 
           {/* Kundali & Astrology Preferences */}
           <article className="lg:col-span-12 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col gap-4">
@@ -1487,6 +1492,41 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                 {isEn ? 'Clear All Offline Cache' : 'संपूर्ण ऑफ़लाइन कैश साफ़ करें'}
               </button>
             )}
+            {/* Offline Astro Engine Status Shortcut */}
+            <div className="pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                <div className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Offline Astro Calculation Engine' : 'ऑफ़लाइन ज्योतिष गणना इंजन'}
+                </div>
+                <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono tabular-nums">
+                  {astroEngineStatus.activeTier === 'high'
+                    ? isEn
+                      ? 'High Size · Swiss Ephemeris WASM (Offline)'
+                      : 'उच्च सटीकता · स्विस इफेमेरिस (ऑफ़लाइन)'
+                    : astroEngineStatus.isDownloaded
+                      ? isEn
+                        ? 'Low Size Active · High Size Pack Cached Offline'
+                        : 'कम आकार सक्रिय · उच्च सटीकता पैक कैश में उपलब्ध'
+                      : isEn
+                        ? 'Low Size · NASA VSOP87 (Default)'
+                        : 'कम आकार · NASA VSOP87 (डिफ़ॉल्ट)'}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveSubTab('general');
+                  window.setTimeout(() => {
+                    document
+                      .getElementById('astro-engine-settings')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }, 60);
+                }}
+                className="px-3 min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/10 whitespace-nowrap"
+              >
+                {isEn ? 'Manage Engine' : 'इंजन प्रबंधन'}
+              </button>
+            </div>
           </article>
         </div>
       )}

@@ -175,6 +175,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
     isPageFullscreen,
     togglePageFullscreen,
     exitPageFullscreen,
+    astroEngineRevision,
   } = useAppSettings();
   const { dasha, setIsProfileEditorOpen } = useUserProfile();
 
@@ -320,10 +321,10 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const panchang = useMemo(
-    () => calculateVedicPanchang(selectedDate, selectedCity),
-    [selectedDate, selectedCity]
-  );
+  const panchang = useMemo(() => {
+    void astroEngineRevision;
+    return calculateVedicPanchang(selectedDate, selectedCity);
+  }, [selectedDate, selectedCity, astroEngineRevision]);
 
   const handleSelectTab = useCallback(
     (tab: WorkspaceTabId) => {

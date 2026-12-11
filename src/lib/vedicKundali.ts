@@ -1,4 +1,13 @@
 import { CityLocation } from '../data/indianCities';
+import {
+  getHeliocentricEclipticPosition,
+  getHighPrecisionAscendantTropicalLon,
+  getMoonApparentTropical,
+  getPlanetApparentTropicalLon,
+  getRahuApparentTropicalLon,
+  getSunApparentTropical,
+  getTrueLahiriAyanamsa,
+} from './highPrecisionEphemeris';
 
 export type PlanetKey =
   | 'sun'
@@ -41,6 +50,14 @@ export interface KundaliPlanetPosition {
   isCombust: boolean;
   dignity: DignityLevel;
   dignityLabelHi: string;
+  // Advanced Parashari & Ephemeris micro-indicators
+  dailyMotionDeg?: number;
+  motionState?: 'retrograde' | 'stationary' | 'slow' | 'direct' | 'fast';
+  isVargottama?: boolean;
+  isPushkaraNavamsha?: boolean;
+  isGandanta?: boolean;
+  isMooltrikona?: boolean;
+  combustIntensity?: 'none' | 'mild' | 'deep' | 'cazimi';
 }
 
 export interface KundaliHouseInfo {
@@ -116,9 +133,6 @@ export interface KundaliData {
 // ============================================================================
 // CONSTANTS & CLASSICAL VEDIC TABLES
 // ============================================================================
-
-const DEG2RAD = Math.PI / 180;
-const RAD2DEG = 180 / Math.PI;
 
 export const RASHI_NAMES_HI = [
   'मेष', 'वृषभ', 'मिथुन', 'कर्क', 'सिंह', 'कन्या',
@@ -405,20 +419,13 @@ const DIGNITY_LABELS_HI: Record<DignityLevel, string> = {
 };
 
 // ============================================================================
-// ASTRONOMICAL ENGINE (JPL KEPLERIAN PLANETS + MEEUS SUN/MOON + LAHIRI)
+// ASTRONOMICAL ENGINE (NASA VSOP87 + IAU 2000B NUTATION + TRUE LAHIRI)
+// Powered offline by astronomy-engine via highPrecisionEphemeris.ts
 // ============================================================================
 
 function mod360(deg: number): number {
   const r = deg % 360;
   return r < 0 ? r + 360 : r;
-}
-
-function sinD(deg: number): number {
-  return Math.sin(deg * DEG2RAD);
-}
-
-function cosD(deg: number): number {
-  return Math.cos(deg * DEG2RAD);
 }
 
 function toJulianDayUTC(year: number, month: number, day: number, utcHours: number): number {
@@ -441,8 +448,7 @@ function toJulianDayUTC(year: number, month: number, day: number, utcHours: numb
 }
 
 function getLahiriAyanamsa(jd: number): number {
-  const T = (jd - 2451545.0) / 36525.0;
-  return 23.8530556 + 1.39697128 * T + 0.0003086 * T * T;
+  return getTrueLahiriAyanamsa(jd);
 }
 
 function formatDegreeMin(deg: number): string {
@@ -452,205 +458,27 @@ function formatDegreeMin(deg: number): string {
   return `${d}° ${String(m).padStart(2, '0')}'`;
 }
 
-// High-accuracy Sun tropical longitude
 function getSunTropicalLon(jd: number): number {
-  const T = (jd - 2451545.0) / 36525.0;
-  const L0 = mod360(280.46646 + T * (36000.76983 + 0.0003032 * T));
-  const M = mod360(357.52911 + T * (35999.05029 - 0.0001537 * T));
-  const C =
-    sinD(M) * (1.914602 - T * (0.004817 + 0.000014 * T)) +
-    sinD(2 * M) * (0.019993 - 0.000101 * T) +
-    sinD(3 * M) * 0.000289;
-  const omega = 125.04 - 1934.136 * T;
-  return mod360(L0 + C - 0.00569 - 0.00478 * sinD(omega));
+  return getSunApparentTropical(jd).lon;
 }
 
-// High-accuracy Moon tropical longitude (ELP-2000 top 20 terms)
 function getMoonTropicalLon(jd: number): number {
-  const T = (jd - 2451545.0) / 36525.0;
-  const Lp = mod360(218.3164477 + 481267.88123421 * T - 0.0015786 * T * T);
-  const D = mod360(297.8501921 + 445267.1114034 * T - 0.0018819 * T * T);
-  const M = mod360(357.5291092 + 35999.0502909 * T - 0.0001536 * T * T);
-  const Mp = mod360(134.9633964 + 477198.8675055 * T + 0.0087414 * T * T);
-  const F = mod360(93.272095 + 483202.0175233 * T - 0.0036539 * T * T);
-  const E = 1 - 0.002516 * T - 0.0000074 * T * T;
-
-  const sumL =
-    6288774 * sinD(Mp) +
-    1274027 * sinD(2 * D - Mp) +
-    658314 * sinD(2 * D) +
-    213618 * sinD(2 * Mp) -
-    185116 * E * sinD(M) -
-    114332 * sinD(2 * F) +
-    58793 * sinD(2 * D - 2 * Mp) +
-    57066 * E * sinD(2 * D - M - Mp) +
-    53322 * sinD(2 * D + Mp) +
-    45758 * E * sinD(2 * D - M) -
-    40923 * E * sinD(M - Mp) -
-    34720 * sinD(D) -
-    30383 * E * sinD(M + Mp) +
-    15327 * sinD(2 * D - 2 * F) -
-    12528 * sinD(Mp + 2 * F) +
-    10980 * sinD(Mp - 2 * F) +
-    10675 * sinD(4 * D - Mp) +
-    10034 * sinD(3 * Mp) +
-    8548 * sinD(4 * D - 2 * Mp) -
-    7888 * E * sinD(2 * D + M - Mp);
-
-  return mod360(Lp + sumL / 1000000);
+  return getMoonApparentTropical(jd).lon;
 }
 
-// Mean Lunar Ascending Node (Rahu) tropical longitude
 function getRahuTropicalLon(jd: number): number {
-  const T = (jd - 2451545.0) / 36525.0;
-  return mod360(125.04452 - 1934.136261 * T + 0.0020708 * T * T);
-}
-
-// JPL Standish J2000 Keplerian elements (1800 AD - 2050 AD)
-interface OrbitalElements {
-  a0: number; aDot: number;
-  e0: number; eDot: number;
-  I0: number; IDot: number;
-  L0: number; LDot: number;
-  wBar0: number; wBarDot: number;
-  Om0: number; OmDot: number;
-  // Optional extra perturbation terms for Jupiter/Saturn
-  b?: number; c?: number; s?: number; f?: number;
-}
-
-const PLANET_ELEMENTS: Record<'earth' | 'mercury' | 'venus' | 'mars' | 'jupiter' | 'saturn', OrbitalElements> = {
-  mercury: {
-    a0: 0.38709927, aDot: 0.00000037,
-    e0: 0.20563593, eDot: 0.00001906,
-    I0: 7.00497902, IDot: -0.00594749,
-    L0: 252.25032350, LDot: 149472.67411175,
-    wBar0: 77.45779628, wBarDot: 0.16047689,
-    Om0: 48.33076593, OmDot: -0.12534081,
-  },
-  venus: {
-    a0: 0.72333566, aDot: 0.00000390,
-    e0: 0.00677672, eDot: -0.00004107,
-    I0: 3.39467605, IDot: -0.00078890,
-    L0: 181.97909950, LDot: 58517.81538729,
-    wBar0: 131.60246718, wBarDot: 0.00268329,
-    Om0: 76.67984255, OmDot: -0.27769418,
-  },
-  earth: {
-    a0: 1.00000261, aDot: 0.00000562,
-    e0: 0.01671123, eDot: -0.00004392,
-    I0: -0.00001531, IDot: -0.01294668,
-    L0: 100.46457166, LDot: 35999.37244981,
-    wBar0: 102.93768193, wBarDot: 0.32327364,
-    Om0: 0.0, OmDot: 0.0,
-  },
-  mars: {
-    a0: 1.52371034, aDot: 0.00001847,
-    e0: 0.09339410, eDot: 0.00007882,
-    I0: 1.84969142, IDot: -0.00813131,
-    L0: -4.55343205, LDot: 19140.30268499,
-    wBar0: -23.94362959, wBarDot: 0.44441088,
-    Om0: 49.55953891, OmDot: -0.29257343,
-  },
-  jupiter: {
-    a0: 5.20288700, aDot: -0.00011607,
-    e0: 0.04838624, eDot: -0.00013253,
-    I0: 1.30439695, IDot: -0.00183714,
-    L0: 34.39644051, LDot: 3034.74612775,
-    wBar0: 14.72847983, wBarDot: 0.21252668,
-    Om0: 100.47390909, OmDot: 0.20469106,
-    b: -0.00012452, c: 0.06064060, s: -0.35635438, f: 38.35125000,
-  },
-  saturn: {
-    a0: 9.53667594, aDot: -0.00125060,
-    e0: 0.05386179, eDot: -0.00050991,
-    I0: 2.48599187, IDot: 0.00193609,
-    L0: 49.95424423, LDot: 1222.49362201,
-    wBar0: 92.59887831, wBarDot: -0.41897216,
-    Om0: 113.66242448, OmDot: -0.28867794,
-    b: 0.00025899, c: -0.13434469, s: 0.87320147, f: 38.35125000,
-  },
-};
-
-function getHeliocentricXYZ(
-  body: keyof typeof PLANET_ELEMENTS,
-  T: number
-): { x: number; y: number; z: number } {
-  const el = PLANET_ELEMENTS[body];
-  const a = el.a0 + el.aDot * T;
-  const e = el.e0 + el.eDot * T;
-  const I = (el.I0 + el.IDot * T) * DEG2RAD;
-  const L = el.L0 + el.LDot * T;
-  const wBar = el.wBar0 + el.wBarDot * T;
-  const Om = (el.Om0 + el.OmDot * T) * DEG2RAD;
-  const w = (wBar - (el.Om0 + el.OmDot * T)) * DEG2RAD;
-
-  let Mdeg = L - wBar;
-  if (el.b !== undefined && el.c !== undefined && el.s !== undefined && el.f !== undefined) {
-    Mdeg += el.b * T * T + el.c * cosD(el.f * T) + el.s * sinD(el.f * T);
-  }
-  const M = mod360(Mdeg) * DEG2RAD;
-
-  // Solve Kepler's equation E - e*sin(E) = M via Newton-Raphson
-  let E = M + e * Math.sin(M);
-  for (let i = 0; i < 6; i++) {
-    const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
-    E -= dE;
-  }
-
-  const xPrime = a * (Math.cos(E) - e);
-  const yPrime = a * Math.sqrt(1 - e * e) * Math.sin(E);
-
-  const cosW = Math.cos(w);
-  const sinW = Math.sin(w);
-  const cosOm = Math.cos(Om);
-  const sinOm = Math.sin(Om);
-  const cosI = Math.cos(I);
-  const sinI = Math.sin(I);
-
-  const x =
-    (cosW * cosOm - sinW * sinOm * cosI) * xPrime +
-    (-sinW * cosOm - cosW * sinOm * cosI) * yPrime;
-  const y =
-    (cosW * sinOm + sinW * cosOm * cosI) * xPrime +
-    (-sinW * sinOm + cosW * cosOm * cosI) * yPrime;
-  const z = sinW * sinI * xPrime + cosW * sinI * yPrime;
-
-  return { x, y, z };
+  return getRahuApparentTropicalLon(jd);
 }
 
 function getGeocentricPlanetTropicalLon(
   planet: 'mercury' | 'venus' | 'mars' | 'jupiter' | 'saturn',
   jd: number
 ): number {
-  const T = (jd - 2451545.0) / 36525.0;
-  const earth = getHeliocentricXYZ('earth', T);
-  const body = getHeliocentricXYZ(planet, T);
-  const dx = body.x - earth.x;
-  const dy = body.y - earth.y;
-  // Convert J2000 ecliptic longitude to tropical of date via general precession (~1.39697°/century)
-  const lonJ2000 = mod360(Math.atan2(dy, dx) * RAD2DEG);
-  const precession = 1.39697128 * T + 0.0003086 * T * T;
-  return mod360(lonJ2000 + precession);
+  return getPlanetApparentTropicalLon(planet, jd);
 }
 
 function getAscendantTropicalLon(jd: number, lat: number, lon: number): number {
-  const T = (jd - 2451545.0) / 36525.0;
-  const gmst = mod360(
-    280.46061837 +
-      360.98564736629 * (jd - 2451545.0) +
-      0.000387933 * T * T -
-      (T * T * T) / 38710000
-  );
-  const lst = mod360(gmst + lon);
-  const eps = 23.439291 - 0.0130042 * T;
-
-  const lstRad = lst * DEG2RAD;
-  const epsRad = eps * DEG2RAD;
-  const latRad = lat * DEG2RAD;
-
-  const y = Math.cos(lstRad);
-  const x = -(Math.sin(lstRad) * Math.cos(epsRad) + Math.tan(latRad) * Math.sin(epsRad));
-  return mod360(Math.atan2(y, x) * RAD2DEG);
+  return getHighPrecisionAscendantTropicalLon(jd, lat, lon);
 }
 
 function evaluateDignity(key: PlanetKey, rashiIndex: number): DignityLevel {
@@ -745,56 +573,91 @@ export function calculateVedicKundali(params: {
   const rahuTrop = getRahuTropicalLon(jd);
   const ketuTrop = mod360(rahuTrop + 180);
 
-  const rawLongitudes: Record<PlanetKey, { trop: number; isRetro: boolean }> = {
-    sun: { trop: sunTrop, isRetro: false },
-    moon: { trop: moonTrop, isRetro: false },
+  const computeDailyDelta = (
+    fn: (j: number) => number,
+    j: number
+  ): number => {
+    const prev = fn(j - 0.5);
+    const next = fn(j + 0.5);
+    return ((next - prev + 540) % 360) - 180;
+  };
+
+  const marsSpeed = computeDailyDelta((j) => getGeocentricPlanetTropicalLon('mars', j), jd);
+  const mercurySpeed = computeDailyDelta((j) => getGeocentricPlanetTropicalLon('mercury', j), jd);
+  const jupiterSpeed = computeDailyDelta((j) => getGeocentricPlanetTropicalLon('jupiter', j), jd);
+  const venusSpeed = computeDailyDelta((j) => getGeocentricPlanetTropicalLon('venus', j), jd);
+  const saturnSpeed = computeDailyDelta((j) => getGeocentricPlanetTropicalLon('saturn', j), jd);
+  const sunSpeed = computeDailyDelta(getSunTropicalLon, jd);
+  const moonSpeed = computeDailyDelta(getMoonTropicalLon, jd);
+
+  const MEAN_SPEED: Record<PlanetKey, number> = {
+    sun: 0.9856,
+    moon: 13.1764,
+    mars: 0.524,
+    mercury: 1.383,
+    jupiter: 0.0831,
+    venus: 1.2,
+    saturn: 0.0335,
+    rahu: -0.05295,
+    ketu: -0.05295,
+  };
+
+  const rawLongitudes: Record<PlanetKey, { trop: number; isRetro: boolean; speed: number }> = {
+    sun: { trop: sunTrop, isRetro: false, speed: sunSpeed },
+    moon: { trop: moonTrop, isRetro: false, speed: moonSpeed },
     mars: {
       trop: getGeocentricPlanetTropicalLon('mars', jd),
-      isRetro: (() => {
-        const prev = getGeocentricPlanetTropicalLon('mars', jd - 0.5);
-        const next = getGeocentricPlanetTropicalLon('mars', jd + 0.5);
-        const delta = ((next - prev + 540) % 360) - 180;
-        return delta < 0;
-      })(),
+      isRetro: marsSpeed < 0,
+      speed: marsSpeed,
     },
     mercury: {
       trop: getGeocentricPlanetTropicalLon('mercury', jd),
-      isRetro: (() => {
-        const prev = getGeocentricPlanetTropicalLon('mercury', jd - 0.5);
-        const next = getGeocentricPlanetTropicalLon('mercury', jd + 0.5);
-        const delta = ((next - prev + 540) % 360) - 180;
-        return delta < 0;
-      })(),
+      isRetro: mercurySpeed < 0,
+      speed: mercurySpeed,
     },
     jupiter: {
       trop: getGeocentricPlanetTropicalLon('jupiter', jd),
-      isRetro: (() => {
-        const prev = getGeocentricPlanetTropicalLon('jupiter', jd - 0.5);
-        const next = getGeocentricPlanetTropicalLon('jupiter', jd + 0.5);
-        const delta = ((next - prev + 540) % 360) - 180;
-        return delta < 0;
-      })(),
+      isRetro: jupiterSpeed < 0,
+      speed: jupiterSpeed,
     },
     venus: {
       trop: getGeocentricPlanetTropicalLon('venus', jd),
-      isRetro: (() => {
-        const prev = getGeocentricPlanetTropicalLon('venus', jd - 0.5);
-        const next = getGeocentricPlanetTropicalLon('venus', jd + 0.5);
-        const delta = ((next - prev + 540) % 360) - 180;
-        return delta < 0;
-      })(),
+      isRetro: venusSpeed < 0,
+      speed: venusSpeed,
     },
     saturn: {
       trop: getGeocentricPlanetTropicalLon('saturn', jd),
-      isRetro: (() => {
-        const prev = getGeocentricPlanetTropicalLon('saturn', jd - 0.5);
-        const next = getGeocentricPlanetTropicalLon('saturn', jd + 0.5);
-        const delta = ((next - prev + 540) % 360) - 180;
-        return delta < 0;
-      })(),
+      isRetro: saturnSpeed < 0,
+      speed: saturnSpeed,
     },
-    rahu: { trop: rahuTrop, isRetro: true },
-    ketu: { trop: ketuTrop, isRetro: true },
+    rahu: { trop: rahuTrop, isRetro: true, speed: -0.05295 },
+    ketu: { trop: ketuTrop, isRetro: true, speed: -0.05295 },
+  };
+
+  const isPushkaraNavamshaPada = (rashiIdx: number, degInSign: number): boolean => {
+    const navPada = Math.floor(degInSign / (30 / 9)) + 1; // 1..9
+    const element = rashiIdx % 4; // 0=Fire, 1=Earth, 2=Air, 3=Water
+    if (element === 0) return navPada === 7 || navPada === 9;
+    if (element === 1) return navPada === 3 || navPada === 5;
+    if (element === 2) return navPada === 6 || navPada === 8;
+    return navPada === 1 || navPada === 3;
+  };
+
+  const isGandantaPosition = (rashiIdx: number, degInSign: number): boolean => {
+    const waterEnd = (rashiIdx === 3 || rashiIdx === 7 || rashiIdx === 11) && degInSign >= 26.6667;
+    const fireStart = (rashiIdx === 0 || rashiIdx === 4 || rashiIdx === 8) && degInSign <= 3.3333;
+    return waterEnd || fireStart;
+  };
+
+  const isMooltrikonaPosition = (key: PlanetKey, rashiIdx: number, degInSign: number): boolean => {
+    if (key === 'sun') return rashiIdx === 4 && degInSign >= 0 && degInSign <= 20;
+    if (key === 'moon') return rashiIdx === 1 && degInSign >= 3 && degInSign <= 30;
+    if (key === 'mars') return rashiIdx === 0 && degInSign >= 0 && degInSign <= 12;
+    if (key === 'mercury') return rashiIdx === 5 && degInSign >= 15 && degInSign <= 20;
+    if (key === 'jupiter') return rashiIdx === 8 && degInSign >= 0 && degInSign <= 10;
+    if (key === 'venus') return rashiIdx === 6 && degInSign >= 0 && degInSign <= 15;
+    if (key === 'saturn') return rashiIdx === 10 && degInSign >= 0 && degInSign <= 20;
+    return false;
   };
 
   const sunSid = mod360(sunTrop - ayanamsa);
@@ -814,8 +677,37 @@ export function calculateVedicKundali(params: {
     const navamshaRashiIndex = getNavamshaRashiIndex(siderealLon);
     const navamshaHouse = getHouseFromSign(navamshaRashiIndex, navamshaLagnaRashiIndex);
     const dignity = evaluateDignity(key, rashiIndex);
-    const isCombust =
-      meta.combustOrbDeg > 0 && angularDistance(siderealLon, sunSid) <= meta.combustOrbDeg;
+    const sunDist = angularDistance(siderealLon, sunSid);
+    // Retrograde Mercury/Venus have narrower classical combustion orbs (Surya Siddhanta)
+    const effectiveCombustOrb =
+      key === 'mercury' && rawLongitudes[key].isRetro
+        ? 12
+        : key === 'venus' && rawLongitudes[key].isRetro
+          ? 8
+          : meta.combustOrbDeg;
+    const isCombust = effectiveCombustOrb > 0 && sunDist <= effectiveCombustOrb;
+    const combustIntensity: KundaliPlanetPosition['combustIntensity'] = !isCombust
+      ? 'none'
+      : sunDist <= 0.3
+        ? 'cazimi'
+        : sunDist <= effectiveCombustOrb * 0.45
+          ? 'deep'
+          : 'mild';
+
+    const speed = rawLongitudes[key].speed;
+    const meanSpd = Math.abs(MEAN_SPEED[key]);
+    let motionState: KundaliPlanetPosition['motionState'] = 'direct';
+    if (key === 'rahu' || key === 'ketu') {
+      motionState = 'retrograde';
+    } else if (Math.abs(speed) < Math.max(0.015, meanSpd * 0.12)) {
+      motionState = 'stationary';
+    } else if (speed < 0) {
+      motionState = 'retrograde';
+    } else if (speed > meanSpd * 1.18) {
+      motionState = 'fast';
+    } else if (speed < meanSpd * 0.72) {
+      motionState = 'slow';
+    }
 
     return {
       key,
@@ -839,6 +731,13 @@ export function calculateVedicKundali(params: {
       isCombust,
       dignity,
       dignityLabelHi: DIGNITY_LABELS_HI[dignity],
+      dailyMotionDeg: Number(speed.toFixed(4)),
+      motionState,
+      isVargottama: rashiIndex === navamshaRashiIndex,
+      isPushkaraNavamsha: isPushkaraNavamshaPada(rashiIndex, degreeInRashi),
+      isGandanta: isGandantaPosition(rashiIndex, degreeInRashi),
+      isMooltrikona: isMooltrikonaPosition(key, rashiIndex, degreeInRashi),
+      combustIntensity,
     };
   });
 
@@ -1839,16 +1738,14 @@ export function getHeliocentricSnapshotAtTimestamp(
   utcMs: number
 ): HeliocentricBodySnapshot {
   const jd = utcMs / 86400000 + 2440587.5;
-  const T = (jd - 2451545.0) / 36525.0;
   const ayanamsa = getLahiriAyanamsa(jd);
-  const precession = 1.39697128 * T + 0.0003086 * T * T;
 
-  const project = (body: keyof typeof PLANET_ELEMENTS) => {
-    const xyz = getHeliocentricXYZ(body, T);
-    const lonJ2000 = mod360(Math.atan2(xyz.y, xyz.x) * RAD2DEG);
-    const siderealLon = mod360(lonJ2000 + precession - ayanamsa);
-    const rAU = Math.hypot(xyz.x, xyz.y, xyz.z);
-    return { siderealLon, xAU: xyz.x, yAU: xyz.y, rAU };
+  const project = (
+    body: 'earth' | 'mercury' | 'venus' | 'mars' | 'jupiter' | 'saturn'
+  ) => {
+    const pos = getHeliocentricEclipticPosition(body, jd);
+    const siderealLon = mod360(pos.tropicalLon - ayanamsa);
+    return { siderealLon, xAU: pos.xAU, yAU: pos.yAU, rAU: pos.rAU };
   };
 
   return {

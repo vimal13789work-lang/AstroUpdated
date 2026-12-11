@@ -9,6 +9,12 @@ import {
   SwapnaAiInterpretation,
   SwapnaJournalEntry,
 } from './swapnaShastra';
+import {
+  analyzeLagnaFunctionalNature,
+  calculateFullShadbala,
+  RASHI_LORD_KEY,
+  SevenGrahaKey,
+} from './advancedParashariEngine';
 
 export interface JyotishQaStructuredAnswer {
   directAnswerHi: string;
@@ -73,6 +79,29 @@ export function generateOfflineAcharyaQa(
     .map((h) => (isEn ? `H${h.houseNumber}(${h.savBindus}b)` : `भाव ${h.houseNumber} (${h.savBindus} बिंदु)`))
     .join(', ');
 
+  // Advanced Parashari Shadbala, Functional Nature & Micro-Dignity extraction
+  const shadbala = calculateFullShadbala(kundali);
+  const functional = analyzeLagnaFunctionalNature(kundali);
+  const strongestSb = shadbala.strongestPlanet;
+  const weakestSb = shadbala.weakestPlanet;
+  const vargottamaPlanets = kundali.planets.filter((p) => p.isVargottama);
+  const pushkaraPlanets = kundali.planets.filter((p) => p.isPushkaraNavamsha);
+  const gandantaPlanets = kundali.planets.filter((p) => p.isGandanta);
+  const lord10Key = RASHI_LORD_KEY[house10.rashiIndex] as SevenGrahaKey;
+  const lord2Key = RASHI_LORD_KEY[house2.rashiIndex] as SevenGrahaKey;
+  const lord7Key = RASHI_LORD_KEY[house7.rashiIndex] as SevenGrahaKey;
+  const lord10Sb = shadbala.planets[lord10Key];
+  const lord2Sb = shadbala.planets[lord2Key];
+  const lord7Sb = shadbala.planets[lord7Key];
+  const mdFunc = functional.profiles[md.planet.key as keyof typeof functional.profiles];
+  const adFunc = functional.profiles[ad.planet.key as keyof typeof functional.profiles];
+  const yogakarakaNamesHi = functional.yogakarakaKeys
+    .map((k) => shadbala.planets[k]?.nameHi || k)
+    .join(', ');
+  const yogakarakaNamesEn = functional.yogakarakaKeys
+    .map((k) => shadbala.planets[k]?.nameEn || k)
+    .join(', ');
+
   const isCareer =
     qLower.includes('career') ||
     qLower.includes('job') ||
@@ -124,39 +153,45 @@ export function generateOfflineAcharyaQa(
     let directAnswer = '';
     const chartFactors: string[] = [
       `Ascendant: ${lagna} (Lord: ${lagnaLord}) · Moon: ${moonRashi} (${nakshatra})`,
-      `Active Dasha: ${md.planet.nameHi} MD with ${ad.planet.nameHi} AD until ${ad.endStrHi}`,
-      `Top SAV Houses: ${topHousesStr} (Total SAV: ${ashtakavargaReport.totalSavBindus}/337)`,
+      `Active Dasha: ${md.planet.nameHi} MD (${mdFunc?.roleLabelEn || 'Active'}) / ${ad.planet.nameHi} AD (${adFunc?.roleLabelEn || 'Sub-lord'}) until ${ad.endStrHi}`,
+      `6-Fold Shadbala Peak: ${strongestSb.nameEn} (${strongestSb.totalRupas} Rupas, ${Math.round(strongestSb.strengthRatio * 100)}% BPHS min) · Needs support: ${weakestSb.nameEn} (${weakestSb.totalRupas}R)`,
+      `Functional Map: ${yogakarakaNamesEn ? `Yogakaraka ${yogakarakaNamesEn} · ` : ''}Badhakesh H${functional.badhakaHouse}: ${functional.badhakeshNameEn} · Top SAV: ${topHousesStr}`,
     ];
+    if (vargottamaPlanets.length > 0 || pushkaraPlanets.length > 0) {
+      chartFactors.push(
+        `Special Dignities: ${vargottamaPlanets.length ? `Vargottama (${vargottamaPlanets.map((p) => p.nameHi).join(', ')})` : ''}${vargottamaPlanets.length && pushkaraPlanets.length ? ' · ' : ''}${pushkaraPlanets.length ? `Pushkara Navamsha (${pushkaraPlanets.map((p) => p.nameHi).join(', ')})` : ''}`
+      );
+    }
 
     if (isCareer) {
-      directAnswer = `Your 10th house of Karma (${house10.rashiNameHi}, Lord: ${house10.lordHi}) holds ${sav10} SAV bindus. Under the current ${md.planet.nameHi} Mahadasha and ${ad.planet.nameHi} Antardasha, your career path benefits from structured planning, technical skill cultivation, and steady execution. Active auspicious factors (${activeYogasStr}) support professional endurance.`;
-      chartFactors.push(`10th House Karma Lord: ${house10.lordHi} · 11th House Gains: ${sav11} SAV bindus`);
+      directAnswer = `Your 10th house of Karma (${house10.rashiNameHi}, Lord: ${house10.lordHi}) holds ${sav10} SAV bindus, and its lord scores ${lord10Sb?.totalRupas ?? '-'} Rupas in 6-fold Shadbala (Ishta ${lord10Sb?.ishtaPhala ?? '-'} vs Kashta ${lord10Sb?.kashtaPhala ?? '-'}). Under the active ${md.planet.nameHi}–${ad.planet.nameHi} Dasha (${adFunc?.roleLabelEn || 'current sub-lord'}), career growth responds best to structured execution and leveraging your strongest planet ${strongestSb.nameEn}. Active yogas (${activeYogasStr}) reinforce durable progress.`;
+      chartFactors.push(`10th Lord Shadbala: ${lord10Sb?.totalRupas ?? '-'} / ${lord10Sb?.requiredRupas ?? '-'} Rupas · 11th House Gains: ${sav11} SAV`);
     } else if (isFinance) {
-      directAnswer = `Your 2nd house of accumulated wealth (${house2.rashiNameHi}, Lord: ${house2.lordHi}) has ${sav2} SAV bindus, while 11th house of gains has ${sav11} bindus. The ${ad.planet.nameHi} Antardasha advises prudent budgeting and disciplined asset protection rather than speculative haste.`;
-      chartFactors.push(`2nd House Wealth: ${sav2} bindus · 11th House Gains: ${sav11} bindus`);
+      directAnswer = `Your 2nd house of wealth (${house2.rashiNameHi}, Lord: ${house2.lordHi}) holds ${sav2} SAV bindus (2nd lord Shadbala: ${lord2Sb?.totalRupas ?? '-'} Rupas, Ishta ${lord2Sb?.ishtaPhala ?? '-'}), while 11th house of gains carries ${sav11} bindus. With ${ad.planet.nameHi} Antardasha active (${adFunc?.isBadhakesh ? 'Badhakesh watchout — keep contracts conservative' : adFunc?.roleLabelEn || 'steady phase'}), prioritize disciplined compounding over speculative haste.`;
+      chartFactors.push(`2nd House Wealth: ${sav2} SAV (${lord2Sb?.totalRupas ?? '-'}R) · 11th Gains: ${sav11} SAV`);
     } else if (isRelationship) {
-      directAnswer = `Your 7th house of partnerships (${house7.rashiNameHi}, Lord: ${house7.lordHi}) holds ${sav7} bindus. In ${md.planet.nameHi}–${ad.planet.nameHi} period, mutual respect, active listening, and calm emotional communication foster marital harmony. Manglik indicator: ${kundali.manglik.statusLabelHi}.`;
-      chartFactors.push(`7th House Lord: ${house7.lordHi} · Manglik Status: ${kundali.manglik.statusLabelHi}`);
+      directAnswer = `Your 7th house of partnerships (${house7.rashiNameHi}, Lord: ${house7.lordHi}) holds ${sav7} SAV bindus with 7th lord Shadbala at ${lord7Sb?.totalRupas ?? '-'} Rupas (Ishta ${lord7Sb?.ishtaPhala ?? '-'}). Manglik status: ${kundali.manglik.statusLabelHi}. In the ${md.planet.nameHi}–${ad.planet.nameHi} cycle, transparent dialogue and mindful patience protect harmony${functional.badhakaHouse === 7 ? ` (Dual Lagna note: 7th is Badhaka house ruled by ${functional.badhakeshNameEn}, so gentle diplomacy is extra valuable)` : ''}.`;
+      chartFactors.push(`7th Lord Shadbala: ${lord7Sb?.totalRupas ?? '-'} Rupas · Manglik: ${kundali.manglik.statusLabelHi}`);
     } else if (isHealth) {
-      directAnswer = `For ${lagna} Lagna and ${moonRashi} Moon, physical vitality is anchored by Lagnesh ${lagnaLord}. Current Sade Sati status: ${kundali.sadeSati.statusLabelHi}. Emphasize regular circadian sleep, moderate hydration, and daily morning sunlight.`;
-      chartFactors.push(`1st House Vitality: Lagnesh ${lagnaLord} · Sade Sati: ${kundali.sadeSati.statusLabelHi}`);
+      directAnswer = `For ${lagna} Lagna and ${moonRashi} Moon, vitality rests on Lagnesh ${lagnaLord} and your peak Shadbala graha ${strongestSb.nameEn} (${strongestSb.totalRupas}R). Watch over-exertion related to ${weakestSb.nameEn} (${weakestSb.totalRupas}R)${gandantaPlanets.length ? ` and Gandanta sensitivity (${gandantaPlanets.map((p) => p.nameHi).join(', ')})` : ''}. Sade Sati status: ${kundali.sadeSati.statusLabelHi}.`;
+      chartFactors.push(`Lagnesh: ${lagnaLord} · Weakest Shadbala: ${weakestSb.nameEn} (${weakestSb.totalRupas}R) · Sade Sati: ${kundali.sadeSati.statusLabelHi}`);
     } else {
-      directAnswer = `Based on your ${lagna} Lagna and ${moonRashi} Moon (${nakshatra}), the active ${md.planet.nameHi} Mahadasha and ${ad.planet.nameHi} Antardasha emphasize ethical steadiness, steady focus, and aligned daily discipline. Active Yogas (${activeYogasStr}) offer clear avenues for gradual spiritual and material progress.`;
+      directAnswer = `Based on ${lagna} Lagna, ${moonRashi} Moon (${nakshatra}), and full 6-fold Shadbala (strongest: ${strongestSb.nameEn} at ${strongestSb.totalRupas} Rupas), the active ${md.planet.nameHi}–${ad.planet.nameHi} Dasha (${adFunc?.roleLabelEn || 'active sub-period'}) highlights steady ethical action. Active yogas (${activeYogasStr}) and SAV peaks (${topHousesStr}) indicate your clearest growth channels.`;
     }
 
     return {
       directAnswerHi: directAnswer,
       chartFactorsHi: chartFactors,
-      timingGuidanceHi: `${md.planet.nameHi} Mahadasha is active (${md.startStrHi} – ${md.endStrHi}) with ${ad.planet.nameHi} Antardasha running until ${ad.endStrHi}.`,
+      timingGuidanceHi: `${md.planet.nameHi} Mahadasha (${md.startStrHi} – ${md.endStrHi}) with ${ad.planet.nameHi} Antardasha until ${ad.endStrHi} (Pratyantardasha: ${dasha.activePratyantardasha.planet.nameHi}).`,
       practicalUpayaHi: [
         ad.planet.sadhanaUpayaHi,
         `Daily Mantra: ${ad.planet.mantraHi}`,
-        `Honor ${lagnaLord} with early morning quiet meditation or prayer.`,
+        `Strengthen ${weakestSb.nameEn} (lowest Shadbala at ${weakestSb.totalRupas}/${weakestSb.requiredRupas} Rupas) through mindful weekly discipline and charity.`,
       ],
       followUpSuggestionsHi: [
-        'How does my 10th house Ashtakavarga support new career initiatives?',
-        'Which daily mantra is most balancing for my active Antardasha?',
-        'What are the best auspicious Muhurats for upcoming decisions?',
+        'How does my 10th house Shadbala & Ashtakavarga support new career initiatives?',
+        'Which daily mantra best balances my active Antardasha and Badhakesh?',
+        'What are the best Vedha-free Muhurats for upcoming decisions?',
       ],
     };
   }
@@ -165,39 +200,45 @@ export function generateOfflineAcharyaQa(
   let directAnswer = '';
   const chartFactors: string[] = [
     `लग्न: ${lagna} (लग्नेश: ${lagnaLord}) · चन्द्र राशि: ${moonRashi} (${nakshatra})`,
-    `सक्रिय दशा: ${md.planet.nameHi} महादशा में ${ad.planet.nameHi} अन्तर्दशा (${ad.endStrHi} तक)`,
-    `प्रबल सर्वाष्टकवर्ग भाव: ${topHousesStr} (कुल योग: ${ashtakavargaReport.totalSavBindus}/337)`,
+    `सक्रिय दशा: ${md.planet.nameHi} महादशा (${mdFunc?.roleLabelHi || 'सक्रिय'}) में ${ad.planet.nameHi} अन्तर्दशा (${ad.endStrHi} तक)`,
+    `षड्बल शिखर: ${strongestSb.nameHi} (${strongestSb.totalRupas} रूप, मानक का ${Math.round(strongestSb.strengthRatio * 100)}%) · न्यून बल: ${weakestSb.nameHi} (${weakestSb.totalRupas} रूप)`,
+    `कार्यात्मक कुंडली: ${yogakarakaNamesHi ? `योगकारक ${yogakarakaNamesHi} · ` : ''}बाधकेश (${functional.badhakaHouse}वाँ भाव): ${functional.badhakeshNameHi} · शीर्ष SAV: ${topHousesStr}`,
   ];
+  if (vargottamaPlanets.length > 0 || pushkaraPlanets.length > 0) {
+    chartFactors.push(
+      `विशेष सूक्ष्म बल: ${vargottamaPlanets.length ? `वर्गोत्तम (${vargottamaPlanets.map((p) => p.nameHi).join(', ')})` : ''}${vargottamaPlanets.length && pushkaraPlanets.length ? ' · ' : ''}${pushkaraPlanets.length ? `पुष्कर नवांश (${pushkaraPlanets.map((p) => p.nameHi).join(', ')})` : ''}`
+    );
+  }
 
   if (isCareer) {
-    directAnswer = `आपकी जन्म कुंडली का दशम (कर्म) भाव ${house10.rashiNameHi} राशि में स्थित है जिसके स्वामी ${house10.lordHi} हैं और इस भाव में ${sav10} सर्वाष्टकवर्ग बिंदु हैं। वर्तमान ${md.planet.nameHi} महादशा एवं ${ad.planet.nameHi} अन्तर्दशा में कार्यक्षेत्र में जल्दबाजी से बचकर विशेषज्ञता, नियमित परिश्रम और योजनाबद्ध दायित्वों पर ध्यान देना सबसे उत्तम फल देगा। सक्रिय योग (${activeYogasStr}) स्थिरता प्रदान कर रहे हैं।`;
-    chartFactors.push(`दशमेश: ${house10.lordHi} (कर्म भाव: ${sav10} बिंदु) · एकादश लाभ भाव: ${sav11} बिंदु`);
+    directAnswer = `आपकी कुंडली का दशम (कर्म) भाव ${house10.rashiNameHi} राशि में है जिसके स्वामी ${house10.lordHi} हैं — इस भाव में ${sav10} SAV बिंदु और दशमेश का षड्बल ${lord10Sb?.totalRupas ?? '-'} रूप (इष्टफल ${lord10Sb?.ishtaPhala ?? '-'}, कष्टफल ${lord10Sb?.kashtaPhala ?? '-'}) है। वर्तमान ${md.planet.nameHi}–${ad.planet.nameHi} दशा (${adFunc?.roleLabelHi || 'सक्रिय चरण'}) में सर्वाधिक बली ग्रह ${strongestSb.nameHi} की ऊर्जा व सक्रिय योगों (${activeYogasStr}) के सहारे योजनाबद्ध कर्म से श्रेष्ठ उन्नति मिलेगी।`;
+    chartFactors.push(`दशमेश षड्बल: ${lord10Sb?.totalRupas ?? '-'}/${lord10Sb?.requiredRupas ?? '-'} रूप · एकादश लाभ भाव: ${sav11} SAV बिंदु`);
   } else if (isFinance) {
-    directAnswer = `द्वितीय (धन व संचय) भाव ${house2.rashiNameHi} (स्वामी ${house2.lordHi}) में ${sav2} बिंदु तथा एकादश (आय व लाभ) भाव में ${sav11} बिंदु हैं। वर्तमान ${ad.planet.nameHi} अन्तर्दशा में संचित धन की सुरक्षा, संतुलित बजट और दीर्घकालिक सुरक्षित निवेश पर ध्यान देना श्रेयस्कर रहेगा। सट्टेबाजी या आकस्मिक जोखिम से बचें।`;
-    chartFactors.push(`धन भाव (${house2.lordHi}): ${sav2} बिंदु · लाभ भाव (${house11.lordHi}): ${sav11} बिंदु`);
+    directAnswer = `द्वितीय (धन) भाव ${house2.rashiNameHi} में ${sav2} SAV बिंदु (धनेश ${house2.lordHi} षड्बल: ${lord2Sb?.totalRupas ?? '-'} रूप, इष्टफल ${lord2Sb?.ishtaPhala ?? '-'}) तथा एकादश (लाभ) भाव में ${sav11} बिंदु हैं। वर्तमान ${ad.planet.nameHi} अन्तर्दशा (${adFunc?.isBadhakesh ? 'बाधकेश सावधानी — सुरक्षित पूँजी संरक्षण प्रमुख रखें' : adFunc?.roleLabelHi || 'संतुलित चरण'}) में अनुशासित बचत व दीर्घकालिक सुरक्षित निवेश सर्वाधिक लाभकारी रहेगा।`;
+    chartFactors.push(`धन भाव (${house2.lordHi}): ${sav2} SAV (${lord2Sb?.totalRupas ?? '-'} रूप) · लाभ भाव (${house11.lordHi}): ${sav11} SAV`);
   } else if (isRelationship) {
-    directAnswer = `सप्तम (दांपत्य व साझेदारी) भाव ${house7.rashiNameHi} (स्वामी ${house7.lordHi}) में ${sav7} बिंदु हैं। आपकी कुंडली में मांगलिक स्थिति ${kundali.manglik.statusLabelHi} है। वर्तमान दशा में संवाद में मधुरता, परस्पर सम्मान और धैर्य रखने से संबंधों में सामंजस्य और विश्वास की वृद्धि होगी।`;
-    chartFactors.push(`सप्तमेश: ${house7.lordHi} · मांगलिक स्थिति: ${kundali.manglik.statusLabelHi}`);
+    directAnswer = `सप्तम (दांपत्य व साझेदारी) भाव ${house7.rashiNameHi} में ${sav7} SAV बिंदु और सप्तमेश ${house7.lordHi} का षड्बल ${lord7Sb?.totalRupas ?? '-'} रूप (इष्टफल ${lord7Sb?.ishtaPhala ?? '-'}) है। मांगलिक स्थिति ${kundali.manglik.statusLabelHi} है। वर्तमान दशा में सौम्य संवाद व धैर्य संबंधों को प्रगाढ़ करेंगे${functional.badhakaHouse === 7 ? ` (द्विस्वभाव लग्न में सप्तम भाव बाधक स्थान होने से संवाद में विशेष कोमलता लाभकारी है)` : ''}।`;
+    chartFactors.push(`सप्तमेश षड्बल: ${lord7Sb?.totalRupas ?? '-'} रूप · मांगलिक स्थिति: ${kundali.manglik.statusLabelHi}`);
   } else if (isHealth) {
-    directAnswer = `आपकी ${lagna} लग्न के लग्नेश ${lagnaLord} और चन्द्र राशि ${moonRashi} के अनुसार वर्तमान में शनि गोचर (${kundali.sadeSati.statusLabelHi}) के प्रभाव में मानसिक शांति और दिनचर्या का नियमन सबसे महत्वपूर्ण है। प्रातःकालीन सूर्य-अर्घ्य, संतुलित जल-सेवन और नियमित प्राणायाम से स्वास्थ्य सुदृढ़ रहेगा।`;
-    chartFactors.push(`आरोग्य कारक लग्नेश: ${lagnaLord} · शनि प्रभाव: ${kundali.sadeSati.statusLabelHi}`);
+    directAnswer = `आपकी ${lagna} लग्न (स्वामी ${lagnaLord}) और ${moonRashi} चन्द्र राशि के अनुसार कुंडली में सर्वाधिक षड्बल ${strongestSb.nameHi} (${strongestSb.totalRupas} रूप) के पास है, जबकि ${weakestSb.nameHi} (${weakestSb.totalRupas} रूप) को अतिरिक्त संतुलन चाहिए।${gandantaPlanets.length ? ` गंडांत संवेदनशील ग्रह: ${gandantaPlanets.map((p) => p.nameHi).join(', ')}।` : ''} शनि गोचर (${kundali.sadeSati.statusLabelHi}) में नियमित निद्रा, प्रातःकालीन धूप व प्राणायाम सर्वोत्तम आरोग्य देंगे।`;
+    chartFactors.push(`लग्नेश: ${lagnaLord} · न्यून षड्बल ग्रह: ${weakestSb.nameHi} (${weakestSb.totalRupas} रूप) · शनि प्रभाव: ${kundali.sadeSati.statusLabelHi}`);
   } else {
-    directAnswer = `आपकी ${lagna} लग्न (स्वामी ${lagnaLord}) और ${moonRashi} राशि (${nakshatra}) के आधार पर वर्तमान ${md.planet.nameHi} महादशा एवं ${ad.planet.nameHi} अन्तर्दशा का मुख्य संदेश धैर्य, विवेकपूर्ण कर्म और आत्म-विश्वास को बनाए रखना है। आपकी कुंडली में सक्रिय शुभ योग (${activeYogasStr}) जीवन को सकारात्मक दिशा दे रहे हैं।`;
+    directAnswer = `आपकी ${lagna} लग्न, ${moonRashi} राशि (${nakshatra}) एवं पूर्ण षड्बल गणना (सर्वाधिक बली ग्रह: ${strongestSb.nameHi} — ${strongestSb.totalRupas} रूप) के आधार पर वर्तमान ${md.planet.nameHi} महादशा व ${ad.planet.nameHi} अन्तर्दशा (${adFunc?.roleLabelHi || 'सक्रिय'}) का सार धैर्य, विवेकपूर्ण कर्म और आत्मविश्वास है। सक्रिय योग (${activeYogasStr}) एवं उच्च SAV भाव (${topHousesStr}) आपके प्रमुख सफलता क्षेत्र हैं।`;
   }
 
   return {
     directAnswerHi: directAnswer,
     chartFactorsHi: chartFactors,
-    timingGuidanceHi: `${md.planet.nameHi} महादशा (${md.startStrHi} से ${md.endStrHi}) में वर्तमान ${ad.planet.nameHi} अन्तर्दशा ${ad.endStrHi} तक सक्रिय है।`,
+    timingGuidanceHi: `${md.planet.nameHi} महादशा (${md.startStrHi} से ${md.endStrHi}) में वर्तमान ${ad.planet.nameHi} अन्तर्दशा ${ad.endStrHi} तक तथा ${dasha.activePratyantardasha.planet.nameHi} प्रत्यन्तर्दशा सक्रिय है।`,
     practicalUpayaHi: [
       ad.planet.sadhanaUpayaHi,
       `दशा शांति मंत्र: ${ad.planet.mantraHi}`,
-      `लग्नेश ${lagnaLord} के निमित्त प्रातः 5 मिनट शांत मन से ध्यान या सूर्य-स्मरण करें।`,
+      `न्यून षड्बल ग्रह ${weakestSb.nameHi} (${weakestSb.totalRupas}/${weakestSb.requiredRupas} रूप) के संतुलन हेतु नियमित सात्त्विक दिनचर्या, मौन ध्यान व दान अपनाएँ।`,
     ],
     followUpSuggestionsHi: [
-      'मेरी कुंडली के अनुसार दशम भाव और करियर की प्रगति का समय क्या है?',
-      'वर्तमान अन्तर्दशा के लिए सबसे प्रभावी दैनिक साधना कौन-सी है?',
-      'अष्टकवर्ग के आधार पर किस कार्य के लिए कौन-सा समय श्रेष्ठ है?',
+      'मेरी कुंडली के दशमेश षड्बल व अष्टकवर्ग के अनुसार करियर प्रगति कैसी है?',
+      'वर्तमान अन्तर्दशा व बाधकेश के संतुलन हेतु सर्वश्रेष्ठ साधना क्या है?',
+      'वेध-मुक्त गोचर व कक्ष्या बिंदु के अनुसार अगले शुभ कार्य कब करें?',
     ],
   };
 }
