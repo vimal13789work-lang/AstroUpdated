@@ -116,6 +116,17 @@ const NAV_ITEMS: {
     activeGlow: 'shadow-sm shadow-sky-500/20',
     inactiveIconColor: 'text-sky-600 dark:text-sky-400',
   },
+  {
+    id: 'bhavishya',
+    icon: 'stars',
+    hi: 'भविष्य',
+    en: 'Oracles',
+    mobileHi: 'भविष्य',
+    mobileEn: 'Oracles',
+    activeGradient: 'bg-gradient-to-r from-amber-700 to-rose-700 text-white',
+    activeGlow: 'shadow-sm shadow-amber-600/20',
+    inactiveIconColor: 'text-amber-700 dark:text-amber-400',
+  },
 ];
 
 function formatCompactDate(date: Date, lang: AppLanguageMode): string {
@@ -961,10 +972,10 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
         </div>
       </header>
 
-      {/* Thumb-Friendly Native Mobile Bottom Navigation Bar (6 Tabs) */}
+      {/* Thumb-Friendly Native Mobile Bottom Navigation Bar (7 Tabs) */}
       <nav
         aria-label="Mobile Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-lg px-1.5 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] min-h-[64px] grid grid-cols-6 items-center shadow-[0_-4px_24px_rgba(0,0,0,0.08)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.5)]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-lg px-1 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] min-h-[64px] grid grid-cols-7 items-center shadow-[0_-4px_24px_rgba(0,0,0,0.08)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.5)]"
       >
         {NAV_ITEMS.map((item) => {
           const isActive =

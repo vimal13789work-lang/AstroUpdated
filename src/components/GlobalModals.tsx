@@ -687,6 +687,7 @@ interface QuickJumpSubRoute {
   panchangSubView?: string;
   kundaliSubView?: string;
   jyotishSubView?: string;
+  bhavishyaSubView?: string;
   bhaktiCategory?: BhaktiCategoryId;
   bhaktiEntryId?: string;
 }
@@ -890,6 +891,61 @@ const QUICK_COMMANDS: QuickCommandItem[] = [
     descHi: 'आरती, स्तोत्रम्, मंत्र, चालीसा, १०८ जप माला और वैदिक नाद',
     descEn: 'Aarti, Stotram, Mantra, Chalisa, Digital Mala & Soundscapes',
     keywords: 'bhakti pooja sadhana aarti stotram mantra chalisa mala जप माला भक्ति पूजा',
+  },
+  {
+    id: 'bhavishya-hub',
+    tab: 'bhavishya',
+    subRoute: { bhavishyaSubView: 'kundali-jyotish' },
+    icon: 'stars',
+    titleHi: 'भविष्य विद्याएँ (सभी १४ पूर्वानुमान शाखाएँ)',
+    titleEn: 'Future Oracles & 14 Classical Vidyas',
+    descHi: 'अंक विद्या, नंदी नाड़ी, पंच पक्षी, हस्तरेखा, KP नक्षत्र, अंगूठा, सामुद्रिक, चीनी, टैरो, गुह्य, प्राण व रमल',
+    descEn: 'Numerology, Nandi Nadi, Panch Pakshi, Palmistry, KP, Thumb, Samudrika, Chinese, Tarot, Guhya, Prana & Ramal',
+    keywords: 'bhavishya oracle future prediction nandi nadi hastarekha palmistry tarot chinese ramal shalaka prana guhya भविष्य विद्या',
+  },
+  {
+    id: 'bhavishya-ramal',
+    tab: 'bhavishya',
+    subRoute: { bhavishyaSubView: 'ramal-shalaka' },
+    icon: 'casino',
+    titleHi: 'रमल प्रश्नावली (१६-घर जायचा) व श्री राम शलाका',
+    titleEn: 'Ramal 16-House Zaycha & Shri Ram Shalaka',
+    descHi: '३ चंदन पाँसे (१–४), गवाहान घर (१३–१६) एवं १५×१५ रामचरितमानस चौपाई चक्र',
+    descEn: '3 sandalwood dice (1–4), Gavahan witness houses & 15×15 Ramcharitmanas oracle grid',
+    keywords: 'ramal prashnavali zaycha ram shalaka chaupai dice रमल राम शलाका प्रश्नावली',
+  },
+  {
+    id: 'bhavishya-tarot',
+    tab: 'bhavishya',
+    subRoute: { bhavishyaSubView: 'tarot' },
+    icon: 'style',
+    titleHi: 'टैरो कार्ड भविष्यवाणी (११-पत्ता व तोता-चयन)',
+    titleEn: 'Tarot 11-Card Spread & Parrot Pick',
+    descHi: 'भूत, वर्तमान व भविष्य के ३ कार्ड चुनें सरल उपाय व लाल किताब सुझाव सहित',
+    descEn: 'Draw 3 cards for Past, Present & Future manually or via Tota Pick',
+    keywords: 'tarot card spread parrot tota prediction टैरो कार्ड तोता',
+  },
+  {
+    id: 'bhavishya-numerology',
+    tab: 'bhavishya',
+    subRoute: { bhavishyaSubView: 'ganitiya-ank' },
+    icon: 'calculate',
+    titleHi: 'गणितीय ज्योतिष / अंक विद्या कैलकुलेटर',
+    titleEn: 'Ganitiya Jyotish / Vedic Numerology',
+    descHi: 'मूलांक, भाग्यांक, नामांक, व्यक्तिगत वर्ष और ग्रह-अंक तालिका',
+    descEn: 'Mulank, Bhagyank, Name Number, Personal Year & Planet-Number matrix',
+    keywords: 'numerology ank vidya mulank bhagyank ganitiya अंक विद्या मूलांक भाग्यांक',
+  },
+  {
+    id: 'bhavishya-palmistry',
+    tab: 'bhavishya',
+    subRoute: { bhavishyaSubView: 'hastarekha' },
+    icon: 'back_hand',
+    titleHi: 'हस्तरेखा, अंगूठा व सामुद्रिक शास्त्र',
+    titleEn: 'Palmistry, Thumb Print & Samudrika',
+    descHi: 'इंटरैक्टिव हथेली मानचित्र, अंगूठा चक्र/शंख/यव और मुख-लक्षण फलित',
+    descEn: 'Interactive palm lines SVG, thumb impression patterns & face/mole analysis',
+    keywords: 'hastarekha palmistry angootha thumb samudrika face mole हस्तरेखा अंगूठा सामुद्रिक',
   },
   {
     id: 'whatsapp',

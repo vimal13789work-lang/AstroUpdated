@@ -6,9 +6,26 @@ export type WorkspaceTabId =
   | 'transits'
   | 'sadhana'
   | 'mann'
+  | 'bhavishya'
   | 'pooja'
   | 'jyotish'
   | 'settings';
+
+export type BhavishyaSubViewId =
+  | 'kundali-jyotish'
+  | 'lal-kitab'
+  | 'ganitiya-ank'
+  | 'nandi-nadi'
+  | 'panch-pakshi'
+  | 'hastarekha'
+  | 'nakshatra-kp'
+  | 'angootha'
+  | 'samudrika'
+  | 'chinese'
+  | 'tarot'
+  | 'guhya'
+  | 'prana'
+  | 'ramal-shalaka';
 
 export type KhagolStageTab = 'sphere' | 'ingress';
 export type KhagolSphereMode = 'natal' | 'sky' | 'synastry';

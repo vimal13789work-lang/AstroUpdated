@@ -1,5 +1,6 @@
 import { BhaktiCategoryId, BHAKTI_CATEGORY_TABS } from '../data/bhaktiLibrary';
 import {
+  BhavishyaSubViewId,
   ChartSubModeId,
   KundaliSubViewId,
   WorkspaceTabId,
@@ -44,6 +45,7 @@ export interface AppRouteState {
   bhaktiCategory: BhaktiCategoryId;
   bhaktiEntryId: string | null;
   jyotishSubView: JyotishSubViewId;
+  bhavishyaSubView: BhavishyaSubViewId;
   settingsSubView: SettingsSubViewId;
   dateParam: string | null; // YYYY-MM-DD when explicitly set in URL
 }
@@ -56,6 +58,7 @@ export const DEFAULT_ROUTE_STATE: AppRouteState = {
   bhaktiCategory: 'aarti',
   bhaktiEntryId: null,
   jyotishSubView: 'behaviour-hub',
+  bhavishyaSubView: 'kundali-jyotish',
   settingsSubView: 'general',
   dateParam: null,
 };
@@ -187,6 +190,26 @@ const JYOTISH_ID_TO_SLUG: Record<JyotishSubViewId, string> = {
   'swapna-shastra': 'swapna',
   dinacharya: 'dinacharya',
   'vastu-shastra': 'vastu',
+};
+
+const BHAVISHYA_SLUG_TO_ID: Record<string, BhavishyaSubViewId> = {
+  'kundali-jyotish': 'kundali-jyotish',
+  'lal-kitab': 'lal-kitab',
+  'ganitiya-ank': 'ganitiya-ank',
+  numerology: 'ganitiya-ank',
+  'nandi-nadi': 'nandi-nadi',
+  'panch-pakshi': 'panch-pakshi',
+  hastarekha: 'hastarekha',
+  palmistry: 'hastarekha',
+  'nakshatra-kp': 'nakshatra-kp',
+  angootha: 'angootha',
+  samudrika: 'samudrika',
+  chinese: 'chinese',
+  tarot: 'tarot',
+  guhya: 'guhya',
+  prana: 'prana',
+  'ramal-shalaka': 'ramal-shalaka',
+  ramal: 'ramal-shalaka',
 };
 
 const SETTINGS_SLUG_TO_ID: Record<string, SettingsSubViewId> = {
@@ -339,6 +362,14 @@ export function parseLocationToRoute(
     return state;
   }
 
+  if (root === 'bhavishya' || root === 'oracles' || root === 'vidya') {
+    state.activeTab = 'bhavishya';
+    if (sub && BHAVISHYA_SLUG_TO_ID[sub]) {
+      state.bhavishyaSubView = BHAVISHYA_SLUG_TO_ID[sub];
+    }
+    return state;
+  }
+
   if (root === 'settings') {
     state.activeTab = 'settings';
     if (sub && SETTINGS_SLUG_TO_ID[sub]) {
@@ -387,6 +418,11 @@ export function buildPathFromRoute(
     }
   } else if (state.activeTab === 'mann' || state.activeTab === 'jyotish') {
     path = `/mann/${JYOTISH_ID_TO_SLUG[state.jyotishSubView]}`;
+  } else if (state.activeTab === 'bhavishya') {
+    path =
+      state.bhavishyaSubView === 'kundali-jyotish'
+        ? '/bhavishya'
+        : `/bhavishya/${state.bhavishyaSubView}`;
   } else if (state.activeTab === 'settings') {
     path = `/settings/${SETTINGS_ID_TO_SLUG[state.settingsSubView]}`;
   }
@@ -458,6 +494,23 @@ export const JYOTISH_SUB_LABELS: Record<JyotishSubViewId, string> = {
   'swapna-shastra': 'स्वप्न शास्त्र दैनंदिनी',
   dinacharya: 'दिनचर्या व ऋतुचर्या',
   'vastu-shastra': 'वैदिक वास्तु व दिशा दर्शक',
+};
+
+export const BHAVISHYA_SUB_LABELS: Record<BhavishyaSubViewId, string> = {
+  'kundali-jyotish': 'कुंडली ज्योतिष',
+  'lal-kitab': 'लाल किताब विद्या',
+  'ganitiya-ank': 'गणितीय / अंक विद्या',
+  'nandi-nadi': 'नंदी नाड़ी ज्योतिष',
+  'panch-pakshi': 'पंच पक्षी सिद्धांत',
+  hastarekha: 'हस्तरेखा ज्योतिष',
+  'nakshatra-kp': 'नक्षत्र व KP ज्योतिष',
+  angootha: 'अंगूठा शास्त्र',
+  samudrika: 'सामुद्रिक विद्या',
+  chinese: 'चीनी ज्योतिष',
+  tarot: 'टैरो कार्ड',
+  guhya: 'गुह्य विद्या',
+  prana: 'प्राण विद्या',
+  'ramal-shalaka': 'रमल व राम शलाका',
 };
 
 export const SETTINGS_SUB_LABELS: Record<SettingsSubViewId, string> = {

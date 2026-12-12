@@ -18,7 +18,7 @@ const SHORTCUT_GROUPS: {
     titleHi: 'नेविगेशन व कार्यक्षेत्र',
     items: [
       { keys: ['Ctrl / ⌘', 'K'], descEn: 'Open Quick Jump & Search', descHi: 'त्वरित खोज (Quick Jump) खोलें' },
-      { keys: ['Alt', '1 – 6'], descEn: 'Switch main tabs (Home → Mann)', descHi: 'मुख्य टैब बदलें (होम → मन)' },
+      { keys: ['Alt', '1 – 7'], descEn: 'Switch main tabs (Home → Oracles)', descHi: 'मुख्य टैब बदलें (होम → भविष्य)' },
       { keys: ['Alt', 'C'], descEn: 'Open / Close AI Astrologer Chat', descHi: 'आचार्य AI चैट खोलें / बंद करें' },
       { keys: ['?'], descEn: 'Open this Shortcuts Guide', descHi: 'कीबोर्ड शॉर्टकट मार्गदर्शिका खोलें' },
     ],

@@ -24,7 +24,7 @@ import { AppSettingsProvider, useAppSettings } from './context/AppSettingsContex
 import { UserProfileProvider, useUserProfile } from './context/UserProfileContext';
 import { CloudSyncProvider } from './context/CloudSyncContext';
 import { AmbientAudioProvider, useAmbientAudio } from './context/AmbientAudioContext';
-import { KundaliSubViewId, WorkspaceTabId } from './types/navigation';
+import { BhavishyaSubViewId, KundaliSubViewId, WorkspaceTabId } from './types/navigation';
 import { AppShellHeader } from './components/AppShellHeader';
 import {
   DateCityModal,
@@ -42,6 +42,7 @@ import { LiveOrreryTransitView } from './components/kundali/LiveOrreryTransitVie
 import { TransitsDashboardSection } from './components/kundali/TransitsDashboardSection';
 import { JyotishBehaviourWorkspace } from './components/jyotish/JyotishBehaviourWorkspace';
 import { BhaktiPoojaWorkspace } from './components/bhakti/BhaktiPoojaWorkspace';
+import { BhavishyaVidyaWorkspace } from './components/bhavishya/BhavishyaVidyaWorkspace';
 import { SettingsWorkspace } from './components/settings/SettingsWorkspace';
 import {
   StudioTemplateMode,
@@ -242,6 +243,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
       'observatory',
       'sadhana',
       'mann',
+      'bhavishya',
     ];
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -625,6 +627,21 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
               })
             }
           />
+        ) : routeState.activeTab === 'bhavishya' ? (
+          <BhavishyaVidyaWorkspace
+            panchang={panchang}
+            selectedDate={selectedDate}
+            nowMinutes={effectiveNowMinutes}
+            languageMode={languageMode}
+            subView={routeState.bhavishyaSubView}
+            onChangeSubView={(subView: BhavishyaSubViewId) =>
+              updateRoute({ activeTab: 'bhavishya', bhavishyaSubView: subView })
+            }
+            onJumpToKundaliSubView={(subView: KundaliSubViewId) => {
+              updateRoute({ activeTab: 'kundali', kundaliSubView: subView });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
         ) : (
           <SettingsWorkspace
             panchang={panchang}
@@ -670,6 +687,9 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
           }
           if (subRoute?.jyotishSubView) {
             patch.jyotishSubView = subRoute.jyotishSubView as JyotishSubViewId;
+          }
+          if (subRoute?.bhavishyaSubView) {
+            patch.bhavishyaSubView = subRoute.bhavishyaSubView as BhavishyaSubViewId;
           }
           if (subRoute?.bhaktiCategory) {
             patch.bhaktiCategory = subRoute.bhaktiCategory;

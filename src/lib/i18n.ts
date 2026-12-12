@@ -79,6 +79,7 @@ export const WORKSPACE_TAB_LABELS: Record<
   transits: { hi: 'गोचर', en: 'Transits', hinglish: 'Gochar' },
   sadhana: { hi: 'साधना', en: 'Sadhana', hinglish: 'Sadhana' },
   mann: { hi: 'मन', en: 'Mann', hinglish: 'Mann' },
+  bhavishya: { hi: 'भविष्य', en: 'Oracles', hinglish: 'Bhavishya' },
   pooja: { hi: 'पूजा-पाठ', en: 'Devotion', hinglish: 'Pooja-Paath' },
   jyotish: { hi: 'ज्योतिष ज्ञान', en: 'Vedic Study', hinglish: 'Jyotish Gyan' },
 };
@@ -94,6 +95,7 @@ export const MOBILE_TAB_LABELS: Record<
   transits: { hi: 'गोचर', en: 'Transits', hinglish: 'Gochar' },
   sadhana: { hi: 'साधना', en: 'Sadhana', hinglish: 'Sadhana' },
   mann: { hi: 'मन', en: 'Mann', hinglish: 'Mann' },
+  bhavishya: { hi: 'भविष्य', en: 'Oracles', hinglish: 'Bhavishya' },
   pooja: { hi: 'पूजा', en: 'Pooja', hinglish: 'Pooja' },
   jyotish: { hi: 'ज्योतिष', en: 'Study', hinglish: 'Jyotish' },
 };
