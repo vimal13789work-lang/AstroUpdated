@@ -26,6 +26,7 @@ import { KundaliPrintSheetModal } from './KundaliPrintSheetModal';
 import { KundaliDeepExplorerSuite } from './KundaliDeepExplorerSuite';
 import { LalKitabMasterStudio } from './LalKitabMasterStudio';
 import { downloadCompleteJanamPatrikaPdf } from '../../lib/janamPatrikaPdfExporter';
+import { downloadKundaliStrengthPdf } from '../../lib/kundaliStrengthPdfExporter';
 
 
 interface KundaliWorkspaceProps {
@@ -99,6 +100,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
 
   const {
     kundali,
+    transitKundali,
     doshReport,
     yogasReport,
     dasha,
@@ -160,6 +162,45 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
       window.setTimeout(() => setPdfStatus(null), 5000);
     } catch {
       setPdfStatus(isEn ? 'Could not generate Patrika PDF.' : 'PDF निर्माण में त्रुटि आई।');
+    } finally {
+      setPdfExporting(false);
+    }
+  };
+
+  const handleExportRemediesPdf = async () => {
+    if (pdfExporting) return;
+    setPdfExporting(true);
+    setPdfStatus(
+      isEn
+        ? 'Preparing Multi-Page Remedial & Lal Kitab Dossier PDF…'
+        : 'उपाय, रत्न एवं लाल किताब रिपोर्ट तैयार हो रही है…'
+    );
+    try {
+      const result = await downloadKundaliStrengthPdf({
+        kundali,
+        transitKundali,
+        doshReport,
+        yogasReport,
+        ashtakavargaReport,
+        dasha,
+        chartStyle: 'north',
+        isEn,
+        selectedDate,
+        selectedPages: ['precautionsGemsUpaay', 'lalKitab', 'dashaTransitions'],
+        onProgress: (cur, total, label) => {
+          setPdfStatus(
+            isEn ? `Page ${cur}/${total}: ${label}` : `पृष्ठ ${cur}/${total}: ${label}`
+          );
+        },
+      });
+      setPdfStatus(
+        isEn
+          ? `Downloaded ${result.pageCount}-page Remedial Dossier (${result.filename})`
+          : `${result.pageCount}-पृष्ठ उपाय व लाल किताब रिपोर्ट डाउनलोड हुई`
+      );
+      window.setTimeout(() => setPdfStatus(null), 5000);
+    } catch {
+      setPdfStatus(isEn ? 'Could not generate Remedial PDF.' : 'उपाय PDF निर्माण में त्रुटि आई।');
     } finally {
       setPdfExporting(false);
     }
@@ -425,6 +466,31 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                   : isEn
                     ? 'Patrika PDF'
                     : 'पत्रिका PDF'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportRemediesPdf}
+              disabled={pdfExporting}
+              className="inline-flex items-center gap-1.5 px-3 min-h-[38px] sm:min-h-[34px] py-1.5 rounded-lg border border-amber-300 dark:border-amber-700/60 bg-amber-50/70 dark:bg-amber-950/20 text-xs font-semibold text-amber-900 dark:text-amber-200 hover:border-amber-500 whitespace-nowrap shrink-0 shadow-2xs disabled:opacity-60"
+              title={
+                isEn
+                  ? 'Download Complete Multi-Page Remedial Report PDF (Gemstones, Charity & Lal Kitab Precautions)'
+                  : 'संपूर्ण उपाय रिपोर्ट PDF (रत्न परामर्श, दान संहिता व लाल किताब सावधानियाँ) डाउनलोड करें'
+              }
+            >
+              <span className="material-symbols-outlined text-[16px] text-amber-600 dark:text-amber-400" aria-hidden="true">
+                diamond
+              </span>
+              <span>
+                {pdfExporting
+                  ? isEn
+                    ? 'Exporting…'
+                    : 'बन रहा है…'
+                  : isEn
+                    ? 'Remedies PDF'
+                    : 'उपाय PDF'}
               </span>
             </button>
           </div>

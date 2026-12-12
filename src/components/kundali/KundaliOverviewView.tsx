@@ -4,6 +4,7 @@ import { useUserProfile } from '../../context/UserProfileContext';
 import { pickLang } from '../../lib/i18n';
 import { buildOfflineKundaliReading, type OfflineKundaliReading } from '../../lib/offlineContentGenerators';
 import { downloadCompleteJanamPatrikaPdf } from '../../lib/janamPatrikaPdfExporter';
+import { downloadKundaliStrengthPdf } from '../../lib/kundaliStrengthPdfExporter';
 import { ElementalDonutSvg, RASHI_SHORT_EN, SkyRashiChakraSvg } from './KundaliChartVisuals';
 import { AshtakavargaBenchmarkReport } from './AshtakavargaBenchmarkReport';
 import { AntardashaPratyantardashaTimelineCard } from './AntardashaPratyantardashaTimelineCard';
@@ -93,6 +94,45 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
     }
   };
 
+  const handleDownloadRemedialPdf = async () => {
+    if (pdfExporting) return;
+    setPdfExporting(true);
+    setPdfStatus(
+      isEn
+        ? 'Preparing Multi-Page Remedial & Lal Kitab Dossier PDF…'
+        : 'उपाय, रत्न एवं लाल किताब रिपोर्ट तैयार हो रही है…'
+    );
+    try {
+      const result = await downloadKundaliStrengthPdf({
+        kundali,
+        transitKundali,
+        doshReport,
+        yogasReport,
+        ashtakavargaReport,
+        dasha,
+        chartStyle: 'north',
+        isEn,
+        selectedDate: new Date(),
+        selectedPages: ['precautionsGemsUpaay', 'lalKitab', 'dashaTransitions'],
+        onProgress: (cur, total, label) => {
+          setPdfStatus(
+            isEn ? `Page ${cur}/${total}: ${label}` : `पृष्ठ ${cur}/${total}: ${label}`
+          );
+        },
+      });
+      setPdfStatus(
+        isEn
+          ? `Downloaded ${result.pageCount}-page Remedial Dossier (${result.filename})`
+          : `${result.pageCount}-पृष्ठ उपाय व लाल किताब रिपोर्ट डाउनलोड हुई`
+      );
+      window.setTimeout(() => setPdfStatus(null), 5000);
+    } catch {
+      setPdfStatus(isEn ? 'Could not generate Remedial PDF.' : 'उपाय PDF निर्माण में त्रुटि आई।');
+    } finally {
+      setPdfExporting(false);
+    }
+  };
+
   const handleFetchAiReading = async () => {
     setAiLoading(true);
     setAiError(null);
@@ -163,6 +203,47 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
           </button>
         </div>
       )}
+
+      {/* Quick Archival PDF Download Strip */}
+      <section className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/60 dark:bg-dark-surface-container/60">
+        <div className="flex items-center gap-2">
+          <span className="material-symbols-outlined text-[20px] text-[#6E091C] dark:text-[#E0A899]" aria-hidden="true">
+            menu_book
+          </span>
+          <div className="text-xs">
+            <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+              {isEn ? 'Archival PDF Reports' : 'प्रामाणिक PDF प्रतिवेदन'}
+            </span>
+            <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant ml-1.5 hidden sm:inline">
+              {isEn ? '• 100% Offline A4 Print-Ready' : '• १००% ऑफलाइन पारम्परिक A4 स्वरूप'}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            disabled={pdfExporting}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-light-primary disabled:opacity-50"
+            title={isEn ? 'Download 7-Chapter Janam Patrika PDF' : '७-अध्याय जन्म पत्रिका PDF डाउनलोड करें'}
+          >
+            <span className="material-symbols-outlined text-[15px] text-rose-600">picture_as_pdf</span>
+            <span>{isEn ? 'Janam Patrika' : 'जन्म पत्रिका'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownloadRemedialPdf}
+            disabled={pdfExporting}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-amber-300 dark:border-amber-700/60 bg-amber-50/70 dark:bg-amber-950/20 text-xs font-semibold text-amber-900 dark:text-amber-200 hover:border-amber-500 disabled:opacity-50"
+            title={isEn ? 'Download Complete Multi-Page Remedial Report PDF (Gemstones, Charity & Lal Kitab Precautions)' : 'संपूर्ण उपाय रिपोर्ट (रत्न, दान संहिता व लाल किताब सावधानियाँ) PDF डाउनलोड करें'}
+          >
+            <span className="material-symbols-outlined text-[15px] text-amber-600 dark:text-amber-400">diamond</span>
+            <span>{isEn ? 'Remedial Report' : 'उपाय रिपोर्ट'}</span>
+          </button>
+        </div>
+      </section>
 
       {/* 60-Second Interactive Chart Story + Offline Audio & PNG Share Card */}
       <SixtySecondChartStoryCard />

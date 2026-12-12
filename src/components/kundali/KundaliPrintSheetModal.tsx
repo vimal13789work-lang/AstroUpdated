@@ -477,6 +477,15 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                 >
                   {isEn ? 'Core 6 Summary' : 'मुख्य ६ सार'}
                 </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedPageIds(['precautionsGemsUpaay', 'lalKitab', 'dashaTransitions'])
+                  }
+                  className="px-2 py-0.5 rounded border border-rose-300 dark:border-rose-800 bg-rose-50/50 dark:bg-rose-950/20 text-[11px] font-medium text-rose-700 dark:text-rose-300 hover:border-rose-500"
+                >
+                  {isEn ? '💎 Remedies & Lal Kitab (3P)' : '💎 उपाय व लाल किताब रिपोर्ट'}
+                </button>
               </div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">

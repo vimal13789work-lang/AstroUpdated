@@ -30,23 +30,25 @@ interface VidyaTabMeta {
   hi: string;
   en: string;
   icon: string;
+  engineHintHi: string;
+  engineHintEn: string;
 }
 
 export const BHAVISHYA_VIDYA_TABS: VidyaTabMeta[] = [
-  { id: 'kundali-jyotish', index: 1, group: 'vedic', hi: 'कुंडली ज्योतिष', en: 'Kundali Jyotish', icon: 'auto_awesome' },
-  { id: 'lal-kitab', index: 2, group: 'vedic', hi: 'लाल किताब विद्या', en: 'Lal Kitab', icon: 'menu_book' },
-  { id: 'ganitiya-ank', index: 3, group: 'vedic', hi: 'गणितीय / अंक विद्या', en: 'Numerology', icon: 'calculate' },
-  { id: 'nandi-nadi', index: 4, group: 'vedic', hi: 'नंदी नाड़ी ज्योतिष', en: 'Nandi Nadi', icon: 'history_edu' },
-  { id: 'panch-pakshi', index: 5, group: 'vedic', hi: 'पंच पक्षी सिद्धांत', en: 'Panch Pakshi', icon: 'flutter_dash' },
-  { id: 'hastarekha', index: 6, group: 'body', hi: 'हस्तरेखा ज्योतिष', en: 'Palmistry', icon: 'back_hand' },
-  { id: 'nakshatra-kp', index: 7, group: 'vedic', hi: 'नक्षत्र व KP ज्योतिष', en: 'Nakshatra & KP', icon: 'stars' },
-  { id: 'angootha', index: 8, group: 'body', hi: 'अंगूठा शास्त्र', en: 'Thumb Shastra', icon: 'fingerprint' },
-  { id: 'samudrika', index: 9, group: 'body', hi: 'सामुद्रिक विद्या', en: 'Samudrika', icon: 'face' },
-  { id: 'chinese', index: 10, group: 'cards', hi: 'चीनी ज्योतिष', en: 'Chinese Zodiac', icon: 'pets' },
-  { id: 'tarot', index: 11, group: 'cards', hi: 'टैरो कार्ड', en: 'Tarot Cards', icon: 'style' },
-  { id: 'guhya', index: 12, group: 'esoteric', hi: 'गुह्य विद्या', en: 'Guhya Vidya', icon: 'visibility' },
-  { id: 'prana', index: 13, group: 'esoteric', hi: 'प्राण विद्या', en: 'Prana Vidya', icon: 'air' },
-  { id: 'ramal-shalaka', index: 14, group: 'esoteric', hi: 'रमल व राम शलाका', en: 'Ramal & Shalaka', icon: 'casino' },
+  { id: 'kundali-jyotish', index: 1, group: 'vedic', hi: 'कुंडली ज्योतिष', en: 'Kundali Jyotish', icon: 'auto_awesome', engineHintHi: 'संचालित: इन-हाउस पारशरी षड्बल एवं वैदिक कुंडली इंजन', engineHintEn: 'Powered by In-House Parashari Shadbala & Vedic Kundali Engine' },
+  { id: 'lal-kitab', index: 2, group: 'vedic', hi: 'लाल किताब विद्या', en: 'Lal Kitab', icon: 'menu_book', engineHintHi: 'संचालित: इन-हाउस लाल किताब डीप इंजन (१९३९ फरमान व वर्षफल)', engineHintEn: 'Powered by In-House Lal Kitab Deep Engine (1939 Farmans & Varshaphal)' },
+  { id: 'ganitiya-ank', index: 3, group: 'vedic', hi: 'गणितीय / अंक विद्या', en: 'Numerology', icon: 'calculate', engineHintHi: 'संचालित: इन-हाउस वैदिक अंक विद्या कैलकुलेटर इंजन', engineHintEn: 'Powered by In-House Vedic Numerology Calculator Engine' },
+  { id: 'nandi-nadi', index: 4, group: 'vedic', hi: 'नंदी नाड़ी ज्योतिष', en: 'Nandi Nadi', icon: 'history_edu', engineHintHi: 'संचालित: इन-हाउस नंदी नाड़ी ताड़पत्र विश्लेषण इंजन', engineHintEn: 'Powered by In-House Nandi Nadi Palm-Leaf Interpretation Engine' },
+  { id: 'panch-pakshi', index: 5, group: 'vedic', hi: 'पंच पक्षी सिद्धांत', en: 'Panch Pakshi', icon: 'flutter_dash', engineHintHi: 'संचालित: इन-हाउस पंच पक्षी सिद्धांत इंजन (गिद्ध, उल्लू, कौआ, मुर्गा, मोर)', engineHintEn: 'Powered by In-House Panch Pakshi Siddhanta Engine' },
+  { id: 'hastarekha', index: 6, group: 'body', hi: 'हस्तरेखा ज्योतिष', en: 'Palmistry', icon: 'back_hand', engineHintHi: 'संचालित: इन-हाउस हस्तरेखा एवं रेखा व्याख्या इंजन', engineHintEn: 'Powered by In-House Palmistry & Line Interpretation Engine' },
+  { id: 'nakshatra-kp', index: 7, group: 'vedic', hi: 'नक्षत्र व KP ज्योतिष', en: 'Nakshatra & KP', icon: 'stars', engineHintHi: 'संचालित: इन-हाउस कृष्णमूर्ति पद्धति (KP) कस्पल सब-लॉर्ड एवं ४-फोल्ड सिग्निफिकेटर इंजन', engineHintEn: 'Powered by In-House Krishnamurti Paddhati (KP) Cuspal Sub-Lord & 4-Fold Significators Engine' },
+  { id: 'angootha', index: 8, group: 'body', hi: 'अंगूठा शास्त्र', en: 'Thumb Shastra', icon: 'fingerprint', engineHintHi: 'संचालित: इन-हाउस अंगूठा छाप बायोमेट्रिक व्याख्या इंजन', engineHintEn: 'Powered by In-House Thumb Shastra Biometric Interpretation Engine' },
+  { id: 'samudrika', index: 9, group: 'body', hi: 'सामुद्रिक विद्या', en: 'Samudrika', icon: 'face', engineHintHi: 'संचालित: इन-हाउस सामुद्रिक शास्त्र शारीरिक बनावट इंजन', engineHintEn: 'Powered by In-House Samudrika Shastra Body Morphing Engine' },
+  { id: 'chinese', index: 10, group: 'cards', hi: 'चीनी ज्योतिष', en: 'Chinese Zodiac', icon: 'pets', engineHintHi: 'संचालित: इन-हाउस चीनी पशु-नामांकित राशि चक्र इंजन', engineHintEn: 'Powered by In-House Chinese Zodiac 12-Animal Year Cycle Engine' },
+  { id: 'tarot', index: 11, group: 'cards', hi: 'टैरो कार्ड', en: 'Tarot Cards', icon: 'style', engineHintHi: 'संचालित: इन-हाउस टैरो कार्ड ओरेकल स्प्रेड इंजन', engineHintEn: 'Powered by In-House Tarot Oracle & Card Spread Engine' },
+  { id: 'guhya', index: 12, group: 'esoteric', hi: 'गुह्य विद्या', en: 'Guhya Vidya', icon: 'visibility', engineHintHi: 'संचालित: इन-हाउस गुह्य विद्या रहस्य विश्लेषण इंजन', engineHintEn: 'Powered by In-House Esoteric Guhya Vidya Engine' },
+  { id: 'prana', index: 13, group: 'esoteric', hi: 'प्राण विद्या', en: 'Prana Vidya', icon: 'air', engineHintHi: 'संचालित: इन-हाउस प्राण विद्या एवं श्वास बुद्धि इंजन', engineHintEn: 'Powered by In-House Prana Vidya & Breath Intelligence Engine' },
+  { id: 'ramal-shalaka', index: 14, group: 'esoteric', hi: 'रमल व राम शलाका', en: 'Ramal & Shalaka', icon: 'casino', engineHintHi: 'संचालित: इन-हाउस रमल प्रश्नावली एवं श्री राम शलाका ओरेकल इंजन', engineHintEn: 'Powered by In-House Ramal Prashnavali & Shri Ram Shalaka Oracle Engine' },
 ];
 
 export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = ({
@@ -70,8 +72,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
     selectFamilyProfile,
     setIsProfileEditorOpen,
   } = useUserProfile();
-  const [groupFilter, setGroupFilter] = useState<'all' | VidyaTabMeta['group']>('all');
-  const [viewMode, setViewMode] = useState<'oracle' | 'synthesis'>('oracle');
+  const [groupFilter, setGroupFilter] = useState<'synthesis' | 'all' | VidyaTabMeta['group']>('synthesis');
 
   // CRITICAL REQUIREMENT: By default inside Bhavishya tab, ensure the logged-in user's
   // primary Kundali ('profile-self') is selected so all 14 oracles compute w.r.t. the logged-in user.
@@ -84,7 +85,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
 
   const visibleTabs = useMemo(
     () =>
-      groupFilter === 'all'
+      groupFilter === 'all' || groupFilter === 'synthesis'
         ? BHAVISHYA_VIDYA_TABS
         : BHAVISHYA_VIDYA_TABS.filter((t) => t.group === groupFilter),
     [groupFilter]
@@ -110,54 +111,6 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
     <div className="flex flex-col gap-5 pb-10">
       {/* Archival Workspace Masthead */}
       <header className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-col gap-1 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              <span>{isEn ? '14 Classical & Global Divination Traditions' : '१४ प्रामाणिक भविष्य एवं ज्योतिष विद्याएँ'}</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-medium text-light-primary dark:text-dark-primary">
-                {isSelfActive
-                  ? isEn
-                    ? 'Default Logged-in User Kundali Active'
-                    : 'डिफ़ॉल्ट लॉग-इन उपयोगकर्ता कुंडली सक्रिय'
-                  : isEn
-                    ? 'Family Profile Active'
-                    : 'परिवार सदस्य कुंडली सक्रिय'}
-              </span>
-            </div>
-            <h1 className="font-headline text-2xl sm:text-3xl font-bold text-light-on-surface dark:text-dark-on-surface tracking-tight">
-              {isEn ? 'Future Prediction & Classical Oracles' : 'भविष्य विद्याएँ एवं प्राच्य पूर्वानुमान केंद्र'}
-            </h1>
-            <p className="text-xs sm:text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-              {isEn
-                ? 'Explore all 14 predictive disciplines—from Vedic Kundali, Lal Kitab, Numerology, Nandi Nadi, Panch Pakshi, Palmistry, KP Nakshatra, Thumb & Samudrika to Chinese Zodiac, Tarot, Guhya, Prana, Ramal & Shri Ram Shalaka—personalized with layman life narration and remedies w.r.t. your birth chart.'
-                : 'कुंडली, लाल किताब, अंक विद्या, नंदी नाड़ी, पंच पक्षी, हस्तरेखा, नक्षत्र-KP, अंगूठा व सामुद्रिक शास्त्र से लेकर चीनी ज्योतिष, टैरो, गुह्य, प्राण विद्या, रमल प्रश्नावली व श्री राम शलाका तक—सभी १४ भविष्य विद्याएँ आपकी जन्म कुंडली व ग्रहों के आधार पर सरल जीवन व्याख्या व उपायों सहित।'}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {!isSelfActive && savedProfiles.some((p) => p.id === 'profile-self') && (
-              <button
-                type="button"
-                onClick={() => selectFamilyProfile('profile-self')}
-                className="px-3 py-2 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 whitespace-nowrap shadow-xs"
-              >
-                {isEn ? '↺ Reset to Logged-in User (Self)' : '↺ मेरी कुंडली पर लौटें (स्वयं)'}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setIsProfileEditorOpen(true);
-                onJumpToKundaliSubView('overview');
-              }}
-              className="px-3 py-2 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0"
-            >
-              {isEn ? 'Edit Birth Details' : 'जन्म विवरण संपादित करें'}
-            </button>
-          </div>
-        </div>
-
         {/* Dedicated Logged-In User & Active Birth Kundali Banner */}
         <div className="rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-3 sm:p-3.5 flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2">
@@ -242,109 +195,89 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
           </div>
         </div>
 
-        {/* Master View Mode Switcher + Category Filter Strip */}
-        <div className="flex flex-col gap-2.5 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setViewMode((m) => (m === 'synthesis' ? 'oracle' : 'synthesis'))}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-all shadow-xs cursor-pointer select-none ${
-                  viewMode === 'synthesis'
-                    ? 'bg-amber-800 text-amber-50 dark:bg-amber-400 dark:text-amber-950 ring-2 ring-amber-500/50'
-                    : 'border border-amber-800/40 dark:border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 hover:bg-amber-100/90'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  all_inclusive
-                </span>
-                <span>
-                  {viewMode === 'synthesis'
-                    ? (isEn ? 'Viewing: 14-Oracle Maha Synthesis' : 'सक्रिय: १४ विद्या महा-संश्लेषण')
-                    : (isEn ? '🌟 14-Oracle Maha Synthesis & Diagnostics' : '🌟 १४ विद्या महा-संश्लेषण व निदान केंद्र')}
-                </span>
-              </button>
+        {/* Master View Mode Switcher + Unified Tab Strip with Category Filters */}
+        {/* Unified Tab Strip with Maha Synthesis Button + Category Filters + Oracle Tabs */}
+        <div className="pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+          <nav
+            aria-label={isEn ? 'Future Prediction Sub-Tabs and Categories' : 'भविष्य विद्या श्रेणियाँ व उप-टैब'}
+            className="flex flex-wrap gap-1.5 items-center overflow-x-auto no-scrollbar py-1"
+          >
+            {/* Category Group Filters (Including Maha Synthesis as first option) */}
+            {(
+              [
+                { id: 'synthesis', hi: '🌟 महा-संश्लेषण', en: '🌟 Maha Synthesis' },
+                { id: 'all', hi: '📂 सभी १४ विद्याएँ', en: '📂 All 14' },
+                { id: 'vedic', hi: '🕉️ वैदिक, नाड़ी व अंक (६)', en: '🕉️ Vedic & Nadi (6)' },
+                { id: 'body', hi: '✋ हस्त, अंगूठा व सामुद्रिक (३)', en: '✋ Palm & Body (3)' },
+                { id: 'cards', hi: '🎴 चीनी व टैरो (२)', en: '🎴 Chinese & Tarot (2)' },
+                { id: 'esoteric', hi: '🔮 गुह्य, प्राण व रमल (३)', en: '🔮 Esoteric & Ramal (3)' },
+              ] as const
+            ).map((g) => {
+              const isGroupActive = groupFilter === g.id;
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setGroupFilter(g.id)}
+                  title={isEn ? g.en : g.hi}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer select-none ${
+                    isGroupActive
+                      ? 'bg-amber-800 text-amber-50 dark:bg-amber-400 dark:text-amber-950 shadow-xs ring-1 ring-amber-500/50'
+                      : 'border border-amber-800/30 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 hover:border-amber-500'
+                  }`}
+                >
+                  <span>{isEn ? g.en : g.hi}</span>
+                </button>
+              );
+            })}
 
-              {viewMode === 'oracle' && (
-                <div className="flex items-center gap-1 p-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container overflow-x-auto no-scrollbar">
-                  {(
-                    [
-                      { id: 'all', hi: 'सभी १४ विद्याएँ', en: 'All 14' },
-                      { id: 'vedic', hi: 'वैदिक, नाड़ी व अंक (६)', en: 'Vedic & Nadi (6)' },
-                      { id: 'body', hi: 'हस्त, अंगूठा व सामुद्रिक (३)', en: 'Palm & Body (3)' },
-                      { id: 'cards', hi: 'चीनी व टैरो (२)', en: 'Chinese & Tarot (2)' },
-                      { id: 'esoteric', hi: 'गुह्य, प्राण व रमल (३)', en: 'Guhya, Prana & Ramal (3)' },
-                    ] as const
-                  ).map((g) => (
+            {groupFilter !== 'synthesis' && (
+              <>
+                <span aria-hidden="true" className="text-light-outline mx-1">|</span>
+
+                {/* Individual Oracle Tabs */}
+                {visibleTabs.map((tab) => {
+                  const isActive = tab.id === subView;
+                  return (
                     <button
-                      key={g.id}
+                      key={tab.id}
                       type="button"
-                      onClick={() => setGroupFilter(g.id)}
-                      className={`px-2.5 py-1 rounded text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                        groupFilter === g.id
-                          ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary shadow-xs'
-                          : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                      onClick={() => {
+                        onChangeSubView(tab.id);
+                      }}
+                      title={isEn ? tab.engineHintEn : tab.engineHintHi}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer select-none ${
+                        isActive
+                          ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs'
+                          : 'border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 text-light-on-surface dark:text-dark-on-surface hover:border-light-primary/60'
                       }`}
                     >
-                      {isEn ? g.en : g.hi}
+                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                        {tab.icon}
+                      </span>
+                      <span className="font-mono tabular-nums text-[10px] opacity-75">
+                        {fmt(tab.index)}.
+                      </span>
+                      <span>{isEn ? tab.en : tab.hi}</span>
                     </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <span className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {viewMode === 'synthesis'
-                ? (isEn ? 'Composite 14-Oracle Mode' : 'समग्र १४-विद्या मोड')
-                : isEn
-                  ? `Active: ${activeTabMeta.index} / 14 · ${activeTabMeta.en}`
-                  : `सक्रिय: ${fmt(activeTabMeta.index)} / १४ · ${activeTabMeta.hi}`}
-            </span>
-          </div>
-
-          {viewMode === 'oracle' && (
-            <nav
-              aria-label={isEn ? 'Future Prediction Sub-Tabs' : 'भविष्य विद्या उप-टैब'}
-              className="flex flex-wrap gap-1.5"
-            >
-              {visibleTabs.map((tab) => {
-                const isActive = tab.id === subView;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => onChangeSubView(tab.id)}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer select-none ${
-                      isActive
-                        ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs'
-                        : 'border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 text-light-on-surface dark:text-dark-on-surface hover:border-light-primary/60'
-                    }`}
-                  >
-                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                      {tab.icon}
-                    </span>
-                    <span className="font-mono tabular-nums text-[10px] opacity-75">
-                      {fmt(tab.index)}.
-                    </span>
-                    <span>{isEn ? tab.en : tab.hi}</span>
-                  </button>
-                );
-              })}
-            </nav>
-          )}
+                  );
+                })}
+              </>
+            )}
+          </nav>
         </div>
       </header>
 
       {/* Active Sub-Tab Body */}
-      {viewMode === 'synthesis' ? (
+      {groupFilter === 'synthesis' ? (
         <BhavishyaMahaSynthesisView
           panchang={panchang}
           selectedDate={selectedDate}
           nowMinutes={nowMinutes}
           languageMode={languageMode}
           onChangeSubView={(sub) => {
-            setViewMode('oracle');
+            setGroupFilter('all');
             onChangeSubView(sub);
           }}
           onJumpToKundaliSubView={onJumpToKundaliSubView}
