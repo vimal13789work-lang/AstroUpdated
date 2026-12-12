@@ -484,6 +484,9 @@ export const SWARA_VIGYAN_MAP: Record<'left' | 'right' | 'both', SwaraAdvice> = 
       lalKitabAnalysisEn: 'Ida resonates with a peaceful Moon, dissolving mental restlessness and harsh speech.',
       lalKitabRemedyHi: 'थोड़ा सा स्वच्छ जल पीकर और माता/वरिष्ठों का स्मरण करके कार्य आरंभ करें।',
       lalKitabRemedyEn: 'Sip clean water mindfully and begin with calm gratitude.',
+      calculationReasonHi: 'शिव स्वरोदय शास्त्र: तात्कालिक चंद्र स्वर (इड़ा नाड़ी) शांत व स्थायी कार्यों के लिए 86% अनुकूलता रखता है।',
+      calculationReasonEn: 'Shiva Swarodaya: Active Lunar breath (Ida Nadi) gives 86% favorability for calm, enduring, and constructive actions.',
+      calculationFormula: 'चंद्र स्वर (इड़ा) आधार = 86%',
     },
   },
   right: {
@@ -525,6 +528,9 @@ export const SWARA_VIGYAN_MAP: Record<'left' | 'right' | 'both', SwaraAdvice> = 
       lalKitabAnalysisEn: 'Pingala activates Sun-Mars vitality; disciplined focus brings swift wins.',
       lalKitabRemedyHi: 'सूर्य का स्मरण कर गुड़/जल का एक घूँट लें और स्पष्ट लक्ष्य पर काम करें।',
       lalKitabRemedyEn: 'Take a sip of water with steady posture and focus on your highest-impact task.',
+      calculationReasonHi: 'शिव स्वरोदय शास्त्र: तात्कालिक सूर्य स्वर (पिंगला नाड़ी) कर्म, पराक्रम व निष्पादन के लिए 84% अनुकूलता रखता है।',
+      calculationReasonEn: 'Shiva Swarodaya: Dominant Solar breath (Pingala Nadi) provides 84% favorability for execution, physical stamina, and decisive action.',
+      calculationFormula: 'सूर्य स्वर (पिंगला) कर्म-सिद्धि = 84%',
     },
   },
   both: {
@@ -566,6 +572,9 @@ export const SWARA_VIGYAN_MAP: Record<'left' | 'right' | 'both', SwaraAdvice> = 
       lalKitabAnalysisEn: 'Sushumna harmonizes Ketu and Jupiter, clarifying intuition and inner peace.',
       lalKitabRemedyHi: 'इस क्षण में अपने इष्ट का स्मरण करें और किसी के प्रति शुभ कामना भेजें।',
       lalKitabRemedyEn: 'Silently send goodwill to loved ones and remember your guiding deity.',
+      calculationReasonHi: 'शिव स्वरोदय शास्त्र: सुषुम्ना नाड़ी आध्यात्मिक ध्यान व मंत्र-जप के लिए 78% साम्यावस्था (Equilibrium) प्रदान करती है।',
+      calculationReasonEn: 'Shiva Swarodaya: Sushumna transitional balance delivers 78% equilibrium, ideal for inward contemplation rather than commercial risk.',
+      calculationFormula: 'सुषुम्ना संधि-काल संतुलन = 78%',
     },
   },
 };

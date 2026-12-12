@@ -17,6 +17,7 @@ import {
   getRecommendedThumbPattern,
 } from '../../lib/bhavishyaVidyaEngine';
 import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
+import { SmallResultPill } from '../common/SmallResultPill';
 
 interface BodyAndSignProps {
   subView: 'hastarekha' | 'nakshatra-kp' | 'angootha' | 'samudrika';
@@ -245,14 +246,18 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
                 {palmReport.scores.map((s) => (
                   <div
                     key={s.labelEn}
-                    className="px-2.5 py-1.5 rounded border border-amber-800/20 dark:border-amber-500/20 bg-white/70 dark:bg-black/20 flex items-center justify-between"
+                    className="px-2.5 py-1.5 rounded border border-amber-800/20 dark:border-amber-500/20 bg-white/70 dark:bg-black/20 flex items-center justify-between gap-1"
                   >
                     <span className="text-[11px] text-light-on-surface dark:text-dark-on-surface truncate">
                       {isEn ? s.labelEn : s.labelHi}
                     </span>
-                    <span className="font-mono tabular-nums font-bold text-light-primary dark:text-dark-primary">
-                      {fmt(s.pct)}%
-                    </span>
+                    <SmallResultPill
+                      percentage={s.pct}
+                      label=""
+                      contextTitleHi={`${s.labelHi} रेखा बल`}
+                      contextTitleEn={`${s.labelEn} Line Strength`}
+                      showProgressBar={false}
+                    />
                   </div>
                 ))}
               </div>

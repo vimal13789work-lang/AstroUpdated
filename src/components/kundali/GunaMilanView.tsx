@@ -7,6 +7,7 @@ import { calculateCouplePowerDominanceReport } from '../../lib/grahaPowerAndDomi
 import { AshtakootaRadarSvg } from './KundaliChartVisuals';
 import { KundaliSynergyMatchRadar } from './KundaliSynergyMatchRadar';
 import { NakshatraQuickChecker } from './NakshatraQuickChecker';
+import { SmallResultPill } from '../common/SmallResultPill';
 
 interface GunaMilanViewProps {
   selectedDate: Date;
@@ -308,10 +309,17 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
               </text>
             </svg>
 
-            <div className="flex flex-col gap-gutter-xs">
-              <span className="font-mono text-label-sm text-light-tertiary dark:text-dark-tertiary uppercase">
-                {milanReport.percentage}% {isEn ? 'Compatibility' : 'अनुकूलता'}
-              </span>
+            <div className="flex flex-col gap-gutter-xs items-start">
+              <SmallResultPill
+                percentage={milanReport.percentage}
+                label={isEn ? 'Compatibility' : 'अनुकूलता'}
+                calculationReasonHi={`अष्टकूट गुण मिलान: ३६ गुणों में से ${milanReport.totalObtained} गुण प्राप्त हुए। शास्त्रीय अनुपात (${milanReport.totalObtained} / ३६ × १००) = ${milanReport.percentage}% अनुकूलता।`}
+                calculationReasonEn={`Ashtakoota Guna Milan: Obtained ${milanReport.totalObtained} of 36 gunas. Classical ratio (${milanReport.totalObtained} / 36 × 100) = ${milanReport.percentage}% compatibility.`}
+                calculationFormula={`(${milanReport.totalObtained} / 36) × 100 = ${milanReport.percentage}%`}
+                contextTitleHi="अष्टकूट गुण मिलान (३६ गुण)"
+                contextTitleEn="Ashtakoota Milan (36 Gunas)"
+                showProgressBar={false}
+              />
               <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
                 {milanReport.verdictTitleHi}
               </h2>

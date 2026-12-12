@@ -327,6 +327,9 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
       lalKitabAnalysisHi: `लाल किताब अनुसार वर्तमान सबसे संवेदनशील गोचर ग्रह (${PLANET_NAMES_HI[topWatch.planet.key]}) को दिन के उजाले में सरल घरेलू उपाय से शांत रखें।`,
       lalKitabRemedyEn: watchSpec.lkRemedyEn,
       lalKitabRemedyHi: watchSpec.lkRemedyHi,
+      calculationReasonHi: `गोचर शुभाशुभ अनुपात: कुल ${gocharRows.length} ग्रहों में से ${beneficRows.length} ग्रह जन्म चन्द्र से शुभ भावों में गोचरस्थ हैं (${Math.round((beneficRows.length / Math.max(1, gocharRows.length)) * 100)}%), जो 28% से 88% की सीमा में समायोजित होकर ${goodPct}% बनते हैं।`,
+      calculationReasonEn: `Transit Benefic Ratio: ${beneficRows.length} of ${gocharRows.length} planets are transiting supportive houses from natal Moon (${Math.round((beneficRows.length / Math.max(1, gocharRows.length)) * 100)}%), bounded in standard [28%, 88%] range = ${goodPct}%.`,
+      calculationFormula: `(${beneficRows.length} / ${gocharRows.length}) × 100 = ${goodPct}%`,
     };
   }, [gocharRows, dasha.activeMahadasha.planet, dasha.activeAntardasha.planet]);
 

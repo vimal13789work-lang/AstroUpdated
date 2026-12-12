@@ -48,6 +48,15 @@ export interface LaymanVerdictBundle {
   lalKitabRemedyHi: string;
   precautionEn?: string;
   precautionHi?: string;
+  calculationReasonHi?: string;
+  calculationReasonEn?: string;
+  calculationFormula?: string;
+  dayToDayLifeImpactHi?: string;
+  dayToDayLifeImpactEn?: string;
+  deficiencyRisksHi?: string;
+  deficiencyRisksEn?: string;
+  improvementPlanHi?: string;
+  improvementPlanEn?: string;
 }
 
 export interface LalKitabVarshaphalShift {

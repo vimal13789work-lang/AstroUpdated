@@ -10,6 +10,8 @@ import { VedicAndNadiOraclesView } from './VedicAndNadiOraclesView';
 import { BodyAndSignReadingView } from './BodyAndSignReadingView';
 import { GlobalAndCardOraclesView } from './GlobalAndCardOraclesView';
 import { EsotericAndRamalView } from './EsotericAndRamalView';
+import { NumerologyCalculatorWorkspaceView } from './NumerologyCalculatorWorkspaceView';
+import { BhavishyaMahaSynthesisView } from './BhavishyaMahaSynthesisView';
 
 interface BhavishyaVidyaWorkspaceProps {
   panchang: PanchangData;
@@ -69,6 +71,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
     setIsProfileEditorOpen,
   } = useUserProfile();
   const [groupFilter, setGroupFilter] = useState<'all' | VidyaTabMeta['group']>('all');
+  const [viewMode, setViewMode] = useState<'oracle' | 'synthesis'>('oracle');
 
   // CRITICAL REQUIREMENT: By default inside Bhavishya tab, ensure the logged-in user's
   // primary Kundali ('profile-self') is selected so all 14 oracles compute w.r.t. the logged-in user.
@@ -239,113 +242,165 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
           </div>
         </div>
 
-        {/* Category Filter Strip + All 14 Sub-Tabs */}
+        {/* Master View Mode Switcher + Category Filter Strip */}
         <div className="flex flex-col gap-2.5 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1 p-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container overflow-x-auto no-scrollbar">
-              {(
-                [
-                  { id: 'all', hi: 'सभी १४ विद्याएँ', en: 'All 14' },
-                  { id: 'vedic', hi: 'वैदिक, नाड़ी व अंक (६)', en: 'Vedic & Nadi (6)' },
-                  { id: 'body', hi: 'हस्त, अंगूठा व सामुद्रिक (३)', en: 'Palm & Body (3)' },
-                  { id: 'cards', hi: 'चीनी व टैरो (२)', en: 'Chinese & Tarot (2)' },
-                  { id: 'esoteric', hi: 'गुह्य, प्राण व रमल (३)', en: 'Guhya, Prana & Ramal (3)' },
-                ] as const
-              ).map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => setGroupFilter(g.id)}
-                  className={`px-2.5 py-1 rounded text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                    groupFilter === g.id
-                      ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary shadow-xs'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
-                  }`}
-                >
-                  {isEn ? g.en : g.hi}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setViewMode((m) => (m === 'synthesis' ? 'oracle' : 'synthesis'))}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-all shadow-xs cursor-pointer select-none ${
+                  viewMode === 'synthesis'
+                    ? 'bg-amber-800 text-amber-50 dark:bg-amber-400 dark:text-amber-950 ring-2 ring-amber-500/50'
+                    : 'border border-amber-800/40 dark:border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 hover:bg-amber-100/90'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  all_inclusive
+                </span>
+                <span>
+                  {viewMode === 'synthesis'
+                    ? (isEn ? 'Viewing: 14-Oracle Maha Synthesis' : 'सक्रिय: १४ विद्या महा-संश्लेषण')
+                    : (isEn ? '🌟 14-Oracle Maha Synthesis & Diagnostics' : '🌟 १४ विद्या महा-संश्लेषण व निदान केंद्र')}
+                </span>
+              </button>
+
+              {viewMode === 'oracle' && (
+                <div className="flex items-center gap-1 p-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container overflow-x-auto no-scrollbar">
+                  {(
+                    [
+                      { id: 'all', hi: 'सभी १४ विद्याएँ', en: 'All 14' },
+                      { id: 'vedic', hi: 'वैदिक, नाड़ी व अंक (६)', en: 'Vedic & Nadi (6)' },
+                      { id: 'body', hi: 'हस्त, अंगूठा व सामुद्रिक (३)', en: 'Palm & Body (3)' },
+                      { id: 'cards', hi: 'चीनी व टैरो (२)', en: 'Chinese & Tarot (2)' },
+                      { id: 'esoteric', hi: 'गुह्य, प्राण व रमल (३)', en: 'Guhya, Prana & Ramal (3)' },
+                    ] as const
+                  ).map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => setGroupFilter(g.id)}
+                      className={`px-2.5 py-1 rounded text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                        groupFilter === g.id
+                          ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary shadow-xs'
+                          : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                      }`}
+                    >
+                      {isEn ? g.en : g.hi}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
+
             <span className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {isEn
-                ? `Active: ${activeTabMeta.index} / 14 · ${activeTabMeta.en}`
-                : `सक्रिय: ${fmt(activeTabMeta.index)} / १४ · ${activeTabMeta.hi}`}
+              {viewMode === 'synthesis'
+                ? (isEn ? 'Composite 14-Oracle Mode' : 'समग्र १४-विद्या मोड')
+                : isEn
+                  ? `Active: ${activeTabMeta.index} / 14 · ${activeTabMeta.en}`
+                  : `सक्रिय: ${fmt(activeTabMeta.index)} / १४ · ${activeTabMeta.hi}`}
             </span>
           </div>
 
-          <nav
-            aria-label={isEn ? 'Future Prediction Sub-Tabs' : 'भविष्य विद्या उप-टैब'}
-            className="flex flex-wrap gap-1.5"
-          >
-            {visibleTabs.map((tab) => {
-              const isActive = tab.id === subView;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => onChangeSubView(tab.id)}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                    isActive
-                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs'
-                      : 'border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 text-light-on-surface dark:text-dark-on-surface hover:border-light-primary/60'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                    {tab.icon}
-                  </span>
-                  <span className="font-mono tabular-nums text-[10px] opacity-75">
-                    {fmt(tab.index)}.
-                  </span>
-                  <span>{isEn ? tab.en : tab.hi}</span>
-                </button>
-              );
-            })}
-          </nav>
+          {viewMode === 'oracle' && (
+            <nav
+              aria-label={isEn ? 'Future Prediction Sub-Tabs' : 'भविष्य विद्या उप-टैब'}
+              className="flex flex-wrap gap-1.5"
+            >
+              {visibleTabs.map((tab) => {
+                const isActive = tab.id === subView;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => onChangeSubView(tab.id)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer select-none ${
+                      isActive
+                        ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs'
+                        : 'border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 text-light-on-surface dark:text-dark-on-surface hover:border-light-primary/60'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                      {tab.icon}
+                    </span>
+                    <span className="font-mono tabular-nums text-[10px] opacity-75">
+                      {fmt(tab.index)}.
+                    </span>
+                    <span>{isEn ? tab.en : tab.hi}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
         </div>
       </header>
 
       {/* Active Sub-Tab Body */}
-      {(subView === 'kundali-jyotish' ||
-        subView === 'lal-kitab' ||
-        subView === 'ganitiya-ank' ||
-        subView === 'nandi-nadi' ||
-        subView === 'panch-pakshi') && (
-        <VedicAndNadiOraclesView
-          subView={subView}
+      {viewMode === 'synthesis' ? (
+        <BhavishyaMahaSynthesisView
           panchang={panchang}
           selectedDate={selectedDate}
           nowMinutes={nowMinutes}
           languageMode={languageMode}
+          onChangeSubView={(sub) => {
+            setViewMode('oracle');
+            onChangeSubView(sub);
+          }}
           onJumpToKundaliSubView={onJumpToKundaliSubView}
         />
-      )}
+      ) : (
+        <>
+          {subView === 'ganitiya-ank' && (
+            <NumerologyCalculatorWorkspaceView
+              selectedDate={selectedDate}
+              nowMinutes={nowMinutes}
+              languageMode={languageMode}
+              onJumpToKundaliSubView={onJumpToKundaliSubView}
+            />
+          )}
 
-      {(subView === 'hastarekha' ||
-        subView === 'nakshatra-kp' ||
-        subView === 'angootha' ||
-        subView === 'samudrika') && (
-        <BodyAndSignReadingView
-          subView={subView}
-          languageMode={languageMode}
-          onJumpToKundaliSubView={onJumpToKundaliSubView}
-        />
-      )}
+          {(subView === 'kundali-jyotish' ||
+            subView === 'lal-kitab' ||
+            subView === 'nandi-nadi' ||
+            subView === 'panch-pakshi') && (
+            <VedicAndNadiOraclesView
+              subView={subView}
+              panchang={panchang}
+              selectedDate={selectedDate}
+              nowMinutes={nowMinutes}
+              languageMode={languageMode}
+              onJumpToKundaliSubView={onJumpToKundaliSubView}
+            />
+          )}
 
-      {(subView === 'chinese' || subView === 'tarot') && (
-        <GlobalAndCardOraclesView
-          subView={subView}
-          languageMode={languageMode}
-          onJumpToKundaliSubView={onJumpToKundaliSubView}
-        />
-      )}
+          {(subView === 'hastarekha' ||
+            subView === 'nakshatra-kp' ||
+            subView === 'angootha' ||
+            subView === 'samudrika') && (
+            <BodyAndSignReadingView
+              subView={subView}
+              languageMode={languageMode}
+              onJumpToKundaliSubView={onJumpToKundaliSubView}
+            />
+          )}
 
-      {(subView === 'guhya' || subView === 'prana' || subView === 'ramal-shalaka') && (
-        <EsotericAndRamalView
-          subView={subView}
-          languageMode={languageMode}
-          onJumpToKundaliSubView={onJumpToKundaliSubView}
-        />
+          {(subView === 'chinese' || subView === 'tarot') && (
+            <GlobalAndCardOraclesView
+              subView={subView}
+              languageMode={languageMode}
+              onJumpToKundaliSubView={onJumpToKundaliSubView}
+            />
+          )}
+
+          {(subView === 'guhya' || subView === 'prana' || subView === 'ramal-shalaka') && (
+            <EsotericAndRamalView
+              subView={subView}
+              languageMode={languageMode}
+              onJumpToKundaliSubView={onJumpToKundaliSubView}
+            />
+          )}
+        </>
       )}
     </div>
   );

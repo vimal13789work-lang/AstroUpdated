@@ -23,6 +23,7 @@ import { calculateAshtakootaMilan } from '../../lib/ashtakootaMilan';
 import { calculateCouplePowerDominanceReport } from '../../lib/grahaPowerAndDominance';
 import { INDIAN_CITIES } from '../../data/indianCities';
 import { downloadIcsFile } from '../../lib/icsExporter';
+import { SmallResultPill } from '../common/SmallResultPill';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
 import { VedicAmbientSoundscapePanel } from '../bhakti/VedicAmbientSoundscapePanel';
@@ -1351,13 +1352,18 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                     {coupleDominance.person1Name} × {coupleDominance.person2Name}
                   </h2>
                 </div>
-                <div className="text-right shrink-0">
-                  <div className="font-mono tabular-nums text-xl font-bold text-light-tertiary dark:text-dark-tertiary">
-                    {coupleDominance.energyMatchPct}%
-                  </div>
-                  <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {pickLang(languageMode, 'ऊर्जा सामंजस्य', 'Energy Match')}
-                  </div>
+                <div className="shrink-0">
+                  <SmallResultPill
+                    percentage={coupleDominance.energyMatchPct}
+                    label={pickLang(languageMode, 'ऊर्जा सामंजस्य', 'Energy Match')}
+                    calculationReasonHi={coupleDominance.energyMatchReasonHi}
+                    calculationReasonEn={coupleDominance.energyMatchReasonEn}
+                    calculationFormula={coupleDominance.energyMatchFormula}
+                    contextTitleHi="दांपत्य ऊर्जा सामंजस्य (Synastry Energy)"
+                    contextTitleEn="Relationship Energy Match"
+                    size="md"
+                    showProgressBar={true}
+                  />
                 </div>
               </header>
 

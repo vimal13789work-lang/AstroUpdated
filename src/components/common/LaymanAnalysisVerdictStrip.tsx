@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useToast } from '../../context/ToastContext';
 import type { LaymanVerdictBundle } from '../../lib/lalKitabDeepEngine';
 import { formatDigits } from '../../lib/numeralUtils';
+import { SmallResultPill } from './SmallResultPill';
 
 interface LaymanAnalysisVerdictStripProps {
   bundle: LaymanVerdictBundle;
@@ -30,6 +31,38 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
   const { showToast } = useToast();
   const isEn = languageMode === 'en';
   const fmt = (v: string | number) => formatDigits(v, numeralStyle);
+
+  const [showDeepImpact, setShowDeepImpact] = useState(false);
+
+  const dayToDayImpact = isEn
+    ? bundle.dayToDayLifeImpactEn ||
+      `${bundle.goodEn} In daily routine, this vibration directly steers morning focus, workplace communication, and financial choices. ${
+        bundle.tone === 'good'
+          ? 'Consistent timing multiplies positive outcomes.'
+          : bundle.tone === 'caution'
+            ? 'Pause before hasty commitments and review documents twice.'
+            : 'Pacing effort with mindful breath keeps energy grounded.'
+      }`
+    : bundle.dayToDayLifeImpactHi ||
+      `${bundle.goodHi} दैनिक दिनचर्या में यह ऊर्जा आपके सुबह के संकल्प, कार्यस्थल पर बातचीत और वित्तीय लेन-देन में सीधे प्रभाव डालती है। ${
+        bundle.tone === 'good'
+          ? 'सकारात्मक सोच और समय-पालन से परिणाम दोगुने होते हैं।'
+          : bundle.tone === 'caution'
+            ? 'निर्णय लेते समय जल्दबाज़ी न करें और हर दस्तावेज ध्यान से पढ़ें।'
+            : 'दिनभर में नियमित छोटे विराम लेकर काम करने से ऊर्जा संतुलित रहती है।'
+      }`;
+
+  const deficiencyRisks = isEn
+    ? bundle.deficiencyRisksEn ||
+      `If this specific area is weak or afflicted: ${bundle.badEn} Unprovoked anxiety, money circulation bottlenecks, imposter syndrome, communication misunderstandings with peers/family, and restless sleep patterns can surface.`
+    : bundle.deficiencyRisksHi ||
+      `यदि यह क्षेत्र निर्बल या पीड़ित हो तो: ${bundle.badHi} अकारण मानसिक बेचैनी, कार्य में टालमटोल, धन का अनावश्यक अपव्यय, निर्णय में संशय और संबंधों में व्यर्थ तनाव उत्पन्न हो सकता है।`;
+
+  const improvementPlan = isEn
+    ? bundle.improvementPlanEn ||
+      `1. Action Habit: ${bundle.laymanRemedyEn} 2. Lal Kitab Household Key: ${bundle.lalKitabRemedyEn} 3. Grounding Routine: Take two 5-minute conscious breath pauses daily and steer away from draining debates.`
+    : bundle.improvementPlanHi ||
+      `१. व्यावहारिक दिनचर्या: ${bundle.laymanRemedyHi} २. लाल किताब घरेलू युक्ति: ${bundle.lalKitabRemedyHi} ३. आंतरिक संतुलन: दिन में दो बार ५ मिनट मौन प्राणायाम करें और वाणी में सत्य व सौम्यता रखें।`;
 
   const toneLabel =
     bundle.tone === 'good'
@@ -113,17 +146,15 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div className="flex flex-col items-end gap-0.5 min-w-[84px]">
-            <span className="font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {isEn ? 'Favorability' : 'अनुकूलता'} {fmt(bundle.goodPct)}%
-            </span>
-            <div className="w-20 h-1.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
-              <div
-                className={`h-full ${barFillClass}`}
-                style={{ width: `${Math.max(10, Math.min(100, bundle.goodPct))}%` }}
-              />
-            </div>
-          </div>
+          <SmallResultPill
+            percentage={bundle.goodPct}
+            tone={bundle.tone}
+            calculationReasonHi={bundle.calculationReasonHi}
+            calculationReasonEn={bundle.calculationReasonEn}
+            calculationFormula={bundle.calculationFormula}
+            contextTitleHi={bundle.titleHi}
+            contextTitleEn={bundle.titleEn}
+          />
 
           {showCopyButton && (
             <button
@@ -196,6 +227,72 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
           </p>
         </div>
       </div>
+
+      {/* Deep Life Impact & Deficiency Diagnostics Toggle Button */}
+      <button
+        type="button"
+        onClick={() => setShowDeepImpact((prev: boolean) => !prev)}
+        className="w-full flex items-center justify-between p-2.5 rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 hover:bg-light-surface-container-high/50 text-left transition-colors cursor-pointer select-none"
+      >
+        <div className="flex items-center gap-2">
+          <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">
+            troubleshoot
+          </span>
+          <span className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
+            {isEn
+              ? 'Deep Diagnostics: Day-to-Day Life Impact · Deficiency Risks & Action Plan'
+              : 'गहन निदान: दैनिक जीवन प्रभाव · निर्बल होने पर संकट व सुधार कार्ययोजना'}
+          </span>
+        </div>
+        <div className="flex items-center gap-1 text-[11px] font-medium text-light-primary dark:text-dark-primary">
+          <span>{showDeepImpact ? (isEn ? 'Hide' : 'संक्षेप करें') : (isEn ? 'View Analysis' : 'विस्तार देखें')}</span>
+          <span
+            className="material-symbols-outlined text-[18px] transition-transform duration-200"
+            style={{ transform: showDeepImpact ? 'rotate(180deg)' : 'none' }}
+            aria-hidden="true"
+          >
+            expand_more
+          </span>
+        </div>
+      </button>
+
+      {/* Deep Impact & Risk Diagnostics Panel */}
+      {showDeepImpact && (
+        <div className="rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-3.5 flex flex-col gap-3 text-xs animate-in fade-in duration-150">
+          {/* Day-to-Day Impact */}
+          <div className="flex flex-col gap-1 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40 pb-2.5">
+            <div className="flex items-center gap-1.5 font-bold text-light-primary dark:text-dark-primary">
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">calendar_today</span>
+              <span>{isEn ? 'Day-to-Day Life Impact (Daily Routine & Work)' : 'दैनिक जीवन में वास्तविक प्रभाव (दिनचर्या व कार्यक्षेत्र)'}</span>
+            </div>
+            <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed pl-5">
+              {dayToDayImpact}
+            </p>
+          </div>
+
+          {/* Deficiency Risks */}
+          <div className="flex flex-col gap-1 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40 pb-2.5">
+            <div className="flex items-center gap-1.5 font-bold text-rose-800 dark:text-rose-300">
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">warning</span>
+              <span>{isEn ? 'Problems if this area is weak / afflicted (Deficiency Risks)' : 'यदि यह क्षेत्र निर्बल हो तो क्या संकट या परेशानियाँ आती हैं?'}</span>
+            </div>
+            <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed pl-5">
+              {deficiencyRisks}
+            </p>
+          </div>
+
+          {/* Actionable Improvement Plan */}
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-1.5 font-bold text-emerald-800 dark:text-emerald-300">
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">build_circle</span>
+              <span>{isEn ? 'Action Plan: What should be done to improve this?' : 'सुधार व सशक्तिकरण हेतु क्या करें?'}</span>
+            </div>
+            <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed pl-5">
+              {improvementPlan}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Optional Precaution Footer + Studio Link */}
       {(bundle.precautionEn || bundle.precautionHi || onOpenLalKitabStudio) && (

@@ -285,7 +285,7 @@ export function reduceToSingleDigit(n: number): number {
   return x;
 }
 
-const CHALDEAN_MAP: Record<string, number> = {
+export const CHALDEAN_MAP: Record<string, number> = {
   a: 1, i: 1, j: 1, q: 1, y: 1,
   b: 2, k: 2, r: 2,
   c: 3, g: 3, l: 3, s: 3,
@@ -295,6 +295,24 @@ const CHALDEAN_MAP: Record<string, number> = {
   o: 7, z: 7,
   f: 8, p: 8,
 };
+
+export const PYTHAGOREAN_MAP: Record<string, number> = {
+  a: 1, j: 1, s: 1,
+  b: 2, k: 2, t: 2,
+  c: 3, l: 3, u: 3,
+  d: 4, m: 4, v: 4,
+  e: 5, n: 5, w: 5,
+  f: 6, o: 6, x: 6,
+  g: 7, p: 7, y: 7,
+  h: 8, q: 8, z: 8,
+  i: 9, r: 9,
+};
+
+export const VOWEL_CHARS = new Set([
+  'a', 'e', 'i', 'o', 'u',
+  'A', 'E', 'I', 'O', 'U',
+  'अ', 'आ', 'इ', 'ई', 'उ', 'ऊ', 'ऋ', 'ए', 'ऐ', 'ओ', 'औ',
+]);
 
 export interface NumerologyReport {
   birthDateStr: string;
@@ -386,6 +404,9 @@ export function calculateGanitiyaNumerology(
     lalKitabRemedyEn: `${mulankProfile.lalKitabRemedyEn}`,
     precautionHi: `चुनौतीपूर्ण अंक (${mulankProfile.cautionNumbers.join(', ')}) वाली तिथियों पर जल्दबाज़ी में हस्ताक्षर या बड़ा जोखिम न लें।`,
     precautionEn: `Avoid rushed contracts or impulsive risks on caution-number dates (${mulankProfile.cautionNumbers.join(', ')}).`,
+    calculationReasonHi: `मूलांक ${mulank} (${mulankProfile.planetHi}) व भाग्यांक ${bhagyank} (${bhagyankProfile.planetHi}): आधार मान 68% + ${isFriendly ? 'मित्र ग्रह योग (+18%)' : isCaution ? 'विरोधी ऊर्जा समायोजन (-12%)' : 'सम ग्रह (+6%)'} + ${nameFriendly ? 'नामांक मित्रता (+10%)' : 'नामांक तटस्थ (+0%)'} = ${harmonyScore}%`,
+    calculationReasonEn: `Driver ${mulank} (${mulankProfile.planetEn}) & Destiny ${bhagyank} (${bhagyankProfile.planetEn}): Base 68% + ${isFriendly ? 'Planetary friendship (+18%)' : isCaution ? 'Opposing energy adjust (-12%)' : 'Neutral (+6%)'} + ${nameFriendly ? 'Name harmony (+10%)' : 'Neutral (+0%)'} = ${harmonyScore}%`,
+    calculationFormula: `68 + ${isFriendly ? 18 : isCaution ? -12 : 6} + ${nameFriendly ? 10 : 0} = ${harmonyScore}%`,
   };
 
   return {
@@ -403,9 +424,730 @@ export function calculateGanitiyaNumerology(
   };
 }
 
+/* --------------------------------------------------------------------------
+ * ADVANCED INTERACTIVE NUMEROLOGY ENGINE EXTENSIONS
+ * ------------------------------------------------------------------------ */
+
+export interface CompoundNumberMeaning {
+  num: number;
+  titleHi: string;
+  titleEn: string;
+  descHi: string;
+  descEn: string;
+  isMaster?: boolean;
+}
+
+export const COMPOUND_NUMBER_MEANINGS: Record<number, CompoundNumberMeaning> = {
+  10: {
+    num: 10,
+    titleHi: 'भाग्य चक्र (Wheel of Fortune)',
+    titleEn: 'The Wheel of Fortune',
+    descHi: 'सम्मान, नई शुरुआत और योजनाओं की निर्बाध पूर्णता का शुभ प्रतीक।',
+    descEn: 'Auspicious compound of rise to honor, fresh momentum, and smooth accomplishment.',
+  },
+  11: {
+    num: 11,
+    titleHi: 'मास्टर नंबर ११ (प्रबल अंतर्ज्ञान)',
+    titleEn: 'Master Number 11 (High Intuition)',
+    descHi: 'गहन अंतर्दृष्टि, आध्यात्मिक संवेदनशीलता और अन्यों को राह दिखाने की क्षमता।',
+    descEn: 'Master vibration of illuminator, sharp spiritual intuition, and quiet leadership.',
+    isMaster: true,
+  },
+  12: {
+    num: 12,
+    titleHi: 'त्याग व विद्या (Sacrifice & Learning)',
+    titleEn: 'The Sacrifice & Pupil',
+    descHi: 'निस्वार्थ सेवा और ज्ञानार्जन; अनुभव से परिपक्वता प्राप्त होती है।',
+    descEn: 'Wisdom earned through patience, service, and disciplined learning.',
+  },
+  13: {
+    num: 13,
+    titleHi: 'नूतन रूपांतरण (Transformation)',
+    titleEn: 'Regeneration & Breakthrough',
+    descHi: 'पुरानी सीमाओं को तोड़कर नई राह गढ़ने की अदम्य शक्ति; अचानक बदलाव।',
+    descEn: 'Power to shatter stagnant boundaries and rebuild anew with resilient authority.',
+  },
+  14: {
+    num: 14,
+    titleHi: 'गति व संतुलन (Movement & Challenge)',
+    titleEn: 'Movement & Calculated Speed',
+    descHi: 'व्यापार, यात्रा और जनसंपर्क में गतिशीलता; वित्तीय संतुलन आवश्यक।',
+    descEn: 'Dynamic commercial movement, travel, and public rapport with financial care.',
+  },
+  15: {
+    num: 15,
+    titleHi: 'सम्मोहन व कला (Magician & Charm)',
+    titleEn: 'Magician & Artistic Magnetism',
+    descHi: 'वाणी का प्रभाव, कलात्मक सौंदर्य और आकर्षण; साधन व धन को खींचने वाला अंक।',
+    descEn: 'Mesmeric speech, creative arts, charisma, and steady attraction of comfort.',
+  },
+  16: {
+    num: 16,
+    titleHi: 'आत्म-खोज व जागरण (The Citadel Awakened)',
+    titleEn: 'The Shattered Citadel & Awakening',
+    descHi: 'अहंकार को त्यागकर आंतरिक सत्य की खोज; आध्यात्मिक विकास में अत्यंत फलदायी।',
+    descEn: 'Warning against vanity; unlocks deep philosophical growth and rebirth of true self.',
+  },
+  17: {
+    num: 17,
+    titleHi: 'सौभाग्य तारा (Star of the Magi)',
+    titleEn: 'The Star of the Magi',
+    descHi: 'अत्यंत शुभ अंक—नाम की अमरता, कठिनाइयों पर स्थायी विजय और दैवी संरक्षण।',
+    descEn: 'Highly fortunate compound promising enduring reputation, peace, and divine shield.',
+  },
+  18: {
+    num: 18,
+    titleHi: 'संघर्ष से विजय (Spiritual Conflict)',
+    titleEn: 'Spiritual Conflict to Triumph',
+    descHi: 'आरंभिक विरोध व धोखे से सतर्कता; सत्य और निष्ठा से अंतिम विजय मिलती है।',
+    descEn: 'Requires sharp discernment against deception; unwavering integrity guarantees victory.',
+  },
+  19: {
+    num: 19,
+    titleHi: 'स्वर्ग का राजकुमार (Prince of Heaven)',
+    titleEn: 'The Prince of Heaven',
+    descHi: 'सूर्य का परम शुभ अंक—सफलता, उच्च पद, आरोग्य और जीवन में चौतरफा प्रकाश।',
+    descEn: 'One of the most fortunate vibrations—brings vitality, honor, and radiant happiness.',
+  },
+  20: {
+    num: 20,
+    titleHi: 'नूतन जागरण (The Awakening)',
+    titleEn: 'The Awakening Call',
+    descHi: 'नए उद्देश्यों का प्राकट्य, पारिवारिक दायित्व और समाज हित में कार्य।',
+    descEn: 'Fresh mission in life, family responsibility, and constructive public service.',
+  },
+  21: {
+    num: 21,
+    titleHi: 'सर्वोच्च मुकुट (The Crown of the Magi)',
+    titleEn: 'The Crown of the Magi',
+    descHi: 'दीर्घकालीन परिश्रम का सर्वोच्च फल—पूर्ण सफलता, प्रतिष्ठा और उन्नति।',
+    descEn: 'Supreme triumph after steady effort—advancement, respect, and global success.',
+  },
+  22: {
+    num: 22,
+    titleHi: 'मास्टर बिल्डर २२ (महान निर्माण)',
+    titleEn: 'Master Builder 22',
+    descHi: 'सपनों को धरातल पर उतारने की क्षमता; बड़े उद्यमों और संस्थाओं का निर्माण।',
+    descEn: 'Master vibration turning visionary ideals into enduring practical reality.',
+    isMaster: true,
+  },
+  23: {
+    num: 23,
+    titleHi: 'सिंह-तारा (Royal Star of the Lion)',
+    titleEn: 'The Royal Star of the Lion',
+    descHi: 'सर्वश्रेष्ठ नामांकों में से एक—वरिष्ठों की कृपा, संरक्षण और सहज सफलता।',
+    descEn: 'Regarded as a promise of royal success, patron protection, and high achievement.',
+  },
+  24: {
+    num: 24,
+    titleHi: 'प्रेम, धन व सहयोग (Love, Money & Aid)',
+    titleEn: 'Love, Money & Support',
+    descHi: 'मित्रों और उच्चाधिकारियों से सहयोग; दांपत्य व आर्थिक सुख में अत्यंत सहायक।',
+    descEn: 'Gentle magnetism bringing reliable friends, patrons, and harmonious abundance.',
+  },
+  25: {
+    num: 25,
+    titleHi: 'अनुभव से विवेक (Wisdom through Trials)',
+    titleEn: 'Wisdom from Experience',
+    descHi: 'सूक्ष्म विश्लेषण, शांत अवलोकन और जीवन के उत्तरार्ध में स्थायी समृद्धि।',
+    descEn: 'Sharp analysis, observation, and enduring prosperity in mid and later life.',
+  },
+  27: {
+    num: 27,
+    titleHi: 'अधिकार दंड (The Sceptre)',
+    titleEn: 'The Sceptre of Authority',
+    descHi: 'प्रशासनिक प्रभाव, लेखन/साहित्य में प्रतिभा और निष्पक्ष निर्णय शक्ति।',
+    descEn: 'Command, literary or research excellence, and courageous executive force.',
+  },
+  28: {
+    num: 28,
+    titleHi: 'सावधानी व संतुलन (The Trusting Seeker)',
+    titleEn: 'The Trusting Seeker',
+    descHi: 'प्रतिभाशाली व्यक्तित्व; साझेदारी व दस्तावेज़ों में सतर्कता आवश्यक।',
+    descEn: 'Great promise; calls for vigilant contract reading and avoiding blind trust.',
+  },
+  33: {
+    num: 33,
+    titleHi: 'मास्टर शिक्षक ३३ (परम गुरु)',
+    titleEn: 'Master Teacher 33',
+    descHi: 'करुणा, विश्व सेवा, उपचार और जन-कल्याण की सर्वोच्च आध्यात्मिक ऊर्जा।',
+    descEn: 'Master vibration of compassion, universal teaching, and selfless healing.',
+    isMaster: true,
+  },
+  37: {
+    num: 37,
+    titleHi: 'मैत्री व पराक्रम (Brave Vanguard)',
+    titleEn: 'Brave Vanguard & Alliances',
+    descHi: 'उत्तम साझेदारी, साहसिक निर्णय और सार्वजनिक प्रतिष्ठा का शुभ योग।',
+    descEn: 'Favorable partnerships, daring enterprise, and earned public esteem.',
+  },
+  41: {
+    num: 41,
+    titleHi: 'सक्रिय उद्यम (Inspiring Enterprise)',
+    titleEn: 'Inspiring Enterprise',
+    descHi: 'तीव्र गति से कार्य विस्तार, उत्तम स्वास्थ्य और नेतृत्व क्षमता।',
+    descEn: 'Fast commercial expansion, strong health, and clear organizational drive.',
+  },
+};
+
+export interface NameLetterDetail {
+  char: string;
+  upper: string;
+  isVowel: boolean;
+  chaldeanVal: number;
+  pythagoreanVal: number;
+}
+
+export interface DetailedNameAnalysis {
+  rawName: string;
+  cleanName: string;
+  system: 'chaldean' | 'pythagorean';
+  letters: NameLetterDetail[];
+  totalCompound: number;
+  singleNumber: number;
+  isMaster: boolean;
+  compoundTitleHi: string;
+  compoundTitleEn: string;
+  compoundDescHi: string;
+  compoundDescEn: string;
+  soulUrgeCompound: number;
+  soulUrgeNumber: number;
+  personalityCompound: number;
+  personalityNumber: number;
+  harmonyWithMulank: 'best' | 'friendly' | 'neutral' | 'caution';
+  harmonyWithBhagyank: 'best' | 'friendly' | 'neutral' | 'caution';
+  compatibilityScore: number;
+  calculationReasonHi?: string;
+  calculationReasonEn?: string;
+  calculationFormula?: string;
+  summaryHi: string;
+  summaryEn: string;
+}
+
+export function calculateDetailedNameAnalysis(
+  name: string,
+  system: 'chaldean' | 'pythagorean',
+  mulank: number,
+  bhagyank: number
+): DetailedNameAnalysis {
+  const cleanName = (name || '').trim();
+  const letters: NameLetterDetail[] = [];
+  let totalCompound = 0;
+  let soulUrgeCompound = 0;
+  let personalityCompound = 0;
+
+  for (const ch of cleanName) {
+    if (ch === ' ' || ch === '-' || ch === '.') continue;
+    const lower = ch.toLowerCase();
+    const isVowel = VOWEL_CHARS.has(ch) || VOWEL_CHARS.has(lower);
+
+    let chalVal = 0;
+    let pythVal = 0;
+
+    if (CHALDEAN_MAP[lower]) {
+      chalVal = CHALDEAN_MAP[lower];
+    } else if (ch >= '\u0900' && ch <= '\u097f') {
+      chalVal = ((ch.charCodeAt(0) - 0x0900) % 8) + 1;
+    } else if (/[0-9]/.test(ch)) {
+      chalVal = Number(ch);
+    }
+
+    if (PYTHAGOREAN_MAP[lower]) {
+      pythVal = PYTHAGOREAN_MAP[lower];
+    } else if (ch >= '\u0900' && ch <= '\u097f') {
+      pythVal = ((ch.charCodeAt(0) - 0x0900) % 9) + 1;
+    } else if (/[0-9]/.test(ch)) {
+      pythVal = Number(ch);
+    }
+
+    const activeVal = system === 'chaldean' ? chalVal : pythVal;
+
+    letters.push({
+      char: ch,
+      upper: ch.toUpperCase(),
+      isVowel,
+      chaldeanVal: chalVal,
+      pythagoreanVal: pythVal,
+    });
+
+    totalCompound += activeVal;
+    if (isVowel) {
+      soulUrgeCompound += activeVal;
+    } else {
+      personalityCompound += activeVal;
+    }
+  }
+
+  if (totalCompound === 0) {
+    totalCompound = mulank;
+    soulUrgeCompound = mulank;
+    personalityCompound = mulank;
+  }
+
+  const singleNumber = reduceToSingleDigit(totalCompound);
+  const soulUrgeNumber = reduceToSingleDigit(soulUrgeCompound);
+  const personalityNumber = reduceToSingleDigit(personalityCompound);
+  const isMaster = totalCompound === 11 || totalCompound === 22 || totalCompound === 33;
+
+  const compoundMeta = COMPOUND_NUMBER_MEANINGS[totalCompound] ?? {
+    num: totalCompound,
+    titleHi: `संयुक्त अंक ${totalCompound} (${singleNumber})`,
+    titleEn: `Compound ${totalCompound} (Root ${singleNumber})`,
+    descHi: `ग्रह स्वामी: ${ANK_PLANET_TABLE[singleNumber].planetHi} · ${ANK_PLANET_TABLE[singleNumber].coreTraitHi}`,
+    descEn: `Ruling Planet: ${ANK_PLANET_TABLE[singleNumber].planetEn} · ${ANK_PLANET_TABLE[singleNumber].coreTraitEn}`,
+  };
+
+  const mulankProf = ANK_PLANET_TABLE[mulank];
+  const bhagyankProf = ANK_PLANET_TABLE[bhagyank];
+
+  const harmonyWithMulank: 'best' | 'friendly' | 'neutral' | 'caution' =
+    singleNumber === mulank
+      ? 'best'
+      : mulankProf.friendlyNumbers.includes(singleNumber)
+        ? 'friendly'
+        : mulankProf.cautionNumbers.includes(singleNumber)
+          ? 'caution'
+          : 'neutral';
+
+  const harmonyWithBhagyank: 'best' | 'friendly' | 'neutral' | 'caution' =
+    singleNumber === bhagyank
+      ? 'best'
+      : bhagyankProf.friendlyNumbers.includes(singleNumber)
+        ? 'friendly'
+        : bhagyankProf.cautionNumbers.includes(singleNumber)
+          ? 'caution'
+          : 'neutral';
+
+  let score = 70;
+  if (harmonyWithMulank === 'best') score += 15;
+  else if (harmonyWithMulank === 'friendly') score += 10;
+  else if (harmonyWithMulank === 'caution') score -= 14;
+
+  if (harmonyWithBhagyank === 'best') score += 15;
+  else if (harmonyWithBhagyank === 'friendly') score += 10;
+  else if (harmonyWithBhagyank === 'caution') score -= 14;
+
+  if (isMaster) score += 5;
+  const compatibilityScore = Math.max(45, Math.min(98, score));
+
+  const summaryHi = `${cleanName || 'साधक'} का नामांक ${singleNumber} (संयुक्त योग ${totalCompound}) स्वामी ${ANK_PLANET_TABLE[singleNumber].planetHi} से संचालित है। हृदयांक ${soulUrgeNumber} व व्यक्तित्व अंक ${personalityNumber} है।`;
+  const summaryEn = `Name ${cleanName || 'Seeker'} vibrates to Expression Number ${singleNumber} (Compound ${totalCompound}) governed by ${ANK_PLANET_TABLE[singleNumber].planetEn}, with Soul Urge ${soulUrgeNumber} and Personality ${personalityNumber}.`;
+
+  return {
+    rawName: name,
+    cleanName: cleanName || 'साधक',
+    system,
+    letters,
+    totalCompound,
+    singleNumber,
+    isMaster,
+    compoundTitleHi: compoundMeta.titleHi,
+    compoundTitleEn: compoundMeta.titleEn,
+    compoundDescHi: compoundMeta.descHi,
+    compoundDescEn: compoundMeta.descEn,
+    soulUrgeCompound,
+    soulUrgeNumber,
+    personalityCompound,
+    personalityNumber,
+    harmonyWithMulank,
+    harmonyWithBhagyank,
+    compatibilityScore,
+    calculationReasonHi: `नामांक ${singleNumber} (${ANK_PLANET_TABLE[singleNumber].planetHi}): आधार मान 70% + मूलांक मेल (${harmonyWithMulank === 'best' ? '+15%' : harmonyWithMulank === 'friendly' ? '+10%' : harmonyWithMulank === 'caution' ? '-14%' : '+0%'}) + भाग्यांक मेल (${harmonyWithBhagyank === 'best' ? '+15%' : harmonyWithBhagyank === 'friendly' ? '+10%' : harmonyWithBhagyank === 'caution' ? '-14%' : '+0%'})${isMaster ? ' + मास्टर अंक (+5%)' : ''} = ${compatibilityScore}% अनुकूलता`,
+    calculationReasonEn: `Name Expression ${singleNumber} (${ANK_PLANET_TABLE[singleNumber].planetEn}): Base 70% + Driver fit (${harmonyWithMulank === 'best' ? '+15%' : harmonyWithMulank === 'friendly' ? '+10%' : harmonyWithMulank === 'caution' ? '-14%' : '+0%'}) + Destiny fit (${harmonyWithBhagyank === 'best' ? '+15%' : harmonyWithBhagyank === 'friendly' ? '+10%' : harmonyWithBhagyank === 'caution' ? '-14%' : '+0%'})${isMaster ? ' + Master No (+5%)' : ''} = ${compatibilityScore}%`,
+    calculationFormula: `70 + ${harmonyWithMulank === 'best' ? 15 : harmonyWithMulank === 'friendly' ? 10 : harmonyWithMulank === 'caution' ? -14 : 0} + ${harmonyWithBhagyank === 'best' ? 15 : harmonyWithBhagyank === 'friendly' ? 10 : harmonyWithBhagyank === 'caution' ? -14 : 0}${isMaster ? ' + 5' : ''} = ${compatibilityScore}%`,
+    summaryHi,
+    summaryEn,
+  };
+}
+
+export interface LoShuPlane {
+  id: string;
+  nameHi: string;
+  nameEn: string;
+  numbers: number[];
+  presentCount: number;
+  status: 'complete' | 'partial' | 'missing';
+  strengthPct: number;
+  meaningHi: string;
+  meaningEn: string;
+}
+
+export interface LoShuGridResult {
+  birthDateStr: string;
+  counts: Record<number, number>;
+  planes: LoShuPlane[];
+  missingNumbers: number[];
+  missingRemedies: {
+    num: number;
+    planetHi: string;
+    remedyHi: string;
+    remedyEn: string;
+  }[];
+  verdictHi: string;
+  verdictEn: string;
+}
+
+export function calculateLoShuGrid(birthDateStr: string): LoShuGridResult {
+  const digits = birthDateStr.replace(/[^1-9]/g, '').split('').map(Number);
+  const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 };
+  for (const d of digits) {
+    if (d >= 1 && d <= 9) {
+      counts[d] = (counts[d] || 0) + 1;
+    }
+  }
+
+  const planeDefs = [
+    {
+      id: 'mental',
+      nameHi: 'मानसिक तल (Mental Plane)',
+      nameEn: 'Mental Plane (4-9-2)',
+      numbers: [4, 9, 2],
+      meaningHi: 'स्मृति शक्ति, बौद्धिक विश्लेषण और सैद्धांतिक समझ।',
+      meaningEn: 'Sharp memory, analytical intelligence, and clear mental strategy.',
+    },
+    {
+      id: 'emotional',
+      nameHi: 'भावनात्मक तल (Soul / Emotional Plane)',
+      nameEn: 'Soul Plane (3-5-7)',
+      numbers: [3, 5, 7],
+      meaningHi: 'करुणा, अंतर्ज्ञान, मानवीय संवेदनशीलता और आध्यात्मिक आकर्षण।',
+      meaningEn: 'Empathy, inner intuition, emotional depth, and spiritual receptivity.',
+    },
+    {
+      id: 'practical',
+      nameHi: 'व्यावहारिक तल (Practical Plane)',
+      nameEn: 'Practical Plane (8-1-6)',
+      numbers: [8, 1, 6],
+      meaningHi: 'ठोस कर्म, व्यापारिक प्रबंधन, भौतिक स्थिरता और क्रियान्वयन।',
+      meaningEn: 'Grounded execution, financial order, practical skills, and persistence.',
+    },
+    {
+      id: 'thought',
+      nameHi: 'विचार शक्ति (Thought Arrow)',
+      nameEn: 'Thought Arrow (4-3-8)',
+      numbers: [4, 3, 8],
+      meaningHi: 'दीर्घकालीन योजना, राजनीतिक सूझबूझ और संगठनात्मक क्षमता।',
+      meaningEn: 'Strategic foresight, political acumen, and organizational vision.',
+    },
+    {
+      id: 'will',
+      nameHi: 'संकल्प शक्ति (Willpower Arrow)',
+      nameEn: 'Willpower Arrow (9-5-1)',
+      numbers: [9, 5, 1],
+      meaningHi: 'अटल निश्चय, विपरीत परिस्थितियों में न झुकने वाला आत्मविश्वास।',
+      meaningEn: 'Unshakable determination, resilience under pressure, and drive to succeed.',
+    },
+    {
+      id: 'action',
+      nameHi: 'कर्म शक्ति (Action Arrow)',
+      nameEn: 'Action Arrow (2-7-6)',
+      numbers: [2, 7, 6],
+      meaningHi: 'विचारों को तुरंत कार्य में बदलना; खेल, कला व व्यावहारिक गति।',
+      meaningEn: 'Swift execution, converting ideas directly into tangible results.',
+    },
+    {
+      id: 'golden',
+      nameHi: 'स्वर्ण राजयोग (Golden Success Arrow)',
+      nameEn: 'Golden Raj Yoga (4-5-6)',
+      numbers: [4, 5, 6],
+      meaningHi: 'अत्यंत दुर्लभ राजयोग—समृद्धि, प्रतिष्ठा, संतुलन और चौतरफा सफलता।',
+      meaningEn: 'Extremely fortunate Raj Yoga bringing balanced wealth, fame, and harmony.',
+    },
+    {
+      id: 'silver',
+      nameHi: 'रजत संपत्ति योग (Silver Property Arrow)',
+      nameEn: 'Silver Property Arrow (2-5-8)',
+      numbers: [2, 5, 8],
+      meaningHi: 'भूमि, भवन, अचल संपत्ति और वित्तीय सुरक्षा का उत्कृष्ट योग।',
+      meaningEn: 'Real estate fortune, physical property acquisition, and steady material security.',
+    },
+  ];
+
+  const planes: LoShuPlane[] = planeDefs.map((p) => {
+    const present = p.numbers.filter((n) => counts[n] > 0);
+    const presentCount = present.length;
+    const status: LoShuPlane['status'] =
+      presentCount === p.numbers.length ? 'complete' : presentCount > 0 ? 'partial' : 'missing';
+    const strengthPct = Math.round((presentCount / p.numbers.length) * 100);
+
+    return {
+      ...p,
+      presentCount,
+      status,
+      strengthPct,
+    };
+  });
+
+  const missingNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => counts[n] === 0);
+
+  const missingRemedies = missingNumbers.map((num) => {
+    const prof = ANK_PLANET_TABLE[num];
+    const remedies: Record<number, { hi: string; en: string }> = {
+      1: {
+        hi: 'सूर्य को तांबे के लोटे से जल दें और पिता का सम्मान करें; लाल/केसरिया रंग अपनाएँ।',
+        en: 'Offer water to morning Sun in a copper pot, honor father figures, and wear warm saffron/red tones.',
+      },
+      2: {
+        hi: 'चांदी के गिलास में जल पिएँ, माता का आशीर्वाद लें और सफेद वस्त्र/मोती धारण करें।',
+        en: 'Drink water from a silver tumbler, seek maternal blessings, and wear soothing white or pearl accents.',
+      },
+      3: {
+        hi: 'गुरुवार को हल्दी/केसर का तिलक लगाएँ, विद्यार्थियों की मदद करें और पीले रंग का प्रयोग करें।',
+        en: 'Apply a turmeric/saffron tilak, mentor students or colleagues, and wear yellow tones on Thursdays.',
+      },
+      4: {
+        hi: 'घर की छत व सीढ़ियों के नीचे स्वच्छता रखें और पक्षियों को दाना डालें; चांदी का चौकोर टुकड़ा रखें।',
+        en: 'Keep roof and under-stairs tidy, feed birds daily, and keep a small solid silver square in pocket.',
+      },
+      5: {
+        hi: 'हरा रूमाल पास रखें, घर में तुलसी व हरे पौधे लगाएँ और गाय को हरी घास/पालक खिलाएँ।',
+        en: 'Carry a green handkerchief, nurture indoor green plants, and feed green fodder to cows on Wednesdays.',
+      },
+      6: {
+        hi: 'सुगंधित इत्र/चंदन का प्रयोग करें, महिलाओं का सम्मान करें और शुक्रवार को खीर बाँटें।',
+        en: 'Use mild natural fragrances, respect women in family, and share sweet rice pudding on Fridays.',
+      },
+      7: {
+        hi: 'कुत्ते को रोटी खिलाएँ, गणेश जी की आराधना करें और ध्यान/मौन का अभ्यास करें।',
+        en: 'Feed stray dogs with care, chant Ganesha mantras, and practice 10 minutes of daily silent contemplation.',
+      },
+      8: {
+        hi: 'शनिवार संध्या पीपल के नीचे सरसों तेल का दीपक जलाएँ और मेहनतकश श्रमिकों की सहायता करें।',
+        en: 'Light a mustard oil lamp under a Peepal tree on Saturday evenings and aid honest laborers.',
+      },
+      9: {
+        hi: 'मंगलवार को हनुमान चालीसा पढ़ें, नियमित व्यायाम करें और भाइयों से मधुर संबंध रखें।',
+        en: 'Recite Hanuman Chalisa on Tuesdays, engage in vigorous exercise, and keep loving bonds with siblings.',
+      },
+    };
+
+    return {
+      num,
+      planetHi: prof.planetHi,
+      remedyHi: remedies[num]?.hi || prof.laymanRemedyHi,
+      remedyEn: remedies[num]?.en || prof.laymanRemedyEn,
+    };
+  });
+
+  const completePlanes = planes.filter((p) => p.status === 'complete');
+  const verdictHi =
+    completePlanes.length > 0
+      ? `लो-शू ग्रिड में ${completePlanes.map((p) => p.nameHi.split('(')[0].trim()).join(', ')} पूर्ण है, जो आपकी स्वाभाविक जन्मजात शक्ति दर्शाता है।`
+      : 'लो-शू ग्रिड में संतुलित अंक वितरण है; अनुपस्थित अंकों के सरल उपायों से समग्र जीवन शक्ति बढ़ाई जा सकती है।';
+
+  const verdictEn =
+    completePlanes.length > 0
+      ? `Your Lo Shu Grid completes ${completePlanes.map((p) => p.nameEn).join(', ')}, signaling dominant natural strengths.`
+      : 'Your Lo Shu Grid exhibits a balanced spread; targeted remedies for missing digits optimize energy flow.';
+
+  return {
+    birthDateStr,
+    counts,
+    planes,
+    missingNumbers,
+    missingRemedies,
+    verdictHi,
+    verdictEn,
+  };
+}
+
+export interface PersonalCycleReport {
+  personalYear: number;
+  personalYearThemeHi: string;
+  personalYearThemeEn: string;
+  personalMonth: number;
+  personalMonthThemeHi: string;
+  personalMonthThemeEn: string;
+  personalDay: number;
+  nineYearCycle: {
+    year: number;
+    planetHi: string;
+    planetEn: string;
+    themeHi: string;
+    themeEn: string;
+    actionHi: string;
+    actionEn: string;
+    isCurrent: boolean;
+  }[];
+}
+
+export function calculatePersonalCycle(birthDateStr: string, refDate: Date): PersonalCycleReport {
+  const parts = birthDateStr.split('-').map(Number);
+  const day = parts[2] || 15;
+  const month = parts[1] || 8;
+  const curYear = refDate.getFullYear();
+  const curMonth = refDate.getMonth() + 1;
+  const curDay = refDate.getDate();
+
+  const personalYear = reduceToSingleDigit(day + month + curYear);
+  const personalMonth = reduceToSingleDigit(personalYear + curMonth);
+  const personalDay = reduceToSingleDigit(personalMonth + curDay);
+
+  const yearThemes: Record<number, { hi: string; en: string }> = {
+    1: { hi: 'नई शुरुआत, नई योजनाएँ और आत्मनिर्भर पहल का वर्ष।', en: 'Year of new beginnings, independent seeds, and fresh momentum.' },
+    2: { hi: 'साझेदारी, धैर्य, सहयोग और भावनात्मक सामंजस्य का वर्ष।', en: 'Year of patience, cooperation, alliances, and quiet growth.' },
+    3: { hi: 'रचनात्मकता, आत्म-अभिव्यक्ति, सामाजिक विस्तार और आनंद का वर्ष।', en: 'Year of creative expansion, public communication, and joy.' },
+    4: { hi: 'कठिन परिश्रम, नींव निर्माण, व्यवस्था और अनुशासन का वर्ष।', en: 'Year of solid foundation, disciplined labor, and organization.' },
+    5: { hi: 'परिवर्तन, यात्रा, नए अवसर और स्वतंत्रता का गतिशील वर्ष।', en: 'Year of dynamic change, progressive travel, and adaptability.' },
+    6: { hi: 'परिवार, दांपत्य, गृह-सुख और जिम्मेदारी निभाने का वर्ष।', en: 'Year of family devotion, domestic harmony, and service.' },
+    7: { hi: 'आत्म-चिंतन, शोध, अध्ययन, स्वास्थ्य और आध्यात्मिक साधना का वर्ष।', en: 'Year of introspection, quiet study, healing, and spiritual depth.' },
+    8: { hi: 'आर्थिक उपलब्धि, व्यावसायिक विस्तार, अधिकार और कर्मफल का वर्ष।', en: 'Year of material harvest, executive authority, and business yield.' },
+    9: { hi: 'समापन, क्षमा, व्यर्थ त्याग और अगले ९-वर्षीय चक्र की तैयारी का वर्ष।', en: 'Year of closure, completion, letting go, and humanitarian grace.' },
+  };
+
+  const monthThemes: Record<number, { hi: string; en: string }> = {
+    1: { hi: 'नया प्रोजेक्ट शुरू करने और नेतृत्व करने के लिए श्रेष्ठ मास।', en: 'Prime month to initiate goals and take bold leadership.' },
+    2: { hi: 'धैर्य रखने, सलाह लेने और संबंधों को मधुर बनाने का मास।', en: 'Month for diplomacy, deep listening, and spousal harmony.' },
+    3: { hi: 'संवाद, विपणन, कला और सामाजिक संपर्कों में प्रगति का मास।', en: 'Month for social outreach, marketing, writing, and presentation.' },
+    4: { hi: 'कागज़ी काम, व्यवस्था और वित्तीय बजट सुदृढ़ करने का मास।', en: 'Month for detail-polishing, systems, budgeting, and routine.' },
+    5: { hi: 'यात्रा, नए संपर्कों और बदलावों को अपनाने का मास।', en: 'Month for dynamic pivots, networking, travel, and agility.' },
+    6: { hi: 'घर, परिवार और स्वास्थ्य की देखभाल करने का सर्वोत्तम मास।', en: 'Month for domestic comfort, home improvements, and loved ones.' },
+    7: { hi: 'गहन अध्ययन, शांति और जल्दबाज़ी भरे निर्णयों से बचने का मास।', en: 'Month for research, rest, meditation, and thoughtful review.' },
+    8: { hi: 'वित्तीय सौदे, ऋण चुकाने और पेशेवर मुकाम हासिल करने का मास।', en: 'Month for commercial wins, investments, and professional strides.' },
+    9: { hi: 'अधूरे कार्यों को निपटाने, सफाई और कृतज्ञता व्यक्त करने का मास।', en: 'Month for completing pending tasks, detox, and charitable acts.' },
+  };
+
+  const nineYearCycle = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((y) => {
+    const prof = ANK_PLANET_TABLE[y];
+    return {
+      year: y,
+      planetHi: prof.planetHi,
+      planetEn: prof.planetEn,
+      themeHi: yearThemes[y].hi,
+      themeEn: yearThemes[y].en,
+      actionHi: prof.goodHi,
+      actionEn: prof.goodEn,
+      isCurrent: y === personalYear,
+    };
+  });
+
+  return {
+    personalYear,
+    personalYearThemeHi: yearThemes[personalYear]?.hi || '',
+    personalYearThemeEn: yearThemes[personalYear]?.en || '',
+    personalMonth,
+    personalMonthThemeHi: monthThemes[personalMonth]?.hi || '',
+    personalMonthThemeEn: monthThemes[personalMonth]?.en || '',
+    personalDay,
+    nineYearCycle,
+  };
+}
+
+export interface VibrationCheckResult {
+  input: string;
+  reducedDigit: number;
+  compoundSum: number;
+  planetHi: string;
+  planetEn: string;
+  compatibility: 'best' | 'friendly' | 'neutral' | 'caution';
+  compatibilityPct: number;
+  calculationReasonHi?: string;
+  calculationReasonEn?: string;
+  calculationFormula?: string;
+  verdictHi: string;
+  verdictEn: string;
+}
+
+export function checkVibrationCompatibility(
+  inputStr: string,
+  mulank: number,
+  bhagyank: number
+): VibrationCheckResult {
+  const clean = inputStr.trim();
+  let sum = 0;
+
+  for (const ch of clean) {
+    if (/[0-9]/.test(ch)) {
+      sum += Number(ch);
+    } else {
+      const lower = ch.toLowerCase();
+      if (CHALDEAN_MAP[lower]) {
+        sum += CHALDEAN_MAP[lower];
+      }
+    }
+  }
+
+  const reduced = sum > 0 ? reduceToSingleDigit(sum) : 1;
+  const prof = ANK_PLANET_TABLE[reduced];
+  const mulankProf = ANK_PLANET_TABLE[mulank];
+  const bhagyankProf = ANK_PLANET_TABLE[bhagyank];
+
+  const friendlyWithMulank = mulankProf.friendlyNumbers.includes(reduced);
+  const friendlyWithBhagyank = bhagyankProf.friendlyNumbers.includes(reduced);
+  const cautionWithMulank = mulankProf.cautionNumbers.includes(reduced);
+  const cautionWithBhagyank = bhagyankProf.cautionNumbers.includes(reduced);
+
+  let compatibility: VibrationCheckResult['compatibility'] = 'neutral';
+  let pct = 70;
+
+  if (reduced === mulank || reduced === bhagyank) {
+    compatibility = 'best';
+    pct = 95;
+  } else if (friendlyWithMulank && friendlyWithBhagyank) {
+    compatibility = 'best';
+    pct = 92;
+  } else if (friendlyWithMulank || friendlyWithBhagyank) {
+    compatibility = 'friendly';
+    pct = 82;
+  } else if (cautionWithMulank || cautionWithBhagyank) {
+    compatibility = 'caution';
+    pct = 52;
+  }
+
+  const verdictHi =
+    compatibility === 'best'
+      ? `यह संख्या अंक ${reduced} (${prof.planetHi}) का उत्तम कंपन रखती है, जो आपके मूलांक ${mulank} व भाग्यांक ${bhagyank} दोनों के लिए परम शुभ है।`
+      : compatibility === 'friendly'
+        ? `यह संख्या अंक ${reduced} (${prof.planetHi}) का अनुकूल कंपन देती है, जो आपके लक्ष्यों को गति देने में सहायक है।`
+        : compatibility === 'caution'
+          ? `यह संख्या अंक ${reduced} (${prof.planetHi}) का कंपन देती है, जो आपके मूलांक/भाग्यांक से थोड़ा विरोधी है; यदि संभव हो तो अंक ${mulankProf.friendlyNumbers[0]} या ${bhagyankProf.friendlyNumbers[0]} का योग चुनें।`
+          : `यह संख्या अंक ${reduced} (${prof.planetHi}) का सामान्य/तटस्थ कंपन रखती है।`;
+
+  const verdictEn =
+    compatibility === 'best'
+      ? `This yields Root Number ${reduced} (${prof.planetEn}), harmonizing exceptionally with your Driver ${mulank} and Destiny ${bhagyank}.`
+      : compatibility === 'friendly'
+        ? `This gives favorable vibration ${reduced} (${prof.planetEn}), naturally supporting your efforts.`
+        : compatibility === 'caution'
+          ? `This yields vibration ${reduced} (${prof.planetEn}), which creates slight friction with your birth numbers. Aim for ${mulankProf.friendlyNumbers[0]} or ${bhagyankProf.friendlyNumbers[0]} if choosing anew.`
+          : `This holds neutral baseline vibration ${reduced} (${prof.planetEn}).`;
+
+  return {
+    input: clean,
+    reducedDigit: reduced,
+    compoundSum: sum,
+    planetHi: prof.planetHi,
+    planetEn: prof.planetEn,
+    compatibility,
+    compatibilityPct: pct,
+    calculationReasonHi: `अंक योग ${sum} → मूलांक ${reduced} (${prof.planetHi}): ${
+      compatibility === 'best'
+        ? `साधक के मूलांक ${mulank} / भाग्यांक ${bhagyank} से सीधा तालमेल (सर्वोत्तम श्रेणी 92-95%)`
+        : compatibility === 'friendly'
+          ? `मूलांक/भाग्यांक के मित्र ग्रह के कंपन में अनुकूल योग (82%)`
+          : compatibility === 'caution'
+            ? `मूलांक/भाग्यांक के विरोधी ग्रह का कंपन (-18% कटौती → 52%)`
+            : `सम ग्रह कंपन (70% आधार मान)`
+    }`,
+    calculationReasonEn: `Digit Sum ${sum} → Root ${reduced} (${prof.planetEn}): ${
+      compatibility === 'best'
+        ? `Direct match or dual ally with Driver ${mulank} / Destiny ${bhagyank} (Top tier 92-95%)`
+        : compatibility === 'friendly'
+          ? `Harmonizes with birth numbers through friendly planetary resonance (82%)`
+          : compatibility === 'caution'
+            ? `Contrasting planetary vibration creates energetic friction (-18% adjustment → 52%)`
+            : `Neutral baseline resonance (70%)`
+    }`,
+    calculationFormula: `योग ${sum} → एकल अंक ${reduced} (${prof.planetHi}) → अनुकूलता ${pct}%`,
+    verdictHi,
+    verdictEn,
+  };
+}
+
 /* ============================================================================
  * 2. NANDI NADI JYOTISH (TADPATRA 12 KANDAMS + PLANETARY COMBINATIONS)
  * ========================================================================== */
+
 
 export interface NandiNadiKandam {
   kandamNumber: number; // 1..12
@@ -570,6 +1312,9 @@ export function buildNandiNadiReport(kundali: KundaliData): NandiNadiReport {
     lalKitabAnalysisEn: 'Lal Kitab echoes Nadi’s Jupiter-Saturn axis: combining clean ethics with honest labor removes chronic obstacles.',
     lalKitabRemedyHi: 'माथे पर केसर का तिलक लगाएँ, बुजुर्गों के चरण स्पर्श करें और शनिवार को गरीब को भोजन कराएँ।',
     lalKitabRemedyEn: 'Apply a mild saffron tilak, respect elders daily, and offer a warm meal to someone in need on Saturdays.',
+    calculationReasonHi: `नंदी नाड़ी ताड़पत्र सूत्र: जीव कारक गुरु (भाव ${jupiter.house}) व कर्म कारक शनि (भाव ${saturn.house}) के ${keyCombinations.length} प्रमुख दृष्टियोग: आधार 68% + (${keyCombinations.length} × 8%) = ${Math.min(92, 68 + keyCombinations.length * 8)}%`,
+    calculationReasonEn: `Nandi Nadi Palm-leaf rule: Jeeva Karaka Jupiter (H${jupiter.house}) & Karma Karaka Saturn (H${saturn.house}) ${keyCombinations.length} key planetary aspects: Base 68% + (${keyCombinations.length} × 8%) = ${Math.min(92, 68 + keyCombinations.length * 8)}%`,
+    calculationFormula: `68 + (${keyCombinations.length} × 8) = ${Math.min(92, 68 + keyCombinations.length * 8)}%`,
   };
 
   return {
@@ -1121,6 +1866,9 @@ export function analyzeHastarekha(sel: PalmSelection): {
     lalKitabAnalysisEn: 'Lal Kitab explicitly links palm mounts to Kundali houses—conscious karmic habits literally refine palm lines over time.',
     lalKitabRemedyHi: 'दाहिने हाथ से नियमित शुभ दान (अन्न/जल) करें, नाखून स्वच्छ रखें और चाँदी या ताँबे का सरल छल्ला आवश्यकतानुसार धारण करें।',
     lalKitabRemedyEn: 'Practice small weekly charity with the right hand, keep hands/nails tidy, and honor Jupiter/Saturn mounts with honesty.',
+    calculationReasonHi: `हस्तरेखा 4-स्तंभ भारित औसत: जीवन रेखा (${vitality}%) + मस्तिष्क रेखा (${intellect}%) + हृदय रेखा (${emotion}%) + भाग्य रेखा (${career}%) का औसत = समग्र बल ${avg}%`,
+    calculationReasonEn: `Palmistry 4-axis weighted average: Life line (${vitality}%) + Head line (${intellect}%) + Heart line (${emotion}%) + Fate line (${career}%) = Overall ${avg}%`,
+    calculationFormula: `(${vitality} + ${intellect} + ${emotion} + ${career}) / 4 = ${avg}%`,
   };
 
   return {

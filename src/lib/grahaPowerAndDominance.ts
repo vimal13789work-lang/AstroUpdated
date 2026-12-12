@@ -126,6 +126,9 @@ export interface CouplePowerDominanceReport {
   person1Report: KundaliGrahaPowerReport;
   person2Report: KundaliGrahaPowerReport;
   energyMatchPct: number; // 0..100
+  energyMatchReasonHi?: string;
+  energyMatchReasonEn?: string;
+  energyMatchFormula?: string;
   powerGap: number;
   overallLeader: 'person1' | 'person2' | 'balanced';
   overallLeaderLabelHi: string;
@@ -1332,6 +1335,9 @@ export function calculateCouplePowerDominanceReport(
     person1Report: c1.report,
     person2Report: c2.report,
     energyMatchPct,
+    energyMatchReasonHi: `ग्रह-बल व दांपत्य ऊर्जा सामंजस्य: आधार 94% - शक्ति अंतर प्रभाव (${Math.round(powerGap * 1.15)}%)${ganaMismatch ? ' - गण असंतुलन (8%)' : ''}${manglikAsymmetry ? ' - मांगलिक विषमता (7%)' : ''}${sat1OnMoon2 || sat2OnMoon1 ? ' - शनि-चन्द्र दृष्टि (6%)' : ''}${marsVenWarm ? ' + मंगल-शुक्र सौहार्द (+6%)' : ''} = ${energyMatchPct}% सामंजस्य।`,
+    energyMatchReasonEn: `Planetary Power & Synastry Energy Resonance: Base 94% - Power Gap impact (${Math.round(powerGap * 1.15)}%)${ganaMismatch ? ' - Gana Mismatch (8%)' : ''}${manglikAsymmetry ? ' - Manglik Asymmetry (7%)' : ''}${sat1OnMoon2 || sat2OnMoon1 ? ' - Saturn-Moon Aspect (6%)' : ''}${marsVenWarm ? ' + Mars-Venus Harmony (+6%)' : ''} = ${energyMatchPct}%.`,
+    energyMatchFormula: `94 - ${Math.round(powerGap * 1.15)}${ganaMismatch ? ' - 8' : ''}${manglikAsymmetry ? ' - 7' : ''}${sat1OnMoon2 || sat2OnMoon1 ? ' - 6' : ''}${marsVenWarm ? ' + 6' : ''} = ${energyMatchPct}%`,
     powerGap,
     overallLeader: overallRes.leader,
     overallLeaderLabelHi: overallRes.leaderLabelHi,
