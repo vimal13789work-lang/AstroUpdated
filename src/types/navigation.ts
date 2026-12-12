@@ -40,7 +40,8 @@ export type KundaliSubViewId =
   | 'family-pulse'
   | 'learn-chart'
   | 'rectification'
-  | 'timing-muhurat';
+  | 'timing-muhurat'
+  | 'lal-kitab';
 
 export type ChartSubModeId =
   | 'main'

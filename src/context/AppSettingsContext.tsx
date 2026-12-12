@@ -69,9 +69,16 @@ const STORAGE_LANGUAGE_KEY = 'surya_panchang_language_v1';
 const STORAGE_TEXT_SCALE_KEY = 'ui.textScale';
 const STORAGE_UI_MODE_KEY = 'ui.mode';
 const STORAGE_WIDGET_SPANS_KEY = 'surya_panchang_widget_spans_v1';
+const STORAGE_REDUCED_MOTION_KEY = 'ui.reducedMotion';
+const STORAGE_HIGH_CONTRAST_KEY = 'ui.highContrast';
+const STORAGE_ZEN_READING_KEY = 'ui.zenReading';
+const STORAGE_NUMERAL_STYLE_KEY = 'ui.numeralStyle';
+const STORAGE_NARRATION_STYLE_KEY = 'ui.narrationStyle';
 
 export type TextScaleOption = '100' | '112.5' | '125';
 export type UiModeOption = 'simple' | 'expert';
+export type NumeralStyleOption = 'western' | 'devanagari';
+export type NarrationStyleOption = 'layman' | 'classic';
 
 const DEFAULT_SETTINGS: AppConnectionSettings = {
   mode: 'offline',
@@ -116,6 +123,32 @@ function loadInitialUiMode(): UiModeOption {
     // ignore
   }
   return 'simple';
+}
+
+function loadBoolPref(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function loadInitialNumeralStyle(): NumeralStyleOption {
+  try {
+    const raw = localStorage.getItem(STORAGE_NUMERAL_STYLE_KEY);
+    return raw === 'devanagari' ? 'devanagari' : 'western';
+  } catch {
+    return 'western';
+  }
+}
+
+function loadInitialNarrationStyle(): NarrationStyleOption {
+  try {
+    const raw = localStorage.getItem(STORAGE_NARRATION_STYLE_KEY);
+    return raw === 'classic' ? 'classic' : 'layman';
+  } catch {
+    return 'layman';
+  }
 }
 
 function loadAppSettings(): AppConnectionSettings {
@@ -213,6 +246,16 @@ interface AppSettingsContextValue {
   uiMode: UiModeOption;
   setUiMode: (mode: UiModeOption) => void;
   toggleUiMode: () => void;
+  reducedMotion: boolean;
+  toggleReducedMotion: () => void;
+  highContrast: boolean;
+  toggleHighContrast: () => void;
+  zenReading: boolean;
+  toggleZenReading: () => void;
+  numeralStyle: NumeralStyleOption;
+  toggleNumeralStyle: () => void;
+  narrationStyle: NarrationStyleOption;
+  toggleNarrationStyle: () => void;
   cacheStats: OfflineCacheStats;
   refreshCacheStats: () => void;
   clearCache: (namespace?: CacheNamespace) => void;
@@ -279,6 +322,21 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   );
   const [uiMode, setUiModeState] = useState<UiModeOption>(() =>
     loadInitialUiMode()
+  );
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
+    loadBoolPref(STORAGE_REDUCED_MOTION_KEY)
+  );
+  const [highContrast, setHighContrast] = useState<boolean>(() =>
+    loadBoolPref(STORAGE_HIGH_CONTRAST_KEY)
+  );
+  const [zenReading, setZenReading] = useState<boolean>(() =>
+    loadBoolPref(STORAGE_ZEN_READING_KEY)
+  );
+  const [numeralStyle, setNumeralStyle] = useState<NumeralStyleOption>(() =>
+    loadInitialNumeralStyle()
+  );
+  const [narrationStyle, setNarrationStyle] = useState<NarrationStyleOption>(() =>
+    loadInitialNarrationStyle()
   );
   const [homepageConfig, setHomepageConfig] = useState<HomepageBlockConfigItem[]>(
     () => loadHomepageConfig()
@@ -637,6 +695,75 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   }, [uiMode]);
 
   useEffect(() => {
+    const root = document.documentElement;
+    if (reducedMotion) root.setAttribute('data-reduced-motion', 'true');
+    else root.removeAttribute('data-reduced-motion');
+    try {
+      localStorage.setItem(STORAGE_REDUCED_MOTION_KEY, String(reducedMotion));
+    } catch {
+      // ignore
+    }
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (highContrast) root.setAttribute('data-high-contrast', 'true');
+    else root.removeAttribute('data-high-contrast');
+    try {
+      localStorage.setItem(STORAGE_HIGH_CONTRAST_KEY, String(highContrast));
+    } catch {
+      // ignore
+    }
+  }, [highContrast]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (zenReading) root.setAttribute('data-zen-reading', 'true');
+    else root.removeAttribute('data-zen-reading');
+    try {
+      localStorage.setItem(STORAGE_ZEN_READING_KEY, String(zenReading));
+    } catch {
+      // ignore
+    }
+  }, [zenReading]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_NUMERAL_STYLE_KEY, numeralStyle);
+    } catch {
+      // ignore
+    }
+  }, [numeralStyle]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_NARRATION_STYLE_KEY, narrationStyle);
+    } catch {
+      // ignore
+    }
+  }, [narrationStyle]);
+
+  const toggleReducedMotion = useCallback(() => {
+    setReducedMotion((p) => !p);
+  }, []);
+
+  const toggleHighContrast = useCallback(() => {
+    setHighContrast((p) => !p);
+  }, []);
+
+  const toggleZenReading = useCallback(() => {
+    setZenReading((p) => !p);
+  }, []);
+
+  const toggleNumeralStyle = useCallback(() => {
+    setNumeralStyle((p) => (p === 'western' ? 'devanagari' : 'western'));
+  }, []);
+
+  const toggleNarrationStyle = useCallback(() => {
+    setNarrationStyle((p) => (p === 'layman' ? 'classic' : 'layman'));
+  }, []);
+
+  useEffect(() => {
     saveHomepageConfig(homepageConfig);
     if (!skipAutoSyncRef.current) {
       window.dispatchEvent(new CustomEvent('astropi-local-mutated'));
@@ -980,6 +1107,16 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       uiMode,
       setUiMode,
       toggleUiMode,
+      reducedMotion,
+      toggleReducedMotion,
+      highContrast,
+      toggleHighContrast,
+      zenReading,
+      toggleZenReading,
+      numeralStyle,
+      toggleNumeralStyle,
+      narrationStyle,
+      toggleNarrationStyle,
       cacheStats,
       refreshCacheStats,
       clearCache,
@@ -1027,6 +1164,16 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       uiMode,
       setUiMode,
       toggleUiMode,
+      reducedMotion,
+      toggleReducedMotion,
+      highContrast,
+      toggleHighContrast,
+      zenReading,
+      toggleZenReading,
+      numeralStyle,
+      toggleNumeralStyle,
+      narrationStyle,
+      toggleNarrationStyle,
       cacheStats,
       refreshCacheStats,
       clearCache,

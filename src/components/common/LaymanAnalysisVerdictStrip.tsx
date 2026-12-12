@@ -1,0 +1,226 @@
+import React from 'react';
+import { useAppSettings } from '../../context/AppSettingsContext';
+import { useToast } from '../../context/ToastContext';
+import type { LaymanVerdictBundle } from '../../lib/lalKitabDeepEngine';
+import { formatDigits } from '../../lib/numeralUtils';
+
+interface LaymanAnalysisVerdictStripProps {
+  bundle: LaymanVerdictBundle;
+  compact?: boolean;
+  showCopyButton?: boolean;
+  onOpenLalKitabStudio?: () => void;
+}
+
+/**
+ * Reusable Swarna Patra archival card rendering:
+ * - General Life Narration (Layman Plain Words)
+ * - Good / Beneficial Effects
+ * - Bad / Watch-Outs
+ * - Practical Layman Remedy
+ * - Lal Kitab Analysis & Household Upaay
+ * - Optional Precaution + Good-vs-WatchOut balance bar
+ */
+export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProps> = ({
+  bundle,
+  compact = false,
+  showCopyButton = true,
+  onOpenLalKitabStudio,
+}) => {
+  const { languageMode, numeralStyle, narrationStyle } = useAppSettings();
+  const { showToast } = useToast();
+  const isEn = languageMode === 'en';
+  const fmt = (v: string | number) => formatDigits(v, numeralStyle);
+
+  const toneLabel =
+    bundle.tone === 'good'
+      ? isEn
+        ? 'Supportive (Nek)'
+        : 'शुभ / नेक प्रभाव'
+      : bundle.tone === 'caution'
+        ? isEn
+          ? 'Needs Remedy & Care'
+          : 'सावधानी व उपाय आवश्यक'
+        : isEn
+          ? 'Balanced / Mixed'
+          : 'संतुलित / मिश्रित';
+
+  const toneTextClass =
+    bundle.tone === 'good'
+      ? 'text-emerald-800 dark:text-emerald-300'
+      : bundle.tone === 'caution'
+        ? 'text-rose-800 dark:text-rose-300'
+        : 'text-amber-800 dark:text-amber-300';
+
+  const barFillClass =
+    bundle.tone === 'good'
+      ? 'bg-emerald-700 dark:bg-emerald-400'
+      : bundle.tone === 'caution'
+        ? 'bg-rose-700 dark:bg-rose-400'
+        : 'bg-amber-600 dark:bg-amber-400';
+
+  const handleCopy = async () => {
+    const lines = [
+      isEn ? bundle.titleEn : bundle.titleHi,
+      '',
+      `${isEn ? 'Life Narration' : 'सामान्य जीवन व्याख्या'}: ${isEn ? bundle.lifeStoryEn : bundle.lifeStoryHi}`,
+      `${isEn ? 'Good / Benefit' : 'शुभ / अच्छा पक्ष'}: ${isEn ? bundle.goodEn : bundle.goodHi}`,
+      `${isEn ? 'Watch-Out / Bad' : 'सावधानी / चुनौती'}: ${isEn ? bundle.badEn : bundle.badHi}`,
+      `${isEn ? 'Simple Everyday Remedy' : 'सरल व्यावहारिक उपाय'}: ${isEn ? bundle.laymanRemedyEn : bundle.laymanRemedyHi}`,
+      `${isEn ? 'Lal Kitab Analysis' : 'लाल किताब विश्लेषण'}: ${isEn ? bundle.lalKitabAnalysisEn : bundle.lalKitabAnalysisHi}`,
+      `${isEn ? 'Lal Kitab Remedy' : 'लाल किताब उपाय'}: ${isEn ? bundle.lalKitabRemedyEn : bundle.lalKitabRemedyHi}`,
+    ];
+    if (bundle.precautionEn || bundle.precautionHi) {
+      lines.push(
+        `${isEn ? 'Precaution' : 'विशेष सावधानी'}: ${isEn ? bundle.precautionEn : bundle.precautionHi}`
+      );
+    }
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      showToast(
+        isEn ? 'Layman & Lal Kitab guide copied' : 'सरल व्याख्या व लाल किताब उपाय कॉपी हुए',
+        { tone: 'success' }
+      );
+    } catch {
+      showToast(isEn ? 'Clipboard unavailable' : 'क्लिपबोर्ड उपलब्ध नहीं है', {
+        tone: 'warning',
+      });
+    }
+  };
+
+  return (
+    <article className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-3.5 sm:p-4 flex flex-col gap-3">
+      {/* Header + Balance Bar */}
+      <div className="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+        <div className="min-w-0 flex flex-col gap-0.5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
+            <span className={`font-semibold ${toneTextClass}`}>
+              {bundle.tone === 'good' ? '●' : bundle.tone === 'caution' ? '▲' : '◆'} {toneLabel}
+            </span>
+            {(bundle.subtitleEn || bundle.subtitleHi) && (
+              <>
+                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">
+                  ·
+                </span>
+                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {isEn ? bundle.subtitleEn : bundle.subtitleHi}
+                </span>
+              </>
+            )}
+          </div>
+          <h3 className="font-headline text-title-sm sm:text-title-md font-bold text-light-on-surface dark:text-dark-on-surface leading-snug">
+            {isEn ? bundle.titleEn : bundle.titleHi}
+          </h3>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-col items-end gap-0.5 min-w-[84px]">
+            <span className="font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {isEn ? 'Favorability' : 'अनुकूलता'} {fmt(bundle.goodPct)}%
+            </span>
+            <div className="w-20 h-1.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+              <div
+                className={`h-full ${barFillClass}`}
+                style={{ width: `${Math.max(10, Math.min(100, bundle.goodPct))}%` }}
+              />
+            </div>
+          </div>
+
+          {showCopyButton && (
+            <button
+              type="button"
+              onClick={() => void handleCopy()}
+              title={isEn ? 'Copy Layman & Lal Kitab summary' : 'व्याख्या व उपाय कॉपी करें'}
+              className="px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary hover:text-light-on-surface dark:hover:text-dark-on-surface inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+            >
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                content_copy
+              </span>
+              <span className="hidden sm:inline">{isEn ? 'Copy' : 'कॉपी'}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* General Life Narration Paragraph */}
+      <p className="text-xs sm:text-[13px] text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+        <span className="font-semibold text-light-primary dark:text-dark-primary">
+          {narrationStyle === 'layman'
+            ? isEn
+              ? 'In Simple Everyday Life: '
+              : 'सामान्य जीवन में इसका अर्थ: '
+            : isEn
+              ? 'Life Synthesis: '
+              : 'जीवन सार: '}
+        </span>
+        {isEn ? bundle.lifeStoryEn : bundle.lifeStoryHi}
+      </p>
+
+      {/* 4-Pillar Grid: Good · Bad/Watch-Out · Layman Everyday Remedy · Lal Kitab Analysis & Upaay */}
+      <div className={`grid grid-cols-1 ${compact ? 'md:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-4'} gap-2.5 text-xs`}>
+        <div className="rounded border border-emerald-700/25 dark:border-emerald-400/25 bg-emerald-700/5 dark:bg-emerald-400/5 p-2.5 flex flex-col gap-1">
+          <span className="font-semibold text-emerald-800 dark:text-emerald-300">
+            ● {isEn ? 'Good / What Helps You' : 'शुभ / अच्छा प्रभाव'}
+          </span>
+          <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+            {isEn ? bundle.goodEn : bundle.goodHi}
+          </p>
+        </div>
+
+        <div className="rounded border border-rose-700/25 dark:border-rose-400/25 bg-rose-700/5 dark:bg-rose-400/5 p-2.5 flex flex-col gap-1">
+          <span className="font-semibold text-rose-800 dark:text-rose-300">
+            ▲ {isEn ? 'Bad / Watch-Out' : 'कमजोर / सावधानी पक्ष'}
+          </span>
+          <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+            {isEn ? bundle.badEn : bundle.badHi}
+          </p>
+        </div>
+
+        <div className="rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-2.5 flex flex-col gap-1">
+          <span className="font-semibold text-light-primary dark:text-dark-primary">
+            ✦ {isEn ? 'Simple Layman Remedy' : 'सरल व्यावहारिक उपाय'}
+          </span>
+          <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+            {isEn ? bundle.laymanRemedyEn : bundle.laymanRemedyHi}
+          </p>
+        </div>
+
+        <div className="rounded border border-amber-700/35 dark:border-amber-400/35 bg-amber-700/5 dark:bg-amber-400/5 p-2.5 flex flex-col gap-1">
+          <span className="font-semibold text-amber-900 dark:text-amber-300">
+            ❖ {isEn ? 'Lal Kitab Analysis & Upaay' : 'लाल किताब विश्लेषण व उपाय'}
+          </span>
+          <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug">
+            {isEn ? bundle.lalKitabAnalysisEn : bundle.lalKitabAnalysisHi}
+          </p>
+          <p className="text-light-on-surface dark:text-dark-on-surface font-medium leading-relaxed">
+            {isEn ? bundle.lalKitabRemedyEn : bundle.lalKitabRemedyHi}
+          </p>
+        </div>
+      </div>
+
+      {/* Optional Precaution Footer + Studio Link */}
+      {(bundle.precautionEn || bundle.precautionHi || onOpenLalKitabStudio) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 text-[11px]">
+          {(bundle.precautionEn || bundle.precautionHi) ? (
+            <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <strong className="text-light-on-surface dark:text-dark-on-surface">
+                {isEn ? 'Lal Kitab Precaution:' : 'लाल किताब सावधानी:'}
+              </strong>{' '}
+              {isEn ? bundle.precautionEn : bundle.precautionHi}
+            </p>
+          ) : (
+            <span />
+          )}
+          {onOpenLalKitabStudio && (
+            <button
+              type="button"
+              onClick={onOpenLalKitabStudio}
+              className="font-semibold text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap shrink-0"
+            >
+              {isEn ? 'Open Full Lal Kitab Studio →' : 'संपूर्ण लाल किताब स्टूडियो खोलें →'}
+            </button>
+          )}
+        </div>
+      )}
+    </article>
+  );
+};

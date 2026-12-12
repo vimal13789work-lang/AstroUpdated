@@ -47,6 +47,15 @@ import { generateOfflineAcharyaQa } from '../lib/offlineClientEngine';
 import { WhatsAppMorningBulletinModal } from './share/WhatsAppMorningBulletinModal';
 import { MorningAudioBriefingBar } from './common/MorningAudioBriefingBar';
 import { StudioTemplateMode } from './share/VisualShareCardStudio';
+import {
+  computeLiveWindowCountdown,
+  computeTarabalaAndChandrabala,
+  getVedicSandhyaSalutation,
+} from '../lib/dailyTimingIntelligence';
+import { getPlanetNameEn } from '../lib/dashaTransitionEngine';
+import { formatDigits } from '../lib/numeralUtils';
+import { buildDailyLaymanAndLalKitabGuide } from '../lib/lalKitabDeepEngine';
+import { LaymanAnalysisVerdictStrip } from './common/LaymanAnalysisVerdictStrip';
 
 interface HomeDashboardProps {
   panchang: PanchangData;
@@ -221,6 +230,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     profile,
     savedProfiles,
     activeProfileId,
+    completedRemedyIds,
     kundali,
     dasha,
     ashtakavargaReport,
@@ -228,6 +238,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     yogasReport,
   } = useUserProfile();
   const {
+    numeralStyle,
     homepageConfig,
     widgetSpans,
     canUndoHomepageLayout,
@@ -241,6 +252,24 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     resetHomepageConfig,
   } = useAppSettings();
   const dateKey = getDateKey(selectedDate);
+
+  const sandhyaSalutation = useMemo(
+    () => getVedicSandhyaSalutation(panchang, nowMinutes),
+    [panchang, nowMinutes]
+  );
+
+  const dailyLaymanGuide = useMemo(
+    () => buildDailyLaymanAndLalKitabGuide(panchang, kundali, dasha),
+    [panchang, kundali, dasha]
+  );
+  const personalBala = useMemo(
+    () => computeTarabalaAndChandrabala(kundali, panchang),
+    [kundali, panchang]
+  );
+  const liveWindowStatus = useMemo(
+    () => computeLiveWindowCountdown(panchang, nowMinutes),
+    [panchang, nowMinutes]
+  );
 
   const [japaCount, setJapaCount] = useState<number>(() => loadJapaCount(dateKey));
   const [sadhanaDays, setSadhanaDays] = useState<string[]>(() => loadSadhanaDays());
@@ -1901,6 +1930,123 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
   return (
     <div className="flex flex-col gap-5 lg:gap-6">
+      {/* #48 Dynamic Vedic Sandhya Salutation & #47 Today At-a-Glance 4-Metric Actionable Command Strip */}
+      <section
+        aria-label={isEn ? 'Vedic Sandhya Greeting and Daily Command Strip' : 'वैदिक संध्या अभिवादन एवं दैनिक स्थिति'}
+        className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-3.5 sm:p-4 flex flex-col gap-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+          <div className="min-w-0 flex flex-col gap-0.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-light-primary dark:text-dark-primary">
+              {isEn ? sandhyaSalutation.periodEn : sandhyaSalutation.periodHi} ·{' '}
+              {isEn ? panchang.city.nameEn : panchang.city.nameHi}
+            </span>
+            <h1 className="font-headline text-title-md sm:text-title-lg font-bold text-light-on-surface dark:text-dark-on-surface truncate">
+              {isEn
+                ? `${sandhyaSalutation.greetingEn}${profile.name.trim() ? `, ${profile.name.trim()}` : ''}`
+                : `${sandhyaSalutation.greetingHi}${profile.name.trim() ? ` — ${profile.name.trim()} जी` : ''}`}
+            </h1>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('astropi-toggle-astrologer-chat'))}
+              className="px-2.5 py-1.5 rounded border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary hover:bg-light-primary/10 text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                forum
+              </span>
+              <span>{isEn ? 'Ask Acharya (Alt+C)' : 'आचार्य से पूछें'}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+          {/* Metric 1: Personal Tarabala */}
+          <button
+            type="button"
+            onClick={() => onNavigate('panchang')}
+            className="text-left rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 hover:border-light-primary p-2.5 transition-colors flex flex-col gap-0.5"
+          >
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {isEn ? 'Personal Tarabala' : 'व्यक्तिगत ताराबल'}
+            </span>
+            <span
+              className={`font-semibold truncate ${
+                personalBala.tarabala.isAuspicious
+                  ? 'text-emerald-800 dark:text-emerald-300'
+                  : 'text-amber-800 dark:text-amber-300'
+              }`}
+            >
+              {personalBala.tarabala.isAuspicious ? '●' : '▲'}{' '}
+              {isEn ? personalBala.tarabala.taraNameEn : personalBala.tarabala.taraNameHi}
+            </span>
+            <span className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {isEn
+                ? `Moon H${formatDigits(personalBala.chandrabala.houseFromMoon, numeralStyle)}`
+                : `चन्द्र भाव ${formatDigits(personalBala.chandrabala.houseFromMoon, numeralStyle)}`}
+            </span>
+          </button>
+
+          {/* Metric 2: Live Active Hora Countdown */}
+          <button
+            type="button"
+            onClick={() => onNavigate('panchang')}
+            className="text-left rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 hover:border-light-primary p-2.5 transition-colors flex flex-col gap-0.5"
+          >
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {isEn ? 'Live Hora Window' : 'वर्तमान होरा काल'}
+            </span>
+            <span className="font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+              {liveWindowStatus.activeHora?.nameHi ?? '—'}
+            </span>
+            <span className="text-[11px] font-mono tabular-nums text-light-primary dark:text-dark-primary">
+              {isEn
+                ? `${formatDigits(liveWindowStatus.horaRemainingMins, numeralStyle)}m left`
+                : `${formatDigits(liveWindowStatus.horaRemainingMins, numeralStyle)} मि. शेष`}
+            </span>
+          </button>
+
+          {/* Metric 3: Active Mahadasha / Antardasha */}
+          <button
+            type="button"
+            onClick={() => onNavigate('kundali')}
+            className="text-left rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 hover:border-light-primary p-2.5 transition-colors flex flex-col gap-0.5"
+          >
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {isEn ? 'Active Dasha Cycle' : 'सक्रिय विंशोत्तरी दशा'}
+            </span>
+            <span className="font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+              {isEn
+                ? `${getPlanetNameEn(dasha.activeMahadasha.planet.key)} / ${getPlanetNameEn(dasha.activeAntardasha.planet.key)}`
+                : `${dasha.activeMahadasha.planet.nameHi} / ${dasha.activeAntardasha.planet.nameHi}`}
+            </span>
+            <span className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {isEn
+                ? `PD: ${getPlanetNameEn(dasha.activePratyantardasha.planet.key)}`
+                : `प्रत्यन्तर: ${dasha.activePratyantardasha.planet.nameHi}`}
+            </span>
+          </button>
+
+          {/* Metric 4: Personal Sadhana & Upaay Tracker */}
+          <button
+            type="button"
+            onClick={() => onNavigate('sadhana')}
+            className="text-left rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 hover:border-light-primary p-2.5 transition-colors flex flex-col gap-0.5"
+          >
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {isEn ? 'Upaay & Sadhana' : 'उपाय व साधना प्रगति'}
+            </span>
+            <span className="font-semibold text-light-on-surface dark:text-dark-on-surface font-mono tabular-nums">
+              {formatDigits(completedRemedyIds.length, numeralStyle)}{' '}
+              {isEn ? 'Remedies Tracked' : 'उपाय सक्रिय'}
+            </span>
+            <span className="text-[11px] text-light-primary dark:text-dark-primary">
+              {isEn ? 'Open 108 Mala & Hub →' : '१०८ माला व साधना खोलें →'}
+            </span>
+          </button>
+        </div>
+      </section>
 
       {/* First-Time / Default Birth Profile Personalization Nudge */}
       {!profileNudgeDismissed &&
@@ -1998,6 +2144,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           />
         </div>
       </section>
+
+      {/* Today's Plain-Spoken General Life Narration + Good / Watch-Out / Layman Remedy / Lal Kitab Tip */}
+      <LaymanAnalysisVerdictStrip
+        bundle={dailyLaymanGuide}
+        compact
+        onOpenLalKitabStudio={() => onNavigate('kundali')}
+      />
 
       {/* Widget Arrange Toolbar + Drag-and-Drop 12-Column Compact Bento Grid */}
       <section className="flex flex-col gap-3">

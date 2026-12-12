@@ -18,7 +18,16 @@ import {
 import { NorthIndianChartSvg, PLANET_NAME_EN, RASHI_SHORT_EN, type SimpleHouseCell } from './KundaliChartVisuals';
 import { VedicDeepAnalysisPanel } from './VedicDeepAnalysisPanel';
 import { playDeviceSpeechFallback } from '../../lib/bhaktiAudioEngine';
+import type { DashaPlanetKey } from '../../lib/vimshottariDasha';
 import { DualTransitNatalChartCard } from './DualTransitNatalChartCard';
+import { AntardashaPratyantardashaTimelineCard } from './AntardashaPratyantardashaTimelineCard';
+import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
+import {
+  LAL_KITAB_PLANET_SHORT,
+  PLANET_NAMES_EN,
+  PLANET_NAMES_HI,
+  type LaymanVerdictBundle,
+} from '../../lib/lalKitabDeepEngine';
 
 type GocharSectionTab = 'dasha-gochar' | 'varshaphal-prashna' | 'life-events';
 
@@ -98,7 +107,9 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
   const [section, setSection] = useState<GocharSectionTab>(initialSection);
 
   // Selected Mahadasha for drilldown (defaults to active Mahadasha)
-  const [selectedMahaKey, setSelectedMahaKey] = useState<string>(dasha.activeMahadasha.planet.key);
+  const [selectedMahaKey, setSelectedMahaKey] = useState<DashaPlanetKey>(
+    dasha.activeMahadasha.planet.key
+  );
   const selectedMaha =
     dasha.mahadashas.find((m) => m.planet.key === selectedMahaKey) ?? dasha.activeMahadasha;
 
@@ -283,6 +294,42 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
     [dasha]
   );
 
+  const gocharLaymanBundle = useMemo<LaymanVerdictBundle>(() => {
+    const beneficRows = gocharRows.filter((r) => r.tone === 'shubh');
+    const cautionRows = gocharRows.filter((r) => r.tone === 'caution');
+    const topSupport = beneficRows[0] ?? gocharRows[0];
+    const topWatch = cautionRows[0] ?? gocharRows[0];
+    const watchSpec = LAL_KITAB_PLANET_SHORT[topWatch.planet.key];
+    const supportSpec = LAL_KITAB_PLANET_SHORT[topSupport.planet.key];
+    const goodPct = Math.max(
+      28,
+      Math.min(88, Math.round((beneficRows.length / Math.max(1, gocharRows.length)) * 100))
+    );
+    const tone: 'good' | 'mixed' | 'caution' =
+      beneficRows.length >= 4 ? 'good' : cautionRows.length >= 4 ? 'caution' : 'mixed';
+
+    return {
+      titleEn: `Current Gochar (Transits) — Plain-Spoken Life Impact & Lal Kitab Care`,
+      titleHi: `वर्तमान ग्रह गोचर — सरल जीवन प्रभाव व लाल किताब समाधान`,
+      subtitleEn: `${beneficRows.length}/${gocharRows.length} Supportive Transits · Active Dasha: ${PLANET_NAMES_EN[dasha.activeMahadasha.planet.key]}–${PLANET_NAMES_EN[dasha.activeAntardasha.planet.key]}`,
+      subtitleHi: `${beneficRows.length}/${gocharRows.length} अनुकूल गोचर · सक्रिय दशा: ${dasha.activeMahadasha.planet.nameHi}–${dasha.activeAntardasha.planet.nameHi}`,
+      tone,
+      goodPct,
+      lifeStoryEn: `In everyday life right now, ${PLANET_NAMES_EN[topSupport.planet.key]} transiting your Moon's ${topSupport.houseFromMoon}th house is opening practical openings, while ${PLANET_NAMES_EN[topWatch.planet.key]} in your ${topWatch.houseFromMoon}th house asks for steady patience and clean habits.`,
+      lifeStoryHi: `वर्तमान दैनिक जीवन में आपकी राशि से ${topSupport.houseFromMoon}वें भाव का ${PLANET_NAMES_HI[topSupport.planet.key]} गोचर सहयोग दे रहा है, जबकि ${topWatch.houseFromMoon}वें भाव के ${PLANET_NAMES_HI[topWatch.planet.key]} हेतु धैर्य व नियमित उपाय लाभकारी रहेंगे।`,
+      goodEn: `${PLANET_NAMES_EN[topSupport.planet.key]} (H${topSupport.houseFromMoon} from Moon): ${supportSpec.goodEn}`,
+      goodHi: `${PLANET_NAMES_HI[topSupport.planet.key]} (चन्द्र से भाव ${topSupport.houseFromMoon}): ${supportSpec.pocketCharmHi} व सकारात्मक कर्म से प्रगति सुगम है।`,
+      badEn: `${PLANET_NAMES_EN[topWatch.planet.key]} (H${topWatch.houseFromMoon} from Moon): ${watchSpec.badEn}`,
+      badHi: `${PLANET_NAMES_HI[topWatch.planet.key]} (चन्द्र से भाव ${topWatch.houseFromMoon}): जल्दबाज़ी, विवाद और अनावश्यक खर्च से सावधान रहें।`,
+      laymanRemedyEn: watchSpec.laymanFixEn,
+      laymanRemedyHi: watchSpec.laymanFixHi,
+      lalKitabAnalysisEn: `Lal Kitab advises pacifying the heaviest transit planet (${PLANET_NAMES_EN[topWatch.planet.key]}) through daytime practical action rather than fear.`,
+      lalKitabAnalysisHi: `लाल किताब अनुसार वर्तमान सबसे संवेदनशील गोचर ग्रह (${PLANET_NAMES_HI[topWatch.planet.key]}) को दिन के उजाले में सरल घरेलू उपाय से शांत रखें।`,
+      lalKitabRemedyEn: watchSpec.lkRemedyEn,
+      lalKitabRemedyHi: watchSpec.lkRemedyHi,
+    };
+  }, [gocharRows, dasha.activeMahadasha.planet, dasha.activeAntardasha.planet]);
+
   return (
     <div className="flex flex-col gap-gutter-xl">
       {/* Page Header & Section Switcher */}
@@ -353,6 +400,9 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
           </button>
         ))}
       </div>
+
+      {/* Universal Layman & Lal Kitab Gochar Verdict Strip */}
+      <LaymanAnalysisVerdictStrip bundle={gocharLaymanBundle} compact />
 
       {/* SECTION 1: VIMSHOTTARI DASHA & 7-PLANET GOCHAR */}
       {section === 'dasha-gochar' && (
@@ -655,6 +705,12 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
               </div>
             </div>
           </section>
+
+          {/* Detailed Antardasha & Pratyantardasha Transition Timeline + Spiritual Sandhi Remedies */}
+          <AntardashaPratyantardashaTimelineCard
+            selectedMahaKey={selectedMahaKey}
+            onSelectMahaKey={setSelectedMahaKey}
+          />
 
           {/* Dual Transit-over-Natal Interactive Chart Overlay */}
           <DualTransitNatalChartCard />

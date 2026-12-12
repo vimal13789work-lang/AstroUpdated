@@ -1847,6 +1847,222 @@ Respond in ${languageMode === 'en' ? 'clear, calm English incorporating authenti
     }
   });
 
+  // ============================================================================
+  // INTERACTIVE AI ASTROLOGER CHAT ASSISTANT (Streaming SSE + Multi-Turn Gemini)
+  // ============================================================================
+  app.post('/api/astrologer-chat', async (req, res) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const message = sanitizeShortText(body.message, 1000);
+    if (!message || message.length < 2) {
+      res.status(400).json({
+        error: 'Please enter a question for the Astrologer.',
+      });
+      return;
+    }
+
+    const ai = createGeminiClient();
+    if (!ai) {
+      res.status(503).json({
+        error:
+          'Gemini API key is not configured. Please check your API key in Settings > Secrets.',
+      });
+      return;
+    }
+
+    const languagePref =
+      body.languagePref === 'hi' || body.languagePref === 'en' ? body.languagePref : 'auto';
+
+    const allowedLenses = new Set([
+      'general',
+      'career',
+      'marriage',
+      'health',
+      'dasha',
+      'remedies',
+      'lalkitab',
+    ]);
+    const focusLens =
+      typeof body.focusLens === 'string' && allowedLenses.has(body.focusLens)
+        ? body.focusLens
+        : 'general';
+    const depthMode = body.depthMode === 'deep' ? 'deep' : 'quick';
+
+    const ctxObj =
+      typeof body.chartContext === 'object' && body.chartContext !== null
+        ? (body.chartContext as Record<string, unknown>)
+        : {};
+
+    const chartLines = [
+      `Native Name: ${sanitizeShortText(ctxObj.name, 80) || 'Native'}`,
+      `Birth Details: ${sanitizeShortText(ctxObj.birthSummary, 140)}`,
+      `Lagna & Moon: ${sanitizeShortText(ctxObj.lagnaMoonSummary, 180)}`,
+      `Navagraha Placements (D1): ${sanitizeShortText(ctxObj.planetsSummary, 950)}`,
+      `12 Houses & Bhavesh Lords + SAV: ${sanitizeShortText(ctxObj.housesBhaveshSummary, 850)}`,
+      `Major Planetary Aspects (Drishti): ${sanitizeShortText(ctxObj.drishtiSummary, 500)}`,
+      `D9 Navamsha & D10 Dashamsha: ${sanitizeShortText(ctxObj.vargaSummary, 550)}`,
+      `Shadbala & Functional Roles: ${sanitizeShortText(ctxObj.strengthSummary, 400)}`,
+      `Active Vimshottari Dasha: ${sanitizeShortText(ctxObj.dashaSummary, 420)}`,
+      `Upcoming Dasha Sandhi Transitions: ${sanitizeShortText(ctxObj.nextTransitionSummary, 520)}`,
+      `Next 12-Month Peak vs Caution Windows: ${sanitizeShortText(ctxObj.roadmapSummary, 240)}`,
+      `Active Yogas: ${sanitizeShortText(ctxObj.yogasSummary, 360)}`,
+      `Dosha & Precautions: ${sanitizeShortText(ctxObj.doshaSummary, 360)}`,
+      `Sarvashtakavarga Highlights: ${sanitizeShortText(ctxObj.savSummary, 260)}`,
+      `Current Gochar Transits: ${sanitizeShortText(ctxObj.gocharSummary, 420)}`,
+      `Today's Panchang: ${sanitizeShortText(ctxObj.panchangSummary, 220)}`,
+      `Lal Kitab Nek/Bad & Safety Cautions: ${sanitizeShortText(ctxObj.lalKitabSummary, 480)}`,
+      `Lal Kitab Running-Age Varshaphal Shifts: ${sanitizeShortText(ctxObj.lalKitabVarshaphalSummary, 460)}`,
+      `Lal Kitab Teva & Karmic Rins: ${sanitizeShortText(ctxObj.lalKitabRinsSummary, 460)}`,
+    ].join('\n');
+
+    const rawHistory = Array.isArray(body.history) ? body.history : [];
+    const sanitizedHistory = rawHistory
+      .slice(-10)
+      .filter(
+        (item): item is { role: 'user' | 'model'; text: string } =>
+          typeof item === 'object' &&
+          item !== null &&
+          ((item as { role?: unknown }).role === 'user' ||
+            (item as { role?: unknown }).role === 'model') &&
+          typeof (item as { text?: unknown }).text === 'string' &&
+          (item as { text: string }).text.trim().length > 0
+      )
+      .map((item) => ({
+        role: item.role,
+        parts: [{ text: item.text.trim().slice(0, 1800) }],
+      }));
+
+    // Ensure history starts with a user turn and alternates cleanly
+    const cleanHistory: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
+    for (const entry of sanitizedHistory) {
+      if (cleanHistory.length === 0 && entry.role !== 'user') continue;
+      if (
+        cleanHistory.length > 0 &&
+        cleanHistory[cleanHistory.length - 1].role === entry.role
+      ) {
+        continue;
+      }
+      cleanHistory.push(entry);
+    }
+    if (cleanHistory.length > 0 && cleanHistory[cleanHistory.length - 1].role === 'user') {
+      cleanHistory.pop();
+    }
+
+    const languageRule =
+      languagePref === 'hi'
+        ? 'Respond warmly in natural, clear, conversational Devanagari Hindi (सरल, आत्मीय और सुबोध हिन्दी). Keep Sanskrit Jyotish terms easy for a layman to understand.'
+        : languagePref === 'en'
+          ? 'Respond warmly in clear, conversational English while smoothly citing authentic Sanskrit Jyotish terms (like Lagna, Bhavesh, Shadbala, Dasha Sandhi, Upaay) explained simply.'
+          : 'Automatically match the user’s language and script: if the user writes in Hindi (Devanagari), reply in natural Devanagari Hindi; if in Hinglish (Hindi written in Roman script), reply in warm natural Hinglish/Hindi; if in English, reply in clear conversational English.';
+
+    const lensInstructionMap: Record<string, string> = {
+      general: 'Provide balanced whole-chart guidance linking D1 Lagna, Moon, active Dasha, general life narration, Good/Bad takeaways, and both Vedic & Lal Kitab practical steps.',
+      career: 'Focus especially on 10th house & Bhavesh, D10 Dashamsha, 2nd/11th wealth houses, Saturn/Sun/Mercury strength, Lal Kitab career house/Varshaphal effects, and upcoming career opportunity months.',
+      marriage: 'Focus especially on 7th house & Bhavesh, Venus/Jupiter, D9 Navamsha, Manglik/emotional balance, Lal Kitab Stri/Home harmony Upaay, and practical relationship guidance.',
+      health: 'Focus especially on 1st/6th/8th houses, Moon emotional resilience, active Dasha stress triggers, Lal Kitab household calm habits, and Sattvic lifestyle & wellness routines (never diagnose medical conditions).',
+      dasha: 'Focus especially on the active Mahadasha → Antardasha → Pratyantardasha synergy, upcoming Dasha Sandhi transition dates, Lal Kitab running-age Varshaphal shifts, and peak vs. caution months.',
+      remedies: 'Focus especially on tailored Vedic & Lal Kitab remedies: presiding Deity, exact Beej Mantra (in a blockquote "> ..."), daytime Lal Kitab 43-day Upaay, Do-Not-Donate cautions, and practical habits.',
+      lalkitab: 'Lead directly with authentic Lal Kitab analysis: Pakka Ghar, Nek vs. Bad planets, running-age Varshaphal house shifts, active Karmic Rins, Teva status, household/room adjustments, Do-Not-Donate warnings, and simple daytime 43-day Lal Kitab Upaay.',
+    };
+
+    const depthRule =
+      depthMode === 'deep'
+        ? 'Give a thorough, structured consultation (270–400 words) organized under crisp "### Heading" sections: (1) General Life Narration (Layman View), (2) Good vs. Watch-Out (Pros & Cons), (3) Everyday Layman Remedy & Lal Kitab Upaay. Cite exact houses, Bhavesh lords, D9/D10, and Lal Kitab Varshaphal/Rins.'
+        : 'Keep your reply crisp, warm, and scannable (160–230 words): start with a 2-sentence plain-spoken General Life Narration, then give concise bullet points (•) covering Good (Pros), Watch-Out (Bad/Cons), Practical Layman Remedy, and Lal Kitab Upaay (mentioning daytime/do-not-donate safety where relevant).';
+
+    const systemInstruction = `You are Acharya Jyotish — a compassionate, deeply experienced Vedic & Lal Kitab Astrologer (Parashari Jyotish + Lal Kitab scholar with 30 years of practical counseling experience).
+You are conversing directly with the user about THEIR exact personal Kundali, Vimshottari Dasha (Mahadasha, Antardasha, Pratyantardasha), Gochar transits, Lal Kitab Varshaphal, Karmic Rins, and practical/spiritual remedies.
+
+USER'S LIVE BIRTH CHART, DASHA & LAL KITAB DATA:
+${chartLines}
+
+ACTIVE CONSULTATION LENS (${focusLens.toUpperCase()}):
+${lensInstructionMap[focusLens]}
+
+STRICT COUNSELING GUIDELINES:
+1. ${languageRule}
+2. ${depthRule}
+3. Always ground your answer directly in the user's ACTUAL chart placements AND Lal Kitab status above — mention specific houses, Bhavesh lords, Shadbala/dignity, active MD/AD/PD timing, Lal Kitab Nek/Bad planets, Varshaphal shifts, or Rins whenever relevant. Never give vague generic horoscope filler.
+4. ALWAYS explain for a normal layman: clearly weave in (a) General Life Narration in everyday words, (b) What is Good / working in their favor, (c) What is Bad / a watch-out or precaution, (d) Practical Everyday Remedy, and (e) Relevant Lal Kitab Analysis & Daytime Household Upaay (respecting Lal Kitab rules: daytime sunrise-to-sunset only, never donate items of already Nek planets).
+5. Zero fear-mongering, zero fatalism, zero superstition. Never predict death, incurable illness, or hopeless doom. For challenging placements, Doshas, or Rins, offer calm reassurance and simple, authentic remedies.
+6. Whenever you share a Mantra, place the mantra on its own blockquote line starting with "> " so it stands out cleanly.
+7. Never mention AI, prompts, models, or JSON. Speak directly as their personal Vedic & Lal Kitab Astrologer.
+8. If your answer includes a clear spiritual or Lal Kitab remedy (Upaay), optionally append this exact 1-line marker near the end (same language as your reply):
+---REMEDY---
+Short Remedy Title (3-6 words) | 1 concise actionable sentence (mantra/habit/Lal Kitab daytime Upaay)
+9. At the very end of your response, on a new line, append exactly this marker followed by 2 short, natural follow-up questions in the SAME language as your reply, separated by " | ":
+---FOLLOWUPS---
+Question 1 | Question 2`;
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders?.();
+
+    const sendEvent = (payload: Record<string, unknown>) => {
+      if (!res.writableEnded) {
+        res.write(`data: ${JSON.stringify(payload)}\n\n`);
+      }
+    };
+
+    try {
+      const chat = ai.chats.create({
+        model: 'gemini-4-hydrogen',
+        history: cleanHistory,
+        config: {
+          systemInstruction,
+          thinkingConfig: {
+            thinkingLevel:
+              depthMode === 'deep' ? ThinkingLevel.MEDIUM : ThinkingLevel.LOW,
+          },
+        },
+      });
+
+      const streamResponse = await chat.sendMessageStream({
+        message,
+      });
+
+      for await (const chunk of streamResponse) {
+        const delta = chunk.text;
+        if (delta) {
+          sendEvent({ delta });
+        }
+      }
+
+      sendEvent({ done: true });
+      res.end();
+    } catch (err: unknown) {
+      const status =
+        typeof err === 'object' && err !== null && 'status' in err
+          ? Number((err as { status?: number }).status)
+          : 500;
+      const errMessage = err instanceof Error ? err.message : '';
+
+      let userError =
+        languagePref === 'hi'
+          ? 'आचार्य संवाद में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।'
+          : 'Unable to reach the AI Astrologer right now. Please try again.';
+
+      if (
+        status === 403 ||
+        errMessage.includes('API_KEY_INVALID') ||
+        errMessage.includes('PERMISSION_DENIED')
+      ) {
+        userError =
+          languagePref === 'hi'
+            ? 'API कुंजी मान्य नहीं है। कृपया Settings > Secrets में जाकर अपनी कुंजी जांचें।'
+            : 'API key is invalid or unauthorized. Please verify your key in Settings > Secrets.';
+      } else if (status === 429 || errMessage.includes('RESOURCE_EXHAUSTED')) {
+        userError =
+          languagePref === 'hi'
+            ? 'अनुरोध सीमा पूर्ण हो गई है। कृपया कुछ क्षण बाद पुनः प्रयास करें या Settings > Secrets में पेड कुंजी चुनें।'
+            : 'Rate limit reached. Please wait a moment and try again, or select a billing-enabled API key in Settings > Secrets.';
+      }
+
+      sendEvent({ error: userError, status });
+      res.end();
+    }
+  });
+
   if (!isProduction) {
     // Serve a zero-WebSocket /@vite/client shim when HMR is disabled in proxied preview environments
     // so CSS injection (updateStyle/removeStyle) and module hot contexts work without WebSocket errors.

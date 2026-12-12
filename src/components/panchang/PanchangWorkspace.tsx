@@ -18,6 +18,7 @@ import { VratParanaCalculatorView } from './VratParanaCalculatorView';
 import { LocalSkyDomeView } from './LocalSkyDomeView';
 import { GrahanVakriTrackerView } from './GrahanVakriTrackerView';
 import { TransitsDashboardSection } from '../kundali/TransitsDashboardSection';
+import { DailyTimingSuitePanel } from './DailyTimingSuitePanel';
 
 
 interface PanchangWorkspaceProps {
@@ -290,24 +291,38 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
 
       {/* Active Sub-View Content */}
       {subView === 'summary' && (
-        <DailyRashifalView
-          panchang={panchang}
-          selectedDate={selectedDate}
-          languageMode={languageMode}
-          onOpenKundaliProfile={onOpenKundaliProfile}
-          onOpenShareStudio={onOpenShareStudio}
-        />
+        <div className="flex flex-col gap-5">
+          <DailyTimingSuitePanel
+            panchang={panchang}
+            selectedDate={selectedDate}
+            nowMinutes={nowMinutes}
+          />
+          <DailyRashifalView
+            panchang={panchang}
+            selectedDate={selectedDate}
+            languageMode={languageMode}
+            onOpenKundaliProfile={onOpenKundaliProfile}
+            onOpenShareStudio={onOpenShareStudio}
+          />
+        </div>
       )}
 
       {subView === 'muhurat' && (
-        <MuhuratChoghadiyaView
-          panchang={panchang}
-          selectedDate={selectedDate}
-          onSelectDate={onSelectDate}
-          onOpenMuhuratCalendar={handleOpenMuhuratCalendar}
-          nowMinutes={nowMinutes}
-          languageMode={languageMode}
-        />
+        <div className="flex flex-col gap-5">
+          <DailyTimingSuitePanel
+            panchang={panchang}
+            selectedDate={selectedDate}
+            nowMinutes={nowMinutes}
+          />
+          <MuhuratChoghadiyaView
+            panchang={panchang}
+            selectedDate={selectedDate}
+            onSelectDate={onSelectDate}
+            onOpenMuhuratCalendar={handleOpenMuhuratCalendar}
+            nowMinutes={nowMinutes}
+            languageMode={languageMode}
+          />
+        </div>
       )}
 
       {subView === 'table' && (

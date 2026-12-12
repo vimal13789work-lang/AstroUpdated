@@ -51,6 +51,11 @@ import { OfflineIndicator } from './components/PWAInstallButton';
 import { FirebaseErrorBoundary } from './components/FirebaseErrorBoundary';
 import { WhatsAppMorningBulletinModal } from './components/share/WhatsAppMorningBulletinModal';
 import { AmbientAudioMiniBar } from './components/common/AmbientAudioMiniBar';
+import { FloatingAstrologerChatDrawer } from './components/common/AstrologerChatAssistant';
+import { ToastProvider, useToast } from './context/ToastContext';
+import { ReadingProgressBar } from './components/common/ReadingProgressBar';
+import { KeyboardShortcutsModal } from './components/common/KeyboardShortcutsModal';
+import { getPlanetNameEn } from './lib/dashaTransitionEngine';
 
 const STORAGE_CITY_KEY = 'astropi_selected_city_v1';
 const KNOWN_BHAKTI_IDS = new Set<string>(BHAKTI_ENTRIES.map((e) => e.id));
@@ -119,9 +124,10 @@ interface ShareStudioLaunchState {
 
 const FloatingScrollTopButton: React.FC<{
   show: boolean;
+  scrollPct: number;
   isObservatory: boolean;
   languageMode: 'hi' | 'hinglish' | 'en';
-}> = ({ show, isObservatory, languageMode }) => {
+}> = ({ show, scrollPct, isObservatory, languageMode }) => {
   const { isPlaying } = useAmbientAudio();
   if (!show || isObservatory) return null;
 
@@ -130,16 +136,17 @@ const FloatingScrollTopButton: React.FC<{
       type="button"
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       aria-label={languageMode === 'en' ? 'Back to top' : 'ऊपर जाएँ'}
-      title={languageMode === 'en' ? 'Back to top' : 'पृष्ठ के शीर्ष पर जाएँ'}
+      title={languageMode === 'en' ? `Back to top (${scrollPct}%)` : `शीर्ष पर जाएँ (${scrollPct}%)`}
       className={`fixed ${
         isPlaying
           ? 'bottom-[calc(142px+env(safe-area-inset-bottom))] lg:bottom-5'
           : 'bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-5'
-      } left-3 sm:left-5 z-35 w-11 h-11 rounded-full border border-amber-400/70 dark:border-amber-600/70 bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-high/95 backdrop-blur-md text-amber-800 dark:text-amber-300 shadow-lg hover:scale-105 active:scale-95 transition-all flex items-center justify-center print:hidden`}
+      } left-3 sm:left-5 z-35 px-2.5 h-10 rounded-full border border-amber-400/70 dark:border-amber-600/70 bg-light-surface-container-lowest/95 dark:bg-dark-surface-container-high/95 backdrop-blur-md text-amber-800 dark:text-amber-300 shadow-lg hover:scale-105 active:scale-95 transition-all inline-flex items-center gap-1 print:hidden`}
     >
-      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
         arrow_upward
       </span>
+      <span className="font-mono tabular-nums text-[10px] font-semibold">{scrollPct}%</span>
     </button>
   );
 };
@@ -178,16 +185,19 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
     astroEngineRevision,
   } = useAppSettings();
   const { dasha, setIsProfileEditorOpen } = useUserProfile();
+  const { showToast } = useToast();
 
   const [dateCityOpen, setDateCityOpen] = useState(false);
   const [quickJumpOpen, setQuickJumpOpen] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [whatsAppModalOpen, setWhatsAppModalOpen] = useState(false);
   const [shareStudio, setShareStudio] = useState<ShareStudioLaunchState>({
     open: false,
     mode: 'panchang',
     festival: null,
   });
+  const scrollByTabRef = useRef<Partial<Record<WorkspaceTabId, number>>>({});
   const [nowMinutes, setNowMinutes] = useState<number>(() => {
     const now = new Date();
     return now.getHours() * 60 + now.getMinutes();
@@ -267,6 +277,46 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         exitPageFullscreen();
         return;
       }
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key === '?') {
+        const target = e.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable)
+        ) {
+          return;
+        }
+        e.preventDefault();
+        setShortcutsOpen((prev) => !prev);
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 't') {
+        e.preventDefault();
+        setSelectedDate(new Date());
+        setCustomTimeMinutes(null);
+        showToast(
+          languageMode === 'en' ? 'Returned to today & live clock' : 'आज की तिथि व लाइव समय लागू',
+          { tone: 'success' }
+        );
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'c') {
+        const target = e.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable)
+        ) {
+          return;
+        }
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent('astropi-toggle-astrologer-chat'));
+        return;
+      }
       if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
         const target = e.target as HTMLElement | null;
         if (
@@ -308,13 +358,21 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
     glossaryOpen,
     whatsAppModalOpen,
     shareStudio.open,
+    setSelectedDate,
+    setCustomTimeMinutes,
+    showToast,
+    languageMode,
   ]);
 
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [scrollPct, setScrollPct] = useState(0);
 
   useEffect(() => {
     const onScroll = () => {
-      setShowScrollTop(window.scrollY > 380);
+      const y = window.scrollY;
+      setShowScrollTop(y > 380);
+      const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      setScrollPct(Math.min(100, Math.round((y / maxS) * 100)));
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -328,9 +386,14 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
 
   const handleSelectTab = useCallback(
     (tab: WorkspaceTabId) => {
+      scrollByTabRef.current[routeState.activeTab] = window.scrollY;
       updateRoute({ activeTab: tab });
+      const savedY = scrollByTabRef.current[tab] ?? 0;
+      window.requestAnimationFrame(() => {
+        window.scrollTo({ top: savedY, behavior: 'auto' });
+      });
     },
-    [updateRoute]
+    [routeState.activeTab, updateRoute]
   );
 
   const handleGlossaryJump = useCallback(
@@ -413,6 +476,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
             : 'pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-10'
         }`}
       >
+      <ReadingProgressBar hidden={routeState.activeTab === 'observatory'} />
       <AppShellHeader
         activeTab={routeState.activeTab}
         onSelectTab={handleSelectTab}
@@ -428,6 +492,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         onOpenQuickJump={() => setQuickJumpOpen(true)}
         onOpenShareStudio={() => openShareStudio('panchang', null)}
         onOpenGlossary={() => setGlossaryOpen(true)}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
         onOpenCloudSettings={onOpenCloudSettings}
         onOpenWhatsAppBulletin={() => setWhatsAppModalOpen(true)}
         panchang={panchang}
@@ -621,7 +686,20 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         onOpenGlossary={() => setGlossaryOpen(true)}
         onOpenWhatsAppBulletin={() => setWhatsAppModalOpen(true)}
         onTogglePageFullscreen={togglePageFullscreen}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
         isPageFullscreen={isPageFullscreen}
+        panchang={panchang}
+        activeDashaLabel={
+          languageMode === 'en'
+            ? `${getPlanetNameEn(dasha.activeMahadasha.planet.key)}/${getPlanetNameEn(dasha.activeAntardasha.planet.key)} Dasha`
+            : `${dasha.activeMahadasha.planet.nameHi}/${dasha.activeAntardasha.planet.nameHi} दशा`
+        }
+        languageMode={languageMode}
+      />
+
+      <KeyboardShortcutsModal
+        isOpen={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
         languageMode={languageMode}
       />
 
@@ -662,8 +740,17 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
 
       <FloatingScrollTopButton
         show={showScrollTop}
+        scrollPct={scrollPct}
         isObservatory={routeState.activeTab === 'observatory'}
         languageMode={languageMode}
+      />
+
+      <FloatingAstrologerChatDrawer
+        panchang={panchang}
+        isHidden={
+          routeState.activeTab === 'kundali' &&
+          routeState.kundaliSubView === 'acharya-qa'
+        }
       />
 
       <OfflineIndicator languageMode={languageMode} />
@@ -768,27 +855,29 @@ export default function App() {
 
   return (
     <FirebaseErrorBoundary>
-      <CloudSyncProvider>
-        <AppSettingsProvider
-          onOpenSettings={() => {
-            updateRoute({ activeTab: 'settings', settingsSubView: 'general' });
-          }}
-        >
-          <UserProfileProvider selectedDate={selectedDate} fallbackCity={selectedCity}>
-            <AstroPiShell
-              routeState={routeState}
-              updateRoute={updateRoute}
-              selectedDate={selectedDate}
-              setSelectedDate={setSelectedDate}
-              selectedCity={selectedCity}
-              setSelectedCity={handleSelectCity}
-              customTimeMinutes={customTimeMinutes}
-              setCustomTimeMinutes={setCustomTimeMinutes}
-              onOpenCloudSettings={handleOpenCloudSettings}
-            />
-          </UserProfileProvider>
-        </AppSettingsProvider>
-      </CloudSyncProvider>
+      <ToastProvider>
+        <CloudSyncProvider>
+          <AppSettingsProvider
+            onOpenSettings={() => {
+              updateRoute({ activeTab: 'settings', settingsSubView: 'general' });
+            }}
+          >
+            <UserProfileProvider selectedDate={selectedDate} fallbackCity={selectedCity}>
+              <AstroPiShell
+                routeState={routeState}
+                updateRoute={updateRoute}
+                selectedDate={selectedDate}
+                setSelectedDate={setSelectedDate}
+                selectedCity={selectedCity}
+                setSelectedCity={handleSelectCity}
+                customTimeMinutes={customTimeMinutes}
+                setCustomTimeMinutes={setCustomTimeMinutes}
+                onOpenCloudSettings={handleOpenCloudSettings}
+              />
+            </UserProfileProvider>
+          </AppSettingsProvider>
+        </CloudSyncProvider>
+      </ToastProvider>
     </FirebaseErrorBoundary>
   );
 }

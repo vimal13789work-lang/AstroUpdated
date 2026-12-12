@@ -113,8 +113,8 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
     syncStatus,
     lastSyncedAt,
     syncSummary,
-    autoSyncEnabled,
-    setAutoSyncEnabled,
+    syncScheduleMode,
+    setSyncScheduleMode,
     errorMessage: cloudError,
     quotaUpgradeUrl,
     signInWithGoogle,
@@ -1159,19 +1159,37 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-light-outline-variant/70 dark:border-dark-outline-variant/70">
-                  <label className="flex items-center gap-2 text-xs font-medium text-light-on-surface dark:text-dark-on-surface cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={autoSyncEnabled}
-                      onChange={(e) => setAutoSyncEnabled(e.target.checked)}
-                      className="w-4 h-4 accent-[#6E091C]"
-                    />
-                    <span>
-                      {isEn
-                        ? 'Auto-sync changes in the background when online'
-                        : 'ऑनलाइन होने पर बदलाव स्वतः बैकग्राउंड में सिंक करें'}
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
+                      {isEn ? 'Cloud Sync Frequency' : 'क्लाउड सिंक आवृत्ति'}
                     </span>
-                  </label>
+                    <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+                      <button
+                        type="button"
+                        onClick={() => setSyncScheduleMode('manual')}
+                        aria-pressed={syncScheduleMode === 'manual'}
+                        className={`px-2.5 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                          syncScheduleMode === 'manual'
+                            ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                            : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                        }`}
+                      >
+                        {isEn ? 'Manual Only' : 'केवल मैनुअल'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSyncScheduleMode('interval_3m')}
+                        aria-pressed={syncScheduleMode === 'interval_3m'}
+                        className={`px-2.5 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                          syncScheduleMode === 'interval_3m'
+                            ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                            : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                        }`}
+                      >
+                        {isEn ? 'Every 3 Minutes' : 'हर ३ मिनट'}
+                      </button>
+                    </div>
+                  </div>
 
                   <div className="flex flex-wrap items-center gap-2">
                     <button

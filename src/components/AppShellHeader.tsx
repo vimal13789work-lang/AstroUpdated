@@ -10,6 +10,11 @@ import { useUserProfile } from '../context/UserProfileContext';
 import { PWAInstallButton } from './PWAInstallButton';
 import { CloudSyncPopover } from './CloudSyncPopover';
 import { useAmbientAudio } from '../context/AmbientAudioContext';
+import { useToast } from '../context/ToastContext';
+import {
+  exportCompanionPreferencesBundle,
+  importCompanionPreferencesBundle,
+} from '../lib/numeralUtils';
 
 interface AppShellHeaderProps {
   activeTab: WorkspaceTabId;
@@ -26,6 +31,7 @@ interface AppShellHeaderProps {
   onOpenQuickJump: () => void;
   onOpenShareStudio: () => void;
   onOpenGlossary: () => void;
+  onOpenShortcuts?: () => void;
   onOpenCloudSettings: () => void;
   onOpenWhatsAppBulletin?: () => void;
   panchang: PanchangData;
@@ -134,6 +140,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
   onOpenQuickJump,
   onOpenShareStudio,
   onOpenGlossary,
+  onOpenShortcuts,
   onOpenCloudSettings,
   onOpenWhatsAppBulletin,
   panchang,
@@ -154,13 +161,62 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
     setTextScale,
     uiMode,
     toggleUiMode,
+    reducedMotion,
+    toggleReducedMotion,
+    highContrast,
+    toggleHighContrast,
+    zenReading,
+    toggleZenReading,
+    numeralStyle,
+    toggleNumeralStyle,
+    narrationStyle,
+    toggleNarrationStyle,
     isPageFullscreen,
     togglePageFullscreen,
   } = useAppSettings();
   const { user, isSignedIn, syncStatus, signInWithGoogle, syncNow } = useCloudSync();
   const { profile, setIsProfileEditorOpen } = useUserProfile();
+  const { showToast } = useToast();
 
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+
+  const handleExportCompanion = () => {
+    const json = exportCompanionPreferencesBundle();
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `astropi-companion-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast(isEn ? 'Companion preferences exported (.json)' : 'सभी व्यक्तिगत प्राथमिकताएँ बैकअप हुईं', {
+      tone: 'success',
+    });
+  };
+
+  const handleImportCompanion = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = typeof reader.result === 'string' ? reader.result : '';
+      const res = importCompanionPreferencesBundle(text);
+      if (res.error) {
+        showToast(res.error, { tone: 'warning' });
+      } else {
+        showToast(
+          isEn
+            ? `Restored ${res.restoredCount} companion settings`
+            : `${res.restoredCount} प्राथमिकताएँ सफलतापूर्वक पुनर्स्थापित हुईं`,
+          { tone: 'success' }
+        );
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
 
   useEffect(() => {
     if (!profileMenuOpen) return;
@@ -710,6 +766,179 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                             {uiMode === 'expert' ? (isEn ? 'Full' : 'विस्तृत') : isEn ? 'Easy' : 'आसान'}
                           </span>
                         </button>
+
+                        {/* Quick Reading & Accessibility Toggles */}
+                        <div className="px-3 py-1.5 flex flex-col gap-1.5 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 mt-0.5 pt-2">
+                          <span className="text-[11px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            {isEn ? 'Reading & Accessibility' : 'पठन व सुगमता विकल्प'}
+                          </span>
+                          <div className="grid grid-cols-2 gap-1 text-[11px]">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                toggleHighContrast();
+                                showToast(
+                                  !highContrast
+                                    ? isEn
+                                      ? 'High-contrast mode enabled'
+                                      : 'उच्च-कंट्रास्ट मोड सक्रिय'
+                                    : isEn
+                                      ? 'Standard contrast restored'
+                                      : 'सामान्य कंट्रास्ट लागू',
+                                  { tone: 'info' }
+                                );
+                              }}
+                              className={`px-2 py-1.5 rounded border text-left transition-colors whitespace-nowrap truncate ${
+                                highContrast
+                                  ? 'border-light-primary dark:border-dark-primary bg-light-primary/12 text-light-primary dark:text-dark-primary font-semibold'
+                                  : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface'
+                              }`}
+                            >
+                              {isEn ? 'Contrast' : 'कंट्रास्ट'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                toggleZenReading();
+                                showToast(
+                                  !zenReading
+                                    ? isEn
+                                      ? 'Calm Focus reading width active'
+                                      : 'एकाग्र पठन मोड सक्रिय'
+                                    : isEn
+                                      ? 'Full layout width restored'
+                                      : 'पूर्ण चौड़ाई लागू',
+                                  { tone: 'info' }
+                                );
+                              }}
+                              className={`px-2 py-1.5 rounded border text-left transition-colors whitespace-nowrap truncate ${
+                                zenReading
+                                  ? 'border-light-primary dark:border-dark-primary bg-light-primary/12 text-light-primary dark:text-dark-primary font-semibold'
+                                  : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface'
+                              }`}
+                            >
+                              {isEn ? 'Focus Width' : 'एकाग्र पठन'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                toggleReducedMotion();
+                                showToast(
+                                  !reducedMotion
+                                    ? isEn
+                                      ? 'Reduced motion enabled'
+                                      : 'स्थिर एनीमेशन मोड सक्रिय'
+                                    : isEn
+                                      ? 'Smooth motion restored'
+                                      : 'सामान्य एनीमेशन लागू',
+                                  { tone: 'info' }
+                                );
+                              }}
+                              className={`px-2 py-1.5 rounded border text-left transition-colors whitespace-nowrap truncate ${
+                                reducedMotion
+                                  ? 'border-light-primary dark:border-dark-primary bg-light-primary/12 text-light-primary dark:text-dark-primary font-semibold'
+                                  : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface'
+                              }`}
+                            >
+                              {isEn ? 'Calm Motion' : 'कम गति'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                toggleNumeralStyle();
+                                showToast(
+                                  numeralStyle === 'western'
+                                    ? isEn
+                                      ? 'Devanagari numerals (१२३) enabled'
+                                      : 'देवनागरी अंक (१२३) सक्रिय'
+                                    : isEn
+                                      ? 'Western numerals (123) enabled'
+                                      : 'अंतर्राष्ट्रीय अंक (123) सक्रिय',
+                                  { tone: 'info' }
+                                );
+                              }}
+                              className={`px-2 py-1.5 rounded border text-left font-mono transition-colors whitespace-nowrap truncate ${
+                                numeralStyle === 'devanagari'
+                                  ? 'border-light-primary dark:border-dark-primary bg-light-primary/12 text-light-primary dark:text-dark-primary font-semibold'
+                                  : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface'
+                              }`}
+                            >
+                              {numeralStyle === 'devanagari' ? 'अंक: १२३' : 'Digits: 123'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                toggleNarrationStyle();
+                                showToast(
+                                  narrationStyle === 'layman'
+                                    ? isEn
+                                      ? 'Classic Jyotish depth style active'
+                                      : 'शास्त्रीय ज्योतिष वर्णन शैली सक्रिय'
+                                    : isEn
+                                      ? 'Simple Layman & Lal Kitab narration active'
+                                      : 'सरल आम-जीवन व लाल किताब शैली सक्रिय',
+                                  { tone: 'info' }
+                                );
+                              }}
+                              className={`col-span-2 px-2 py-1.5 rounded border text-left transition-colors flex items-center justify-between gap-2 ${
+                                narrationStyle === 'layman'
+                                  ? 'border-light-primary dark:border-dark-primary bg-light-primary/12 text-light-primary dark:text-dark-primary font-semibold'
+                                  : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface'
+                              }`}
+                            >
+                              <span className="truncate">
+                                {isEn ? 'Reading Style' : 'विश्लेषण भाषा'}
+                              </span>
+                              <span className="font-mono text-[10px] whitespace-nowrap shrink-0">
+                                {narrationStyle === 'layman'
+                                  ? isEn
+                                    ? 'Layman + Lal Kitab'
+                                    : 'सरल + लाल किताब'
+                                  : isEn
+                                    ? 'Classic Compact'
+                                    : 'शास्त्रीय संक्षिप्त'}
+                              </span>
+                            </button>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-1 text-[11px] pt-0.5">
+                            <button
+                              type="button"
+                              onClick={handleExportCompanion}
+                              className="px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary text-center whitespace-nowrap"
+                            >
+                              {isEn ? 'Export Notes' : 'बैकअप निर्यात'}
+                            </button>
+                            <label className="px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary text-center whitespace-nowrap cursor-pointer">
+                              {isEn ? 'Import Notes' : 'बैकअप आयात'}
+                              <input
+                                type="file"
+                                accept="application/json"
+                                onChange={handleImportCompanion}
+                                className="hidden"
+                              />
+                            </label>
+                          </div>
+                        </div>
+
+                        {onOpenShortcuts && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProfileMenuOpen(false);
+                              onOpenShortcuts();
+                            }}
+                            className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center justify-between transition-colors"
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <span className="material-symbols-outlined text-[16px]">keyboard</span>
+                              <span>{isEn ? 'Keyboard Shortcuts' : 'कीबोर्ड शॉर्टकट'}</span>
+                            </span>
+                            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-light-surface-container dark:bg-dark-surface-container">
+                              ?
+                            </kbd>
+                          </button>
+                        )}
 
                         <button
                           type="button"

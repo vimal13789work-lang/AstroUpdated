@@ -267,6 +267,28 @@
   }
 }
 
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-high-contrast="true"] {
+  --color-light-on-surface: #0D0A07;
+  --color-light-on-surface-variant: #3D352C;
+  --color-light-outline-variant: #9B8A76;
+  --color-dark-on-surface: #FFFFFF;
+  --color-dark-on-surface-variant: #E2D8CA;
+  --color-dark-outline-variant: #7A6958;
+}
+
+html[data-zen-reading="true"] main {
+  max-width: 56rem !important;
+}
+
 /* Luminous Vedic Cosmic Background & Accent Utilities */
 .vedic-cosmic-bg {
   background-image:
@@ -298,3 +320,58 @@ html.dark .vedic-cosmic-bg {
 .glow-shani {
   box-shadow: 0 4px 20px -2px rgba(99, 102, 241, 0.25);
 }
+
+/* Formatted A4 Print Layout for Kundali Birth Chart & Planetary Strength Sheet */
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #1c1814 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.astropi-printing-sheet > #root {
+    display: none !important;
+  }
+
+  .kundali-print-portal {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  .kundali-print-portal .no-print {
+    display: none !important;
+  }
+
+  .kundali-print-page {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 6mm !important;
+    border: 1px solid #c8bca8 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    color: #1c1814 !important;
+    break-inside: avoid;
+  }
+
+  .kundali-print-page-break {
+    page-break-after: always;
+    break-after: page;
+  }
+}
+

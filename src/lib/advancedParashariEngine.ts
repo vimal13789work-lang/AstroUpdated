@@ -19,6 +19,7 @@ import {
   ContributorKey,
 } from './ashtakavarga';
 import { PanchangData } from './vedicPanchang';
+import { calculateHighPrecisionSunTimes } from './highPrecisionEphemeris';
 
 export type SevenGrahaKey =
   | 'sun'
@@ -383,18 +384,34 @@ export function calculateFullShadbala(kundali: KundaliData): ShadbalaReport {
   const pakshaAngle = moonSunDiff <= 180 ? moonSunDiff : 360 - moonSunDiff; // 0 (Amavasya) .. 180 (Purnima)
   const isWaxingMoon = moonSunDiff < 180;
 
-  // Parse birth date/time for Kala Bala (Nathonnatha, Tribhaga, Vara, Hora)
+  // Parse birth date/time + EXACT astronomical local Sunrise/Sunset for Vedic Vara, Hora, Tribhaga & Nathonnatha
   const [yStr, mStr, dStr] = (kundali.birthDateStr || '1995-08-15').split('-');
   const [hhStr, mmStr] = (kundali.birthTimeStr || '08:30').split(':');
+  const bYear = Number(yStr) || 1995;
+  const bMonth = Number(mStr) || 8;
+  const bDay = Number(dStr) || 15;
   const birthHour = Number(hhStr) || 8;
   const birthMin = Number(mmStr) || 30;
   const localMinutes = birthHour * 60 + birthMin;
-  const birthDateObj = new Date(
-    Number(yStr) || 1995,
-    (Number(mStr) || 8) - 1,
-    Number(dStr) || 15
+
+  const sunTimes = calculateHighPrecisionSunTimes(
+    bYear,
+    bMonth,
+    bDay,
+    kundali.city.lat,
+    kundali.city.lon,
+    kundali.city.tzOffset
   );
-  const weekday = birthDateObj.getDay(); // 0=Sun..6=Sat
+  const sunriseMin = sunTimes.sunriseMin;
+  const sunsetMin = sunTimes.sunsetMin;
+  const solarNoonMin = sunTimes.solarNoonMin;
+  const dayDurationMin = Math.max(240, sunsetMin - sunriseMin);
+  const nightDurationMin = Math.max(240, 1440 - dayDurationMin);
+
+  // In Vedic Jyotish, the day (Vara) begins at local Sunrise (before sunrise -> previous civil weekday)
+  const birthDateObj = new Date(bYear, bMonth - 1, bDay);
+  const civilWeekday = birthDateObj.getDay(); // 0=Sun..6=Sat
+  const vedicWeekday = localMinutes < sunriseMin ? (civilWeekday + 6) % 7 : civilWeekday;
   const WEEKDAY_LORDS: SevenGrahaKey[] = [
     'sun',
     'moon',
@@ -404,9 +421,15 @@ export function calculateFullShadbala(kundali: KundaliData): ShadbalaReport {
     'venus',
     'saturn',
   ];
-  const varaLord = WEEKDAY_LORDS[weekday] || 'sun';
+  const varaLord = WEEKDAY_LORDS[vedicWeekday] || 'sun';
 
-  // Chaldean Hora sequence for birth hour from approximate 6:00 AM sunrise
+  // Classical Abda (Year) & Masa (Month) Lords (15 & 30 Virupas in BPHS Kala Bala)
+  const yearStartWeekday = new Date(bYear, 0, 1).getDay();
+  const monthStartWeekday = new Date(bYear, bMonth - 1, 1).getDay();
+  const abdaLord = WEEKDAY_LORDS[yearStartWeekday] || 'sun';
+  const masaLord = WEEKDAY_LORDS[monthStartWeekday] || 'moon';
+
+  // Chaldean Hora sequence using exact uneven Vedic day/night Horas from astronomical Sunrise/Sunset
   const CHALDEAN_ORDER: SevenGrahaKey[] = [
     'sun',
     'venus',
@@ -416,8 +439,17 @@ export function calculateFullShadbala(kundali: KundaliData): ShadbalaReport {
     'jupiter',
     'mars',
   ];
-  const minutesSinceSunrise = (localMinutes - 360 + 1440) % 1440;
-  const horaIndex = Math.floor(minutesSinceSunrise / 60);
+  const isDayBirth = localMinutes >= sunriseMin && localMinutes < sunsetMin;
+  let horaIndex = 0;
+  if (isDayBirth) {
+    horaIndex = Math.min(11, Math.floor(((localMinutes - sunriseMin) / dayDurationMin) * 12));
+  } else {
+    const minsAfterSunset =
+      localMinutes >= sunsetMin
+        ? localMinutes - sunsetMin
+        : localMinutes + (1440 - sunsetMin);
+    horaIndex = 12 + Math.min(11, Math.floor((minsAfterSunset / nightDurationMin) * 12));
+  }
   const startChaldeanIdx = CHALDEAN_ORDER.indexOf(varaLord);
   const horaLord = CHALDEAN_ORDER[(startChaldeanIdx + horaIndex) % 7];
 
@@ -508,9 +540,11 @@ export function calculateFullShadbala(kundali: KundaliData): ShadbalaReport {
     const digBala = digArc / 3;
 
     // --- 3. KALA BALA ---
-    // (a) Nathonnatha Bala (0..60)
-    const distFromMidnightMin = Math.min(localMinutes, 1440 - localMinutes); // 0 at midnight, 720 at noon
-    const unnatha = (distFromMidnightMin / 720) * 60; // 60 at noon, 0 at midnight
+    // (a) Nathonnatha Bala (0..60) using true local solar noon / midnight
+    const localSolarMidnight = (solarNoonMin + 720) % 1440;
+    const rawDiffMidnight = Math.abs(localMinutes - localSolarMidnight);
+    const distFromMidnightMin = Math.min(rawDiffMidnight, 1440 - rawDiffMidnight);
+    const unnatha = (distFromMidnightMin / 720) * 60; // 60 at solar noon, 0 at solar midnight
     const nathonnathaBala =
       key === 'mercury'
         ? 60
@@ -528,11 +562,19 @@ export function calculateFullShadbala(kundali: KundaliData): ShadbalaReport {
           ? rawPaksha
           : 60 - rawPaksha;
 
-    // (c) Tribhaga Bala (60 for part ruler; Jupiter always gets 60)
-    const isDayBirth = localMinutes >= 360 && localMinutes < 1080;
+    // (c) Tribhaga Bala (60 for exact day/night third ruler; Jupiter always gets 60)
     const thirdIdx = isDayBirth
-      ? Math.min(2, Math.floor((localMinutes - 360) / 240))
-      : Math.min(2, Math.floor(((localMinutes - 1080 + 1440) % 1440) / 240));
+      ? Math.min(2, Math.floor(((localMinutes - sunriseMin) / dayDurationMin) * 3))
+      : Math.min(
+          2,
+          Math.floor(
+            (((localMinutes >= sunsetMin
+              ? localMinutes - sunsetMin
+              : localMinutes + (1440 - sunsetMin)) /
+              nightDurationMin) *
+              3)
+          )
+        );
     const dayTriLords: SevenGrahaKey[] = ['mercury', 'sun', 'saturn'];
     const nightTriLords: SevenGrahaKey[] = ['moon', 'venus', 'mars'];
     const activeTriLord = isDayBirth
@@ -540,8 +582,12 @@ export function calculateFullShadbala(kundali: KundaliData): ShadbalaReport {
       : nightTriLords[thirdIdx];
     const tribhagaBala = key === 'jupiter' || key === activeTriLord ? 60 : 0;
 
-    // (d) Vara & Hora Bala
-    const varaHoraBala = (key === varaLord ? 45 : 0) + (key === horaLord ? 60 : 0);
+    // (d) Abda (15), Masa (30), Vara (45) & Hora (60) Bala
+    const varaHoraBala =
+      (key === abdaLord ? 15 : 0) +
+      (key === masaLord ? 30 : 0) +
+      (key === varaLord ? 45 : 0) +
+      (key === horaLord ? 60 : 0);
 
     // (e) Ayana Bala (continuous tropical declination)
     const tropicalLon = norm360(p.siderealLon + kundali.ayanamsa);

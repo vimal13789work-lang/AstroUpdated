@@ -28,6 +28,7 @@ import { AnushthanPlannerView } from './AnushthanPlannerView';
 import { YantraMudraStudioView } from './YantraMudraStudioView';
 import { VedicKathaStoriesView } from './VedicKathaStoriesView';
 import { SadhanaDailyTrackerCard } from './SadhanaDailyTrackerCard';
+import { SadhanaCompanionToolkit } from './SadhanaCompanionToolkit';
 
 const STORAGE_BHAKTI_FAVS_KEY = 'surya_panchang_bhakti_favorites_v1';
 const STORAGE_BHAKTI_FONT_KEY = 'surya_panchang_bhakti_fontsize_v1';
@@ -711,6 +712,7 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
 
           <VedicAmbientSoundscapePanel languageMode={languageMode} compact={true} />
           <SadhanaDailyTrackerCard languageMode={languageMode} />
+          <SadhanaCompanionToolkit panchang={panchang} />
         </section>
       )}
 

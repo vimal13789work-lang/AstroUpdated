@@ -10,6 +10,8 @@ import {
   type BabyGender,
 } from '../../data/vedicBabyNames';
 import { VedicDeepAnalysisPanel } from './VedicDeepAnalysisPanel';
+import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
+import { buildLalKitabDeepSuite } from '../../lib/lalKitabDeepEngine';
 
 interface YogasDoshasRemediesViewProps {
   initialMode?: 'yogas-doshas' | 'baby-names';
@@ -43,6 +45,10 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
   );
   const lalKitabReport = useMemo(
     () => buildLalKitabAndEasternReport(kundali, ashtakavargaReport, kundali.birthDateStr),
+    [kundali, ashtakavargaReport]
+  );
+  const lalKitabDeep = useMemo(
+    () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, new Date()),
     [kundali, ashtakavargaReport]
   );
 
@@ -160,6 +166,9 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
 
       {showYogasBlock && (
         <>
+          {/* Layman General-Life Verdict + Lal Kitab Rin & Upaay Summary */}
+          <LaymanAnalysisVerdictStrip bundle={lalKitabDeep.overallLaymanVerdict} compact />
+
           {/* Classical Rajayogas & Benefic Combinations */}
           <section className="flex flex-col gap-gutter-md">
             <div className="flex items-center justify-between">

@@ -501,11 +501,17 @@ export function buildOfflineKundaliReading(
   const vargottamaPlanets = kundali.planets.filter((p) => p.isVargottama);
   const pushkaraPlanets = kundali.planets.filter((p) => p.isPushkaraNavamsha);
   const gandantaPlanets = kundali.planets.filter((p) => p.isGandanta);
+  const neechaBhangaPlanets = kundali.planets.filter((p) => p.hasNeechaBhanga);
+  const grahaYuddhaPlanets = kundali.planets.filter((p) => p.inGrahaYuddha && !p.grahaYuddhaWinner);
+  const dormantPlanets = kundali.planets.filter(
+    (p) => p.baladiAvastha === 'mrita' || p.baladiAvastha === 'vriddha'
+  );
 
   const shadbala = calculateFullShadbala(kundali);
   const functional = analyzeLagnaFunctionalNature(kundali);
   const strongestSb = shadbala.strongestPlanet;
   const weakestSb = shadbala.weakestPlanet;
+  const strongestPos = kundali.planets.find((p) => p.key === strongestSb.key);
 
   const careerHouse = kundali.houses[9]; // 10th house
   const wealthHouse = kundali.houses[1]; // 2nd house
@@ -522,56 +528,68 @@ export function buildOfflineKundaliReading(
   const careerPlanetsNames = careerHouse.planets.map((p) => p.nameHi).join(', ');
   const relationPlanetsNames = relationHouse.planets.map((p) => p.nameHi).join(', ');
 
-  const headlineHi = `${kundali.lagnaRashiNameHi} लग्न व ${kundali.avakahada.janmaRashiHi} राशि: ${strongestSb.nameHi} (${strongestSb.totalRupas} रूप) प्रधान कर्मयोग`;
+  const headlineHi = `${kundali.lagnaRashiNameHi} लग्न व ${kundali.avakahada.janmaRashiHi} राशि — ${strongestSb.nameHi} प्रधान जीवन-दिशा (सरल आचार्य सार)`;
 
-  const personalityHi = `आपका जन्म ${kundali.lagnaRashiNameHi} लग्न (स्वामी ${kundali.avakahada.lagnaLordHi}) और ${kundali.avakahada.janmaRashiHi} चन्द्र राशि के ${kundali.avakahada.janmaNakshatraHi} नक्षत्र (चरण ${kundali.avakahada.janmaPada}) में हुआ है। ${kundali.avakahada.tattvaHi} तत्व व ${kundali.avakahada.ganaHi} के साथ 6-स्तरीय षड्बल गणना में ${strongestSb.nameHi} सर्वाधिक बली (${strongestSb.totalRupas} रूप, इष्टफल ${strongestSb.ishtaPhala}) होकर आपके व्यक्तित्व को विशिष्ट ऊर्जा देता है। ${
+  const personalityHi = `सरल भाषा में समझें तो आपका जन्म ${kundali.lagnaRashiNameHi} लग्न (स्वामी ${kundali.avakahada.lagnaLordHi}) और ${kundali.avakahada.janmaRashiHi} चन्द्र राशि के ${kundali.avakahada.janmaNakshatraHi} नक्षत्र (चरण ${kundali.avakahada.janmaPada}) में हुआ है। आपकी पूरी कुंडली का सबसे मज़बूत इंजन ${strongestSb.nameHi} (षड्बल ${strongestSb.totalRupas} रूप${strongestPos ? `, ${strongestPos.baladiAvasthaLabelHi}` : ''}) है — यानी जीवन में बड़े फ़ैसले लेते समय इसी ग्रह के स्वभाव से आपको सबसे तेज़ सफलता मिलती है। ${
     healthHouse.planets.length > 0
-      ? `प्रथम भाव में ${healthHouse.planets.map((p) => p.nameHi).join(', ')} की उपस्थिति आत्मबल को स्पष्ट दिशा देती है।`
-      : `लग्नेश ${kundali.avakahada.lagnaLordHi} का बल आपके आत्मविश्वास व निर्णय-दृष्टि का मुख्य आधार है।`
+      ? `लग्न (प्रथम भाव) में ${healthHouse.planets.map((p) => p.nameHi).join(', ')} होने से लोग आपकी उपस्थिति और आत्मविश्वास को तुरंत महसूस करते हैं।`
+      : `आपके लग्नेश ${kundali.avakahada.lagnaLordHi} का बल आपके व्यक्तित्व को शांत, व्यावहारिक और लक्ष्य-केन्द्रित बनाता है।`
   }`;
 
-  const careerWealthHi = `आपका दशम (कर्म) भाव ${careerHouse.rashiNameHi} राशि (स्वामी ${careerHouse.lordHi}, षड्बल ${careerLordSb?.totalRupas ?? '-'} रूप / न्यूनतम ${careerLordSb?.requiredRupas ?? '-'} रूप) और द्वितीय (धन) भाव ${wealthHouse.rashiNameHi} राशि में स्थित है। ${
+  const careerWealthHi = `आपका कामकाज (दशम भाव) ${careerHouse.rashiNameHi} राशि (स्वामी ${careerHouse.lordHi}, बल ${careerLordSb?.totalRupas ?? '-'} रूप) और धन-बचत (द्वितीय भाव) ${wealthHouse.rashiNameHi} राशि से संचालित है। ${
     careerPlanetsNames
-      ? `दशम भाव में ${careerPlanetsNames} की स्थिति कार्यक्षेत्र में उत्तरदायित्व, कौशल और निरंतर प्रगति के संकेत देती है।`
-      : `कर्मेश ${careerHouse.lordHi} के अनुसार योजनाबद्ध प्रयास, विशेषज्ञता और धैर्यपूर्ण निर्णय आपके करियर को स्थिरता देंगे।`
+      ? `दशम भाव में ${careerPlanetsNames} होने से कार्यक्षेत्र में सीधी ज़िम्मेदारी, कौशल और पहचान बनने के प्रबल योग हैं।`
+      : `कर्मेश ${careerHouse.lordHi} का स्पष्ट संदेश है कि जल्दबाज़ी के बजाय विशेषज्ञता, नियमित नेटवर्क और धैर्यपूर्ण रणनीति से बड़ी स्थिरता मिलेगी।`
   } ${
     yogakarakaNames
-      ? `आपके लग्न हेतु योगकारक ग्रह ${yogakarakaNames} विशेष रूप से पद-प्रतिष्ठा व दीर्घकालीन समृद्धि का द्वार खोलता है। `
+      ? `आपके लग्न का सबसे शुभ राजयोग-कारक ग्रह ${yogakarakaNames} है — इसकी दशा या वार में किए गए बड़े कार्य दीर्घकालिक उन्नति देते हैं। `
+      : ''
+  }${
+    neechaBhangaPlanets.length > 0
+      ? `विशेष शुभ संकेत: ${neechaBhangaPlanets.map((p) => p.nameHi).join(', ')} का नीच भंग हो रहा है, अर्थात शुरुआती संघर्ष के बाद यही क्षेत्र आपकी सबसे बड़ी कामयाबी बनेगा। `
       : ''
   }${
     activeYogas.length > 0
-      ? `कुंडली में ${activeYogas.slice(0, 2).map((y) => y.nameHi).join(' व ')} जैसे शुभ योग आर्थिक व सामाजिक उन्नति में सहायक हैं।`
-      : 'नियमित बचत और दीर्घकालिक निवेश से आर्थिक संतुलन निरंतर सुदृढ़ होता है।'
+      ? `कुंडली में ${activeYogas.slice(0, 2).map((y) => y.nameHi).join(' व ')} जैसे शुभ योग आर्थिक व सामाजिक उन्नति को गति देते हैं।`
+      : 'नियमित मासिक बचत और लिखित वित्तीय अनुशासन से आर्थिक स्थिति लगातार सुदृढ़ होगी।'
   }`;
 
-  const relationshipsHi = `सप्तम (दांपत्य व साझेदारी) भाव ${relationHouse.rashiNameHi} राशि में है जिसके स्वामी ${relationHouse.lordHi} (षड्बल ${relationLordSb?.totalRupas ?? '-'} रूप, इष्टफल ${relationLordSb?.ishtaPhala ?? '-'}) हैं। ${
+  const relationshipsHi = `दांपत्य और साझेदारी (सप्तम भाव) ${relationHouse.rashiNameHi} राशि में है जिसके स्वामी ${relationHouse.lordHi} (${relationLordSb?.totalRupas ?? '-'} रूप) हैं। ${
     relationPlanetsNames
-      ? `इस भाव में ${relationPlanetsNames} का प्रभाव संबंधों में स्पष्ट संवाद और आपसी समझ के महत्व को दर्शाता है।`
-      : `संबंधों में धैर्य, पारस्परिक सम्मान और खुले संवाद से पारिवारिक सुख में निरंतर वृद्धि होती है।`
-  } आपकी मांगलिक स्थिति (${kundali.manglik.statusLabelHi}) एवं बाधक स्थान (${functional.badhakaHouse}वाँ भाव, स्वामी ${functional.badhakeshNameHi}) को ध्यान में रखते हुए सौम्य संवाद सर्वोत्तम फल देता है।`;
+      ? `इस भाव में ${relationPlanetsNames} होने का व्यावहारिक अर्थ है कि रिश्तों में अनकही अपेक्षाओं के बजाय सीधी, सम्मानजनक बातचीत सबसे बड़ा कवच है।`
+      : `रिश्तों में धैर्य, परस्पर आदर और समय देने से पारिवारिक सुख सहज ही बढ़ता है।`
+  } मांगलिक प्रभाव (${kundali.manglik.statusLabelHi}) व बाधक भाव (${functional.badhakaHouse}वाँ भाव, स्वामी ${functional.badhakeshNameHi}) को देखते हुए क्रोध या आवेश में कोई अंतिम निर्णय न लेने की सावधानी रखें।`;
 
-  const wellnessBalanceHi = `चन्द्र राशि ${kundali.avakahada.janmaRashiHi} और वर्तमान शनि गोचर (${kundali.sadeSati.statusLabelHi}) के संदर्भ में नियमित निद्रा, प्रातःकालीन सूर्य प्रकाश और शांत श्वास अभ्यास आपके स्वास्थ्य व मानसिक ऊर्जा को संतुलित रखेंगे। षड्बल में अपेक्षाकृत न्यून ग्रह ${weakestSb.nameHi} (${weakestSb.totalRupas} रूप)${gandantaPlanets.length ? ` व गंडांत बिंदु (${gandantaPlanets.map((p) => p.nameHi).join(', ')})` : ''} के प्रति सजग जीवनशैली विशेष लाभकारी रहेगी।`;
+  const wellnessBalanceHi = `चन्द्र राशि ${kundali.avakahada.janmaRashiHi} व वर्तमान शनि गोचर (${kundali.sadeSati.statusLabelHi}) के अनुसार नींद का नियमित समय, सुबह की धूप और १० मिनट का शांत श्वास अभ्यास आपके मन व शरीर के लिए अमृत समान है। सावधानी बिंदु: कमज़ोर षड्बल ग्रह ${weakestSb.nameHi} (${weakestSb.totalRupas} रूप)${
+    grahaYuddhaPlanets.length ? `, ग्रह युद्ध में दबाव झेल रहे ${grahaYuddhaPlanets.map((p) => p.nameHi).join(', ')}` : ''
+  }${
+    gandantaPlanets.length ? `, व गंडांत संधि (${gandantaPlanets.map((p) => p.nameHi).join(', ')})` : ''
+  } के मामलों में जल्दबाज़ी या अधिक तनाव से बचें।`;
 
   const keyStrengthsHi: string[] = [
-    `षड्बल शिखर: ${strongestSb.nameHi} (${strongestSb.totalRupas} रूप, मानक का ${Math.round(strongestSb.strengthRatio * 100)}%, इष्टफल ${strongestSb.ishtaPhala}) कुंडली की मुख्य शक्ति है।`,
+    `मुख्य शक्ति: ${strongestSb.nameHi} (${strongestSb.totalRupas} रूप, मानक का ${Math.round(strongestSb.strengthRatio * 100)}%) आपके जीवन की सबसे भरोसेमंद ऊर्जा है।`,
     strongPlanetsNames
-      ? `${strongPlanetsNames} की उच्च/मूलत्रिकोण/स्वराशि स्थिति कुंडली को स्वाभाविक आंतरिक बल प्रदान करती है।`
-      : `${kundali.lagnaRashiNameHi} लग्न और ${kundali.avakahada.janmaNakshatraHi} नक्षत्र का संतुलन स्पष्ट निर्णय क्षमता देता है।`,
-    vargottamaPlanets.length > 0 || pushkaraPlanets.length > 0
-      ? `सूक्ष्म नवांश बल: ${vargottamaPlanets.length ? `वर्गोत्तम (${vargottamaPlanets.map((p) => p.nameHi).join(', ')})` : ''}${vargottamaPlanets.length && pushkaraPlanets.length ? ' · ' : ''}${pushkaraPlanets.length ? `पुष्कर नवांश (${pushkaraPlanets.map((p) => p.nameHi).join(', ')})` : ''} फल-सिद्धि को प्रबल करता है।`
-      : activeYogas.length > 0
-        ? `कुंडली में ${activeYogas.length} सक्रिय वैदिक योग (${activeYogas[0].nameHi} आदि) अवसरों को सार्थक बनाते हैं।`
-        : `नवांश लग्न (${kundali.navamshaLagnaRashiNameHi}) दीर्घकालिक परिपक्वता और संबंधों में स्थिरता का समर्थन करता है।`,
+      ? `${strongPlanetsNames} उच्च/मूलत्रिकोण/स्वराशि में होकर आपको प्राकृतिक सुरक्षा व अवसर प्रदान करते हैं।`
+      : `${kundali.lagnaRashiNameHi} लग्न और ${kundali.avakahada.janmaNakshatraHi} नक्षत्र का संतुलन स्पष्ट व्यावहारिक दृष्टि देता है।`,
+    neechaBhangaPlanets.length > 0
+      ? `नीच भंग राजयोग (${neechaBhangaPlanets.map((p) => p.nameHi).join(', ')}): प्रारंभिक चुनौती के बाद असाधारण उत्कर्ष देने वाला दुर्लभ योग।`
+      : vargottamaPlanets.length > 0 || pushkaraPlanets.length > 0
+        ? `नवांश पुष्टि: ${vargottamaPlanets.length ? `वर्गोत्तम (${vargottamaPlanets.map((p) => p.nameHi).join(', ')})` : ''}${vargottamaPlanets.length && pushkaraPlanets.length ? ' · ' : ''}${pushkaraPlanets.length ? `पुष्कर नवांश (${pushkaraPlanets.map((p) => p.nameHi).join(', ')})` : ''} दीर्घकालिक फल को पक्का करता है।`
+        : activeYogas.length > 0
+          ? `कुंडली में ${activeYogas.length} सक्रिय वैदिक योग (${activeYogas[0].nameHi} आदि) जीवन में सार्थक अवसर लाते हैं।`
+          : `नवांश लग्न (${kundali.navamshaLagnaRashiNameHi}) परिपक्व उम्र और रिश्तों में स्थिरता का समर्थन करता है।`,
   ];
 
   const simpleRemediesHi: string[] = [
-    `प्रतिदिन प्रातः सूर्योदय के समय सूर्य देव को जल अर्पित करें और अपने लग्नेश ${kundali.avakahada.lagnaLordHi} का शांत भाव से स्मरण करें।`,
-    `न्यून षड्बल ग्रह ${weakestSb.nameHi} (${weakestSb.totalRupas}/${weakestSb.requiredRupas} रूप) के संतुलन हेतु संबंधित वार को सात्त्विक आहार, मौन चिंतन व अन्न-जल दान करें।`,
-    `बाधकेश ${functional.badhakeshNameHi} (${functional.badhakaHouse}वाँ भाव) की शांति व मानसिक एकाग्रता हेतु प्रतिदिन 10 मिनट प्राणायाम व गायत्री मंत्र का जप करें।`,
+    `प्रातः सूर्योदय के समय सूर्य देव को जल अर्पित करें और दिन की शुरुआत बिना फ़ोन देखे १० मिनट शांत चिंतन से करें।`,
+    `अपेक्षाकृत कमज़ोर ग्रह ${weakestSb.nameHi} (${weakestSb.totalRupas}/${weakestSb.requiredRupas} रूप)${
+      dormantPlanets.length ? ` तथा सुप्त/वृद्ध अवस्था ग्रह (${dormantPlanets.slice(0, 2).map((p) => p.nameHi).join(', ')})` : ''
+    } को बल देने हेतु धैर्य, नियमित दिनचर्या और ज़रूरतमंदों को अन्न-जल सेवा अपनाएँ।`,
+    `बाधकेश ${functional.badhakeshNameHi} (${functional.badhakaHouse}वाँ भाव) की शांति हेतु बड़े अनुबंध, विवाद या निवेश से पहले २४ घंटे का शांत विराम लेने की व्यावहारिक सावधानी रखें।`,
   ];
 
   const closingGuidanceHi =
-    'षड्बल, अष्टकवर्ग व ग्रह स्थितियाँ जीवन के सूक्ष्म संकेत हैं; सच्चा कर्म, अनुशासन और करुणा ही भाग्य को उज्ज्वल बनाते हैं।';
+    'तीस वर्षों के ज्योतिष अनुभव का सार यही है — ग्रह मौसम बताते हैं, पर नाव की पतवार आपके शांत कर्म, अनुशासन और सही सावधानी के हाथ में होती है।';
 
   return {
     headlineHi,
@@ -584,3 +602,4 @@ export function buildOfflineKundaliReading(
     closingGuidanceHi,
   };
 }
+

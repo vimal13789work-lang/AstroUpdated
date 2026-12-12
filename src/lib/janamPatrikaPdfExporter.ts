@@ -40,6 +40,7 @@ import {
   VimshottariResult,
   calculateVimshottariDasha,
 } from './vimshottariDasha';
+import { buildLalKitabDeepSuite } from './lalKitabDeepEngine';
 
 export type JanamPatrikaSectionKey =
   | 'cover'
@@ -47,7 +48,8 @@ export type JanamPatrikaSectionKey =
   | 'dasha120'
   | 'yogas'
   | 'doshas'
-  | 'remedies';
+  | 'remedies'
+  | 'lalKitab';
 
 export type JanamPatrikaSectionsConfig = Record<JanamPatrikaSectionKey, boolean>;
 
@@ -58,6 +60,7 @@ export const DEFAULT_JANAM_PATRIKA_SECTIONS: JanamPatrikaSectionsConfig = {
   yogas: true,
   doshas: true,
   remedies: true,
+  lalKitab: true,
 };
 
 export interface JanamPatrikaSectionMeta {
@@ -103,6 +106,12 @@ export const JANAM_PATRIKA_SECTION_META: JanamPatrikaSectionMeta[] = [
     chapterNumHi: '०६',
     titleHi: 'व्यक्तिगत वैदिक उपाय, ग्रह शांति व नक्षत्र साधना',
     subtitleHi: 'नवग्रह बल स्कोर, प्राथमिकता उपाय, जन्म नक्षत्र साधना, मंत्र व वर्तमान दशा उपाय',
+  },
+  {
+    key: 'lalKitab',
+    chapterNumHi: '०७',
+    titleHi: 'लाल किताब विश्लेषण, वर्षफल, कर्मिक ऋण व सरल जीवन उपाय',
+    subtitleHi: 'नेक/बद ग्रह संतुलन, चलित आयु वर्षफल भाव-परिवर्तन, सक्रिय ऋण, दान सावधानी व घरेलू उपाय',
   },
 ];
 
@@ -2234,6 +2243,276 @@ function renderRemediesPage(
 }
 
 // ============================================================================
+// PAGE 7: LAL KITAB ANALYSIS, VARSHAPHAL, KARMIC RINS & LAYMAN GUIDE
+// ============================================================================
+
+function renderLalKitabPage(
+  bundle: ResolvedPatrikaBundle,
+  pageNumber: number,
+  totalPages: number
+): HTMLCanvasElement {
+  const { canvas, ctx } = createA4Canvas();
+  const { kundali, ashtakavarga } = bundle;
+  const deep = buildLalKitabDeepSuite(kundali, ashtakavarga, new Date());
+
+  drawPageChromeBase(ctx, false);
+  drawRunningHeader(
+    ctx,
+    kundali,
+    'अध्याय ०७ · लाल किताब विश्लेषण व सरल आम-जीवन मार्गदर्शन',
+    'लाल किताब वर्षफल, शुभ-अशुभ, कर्मिक ऋण एवं व्यावहारिक उपाय',
+    pageNumber,
+    totalPages
+  );
+
+  // 1. Layman General-Life Verdict Box
+  const topY = 188;
+  const boxH = 310;
+  drawRoundedRect(ctx, MARGIN_X, topY, CONTENT_W, boxH, 10);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.strokeStyle = '#DFD7C8';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = '#B83B1D';
+  ctx.font = `700 17px ${FONT_SANS}`;
+  ctx.fillText(
+    `सरल जीवन-सार · नेक संतुलन ${toDevanagariNum(deep.nekScorePct)}% (नेक ${toDevanagariNum(deep.nekCount)} · मिश्रित ${toDevanagariNum(deep.mixedCount)} · उपाय योग्य ${toDevanagariNum(deep.badCount)})`,
+    MARGIN_X + 22,
+    topY + 18
+  );
+
+  ctx.fillStyle = '#1C1814';
+  ctx.font = `400 15px ${FONT_SANS}`;
+  drawWrappedText(
+    ctx,
+    deep.overallLaymanVerdict.lifeStoryHi,
+    MARGIN_X + 22,
+    topY + 50,
+    CONTENT_W - 44,
+    22,
+    2
+  );
+
+  // 4-Pillar Sub-Grid inside top box
+  const colW = (CONTENT_W - 64) / 2;
+  const pillars = [
+    {
+      x: MARGIN_X + 22,
+      y: topY + 108,
+      title: '● शुभ / नेक पक्ष (Good)',
+      color: '#1B6B46',
+      text: deep.overallLaymanVerdict.goodHi,
+    },
+    {
+      x: MARGIN_X + 42 + colW,
+      y: topY + 108,
+      title: '▲ सावधानी / अशुभ (Watch-Out)',
+      color: '#9F2B2B',
+      text: deep.overallLaymanVerdict.badHi,
+    },
+    {
+      x: MARGIN_X + 22,
+      y: topY + 206,
+      title: '◆ सरल व्यावहारिक उपाय (Layman)',
+      color: '#1D4ED8',
+      text: deep.overallLaymanVerdict.laymanRemedyHi,
+    },
+    {
+      x: MARGIN_X + 42 + colW,
+      y: topY + 206,
+      title: '★ लाल किताब घरेलू उपाय (Upaay)',
+      color: '#B45309',
+      text: deep.overallLaymanVerdict.lalKitabRemedyHi,
+    },
+  ];
+
+  for (const p of pillars) {
+    drawRoundedRect(ctx, p.x, p.y, colW, 86, 6);
+    ctx.fillStyle = '#FAF8F4';
+    ctx.fill();
+    ctx.strokeStyle = '#E6DEC8';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = p.color;
+    ctx.font = `700 14px ${FONT_SANS}`;
+    ctx.fillText(p.title, p.x + 12, p.y + 10);
+
+    ctx.fillStyle = '#1C1814';
+    ctx.font = `400 13.5px ${FONT_SANS}`;
+    drawWrappedText(ctx, p.text, p.x + 12, p.y + 32, colW - 24, 19, 2);
+  }
+
+  // 2. Running Age Varshaphal Annual Rotation Table
+  const vTitleY = topY + boxH + 26;
+  ctx.fillStyle = '#B83B1D';
+  ctx.font = `700 16px ${FONT_SANS}`;
+  ctx.fillText(
+    `लाल किताब वार्षिक वर्षफल (चलित आयु वर्ष ${toDevanagariNum(deep.runningAge)} · ३५-वर्ष चक्र स्वामी: ${deep.activeCycle35.planetHi})`,
+    MARGIN_X,
+    vTitleY
+  );
+
+  const tableY = vTitleY + 28;
+  const headerH = 38;
+  const rowH = 44;
+  const totalH = headerH + deep.varshaphalShifts.length * rowH;
+
+  drawRoundedRect(ctx, MARGIN_X, tableY, CONTENT_W, totalH, 8);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.strokeStyle = '#DFD7C8';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#F3EFE7';
+  ctx.fillRect(MARGIN_X + 1, tableY + 1, CONTENT_W - 2, headerH);
+
+  const cols = [18, 130, 270, 415, 760];
+  const headers = ['ग्रह', 'जन्म → वार्षिक भाव', 'वार्षिक स्थिति', 'प्रमुख वार्षिक फल', 'लाल किताब वार्षिक उपाय'];
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#4A4035';
+  ctx.font = `700 13.5px ${FONT_SANS}`;
+  headers.forEach((h, i) => ctx.fillText(h, MARGIN_X + cols[i], tableY + headerH / 2));
+
+  deep.varshaphalShifts.forEach((shift, idx) => {
+    const ry = tableY + headerH + idx * rowH;
+    if (idx % 2 === 1) {
+      ctx.fillStyle = '#FCFBF8';
+      ctx.fillRect(MARGIN_X + 1, ry, CONTENT_W - 2, rowH);
+    }
+    ctx.beginPath();
+    ctx.moveTo(MARGIN_X, ry);
+    ctx.lineTo(MARGIN_X + CONTENT_W, ry);
+    ctx.strokeStyle = '#ECE5D8';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    const midY = ry + rowH / 2;
+    ctx.fillStyle = '#1C1814';
+    ctx.font = `700 14px ${FONT_SANS}`;
+    ctx.fillText(shift.planet.nameHi, MARGIN_X + cols[0], midY);
+
+    ctx.font = `600 13.5px ${FONT_MONO}`;
+    ctx.fillText(`H${shift.natalHouse} -> H${shift.annualHouse}`, MARGIN_X + cols[1], midY);
+
+    ctx.fillStyle =
+      shift.annualVerdict === 'good'
+        ? '#1B6B46'
+        : shift.annualVerdict === 'challenging'
+          ? '#9F2B2B'
+          : '#B45309';
+    ctx.font = `700 13px ${FONT_SANS}`;
+    ctx.fillText(
+      shift.annualVerdict === 'good'
+        ? '● नेक (शुभ)'
+        : shift.annualVerdict === 'challenging'
+          ? '▲ उपाय आवश्यक'
+          : '◆ संतुलित',
+      MARGIN_X + cols[2],
+      midY
+    );
+
+    ctx.fillStyle = '#3B342D';
+    ctx.font = `400 13px ${FONT_SANS}`;
+    drawEllipsizedLine(ctx, shift.annualThemeHi, MARGIN_X + cols[3], midY, 330);
+    drawEllipsizedLine(ctx, shift.remedyHi, MARGIN_X + cols[4], midY, CONTENT_W - cols[4] - 18);
+  });
+
+  // 3. Bottom Two-Column: Active Karmic Rins & Do-Not-Donate Caution
+  const bottomY = tableY + totalH + 26;
+  const bColW = (CONTENT_W - 24) / 2;
+  const bottomH = Math.max(250, PAGE_H - bottomY - 96);
+
+  // Left: Active Rins
+  drawRoundedRect(ctx, MARGIN_X, bottomY, bColW, bottomH, 10);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.strokeStyle = '#DFD7C8';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = '#B83B1D';
+  ctx.font = `700 15px ${FONT_SANS}`;
+  ctx.fillText(
+    `सक्रिय कर्मिक ऋण (${toDevanagariNum(deep.activeExtendedRinCount)} / ९) व निवारण`,
+    MARGIN_X + 18,
+    bottomY + 16
+  );
+
+  const activeRins = deep.extendedRins.filter((r) => r.present).slice(0, 4);
+  if (activeRins.length === 0) {
+    ctx.fillStyle = '#1B6B46';
+    ctx.font = `600 14px ${FONT_SANS}`;
+    drawWrappedText(
+      ctx,
+      'शुभ संकेत — आपकी कुंडली में कोई भारी लाल किताब कर्मिक ऋण सक्रिय नहीं है। नियमित पितृ व जीव-सेवा से भाग्य स्थिर रहेगा।',
+      MARGIN_X + 18,
+      bottomY + 52,
+      bColW - 36,
+      22,
+      4
+    );
+  } else {
+    let ryCursor = bottomY + 48;
+    for (const r of activeRins) {
+      ctx.fillStyle = '#9F2B2B';
+      ctx.font = `700 13.5px ${FONT_SANS}`;
+      ctx.fillText(`▲ ${r.nameHi}`, MARGIN_X + 18, ryCursor);
+      ctx.fillStyle = '#1C1814';
+      ctx.font = `400 12.5px ${FONT_SANS}`;
+      drawWrappedText(ctx, `उपाय: ${r.remedyHi}`, MARGIN_X + 18, ryCursor + 20, bColW - 36, 17, 2);
+      ryCursor += 62;
+    }
+  }
+
+  // Right: Do-Not-Donate Caution + Golden Rules
+  const rx = MARGIN_X + bColW + 24;
+  drawRoundedRect(ctx, rx, bottomY, bColW, bottomH, 10);
+  ctx.fillStyle = '#FAF8F4';
+  ctx.fill();
+  ctx.strokeStyle = '#DFD7C8';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#B83B1D';
+  ctx.font = `700 15px ${FONT_SANS}`;
+  ctx.fillText('दान सावधानी (क्या दान न करें) एवं स्वर्ण नियम', rx + 18, bottomY + 16);
+
+  const cautions = deep.donationCautions.filter((c) => c.status !== 'safe-to-donate').slice(0, 4);
+  let cyCursor = bottomY + 48;
+  for (const c of cautions) {
+    ctx.fillStyle = c.status === 'do-not-donate' ? '#9F2B2B' : '#B45309';
+    ctx.font = `700 13.5px ${FONT_SANS}`;
+    ctx.fillText(`${c.planetHi} (भाव ${c.house}) — ${c.ruleTitleHi}`, rx + 18, cyCursor);
+    ctx.fillStyle = '#3B342D';
+    ctx.font = `400 12.5px ${FONT_SANS}`;
+    drawEllipsizedLine(ctx, `वस्तुएँ: ${c.itemsHi}`, rx + 18, cyCursor + 20, bColW - 36);
+    cyCursor += 44;
+  }
+
+  ctx.fillStyle = '#1B6B46';
+  ctx.font = `600 12.5px ${FONT_SANS}`;
+  drawWrappedText(
+    ctx,
+    'स्वर्ण नियम: सभी लाल किताब उपाय सूर्योदय से सूर्यास्त के बीच करें · एक समय में एक ही प्रमुख उपाय ४३ दिन निरंतर करें।',
+    rx + 18,
+    bottomY + bottomH - 54,
+    bColW - 36,
+    18,
+    2
+  );
+
+  drawRunningFooter(ctx, pageNumber, totalPages);
+  return canvas;
+}
+
+// ============================================================================
 // PUBLIC ORCHESTRATION API
 // ============================================================================
 
@@ -2331,6 +2610,9 @@ export async function renderJanamPatrikaPages(
         break;
       case 'remedies':
         canvas = renderRemediesPage(bundle, pageNumber, totalPages);
+        break;
+      case 'lalKitab':
+        canvas = renderLalKitabPage(bundle, pageNumber, totalPages);
         break;
     }
 

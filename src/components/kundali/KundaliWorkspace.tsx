@@ -22,6 +22,9 @@ import { BirthTimeRectificationView } from './BirthTimeRectificationView';
 import { DashaCalendarView } from './DashaCalendarView';
 import { KundaliGocharTimingView } from './KundaliGocharTimingView';
 import { KundaliAddModal, type KundaliModalMode } from './KundaliAddModal';
+import { KundaliPrintSheetModal } from './KundaliPrintSheetModal';
+import { KundaliDeepExplorerSuite } from './KundaliDeepExplorerSuite';
+import { LalKitabMasterStudio } from './LalKitabMasterStudio';
 import { downloadCompleteJanamPatrikaPdf } from '../../lib/janamPatrikaPdfExporter';
 
 
@@ -37,6 +40,7 @@ interface KundaliWorkspaceProps {
 
 const SUB_TABS: { id: KundaliSubViewId; shortEn: string; shortHi: string; icon: string }[] = [
   { id: 'overview', shortEn: 'Overview', shortHi: 'अवलोकन', icon: 'visibility' },
+  { id: 'lal-kitab', shortEn: 'Lal Kitab Studio', shortHi: 'लाल किताब स्टूडियो', icon: 'menu_book' },
   { id: 'timing-muhurat', shortEn: 'Timing Navigator', shortHi: 'मुहूर्त व गोचर निर्णय', icon: 'alarm_on' },
   { id: 'charts', shortEn: 'Charts (D1/D9)', shortHi: 'चक्र (D1/D9)', icon: 'grid_view' },
   { id: 'gochar-dasha', shortEn: 'Gochar & Dasha', shortHi: 'गोचर व दशा', icon: 'timeline' },
@@ -114,6 +118,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [addModalMode, setAddModalMode] = useState<KundaliModalMode>('single');
+  const [isPrintSheetOpen, setIsPrintSheetOpen] = useState(false);
   const [pdfExporting, setPdfExporting] = useState(false);
   const [pdfStatus, setPdfStatus] = useState<string | null>(null);
 
@@ -200,6 +205,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
         titleEn: 'Milan & Remedies',
         icon: 'verified',
         tabs: [
+          'lal-kitab',
           'yogas-doshas',
           'compatibility',
           'gemstones-remedies',
@@ -230,6 +236,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
     }
     if (
       [
+        'lal-kitab',
         'yogas-doshas',
         'compatibility',
         'gemstones-remedies',
@@ -386,10 +393,26 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
 
             <button
               type="button"
+              onClick={() => setIsPrintSheetOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 min-h-[38px] sm:min-h-[34px] py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-light-primary whitespace-nowrap shrink-0 shadow-2xs"
+              title={
+                isEn
+                  ? 'Open complete 10-page Kundali Summary Report (Charts, Shadbala, Varga, Jaimini, Dasha, Yogas, Doshas, Life Events, Gemstones & Lal Kitab) for Print & PDF'
+                  : '१०-पृष्ठ संपूर्ण कुंडली विश्लेषण रिपोर्ट (चक्र, षड्बल, वर्ग, जैमिनी, दशा, योग, दोष, जीवन मोड़, रत्न व लाल किताब) प्रिंट / PDF खोलें'
+              }
+            >
+              <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">
+                print
+              </span>
+              <span>{isEn ? 'Full 10-Page Print & PDF' : '१०-पृष्ठ संपूर्ण रिपोर्ट'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleExportPatrikaPdf}
               disabled={pdfExporting}
               className="inline-flex items-center gap-1.5 px-3 min-h-[38px] sm:min-h-[34px] py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-light-primary whitespace-nowrap shrink-0 shadow-2xs disabled:opacity-60"
-              title={isEn ? 'Download 6-Chapter Janam Patrika PDF' : '६-अध्याय जन्म पत्रिका PDF डाउनलोड करें'}
+              title={isEn ? 'Download 7-Chapter Traditional Janam Patrika PDF' : '७-अध्याय पारंपरिक जन्म पत्रिका PDF डाउनलोड करें'}
             >
               <span className="material-symbols-outlined text-[16px] text-rose-600" aria-hidden="true">
                 {pdfExporting ? 'hourglass_top' : 'picture_as_pdf'}
@@ -588,7 +611,10 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
 
       {/* Active Sub-View */}
       {subView === 'overview' && (
-        <KundaliOverviewView onNavigateSubView={setSubView} />
+        <div className="flex flex-col gap-6">
+          <KundaliOverviewView onNavigateSubView={setSubView} />
+          <KundaliDeepExplorerSuite />
+        </div>
       )}
       {subView === 'timing-muhurat' && (
         <KundaliGocharTimingView
@@ -600,7 +626,12 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
           onSelectDate={onSelectDate}
         />
       )}
-      {subView === 'charts' && <PersonalChartsView />}
+      {subView === 'charts' && (
+        <div className="flex flex-col gap-6">
+          <PersonalChartsView />
+          <KundaliDeepExplorerSuite />
+        </div>
+      )}
       {subView === 'gochar-dasha' && (
         <GocharDashaView
           key="gochar-dasha"
@@ -664,6 +695,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
       {subView === 'acharya-qa' && (
         <AcharyaQaView panchang={panchang} />
       )}
+      {subView === 'lal-kitab' && <LalKitabMasterStudio />}
 
       {/* Single Unified Popup for Single User Add, Matchmaking Partner Add & Edit */}
       <KundaliAddModal
@@ -672,6 +704,12 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
         languageMode={languageMode}
         onClose={() => setIsAddModalOpen(false)}
         onJumpToMatchmaking={() => setSubView('compatibility')}
+      />
+
+      {/* Formatted 2-Page A4 Birth Chart & Planetary Strength Print / PDF Sheet */}
+      <KundaliPrintSheetModal
+        isOpen={isPrintSheetOpen}
+        onClose={() => setIsPrintSheetOpen(false)}
       />
     </div>
   );

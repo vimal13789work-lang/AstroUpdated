@@ -114,7 +114,8 @@ interface EmscriptenSweModule {
   _malloc: (size: number) => number;
   _free: (ptr: number) => void;
   HEAPF64: Float64Array;
-  HEAPU8: Uint8Array;
+  HEAP32?: Int32Array;
+  stringToUTF8?: (str: string, outPtr: number, maxBytesToWrite: number) => void;
   UTF8ToString?: (ptr: number) => string;
 }
 
@@ -170,6 +171,7 @@ let selectedTierState: AstroEngineTier = loadSavedEngineTier();
 let sweModule: EmscriptenSweModule | null = null;
 let scratch: ScratchBuffers | null = null;
 let initInFlight: Promise<boolean> | null = null;
+let lastInitError: string | null = null;
 
 export function isWebAssemblySupported(): boolean {
   try {
@@ -399,7 +401,11 @@ export async function checkOfflinePackIntegrity(): Promise<{
 
 function allocateScratch(mod: EmscriptenSweModule): ScratchBuffers {
   const emptyStrPtr = mod._malloc(4);
-  mod.HEAPU8[emptyStrPtr] = 0;
+  if (typeof mod.stringToUTF8 === 'function') {
+    mod.stringToUTF8('', emptyStrPtr, 4);
+  } else if (mod.HEAPF64?.buffer) {
+    new Uint8Array(mod.HEAPF64.buffer)[emptyStrPtr] = 0;
+  }
   return {
     resultPtr: mod._malloc(6 * 8),
     serrPtr: mod._malloc(256),
@@ -411,13 +417,40 @@ function allocateScratch(mod: EmscriptenSweModule): ScratchBuffers {
   };
 }
 
+function validatePackBuffer(spec: SwissEphPackFileSpec, buffer: ArrayBuffer): void {
+  if (buffer.byteLength < 1024) {
+    throw new Error(`Downloaded file ${spec.filename} is incomplete (${buffer.byteLength} bytes).`);
+  }
+  const head = new Uint8Array(buffer, 0, Math.min(64, buffer.byteLength));
+  if (spec.id === 'wasm') {
+    // WebAssembly binary magic header: 0x00 0x61 0x73 0x6d ("\0asm")
+    if (head[0] !== 0x00 || head[1] !== 0x61 || head[2] !== 0x73 || head[3] !== 0x6d) {
+      throw new Error(
+        'Invalid swisseph.wasm binary header (server may have returned an HTML fallback page).'
+      );
+    }
+    return;
+  }
+  const headStr = new TextDecoder('utf-8', { fatal: false }).decode(head).trimStart();
+  if (headStr.startsWith('<!') || headStr.toLowerCase().startsWith('<html')) {
+    throw new Error(
+      `Invalid ${spec.filename}: received HTML page instead of ephemeris asset.`
+    );
+  }
+}
+
 /**
  * Loads Swiss Ephemeris strictly from locally cached offline blobs (zero network calls).
  */
 export async function initializeSwissEphFromOfflineStorage(): Promise<boolean> {
   if (sweModule && scratch) return true;
-  if (!isWebAssemblySupported()) return false;
+  if (!isWebAssemblySupported()) {
+    lastInitError = 'WebAssembly is not supported in this browser.';
+    return false;
+  }
   if (initInFlight) return initInFlight;
+
+  lastInitError = null;
 
   initInFlight = (async () => {
     const objectUrls: string[] = [];
@@ -426,29 +459,74 @@ export async function initializeSwissEphFromOfflineStorage(): Promise<boolean> {
         SWISS_EPH_FILES.map((spec) => readPackFileOffline(spec))
       );
       if (!jsBlob || !wasmBlob || !dataBlob) {
+        lastInitError = 'One or more offline ephemeris files are missing from local storage.';
         return false;
       }
+
+      const [wasmBuffer, dataBuffer] = await Promise.all([
+        wasmBlob.arrayBuffer(),
+        dataBlob.arrayBuffer(),
+      ]);
+
+      validatePackBuffer(SWISS_EPH_FILES[1], wasmBuffer);
+      validatePackBuffer(SWISS_EPH_FILES[2], dataBuffer);
 
       const jsUrl = URL.createObjectURL(jsBlob);
       const wasmUrl = URL.createObjectURL(wasmBlob);
       const dataUrl = URL.createObjectURL(dataBlob);
       objectUrls.push(jsUrl, wasmUrl, dataUrl);
 
-      const imported = (await import(/* @vite-ignore */ jsUrl)) as {
+      let imported: {
         default?: (config?: Record<string, unknown>) => Promise<EmscriptenSweModule>;
       };
+      try {
+        imported = (await import(/* @vite-ignore */ jsUrl)) as {
+          default?: (config?: Record<string, unknown>) => Promise<EmscriptenSweModule>;
+        };
+      } catch (blobImportErr) {
+        // Fallback if strict CSP blocks dynamic import of blob: module URLs
+        imported = (await import(/* @vite-ignore */ SWISS_EPH_FILES[0].url)) as {
+          default?: (config?: Record<string, unknown>) => Promise<EmscriptenSweModule>;
+        };
+        if (!imported?.default) throw blobImportErr;
+      }
+
       const factory = imported?.default;
       if (typeof factory !== 'function') {
         throw new Error('Swiss Ephemeris WASM loader factory not found.');
       }
 
-      const mod = await factory({
-        locateFile: (filePath: string) => {
-          if (filePath.endsWith('.wasm')) return wasmUrl;
-          if (filePath.endsWith('.data')) return dataUrl;
-          return filePath;
-        },
+      // Instantiate WASM and preload JPL DE431 data directly from in-memory ArrayBuffers
+      // so zero network/blob fetch calls are required during initialization.
+      let rejectInstantiation: ((err: unknown) => void) | null = null;
+      const instantiationErrorPromise = new Promise<never>((_, reject) => {
+        rejectInstantiation = reject;
       });
+
+      const mod = await Promise.race([
+        factory({
+          getPreloadedPackage: () => dataBuffer,
+          instantiateWasm: (
+            imports: WebAssembly.Imports,
+            successCallback: (instance: WebAssembly.Instance) => void
+          ) => {
+            WebAssembly.instantiate(wasmBuffer, imports)
+              .then((res) => {
+                successCallback(res.instance);
+              })
+              .catch((err) => {
+                rejectInstantiation?.(err);
+              });
+            return {};
+          },
+          locateFile: (filePath: string) => {
+            if (filePath.endsWith('.wasm')) return wasmUrl;
+            if (filePath.endsWith('.data')) return dataUrl;
+            return filePath;
+          },
+        }),
+        instantiationErrorPromise,
+      ]);
 
       // Configure Swiss Ephemeris virtual path (preloaded by swisseph.data) and official Lahiri Ayanamsa
       mod.ccall('swe_set_ephe_path', 'void', ['string'], ['sweph']);
@@ -463,6 +541,7 @@ export async function initializeSwissEphFromOfflineStorage(): Promise<boolean> {
       sweModule = mod;
       return true;
     } catch (err) {
+      lastInitError = err instanceof Error ? err.message : String(err);
       console.warn('[AstroPI] Failed to initialize offline Swiss Ephemeris:', err);
       sweModule = null;
       scratch = null;
@@ -595,9 +674,7 @@ export async function downloadAndInstallHighPrecisionPack(
       }
     );
 
-    if (buffer.byteLength < 1024) {
-      throw new Error(`Downloaded file ${spec.filename} appears incomplete.`);
-    }
+    validatePackBuffer(spec, buffer);
 
     perFileExpected[i] = buffer.byteLength;
     perFileLoaded[i] = buffer.byteLength;
@@ -612,7 +689,9 @@ export async function downloadAndInstallHighPrecisionPack(
   const ok = await initializeSwissEphFromOfflineStorage();
   if (!ok) {
     throw new Error(
-      'Files downloaded, but WebAssembly engine failed to initialize.'
+      lastInitError
+        ? `WebAssembly engine failed to initialize: ${lastInitError}`
+        : 'Files downloaded, but WebAssembly engine failed to initialize.'
     );
   }
 

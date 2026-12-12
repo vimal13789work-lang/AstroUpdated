@@ -50,11 +50,12 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
     isOnlineNetwork,
     syncStatus,
     lastSyncedAt,
+    nextScheduledSyncAt,
     pendingChangesCount,
     lastLocalMutationAt,
     isAutoSyncQueued,
-    autoSyncEnabled,
-    setAutoSyncEnabled,
+    syncScheduleMode,
+    setSyncScheduleMode,
     errorMessage,
     quotaUpgradeUrl,
     signInWithGoogle,
@@ -249,11 +250,11 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
               : 'लंबित',
           statusDesc: isAutoSyncQueued
             ? isEn
-              ? `${pendingChangesCount} local change${pendingChangesCount === 1 ? '' : 's'} queued for auto-sync`
-              : `${pendingChangesCount} स्थानीय बदलाव स्वतः सिंक के लिए तैयार`
+              ? `${pendingChangesCount} local change${pendingChangesCount === 1 ? '' : 's'} queued · Next 3-min sync at ${formatSyncTime(nextScheduledSyncAt, true)}`
+              : `${pendingChangesCount} स्थानीय बदलाव कतार में · अगला ३-मिनट सिंक ${formatSyncTime(nextScheduledSyncAt, false)} पर`
             : isEn
-              ? `${pendingChangesCount} unsynced local change${pendingChangesCount === 1 ? '' : 's'} waiting for Cloud Sync`
-              : `${pendingChangesCount} असिंक स्थानीय बदलाव क्लाउड सिंक की प्रतीक्षा में`,
+              ? `${pendingChangesCount} unsynced local change${pendingChangesCount === 1 ? '' : 's'} (Manual sync mode)`
+              : `${pendingChangesCount} असिंक स्थानीय बदलाव (केवल मैनुअल सिंक मोड)`,
           buttonClasses:
             'border-amber-500/55 dark:border-amber-500/45 bg-amber-50/85 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200 hover:bg-amber-100/80 dark:hover:bg-amber-900/40',
           iconClasses: 'text-amber-700 dark:text-amber-300',
@@ -303,7 +304,7 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
             'bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary',
         };
     }
-  }, [visualState, isEn, pendingChangesCount, isAutoSyncQueued, lastSyncedAt]);
+  }, [visualState, isEn, pendingChangesCount, isAutoSyncQueued, lastSyncedAt, nextScheduledSyncAt]);
 
   return (
     <div ref={containerRef} className="relative shrink-0">
@@ -454,11 +455,27 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
             </div>
 
             {lastLocalMutationAt && pendingChangesCount > 0 && (
-              <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex items-center justify-between gap-2">
-                <span>{isEn ? 'Last local edit' : 'अंतिम स्थानीय बदलाव'}</span>
-                <span className="font-mono tabular-nums">
-                  {formatSyncTime(lastLocalMutationAt, isEn)}
-                </span>
+              <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span>{isEn ? 'Last local edit' : 'अंतिम स्थानीय बदलाव'}</span>
+                  <span className="font-mono tabular-nums">
+                    {formatSyncTime(lastLocalMutationAt, isEn)}
+                  </span>
+                </div>
+                {isSignedIn && isOnlineNetwork && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span>{isEn ? 'Sync schedule' : 'सिंक नियम'}</span>
+                    <span className="font-mono tabular-nums">
+                      {syncScheduleMode === 'interval_3m' && nextScheduledSyncAt
+                        ? isEn
+                          ? `Next at ${formatSyncTime(nextScheduledSyncAt, true)}`
+                          : `अगला ${formatSyncTime(nextScheduledSyncAt, false)} पर`
+                        : isEn
+                          ? 'Manual only'
+                          : 'केवल मैनुअल'}
+                    </span>
+                  </div>
+                )}
               </div>
             )}
 
@@ -625,18 +642,38 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
                   </span>
                 </div>
 
-                {/* Inline Auto-Sync Toggle */}
-                <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-[11px] text-light-on-surface dark:text-dark-on-surface cursor-pointer">
-                  <span>
-                    {isEn ? 'Auto-sync changes in background' : 'बदलाव स्वतः बैकग्राउंड में सिंक करें'}
+                {/* Sync Frequency Selector: Manual Only vs Every 3 Minutes */}
+                <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+                  <span className="text-[11px] font-medium text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
+                    {isEn ? 'Sync Mode' : 'सिंक मोड'}
                   </span>
-                  <input
-                    type="checkbox"
-                    checked={autoSyncEnabled}
-                    onChange={(e) => setAutoSyncEnabled(e.target.checked)}
-                    className="w-3.5 h-3.5 accent-[#6E091C] shrink-0"
-                  />
-                </label>
+                  <div className="inline-flex items-center gap-1 p-0.5 rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+                    <button
+                      type="button"
+                      onClick={() => setSyncScheduleMode('manual')}
+                      aria-pressed={syncScheduleMode === 'manual'}
+                      className={`px-2 py-1 rounded text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                        syncScheduleMode === 'manual'
+                          ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                          : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                      }`}
+                    >
+                      {isEn ? 'Manual' : 'मैनुअल'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSyncScheduleMode('interval_3m')}
+                      aria-pressed={syncScheduleMode === 'interval_3m'}
+                      className={`px-2 py-1 rounded text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                        syncScheduleMode === 'interval_3m'
+                          ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                          : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                      }`}
+                    >
+                      {isEn ? 'Every 3 min' : 'हर ३ मिनट'}
+                    </button>
+                  </div>
+                </div>
 
                 <div className="flex items-center gap-2">
                   <button

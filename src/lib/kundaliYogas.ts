@@ -608,7 +608,159 @@ export function analyzeKundaliYogas(kundali: KundaliData): KundaliYogasReport {
       : 'मानसिक शांति हेतु नियमित ध्यान सदैव उत्तम है।',
   });
 
-  // Also check Sun/Moon-Rahu-Ketu quick note if relevant (keep 12 crisp yogas)
+  // ==========================================================================
+  // 13. NEECHA BHANGA RAJAYOGA (नीच भंग राजयोग — Debilitation Cancellation)
+  // ==========================================================================
+  const neechaBhangaPlanets = kundali.planets.filter(
+    (p) => p.dignity === 'debilitated' && p.hasNeechaBhanga
+  );
+  const rawDebilitatedPlanets = kundali.planets.filter(
+    (p) => p.dignity === 'debilitated'
+  );
+  const nbPresent = neechaBhangaPlanets.length > 0;
+
+  yogas.push({
+    id: 'neecha-bhanga',
+    nameHi: 'नीच भंग राजयोग',
+    categoryHi: 'संघर्ष से शिखर राजयोग',
+    nature: nbPresent
+      ? 'auspicious'
+      : rawDebilitatedPlanets.length > 0
+        ? 'challenging'
+        : 'auspicious',
+    present: nbPresent,
+    statusLabelHi: nbPresent
+      ? 'प्रबल सक्रिय'
+      : rawDebilitatedPlanets.length > 0
+        ? 'नीच ग्रह (बिना भंग)'
+        : 'अनुपस्थित',
+    planetsInvolvedHi:
+      neechaBhangaPlanets.length > 0
+        ? neechaBhangaPlanets.map((p) => p.nameHi)
+        : rawDebilitatedPlanets.map((p) => p.nameHi),
+    formationDetailHi: nbPresent
+      ? neechaBhangaPlanets
+          .map(
+            (p) =>
+              `${p.nameHi} (भाव ${p.house}, ${p.rashiNameHi}) का नीचत्व भंग: ${p.neechaBhangaReasonHi ?? 'केंद्र/नवांश समर्थन'}`
+          )
+          .join(' · ')
+      : rawDebilitatedPlanets.length > 0
+        ? `${rawDebilitatedPlanets.map((p) => `${p.nameHi} (भाव ${p.house})`).join(', ')} नीच राशि में हैं और सीधा केंद्र-भंग नहीं बना।`
+        : 'कुंडली में कोई ग्रह नीच राशि में नहीं है, अतः नीच भंग की आवश्यकता नहीं।',
+    significanceHi: nbPresent
+      ? 'अनुभवी ज्योतिषियों की दृष्टि में यह सबसे व्यावहारिक “कमबैक राजयोग” है — प्रारंभिक जीवन या करियर की शुरुआत में कठिन परीक्षा के बाद व्यक्ति अपेक्षा से कहीं अधिक ऊँचा पद, अनुभव और स्थायी प्रतिष्ठा प्राप्त करता है।'
+      : 'यदि कोई नीच ग्रह बिना भंग के हो तो उस क्षेत्र में शॉर्टकट न लेकर अनुशासित तैयारी व सरल उपाय से पूरा संतुलन बनता है।',
+    guidanceHi: nbPresent
+      ? 'शुरुआती अड़चनों से निराश न हों — ३० वर्ष की आयु या संबंधित ग्रह की दशा के बाद यही कमज़ोरी आपकी सबसे बड़ी ताकत बनती है।'
+      : 'नीच या कमज़ोर ग्रह के क्षेत्र में अनुभवी मार्गदर्शक की सलाह और धैर्य सर्वोत्तम सुरक्षा है।',
+  });
+
+  // ==========================================================================
+  // 14. PARIVARTANA YOGA (परिवर्तन योग — Mutual Sign Exchange between 2 Lords)
+  // ==========================================================================
+  const parivartanaPairs: {
+    p1: KundaliPlanetPosition;
+    p2: KundaliPlanetPosition;
+    h1: number;
+    h2: number;
+    kind: 'maha' | 'kahala' | 'dainya';
+    kindLabelHi: string;
+  }[] = [];
+  const seenExch = new Set<string>();
+  const sevenClassic: PlanetKey[] = [
+    'sun',
+    'moon',
+    'mars',
+    'mercury',
+    'jupiter',
+    'venus',
+    'saturn',
+  ];
+
+  for (let i = 0; i < sevenClassic.length; i++) {
+    for (let j = i + 1; j < sevenClassic.length; j++) {
+      const a = byKey[sevenClassic[i]];
+      const b = byKey[sevenClassic[j]];
+      const lordOfA = RASHI_LORD_KEY[a.rashiIndex];
+      const lordOfB = RASHI_LORD_KEY[b.rashiIndex];
+      if (lordOfA === b.key && lordOfB === a.key) {
+        const pairId = `${a.key}-${b.key}`;
+        if (seenExch.has(pairId)) continue;
+        seenExch.add(pairId);
+        const involvesDusthana =
+          [6, 8, 12].includes(a.house) || [6, 8, 12].includes(b.house);
+        const involvesThird = a.house === 3 || b.house === 3;
+        const kind: 'maha' | 'kahala' | 'dainya' = involvesDusthana
+          ? 'dainya'
+          : involvesThird
+            ? 'kahala'
+            : 'maha';
+        const kindLabelHi =
+          kind === 'maha'
+            ? 'महा परिवर्तन राजयोग'
+            : kind === 'kahala'
+              ? 'कहल (पराक्रम) परिवर्तन योग'
+              : 'दैन्य (रूपांतरण) परिवर्तन योग';
+        parivartanaPairs.push({
+          p1: a,
+          p2: b,
+          h1: a.house,
+          h2: b.house,
+          kind,
+          kindLabelHi,
+        });
+      }
+    }
+  }
+
+  const pariPresent = parivartanaPairs.length > 0;
+  const hasMahaPari = parivartanaPairs.some((x) => x.kind === 'maha');
+  const onlyDainyaPari =
+    pariPresent && parivartanaPairs.every((x) => x.kind === 'dainya');
+
+  yogas.push({
+    id: 'parivartana-yoga',
+    nameHi: pariPresent
+      ? parivartanaPairs.map((x) => x.kindLabelHi).join(' · ')
+      : 'राशि परिवर्तन योग',
+    categoryHi: hasMahaPari ? 'उच्च संबंध राजयोग' : 'भाव-विनिमय योग',
+    nature: onlyDainyaPari ? 'challenging' : 'auspicious',
+    present: pariPresent,
+    statusLabelHi: pariPresent
+      ? hasMahaPari
+        ? 'प्रबल महा-परिवर्तन'
+        : onlyDainyaPari
+          ? 'सक्रिय (धैर्य अपेक्षित)'
+          : 'सक्रिय परिवर्तन'
+      : 'अनुपस्थित',
+    planetsInvolvedHi: pariPresent
+      ? Array.from(
+          new Set(parivartanaPairs.flatMap((x) => [x.p1.nameHi, x.p2.nameHi]))
+        )
+      : [],
+    formationDetailHi: pariPresent
+      ? parivartanaPairs
+          .map(
+            (x) =>
+              `${x.p1.nameHi} (भाव ${x.h1}) व ${x.p2.nameHi} (भाव ${x.h2}) एक-दूसरे की राशि में बैठकर परस्पर घर बदल रहे हैं`
+          )
+          .join(' · ')
+      : 'किन्हीं दो ग्रहों के बीच सीधा राशि परिवर्तन (एक-दूसरे के घर में बैठना) नहीं बन रहा।',
+    significanceHi: pariPresent
+      ? hasMahaPari
+        ? 'परिवर्तन योग को अनुभवी ज्योतिषी “दो घरों का पक्का गठबंधन” कहते हैं — दोनों ग्रह मिलकर एक-दूसरे के भावों की रक्षा करते हैं और करियर, धन व परिवार में स्थायी बल देते हैं।'
+        : onlyDainyaPari
+          ? 'दैन्य परिवर्तन (6/8/12 भाव से जुड़ाव) जीवन में अचानक जिम्मेदारियाँ या बदलाव लाता है, किंतु संकट के समय यही योग आपको असाधारण जुझारूपन और समाधान शक्ति देता है।'
+          : 'दोनों ग्रह आपसी सहयोग से साहस, कौशल और लक्ष्य-प्राप्ति में निरंतर गति देते हैं।'
+      : 'ग्रह अपने-अपने भावों में स्वतंत्र रूप से फल दे रहे हैं।',
+    guidanceHi: pariPresent
+      ? onlyDainyaPari
+        ? 'अनावश्यक जोखिम, उधार या जल्दबाज़ी से बचें — व्यवस्थित दिनचर्या से यही परिवर्तन योग अचानक लाभ का माध्यम बनता है।'
+        : 'दोनों ग्रहों से जुड़े जीवन-क्षेत्रों को एक साथ जोड़कर काम करने से दुगुना परिणाम मिलता है।'
+      : 'लग्नेश और दशमेश के आपसी बल पर ध्यान देना सर्वोत्तम है।',
+  });
+
   void rahu;
   void ketu;
 

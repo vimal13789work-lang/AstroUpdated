@@ -5,12 +5,62 @@ import {
   INDIAN_CITIES,
   matchesCityQuery,
 } from '../data/indianCities';
-import { formatTimeShortHi } from '../lib/vedicPanchang';
+import {
+  calculateVedicPanchang,
+  formatTimeShortHi,
+  type PanchangData,
+} from '../lib/vedicPanchang';
 import { AppLanguageMode } from '../lib/i18n';
 import { WorkspaceTabId } from '../types/navigation';
 import { BHAKTI_ENTRIES, BhaktiCategoryId } from '../data/bhaktiLibrary';
 
 export const STORAGE_CUSTOM_GPS_CITY_KEY = 'astropi_custom_gps_city_v1';
+const STORAGE_FAV_CITIES_KEY = 'astropi_fav_cities_v1';
+const STORAGE_QJ_RECENT_KEY = 'astropi_quickjump_recent_v1';
+const STORAGE_QJ_PINNED_KEY = 'astropi_quickjump_pinned_v1';
+
+function loadStringList(key: string): string[] {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveStringList(key: string, items: string[]): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(items));
+  } catch {
+    // ignore
+  }
+}
+
+function findNextVedicTithiDate(
+  start: Date,
+  city: CityLocation,
+  target: 'ekadashi' | 'purnima' | 'amavasya' | 'somwar'
+): Date {
+  const base = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 12, 0, 0);
+  if (target === 'somwar') {
+    const delta = (1 - base.getDay() + 7) % 7 || 7;
+    base.setDate(base.getDate() + delta);
+    return base;
+  }
+  for (let offset = 1; offset <= 32; offset += 1) {
+    const candidate = new Date(base);
+    candidate.setDate(base.getDate() + offset);
+    const p = calculateVedicPanchang(candidate, city);
+    const tithiName = (p.limbs.find((l) => l.key === 'tithi')?.nameHi ?? '').toLowerCase();
+    if (target === 'ekadashi' && tithiName.includes('एकादशी')) return candidate;
+    if (target === 'purnima' && tithiName.includes('पूर्णिमा')) return candidate;
+    if (target === 'amavasya' && tithiName.includes('अमावस्या')) return candidate;
+  }
+  base.setDate(base.getDate() + 1);
+  return base;
+}
 
 interface DateCityModalProps {
   isOpen: boolean;
@@ -88,11 +138,32 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
   const isEn = languageMode === 'en';
   const [cityQuery, setCityQuery] = useState('');
   const [regionFilter, setRegionFilter] = useState<'all' | CityRegion>('all');
+  const [favCityIds, setFavCityIds] = useState<string[]>(() =>
+    loadStringList(STORAGE_FAV_CITIES_KEY)
+  );
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsFeedback, setGpsFeedback] = useState<{
     tone: 'ok' | 'err';
     message: string;
   } | null>(null);
+
+  const toggleFavCity = (cityId: string) => {
+    setFavCityIds((prev) => {
+      const next = prev.includes(cityId)
+        ? prev.filter((id) => id !== cityId)
+        : [cityId, ...prev].slice(0, 6);
+      saveStringList(STORAGE_FAV_CITIES_KEY, next);
+      return next;
+    });
+  };
+
+  const pinnedCities = useMemo(
+    () =>
+      favCityIds
+        .map((id) => INDIAN_CITIES.find((c) => c.id === id))
+        .filter((c): c is CityLocation => Boolean(c)),
+    [favCityIds]
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -286,6 +357,31 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
                   </button>
                 ))}
               </div>
+            </div>
+            {/* Vedic Tithi & Vara Quick Jump Presets */}
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant mr-0.5">
+                {isEn ? 'Next Vedic Date:' : 'आगामी शुभ तिथि:'}
+              </span>
+              {(
+                [
+                  { id: 'ekadashi', en: 'Next Ekadashi', hi: 'अगली एकादशी' },
+                  { id: 'purnima', en: 'Next Purnima', hi: 'अगली पूर्णिमा' },
+                  { id: 'amavasya', en: 'Next Amavasya', hi: 'अगली अमावस्या' },
+                  { id: 'somwar', en: 'Next Monday', hi: 'अगला सोमवार' },
+                ] as const
+              ).map((vp) => (
+                <button
+                  key={vp.id}
+                  type="button"
+                  onClick={() =>
+                    onSelectDate(findNextVedicTithiDate(selectedDate, selectedCity, vp.id))
+                  }
+                  className="px-2 py-0.5 rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 text-light-primary dark:text-dark-primary hover:bg-light-primary/10 transition-colors whitespace-nowrap shrink-0"
+                >
+                  {isEn ? vp.en : vp.hi}
+                </button>
+              ))}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -493,6 +589,32 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
               )}
             </div>
 
+            {/* Pinned Favorite Cities Strip */}
+            {pinnedCities.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {isEn ? 'Pinned:' : 'पसंदीदा:'}
+                </span>
+                {pinnedCities.map((pc) => (
+                  <button
+                    key={pc.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectCity(pc);
+                      onClose();
+                    }}
+                    className={`px-2 py-1 rounded border text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                      pc.id === selectedCity.id
+                        ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 text-light-primary dark:text-dark-primary'
+                        : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary'
+                    }`}
+                  >
+                    ★ {isEn ? pc.nameEn : pc.nameHi}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {filteredCities.length === 0 ? (
               <div className="py-6 text-center text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isEn
@@ -503,33 +625,53 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[250px] overflow-y-auto overscroll-contain pr-1">
                 {filteredCities.map((c) => {
                   const active = c.id === selectedCity.id;
+                  const isFav = favCityIds.includes(c.id);
                   const latDir = isEn ? (c.lat >= 0 ? 'N' : 'S') : (c.lat >= 0 ? 'उ.' : 'द.');
                   const lonDir = isEn ? (c.lon >= 0 ? 'E' : 'W') : (c.lon >= 0 ? 'पू.' : 'प.');
                   return (
-                    <button
+                    <div
                       key={c.id}
-                      type="button"
-                      onClick={() => {
-                        onSelectCity(c);
-                        onClose();
-                      }}
-                      className={`text-left px-3 py-2.5 rounded-lg border transition-colors ${
+                      className={`flex items-stretch rounded-lg border transition-colors ${
                         active
                           ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary'
                           : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container'
                       }`}
                     >
-                      <div className="text-sm font-medium flex items-center justify-between gap-2">
-                        <span className="truncate">{isEn ? c.nameEn : c.nameHi}</span>
-                        <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
-                          {c.region === 'global' ? (isEn ? 'Global' : 'विश्व') : (isEn ? 'India' : 'भारत')}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelectCity(c);
+                          onClose();
+                        }}
+                        className="flex-1 min-w-0 text-left px-3 py-2.5"
+                      >
+                        <div className="text-sm font-medium flex items-center justify-between gap-2">
+                          <span className="truncate">{isEn ? c.nameEn : c.nameHi}</span>
+                          <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
+                            {c.region === 'global' ? (isEn ? 'Global' : 'विश्व') : (isEn ? 'India' : 'भारत')}
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                          {c.stateHi} · {Math.abs(c.lat).toFixed(2)}°{latDir},{' '}
+                          {Math.abs(c.lon).toFixed(2)}°{lonDir}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleFavCity(c.id)}
+                        aria-label={isFav ? 'Unpin city' : 'Pin city as favorite'}
+                        title={isFav ? (isEn ? 'Unpin' : 'हटाएँ') : isEn ? 'Pin city' : 'पसंदीदा बनाएँ'}
+                        className={`px-2.5 flex items-center justify-center border-l border-light-outline-variant/50 dark:border-dark-outline-variant/50 transition-colors shrink-0 ${
+                          isFav
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-light-on-surface-variant/60 dark:text-dark-on-surface-variant/60 hover:text-amber-600'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                          {isFav ? 'star' : 'star_outline'}
                         </span>
-                      </div>
-                      <div className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                        {c.stateHi} · {Math.abs(c.lat).toFixed(2)}°{latDir},{' '}
-                        {Math.abs(c.lon).toFixed(2)}°{lonDir}
-                      </div>
-                    </button>
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -559,7 +701,10 @@ interface QuickJumpModalProps {
   onOpenGlossary: () => void;
   onOpenWhatsAppBulletin?: () => void;
   onTogglePageFullscreen?: () => void;
+  onOpenShortcuts?: () => void;
   isPageFullscreen?: boolean;
+  panchang?: PanchangData | null;
+  activeDashaLabel?: string;
   languageMode: AppLanguageMode;
 }
 
@@ -567,7 +712,15 @@ interface QuickCommandItem {
   id: string;
   tab?: WorkspaceTabId;
   subRoute?: QuickJumpSubRoute;
-  action?: 'date-city' | 'theme' | 'share-studio' | 'glossary' | 'copy-link' | 'whatsapp' | 'toggle-fullscreen';
+  action?:
+    | 'date-city'
+    | 'theme'
+    | 'share-studio'
+    | 'glossary'
+    | 'copy-link'
+    | 'whatsapp'
+    | 'toggle-fullscreen'
+    | 'shortcuts';
   icon: string;
   titleHi: string;
   titleEn: string;
@@ -621,6 +774,17 @@ const QUICK_COMMANDS: QuickCommandItem[] = [
     keywords: 'kundali birth chart lagna navamsha planets ashtakavarga कुंडली',
   },
   {
+    id: 'lal-kitab-studio',
+    tab: 'kundali',
+    subRoute: { kundaliSubView: 'lal-kitab' },
+    icon: 'menu_book',
+    titleHi: 'लाल किताब मास्टर स्टूडियो व सरल जीवन फल',
+    titleEn: 'Lal Kitab Master Studio & Layman Remedies',
+    descHi: 'वर्षफल आयु-चक्र, ९ कर्मिक ऋण, ४३-दिन उपाय ट्रैकर, गृह-जाँच व शुभ/अशुभ विवरण',
+    descEn: 'Varshaphal age rotation, 9 Karmic Rins, 43-day Upaay tracker & Home Audit',
+    keywords: 'lal kitab lalkitab upay upaay rin varshaphal layman remedy 43 day लाल किताब उपाय ऋण',
+  },
+  {
     id: 'guna-milan',
     tab: 'kundali',
     subRoute: { kundaliSubView: 'compatibility' },
@@ -632,10 +796,43 @@ const QUICK_COMMANDS: QuickCommandItem[] = [
     keywords: 'milan guna matchmaking compatibility marriage partner गुण मिलान विवाह',
   },
   {
+    id: 'acharya-chat',
+    tab: 'kundali',
+    subRoute: { kundaliSubView: 'acharya-qa' },
+    icon: 'forum',
+    titleHi: 'आचार्य AI ज्योतिष चैट सहायक',
+    titleEn: 'AI Astrologer Chat Assistant',
+    descHi: 'आपकी कुंडली, दशा और उपायों पर हिन्दी/अंग्रेज़ी में लाइव परामर्श',
+    descEn: 'Live conversational Hindi/English consultation on your Kundali & Upaay',
+    keywords: 'ai astrologer chat acharya qa assistant remedy upaay mantra आचार्य चैट',
+  },
+  {
+    id: 'gochar-dasha-sandhi',
+    tab: 'kundali',
+    subRoute: { kundaliSubView: 'gochar-dasha' },
+    icon: 'timeline',
+    titleHi: 'अन्तर्दशा / प्रत्यन्तर्दशा संधि व उपाय',
+    titleEn: 'Antardasha & Pratyantardasha Sandhi',
+    descHi: 'ग्रह दशा संक्रमण तिथियाँ, प्रभाव और आध्यात्मिक उपाय समयरेखा',
+    descEn: 'Planetary transition windows, impact analysis & spiritual Sandhi remedies',
+    keywords: 'antardasha pratyantardasha sandhi transition dasha remedies अन्तर्दशा संधि',
+  },
+  {
+    id: 'kundali-charts-print',
+    tab: 'kundali',
+    subRoute: { kundaliSubView: 'charts' },
+    icon: 'print',
+    titleHi: 'D1/D9 चक्र व ६-पृष्ठ PDF प्रिंट शीट',
+    titleEn: 'D1/D9 Charts & 6-Page PDF Dossier',
+    descHi: 'लग्न/नवांश चक्र, षड्बल विश्लेषण, मैत्री चक्र व प्रिंट लेआउट',
+    descEn: 'North/South charts, Shadbala breakdown, Jaimini Karakas & 6-page PDF',
+    keywords: 'print pdf charts d1 d9 shadbala jaimini patrika प्रिंट पीडीएफ',
+  },
+  {
     id: 'dasha-calendar',
     tab: 'kundali',
     subRoute: { kundaliSubView: 'dasha-calendar' },
-    icon: 'timeline',
+    icon: 'calendar_month',
     titleHi: 'विंशोत्तरी दशा व कैलेंडर',
     titleEn: 'Vimshottari Dasha Calendar',
     descHi: 'महादशा, अन्तर्दशा व प्रत्यन्तर्दशा समयरेखा एवं जीवन चक्र',
@@ -765,6 +962,16 @@ const QUICK_COMMANDS: QuickCommandItem[] = [
     keywords: 'fullscreen full screen maximize zen mobile desktop पूर्ण स्क्रीन बड़ा',
   },
   {
+    id: 'shortcuts',
+    action: 'shortcuts',
+    icon: 'keyboard',
+    titleHi: 'कीबोर्ड शॉर्टकट मार्गदर्शिका (?)',
+    titleEn: 'Keyboard Shortcuts Guide (?)',
+    descHi: 'सभी त्वरित कुंजियों (⌘K, Alt+C, Alt+T, Alt+1–6) की सूची देखें',
+    descEn: 'View all keyboard shortcuts (⌘K, Alt+C, Alt+T, Alt+1–6)',
+    keywords: 'keyboard shortcuts hotkeys help keys शॉर्टकट कुंजी',
+  },
+  {
     id: 'settings',
     tab: 'settings',
     icon: 'tune',
@@ -786,17 +993,39 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
   onOpenGlossary,
   onOpenWhatsAppBulletin,
   onTogglePageFullscreen,
+  onOpenShortcuts,
   isPageFullscreen = false,
+  panchang,
+  activeDashaLabel,
   languageMode,
 }) => {
   const isEn = languageMode === 'en';
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const [copyNote, setCopyNote] = useState<string | null>(null);
+  const [recentIds, setRecentIds] = useState<string[]>(() =>
+    loadStringList(STORAGE_QJ_RECENT_KEY)
+  );
+  const [pinnedIds, setPinnedIds] = useState<string[]>(() =>
+    loadStringList(STORAGE_QJ_PINNED_KEY)
+  );
+
+  const togglePinCommand = (id: string) => {
+    setPinnedIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [id, ...prev].slice(0, 6);
+      saveStringList(STORAGE_QJ_PINNED_KEY, next);
+      return next;
+    });
+  };
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return QUICK_COMMANDS;
+    if (!q) {
+      const pinnedSet = new Set(pinnedIds);
+      const pinned = QUICK_COMMANDS.filter((c) => pinnedSet.has(c.id));
+      const rest = QUICK_COMMANDS.filter((c) => !pinnedSet.has(c.id));
+      return [...pinned, ...rest];
+    }
 
     const commandMatches = QUICK_COMMANDS.filter(
       (c) =>
@@ -831,13 +1060,30 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
       }));
 
     return [...commandMatches, ...bhaktiMatches];
-  }, [query]);
+  }, [query, pinnedIds]);
+
+  const recentCommands = useMemo(
+    () =>
+      recentIds
+        .map((id) => QUICK_COMMANDS.find((c) => c.id === id))
+        .filter((c): c is QuickCommandItem => Boolean(c))
+        .slice(0, 5),
+    [recentIds]
+  );
 
   useEffect(() => {
     setActiveIndex(0);
   }, [query, isOpen]);
 
   const executeItem = async (item: QuickCommandItem) => {
+    if (!item.id.startsWith('bhakti-')) {
+      setRecentIds((prev) => {
+        const next = [item.id, ...prev.filter((x) => x !== item.id)].slice(0, 5);
+        saveStringList(STORAGE_QJ_RECENT_KEY, next);
+        return next;
+      });
+    }
+
     if (item.action === 'copy-link') {
       try {
         await navigator.clipboard.writeText(window.location.href);
@@ -862,6 +1108,7 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
     else if (item.action === 'glossary') onOpenGlossary();
     else if (item.action === 'whatsapp') onOpenWhatsAppBulletin?.();
     else if (item.action === 'toggle-fullscreen') onTogglePageFullscreen?.();
+    else if (item.action === 'shortcuts') onOpenShortcuts?.();
   };
 
   useEffect(() => {
@@ -951,46 +1198,103 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
           </div>
         )}
 
-        <div className="max-h-[58dvh] sm:max-h-[380px] overflow-y-auto overscroll-contain divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">
+        {/* Live Panchang & Active Dasha Context Strip */}
+        {(panchang || activeDashaLabel) && (
+          <div className="px-4 py-2 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low/70 dark:bg-dark-surface-container/70 text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            {panchang && (
+              <span>
+                {panchang.limbs.find((l) => l.key === 'tithi')?.nameHi} ·{' '}
+                {panchang.limbs.find((l) => l.key === 'nakshatra')?.nameHi}
+              </span>
+            )}
+            {activeDashaLabel && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono tabular-nums text-light-primary dark:text-dark-primary">
+                  {activeDashaLabel}
+                </span>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Recent Quick Jumps */}
+        {!query && recentCommands.length > 0 && (
+          <div className="px-4 py-2 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {isEn ? 'Recent:' : 'हाल ही में:'}
+            </span>
+            {recentCommands.map((rc) => (
+              <button
+                key={rc.id}
+                type="button"
+                onClick={() => void executeItem(rc)}
+                className="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0"
+              >
+                {isEn ? rc.titleEn : rc.titleHi}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="max-h-[54dvh] sm:max-h-[360px] overflow-y-auto overscroll-contain divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">
           {results.map((item, idx) => {
             const isHighlighted = idx === activeIndex;
+            const isPinned = pinnedIds.includes(item.id);
             return (
-              <button
+              <div
                 key={item.id}
-                type="button"
                 onMouseEnter={() => setActiveIndex(idx)}
-                onClick={() => void executeItem(item)}
-                className={`w-full px-4 py-3 flex items-center gap-3 text-left transition-colors ${
+                className={`flex items-center transition-colors ${
                   isHighlighted
                     ? 'bg-light-surface-container dark:bg-dark-surface-container'
                     : 'hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
                 }`}
               >
-                <span className="w-9 h-9 rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0 border border-light-outline-variant/40 dark:border-dark-outline-variant/40">
-                  <span className="material-symbols-outlined text-[18px]">
-                    {item.action === 'toggle-fullscreen' && isPageFullscreen
-                      ? 'fullscreen_exit'
-                      : item.icon}
+                <button
+                  type="button"
+                  onClick={() => void executeItem(item)}
+                  className="flex-1 min-w-0 px-4 py-2.5 flex items-center gap-3 text-left"
+                >
+                  <span className="w-8 h-8 rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0 border border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+                    <span className="material-symbols-outlined text-[17px]">
+                      {item.action === 'toggle-fullscreen' && isPageFullscreen
+                        ? 'fullscreen_exit'
+                        : item.icon}
+                    </span>
                   </span>
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
-                    {item.action === 'toggle-fullscreen' && isPageFullscreen
-                      ? isEn
-                        ? 'Exit Full Screen Page Mode'
-                        : 'पूर्ण स्क्रीन से बाहर निकलें'
-                      : isEn
-                        ? item.titleEn
-                        : item.titleHi}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+                      {item.action === 'toggle-fullscreen' && isPageFullscreen
+                        ? isEn
+                          ? 'Exit Full Screen Page Mode'
+                          : 'पूर्ण स्क्रीन से बाहर निकलें'
+                        : isEn
+                          ? item.titleEn
+                          : item.titleHi}
+                    </div>
+                    <div className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                      {isEn ? item.descEn : item.descHi}
+                    </div>
                   </div>
-                  <div className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                    {isEn ? item.descEn : item.descHi}
-                  </div>
-                </div>
-                <span className="material-symbols-outlined text-[16px] text-light-outline dark:text-dark-outline shrink-0">
-                  arrow_forward
-                </span>
-              </button>
+                </button>
+                {!item.id.startsWith('bhakti-') && (
+                  <button
+                    type="button"
+                    onClick={() => togglePinCommand(item.id)}
+                    aria-label={isPinned ? 'Unpin command' : 'Pin command'}
+                    className={`px-3 py-2 shrink-0 transition-colors ${
+                      isPinned
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-light-outline dark:text-dark-outline hover:text-amber-600'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      {isPinned ? 'star' : 'star_outline'}
+                    </span>
+                  </button>
+                )}
+              </div>
             );
           })}
           {results.length === 0 && (

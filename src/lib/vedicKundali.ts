@@ -28,6 +28,8 @@ export type DignityLevel =
   | 'enemy'
   | 'debilitated';
 
+export type BaladiAvastha = 'bala' | 'kumara' | 'yuva' | 'vriddha' | 'mrita';
+
 export interface KundaliPlanetPosition {
   key: PlanetKey;
   nameHi: string;
@@ -58,6 +60,19 @@ export interface KundaliPlanetPosition {
   isGandanta?: boolean;
   isMooltrikona?: boolean;
   combustIntensity?: 'none' | 'mild' | 'deep' | 'cazimi';
+  // Classical BPHS Ch. 45 Baladi Avastha (Planetary Maturity Age)
+  baladiAvastha?: BaladiAvastha;
+  baladiAvasthaLabelHi?: string;
+  baladiAvasthaLabelEn?: string;
+  baladiDeliveryPct?: number; // 100 (Yuva), 50 (Kumara), 25 (Bala), 15 (Vriddha), 5 (Mrita)
+  // Classical Neecha Bhanga (Cancellation of Debilitation)
+  hasNeechaBhanga?: boolean;
+  neechaBhangaReasonHi?: string;
+  neechaBhangaReasonEn?: string;
+  // Classical Graha Yuddha (Planetary War <= 1° between Tara Grahas)
+  inGrahaYuddha?: boolean;
+  grahaYuddhaWithHi?: string;
+  grahaYuddhaWinner?: boolean;
 }
 
 export interface KundaliHouseInfo {
@@ -709,6 +724,25 @@ export function calculateVedicKundali(params: {
       motionState = 'slow';
     }
 
+    // Classical BPHS Ch. 45 Baladi Avastha (odd signs 0-6 Bala .. 24-30 Mrita; even signs reversed)
+    const isOddSign = rashiIndex % 2 === 0; // Aries(0) is 1st (odd) sign
+    const segIdx = Math.min(4, Math.floor(degreeInRashi / 6));
+    const orderedAvasthas: BaladiAvastha[] = ['bala', 'kumara', 'yuva', 'vriddha', 'mrita'];
+    const baladiAvastha: BaladiAvastha = isOddSign
+      ? orderedAvasthas[segIdx]
+      : orderedAvasthas[4 - segIdx];
+    const AVASTHA_META: Record<
+      BaladiAvastha,
+      { hi: string; en: string; pct: number }
+    > = {
+      bala: { hi: 'बाल्यावस्था (25%)', en: 'Infant (25%)', pct: 25 },
+      kumara: { hi: 'कुमारावस्था (50%)', en: 'Adolescent (50%)', pct: 50 },
+      yuva: { hi: 'युवावस्था (100%)', en: 'Prime Youth (100%)', pct: 100 },
+      vriddha: { hi: 'वृद्धावस्था (15%)', en: 'Elder (15%)', pct: 15 },
+      mrita: { hi: 'मृतावस्था (5%)', en: 'Dormant (5%)', pct: 5 },
+    };
+    const avMeta = AVASTHA_META[baladiAvastha];
+
     return {
       key,
       nameHi: meta.nameHi,
@@ -738,8 +772,111 @@ export function calculateVedicKundali(params: {
       isGandanta: isGandantaPosition(rashiIndex, degreeInRashi),
       isMooltrikona: isMooltrikonaPosition(key, rashiIndex, degreeInRashi),
       combustIntensity,
+      baladiAvastha,
+      baladiAvasthaLabelHi: avMeta.hi,
+      baladiAvasthaLabelEn: avMeta.en,
+      baladiDeliveryPct: avMeta.pct,
     };
   });
+
+  // Post-pass 1: Classical Neecha Bhanga (5 Parashari Debilitation Cancellation rules)
+  const SIGN_LORD_KEY_LOCAL: PlanetKey[] = [
+    'mars', 'venus', 'mercury', 'moon', 'sun', 'mercury',
+    'venus', 'mars', 'jupiter', 'saturn', 'saturn', 'jupiter',
+  ];
+  const EXALT_LORD_IN_SIGN: Partial<Record<number, PlanetKey>> = {
+    0: 'sun',     // Sun exalted in Aries
+    1: 'moon',    // Moon exalted in Taurus
+    3: 'jupiter', // Jupiter exalted in Cancer
+    5: 'mercury', // Mercury exalted in Virgo
+    6: 'saturn',  // Saturn exalted in Libra
+    9: 'mars',    // Mars exalted in Capricorn
+    11: 'venus',  // Venus exalted in Pisces
+  };
+  const byKeyPass = {} as Record<PlanetKey, KundaliPlanetPosition>;
+  for (const pl of planets) byKeyPass[pl.key] = pl;
+  const moonPass = byKeyPass.moon;
+
+  for (const pl of planets) {
+    if (pl.dignity !== 'debilitated') continue;
+    const dispKey = SIGN_LORD_KEY_LOCAL[pl.rashiIndex];
+    const disp = byKeyPass[dispKey];
+    const exaltHereKey = EXALT_LORD_IN_SIGN[pl.rashiIndex];
+    const exaltHere = exaltHereKey ? byKeyPass[exaltHereKey] : undefined;
+    const plMeta = PLANET_META[pl.key];
+    const plExaltLordKey = plMeta.exaltedRashi >= 0 ? SIGN_LORD_KEY_LOCAL[plMeta.exaltedRashi] : undefined;
+    const plExaltLord = plExaltLordKey ? byKeyPass[plExaltLordKey] : undefined;
+
+    const inKendraFromLagnaOrMoon = (target?: KundaliPlanetPosition): boolean => {
+      if (!target) return false;
+      const hFromMoon = getHouseFromSign(target.rashiIndex, moonPass.rashiIndex);
+      return [1, 4, 7, 10].includes(target.house) || [1, 4, 7, 10].includes(hFromMoon);
+    };
+
+    const dispAspectsDebil =
+      disp &&
+      (disp.rashiIndex === pl.rashiIndex ||
+        getHouseFromSign(pl.rashiIndex, disp.rashiIndex) === 7);
+
+    const exaltedInD9 = plMeta.exaltedRashi === pl.navamshaRashiIndex;
+
+    const reasonsHi: string[] = [];
+    const reasonsEn: string[] = [];
+
+    if (inKendraFromLagnaOrMoon(disp)) {
+      reasonsHi.push(`राशि स्वामी ${disp.nameHi} केंद्र भाव में`);
+      reasonsEn.push(`Sign lord ${disp.key.toUpperCase()} is in a Kendra`);
+    }
+    if (inKendraFromLagnaOrMoon(exaltHere)) {
+      reasonsHi.push(`इस राशि में उच्च होने वाले ${exaltHere!.nameHi} केंद्र में`);
+      reasonsEn.push(`Exaltation ruler of this sign is in a Kendra`);
+    }
+    if (inKendraFromLagnaOrMoon(plExaltLord) && plExaltLord?.key !== disp?.key) {
+      reasonsHi.push(`उच्च राशि स्वामी ${plExaltLord!.nameHi} केंद्र में`);
+      reasonsEn.push(`Exaltation sign lord is in a Kendra`);
+    }
+    if (dispAspectsDebil) {
+      reasonsHi.push(`राशि स्वामी ${disp.nameHi} की सीधी युति/दृष्टि`);
+      reasonsEn.push(`Direct conjunction/aspect from its sign lord`);
+    }
+    if (exaltedInD9) {
+      reasonsHi.push(`नवांश (D9) में उच्च अवस्था`);
+      reasonsEn.push(`Exalted in Navamsha (D9)`);
+    }
+
+    if (reasonsHi.length > 0) {
+      pl.hasNeechaBhanga = true;
+      pl.neechaBhangaReasonHi = reasonsHi.slice(0, 2).join(' · ');
+      pl.neechaBhangaReasonEn = reasonsEn.slice(0, 2).join(' · ');
+      pl.dignityLabelHi = 'नीच भंग (संघर्ष से उत्कर्ष)';
+    }
+  }
+
+  // Post-pass 2: Classical Graha Yuddha (Planetary War <= 1° between Mars, Mercury, Jupiter, Venus, Saturn)
+  const TARA_KEYS: PlanetKey[] = ['mars', 'mercury', 'jupiter', 'venus', 'saturn'];
+  const taraPlanets = planets.filter((p) => TARA_KEYS.includes(p.key));
+  for (let i = 0; i < taraPlanets.length; i++) {
+    for (let j = i + 1; j < taraPlanets.length; j++) {
+      const a = taraPlanets[i];
+      const b = taraPlanets[j];
+      const sep = angularDistance(a.siderealLon, b.siderealLon);
+      if (sep <= 1.0) {
+        // Surya Siddhanta / BPHS convention: Venus always wins; otherwise planet with lower sidereal longitude in forward motion wins
+        const aWins =
+          a.key === 'venus'
+            ? true
+            : b.key === 'venus'
+              ? false
+              : a.siderealLon < b.siderealLon;
+        a.inGrahaYuddha = true;
+        a.grahaYuddhaWithHi = b.nameHi;
+        a.grahaYuddhaWinner = aWins;
+        b.inGrahaYuddha = true;
+        b.grahaYuddhaWithHi = a.nameHi;
+        b.grahaYuddhaWinner = !aWins;
+      }
+    }
+  }
 
   // Build 12 D1 Houses
   const houses: KundaliHouseInfo[] = Array.from({ length: 12 }, (_, idx) => {

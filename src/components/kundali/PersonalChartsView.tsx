@@ -12,15 +12,39 @@ import {
 import { DrishtiWheelAndSkyAnalyzer } from './DrishtiWheelAndSkyAnalyzer';
 import { VedicDeepAnalysisPanel } from './VedicDeepAnalysisPanel';
 import { DualTransitNatalChartCard } from './DualTransitNatalChartCard';
+import { buildMasterAstrologerConsultation } from '../../lib/masterAstrologerReading';
+import { JyotishTermTooltip } from '../common/JyotishTermTooltip';
+import { KundaliPrintSheetModal } from './KundaliPrintSheetModal';
 
 export const PersonalChartsView: React.FC = () => {
   const { languageMode } = useAppSettings();
-  const { kundali } = useUserProfile();
+  const {
+    kundali,
+    transitKundali,
+    doshReport,
+    yogasReport,
+    ashtakavargaReport,
+    dasha,
+  } = useUserProfile();
   const isEn = languageMode === 'en';
 
   const [chartStyle, setChartStyle] = useState<'north' | 'south'>('north');
   const [selectedVarga, setSelectedVarga] = useState<VargaChartId>('D9');
   const [selectedHouse, setSelectedHouse] = useState<number>(1);
+  const [isPrintSheetOpen, setIsPrintSheetOpen] = useState<boolean>(false);
+
+  const consultation = useMemo(
+    () =>
+      buildMasterAstrologerConsultation({
+        kundali,
+        transitKundali,
+        doshReport,
+        yogasReport,
+        ashtakavargaReport,
+        dasha,
+      }),
+    [kundali, transitKundali, doshReport, yogasReport, ashtakavargaReport, dasha]
+  );
 
   const d1Houses: SimpleHouseCell[] = useMemo(
     () =>
@@ -67,6 +91,8 @@ export const PersonalChartsView: React.FC = () => {
 
   const activeHouseDetail =
     kundali.houses.find((h) => h.houseNumber === selectedHouse) ?? kundali.houses[0];
+  const activeHouseLayman =
+    consultation.houses.find((h) => h.houseNumber === selectedHouse) ?? consultation.houses[0];
 
   return (
     <div className="flex flex-col gap-gutter-xl">
@@ -111,6 +137,17 @@ export const PersonalChartsView: React.FC = () => {
               {isEn ? 'South Indian' : 'दक्षिण भारतीय'}
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setIsPrintSheetOpen(true)}
+            className="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-label-md text-light-primary dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high whitespace-nowrap shrink-0 transition-colors"
+          >
+            <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+              print
+            </span>
+            <span>{isEn ? 'Full 10-Page Print & PDF' : '१०-पृष्ठ संपूर्ण प्रिंट व PDF'}</span>
+          </button>
         </div>
       </section>
 
@@ -178,19 +215,41 @@ export const PersonalChartsView: React.FC = () => {
             )}
           </div>
 
-          {/* Selected House Reading Strip */}
-          <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1">
-            <div className="flex items-center justify-between text-body-sm">
+          {/* Selected House Reading Strip (30-Year Layman Insight + Action + Precaution) */}
+          <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-body-sm">
               <span className="font-title text-title-sm text-light-primary dark:text-dark-primary">
-                {activeHouseDetail.titleHi} · {activeHouseDetail.rashiNameHi} ({activeHouseDetail.lordHi})
+                {isEn
+                  ? `House ${activeHouseLayman.houseNumber}: ${activeHouseLayman.titleEn} · ${activeHouseLayman.rashiEn} (Lord ${activeHouseLayman.lordNameEn} → H${activeHouseLayman.lordPlacedHouse})`
+                  : `${activeHouseDetail.titleHi} · ${activeHouseDetail.rashiNameHi} (भावेश ${activeHouseDetail.lordHi} → ${activeHouseLayman.lordPlacedHouse}वाँ भाव)`}
               </span>
-              <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                H{activeHouseDetail.houseNumber}
+              <span className="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <JyotishTermTooltip
+                  term="sav-bindu"
+                  chartContextEn={`House ${activeHouseLayman.houseNumber} has ${activeHouseLayman.savBindus} SAV points (30+ = abundant support).`}
+                  chartContextHi={`${activeHouseLayman.houseNumber}वें भाव में ${activeHouseLayman.savBindus} बिंदु हैं (३०+ = प्रबल सहयोग)।`}
+                >
+                  SAV {activeHouseLayman.savBindus}
+                </JyotishTermTooltip>
               </span>
             </div>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {activeHouseDetail.houseSummaryHi}
+            <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+              {isEn ? activeHouseLayman.bhaveshInsightEn : activeHouseLayman.bhaveshInsightHi}
             </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm pt-1 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-body-sm">
+              <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <strong className="text-light-tertiary dark:text-dark-tertiary font-medium">
+                  ● {isEn ? 'Do: ' : 'व्यावहारिक उपयोग: '}
+                </strong>
+                {isEn ? activeHouseLayman.realLifeImplementationEn : activeHouseLayman.realLifeImplementationHi}
+              </p>
+              <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <strong className="text-light-error dark:text-dark-error font-medium">
+                  ▲ {isEn ? 'Precaution: ' : 'सावधानी: '}
+                </strong>
+                {isEn ? activeHouseLayman.precautionEn : activeHouseLayman.precautionHi}
+              </p>
+            </div>
           </div>
         </article>
 
@@ -274,6 +333,11 @@ export const PersonalChartsView: React.FC = () => {
                 <th className="py-2 px-gutter-sm font-medium">{isEn ? 'House' : 'भाव'}</th>
                 <th className="py-2 px-gutter-sm font-medium">{isEn ? 'Nakshatra / Pada' : 'नक्षत्र / चरण'}</th>
                 <th className="py-2 px-gutter-sm font-medium">{isEn ? 'D9 Sign' : 'नवांश (D9)'}</th>
+                <th className="py-2 px-gutter-sm font-medium">
+                  <JyotishTermTooltip term="baladi-avastha">
+                    {isEn ? 'Avastha (Age)' : 'बलादि अवस्था'}
+                  </JyotishTermTooltip>
+                </th>
                 <th className="py-2 pl-gutter-sm font-medium">{isEn ? 'Dignity & State' : 'अवस्था व बल'}</th>
               </tr>
             </thead>
@@ -290,12 +354,45 @@ export const PersonalChartsView: React.FC = () => {
                       {isEn ? PLANET_NAME_EN[p.key] : p.nameHi}
                       {p.isRetrograde && (
                         <span className="ml-1 font-mono text-label-sm text-light-secondary dark:text-dark-secondary">
-                          (R)
+                          <JyotishTermTooltip
+                            term="retrograde"
+                            chartContextEn={`${PLANET_NAME_EN[p.key]} is retrograde in House ${p.house}, giving deeper inner focus.`}
+                            chartContextHi={`${p.nameHi} ${p.house}वें भाव में वक्री होकर गहन आंतरिक ऊर्जा दे रहा है।`}
+                          >
+                            (R)
+                          </JyotishTermTooltip>
                         </span>
                       )}
                       {p.isCombust && (
                         <span className="ml-1 font-mono text-label-sm text-light-error dark:text-dark-error">
-                          {isEn ? 'Combust' : 'अस्त'}
+                          <JyotishTermTooltip
+                            term="combust"
+                            chartContextEn={`${PLANET_NAME_EN[p.key]} sits very close to the Sun; practice quiet patience in House ${p.house} matters.`}
+                            chartContextHi={`${p.nameHi} सूर्य के अत्यंत निकट (अस्त) है; ${p.house}वें भाव के विषयों में विनम्र धैर्य रखें।`}
+                          >
+                            {isEn ? 'Combust' : 'अस्त'}
+                          </JyotishTermTooltip>
+                        </span>
+                      )}
+                      {p.inGrahaYuddha && (
+                        <span className="ml-1 font-mono text-label-sm text-light-error dark:text-dark-error">
+                          <JyotishTermTooltip
+                            term="graha-yuddha"
+                            chartContextEn={
+                              p.grahaYuddhaWinner
+                                ? `${PLANET_NAME_EN[p.key]} wins this close planetary war.`
+                                : `${PLANET_NAME_EN[p.key]} is under pressure in this planetary war — move patiently.`
+                            }
+                            chartContextHi={
+                              p.grahaYuddhaWinner
+                                ? `${p.nameHi} इस ग्रह युद्ध में विजयी स्थिति में है।`
+                                : `${p.nameHi} ग्रह युद्ध के दबाव में है — इसके विषयों में सावधानी रखें।`
+                            }
+                          >
+                            {isEn
+                              ? p.grahaYuddhaWinner ? 'War (Won)' : 'War (Strain)'
+                              : p.grahaYuddhaWinner ? 'युद्ध-विजयी' : 'ग्रह युद्ध'}
+                          </JyotishTermTooltip>
                         </span>
                       )}
                     </td>
@@ -315,20 +412,42 @@ export const PersonalChartsView: React.FC = () => {
                       {isEn ? RASHI_SHORT_EN[p.navamshaRashiIndex] : p.navamshaRashiNameHi}
                       {isVargottama && (
                         <span className="ml-1.5 text-label-sm text-light-tertiary dark:text-dark-tertiary">
-                          · {isEn ? 'Vargottama' : 'वर्गोत्तम'}
+                          ·{' '}
+                          <JyotishTermTooltip
+                            term="vargottama"
+                            chartContextEn={`${PLANET_NAME_EN[p.key]} occupies ${RASHI_SHORT_EN[p.rashiIndex]} in both D1 and D9 — doubly reliable!`}
+                            chartContextHi={`${p.nameHi} लग्न (D1) और नवांश (D9) दोनों में ${p.rashiNameHi} राशि में है — अत्यंत स्थिर फल!`}
+                          >
+                            {isEn ? 'Vargottama' : 'वर्गोत्तम'}
+                          </JyotishTermTooltip>
                         </span>
                       )}
                     </td>
+                    <td className="py-2.5 px-gutter-sm font-mono tabular-nums whitespace-nowrap text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {isEn ? p.baladiAvasthaLabelEn : p.baladiAvasthaLabelHi}
+                    </td>
                     <td
                       className={`py-2.5 pl-gutter-sm whitespace-nowrap text-label-md ${
-                        p.dignity === 'exalted' || p.dignity === 'own'
-                          ? 'text-light-tertiary dark:text-dark-tertiary'
-                          : p.dignity === 'debilitated' || p.dignity === 'enemy'
-                            ? 'text-light-error dark:text-dark-error'
-                            : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                        p.hasNeechaBhanga
+                          ? 'text-light-secondary dark:text-dark-secondary'
+                          : p.dignity === 'exalted' || p.dignity === 'own'
+                            ? 'text-light-tertiary dark:text-dark-tertiary'
+                            : p.dignity === 'debilitated' || p.dignity === 'enemy'
+                              ? 'text-light-error dark:text-dark-error'
+                              : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
                       }`}
                     >
-                      {p.dignityLabelHi}
+                      {p.hasNeechaBhanga ? (
+                        <JyotishTermTooltip
+                          term="neecha-bhanga"
+                          chartContextEn={p.neechaBhangaReasonEn}
+                          chartContextHi={p.neechaBhangaReasonHi}
+                        >
+                          {isEn ? 'Neecha Bhanga (Cancelled)' : p.dignityLabelHi}
+                        </JyotishTermTooltip>
+                      ) : (
+                        p.dignityLabelHi
+                      )}
                     </td>
                   </tr>
                 );
@@ -346,6 +465,13 @@ export const PersonalChartsView: React.FC = () => {
 
       {/* 5-Tab Classical Deep Analysis for Graha Sthiti */}
       <VedicDeepAnalysisPanel sectionId="graha-sthiti" />
+
+      {/* Formatted 2-Page A4 Print & Strength PDF Modal */}
+      <KundaliPrintSheetModal
+        isOpen={isPrintSheetOpen}
+        onClose={() => setIsPrintSheetOpen(false)}
+        initialChartStyle={chartStyle}
+      />
     </div>
   );
 };

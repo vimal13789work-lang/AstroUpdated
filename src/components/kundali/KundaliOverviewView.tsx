@@ -6,7 +6,16 @@ import { buildOfflineKundaliReading, type OfflineKundaliReading } from '../../li
 import { downloadCompleteJanamPatrikaPdf } from '../../lib/janamPatrikaPdfExporter';
 import { ElementalDonutSvg, RASHI_SHORT_EN, SkyRashiChakraSvg } from './KundaliChartVisuals';
 import { AshtakavargaBenchmarkReport } from './AshtakavargaBenchmarkReport';
+import { AntardashaPratyantardashaTimelineCard } from './AntardashaPratyantardashaTimelineCard';
+import { DashaForecastRemediesCard } from './DashaForecastRemediesCard';
+import { MasterAstrologerDeskCard } from './MasterAstrologerDeskCard';
+import { SixtySecondChartStoryCard } from './SixtySecondChartStoryCard';
+import { MorningBriefAndRemedyPlannerCard } from './MorningBriefAndRemedyPlannerCard';
+import { LifeTopicsAndRoadmapCard } from './LifeTopicsAndRoadmapCard';
 import { VedicDeepAnalysisPanel } from './VedicDeepAnalysisPanel';
+import { JyotishTermTooltip } from '../common/JyotishTermTooltip';
+import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
+import { buildLalKitabDeepSuite } from '../../lib/lalKitabDeepEngine';
 import type { KundaliSubViewId } from '../../types/navigation';
 
 interface KundaliOverviewViewProps {
@@ -41,6 +50,11 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
   const [aiError, setAiError] = useState<string | null>(null);
 
   const activeReading = aiReading ?? offlineReading;
+
+  const lalKitabDeep = useMemo(
+    () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, new Date()),
+    [kundali, ashtakavargaReport]
+  );
 
   // Reset AI reading when primary profile changes from the top dropdown
   useEffect(() => {
@@ -149,6 +163,18 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
           </button>
         </div>
       )}
+
+      {/* 60-Second Interactive Chart Story + Offline Audio & PNG Share Card */}
+      <SixtySecondChartStoryCard />
+
+      {/* Plain-Spoken Layman General-Life Verdict + Good / Bad / Remedy & Lal Kitab Summary */}
+      <LaymanAnalysisVerdictStrip
+        bundle={lalKitabDeep.overallLaymanVerdict}
+        onOpenLalKitabStudio={() => onNavigateSubView('lal-kitab')}
+      />
+
+      {/* Daily 30-Second Personal Morning Brief + 7-Day Weekday Remedy Planner & Streak */}
+      <MorningBriefAndRemedyPlannerCard />
 
       {/* Main 12-Col Grid: Avakahada + Elemental Donut (5) & 360° Sky Rashi Chakra (7) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch">
@@ -267,7 +293,9 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn ? 'Active Dasha' : 'सक्रिय महादशा'}
+                  <JyotishTermTooltip term="mahadasha">
+                    {isEn ? 'Active Dasha' : 'सक्रिय महादशा'}
+                  </JyotishTermTooltip>
                 </span>
                 <span className="font-mono text-[11px] tabular-nums text-light-primary dark:text-dark-primary group-hover:underline">
                   {isEn ? 'Details →' : 'विस्तार →'}
@@ -346,6 +374,18 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
           </div>
         </article>
       </section>
+
+      {/* Detailed Mahadasha & Antardasha Forecast Breakdown + Psychological Planetary Remedies */}
+      <DashaForecastRemediesCard onNavigateSubView={onNavigateSubView} />
+
+      {/* Detailed Antardasha & Pratyantardasha Transition Timeline + Spiritual Sandhi Remedies */}
+      <AntardashaPratyantardashaTimelineCard />
+
+      {/* 30-Year Veteran Astrologer Layman Consultation Desk (Planets, Nakshatra, Houses, Drishti & Malefic Precautions) */}
+      <MasterAstrologerDeskCard />
+
+      {/* 6 Life-Topic Explorer + 12-Month Opportunity Roadmap + Past Event Matcher */}
+      <LifeTopicsAndRoadmapCard />
 
       {/* Quick Launch Banner: Timing & Gochar Decision Hub */}
       <section className="rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 bg-gradient-to-r from-indigo-50/90 via-purple-50/80 to-amber-50/60 dark:from-indigo-950/40 dark:via-purple-950/30 dark:to-amber-950/20 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">

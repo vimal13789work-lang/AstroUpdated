@@ -97,6 +97,8 @@ const KUNDALI_SLUG_TO_ID: Record<string, KundaliSubViewId> = {
   'learn-chart': 'learn-chart',
   rectification: 'rectification',
   'timing-muhurat': 'timing-muhurat',
+  'lal-kitab': 'lal-kitab',
+  lalkitab: 'lal-kitab',
 };
 
 const KUNDALI_ID_TO_SLUG: Record<KundaliSubViewId, string> = {
@@ -119,6 +121,7 @@ const KUNDALI_ID_TO_SLUG: Record<KundaliSubViewId, string> = {
   'learn-chart': 'learn-chart',
   rectification: 'rectification',
   'timing-muhurat': 'timing-muhurat',
+  'lal-kitab': 'lal-kitab',
 };
 
 const CHART_SLUG_TO_ID: Record<string, ChartSubModeId> = {
@@ -434,6 +437,7 @@ export const KUNDALI_SUB_LABELS: Record<KundaliSubViewId, string> = {
   'learn-chart': 'स्व-कुंडली पाठशाला',
   rectification: 'जन्म-समय शुद्धि सहायक',
   'timing-muhurat': 'कुंडली व गोचर कार्य मुहूर्त',
+  'lal-kitab': 'लाल किताब स्टूडियो व सरल जीवन फल',
 };
 
 export const CHART_SUB_LABELS: Record<ChartSubModeId, string> = {

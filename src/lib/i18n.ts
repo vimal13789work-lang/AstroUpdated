@@ -247,6 +247,11 @@ export const KUNDALI_SUB_I18N: Record<KundaliSubViewId, TrilingualText> = {
     en: 'Learn From Chart',
     hinglish: 'Learn From Kundali',
   },
+  'lal-kitab': {
+    hi: 'लाल किताब स्टूडियो व सरल जीवन फल',
+    en: 'Lal Kitab Master Studio & Layman Guide',
+    hinglish: 'Lal Kitab Studio & Layman Guide',
+  },
   rectification: {
     hi: 'जन्म-समय शुद्धि सहायक',
     en: 'Birth-Time Rectification',

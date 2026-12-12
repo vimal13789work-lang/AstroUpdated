@@ -24,15 +24,41 @@ import {
   EVENT_LOCAL_MUTATED,
   SyncDirectionMode,
   runCloudSync,
-  subscribeToCloudSettings,
 } from '../lib/cloudSyncService';
 
 export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
+export type SyncScheduleMode = 'manual' | 'interval_3m';
+
+export const AUTO_SYNC_INTERVAL_MS = 3 * 60 * 1000; // 3 minutes
 
 const STORAGE_AUTO_SYNC_KEY = 'astropi_cloud_autosync_v1';
+const STORAGE_SYNC_SCHEDULE_KEY = 'astropi_cloud_sync_schedule_v1';
 const STORAGE_LAST_SYNCED_KEY = 'astropi_cloud_last_synced_v1';
 const STORAGE_PENDING_CHANGES_KEY = 'astropi_cloud_pending_changes_v1';
 const STORAGE_LAST_MUTATION_KEY = 'astropi_cloud_last_mutation_v1';
+
+function loadSyncScheduleMode(): SyncScheduleMode {
+  try {
+    const raw = localStorage.getItem(STORAGE_SYNC_SCHEDULE_KEY);
+    if (raw === 'manual' || raw === 'interval_3m') {
+      return raw;
+    }
+    const legacy = localStorage.getItem(STORAGE_AUTO_SYNC_KEY);
+    if (legacy === 'false') return 'manual';
+  } catch {
+    // ignore
+  }
+  return 'interval_3m';
+}
+
+function saveSyncScheduleMode(mode: SyncScheduleMode): void {
+  try {
+    localStorage.setItem(STORAGE_SYNC_SCHEDULE_KEY, mode);
+    localStorage.setItem(STORAGE_AUTO_SYNC_KEY, String(mode === 'interval_3m'));
+  } catch {
+    // ignore
+  }
+}
 
 function loadPendingChangesCount(): number {
   try {
@@ -84,10 +110,13 @@ interface CloudSyncContextValue {
   isOnlineNetwork: boolean;
   syncStatus: CloudSyncStatus;
   lastSyncedAt: string | null;
+  nextScheduledSyncAt: string | null;
   pendingChangesCount: number;
   lastLocalMutationAt: string | null;
   isAutoSyncQueued: boolean;
   syncSummary: CloudSyncSummary | null;
+  syncScheduleMode: SyncScheduleMode;
+  setSyncScheduleMode: (mode: SyncScheduleMode) => void;
   autoSyncEnabled: boolean;
   setAutoSyncEnabled: (enabled: boolean) => void;
   errorMessage: string | null;
@@ -120,40 +149,50 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
       return null;
     }
   });
+  const [nextScheduledSyncAt, setNextScheduledSyncAt] = useState<string | null>(null);
   const [pendingChangesCount, setPendingChangesCount] = useState<number>(() =>
     loadPendingChangesCount()
   );
   const [lastLocalMutationAt, setLastLocalMutationAt] = useState<string | null>(() =>
     loadLastLocalMutationAt()
   );
-  const [isAutoSyncQueued, setIsAutoSyncQueued] = useState<boolean>(false);
   const [syncSummary, setSyncSummary] = useState<CloudSyncSummary | null>(null);
-  const [autoSyncEnabled, setAutoSyncEnabledState] = useState<boolean>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_AUTO_SYNC_KEY);
-      return raw === null ? true : raw === 'true';
-    } catch {
-      return true;
-    }
-  });
+  const [syncScheduleMode, setSyncScheduleModeState] = useState<SyncScheduleMode>(() =>
+    loadSyncScheduleMode()
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [quotaUpgradeUrl, setQuotaUpgradeUrl] = useState<string | null>(null);
-  const [accountReadyUid, setAccountReadyUid] = useState<string | null>(null);
+
+  const autoSyncEnabled = syncScheduleMode === 'interval_3m';
 
   const syncInFlightRef = useRef(false);
   const initialUserSyncedRef = useRef<string | null>(null);
-  const debounceTimerRef = useRef<number | null>(null);
+  const scheduleTimerRef = useRef<number | null>(null);
   const mutationSequenceRef = useRef(0);
   const lastMutationBurstMsRef = useRef(0);
+  const pendingChangesRef = useRef(pendingChangesCount);
+  const syncScheduleModeRef = useRef<SyncScheduleMode>(syncScheduleMode);
 
-  const setAutoSyncEnabled = useCallback((enabled: boolean) => {
-    setAutoSyncEnabledState(enabled);
-    try {
-      localStorage.setItem(STORAGE_AUTO_SYNC_KEY, String(enabled));
-    } catch {
-      // ignore
-    }
+  useEffect(() => {
+    pendingChangesRef.current = pendingChangesCount;
+  }, [pendingChangesCount]);
+
+  useEffect(() => {
+    syncScheduleModeRef.current = syncScheduleMode;
+  }, [syncScheduleMode]);
+
+  const setSyncScheduleMode = useCallback((mode: SyncScheduleMode) => {
+    syncScheduleModeRef.current = mode;
+    setSyncScheduleModeState(mode);
+    saveSyncScheduleMode(mode);
   }, []);
+
+  const setAutoSyncEnabled = useCallback(
+    (enabled: boolean) => {
+      setSyncScheduleMode(enabled ? 'interval_3m' : 'manual');
+    },
+    [setSyncScheduleMode]
+  );
 
   const clearError = useCallback(() => {
     setErrorMessage(null);
@@ -170,7 +209,6 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
       if (syncInFlightRef.current) return;
 
       syncInFlightRef.current = true;
-      setIsAutoSyncQueued(false);
       setSyncStatus('syncing');
       setErrorMessage(null);
       setQuotaUpgradeUrl(null);
@@ -182,7 +220,6 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
         const nowIso = new Date().toISOString();
         setSyncSummary(summary);
         setLastSyncedAt(nowIso);
-        setAccountReadyUid(targetUser.uid);
         setSyncStatus('synced');
 
         // Clear pending count on push/merge if no newer local mutation happened during upload
@@ -191,6 +228,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
             0,
             mutationSequenceRef.current - sequenceAtStart
           );
+          pendingChangesRef.current = addedWhileSyncing;
           setPendingChangesCount(addedWhileSyncing);
           savePendingChangesCount(addedWhileSyncing);
           if (addedWhileSyncing === 0) {
@@ -229,7 +267,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
     []
   );
 
-  // Always track local mutations (even while offline, signed out, or auto-sync paused)
+  // Track local mutations locally without triggering immediate network syncs
   useEffect(() => {
     const handleAnyLocalMutation = () => {
       const nowMs = Date.now();
@@ -243,6 +281,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
         mutationSequenceRef.current += 1;
         setPendingChangesCount((prev) => {
           const next = prev + 1;
+          pendingChangesRef.current = next;
           savePendingChangesCount(next);
           return next;
         });
@@ -254,19 +293,15 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, []);
 
-  // Track browser online/offline transitions for seamless local-first fallback
+  // Track browser online/offline transitions without forcing immediate sync bursts
   useEffect(() => {
     const handleOnline = () => {
       setIsOnlineNetwork(true);
-      if (auth.currentUser && autoSyncEnabled) {
-        void executeSync(auth.currentUser, 'merge');
-      } else {
-        setSyncStatus('idle');
-      }
+      setSyncStatus((prev) => (prev === 'offline' ? 'idle' : prev));
     };
     const handleOffline = () => {
       setIsOnlineNetwork(false);
-      setIsAutoSyncQueued(false);
+      setNextScheduledSyncAt(null);
       setSyncStatus('offline');
     };
     window.addEventListener('online', handleOnline);
@@ -275,107 +310,84 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [autoSyncEnabled, executeSync]);
+  }, []);
 
-  // Listen to Firebase Auth state
+  // Listen to Firebase Auth state (only initial merge if in 3-minute auto mode; manual mode stays strictly manual)
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       setAuthReady(true);
       if (!firebaseUser) {
         initialUserSyncedRef.current = null;
-        setAccountReadyUid(null);
-        setIsAutoSyncQueued(false);
+        setNextScheduledSyncAt(null);
         setSyncStatus(
           typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'idle'
         );
         return;
       }
-      // Run automatic initial local-first merge once per signed-in session
       if (initialUserSyncedRef.current !== firebaseUser.uid) {
         initialUserSyncedRef.current = firebaseUser.uid;
-        if (typeof navigator === 'undefined' || navigator.onLine) {
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+          setSyncStatus('offline');
+        } else if (syncScheduleModeRef.current === 'interval_3m') {
           void executeSync(firebaseUser, 'merge');
         } else {
-          setSyncStatus('offline');
+          setSyncStatus('idle');
         }
       }
     });
     return () => unsub();
   }, [executeSync]);
 
-  // Attach live Firestore listener only when authReady, user is authenticated, and /users/{uid} exists
+  // Strict 3-minute background sync timer when enabled — ONLY runs when local changes are pending
   useEffect(() => {
-    if (!authReady || !user || !isOnlineNetwork || accountReadyUid !== user.uid) return;
-    const unsub = subscribeToCloudSettings(
-      user.uid,
-      () => {
-        if (autoSyncEnabled && !syncInFlightRef.current) {
-          void executeSync(user, 'pull');
-        }
-      },
-      (err) => {
-        if (isFirestoreQuotaError(err)) {
-          setQuotaUpgradeUrl(getFirestoreUpgradeUrl());
-          setSyncStatus('error');
-        }
-      }
-    );
-    return () => unsub();
-  }, [authReady, user, isOnlineNetwork, accountReadyUid, autoSyncEnabled, executeSync]);
+    if (scheduleTimerRef.current !== null) {
+      window.clearTimeout(scheduleTimerRef.current);
+      scheduleTimerRef.current = null;
+    }
 
-  // Debounced background push on local mutations when signed in & auto-sync enabled
-  useEffect(() => {
-    if (!authReady || !user || !autoSyncEnabled || !isOnlineNetwork) {
-      setIsAutoSyncQueued(false);
+    if (
+      !authReady ||
+      !user ||
+      syncScheduleMode !== 'interval_3m' ||
+      !isOnlineNetwork ||
+      pendingChangesCount === 0
+    ) {
+      setNextScheduledSyncAt(null);
       return;
     }
-    const handleLocalMutation = () => {
-      setIsAutoSyncQueued(true);
-      if (debounceTimerRef.current !== null) {
-        window.clearTimeout(debounceTimerRef.current);
-      }
-      debounceTimerRef.current = window.setTimeout(() => {
-        debounceTimerRef.current = null;
-        setIsAutoSyncQueued(false);
-        if (auth.currentUser && navigator.onLine) {
-          void executeSync(auth.currentUser, 'push');
-        }
-      }, 2800);
-    };
-    window.addEventListener(EVENT_LOCAL_MUTATED, handleLocalMutation);
-    return () => {
-      window.removeEventListener(EVENT_LOCAL_MUTATED, handleLocalMutation);
-      if (debounceTimerRef.current !== null) {
-        window.clearTimeout(debounceTimerRef.current);
-        debounceTimerRef.current = null;
-      }
-    };
-  }, [authReady, user, autoSyncEnabled, isOnlineNetwork, executeSync]);
 
-  // When user re-enables Auto-Sync while online with pending changes, flush them cleanly
-  useEffect(() => {
-    if (
-      authReady &&
-      user &&
-      autoSyncEnabled &&
-      isOnlineNetwork &&
-      pendingChangesCount > 0 &&
-      !syncInFlightRef.current &&
-      syncStatus !== 'error'
-    ) {
-      if (debounceTimerRef.current === null) {
-        setIsAutoSyncQueued(true);
-        debounceTimerRef.current = window.setTimeout(() => {
-          debounceTimerRef.current = null;
-          setIsAutoSyncQueued(false);
-          if (auth.currentUser && navigator.onLine) {
-            void executeSync(auth.currentUser, 'push');
-          }
-        }, 1200);
+    const nextRunIso = new Date(Date.now() + AUTO_SYNC_INTERVAL_MS).toISOString();
+    setNextScheduledSyncAt(nextRunIso);
+
+    scheduleTimerRef.current = window.setTimeout(() => {
+      scheduleTimerRef.current = null;
+      setNextScheduledSyncAt(null);
+      if (
+        auth.currentUser &&
+        navigator.onLine &&
+        syncScheduleModeRef.current === 'interval_3m' &&
+        pendingChangesRef.current > 0
+      ) {
+        void executeSync(auth.currentUser, 'push');
       }
-    }
-  }, [authReady, user, autoSyncEnabled, isOnlineNetwork, pendingChangesCount, syncStatus, executeSync]);
+    }, AUTO_SYNC_INTERVAL_MS);
+
+    return () => {
+      if (scheduleTimerRef.current !== null) {
+        window.clearTimeout(scheduleTimerRef.current);
+        scheduleTimerRef.current = null;
+      }
+    };
+  }, [
+    authReady,
+    user,
+    syncScheduleMode,
+    isOnlineNetwork,
+    pendingChangesCount > 0,
+    lastSyncedAt,
+    executeSync,
+  ]);
 
   const signInWithGoogle = useCallback(async () => {
     setErrorMessage(null);
@@ -430,7 +442,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
       await signOut(auth);
       initialUserSyncedRef.current = null;
       setSyncSummary(null);
-      setIsAutoSyncQueued(false);
+      setNextScheduledSyncAt(null);
       setErrorMessage(null);
       setQuotaUpgradeUrl(null);
       setSyncStatus(
@@ -453,6 +465,10 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
     await executeSync(auth.currentUser, 'pull');
   }, [executeSync]);
 
+  const isAutoSyncQueued = Boolean(
+    autoSyncEnabled && isOnlineNetwork && user && pendingChangesCount > 0 && nextScheduledSyncAt
+  );
+
   const value = useMemo<CloudSyncContextValue>(
     () => ({
       user,
@@ -461,10 +477,13 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
       isOnlineNetwork,
       syncStatus,
       lastSyncedAt,
+      nextScheduledSyncAt,
       pendingChangesCount,
       lastLocalMutationAt,
       isAutoSyncQueued,
       syncSummary,
+      syncScheduleMode,
+      setSyncScheduleMode,
       autoSyncEnabled,
       setAutoSyncEnabled,
       errorMessage,
@@ -482,10 +501,13 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
       isOnlineNetwork,
       syncStatus,
       lastSyncedAt,
+      nextScheduledSyncAt,
       pendingChangesCount,
       lastLocalMutationAt,
       isAutoSyncQueued,
       syncSummary,
+      syncScheduleMode,
+      setSyncScheduleMode,
       autoSyncEnabled,
       setAutoSyncEnabled,
       errorMessage,
