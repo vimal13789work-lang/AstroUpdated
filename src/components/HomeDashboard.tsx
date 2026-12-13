@@ -56,6 +56,16 @@ import { getPlanetNameEn } from '../lib/dashaTransitionEngine';
 import { formatDigits } from '../lib/numeralUtils';
 import { buildDailyLaymanAndLalKitabGuide } from '../lib/lalKitabDeepEngine';
 import { LaymanAnalysisVerdictStrip } from './common/LaymanAnalysisVerdictStrip';
+import { useToast } from '../context/ToastContext';
+import {
+  RecentViewItem,
+  UX_STORAGE_KEYS,
+  loadAllSankalps,
+  loadDailySankalp,
+  playGentleBell,
+  saveDailySankalp,
+  triggerHaptic,
+} from '../lib/uxEnhancements';
 
 interface HomeDashboardProps {
   panchang: PanchangData;
@@ -66,12 +76,14 @@ interface HomeDashboardProps {
   customTimeMinutes?: number | null;
   onChangeCustomTimeMinutes?: (minutes: number | null) => void;
   languageMode: AppLanguageMode;
-  onNavigate: (tab: WorkspaceTabId) => void;
+  onNavigate: (tab: WorkspaceTabId, subView?: string) => void;
   onOpenHomepageBuilder?: () => void;
   onEditBirthProfile?: () => void;
   behaviourLogs: BehaviourCheckInEntry[];
   onQuickMoodLog: (mood: BehaviourMoodId) => void;
   onOpenShareStudio: (mode?: StudioTemplateMode) => void;
+  recentViews?: RecentViewItem[];
+  onOpenUpgrades?: () => void;
 }
 
 const WEEKDAY_MANTRAS: {
@@ -213,6 +225,63 @@ function loadSadhanaDays(): string[] {
   }
 }
 
+const HOME_TIME_FOCUS_BLOCKS: Record<'morning' | 'midday' | 'evening', Set<HomepageBlockId>> = {
+  morning: new Set<HomepageBlockId>([
+    'daily-summary',
+    'daily-mantra',
+    'daily-rashifal',
+    'cosmic-alignment',
+    'vedic-insights',
+    'sadhana-tracker',
+  ]),
+  midday: new Set<HomepageBlockId>([
+    'daily-summary',
+    'muhurat-planner',
+    'shubh-muhurat',
+    'graha-hora',
+    'dasha-psychology',
+    'cosmic-transit-map',
+    'jyotish-qa',
+  ]),
+  evening: new Set<HomepageBlockId>([
+    'daily-mantra',
+    'behaviour-pulse',
+    'mood-correlation',
+    'dasha-timeline',
+    'monthly-cosmic-trend',
+    'lunar-phase-calendar',
+    'astronomy-fact',
+  ]),
+};
+
+const SANKALP_PRESETS = [
+  {
+    hi: 'आज शांत वाणी, धैर्य और कृतज्ञता के साथ कार्य करूँगा/करूँगी।',
+    en: 'Speak calmly, act with patience, and practice gratitude today.',
+  },
+  {
+    hi: 'कम से कम १ माला (१०८) जप व ५ मिनट मौन ध्यान पूर्ण करूँगा/करूँगी।',
+    en: 'Complete 1 Mala (108 beads) and 5 minutes of quiet meditation.',
+  },
+  {
+    hi: 'सबसे महत्वपूर्ण कार्य शुभ मुहूर्त में एकाग्रता से पूर्ण करूँगा/करूँगी।',
+    en: 'Finish my top priority during an auspicious window with full focus.',
+  },
+];
+
+function loadCollapsedWidgets(): HomepageBlockId[] {
+  try {
+    const raw = localStorage.getItem(UX_STORAGE_KEYS.COLLAPSED_WIDGETS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((x): x is HomepageBlockId => typeof x === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   panchang,
   selectedDate,
@@ -224,12 +293,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   behaviourLogs,
   onQuickMoodLog,
   onOpenShareStudio,
+  recentViews = [],
+  onOpenUpgrades,
 }) => {
   const isEn = languageMode === 'en';
+  const { showToast } = useToast();
   const {
     profile,
     savedProfiles,
     activeProfileId,
+    selectFamilyProfile,
     completedRemedyIds,
     kundali,
     dasha,
@@ -296,6 +369,20 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const [muhuratCardMode, setMuhuratCardMode] = useState<'ribbon' | 'dial'>('ribbon');
   const [copiedQuickKey, setCopiedQuickKey] = useState<'panchang' | 'mantra' | null>(null);
   const [widgetFilterQuery, setWidgetFilterQuery] = useState('');
+  const [homeWidgetSearch, setHomeWidgetSearch] = useState('');
+  const [timeFocusFilter, setTimeFocusFilter] = useState<'all' | 'morning' | 'midday' | 'evening'>('all');
+  const [collapsedWidgets, setCollapsedWidgets] = useState<HomepageBlockId[]>(() =>
+    loadCollapsedWidgets()
+  );
+  const [sankalpDraft, setSankalpDraft] = useState<string>(
+    () => loadDailySankalp(dateKey)?.text ?? ''
+  );
+  const [sankalpCompleted, setSankalpCompleted] = useState<boolean>(
+    () => loadDailySankalp(dateKey)?.completed ?? false
+  );
+  const [sankalpCompletedTotal, setSankalpCompletedTotal] = useState<number>(() =>
+    Object.values(loadAllSankalps()).filter((e) => e.completed).length
+  );
 
   const natalMoonPlanet = useMemo(
     () => kundali.planets.find((p) => p.key === 'moon'),
@@ -313,7 +400,18 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
   useEffect(() => {
     setJapaCount(loadJapaCount(dateKey));
+    const savedSankalp = loadDailySankalp(dateKey);
+    setSankalpDraft(savedSankalp?.text ?? '');
+    setSankalpCompleted(savedSankalp?.completed ?? false);
   }, [dateKey]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(UX_STORAGE_KEYS.COLLAPSED_WIDGETS, JSON.stringify(collapsedWidgets));
+    } catch {
+      // ignore
+    }
+  }, [collapsedWidgets]);
 
   useEffect(() => {
     try {
@@ -337,9 +435,47 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     return () => window.removeEventListener('astropi-cloud-hydrated', handleHydrated);
   }, [dateKey]);
 
+  const handleSaveSankalp = (text: string, completed = sankalpCompleted) => {
+    const cleaned = text.trim();
+    saveDailySankalp(dateKey, cleaned, completed);
+    setSankalpDraft(cleaned);
+    setSankalpCompleted(completed);
+    setSankalpCompletedTotal(
+      Object.values(loadAllSankalps()).filter((e) => e.completed).length
+    );
+    triggerHaptic(completed ? 'success' : 'light');
+    if (completed) {
+      playGentleBell(528, 0.35);
+      showToast(
+        isEn ? 'Daily Sankalp marked complete!' : 'दैनिक संकल्प पूर्ण चिह्नित किया गया!',
+        'success'
+      );
+    } else if (cleaned) {
+      showToast(isEn ? 'Daily Sankalp saved' : 'दैनिक संकल्प सुरक्षित हुआ', 'info');
+    }
+  };
+
+  const toggleWidgetCollapse = (id: HomepageBlockId) => {
+    triggerHaptic('light');
+    setCollapsedWidgets((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
   const handleIncrementJapaBy = (delta: number) => {
     setJapaCount((prev) => {
       const next = prev >= 108 ? delta : Math.min(108, prev + delta);
+      const justFinished = prev < 108 && next >= 108;
+      if (justFinished) {
+        triggerHaptic('success');
+        playGentleBell(528, 0.55);
+        showToast(
+          isEn ? '108 Mala round completed! Hari Om.' : '१०८ माला जप पूर्ण हुआ! हरि ॐ।',
+          'success'
+        );
+      } else {
+        triggerHaptic('light');
+      }
       try {
         localStorage.setItem(STORAGE_JAPA_KEY, JSON.stringify({ dateKey, count: next }));
         window.dispatchEvent(new CustomEvent('astropi-local-mutated'));
@@ -354,6 +490,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
   const handleResetJapa = () => {
     setJapaCount(0);
+    triggerHaptic('medium');
     try {
       localStorage.setItem(STORAGE_JAPA_KEY, JSON.stringify({ dateKey, count: 0 }));
       window.dispatchEvent(new CustomEvent('astropi-local-mutated'));
@@ -1030,6 +1167,22 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     className="inline-flex items-center px-2 min-h-[34px] rounded-lg border border-orange-400/70 bg-orange-50/90 dark:bg-orange-950/40 text-orange-800 dark:text-orange-200 hover:bg-orange-100 dark:hover:bg-orange-900/50 font-mono tabular-nums font-bold text-[11px] transition-all active:scale-95 whitespace-nowrap"
                   >
                     {isEn ? '+11' : '+११'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleIncrementJapaBy(21)}
+                    title={isEn ? 'Add 21 beads' : '२१ मनके जोड़ें'}
+                    className="inline-flex items-center px-2 min-h-[34px] rounded-lg border border-amber-400/70 bg-amber-50/90 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono tabular-nums font-bold text-[11px] transition-all active:scale-95 whitespace-nowrap"
+                  >
+                    {isEn ? '+21' : '+२१'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleIncrementJapaBy(108)}
+                    title={isEn ? 'Complete 1 full mala (108)' : 'पूर्ण १ माला (१०८) चिह्नित करें'}
+                    className="inline-flex items-center px-2 min-h-[34px] rounded-lg border border-emerald-400/70 bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-mono tabular-nums font-bold text-[11px] transition-all active:scale-95 whitespace-nowrap"
+                  >
+                    {isEn ? '+108' : '+१०८'}
                   </button>
                   <button
                     type="button"
@@ -1806,13 +1959,24 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     }
   };
 
-  const visibleBlockIds = useMemo(
-    () =>
-      densityMode === 'compact'
-        ? enabledBlockIds.filter((id) => !COMPACT_SECONDARY_BLOCKS.has(id))
-        : enabledBlockIds,
-    [densityMode, enabledBlockIds]
-  );
+  const visibleBlockIds = useMemo(() => {
+    const q = homeWidgetSearch.trim().toLowerCase();
+    return enabledBlockIds.filter((id) => {
+      if (densityMode === 'compact' && COMPACT_SECONDARY_BLOCKS.has(id)) return false;
+      if (timeFocusFilter !== 'all' && !HOME_TIME_FOCUS_BLOCKS[timeFocusFilter].has(id)) {
+        return false;
+      }
+      if (q) {
+        const meta = HOMEPAGE_BLOCK_MAP[id];
+        return (
+          meta.titleHi.toLowerCase().includes(q) ||
+          meta.subtitleEn.toLowerCase().includes(q) ||
+          id.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [densityMode, enabledBlockIds, homeWidgetSearch, timeFocusFilter]);
 
   const disabledBlocks = useMemo(
     () => homepageConfig.filter((b) => !b.enabled).map((b) => b.id),
@@ -1820,6 +1984,76 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   );
 
   const hiddenInCompactCount = enabledBlockIds.length - visibleBlockIds.length;
+
+  const liveMuhuratTicker = useMemo(() => {
+    const abhijit = panchang.shubhMuhurats.find((w) => w.id === 'abhijit');
+    const rahu = panchang.ashubhKaals.find((w) => w.id === 'rahu-kaal');
+    if (rahu && nowMinutes >= rahu.startMinutes && nowMinutes < rahu.endMinutes) {
+      const rem = Math.max(1, Math.round(rahu.endMinutes - nowMinutes));
+      return {
+        tone: 'caution' as const,
+        labelHi: `राहुकाल सक्रिय · ${formatDigits(rem, numeralStyle)} मि. शेष (${formatTimeShortHi(rahu.endMinutes)} तक)`,
+        labelEn: `Rahu Kaal active · ${formatDigits(rem, numeralStyle)}m left (until ${formatTimeShortHi(rahu.endMinutes)})`,
+      };
+    }
+    if (abhijit && nowMinutes >= abhijit.startMinutes && nowMinutes < abhijit.endMinutes) {
+      const rem = Math.max(1, Math.round(abhijit.endMinutes - nowMinutes));
+      return {
+        tone: 'auspicious' as const,
+        labelHi: `अभिजीत मुहूर्त सक्रिय · ${formatDigits(rem, numeralStyle)} मि. शेष`,
+        labelEn: `Abhijit Muhurat live · ${formatDigits(rem, numeralStyle)}m left`,
+      };
+    }
+    if (abhijit && nowMinutes < abhijit.startMinutes) {
+      const wait = Math.max(1, Math.round(abhijit.startMinutes - nowMinutes));
+      return {
+        tone: 'neutral' as const,
+        labelHi: `अगला अभिजीत मुहूर्त ${formatDigits(wait, numeralStyle)} मि. में (${formatTimeShortHi(abhijit.startMinutes)})`,
+        labelEn: `Next Abhijit Muhurat in ${formatDigits(wait, numeralStyle)}m (${formatTimeShortHi(abhijit.startMinutes)})`,
+      };
+    }
+    if (rahu && nowMinutes < rahu.startMinutes) {
+      const wait = Math.max(1, Math.round(rahu.startMinutes - nowMinutes));
+      return {
+        tone: 'neutral' as const,
+        labelHi: `अगला राहुकाल ${formatDigits(wait, numeralStyle)} मि. में (${formatTimeShortHi(rahu.startMinutes)})`,
+        labelEn: `Next Rahu Kaal in ${formatDigits(wait, numeralStyle)}m (${formatTimeShortHi(rahu.startMinutes)})`,
+      };
+    }
+    return {
+      tone: 'neutral' as const,
+      labelHi: `सूर्यास्त ${formatTimeShortHi(panchang.sunsetMinutes)} · संध्या साधना हेतु उपयुक्त`,
+      labelEn: `Sunset ${formatTimeShortHi(panchang.sunsetMinutes)} · Calm evening window`,
+    };
+  }, [panchang, nowMinutes, numeralStyle]);
+
+  const handleCopyDailyCosmicBriefing = async () => {
+    const tithi = panchang.limbs.find((l) => l.key === 'tithi')?.nameHi ?? '';
+    const nak = panchang.limbs.find((l) => l.key === 'nakshatra')?.nameHi ?? '';
+    const yoga = panchang.limbs.find((l) => l.key === 'yoga')?.nameHi ?? '';
+    const rahu = panchang.ashubhKaals.find((w) => w.id === 'rahu-kaal');
+    const lines = [
+      `AstroPI Cosmic Briefing (${dateKey}) — ${isEn ? panchang.city.nameEn : panchang.city.nameHi}`,
+      `Panchang: ${tithi} | ${nak} | ${yoga} | ${panchang.pakshaHi}`,
+      `Sun: ${formatTimeShortHi(panchang.sunriseMinutes)} – ${formatTimeShortHi(panchang.sunsetMinutes)}`,
+      rahu
+        ? `Rahu Kaal: ${formatTimeShortHi(rahu.startMinutes)} – ${formatTimeShortHi(rahu.endMinutes)}`
+        : '',
+      `Active Dasha: ${dasha.activeMahadasha.planet.nameHi} / ${dasha.activeAntardasha.planet.nameHi} / ${dasha.activePratyantardasha.planet.nameHi}`,
+      `Tarabala: ${personalBala.tarabala.taraNameEn} · Chandrabala H${personalBala.chandrabala.houseFromMoon}`,
+      sankalpDraft ? `Daily Sankalp: ${sankalpDraft}` : '',
+    ].filter(Boolean);
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      triggerHaptic('success');
+      showToast(
+        isEn ? 'Daily cosmic briefing copied!' : 'आज का दैनिक सारांश कॉपी हो गया!',
+        'success'
+      );
+    } catch {
+      showToast(isEn ? 'Could not copy to clipboard' : 'क्लिपबोर्ड कॉपी विफल रहा', 'error');
+    }
+  };
 
   const getWidgetDomId = (id: HomepageBlockId): string | undefined => {
     switch (id) {
@@ -1858,6 +2092,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       visibleBlockIds.map((id, idx) => {
         const meta = HOMEPAGE_BLOCK_MAP[id];
         const span = widgetSpans[id] ?? DEFAULT_WIDGET_SPANS[id] ?? 'md';
+        const isCollapsed = collapsedWidgets.includes(id);
         return (
           <DraggableDashboardWidget
             key={id}
@@ -1892,7 +2127,38 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             onMoveStep={handleMoveVisibleStep}
             onHide={toggleHomepageBlock}
           >
-            {renderBlock(id)}
+            {isCollapsed ? (
+              <div className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/70 dark:bg-dark-surface-container/60 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                <div className="min-w-0 flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary shrink-0">
+                    unfold_more
+                  </span>
+                  <span className="font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+                    {isEn ? meta.subtitleEn : meta.titleHi}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => toggleWidgetCollapse(id)}
+                  className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/10 whitespace-nowrap shrink-0"
+                >
+                  {isEn ? 'Expand' : 'खोलें'}
+                </button>
+              </div>
+            ) : (
+              <div className="relative h-full flex flex-col">
+                <button
+                  type="button"
+                  onClick={() => toggleWidgetCollapse(id)}
+                  title={isEn ? 'Collapse card' : 'कार्ड संक्षिप्त करें'}
+                  aria-label={isEn ? `Collapse ${meta.subtitleEn}` : `${meta.titleHi} संक्षिप्त करें`}
+                  className="absolute top-2.5 right-2.5 z-20 w-6 h-6 rounded-md bg-light-surface-container-lowest/80 dark:bg-dark-surface-container/80 border border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary hover:border-light-primary flex items-center justify-center opacity-70 hover:opacity-100 transition-opacity"
+                >
+                  <span className="material-symbols-outlined text-[14px]">unfold_less</span>
+                </button>
+                {renderBlock(id)}
+              </div>
+            )}
           </DraggableDashboardWidget>
         );
       }),
@@ -1903,6 +2169,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       isArrangeMode,
       draggedWidgetId,
       dropTargetWidgetId,
+      collapsedWidgets,
       panchang,
       nowMinutes,
       languageMode,
@@ -1939,7 +2206,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="min-w-0 flex flex-col gap-0.5">
             <span className="text-[11px] font-semibold uppercase tracking-wide text-light-primary dark:text-dark-primary">
               {isEn ? sandhyaSalutation.periodEn : sandhyaSalutation.periodHi} ·{' '}
-              {isEn ? panchang.city.nameEn : panchang.city.nameHi}
+              {isEn ? panchang.city.nameEn : panchang.city.nameHi} ·{' '}
+              {isEn ? `Lagna: ${kundali.lagnaRashiNameHi}` : `लग्न: ${kundali.lagnaRashiNameHi}`}
             </span>
             <h1 className="font-headline text-title-md sm:text-title-lg font-bold text-light-on-surface dark:text-dark-on-surface truncate">
               {isEn
@@ -1947,7 +2215,40 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 : `${sandhyaSalutation.greetingHi}${profile.name.trim() ? ` — ${profile.name.trim()} जी` : ''}`}
             </h1>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            {savedProfiles.length > 1 && (
+              <label className="inline-flex items-center gap-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-2 py-1 text-xs">
+                <span className="material-symbols-outlined text-[14px] text-light-primary dark:text-dark-primary">
+                  group
+                </span>
+                <select
+                  value={activeProfileId}
+                  onChange={(e) => {
+                    selectFamilyProfile(e.target.value);
+                    triggerHaptic('light');
+                  }}
+                  aria-label={isEn ? 'Switch active family profile' : 'सक्रिय परिवार प्रोफ़ाइल बदलें'}
+                  className="bg-transparent font-semibold text-light-on-surface dark:text-dark-on-surface focus:outline-none max-w-[130px]"
+                >
+                  {savedProfiles.map((sp) => (
+                    <option key={sp.id} value={sp.id}>
+                      {sp.name.trim() || sp.relationHi}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <button
+              type="button"
+              onClick={handleCopyDailyCosmicBriefing}
+              className="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:border-light-primary text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+              title={isEn ? 'Copy today summary to clipboard' : 'आज का पंचांग व दशा सारांश कॉपी करें'}
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                content_copy
+              </span>
+              <span className="hidden sm:inline">{isEn ? 'Copy Brief' : 'सारांश कॉपी'}</span>
+            </button>
             <button
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent('astropi-toggle-astrologer-chat'))}
@@ -1961,11 +2262,69 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         </div>
 
+        {/* Live Muhurat / Rahu Kaal Countdown Ticker + Quick Workspace Launcher */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-light-surface-container-low/70 dark:bg-dark-surface-container/60 rounded border border-light-outline-variant/60 dark:border-dark-outline-variant/60 px-2.5 py-1.5">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span
+              className={`material-symbols-outlined text-[15px] shrink-0 ${
+                liveMuhuratTicker.tone === 'auspicious'
+                  ? 'text-emerald-700 dark:text-emerald-300'
+                  : liveMuhuratTicker.tone === 'caution'
+                    ? 'text-rose-700 dark:text-rose-300'
+                    : 'text-light-primary dark:text-dark-primary'
+              }`}
+              aria-hidden="true"
+            >
+              {liveMuhuratTicker.tone === 'auspicious'
+                ? 'verified'
+                : liveMuhuratTicker.tone === 'caution'
+                  ? 'warning'
+                  : 'schedule'}
+            </span>
+            <span className="font-semibold text-light-on-surface dark:text-dark-on-surface truncate tabular-nums">
+              {isEn ? liveMuhuratTicker.labelEn : liveMuhuratTicker.labelHi}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('kundali', 'lal-kitab')}
+              className="px-2 py-0.5 rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 hover:border-light-primary font-semibold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap"
+            >
+              {isEn ? 'Lal Kitab' : 'लाल किताब'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('observatory')}
+              className="px-2 py-0.5 rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 hover:border-light-primary font-semibold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap"
+            >
+              {isEn ? '3D Sky' : '3D आकाश'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('bhavishya', 'tarot')}
+              className="px-2 py-0.5 rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 hover:border-light-primary font-semibold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap"
+            >
+              {isEn ? 'Oracles' : 'भविष्य विद्या'}
+            </button>
+            {onOpenUpgrades && (
+              <button
+                type="button"
+                onClick={onOpenUpgrades}
+                className="px-2 py-0.5 rounded bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary font-semibold hover:bg-light-primary/20 whitespace-nowrap inline-flex items-center gap-1"
+              >
+                <span className="material-symbols-outlined text-[13px]">auto_awesome</span>
+                <span>{isEn ? '264 Upgrades' : '२६४ उन्नयन'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
           {/* Metric 1: Personal Tarabala */}
           <button
             type="button"
-            onClick={() => onNavigate('panchang')}
+            onClick={() => onNavigate('panchang', 'muhurat')}
             className="text-left rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 hover:border-light-primary p-2.5 transition-colors flex flex-col gap-0.5"
           >
             <span className="text-[10px] font-semibold uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -1991,7 +2350,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Metric 2: Live Active Hora Countdown */}
           <button
             type="button"
-            onClick={() => onNavigate('panchang')}
+            onClick={() => onNavigate('panchang', 'hora')}
             className="text-left rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 hover:border-light-primary p-2.5 transition-colors flex flex-col gap-0.5"
           >
             <span className="text-[10px] font-semibold uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -2010,7 +2369,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Metric 3: Active Mahadasha / Antardasha */}
           <button
             type="button"
-            onClick={() => onNavigate('kundali')}
+            onClick={() => onNavigate('kundali', 'gochar-dasha')}
             className="text-left rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 hover:border-light-primary p-2.5 transition-colors flex flex-col gap-0.5"
           >
             <span className="text-[10px] font-semibold uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -2045,6 +2404,127 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               {isEn ? 'Open 108 Mala & Hub →' : '१०८ माला व साधना खोलें →'}
             </span>
           </button>
+        </div>
+
+        {/* Daily Sankalp (Intention) Micro-Bar + Continue Where You Left Off */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 pt-1 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50">
+          <div className="lg:col-span-8 flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="font-semibold text-light-on-surface dark:text-dark-on-surface inline-flex items-center gap-1">
+                <span className="material-symbols-outlined text-[15px] text-light-primary dark:text-dark-primary">
+                  volunteer_activism
+                </span>
+                {isEn ? 'Daily Sankalp (Intention)' : 'दैनिक संकल्प (आज का ध्येय)'}
+              </span>
+              <span className="text-[10px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isEn
+                  ? `${formatDigits(sankalpCompletedTotal, numeralStyle)} completed total`
+                  : `कुल ${formatDigits(sankalpCompletedTotal, numeralStyle)} संकल्प पूर्ण`}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleSaveSankalp(sankalpDraft || (isEn ? SANKALP_PRESETS[0].en : SANKALP_PRESETS[0].hi), !sankalpCompleted)}
+                aria-pressed={sankalpCompleted}
+                title={isEn ? 'Mark Sankalp complete' : 'संकल्प पूर्ण चिह्नित करें'}
+                className={`w-8 h-8 rounded border flex items-center justify-center shrink-0 transition-colors ${
+                  sankalpCompleted
+                    ? 'bg-emerald-700 border-emerald-700 text-white'
+                    : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant hover:border-light-primary'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]">
+                  {sankalpCompleted ? 'check' : 'radio_button_unchecked'}
+                </span>
+              </button>
+              <input
+                type="text"
+                value={sankalpDraft}
+                onChange={(e) => setSankalpDraft(e.target.value)}
+                onBlur={() => {
+                  if (sankalpDraft.trim()) saveDailySankalp(dateKey, sankalpDraft.trim(), sankalpCompleted);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleSaveSankalp(sankalpDraft, sankalpCompleted);
+                }}
+                placeholder={
+                  isEn
+                    ? 'Write your mindful intention for today...'
+                    : 'आज का शुभ संकल्प लिखें या नीचे से चुनें...'
+                }
+                className={`flex-1 min-w-0 h-8 px-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 text-xs text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary ${
+                  sankalpCompleted ? 'line-through opacity-75' : ''
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => handleSaveSankalp(sankalpDraft, sankalpCompleted)}
+                className="px-2.5 h-8 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[11px] font-semibold whitespace-nowrap shrink-0 hover:opacity-90"
+              >
+                {isEn ? 'Save' : 'सहेजें'}
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {SANKALP_PRESETS.map((preset, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => handleSaveSankalp(isEn ? preset.en : preset.hi, false)}
+                  className="text-[10px] px-2 py-0.5 rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary hover:text-light-primary truncate max-w-[210px]"
+                >
+                  {isEn ? preset.en : preset.hi}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-4 flex flex-col gap-1.5 border-t lg:border-t-0 lg:border-l border-light-outline-variant/50 dark:border-dark-outline-variant/50 pt-2 lg:pt-0 lg:pl-3">
+            <span className="text-[11px] font-semibold text-light-on-surface dark:text-dark-on-surface inline-flex items-center gap-1">
+              <span className="material-symbols-outlined text-[15px] text-light-primary dark:text-dark-primary">
+                history
+              </span>
+              {isEn ? 'Continue Where You Left Off' : 'हालिया देखे गए अनुभाग'}
+            </span>
+            {recentViews.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {recentViews.slice(0, 4).map((rv) => (
+                  <button
+                    key={`${rv.tab}-${rv.subView ?? ''}`}
+                    type="button"
+                    onClick={() => onNavigate(rv.tab, rv.subView)}
+                    className="px-2 py-1 rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 hover:border-light-primary text-[11px] font-medium text-light-on-surface dark:text-dark-on-surface truncate max-w-[155px]"
+                  >
+                    {isEn ? rv.labelEn : rv.labelHi}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('panchang', 'muhurat')}
+                  className="px-2 py-1 rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 text-[11px] hover:border-light-primary"
+                >
+                  {isEn ? 'Muhurat Finder' : 'मुहूर्त खोजें'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('kundali', 'overview')}
+                  className="px-2 py-1 rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 text-[11px] hover:border-light-primary"
+                >
+                  {isEn ? 'Janma Kundali' : 'जन्म कुंडली'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('mann', 'behaviour-hub')}
+                  className="px-2 py-1 rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 text-[11px] hover:border-light-primary"
+                >
+                  {isEn ? 'Mind Journal' : 'मनोभाव डायरी'}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
@@ -2149,13 +2629,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       <LaymanAnalysisVerdictStrip
         bundle={dailyLaymanGuide}
         compact
-        onOpenLalKitabStudio={() => onNavigate('kundali')}
+        onOpenLalKitabStudio={() => onNavigate('kundali', 'lal-kitab')}
       />
 
-      {/* Widget Arrange Toolbar + Drag-and-Drop 12-Column Compact Bento Grid */}
+      {/* Widget Arrange Toolbar + Time-of-Day Focus + Search + Drag-and-Drop 12-Column Compact Bento Grid */}
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-          <div className="flex items-center gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant min-w-0">
             <span className="material-symbols-outlined text-[16px] text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true">
               widgets
             </span>
@@ -2165,12 +2645,74 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   ? 'Drag cards, resize (1/3 · 1/2 · Full), or toggle widgets below'
                   : 'कार्ड खींचकर क्रम बदलें, चौड़ाई चुनें या विजेट जोड़ें/हटाएँ'
                 : isEn
-                  ? 'Interactive Widgets · Drag any card to arrange'
-                  : 'इंटरैक्टिव विजेट्स · किसी भी कार्ड को खींचकर व्यवस्थित करें'}
+                  ? 'Interactive Widgets · Search, focus by time, or arrange'
+                  : 'इंटरैक्टिव विजेट्स · खोजें, समय-फ़िल्टर चुनें या व्यवस्थित करें'}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            {/* Search across active Home widgets */}
+            <div className="relative flex items-center">
+              <span className="material-symbols-outlined text-[14px] text-light-on-surface-variant absolute left-2 pointer-events-none">
+                search
+              </span>
+              <input
+                type="text"
+                value={homeWidgetSearch}
+                onChange={(e) => setHomeWidgetSearch(e.target.value)}
+                placeholder={isEn ? 'Find widget...' : 'विजेट खोजें...'}
+                aria-label={isEn ? 'Filter dashboard widgets' : 'डैशबोर्ड विजेट खोजें'}
+                className="h-7 w-32 sm:w-40 pl-7 pr-6 rounded-lg border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container text-[11px] text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary"
+              />
+              {homeWidgetSearch && (
+                <button
+                  type="button"
+                  onClick={() => setHomeWidgetSearch('')}
+                  aria-label={isEn ? 'Clear search' : 'खोज हटाएँ'}
+                  className="absolute right-1.5 text-light-on-surface-variant hover:text-light-primary"
+                >
+                  <span className="material-symbols-outlined text-[13px]">close</span>
+                </button>
+              )}
+            </div>
+
+            {/* Time-of-day focus selector */}
+            <div className="inline-flex rounded-lg border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container dark:bg-dark-surface-container p-0.5 text-[11px]">
+              {(
+                [
+                  { id: 'all', hi: 'सभी', en: 'All' },
+                  { id: 'morning', hi: 'प्रातः', en: 'Morning' },
+                  { id: 'midday', hi: 'मध्याह्न', en: 'Midday' },
+                  { id: 'evening', hi: 'संध्या', en: 'Evening' },
+                ] as const
+              ).map((slot) => (
+                <button
+                  key={slot.id}
+                  type="button"
+                  onClick={() => setTimeFocusFilter(slot.id)}
+                  className={`px-2 py-0.5 rounded-md font-semibold transition-colors whitespace-nowrap ${
+                    timeFocusFilter === slot.id
+                      ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary shadow-2xs'
+                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                  }`}
+                >
+                  {isEn ? slot.en : slot.hi}
+                </button>
+              ))}
+            </div>
+
+            {collapsedWidgets.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setCollapsedWidgets([])}
+                className="px-2 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/10 whitespace-nowrap"
+              >
+                {isEn
+                  ? `Restore (${collapsedWidgets.length})`
+                  : `सब खोलें (${collapsedWidgets.length})`}
+              </button>
+            )}
+
             <div className="inline-flex rounded-lg border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container dark:bg-dark-surface-container p-0.5 text-[11px]">
               <button
                 type="button"
@@ -2342,9 +2884,31 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-stretch">
-          {orderedBentoElements}
-        </div>
+        {orderedBentoElements.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-stretch">
+            {orderedBentoElements}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/70 dark:bg-dark-surface-container/60 p-6 text-center flex flex-col items-center gap-2 text-xs">
+            <span className="material-symbols-outlined text-[24px] text-light-on-surface-variant">
+              search_off
+            </span>
+            <p className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+              {isEn ? 'No widgets match the current filter.' : 'वर्तमान फ़िल्टर से कोई विजेट मेल नहीं खाता।'}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setHomeWidgetSearch('');
+                setTimeFocusFilter('all');
+                setDensityMode('deep');
+              }}
+              className="px-3 py-1.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold"
+            >
+              {isEn ? 'Reset Filters' : 'फ़िल्टर रीसेट करें'}
+            </button>
+          </div>
+        )}
       </section>
 
       {densityMode === 'compact' && hiddenInCompactCount > 0 && (

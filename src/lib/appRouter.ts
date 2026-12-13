@@ -75,6 +75,7 @@ const PANCHANG_SLUG_TO_ID: Record<string, PanchangSubViewId> = {
   'vrat-parana': 'vrat-parana',
   'sky-dome': 'sky-dome',
   'grahan-vakri': 'grahan-vakri',
+  gochar: 'gochar',
 };
 
 const KUNDALI_SLUG_TO_ID: Record<string, KundaliSubViewId> = {
@@ -91,6 +92,8 @@ const KUNDALI_SLUG_TO_ID: Record<string, KundaliSubViewId> = {
   compatibility: 'compatibility',
   milan: 'compatibility',
   'baby-names': 'baby-names',
+  'rashi-psychology': 'rashi-psychology',
+  'dasha-tree': 'dasha-tree',
   acharya: 'acharya-qa',
   'acharya-qa': 'acharya-qa',
   orrery: 'orrery',
@@ -523,4 +526,143 @@ export const SETTINGS_SUB_LABELS: Record<SettingsSubViewId, string> = {
 export function getBhaktiCategoryLabelHi(category: BhaktiCategoryId): string {
   const found = BHAKTI_CATEGORY_TABS.find((c) => c.id === category);
   return found?.labelHi ?? category;
+}
+
+export const PANCHANG_SUB_LABELS_EN: Record<PanchangSubViewId, string> = {
+  summary: "Today's Summary & Rashifal",
+  muhurat: 'Muhurat, Choghadiya & Hora',
+  table: 'Full Panchang Table',
+  calendar: 'Lunar Calendar & Festivals',
+  'muhurat-calendar': '12-Month Shubh Muhurat',
+  'personal-muhurat': 'Personal Tarabala Muhurat',
+  panchapakshi: 'Panchapakshi Timing',
+  'compare-dates': 'Compare Dates & Transits',
+  'vrat-parana': 'Vrat & Parana Calculator',
+  'sky-dome': 'Local Sky Dome Horizon',
+  'grahan-vakri': 'Eclipses & Retrogrades',
+  gochar: 'Planetary Gochar Transits',
+};
+
+export const KUNDALI_SUB_LABELS_EN: Record<KundaliSubViewId, string> = {
+  overview: 'Kundali Overview',
+  charts: 'Lagna, Varga & Sky Charts',
+  'varshaphal-prashna': 'Varshaphal & Prashna',
+  'yogas-doshas': 'Yogas, Doshas & Remedies',
+  'gochar-dasha': 'Gochar & Vimshottari Dasha',
+  'dasha-calendar': 'Visual Dasha Calendar',
+  'life-events': 'Life Events Forecast',
+  compatibility: '36-Guna Milan Compatibility',
+  'baby-names': 'Nakshatra Baby Names',
+  'rashi-psychology': 'Rashi Psychology',
+  'dasha-tree': 'Dasha Tree Timeline',
+  'acharya-qa': 'Acharya AI Consultation',
+  orrery: 'Live 3D Orrery & Transits',
+  'dasha-psychology': 'Dasha Mind Psychology',
+  'gemstones-remedies': 'Gemstones & Rudraksha',
+  'family-pulse': 'Family Kundali Pulse',
+  'learn-chart': 'Interactive Chart School',
+  rectification: 'Birth Time Rectification',
+  'timing-muhurat': 'Personal Work Muhurat',
+  'lal-kitab': 'Lal Kitab & Layman Studio',
+};
+
+export const JYOTISH_SUB_LABELS_EN: Record<JyotishSubViewId, string> = {
+  'behaviour-hub': 'Mind & Behaviour Hub',
+  'chandra-science': 'Lunar Transit Science',
+  'wisdom-glossary': 'Vedic Wisdom & Glossary',
+  'mantra-rituals': 'Daily Mantras & Rituals',
+  'sadhana-journal': 'Sadhana & Vedic Journal',
+  'scriptural-guide': 'Scriptural Guidance',
+  'swapna-shastra': 'Swapna Shastra Dreams',
+  dinacharya: 'Dinacharya & Ritucharya',
+  'vastu-shastra': 'Vedic Vastu Compass',
+};
+
+export const BHAVISHYA_SUB_LABELS_EN: Record<BhavishyaSubViewId, string> = {
+  'kundali-jyotish': 'Vedic Kundali Oracle',
+  'lal-kitab': 'Lal Kitab Vidya',
+  'ganitiya-ank': 'Vedic Numerology',
+  'nandi-nadi': 'Nandi Nadi',
+  'panch-pakshi': 'Panch Pakshi Shastra',
+  hastarekha: 'Hastarekha Palmistry',
+  'nakshatra-kp': 'Nakshatra & KP System',
+  angootha: 'Angootha Thumb Shastra',
+  samudrika: 'Samudrika Shastra',
+  chinese: 'Chinese Zodiac',
+  tarot: 'Vedic Tarot Reading',
+  guhya: 'Guhya Esoteric Vidya',
+  prana: 'Prana Swara Vidya',
+  'ramal-shalaka': 'Ramal & Ram Shalaka',
+};
+
+export const SETTINGS_SUB_LABELS_EN: Record<SettingsSubViewId, string> = {
+  general: 'General, Appearance & Location',
+  homepage: 'Homepage Layout Builder',
+  alerts: 'Notifications & Alerts',
+  'data-pwa': 'Cloud Sync, Offline & Storage',
+};
+
+export function getWorkspacePageTitle(
+  state: AppRouteState,
+  isEn: boolean
+): { title: string; sectionLabel: string; subLabel: string } {
+  const brand = isEn ? 'AstroPI — Surya Panchang' : 'AstroPI — सूर्य पंचांग';
+  switch (state.activeTab) {
+    case 'home':
+      return {
+        title: `${isEn ? 'Home' : 'मुख्य पृष्ठ'} · ${brand}`,
+        sectionLabel: isEn ? 'Home' : 'होम',
+        subLabel: isEn ? 'Daily Cosmic Dashboard' : 'दैनिक पंचांग एवं कुंडली सार',
+      };
+    case 'panchang':
+      return {
+        title: `${isEn ? PANCHANG_SUB_LABELS_EN[state.panchangSubView] : PANCHANG_SUB_LABELS[state.panchangSubView]} · ${brand}`,
+        sectionLabel: isEn ? 'Panchang' : 'पंचांग',
+        subLabel: isEn ? PANCHANG_SUB_LABELS_EN[state.panchangSubView] : PANCHANG_SUB_LABELS[state.panchangSubView],
+      };
+    case 'kundali':
+      return {
+        title: `${isEn ? KUNDALI_SUB_LABELS_EN[state.kundaliSubView] : KUNDALI_SUB_LABELS[state.kundaliSubView]} · ${brand}`,
+        sectionLabel: isEn ? 'Kundali' : 'कुंडली',
+        subLabel: isEn ? KUNDALI_SUB_LABELS_EN[state.kundaliSubView] : KUNDALI_SUB_LABELS[state.kundaliSubView],
+      };
+    case 'observatory':
+      return {
+        title: `${isEn ? '3D Celestial Observatory' : '३D खगोल वेधशाला'} · ${brand}`,
+        sectionLabel: isEn ? '3D Sky' : '३D खगोल',
+        subLabel: isEn ? 'Live Sidereal Orrery & Transits' : 'लाइव ग्रह गोचर एवं नक्षत्र मंडल',
+      };
+    case 'sadhana':
+    case 'pooja':
+      return {
+        title: `${isEn ? 'Bhakti & Sadhana' : 'भक्ति व साधना'} (${getBhaktiCategoryLabelHi(state.bhaktiCategory)}) · ${brand}`,
+        sectionLabel: isEn ? 'Bhakti' : 'साधना',
+        subLabel: getBhaktiCategoryLabelHi(state.bhaktiCategory),
+      };
+    case 'mann':
+    case 'jyotish':
+      return {
+        title: `${isEn ? JYOTISH_SUB_LABELS_EN[state.jyotishSubView] : JYOTISH_SUB_LABELS[state.jyotishSubView]} · ${brand}`,
+        sectionLabel: isEn ? 'Mind' : 'मन व व्यवहार',
+        subLabel: isEn ? JYOTISH_SUB_LABELS_EN[state.jyotishSubView] : JYOTISH_SUB_LABELS[state.jyotishSubView],
+      };
+    case 'bhavishya':
+      return {
+        title: `${isEn ? BHAVISHYA_SUB_LABELS_EN[state.bhavishyaSubView] : BHAVISHYA_SUB_LABELS[state.bhavishyaSubView]} · ${brand}`,
+        sectionLabel: isEn ? 'Bhavishya' : 'भविष्य विद्या',
+        subLabel: isEn ? BHAVISHYA_SUB_LABELS_EN[state.bhavishyaSubView] : BHAVISHYA_SUB_LABELS[state.bhavishyaSubView],
+      };
+    case 'settings':
+      return {
+        title: `${isEn ? SETTINGS_SUB_LABELS_EN[state.settingsSubView] : SETTINGS_SUB_LABELS[state.settingsSubView]} · ${brand}`,
+        sectionLabel: isEn ? 'Settings' : 'सेटिंग्स',
+        subLabel: isEn ? SETTINGS_SUB_LABELS_EN[state.settingsSubView] : SETTINGS_SUB_LABELS[state.settingsSubView],
+      };
+    default:
+      return {
+        title: brand,
+        sectionLabel: isEn ? 'Transits' : 'गोचर',
+        subLabel: isEn ? 'Planetary Transits' : 'दैनिक ग्रह गोचर',
+      };
+  }
 }

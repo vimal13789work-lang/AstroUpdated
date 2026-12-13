@@ -29,10 +29,22 @@ import { YantraMudraStudioView } from './YantraMudraStudioView';
 import { VedicKathaStoriesView } from './VedicKathaStoriesView';
 import { SadhanaDailyTrackerCard } from './SadhanaDailyTrackerCard';
 import { SadhanaCompanionToolkit } from './SadhanaCompanionToolkit';
+import { useToast } from '../../context/ToastContext';
+import {
+  PaathStats,
+  UX_STORAGE_KEYS,
+  loadPaathStats,
+  loadRecentScriptureIds,
+  markPaathCompleted,
+  playGentleBell,
+  recordRecentScripture,
+  triggerHaptic,
+} from '../../lib/uxEnhancements';
 
 const STORAGE_BHAKTI_FAVS_KEY = 'surya_panchang_bhakti_favorites_v1';
 const STORAGE_BHAKTI_FONT_KEY = 'surya_panchang_bhakti_fontsize_v1';
 const STORAGE_BHAKTI_JAPA_MAP_KEY = 'astropi_bhakti_japa_map_v1';
+type ReaderSurfaceTheme = 'parchment' | 'ivory' | 'night-amber';
 
 type ReaderFontSize = 'sm' | 'md' | 'lg';
 type CategoryFilter = 'all' | 'favorites' | BhaktiCategoryId;
@@ -221,6 +233,7 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
   onRouteChange,
 }) => {
   const isEn = languageMode === 'en';
+  const { showToast } = useToast();
 
   const [categoryFilter, setCategoryFilterState] = useState<CategoryFilter>(
     routeCategory ?? 'aarti'
@@ -260,6 +273,7 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
 
   const setSelectedId = (nextId: string) => {
     setSelectedIdState(nextId);
+    setRecentScriptureIds(recordRecentScripture(nextId));
     const entry = BHAKTI_ENTRIES.find((e) => e.id === nextId);
     if (entry) {
       onRouteChange?.(entry.category, entry.id);
@@ -276,6 +290,27 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
   const [workspaceMode, setWorkspaceMode] = useState<
     'library' | 'mala' | 'prashnavali' | 'anushthan' | 'yantra' | 'sankalp' | 'katha'
   >('library');
+
+  // UX Upgrades: Collapsible Companion Dock, Recent Scriptures, Paath Stats, Teleprompter, Reader Theme, Audio Speed
+  const [companionDockOpen, setCompanionDockOpen] = useState<boolean>(false);
+  const [recentScriptureIds, setRecentScriptureIds] = useState<string[]>(() =>
+    loadRecentScriptureIds()
+  );
+  const [paathStats, setPaathStats] = useState<PaathStats>(() => loadPaathStats());
+  const [readerTheme, setReaderTheme] = useState<ReaderSurfaceTheme>(() => {
+    try {
+      const saved = localStorage.getItem(UX_STORAGE_KEYS.READER_THEME);
+      if (saved === 'ivory' || saved === 'night-amber') return saved;
+    } catch {
+      // ignore
+    }
+    return 'parchment';
+  });
+  const [autoScrollActive, setAutoScrollActive] = useState<boolean>(false);
+  const [autoScrollSpeed, setAutoScrollSpeed] = useState<'slow' | 'medium' | 'fast'>('medium');
+  const [readerScrollPct, setReaderScrollPct] = useState<number>(0);
+  const [audioRate, setAudioRate] = useState<0.75 | 1 | 1.25>(1);
+  const readerScrollRef = useRef<HTMLDivElement | null>(null);
 
   // 108-bead Japa counter state per entry
   const [japaMap, setJapaMap] = useState<Record<string, { count: number; malas: number }>>(
@@ -301,6 +336,44 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
   const tanpuraRef = useRef<DevotionalTanpuraDrone | null>(null);
   const chunksRef = useRef<AudioRecitationChunk[]>([]);
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(UX_STORAGE_KEYS.READER_THEME, readerTheme);
+    } catch {
+      // ignore
+    }
+  }, [readerTheme]);
+
+  useEffect(() => {
+    if (audioElRef.current) {
+      audioElRef.current.playbackRate = audioRate;
+    }
+  }, [audioRate]);
+
+  useEffect(() => {
+    if (!autoScrollActive) return;
+    const speedPxPerTick = autoScrollSpeed === 'slow' ? 0.6 : autoScrollSpeed === 'fast' ? 2.1 : 1.2;
+    const timer = window.setInterval(() => {
+      const el = readerScrollRef.current;
+      if (!el) return;
+      const maxScroll = el.scrollHeight - el.clientHeight;
+      if (maxScroll <= 0) {
+        setAutoScrollActive(false);
+        return;
+      }
+      if (el.scrollTop + speedPxPerTick >= maxScroll) {
+        el.scrollTop = maxScroll;
+        setReaderScrollPct(100);
+        setAutoScrollActive(false);
+        showToast(isEn ? 'Reached end of scripture' : 'पाठ के अंत तक पहुँचे', 'info');
+      } else {
+        el.scrollTop += speedPxPerTick;
+        setReaderScrollPct(Math.round((el.scrollTop / maxScroll) * 100));
+      }
+    }, 35);
+    return () => window.clearInterval(timer);
+  }, [autoScrollActive, autoScrollSpeed, isEn, showToast]);
 
   useEffect(() => {
     tanpuraRef.current = new DevotionalTanpuraDrone();
@@ -471,6 +544,7 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
         audioElRef.current.pause();
       }
       const audio = new Audio(objectUrl);
+      audio.playbackRate = audioRate;
       audioElRef.current = audio;
 
       audio.onloadedmetadata = () => {
@@ -598,23 +672,46 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
     ? japaMap[activeEntry.id] ?? { count: 0, malas: 0 }
     : { count: 0, malas: 0 };
 
-  const handleTapBead = () => {
+  const handleTapBeadBy = (delta: number) => {
     if (!activeEntry) return;
     if (japaChimeOn) playSoftBeadClick();
+    triggerHaptic('light');
     setJapaMap((prev) => {
       const cur = prev[activeEntry.id] ?? { count: 0, malas: 0 };
-      const nextCount = cur.count + 1;
-      if (nextCount >= japaTarget) {
-        return {
-          ...prev,
-          [activeEntry.id]: { count: 0, malas: cur.malas + 1 },
-        };
+      const total = cur.count + delta;
+      const addedMalas = Math.floor(total / japaTarget);
+      const rem = total % japaTarget;
+      if (addedMalas > 0) {
+        triggerHaptic('success');
+        if (japaChimeOn) playGentleBell(528, 0.5);
+        showToast(
+          isEn ? `Completed ${addedMalas} Mala round!` : `${addedMalas} माला जप पूर्ण हुआ!`,
+          'success'
+        );
       }
       return {
         ...prev,
-        [activeEntry.id]: { count: nextCount, malas: cur.malas },
+        [activeEntry.id]: { count: rem, malas: cur.malas + addedMalas },
       };
     });
+  };
+
+  const handleTapBead = () => handleTapBeadBy(1);
+
+  const handleMarkPaathDone = () => {
+    if (!activeEntry) return;
+    const now = new Date();
+    const dKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const updated = markPaathCompleted(activeEntry.id, dKey);
+    setPaathStats(updated);
+    triggerHaptic('success');
+    playGentleBell(528, 0.5);
+    showToast(
+      isEn
+        ? `Paath completed! Total completions: ${updated.totalCompleted}`
+        : `पाठ पूर्ण चिह्नित! कुल पूर्ण पाठ: ${updated.totalCompleted}`,
+      'success'
+    );
   };
 
   const handleResetEntryJapa = () => {
@@ -710,15 +807,86 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
             </div>
           </div>
 
-          <VedicAmbientSoundscapePanel languageMode={languageMode} compact={true} />
-          <SadhanaDailyTrackerCard languageMode={languageMode} />
-          <SadhanaCompanionToolkit panchang={panchang} />
+          {/* Collapsible Sadhana Companion Dock (keeps scriptures immediately above the fold) */}
+          <div className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3.5 py-2 flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="font-semibold text-light-on-surface dark:text-dark-on-surface inline-flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[15px] text-amber-600">spa</span>
+                  {isEn ? 'Sadhana Soundscape & Daily Tracker' : 'साधना ध्वनि एवं दैनिक प्रगति पैनल'}
+                </span>
+                <span className="font-mono tabular-nums">
+                  {isEn
+                    ? `Paaths completed: ${paathStats.totalCompleted}`
+                    : `कुल पूर्ण पाठ: ${paathStats.totalCompleted}`}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCompanionDockOpen((v) => !v)}
+                aria-expanded={companionDockOpen}
+                className="px-2.5 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:border-amber-600 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+              >
+                <span className="material-symbols-outlined text-[15px]">
+                  {companionDockOpen ? 'unfold_less' : 'unfold_more'}
+                </span>
+                <span>
+                  {companionDockOpen
+                    ? isEn
+                      ? 'Hide Companion Dock'
+                      : 'पैनल संक्षिप्त करें'
+                    : isEn
+                      ? 'Open Soundscape & Tracker'
+                      : 'ध्वनि व साधना ट्रैकर खोलें'}
+                </span>
+              </button>
+            </div>
+            {companionDockOpen && (
+              <div className="flex flex-col gap-3 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+                <VedicAmbientSoundscapePanel languageMode={languageMode} compact={true} />
+                <SadhanaDailyTrackerCard languageMode={languageMode} />
+                <SadhanaCompanionToolkit panchang={panchang} />
+              </div>
+            )}
+          </div>
         </section>
       )}
 
       {/* Compact Single-Row Library Controls (Category + Deity + Horizontal Scripture Strip) */}
       {workspaceMode === 'library' && !focusReader && (
         <section className="flex flex-col gap-3">
+          {/* Recently Read Scriptures Strip */}
+          {recentScriptureIds.length > 0 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px]">
+              <span className="text-[10px] uppercase tracking-wide font-semibold text-light-on-surface-variant shrink-0 inline-flex items-center gap-1">
+                <span className="material-symbols-outlined text-[14px] text-amber-600">history</span>
+                {isEn ? 'Recent:' : 'हालिया पाठ:'}
+              </span>
+              {recentScriptureIds.slice(0, 6).map((rid) => {
+                const item = BHAKTI_ENTRIES.find((e) => e.id === rid);
+                if (!item) return null;
+                return (
+                  <button
+                    key={rid}
+                    type="button"
+                    onClick={() => {
+                      setCategoryFilterState('all');
+                      setDeityFilter('all');
+                      setSelectedId(item.id);
+                    }}
+                    className={`px-2.5 py-1 rounded-lg border whitespace-nowrap shrink-0 font-medium ${
+                      activeEntry?.id === item.id
+                        ? 'border-amber-600 bg-amber-600 text-white'
+                        : 'border-light-outline-variant dark:border-dark-outline-variant hover:border-amber-500'
+                    }`}
+                  >
+                    {item.titleHi}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {/* Pustakalay Instant Scripture Search Bar */}
           <div className="flex flex-col gap-2 rounded-xl border border-amber-200/80 dark:border-amber-800/70 bg-gradient-to-r from-amber-50/60 via-orange-50/40 to-amber-50/60 dark:from-amber-950/25 dark:via-dark-surface-container dark:to-amber-950/25 p-3 sm:p-3.5 shadow-2xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1214,6 +1382,24 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
                       <span>{isEn ? '136Hz Om' : 'ॐ तानपुरा'}</span>
                     </button>
 
+                    {/* Audio Playback Speed (0.75x / 1x / 1.25x) */}
+                    <div className="inline-flex items-center rounded-lg border border-light-outline-variant dark:border-dark-outline-variant p-0.5 text-[11px] font-mono">
+                      {([0.75, 1, 1.25] as const).map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => setAudioRate(r)}
+                          className={`px-1.5 py-0.5 rounded font-semibold ${
+                            audioRate === r
+                              ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                              : 'text-light-on-surface-variant'
+                          }`}
+                        >
+                          {r}x
+                        </button>
+                      ))}
+                    </div>
+
                     {audioDurationSec > 0 && (
                       <span className="font-mono text-xs tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         {formatAudioTime(audioCurrentSec)} / {formatAudioTime(audioDurationSec)}
@@ -1323,6 +1509,20 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
 
                       <button
                         type="button"
+                        onClick={() => handleTapBeadBy(11)}
+                        className="px-2.5 min-h-[42px] rounded-lg border border-light-primary/60 text-light-primary dark:text-dark-primary hover:bg-light-primary/10 font-mono text-xs font-bold whitespace-nowrap"
+                      >
+                        +11
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleTapBeadBy(21)}
+                        className="px-2.5 min-h-[42px] rounded-lg border border-light-primary/60 text-light-primary dark:text-dark-primary hover:bg-light-primary/10 font-mono text-xs font-bold whitespace-nowrap"
+                      >
+                        +21
+                      </button>
+                      <button
+                        type="button"
                         onClick={handleTapBead}
                         className="inline-flex items-center gap-1.5 px-5 min-h-[42px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container active:scale-95 transition-transform text-xs font-semibold whitespace-nowrap"
                       >
@@ -1336,8 +1536,16 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
                 </article>
               )}
 
-              {/* Devanagari Scripture Reader Card */}
-              <article className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-6 flex flex-col gap-5">
+              {/* Devanagari Scripture Reader Card (with 3 Surface Themes) */}
+              <article
+                className={`rounded-xl border p-4 sm:p-6 flex flex-col gap-5 transition-colors ${
+                  readerTheme === 'ivory'
+                    ? 'border-[#DDD3C1] bg-[#FFFDF8] text-[#1F1711]'
+                    : readerTheme === 'night-amber'
+                      ? 'border-[#4D3B2B] bg-[#18120D] text-[#F2DEC0]'
+                      : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low'
+                }`}
+              >
                 <header className="flex flex-wrap items-start justify-between gap-3 border-b border-light-outline-variant dark:border-dark-outline-variant pb-4">
                   <div className="min-w-0 flex-1 basis-full sm:basis-auto">
                     <div className="flex items-center gap-2 flex-wrap text-xs font-medium text-light-secondary dark:text-dark-secondary">
@@ -1463,6 +1671,16 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
 
                     <button
                       type="button"
+                      onClick={() => window.print()}
+                      aria-label={isEn ? 'Print scripture' : 'पाठ प्रिंट करें'}
+                      title={isEn ? 'Print Scripture' : 'पाठ प्रिंट करें'}
+                      className="w-9 h-9 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">print</span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => toggleFavorite(activeEntry.id)}
                       aria-label={isEn ? 'Bookmark' : 'बुकमार्क'}
                       className="w-9 h-9 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-secondary dark:text-dark-secondary hover:bg-light-surface-container"
@@ -1481,6 +1699,86 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
                     </button>
                   </div>
                 </header>
+
+                {/* Teleprompter Auto-Scroll, Reader Surface Theme & Mark Paath Complete Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] rounded-lg border border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 px-3 py-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setAutoScrollActive((v) => !v)}
+                      className={`px-2.5 py-1 rounded-md font-semibold inline-flex items-center gap-1 whitespace-nowrap ${
+                        autoScrollActive
+                          ? 'bg-amber-600 text-white'
+                          : 'border border-light-outline-variant dark:border-dark-outline-variant hover:border-amber-600'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[14px]">
+                        {autoScrollActive ? 'pause' : 'play_arrow'}
+                      </span>
+                      <span>{autoScrollActive ? (isEn ? 'Pause Scroll' : 'स्क्रॉल रोकें') : isEn ? 'Auto-Scroll' : 'ऑटो-स्क्रॉल'}</span>
+                    </button>
+                    <div className="inline-flex rounded-md border border-light-outline-variant dark:border-dark-outline-variant p-0.5">
+                      {(['slow', 'medium', 'fast'] as const).map((sp) => (
+                        <button
+                          key={sp}
+                          type="button"
+                          onClick={() => setAutoScrollSpeed(sp)}
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                            autoScrollSpeed === sp
+                              ? 'bg-amber-600 text-white'
+                              : 'text-light-on-surface-variant'
+                          }`}
+                        >
+                          {sp === 'slow' ? (isEn ? 'Slow' : 'धीमा') : sp === 'fast' ? (isEn ? 'Fast' : 'तेज़') : isEn ? 'Med' : 'मध्यम'}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="inline-flex rounded-md border border-light-outline-variant dark:border-dark-outline-variant p-0.5">
+                      {(
+                        [
+                          { id: 'parchment', en: 'Parchment', hi: 'पत्र' },
+                          { id: 'ivory', en: 'Ivory', hi: 'श्वेत' },
+                          { id: 'night-amber', en: 'Night', hi: 'रात्रि' },
+                        ] as const
+                      ).map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setReaderTheme(t.id)}
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                            readerTheme === t.id
+                              ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                              : 'text-light-on-surface-variant'
+                          }`}
+                        >
+                          {isEn ? t.en : t.hi}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleMarkPaathDone}
+                    className="px-2.5 py-1 rounded-md bg-emerald-700 text-white font-semibold hover:bg-emerald-800 inline-flex items-center gap-1 whitespace-nowrap"
+                  >
+                    <span className="material-symbols-outlined text-[14px]">task_alt</span>
+                    <span>
+                      {isEn
+                        ? `Mark Paath Complete (${paathStats.byEntryId[activeEntry.id] ?? 0})`
+                        : `पाठ पूर्ण (${paathStats.byEntryId[activeEntry.id] ?? 0})`}
+                    </span>
+                  </button>
+                </div>
+
+                {!focusReader && (
+                  <div className="h-1 w-full rounded-full bg-light-outline-variant/40 dark:bg-dark-outline-variant/40 overflow-hidden">
+                    <div
+                      className="h-full bg-amber-600 transition-all duration-150"
+                      style={{ width: `${readerScrollPct}%` }}
+                    />
+                  </div>
+                )}
 
                 {/* Opening Verse if present */}
                 {activeEntry.openingVerseHi && (
@@ -1509,6 +1807,12 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
 
                 {/* Stanzas */}
                 <div
+                  ref={readerScrollRef}
+                  onScroll={(e) => {
+                    const el = e.currentTarget;
+                    const max = el.scrollHeight - el.clientHeight;
+                    if (max > 0) setReaderScrollPct(Math.round((el.scrollTop / max) * 100));
+                  }}
                   className={`flex flex-col gap-5 ${
                     focusReader ? '' : 'max-h-[540px] overflow-y-auto pr-2'
                   }`}
@@ -1596,10 +1900,36 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
                   activeEntry.vidhiTipHi ||
                   activeEntry.phalaShrutiHi) && (
                   <div className="pt-4 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-3 text-xs">
-                    {activeEntry.poojaSamagriHi && activeEntry.poojaSamagriHi.length > 0 && (
+                    {activeEntry.poojaSamagriHi && activeEntry.poojaSamagriHi.length > 0 && (() => {
+                      const totalItems = activeEntry.poojaSamagriHi.length;
+                      const checkedCount = activeEntry.poojaSamagriHi.filter(
+                        (_, i) => checkedSamagri[`${activeEntry.id}-${i}`]
+                      ).length;
+                      return (
                       <div>
-                        <div className="font-semibold text-light-on-surface dark:text-dark-on-surface mb-2">
-                          {isEn ? 'Pooja Samagri Checklist' : 'पूजन सामग्री सूची'}
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <div className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+                            {isEn
+                              ? `Pooja Samagri Checklist (${checkedCount}/${totalItems})`
+                              : `पूजन सामग्री सूची (${checkedCount}/${totalItems})`}
+                          </div>
+                          {checkedCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCheckedSamagri((prev) => {
+                                  const next = { ...prev };
+                                  activeEntry.poojaSamagriHi?.forEach((_, i) => {
+                                    delete next[`${activeEntry.id}-${i}`];
+                                  });
+                                  return next;
+                                });
+                              }}
+                              className="text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:underline"
+                            >
+                              {isEn ? 'Reset Checklist' : 'सूची रीसेट करें'}
+                            </button>
+                          )}
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                           {activeEntry.poojaSamagriHi.map((item, idx) => {
@@ -1635,7 +1965,8 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
                           })}
                         </div>
                       </div>
-                    )}
+                      );
+                    })()}
 
                     {activeEntry.vidhiTipHi && (
                       <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container">

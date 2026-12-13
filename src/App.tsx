@@ -10,6 +10,7 @@ import {
   SettingsSubViewId,
   buildPathFromRoute,
   formatDateParam,
+  getWorkspacePageTitle,
   parseDateParam,
   parseLocationToRoute,
 } from './lib/appRouter';
@@ -55,8 +56,21 @@ import { AmbientAudioMiniBar } from './components/common/AmbientAudioMiniBar';
 import { FloatingAstrologerChatDrawer } from './components/common/AstrologerChatAssistant';
 import { ToastProvider, useToast } from './context/ToastContext';
 import { ReadingProgressBar } from './components/common/ReadingProgressBar';
-import { KeyboardShortcutsModal } from './components/common/KeyboardShortcutsModal';
+import {
+  KeyboardShortcutsModal,
+  type ShortcutActionId,
+} from './components/common/KeyboardShortcutsModal';
+import { UpgradesExplorerModal } from './components/common/UpgradesExplorerModal';
+import { WorkspaceBreadcrumbsBar } from './components/common/WorkspaceBreadcrumbsBar';
 import { getPlanetNameEn } from './lib/dashaTransitionEngine';
+import {
+  RecentViewItem,
+  loadRecentViews,
+  recordRecentCity,
+  recordRecentView,
+  triggerHaptic,
+} from './lib/uxEnhancements';
+import type { UpgradeCatalogItem } from './data/upgradesCatalog250';
 
 const STORAGE_CITY_KEY = 'astropi_selected_city_v1';
 const KNOWN_BHAKTI_IDS = new Set<string>(BHAKTI_ENTRIES.map((e) => e.id));
@@ -183,16 +197,21 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
     isPageFullscreen,
     togglePageFullscreen,
     exitPageFullscreen,
+    toggleHighContrast,
+    toggleZenReading,
+    toggleNumeralStyle,
     astroEngineRevision,
   } = useAppSettings();
-  const { dasha, setIsProfileEditorOpen } = useUserProfile();
+  const { dasha, kundali, setIsProfileEditorOpen } = useUserProfile();
   const { showToast } = useToast();
 
   const [dateCityOpen, setDateCityOpen] = useState(false);
   const [quickJumpOpen, setQuickJumpOpen] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [upgradesOpen, setUpgradesOpen] = useState(false);
   const [whatsAppModalOpen, setWhatsAppModalOpen] = useState(false);
+  const [recentViews, setRecentViews] = useState<RecentViewItem[]>(() => loadRecentViews());
   const [shareStudio, setShareStudio] = useState<ShareStudioLaunchState>({
     open: false,
     mode: 'panchang',
@@ -234,7 +253,56 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
     return () => window.clearInterval(timer);
   }, []);
 
-  // Global shortcuts: Cmd/Ctrl + K Quick Jump, Alt+1..6 Workspace tabs
+  const pageMeta = useMemo(
+    () => getWorkspacePageTitle(routeState, languageMode === 'en'),
+    [routeState, languageMode]
+  );
+
+  // Sync dynamic document.title & record recent visited views across all workspaces
+  useEffect(() => {
+    document.title = pageMeta.title;
+    if (routeState.activeTab !== 'home') {
+      const subView =
+        routeState.activeTab === 'panchang'
+          ? routeState.panchangSubView
+          : routeState.activeTab === 'kundali'
+            ? routeState.kundaliSubView
+            : routeState.activeTab === 'mann' || routeState.activeTab === 'jyotish'
+              ? routeState.jyotishSubView
+              : routeState.activeTab === 'bhavishya'
+                ? routeState.bhavishyaSubView
+                : routeState.activeTab === 'settings'
+                  ? routeState.settingsSubView
+                  : undefined;
+      const enMeta = getWorkspacePageTitle(routeState, true);
+      const hiMeta = getWorkspacePageTitle(routeState, false);
+      const iconMap: Record<WorkspaceTabId, string> = {
+        home: 'home',
+        panchang: 'calendar_month',
+        kundali: 'auto_awesome',
+        observatory: 'public',
+        transits: 'explore',
+        sadhana: 'temple_hindu',
+        pooja: 'temple_hindu',
+        mann: 'psychology',
+        jyotish: 'psychology',
+        bhavishya: 'stars',
+        settings: 'tune',
+      };
+      setRecentViews(
+        recordRecentView({
+          key: `${routeState.activeTab}:${subView ?? 'root'}`,
+          tab: routeState.activeTab,
+          subView,
+          labelEn: enMeta.subLabel || enMeta.sectionLabel,
+          labelHi: hiMeta.subLabel || hiMeta.sectionLabel,
+          icon: iconMap[routeState.activeTab] ?? 'explore',
+        })
+      );
+    }
+  }, [pageMeta.title, routeState]);
+
+  // Global shortcuts: Cmd/Ctrl + K Quick Jump, Alt+1..8 Workspace tabs, Alt+D/L/S/G/U/T/C/F/Arrows
   useEffect(() => {
     const TAB_SHORTCUTS: WorkspaceTabId[] = [
       'home',
@@ -244,27 +312,95 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
       'sadhana',
       'mann',
       'bhavishya',
+      'settings',
     ];
+    const isEditable = (target: HTMLElement | null) =>
+      Boolean(
+        target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable)
+      );
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setQuickJumpOpen((prev) => !prev);
         return;
       }
-      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'f') {
-        const target = e.target as HTMLElement | null;
-        if (
-          target &&
-          (target.tagName === 'INPUT' ||
-            target.tagName === 'TEXTAREA' ||
-            target.tagName === 'SELECT' ||
-            target.isContentEditable)
-        ) {
+      const target = e.target as HTMLElement | null;
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !isEditable(target)) {
+        const lower = e.key.toLowerCase();
+        if (lower === 'f') {
+          e.preventDefault();
+          togglePageFullscreen();
           return;
         }
-        e.preventDefault();
-        togglePageFullscreen();
-        return;
+        if (lower === 'd') {
+          e.preventDefault();
+          toggleThemeMode();
+          showToast(
+            languageMode === 'en' ? 'Toggled Light / Dark theme' : 'थीम बदली गई',
+            { tone: 'info' }
+          );
+          return;
+        }
+        if (lower === 'l') {
+          e.preventDefault();
+          cycleLanguageMode();
+          return;
+        }
+        if (lower === 's') {
+          e.preventDefault();
+          openShareStudio('panchang', null);
+          return;
+        }
+        if (lower === 'g') {
+          e.preventDefault();
+          setGlossaryOpen((prev) => !prev);
+          return;
+        }
+        if (lower === 'u') {
+          e.preventDefault();
+          setUpgradesOpen((prev) => !prev);
+          return;
+        }
+        if (lower === 't') {
+          e.preventDefault();
+          setSelectedDate(new Date());
+          setCustomTimeMinutes(null);
+          showToast(
+            languageMode === 'en' ? 'Returned to today & live clock' : 'आज की तिथि व लाइव समय लागू',
+            { tone: 'success' }
+          );
+          return;
+        }
+        if (lower === 'c') {
+          e.preventDefault();
+          window.dispatchEvent(new CustomEvent('astropi-toggle-astrologer-chat'));
+          return;
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          const step = e.shiftKey ? 7 : 1;
+          const delta = e.key === 'ArrowLeft' ? -step : step;
+          setSelectedDate((prev) => {
+            const next = new Date(prev);
+            next.setDate(next.getDate() + delta);
+            return next;
+          });
+          return;
+        }
+        if (!e.shiftKey) {
+          const idx = Number(e.key) - 1;
+          if (idx >= 0 && idx < TAB_SHORTCUTS.length) {
+            e.preventDefault();
+            updateRoute({ activeTab: TAB_SHORTCUTS[idx] });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+        }
       }
       if (
         e.key === 'Escape' &&
@@ -273,79 +409,16 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         !dateCityOpen &&
         !quickJumpOpen &&
         !glossaryOpen &&
+        !upgradesOpen &&
         !whatsAppModalOpen &&
         !shareStudio.open
       ) {
         exitPageFullscreen();
         return;
       }
-      if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key === '?') {
-        const target = e.target as HTMLElement | null;
-        if (
-          target &&
-          (target.tagName === 'INPUT' ||
-            target.tagName === 'TEXTAREA' ||
-            target.tagName === 'SELECT' ||
-            target.isContentEditable)
-        ) {
-          return;
-        }
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key === '?' && !isEditable(target)) {
         e.preventDefault();
         setShortcutsOpen((prev) => !prev);
-        return;
-      }
-      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 't') {
-        e.preventDefault();
-        setSelectedDate(new Date());
-        setCustomTimeMinutes(null);
-        showToast(
-          languageMode === 'en' ? 'Returned to today & live clock' : 'आज की तिथि व लाइव समय लागू',
-          { tone: 'success' }
-        );
-        return;
-      }
-      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'c') {
-        const target = e.target as HTMLElement | null;
-        if (
-          target &&
-          (target.tagName === 'INPUT' ||
-            target.tagName === 'TEXTAREA' ||
-            target.tagName === 'SELECT' ||
-            target.isContentEditable)
-        ) {
-          return;
-        }
-        e.preventDefault();
-        window.dispatchEvent(new CustomEvent('astropi-toggle-astrologer-chat'));
-        return;
-      }
-      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
-        const target = e.target as HTMLElement | null;
-        if (
-          target &&
-          (target.tagName === 'INPUT' ||
-            target.tagName === 'TEXTAREA' ||
-            target.tagName === 'SELECT' ||
-            target.isContentEditable)
-        ) {
-          return;
-        }
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-          e.preventDefault();
-          const delta = e.key === 'ArrowLeft' ? -1 : 1;
-          setSelectedDate((prev) => {
-            const next = new Date(prev);
-            next.setDate(next.getDate() + delta);
-            return next;
-          });
-          return;
-        }
-        const idx = Number(e.key) - 1;
-        if (idx >= 0 && idx < TAB_SHORTCUTS.length) {
-          e.preventDefault();
-          updateRoute({ activeTab: TAB_SHORTCUTS[idx] });
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -354,10 +427,14 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
     updateRoute,
     togglePageFullscreen,
     exitPageFullscreen,
+    toggleThemeMode,
+    cycleLanguageMode,
+    openShareStudio,
     isPageFullscreen,
     dateCityOpen,
     quickJumpOpen,
     glossaryOpen,
+    upgradesOpen,
     whatsAppModalOpen,
     shareStudio.open,
     setSelectedDate,
@@ -387,15 +464,57 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
   }, [selectedDate, selectedCity, astroEngineRevision]);
 
   const handleSelectTab = useCallback(
-    (tab: WorkspaceTabId) => {
+    (tab: WorkspaceTabId, subView?: string) => {
       scrollByTabRef.current[routeState.activeTab] = window.scrollY;
-      updateRoute({ activeTab: tab });
-      const savedY = scrollByTabRef.current[tab] ?? 0;
+      const patch: Partial<AppRouteState> = { activeTab: tab };
+      if (subView) {
+        if (tab === 'panchang') patch.panchangSubView = subView as PanchangSubViewId;
+        else if (tab === 'kundali') patch.kundaliSubView = subView as KundaliSubViewId;
+        else if (tab === 'mann' || tab === 'jyotish') patch.jyotishSubView = subView as JyotishSubViewId;
+        else if (tab === 'bhavishya') patch.bhavishyaSubView = subView as BhavishyaSubViewId;
+        else if (tab === 'settings') patch.settingsSubView = subView as SettingsSubViewId;
+      }
+      updateRoute(patch);
+      const savedY = subView ? 0 : (scrollByTabRef.current[tab] ?? 0);
       window.requestAnimationFrame(() => {
         window.scrollTo({ top: savedY, behavior: 'auto' });
       });
     },
     [routeState.activeTab, updateRoute]
+  );
+
+  const handleLaunchUpgrade = useCallback(
+    (item: UpgradeCatalogItem) => {
+      if (!item.targetTab) return;
+      handleSelectTab(item.targetTab, item.subView);
+    },
+    [handleSelectTab]
+  );
+
+  const handleRunShortcutAction = useCallback(
+    (action: ShortcutActionId) => {
+      if (action === 'quick-jump') setQuickJumpOpen(true);
+      else if (action === 'chat') window.dispatchEvent(new CustomEvent('astropi-toggle-astrologer-chat'));
+      else if (action === 'today') {
+        setSelectedDate(new Date());
+        setCustomTimeMinutes(null);
+      } else if (action === 'fullscreen') togglePageFullscreen();
+      else if (action === 'theme') toggleThemeMode();
+      else if (action === 'language') cycleLanguageMode();
+      else if (action === 'share') openShareStudio('panchang', null);
+      else if (action === 'glossary') setGlossaryOpen(true);
+      else if (action === 'upgrades') setUpgradesOpen(true);
+      else if (action === 'settings') updateRoute({ activeTab: 'settings', settingsSubView: 'general' });
+    },
+    [
+      setSelectedDate,
+      setCustomTimeMinutes,
+      togglePageFullscreen,
+      toggleThemeMode,
+      cycleLanguageMode,
+      openShareStudio,
+      updateRoute,
+    ]
   );
 
   const handleGlossaryJump = useCallback(
@@ -478,6 +597,12 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
             : 'pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-10'
         }`}
       >
+      <a href="#main-content" className="skip-to-main">
+        {languageMode === 'en' ? 'Skip to main content' : 'सीधे मुख्य सामग्री पर जाएँ'}
+      </a>
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {pageMeta.sectionLabel} — {pageMeta.subLabel}
+      </div>
       <ReadingProgressBar hidden={routeState.activeTab === 'observatory'} />
       <AppShellHeader
         activeTab={routeState.activeTab}
@@ -495,6 +620,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         onOpenShareStudio={() => openShareStudio('panchang', null)}
         onOpenGlossary={() => setGlossaryOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
+        onOpenUpgrades={() => setUpgradesOpen(true)}
         onOpenCloudSettings={onOpenCloudSettings}
         onOpenWhatsAppBulletin={() => setWhatsAppModalOpen(true)}
         panchang={panchang}
@@ -506,14 +632,27 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
       />
 
       <main
+        id="main-content"
+        tabIndex={-1}
         className={
           routeState.activeTab === 'observatory'
-            ? 'flex-1 w-full flex flex-col'
+            ? 'flex-1 w-full flex flex-col focus:outline-none'
             : isPageFullscreen
-              ? 'flex-1 w-full max-w-none mx-auto px-2.5 sm:px-4 lg:px-6 pt-3'
-              : 'flex-1 max-w-7xl w-full mx-auto px-4 lg:px-6 pt-5 lg:pt-7'
+              ? 'flex-1 w-full max-w-none mx-auto px-2.5 sm:px-4 lg:px-6 pt-3 focus:outline-none'
+              : 'flex-1 max-w-7xl w-full mx-auto px-4 lg:px-6 pt-5 lg:pt-7 focus:outline-none'
         }
       >
+        <WorkspaceBreadcrumbsBar
+          sectionLabel={pageMeta.sectionLabel}
+          subLabel={pageMeta.subLabel}
+          activeTab={routeState.activeTab}
+          activeProfileName={kundali.name.trim() || undefined}
+          recentViews={recentViews}
+          languageMode={languageMode}
+          onGoHome={() => handleSelectTab('home')}
+          onJumpRecent={(item) => handleSelectTab(item.tab, item.subView)}
+          onOpenUpgrades={() => setUpgradesOpen(true)}
+        />
         {routeState.activeTab === 'home' ? (
           <HomeDashboard
             panchang={panchang}
@@ -536,6 +675,8 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
             behaviourLogs={behaviourLogs}
             onQuickMoodLog={handleQuickMoodLog}
             onOpenShareStudio={(targetMode) => openShareStudio(targetMode ?? 'panchang', null)}
+            recentViews={recentViews}
+            onOpenUpgrades={() => setUpgradesOpen(true)}
           />
         ) : routeState.activeTab === 'panchang' ? (
           <PanchangWorkspace
@@ -655,6 +796,8 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
             onChangeSubTab={(tab: SettingsSubViewId) =>
               updateRoute({ activeTab: 'settings', settingsSubView: tab })
             }
+            onOpenUpgrades={() => setUpgradesOpen(true)}
+            onOpenShortcuts={() => setShortcutsOpen(true)}
           />
         )}
       </main>
@@ -700,6 +843,15 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
           updateRoute(patch);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
+        onSelectCity={(city) => {
+          setSelectedCity(city);
+          showToast(
+            languageMode === 'en'
+              ? `Location switched to ${city.nameEn}`
+              : `स्थान बदला गया: ${city.nameHi}`,
+            { tone: 'success' }
+          );
+        }}
         onOpenDateCity={() => setDateCityOpen(true)}
         onToggleTheme={toggleThemeMode}
         onOpenShareStudio={() => openShareStudio('panchang', null)}
@@ -707,6 +859,10 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         onOpenWhatsAppBulletin={() => setWhatsAppModalOpen(true)}
         onTogglePageFullscreen={togglePageFullscreen}
         onOpenShortcuts={() => setShortcutsOpen(true)}
+        onOpenUpgrades={() => setUpgradesOpen(true)}
+        onToggleHighContrast={toggleHighContrast}
+        onToggleZenReading={toggleZenReading}
+        onToggleNumeralStyle={toggleNumeralStyle}
         isPageFullscreen={isPageFullscreen}
         panchang={panchang}
         activeDashaLabel={
@@ -721,6 +877,14 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         isOpen={shortcutsOpen}
         onClose={() => setShortcutsOpen(false)}
         languageMode={languageMode}
+        onRunAction={handleRunShortcutAction}
+      />
+
+      <UpgradesExplorerModal
+        isOpen={upgradesOpen}
+        onClose={() => setUpgradesOpen(false)}
+        languageMode={languageMode}
+        onLaunchUpgrade={handleLaunchUpgrade}
       />
 
       <VedicGlossaryModal
@@ -858,6 +1022,8 @@ export default function App() {
 
   const handleSelectCity = useCallback((city: CityLocation) => {
     setSelectedCityState(city);
+    triggerHaptic('light');
+    recordRecentCity(city.id);
     try {
       localStorage.setItem(STORAGE_CITY_KEY, city.id);
       if (city.id === 'gps-custom') {

@@ -289,6 +289,127 @@ html[data-zen-reading="true"] main {
   max-width: 56rem !important;
 }
 
+/* Custom Accent Palettes (WCAG AA contrast in Light & Dark) */
+html[data-accent-palette="indigo"] {
+  --color-light-primary: #283593;
+  --color-light-primary-container: #DDE1FF;
+  --color-light-on-primary-container: #00105C;
+  --color-light-secondary: #4F46E5;
+  --color-dark-primary: #8FA8FF;
+  --color-dark-on-primary: #0D1B4D;
+  --color-dark-primary-container: #1E2A78;
+  --color-dark-secondary: #A5B4FC;
+}
+
+html[data-accent-palette="emerald"] {
+  --color-light-primary: #145A3C;
+  --color-light-primary-container: #CBEFD9;
+  --color-light-on-primary-container: #032E1C;
+  --color-light-secondary: #0F766E;
+  --color-dark-primary: #52D196;
+  --color-dark-on-primary: #002916;
+  --color-dark-primary-container: #0D4B30;
+  --color-dark-secondary: #5EEAD4;
+}
+
+html[data-accent-palette="saffron"] {
+  --color-light-primary: #9A3412;
+  --color-light-primary-container: #FFEDD5;
+  --color-light-on-primary-container: #431407;
+  --color-light-secondary: #C2410C;
+  --color-dark-primary: #F59E0B;
+  --color-dark-on-primary: #2B1700;
+  --color-dark-primary-container: #78350F;
+  --color-dark-secondary: #FB923C;
+}
+
+/* UI Density Modes */
+html[data-ui-density="compact"] main {
+  --spacing-section: 20px;
+}
+html[data-ui-density="compact"] article {
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+}
+html[data-ui-density="spacious"] main {
+  --spacing-section: 40px;
+}
+
+/* Reading Comfort & Dyslexia-Friendly Spacing */
+html[data-reading-comfort="relaxed"] body {
+  line-height: 1.85;
+  letter-spacing: 0.015em;
+}
+html[data-reading-comfort="dyslexia"] body {
+  line-height: 1.95;
+  letter-spacing: 0.035em;
+  word-spacing: 0.14em;
+}
+
+/* Skip to main content keyboard accessibility link */
+.skip-to-main {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  border-radius: 0.5rem;
+  background-color: var(--color-light-primary);
+  color: var(--color-light-on-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+  transition: top 150ms ease;
+}
+html.dark .skip-to-main {
+  background-color: var(--color-dark-primary);
+  color: var(--color-dark-on-primary);
+}
+.skip-to-main:focus {
+  top: 0.75rem;
+}
+
+/* Refined Subtle Scrollbars */
+@media (pointer: fine) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(141, 127, 110, 0.35) transparent;
+  }
+  html.dark * {
+    scrollbar-color: rgba(189, 176, 160, 0.28) transparent;
+  }
+}
+
+/* Toast countdown bar & subtle entrance animations */
+@keyframes astropi-toast-shrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.astropi-toast-bar {
+  transform-origin: left center;
+  animation: astropi-toast-shrink linear forwards;
+}
+
+@keyframes astropi-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.astropi-fade-in {
+  animation: astropi-fade-in 180ms ease-out both;
+}
+
 /* Luminous Vedic Cosmic Background & Accent Utilities */
 .vedic-cosmic-bg {
   background-image:

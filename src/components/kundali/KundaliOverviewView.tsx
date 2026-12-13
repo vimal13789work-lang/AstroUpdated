@@ -367,73 +367,79 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant text-body-sm">
-            <button
-              type="button"
-              onClick={() => onNavigateSubView('gochar-dasha')}
-              className="text-left group flex flex-col gap-1.5 rounded p-1.5 -m-1.5 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors"
-            >
+            <div className="text-left group flex flex-col gap-1.5 rounded p-1.5 -m-1.5 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   <JyotishTermTooltip term="mahadasha">
                     {isEn ? 'Active Dasha' : 'सक्रिय महादशा'}
                   </JyotishTermTooltip>
                 </span>
-                <span className="font-mono text-[11px] tabular-nums text-light-primary dark:text-dark-primary group-hover:underline">
+                <button
+                  type="button"
+                  onClick={() => onNavigateSubView('gochar-dasha')}
+                  className="font-mono text-[11px] tabular-nums text-light-primary dark:text-dark-primary hover:underline cursor-pointer"
+                >
                   {isEn ? 'Details →' : 'विस्तार →'}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigateSubView('gochar-dasha')}
+                className="text-left flex flex-col gap-1.5 w-full cursor-pointer"
+              >
+                <span className="font-title text-title-sm text-light-primary dark:text-dark-primary">
+                  {dasha.activeMahadasha.planet.nameHi} / {dasha.activeAntardasha.planet.nameHi}
                 </span>
-              </div>
-              <span className="font-title text-title-sm text-light-primary dark:text-dark-primary">
-                {dasha.activeMahadasha.planet.nameHi} / {dasha.activeAntardasha.planet.nameHi}
-              </span>
-              <div className="flex flex-col gap-1 pt-0.5">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant w-6 shrink-0">
-                    MD
+                <span className="flex flex-col gap-1 pt-0.5 w-full">
+                  <span className="flex items-center gap-2 w-full">
+                    <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant w-6 shrink-0">
+                      MD
+                    </span>
+                    <span
+                      role="progressbar"
+                      aria-label={isEn ? 'Mahadasha progress' : 'महादशा प्रगति'}
+                      aria-valuenow={Math.round(dasha.mahaElapsed.elapsedPctExact)}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      className="flex-1 h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden block"
+                    >
+                      <span
+                        className="block h-full rounded-full bg-light-primary dark:bg-dark-primary"
+                        style={{
+                          width: `${Math.max(2, Math.min(100, dasha.mahaElapsed.elapsedPctExact))}%`,
+                        }}
+                      />
+                    </span>
+                    <span className="font-mono text-[10px] tabular-nums text-light-primary dark:text-dark-primary w-10 text-right shrink-0">
+                      {dasha.mahaElapsed.elapsedPctExact.toFixed(0)}%
+                    </span>
                   </span>
-                  <div
-                    role="progressbar"
-                    aria-label={isEn ? 'Mahadasha progress' : 'महादशा प्रगति'}
-                    aria-valuenow={Math.round(dasha.mahaElapsed.elapsedPctExact)}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    className="flex-1 h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden"
-                  >
-                    <div
-                      className="h-full rounded-full bg-light-primary dark:bg-dark-primary"
-                      style={{
-                        width: `${Math.max(2, Math.min(100, dasha.mahaElapsed.elapsedPctExact))}%`,
-                      }}
-                    />
-                  </div>
-                  <span className="font-mono text-[10px] tabular-nums text-light-primary dark:text-dark-primary w-10 text-right shrink-0">
-                    {dasha.mahaElapsed.elapsedPctExact.toFixed(0)}%
+                  <span className="flex items-center gap-2 w-full">
+                    <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant w-6 shrink-0">
+                      AD
+                    </span>
+                    <span
+                      role="progressbar"
+                      aria-label={isEn ? 'Antardasha progress' : 'अन्तर्दशा प्रगति'}
+                      aria-valuenow={Math.round(dasha.antarElapsed.elapsedPctExact)}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      className="flex-1 h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden block"
+                    >
+                      <span
+                        className="block h-full rounded-full bg-light-secondary dark:bg-dark-secondary"
+                        style={{
+                          width: `${Math.max(2, Math.min(100, dasha.antarElapsed.elapsedPctExact))}%`,
+                        }}
+                      />
+                    </span>
+                    <span className="font-mono text-[10px] tabular-nums text-light-secondary dark:text-dark-secondary w-10 text-right shrink-0">
+                      {dasha.antarElapsed.elapsedPctExact.toFixed(0)}%
+                    </span>
                   </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant w-6 shrink-0">
-                    AD
-                  </span>
-                  <div
-                    role="progressbar"
-                    aria-label={isEn ? 'Antardasha progress' : 'अन्तर्दशा प्रगति'}
-                    aria-valuenow={Math.round(dasha.antarElapsed.elapsedPctExact)}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    className="flex-1 h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden"
-                  >
-                    <div
-                      className="h-full rounded-full bg-light-secondary dark:bg-dark-secondary"
-                      style={{
-                        width: `${Math.max(2, Math.min(100, dasha.antarElapsed.elapsedPctExact))}%`,
-                      }}
-                    />
-                  </div>
-                  <span className="font-mono text-[10px] tabular-nums text-light-secondary dark:text-dark-secondary w-10 text-right shrink-0">
-                    {dasha.antarElapsed.elapsedPctExact.toFixed(0)}%
-                  </span>
-                </div>
-              </div>
-            </button>
+                </span>
+              </button>
+            </div>
             <div>
               <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">
                 {isEn ? 'Auspicious Yogas' : 'शुभ राजयोग'}

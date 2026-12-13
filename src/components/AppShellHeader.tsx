@@ -15,6 +15,7 @@ import {
   exportCompanionPreferencesBundle,
   importCompanionPreferencesBundle,
 } from '../lib/numeralUtils';
+import { ACCENT_PALETTES, triggerHaptic } from '../lib/uxEnhancements';
 
 interface AppShellHeaderProps {
   activeTab: WorkspaceTabId;
@@ -32,6 +33,7 @@ interface AppShellHeaderProps {
   onOpenShareStudio: () => void;
   onOpenGlossary: () => void;
   onOpenShortcuts?: () => void;
+  onOpenUpgrades?: () => void;
   onOpenCloudSettings: () => void;
   onOpenWhatsAppBulletin?: () => void;
   panchang: PanchangData;
@@ -152,6 +154,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
   onOpenShareStudio,
   onOpenGlossary,
   onOpenShortcuts,
+  onOpenUpgrades,
   onOpenCloudSettings,
   onOpenWhatsAppBulletin,
   panchang,
@@ -182,11 +185,19 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
     toggleNumeralStyle,
     narrationStyle,
     toggleNarrationStyle,
+    accentPalette,
+    setAccentPalette,
     isPageFullscreen,
     togglePageFullscreen,
   } = useAppSettings();
   const { user, isSignedIn, syncStatus, signInWithGoogle, syncNow } = useCloudSync();
-  const { profile, setIsProfileEditorOpen } = useUserProfile();
+  const {
+    profile,
+    savedProfiles,
+    activeProfileId,
+    selectFamilyProfile,
+    setIsProfileEditorOpen,
+  } = useUserProfile();
   const { showToast } = useToast();
 
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -729,6 +740,79 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                           </span>
                         </button>
 
+                        {/* Quick Family Profile Switcher */}
+                        {savedProfiles.length > 1 && (
+                          <div className="px-3 py-1.5 flex flex-col gap-1 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 mt-0.5 pt-2">
+                            <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium">
+                              {isEn ? 'Active Family Chart' : 'सक्रिय परिवार कुंडली'}
+                            </span>
+                            <select
+                              aria-label={isEn ? 'Switch active family profile' : 'परिवार प्रोफ़ाइल बदलें'}
+                              value={activeProfileId}
+                              onChange={(e) => {
+                                triggerHaptic('light');
+                                selectFamilyProfile(e.target.value);
+                                showToast(
+                                  isEn ? 'Switched active family Kundali' : 'सक्रिय परिवार कुंडली बदली गई',
+                                  { tone: 'success' }
+                                );
+                              }}
+                              className="w-full min-h-[32px] px-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface"
+                            >
+                              {savedProfiles.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.name} ({p.relationHi})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+
+                        {/* Quick Accent Palette Swatches */}
+                        <div className="px-3 py-1.5 flex flex-col gap-1.5">
+                          <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium">
+                            {isEn ? 'Theme Accent Palette' : 'थीम रंग पैलेट'}
+                          </span>
+                          <div className="grid grid-cols-4 gap-1.5">
+                            {ACCENT_PALETTES.map((pal) => {
+                              const active = accentPalette === pal.id;
+                              return (
+                                <button
+                                  key={pal.id}
+                                  type="button"
+                                  title={isEn ? pal.labelEn : pal.labelHi}
+                                  aria-pressed={active}
+                                  onClick={() => {
+                                    triggerHaptic('light');
+                                    setAccentPalette(pal.id);
+                                    showToast(
+                                      isEn
+                                        ? `Accent palette: ${pal.labelEn}`
+                                        : `थीम पैलेट: ${pal.labelHi}`,
+                                      { tone: 'info' }
+                                    );
+                                  }}
+                                  className={`py-1.5 px-1 rounded-lg border flex flex-col items-center gap-1 transition-colors ${
+                                    active
+                                      ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15'
+                                      : 'border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary'
+                                  }`}
+                                >
+                                  <span
+                                    className="w-4 h-4 rounded-full border border-black/15"
+                                    style={{
+                                      backgroundColor: isDarkMode ? pal.swatchDark : pal.swatchLight,
+                                    }}
+                                  />
+                                  <span className="text-[9px] truncate max-w-full text-light-on-surface dark:text-dark-on-surface">
+                                    {(isEn ? pal.labelEn : pal.labelHi).split(' ')[0]}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
                         <div className="px-3 py-1.5 flex flex-col gap-1">
                           <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium">
                             {isEn ? 'Text Size (A− A A+)' : 'टेक्स्ट साइज़ (A− A A+)'}
@@ -932,6 +1016,27 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                           </div>
                         </div>
 
+                        {onOpenUpgrades && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProfileMenuOpen(false);
+                              onOpenUpgrades();
+                            }}
+                            className="w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center justify-between transition-colors"
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary">
+                                auto_awesome
+                              </span>
+                              <span>{isEn ? '264 Upgrades Explorer' : '२६४ लागू सुधार एक्सप्लोरर'}</span>
+                            </span>
+                            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-light-surface-container dark:bg-dark-surface-container">
+                              Alt+U
+                            </kbd>
+                          </button>
+                        )}
+
                         {onOpenShortcuts && (
                           <button
                             type="button"
@@ -987,7 +1092,10 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
             <button
               key={item.id}
               type="button"
-              onClick={() => onSelectTab(item.id)}
+              onClick={() => {
+                triggerHaptic('light');
+                onSelectTab(item.id);
+              }}
               aria-current={isActive ? 'page' : undefined}
               className={`relative flex flex-col items-center justify-center min-h-[48px] py-1 px-0.5 rounded-xl transition-all duration-150 active:scale-95 min-w-0 ${
                 isActive

@@ -38,7 +38,15 @@ import {
 import { AstroLeadDays } from '../../lib/astroAlerts';
 import { PWAInstallButton } from '../PWAInstallButton';
 import { useCloudSync } from '../../context/CloudSyncContext';
+import { useToast } from '../../context/ToastContext';
 import { AstroEngineSettingsCard } from './AstroEngineSettingsCard';
+import {
+  ACCENT_PALETTES,
+  clearStorageKeys,
+  downloadTextFile,
+  getLocalStorageBreakdown,
+  triggerHaptic,
+} from '../../lib/uxEnhancements';
 
 export type SettingsTabId = 'general' | 'homepage' | 'alerts' | 'data-pwa';
 
@@ -52,6 +60,8 @@ interface SettingsWorkspaceProps {
   onOpenShareStudio: () => void;
   initialSubTab?: SettingsTabId;
   onChangeSubTab?: (tab: SettingsTabId) => void;
+  onOpenUpgrades?: () => void;
+  onOpenShortcuts?: () => void;
 }
 
 const FEATURED_CITY_IDS = ['varanasi', 'delhi', 'mumbai', 'ujjain', 'jaipur', 'bengaluru'];
@@ -81,8 +91,11 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
   onOpenShareStudio,
   initialSubTab,
   onChangeSubTab,
+  onOpenUpgrades,
+  onOpenShortcuts,
 }) => {
   const isEn = languageMode === 'en';
+  const { showToast } = useToast();
   const {
     settings,
     setMode,
@@ -92,6 +105,26 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
     setLanguageMode,
     textScale,
     setTextScale,
+    reducedMotion,
+    toggleReducedMotion,
+    highContrast,
+    toggleHighContrast,
+    zenReading,
+    toggleZenReading,
+    numeralStyle,
+    toggleNumeralStyle,
+    narrationStyle,
+    toggleNarrationStyle,
+    accentPalette,
+    setAccentPalette,
+    uiDensity,
+    setUiDensity,
+    readingComfort,
+    setReadingComfort,
+    hapticsEnabled,
+    toggleHapticsEnabled,
+    showShortcutHints,
+    toggleShowShortcutHints,
     homepageConfig,
     toggleHomepageBlock,
     moveHomepageBlockByStep,
@@ -156,6 +189,98 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
     text: string;
   } | null>(null);
   const [confirmResetStep, setConfirmResetStep] = useState(false);
+  const [citySearchQuery, setCitySearchQuery] = useState('');
+  const layoutImportInputRef = useRef<HTMLInputElement | null>(null);
+  const [storageRefreshTick, setStorageRefreshTick] = useState(0);
+  const [confirmClearCatId, setConfirmClearCatId] = useState<string | null>(null);
+
+  const storageBreakdown = useMemo(
+    () => getLocalStorageBreakdown(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeSubTab, dataFeedback, storageRefreshTick]
+  );
+
+  const filteredCityGroups = useMemo(() => {
+    const q = citySearchQuery.trim().toLowerCase();
+    const list = q
+      ? INDIAN_CITIES.filter(
+          (c) =>
+            c.nameHi.toLowerCase().includes(q) ||
+            (c.nameEn ?? '').toLowerCase().includes(q) ||
+            c.stateHi.toLowerCase().includes(q) ||
+            c.id.toLowerCase().includes(q)
+        )
+      : INDIAN_CITIES;
+    return {
+      total: list.length,
+      india: list.filter((c) => c.region !== 'global'),
+      global: list.filter((c) => c.region === 'global'),
+    };
+  }, [citySearchQuery]);
+
+  const handleExportHomepageLayoutJson = () => {
+    const enabledIds = homepageConfig.filter((b) => b.enabled).map((b) => b.id);
+    const payload = JSON.stringify({ version: 1, enabledBlockIds: enabledIds }, null, 2);
+    downloadTextFile('astropi-homepage-layout.json', payload, 'application/json;charset=utf-8');
+    triggerHaptic('success');
+    showToast(
+      isEn ? 'Homepage layout JSON exported!' : 'होमपेज लेआउट JSON डाउनलोड हुआ!',
+      'success'
+    );
+  };
+
+  const handleImportHomepageLayoutJson = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result ?? '')) as {
+          enabledBlockIds?: unknown;
+        };
+        if (!Array.isArray(parsed.enabledBlockIds)) {
+          throw new Error('Invalid layout');
+        }
+        const validIds = parsed.enabledBlockIds.filter(
+          (id): id is keyof typeof HOMEPAGE_BLOCK_MAP =>
+            typeof id === 'string' && id in HOMEPAGE_BLOCK_MAP
+        );
+        if (validIds.length === 0) {
+          throw new Error('No valid blocks');
+        }
+        applyHomepagePreset(validIds);
+        triggerHaptic('success');
+        showToast(
+          isEn
+            ? `Imported homepage layout (${validIds.length} widgets)`
+            : `होमपेज लेआउट आयात हुआ (${validIds.length} विजेट)`,
+          'success'
+        );
+      } catch {
+        showToast(
+          isEn ? 'Invalid homepage layout JSON file.' : 'अमान्य होमपेज लेआउट JSON फ़ाइल।',
+          'error'
+        );
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleResetVisualPreferences = () => {
+    setAccentPalette('classic');
+    setUiDensity('comfortable');
+    setReadingComfort('standard');
+    setTextScale('100');
+    if (highContrast) toggleHighContrast();
+    if (zenReading) toggleZenReading();
+    if (reducedMotion) toggleReducedMotion();
+    triggerHaptic('medium');
+    showToast(
+      isEn ? 'Visual & reading preferences reset to defaults' : 'दृश्य व पठन प्राथमिकताएँ डिफ़ॉल्ट पर बहाल हुईं',
+      'info'
+    );
+  };
 
   const localBackupSummary = useMemo(
     () => getBackupSummaryCounts(buildBackupPayloadFromLocal()),
@@ -314,16 +439,42 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
           </h1>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenShareStudio}
-          className="inline-flex items-center gap-2 px-4 min-h-[42px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 self-start md:self-auto shrink-0"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            auto_awesome_mosaic
-          </span>
-          <span>{isEn ? 'Open Visual Share Card Studio' : 'विजुअल शेयर कार्ड स्टूडियो खोलें'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto shrink-0">
+          {onOpenUpgrades && (
+            <button
+              type="button"
+              onClick={onOpenUpgrades}
+              className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-lg border border-light-primary/60 dark:border-dark-primary/60 text-light-primary dark:text-dark-primary text-xs font-semibold hover:bg-light-primary/10 whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                auto_awesome
+              </span>
+              <span>{isEn ? '264 Upgrades (Alt+U)' : '२६४ उन्नयन (Alt+U)'}</span>
+            </button>
+          )}
+          {onOpenShortcuts && (
+            <button
+              type="button"
+              onClick={onOpenShortcuts}
+              className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface text-xs font-semibold hover:border-light-primary whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                keyboard
+              </span>
+              <span>{isEn ? 'Shortcuts (?)' : 'शॉर्टकट्स (?)'}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onOpenShareStudio}
+            className="inline-flex items-center gap-2 px-4 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              auto_awesome_mosaic
+            </span>
+            <span>{isEn ? 'Share Card Studio' : 'शेयर कार्ड स्टूडियो'}</span>
+          </button>
+        </div>
       </section>
 
       {/* Sub-navigation Tabs */}
@@ -511,12 +662,50 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
             </div>
 
             <div className="flex flex-col gap-2">
-              <label
-                htmlFor="settings-city-select"
-                className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant"
-              >
-                {isEn ? 'All Indian Cities' : 'सभी प्रमुख भारतीय नगर'}
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="settings-city-select"
+                  className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  {isEn
+                    ? `Cities Directory (${filteredCityGroups.total} matches)`
+                    : `नगर निर्देशिका (${filteredCityGroups.total} नगर)`}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const kashi = INDIAN_CITIES.find((c) => c.id === 'varanasi');
+                    if (kashi) onSelectCity(kashi);
+                    setCitySearchQuery('');
+                  }}
+                  className="text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:underline"
+                >
+                  {isEn ? 'Reset to Varanasi' : 'वाराणसी (डिफ़ॉल्ट)'}
+                </button>
+              </div>
+              <div className="relative flex items-center">
+                <span className="material-symbols-outlined text-[16px] text-light-on-surface-variant absolute left-2.5 pointer-events-none">
+                  search
+                </span>
+                <input
+                  type="text"
+                  value={citySearchQuery}
+                  onChange={(e) => setCitySearchQuery(e.target.value)}
+                  placeholder={isEn ? 'Search Indian or global city...' : 'भारत या विश्व का नगर खोजें...'}
+                  aria-label={isEn ? 'Filter cities' : 'नगर खोजें'}
+                  className="w-full h-9 pl-8 pr-7 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary"
+                />
+                {citySearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setCitySearchQuery('')}
+                    aria-label={isEn ? 'Clear city search' : 'खोज हटाएँ'}
+                    className="absolute right-2 text-light-on-surface-variant hover:text-light-primary"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">close</span>
+                  </button>
+                )}
+              </div>
               <select
                 id="settings-city-select"
                 value={selectedCity.id}
@@ -526,13 +715,28 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                 }}
                 className="min-h-[42px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-sm text-light-on-surface dark:text-dark-on-surface"
               >
-                {INDIAN_CITIES.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {isEn
-                      ? `${c.nameEn} (${c.lat.toFixed(2)}°N, ${c.lon.toFixed(2)}°E)`
-                      : `${c.nameHi} · ${c.nameEn} (${c.stateHi})`}
-                  </option>
-                ))}
+                {filteredCityGroups.india.length > 0 && (
+                  <optgroup label={isEn ? 'India & Sacred Cities' : 'भारत एवं तीर्थ नगर'}>
+                    {filteredCityGroups.india.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {isEn
+                          ? `${c.nameEn} (${c.lat.toFixed(2)}°N, ${c.lon.toFixed(2)}°E)`
+                          : `${c.nameHi} · ${c.nameEn} (${c.stateHi})`}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {filteredCityGroups.global.length > 0 && (
+                  <optgroup label={isEn ? 'Global & NRI Cities' : 'वैश्विक एवं प्रवासी नगर'}>
+                    {filteredCityGroups.global.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {isEn
+                          ? `${c.nameEn} (UTC${c.tzOffset >= 0 ? '+' : ''}${c.tzOffset})`
+                          : `${c.nameHi} · ${c.nameEn} (${c.stateHi})`}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
             </div>
 
@@ -564,6 +768,190 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                 {isEn ? 'Sunrise' : 'सूर्योदय'} {formatTimeShortHi(panchang.sunriseMinutes)} ·{' '}
                 {isEn ? 'Sunset' : 'सूर्यास्त'} {formatTimeShortHi(panchang.sunsetMinutes)}
               </span>
+            </div>
+          </article>
+
+          {/* Appearance, Accent Palette, Density & Accessibility Comfort Studio */}
+          <article className="lg:col-span-12 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col gap-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-title text-lg font-semibold text-light-on-surface dark:text-dark-on-surface">
+                  {isEn
+                    ? 'Appearance, Accent Palette & Reading Comfort Studio'
+                    : 'रंग पैलेट, घनत्व एवं पठन आराम स्टूडियो'}
+                </h2>
+                <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
+                  {isEn
+                    ? 'Personalize WCAG-AA accent palettes, interface spacing, Devanagari line comfort, haptics, and accessibility preferences.'
+                    : 'रंग पैलेट, स्पेसिंग, देवनागरी पठन आराम, हैप्टिक स्पर्श और सुगम्यता सेटिंग्स अपनी सुविधा अनुसार चुनें।'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleResetVisualPreferences}
+                className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:border-light-primary whitespace-nowrap"
+              >
+                {isEn ? 'Reset Visuals' : 'दृश्य रीसेट करें'}
+              </button>
+            </div>
+
+            {/* 4 Accent Palettes */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {ACCENT_PALETTES.map((p) => {
+                const active = accentPalette === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setAccentPalette(p.id);
+                      triggerHaptic('light');
+                    }}
+                    className={`p-3 rounded-lg border text-left transition-colors flex items-center gap-3 ${
+                      active
+                        ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15'
+                        : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container'
+                    }`}
+                  >
+                    <span
+                      className="w-8 h-8 rounded-full shrink-0 border border-black/15"
+                      style={{ backgroundColor: themeMode === 'dark' ? p.swatchDark : p.swatchLight }}
+                    />
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface truncate">
+                        {isEn ? p.labelEn : p.labelHi}
+                      </div>
+                      <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                        {isEn ? p.descEn : p.descHi}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* UI Density + Reading Comfort */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="flex flex-col gap-2">
+                <span className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Interface Density' : 'इंटरफ़ेस घनत्व'}
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { id: 'compact', en: 'Compact', hi: 'संक्षिप्त' },
+                      { id: 'comfortable', en: 'Comfortable', hi: 'संतुलित' },
+                      { id: 'spacious', en: 'Spacious', hi: 'विस्तृत' },
+                    ] as const
+                  ).map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => setUiDensity(d.id)}
+                      className={`py-2 px-2.5 rounded-lg border text-xs font-semibold transition-colors ${
+                        uiDensity === d.id
+                          ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary'
+                          : 'border-light-outline-variant dark:border-dark-outline-variant'
+                      }`}
+                    >
+                      {isEn ? d.en : d.hi}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <span className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Reading Comfort & Line Rhythm' : 'पठन आराम व पंक्ति दूरी'}
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { id: 'standard', en: 'Standard', hi: 'सामान्य' },
+                      { id: 'relaxed', en: 'Relaxed', hi: 'सहज' },
+                      { id: 'dyslexia', en: 'Extra Clear', hi: 'अति स्पष्ट' },
+                    ] as const
+                  ).map((rc) => (
+                    <button
+                      key={rc.id}
+                      type="button"
+                      onClick={() => setReadingComfort(rc.id)}
+                      className={`py-2 px-2.5 rounded-lg border text-xs font-semibold transition-colors ${
+                        readingComfort === rc.id
+                          ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary'
+                          : 'border-light-outline-variant dark:border-dark-outline-variant'
+                      }`}
+                    >
+                      {isEn ? rc.en : rc.hi}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Accessibility & Comfort Quick Toggles Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+              {(
+                [
+                  {
+                    labelEn: 'High Contrast Mode',
+                    labelHi: 'उच्च कंट्रास्ट मोड',
+                    checked: highContrast,
+                    onToggle: toggleHighContrast,
+                  },
+                  {
+                    labelEn: 'Zen Focus Width',
+                    labelHi: 'एकाग्र पठन चौड़ाई (Zen)',
+                    checked: zenReading,
+                    onToggle: toggleZenReading,
+                  },
+                  {
+                    labelEn: 'Reduced Motion',
+                    labelHi: 'न्यूनतम एनीमेशन',
+                    checked: reducedMotion,
+                    onToggle: toggleReducedMotion,
+                  },
+                  {
+                    labelEn: 'Devanagari Numerals (०-९)',
+                    labelHi: 'देवनागरी अंक (०-९)',
+                    checked: numeralStyle === 'devanagari',
+                    onToggle: toggleNumeralStyle,
+                  },
+                  {
+                    labelEn: 'Plain-Spoken Layman Style',
+                    labelHi: 'सरल बोलचाल व्याख्या',
+                    checked: narrationStyle === 'layman',
+                    onToggle: toggleNarrationStyle,
+                  },
+                  {
+                    labelEn: 'Tactile Haptics',
+                    labelHi: 'स्पर्श वाइब्रेशन (Haptics)',
+                    checked: hapticsEnabled,
+                    onToggle: toggleHapticsEnabled,
+                  },
+                  {
+                    labelEn: 'Keyboard Shortcut Hints',
+                    labelHi: 'कीबोर्ड शॉर्टकट संकेत',
+                    checked: showShortcutHints,
+                    onToggle: toggleShowShortcutHints,
+                  },
+                ] as const
+              ).map((item, idx) => (
+                <label
+                  key={idx}
+                  className="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/60 dark:bg-dark-surface-container cursor-pointer"
+                >
+                  <span className="font-medium text-light-on-surface dark:text-dark-on-surface">
+                    {isEn ? item.labelEn : item.labelHi}
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={item.checked}
+                    onChange={item.onToggle}
+                    className="w-4 h-4 accent-light-primary dark:accent-dark-primary shrink-0"
+                  />
+                </label>
+              ))}
             </div>
           </article>
 
@@ -683,6 +1071,27 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={layoutImportInputRef}
+                  type="file"
+                  accept="application/json"
+                  onChange={handleImportHomepageLayoutJson}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={handleExportHomepageLayoutJson}
+                  className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary"
+                >
+                  {isEn ? 'Export Layout JSON' : 'लेआउट निर्यात'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => layoutImportInputRef.current?.click()}
+                  className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary"
+                >
+                  {isEn ? 'Import Layout' : 'लेआउट आयात'}
+                </button>
                 <button
                   type="button"
                   onClick={() => setAllHomepageBlocks(true)}
@@ -1544,6 +1953,101 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
               >
                 {isEn ? 'Manage Engine' : 'इंजन प्रबंधन'}
               </button>
+            </div>
+
+            {/* Local Storage Usage Breakdown Inspector & Safe Selective Clear */}
+            <div className="pt-4 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
+                    {isEn ? 'Local Storage Usage Inspector' : 'स्थानीय स्टोरेज उपयोग विवरण'}
+                  </div>
+                  <div className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {isEn
+                      ? `Total used: ${formatBytesHi(storageBreakdown.totalBytes)}`
+                      : `कुल उपयोग: ${formatBytesHi(storageBreakdown.totalBytes)}`}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStorageRefreshTick((t) => t + 1)}
+                  className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-semibold hover:border-light-primary"
+                >
+                  {isEn ? 'Refresh' : 'ताज़ा करें'}
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                {storageBreakdown.categories.map((cat) => {
+                  const pct =
+                    storageBreakdown.totalBytes > 0
+                      ? Math.max(2, Math.round((cat.bytes / storageBreakdown.totalBytes) * 100))
+                      : 0;
+                  const isConfirming = confirmClearCatId === cat.id;
+                  return (
+                    <div
+                      key={cat.id}
+                      className="rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-2.5 flex flex-col gap-1.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-light-on-surface dark:text-dark-on-surface truncate">
+                          {isEn ? cat.labelEn : cat.labelHi}
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="font-mono text-[11px] tabular-nums text-light-on-surface-variant">
+                            {formatBytesHi(cat.bytes)} ({cat.keys.length})
+                          </span>
+                          {cat.keys.length > 0 && cat.id !== 'profiles' && (
+                            isConfirming ? (
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const removed = clearStorageKeys(cat.keys);
+                                    setConfirmClearCatId(null);
+                                    setStorageRefreshTick((t) => t + 1);
+                                    refreshCacheStats();
+                                    showToast(
+                                      isEn
+                                        ? `Cleared ${removed} keys from ${cat.labelEn}`
+                                        : `${cat.labelHi} से ${removed} प्रविष्टियाँ साफ़ हुईं`,
+                                      'info'
+                                    );
+                                  }}
+                                  className="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-semibold"
+                                >
+                                  {isEn ? 'Confirm' : 'पुष्टि'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmClearCatId(null)}
+                                  className="px-1.5 py-0.5 rounded border border-light-outline-variant text-[10px]"
+                                >
+                                  {isEn ? 'Cancel' : 'रद्द'}
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmClearCatId(cat.id)}
+                                className="text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:underline"
+                              >
+                                {isEn ? 'Clear' : 'साफ़'}
+                              </button>
+                            )
+                          )}
+                        </div>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-light-outline-variant/40 dark:bg-dark-outline-variant/40 overflow-hidden">
+                        <div
+                          className="h-full bg-light-primary dark:bg-dark-primary"
+                          style={{ width: `${cat.bytes > 0 ? pct : 0}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </article>
         </div>

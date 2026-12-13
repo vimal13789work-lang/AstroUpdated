@@ -13,6 +13,7 @@ import {
 import { AppLanguageMode } from '../lib/i18n';
 import { WorkspaceTabId } from '../types/navigation';
 import { BHAKTI_ENTRIES, BhaktiCategoryId } from '../data/bhaktiLibrary';
+import { loadRecentCityIds, triggerHaptic } from '../lib/uxEnhancements';
 
 export const STORAGE_CUSTOM_GPS_CITY_KEY = 'astropi_custom_gps_city_v1';
 const STORAGE_FAV_CITIES_KEY = 'astropi_fav_cities_v1';
@@ -141,6 +142,12 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
   const [favCityIds, setFavCityIds] = useState<string[]>(() =>
     loadStringList(STORAGE_FAV_CITIES_KEY)
   );
+  const [recentCityIds, setRecentCityIds] = useState<string[]>(() => loadRecentCityIds());
+  const [showCustomCoords, setShowCustomCoords] = useState(false);
+  const [customName, setCustomName] = useState('');
+  const [customLat, setCustomLat] = useState(String(selectedCity.lat));
+  const [customLon, setCustomLon] = useState(String(selectedCity.lon));
+  const [customTz, setCustomTz] = useState(String(selectedCity.tzOffset));
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsFeedback, setGpsFeedback] = useState<{
     tone: 'ok' | 'err';
@@ -165,15 +172,28 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
     [favCityIds]
   );
 
+  const recentCities = useMemo(
+    () =>
+      recentCityIds
+        .map((id) => INDIAN_CITIES.find((c) => c.id === id))
+        .filter((c): c is CityLocation => Boolean(c))
+        .filter((c) => !favCityIds.includes(c.id)),
+    [recentCityIds, favCityIds]
+  );
+
   useEffect(() => {
     if (!isOpen) return;
     setGpsFeedback(null);
+    setRecentCityIds(loadRecentCityIds());
+    setCustomLat(String(selectedCity.lat));
+    setCustomLon(String(selectedCity.lon));
+    setCustomTz(String(selectedCity.tzOffset));
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, selectedCity.lat, selectedCity.lon, selectedCity.tzOffset]);
 
   const regionCounts = useMemo(() => {
     let india = 0;
@@ -299,6 +319,74 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
 
   const liveNow = new Date();
   const liveMinutes = liveNow.getHours() * 60 + liveNow.getMinutes();
+  const effectiveMinutes = customTimeMinutes ?? liveMinutes;
+  const daylightMins = Math.max(0, Math.round(sunsetMinutes - sunriseMinutes));
+  const daylightHrs = Math.floor(daylightMins / 60);
+  const daylightRemMins = daylightMins % 60;
+  const sunArcPct = Math.min(
+    100,
+    Math.max(0, ((effectiveMinutes - sunriseMinutes) / Math.max(1, sunsetMinutes - sunriseMinutes)) * 100)
+  );
+  const deviceTzOffset = -new Date().getTimezoneOffset() / 60;
+  const tzDeltaHours = Number((selectedCity.tzOffset - deviceTzOffset).toFixed(2));
+
+  const shiftMonths = (deltaMonths: number) => {
+    const next = new Date(selectedDate);
+    next.setMonth(next.getMonth() + deltaMonths);
+    onSelectDate(next);
+  };
+
+  const handleApplyCustomCoords = (e: React.FormEvent) => {
+    e.preventDefault();
+    const lat = Number(customLat);
+    const lon = Number(customLon);
+    const tz = Number(customTz);
+    if (
+      !Number.isFinite(lat) ||
+      lat < -85 ||
+      lat > 85 ||
+      !Number.isFinite(lon) ||
+      lon < -180 ||
+      lon > 180 ||
+      !Number.isFinite(tz) ||
+      tz < -12 ||
+      tz > 14
+    ) {
+      setGpsFeedback({
+        tone: 'err',
+        message: isEn
+          ? 'Please enter valid coordinates (Lat -85..85, Lon -180..180, TZ -12..14).'
+          : 'कृपया सही अक्षांश (-85..85), देशांतर (-180..180) व टाइमज़ोन (-12..14) दर्ज करें।',
+      });
+      return;
+    }
+    const label = customName.trim() || `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`;
+    const isIndia = lat >= 6 && lat <= 37.5 && lon >= 68 && lon <= 98;
+    const customCity: CityLocation = {
+      id: 'gps-custom',
+      nameHi: label,
+      nameEn: label,
+      stateHi: `${lat.toFixed(2)}°, ${lon.toFixed(2)}° (${formatUtcOffsetLabel(tz)})`,
+      lat: Number(lat.toFixed(4)),
+      lon: Number(lon.toFixed(4)),
+      tzOffset: tz,
+      region: isIndia ? 'india' : 'global',
+    };
+    try {
+      localStorage.setItem(STORAGE_CUSTOM_GPS_CITY_KEY, JSON.stringify(customCity));
+    } catch {
+      // ignore
+    }
+    triggerHaptic('success');
+    onSelectCity(customCity);
+    setShowCustomCoords(false);
+    setGpsFeedback({
+      tone: 'ok',
+      message: isEn
+        ? `Custom coordinates applied: ${label}`
+        : `कस्टम स्थान लागू हुआ: ${label}`,
+    });
+  };
 
   return (
     <div
@@ -356,6 +444,27 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
                     {isEn ? preset.en : preset.hi}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => shiftMonths(-1)}
+                  className="px-2 py-1 rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary hover:text-light-primary whitespace-nowrap"
+                >
+                  {isEn ? '-1 Mo' : '-१ माह'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => shiftMonths(1)}
+                  className="px-2 py-1 rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary hover:text-light-primary whitespace-nowrap"
+                >
+                  {isEn ? '+1 Mo' : '+१ माह'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => shiftMonths(12)}
+                  className="px-2 py-1 rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary hover:text-light-primary whitespace-nowrap"
+                >
+                  {isEn ? '+1 Yr' : '+१ वर्ष'}
+                </button>
               </div>
             </div>
             {/* Vedic Tithi & Vara Quick Jump Presets */}
@@ -481,6 +590,28 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
                 </button>
               )}
             </div>
+
+            {/* Solar Daylight & Timezone Delta Preview */}
+            <div className="rounded-lg bg-light-surface-container-low/80 dark:bg-dark-surface-container/70 px-3 py-2 flex flex-col gap-1.5 text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="font-mono tabular-nums">
+                  {isEn
+                    ? `Daylight: ${daylightHrs}h ${daylightRemMins}m (${formatTimeShortHi(sunriseMinutes)} → ${formatTimeShortHi(sunsetMinutes)})`
+                    : `दिनमान: ${daylightHrs} घं ${daylightRemMins} मि (${formatTimeShortHi(sunriseMinutes)} → ${formatTimeShortHi(sunsetMinutes)})`}
+                </span>
+                <span className="font-mono tabular-nums">
+                  {formatUtcOffsetLabel(selectedCity.tzOffset)}
+                  {tzDeltaHours !== 0 &&
+                    ` (${tzDeltaHours > 0 ? '+' : ''}${tzDeltaHours}h ${isEn ? 'vs device' : 'डिवाइस से'})`}
+                </span>
+              </div>
+              <div className="h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+                <div
+                  className="h-full bg-amber-500 dark:bg-amber-400 transition-all duration-300"
+                  style={{ width: `${sunArcPct}%` }}
+                />
+              </div>
+            </div>
           </div>
 
           {/* City Selection: Region Filter + GPS + Search */}
@@ -492,31 +623,97 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
                   : `नगर / स्थान चुनें (${selectedCity.nameHi})`}
               </label>
 
-              <button
-                type="button"
-                onClick={handleDetectGpsLocation}
-                disabled={gpsLoading}
-                className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-lg border border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-xs font-medium text-light-primary dark:text-dark-primary hover:bg-light-primary/15 dark:hover:bg-dark-primary/25 disabled:opacity-60 whitespace-nowrap shrink-0"
-              >
-                <span
-                  className={`material-symbols-outlined text-[16px] ${
-                    gpsLoading ? 'animate-spin' : ''
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowCustomCoords((v) => !v)}
+                  className={`inline-flex items-center gap-1 px-2.5 min-h-[36px] rounded-lg border text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                    showCustomCoords
+                      ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 text-light-primary dark:text-dark-primary'
+                      : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:border-light-primary'
                   }`}
-                  aria-hidden="true"
                 >
-                  {gpsLoading ? 'progress_activity' : 'my_location'}
-                </span>
-                <span>
-                  {gpsLoading
-                    ? isEn
-                      ? 'Detecting location...'
-                      : 'स्थान खोजा जा रहा है...'
-                    : isEn
-                      ? 'Use My GPS'
-                      : 'मेरा स्थान (GPS)'}
-                </span>
-              </button>
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    pin_drop
+                  </span>
+                  <span>{isEn ? 'Custom Lat/Lon' : 'कस्टम अक्षांश'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDetectGpsLocation}
+                  disabled={gpsLoading}
+                  className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-lg border border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-xs font-medium text-light-primary dark:text-dark-primary hover:bg-light-primary/15 dark:hover:bg-dark-primary/25 disabled:opacity-60 whitespace-nowrap shrink-0"
+                >
+                  <span
+                    className={`material-symbols-outlined text-[16px] ${
+                      gpsLoading ? 'animate-spin' : ''
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {gpsLoading ? 'progress_activity' : 'my_location'}
+                  </span>
+                  <span>
+                    {gpsLoading
+                      ? isEn
+                        ? 'Detecting...'
+                        : 'खोज जारी...'
+                      : isEn
+                        ? 'Use My GPS'
+                        : 'मेरा स्थान (GPS)'}
+                  </span>
+                </button>
+              </div>
             </div>
+
+            {showCustomCoords && (
+              <form
+                onSubmit={handleApplyCustomCoords}
+                className="p-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs"
+              >
+                <input
+                  type="text"
+                  value={customName}
+                  onChange={(e) => setCustomName(e.target.value)}
+                  placeholder={isEn ? 'Place name (optional)' : 'स्थान का नाम'}
+                  className="min-h-[34px] px-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface"
+                />
+                <input
+                  type="number"
+                  step="0.0001"
+                  value={customLat}
+                  onChange={(e) => setCustomLat(e.target.value)}
+                  placeholder={isEn ? 'Latitude' : 'अक्षांश (Lat)'}
+                  aria-label="Latitude"
+                  className="min-h-[34px] px-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface"
+                />
+                <input
+                  type="number"
+                  step="0.0001"
+                  value={customLon}
+                  onChange={(e) => setCustomLon(e.target.value)}
+                  placeholder={isEn ? 'Longitude' : 'देशांतर (Lon)'}
+                  aria-label="Longitude"
+                  className="min-h-[34px] px-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface"
+                />
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={customTz}
+                    onChange={(e) => setCustomTz(e.target.value)}
+                    placeholder="UTC +5.5"
+                    aria-label="UTC offset hours"
+                    className="w-20 min-h-[34px] px-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface"
+                  />
+                  <button
+                    type="submit"
+                    className="flex-1 min-h-[34px] px-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold whitespace-nowrap"
+                  >
+                    {isEn ? 'Apply' : 'लागू'}
+                  </button>
+                </div>
+              </form>
+            )}
 
             {gpsFeedback && (
               <p
@@ -589,29 +786,53 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
               )}
             </div>
 
-            {/* Pinned Favorite Cities Strip */}
-            {pinnedCities.length > 0 && (
+            {/* Pinned & Recent Cities Strip */}
+            {(pinnedCities.length > 0 || recentCities.length > 0) && (
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn ? 'Pinned:' : 'पसंदीदा:'}
-                </span>
-                {pinnedCities.map((pc) => (
-                  <button
-                    key={pc.id}
-                    type="button"
-                    onClick={() => {
-                      onSelectCity(pc);
-                      onClose();
-                    }}
-                    className={`px-2 py-1 rounded border text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
-                      pc.id === selectedCity.id
-                        ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 text-light-primary dark:text-dark-primary'
-                        : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary'
-                    }`}
-                  >
-                    ★ {isEn ? pc.nameEn : pc.nameHi}
-                  </button>
-                ))}
+                {pinnedCities.length > 0 && (
+                  <>
+                    <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {isEn ? 'Pinned:' : 'पसंदीदा:'}
+                    </span>
+                    {pinnedCities.map((pc) => (
+                      <button
+                        key={pc.id}
+                        type="button"
+                        onClick={() => {
+                          onSelectCity(pc);
+                          onClose();
+                        }}
+                        className={`px-2 py-1 rounded border text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                          pc.id === selectedCity.id
+                            ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 text-light-primary dark:text-dark-primary'
+                            : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary'
+                        }`}
+                      >
+                        ★ {isEn ? pc.nameEn : pc.nameHi}
+                      </button>
+                    ))}
+                  </>
+                )}
+                {recentCities.length > 0 && (
+                  <>
+                    <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant ml-1">
+                      {isEn ? 'Recent:' : 'हाल ही में:'}
+                    </span>
+                    {recentCities.slice(0, 4).map((rc) => (
+                      <button
+                        key={rc.id}
+                        type="button"
+                        onClick={() => {
+                          onSelectCity(rc);
+                          onClose();
+                        }}
+                        className="px-2 py-1 rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low dark:bg-dark-surface-container text-[11px] text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0"
+                      >
+                        {isEn ? rc.nameEn : rc.nameHi}
+                      </button>
+                    ))}
+                  </>
+                )}
               </div>
             )}
 
@@ -696,6 +917,7 @@ interface QuickJumpModalProps {
   isOpen: boolean;
   onClose: () => void;
   onJump: (tab: WorkspaceTabId, subRoute?: QuickJumpSubRoute) => void;
+  onSelectCity?: (city: CityLocation) => void;
   onOpenDateCity: () => void;
   onToggleTheme: () => void;
   onOpenShareStudio: () => void;
@@ -703,16 +925,24 @@ interface QuickJumpModalProps {
   onOpenWhatsAppBulletin?: () => void;
   onTogglePageFullscreen?: () => void;
   onOpenShortcuts?: () => void;
+  onOpenUpgrades?: () => void;
+  onToggleHighContrast?: () => void;
+  onToggleZenReading?: () => void;
+  onToggleNumeralStyle?: () => void;
   isPageFullscreen?: boolean;
   panchang?: PanchangData | null;
   activeDashaLabel?: string;
   languageMode: AppLanguageMode;
 }
 
+type QuickCommandGroup = 'workspace' | 'tool' | 'oracle' | 'action' | 'scripture' | 'city';
+
 interface QuickCommandItem {
   id: string;
+  group?: QuickCommandGroup;
   tab?: WorkspaceTabId;
   subRoute?: QuickJumpSubRoute;
+  cityMatch?: CityLocation;
   action?:
     | 'date-city'
     | 'theme'
@@ -721,7 +951,11 @@ interface QuickCommandItem {
     | 'copy-link'
     | 'whatsapp'
     | 'toggle-fullscreen'
-    | 'shortcuts';
+    | 'shortcuts'
+    | 'upgrades'
+    | 'toggle-contrast'
+    | 'toggle-zen'
+    | 'toggle-numerals';
   icon: string;
   titleHi: string;
   titleEn: string;
@@ -1028,14 +1262,179 @@ const QUICK_COMMANDS: QuickCommandItem[] = [
     keywords: 'keyboard shortcuts hotkeys help keys शॉर्टकट कुंजी',
   },
   {
+    id: 'panchang-panchapakshi',
+    group: 'tool',
+    tab: 'panchang',
+    subRoute: { panchangSubView: 'panchapakshi' },
+    icon: 'flutter_dash',
+    titleHi: 'पंचपक्षी कार्य-समय व शुभ प्रहर',
+    titleEn: 'Panchapakshi Activity Timing',
+    descHi: 'जन्म नक्षत्र के अनुसार पाँच पक्षियों की शुभ/अशुभ अवस्था',
+    descEn: 'Siddha Panchapakshi ruling/eating/dying activity windows',
+    keywords: 'panchapakshi pakshi bird timing panchang पंचपक्षी',
+  },
+  {
+    id: 'panchang-vrat-parana',
+    group: 'tool',
+    tab: 'panchang',
+    subRoute: { panchangSubView: 'vrat-parana' },
+    icon: 'spa',
+    titleHi: 'व्रत व पारण समय कैलकुलेटर',
+    titleEn: 'Vrat & Parana Time Calculator',
+    descHi: 'एकादशी, प्रदोष, चतुर्थी व हरिवासर पारण सटीक समय',
+    descEn: 'Exact Ekadashi, Pradosh & Hari Vasara Parana windows',
+    keywords: 'vrat parana ekadashi pradosh fasting व्रत पारण एकादशी',
+  },
+  {
+    id: 'panchang-grahan',
+    group: 'tool',
+    tab: 'panchang',
+    subRoute: { panchangSubView: 'grahan-vakri' },
+    icon: 'brightness_3',
+    titleHi: 'ग्रहण, सूतक व वक्री ग्रह दर्शक',
+    titleEn: 'Eclipses, Sutak & Retrogrades',
+    descHi: 'आगामी सूर्य/चंद्र ग्रहण, सूतक काल और वक्री ग्रह तिथियाँ',
+    descEn: 'Upcoming solar/lunar eclipses, Sutak timings & retrogrades',
+    keywords: 'grahan eclipse sutak vakri retrograde ग्रहण सूतक वक्री',
+  },
+  {
+    id: 'kundali-family-pulse',
+    group: 'tool',
+    tab: 'kundali',
+    subRoute: { kundaliSubView: 'family-pulse' },
+    icon: 'groups',
+    titleHi: 'पारिवारिक कुंडली समूह व तुलना',
+    titleEn: 'Family Kundali Pulse',
+    descHi: 'सभी परिवार सदस्यों का दैनिक ताराबल व दशा तुलना एक साथ',
+    descEn: 'Compare daily Tarabala and active Dashas across family profiles',
+    keywords: 'family pulse group compare members पारिवारिक कुंडली',
+  },
+  {
+    id: 'kundali-learn-chart',
+    group: 'tool',
+    tab: 'kundali',
+    subRoute: { kundaliSubView: 'learn-chart' },
+    icon: 'school',
+    titleHi: 'स्व-कुंडली पाठशाला (Interactive Learn)',
+    titleEn: 'Interactive Chart School',
+    descHi: 'अपनी जन्म कुंडली के भाव, ग्रह व दृष्टियाँ सरल भाषा में सीखें',
+    descEn: 'Learn houses, planets & aspects using your own birth chart',
+    keywords: 'learn chart school tutorial houses planets पाठशाला सीखें',
+  },
+  {
+    id: 'mann-vastu',
+    group: 'tool',
+    tab: 'mann',
+    subRoute: { jyotishSubView: 'vastu-shastra' },
+    icon: 'explore',
+    titleHi: 'वैदिक वास्तु व दिशा दर्शक',
+    titleEn: 'Vedic Vastu Shastra Compass',
+    descHi: '८ दिशाएँ, कक्ष व्यवस्था व घर की ऊर्जा संतुलन मार्गदर्शिका',
+    descEn: '8 directional zones, room alignment & Vastu remedies',
+    keywords: 'vastu compass direction home energy वास्तु दिशा',
+  },
+  {
+    id: 'mann-swapna',
+    group: 'tool',
+    tab: 'mann',
+    subRoute: { jyotishSubView: 'swapna-shastra' },
+    icon: 'bedtime',
+    titleHi: 'स्वप्न शास्त्र दैनंदिनी व संकेत',
+    titleEn: 'Swapna Shastra Dream Journal',
+    descHi: 'सपनों के वैदिक संकेत खोजें और अपनी स्वप्न डायरी सहेजें',
+    descEn: 'Interpret dream symbols and record dream reflections',
+    keywords: 'swapna dream journal meaning स्वप्न शास्त्र सपना',
+  },
+  {
+    id: 'mann-dinacharya',
+    group: 'tool',
+    tab: 'mann',
+    subRoute: { jyotishSubView: 'dinacharya' },
+    icon: 'wb_twilight',
+    titleHi: 'आयुर्वेदिक दिनचर्या व ऋतुचर्या',
+    titleEn: 'Dinacharya & Ritucharya',
+    descHi: 'सूर्योदय आधारित दैनिक जीवनशैली व ऋतु-आहार मार्गदर्शन',
+    descEn: 'Sunrise-anchored Ayurvedic daily routine & seasonal wellness',
+    keywords: 'dinacharya ritucharya ayurveda routine health दिनचर्या ऋतुचर्या',
+  },
+  {
+    id: 'bhavishya-nadi',
+    group: 'oracle',
+    tab: 'bhavishya',
+    subRoute: { bhavishyaSubView: 'nandi-nadi' },
+    icon: 'auto_stories',
+    titleHi: 'नंदी नाड़ी व भृगु नाड़ी फलित',
+    titleEn: 'Nandi Nadi & Bhrigu Combinations',
+    descHi: 'ग्रह-युति और त्रिकोण संयोग से जीवन फलित',
+    descEn: 'Trinal planetary combinations & classical Nadi readings',
+    keywords: 'nandi nadi bhrigu oracle नाड़ी ज्योतिष',
+  },
+  {
+    id: 'bhavishya-kp',
+    group: 'oracle',
+    tab: 'bhavishya',
+    subRoute: { bhavishyaSubView: 'nakshatra-kp' },
+    icon: 'hub',
+    titleHi: 'कृष्णमूर्ति पद्धति (KP) व नक्षत्र स्वामी',
+    titleEn: 'Krishnamurti Paddhati (KP) Sub-Lord',
+    descHi: 'भाव कार्येश, उप-स्वामी और सटीक घटना समय',
+    descEn: 'Cusp sub-lords and stellar significators',
+    keywords: 'kp krishnamurti sublord nakshatra कृष्णमूर्ति',
+  },
+  {
+    id: 'upgrades-250',
+    group: 'action',
+    action: 'upgrades',
+    icon: 'auto_awesome',
+    titleHi: '२६४ लागू UX/UI व फ़ीचर अपग्रेड्स एक्सप्लोरर',
+    titleEn: '264 Implemented Upgrades Explorer (Alt+U)',
+    descHi: 'सभी नए फ़ीचर, UX सुधार व डिज़ाइन अपग्रेड्स खोजें और सीधे आज़माएँ',
+    descEn: 'Browse, search & launch all 264 implemented UX/UI and feature upgrades',
+    keywords: 'upgrades 250 264 changelog new features explorer whats new सुधार अपग्रेड',
+  },
+  {
+    id: 'toggle-contrast',
+    group: 'action',
+    action: 'toggle-contrast',
+    icon: 'tonality',
+    titleHi: 'उच्च-कॉन्ट्रास्ट पठन मोड बदलें',
+    titleEn: 'Toggle High-Contrast Reading Mode',
+    descHi: 'आँखों की स्पष्टता हेतु उच्च-कॉन्ट्रास्ट रंग चालू या बंद करें',
+    descEn: 'Increase foreground and border contrast immediately',
+    keywords: 'high contrast accessibility visibility कॉन्ट्रास्ट',
+  },
+  {
+    id: 'toggle-zen',
+    group: 'action',
+    action: 'toggle-zen',
+    icon: 'center_focus_strong',
+    titleHi: 'ज़ेन एकाग्र पठन चौड़ाई बदलें',
+    titleEn: 'Toggle Zen Focus Reading Width',
+    descHi: 'शांत व केंद्रित अध्ययन के लिए सामग्री को मध्य में सीमित करें',
+    descEn: 'Narrow workspace column for calm focused reading',
+    keywords: 'zen focus width reading calm एकाग्र',
+  },
+  {
+    id: 'toggle-numerals',
+    group: 'action',
+    action: 'toggle-numerals',
+    icon: 'pin',
+    titleHi: 'देवनागरी (१२३) / अंतर्राष्ट्रीय (123) अंक बदलें',
+    titleEn: 'Toggle Devanagari (१२३) / Western Numerals',
+    descHi: 'अंकों की प्रदर्शन शैली तुरंत बदलें',
+    descEn: 'Switch between Devanagari and Western numeral styles',
+    keywords: 'devanagari numerals digits 123 १२३ अंक',
+  },
+  {
     id: 'settings',
+    group: 'workspace',
     tab: 'settings',
     icon: 'tune',
-    titleHi: 'सेटिंग्स, होमपेज व बैकअप',
-    titleEn: 'Settings, Layout & Backup',
-    descHi: 'थीम, शहर, होमपेज बिल्डर, सूचनाएँ व क्लाउड सिंक प्रबंधन',
-    descEn: 'Customize homepage blocks, alerts, offline PWA & Cloud Sync',
-    keywords: 'settings language theme backup export offline pwa homepage सेटिंग्स',
+    titleHi: 'सेटिंग्स, थीम पैलेट, होमपेज व बैकअप',
+    titleEn: 'Settings, Palettes, Layout & Backup',
+    descHi: '४ रंग पैलेट, घनत्व, शहर, होमपेज बिल्डर, स्टोरेज व क्लाउड सिंक',
+    descEn: 'Customize accent palettes, density, homepage blocks, storage & Cloud Sync',
+    keywords: 'settings language theme palette density backup export offline pwa homepage सेटिंग्स',
   },
 ];
 
@@ -1043,6 +1442,7 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
   isOpen,
   onClose,
   onJump,
+  onSelectCity,
   onOpenDateCity,
   onToggleTheme,
   onOpenShareStudio,
@@ -1050,6 +1450,10 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
   onOpenWhatsAppBulletin,
   onTogglePageFullscreen,
   onOpenShortcuts,
+  onOpenUpgrades,
+  onToggleHighContrast,
+  onToggleZenReading,
+  onToggleNumeralStyle,
   isPageFullscreen = false,
   panchang,
   activeDashaLabel,
@@ -1057,6 +1461,7 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
 }) => {
   const isEn = languageMode === 'en';
   const [query, setQuery] = useState('');
+  const [groupFilter, setGroupFilter] = useState<'all' | 'workspace' | 'tool' | 'oracle' | 'action'>('all');
   const [activeIndex, setActiveIndex] = useState(0);
   const [copyNote, setCopyNote] = useState<string | null>(null);
   const [recentIds, setRecentIds] = useState<string[]>(() =>
@@ -1074,49 +1479,83 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
     });
   };
 
+  const inferGroup = (c: QuickCommandItem): QuickCommandGroup => {
+    if (c.group) return c.group;
+    if (c.action) return 'action';
+    if (c.tab === 'bhavishya') return 'oracle';
+    if (c.subRoute) return 'tool';
+    return 'workspace';
+  };
+
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const filterByGroup = (c: QuickCommandItem) =>
+      groupFilter === 'all' || inferGroup(c) === groupFilter;
+
     if (!q) {
+      const scoped = QUICK_COMMANDS.filter(filterByGroup);
       const pinnedSet = new Set(pinnedIds);
-      const pinned = QUICK_COMMANDS.filter((c) => pinnedSet.has(c.id));
-      const rest = QUICK_COMMANDS.filter((c) => !pinnedSet.has(c.id));
+      const pinned = scoped.filter((c) => pinnedSet.has(c.id));
+      const rest = scoped.filter((c) => !pinnedSet.has(c.id));
       return [...pinned, ...rest];
     }
 
     const commandMatches = QUICK_COMMANDS.filter(
       (c) =>
-        c.keywords.toLowerCase().includes(q) ||
-        c.titleHi.toLowerCase().includes(q) ||
-        c.titleEn.toLowerCase().includes(q) ||
-        c.descHi.toLowerCase().includes(q) ||
-        c.descEn.toLowerCase().includes(q)
+        filterByGroup(c) &&
+        (c.keywords.toLowerCase().includes(q) ||
+          c.titleHi.toLowerCase().includes(q) ||
+          c.titleEn.toLowerCase().includes(q) ||
+          c.descHi.toLowerCase().includes(q) ||
+          c.descEn.toLowerCase().includes(q))
     );
 
-    const bhaktiMatches: QuickCommandItem[] = BHAKTI_ENTRIES.filter(
-      (entry) =>
-        entry.titleHi.toLowerCase().includes(q) ||
-        entry.subtitleHi.toLowerCase().includes(q) ||
-        entry.deityNameHi.toLowerCase().includes(q) ||
-        entry.keywords.toLowerCase().includes(q)
-    )
-      .slice(0, 8)
-      .map((entry) => ({
-        id: `bhakti-${entry.id}`,
-        tab: 'sadhana',
-        subRoute: {
-          bhaktiCategory: entry.category,
-          bhaktiEntryId: entry.id,
-        },
-        icon: entry.category === 'aarti' ? 'music_note' : 'temple_hindu',
-        titleHi: entry.titleHi,
-        titleEn: `${entry.titleHi} (${entry.deityNameHi})`,
-        descHi: `${entry.deityNameHi} · ${entry.subtitleHi}`,
-        descEn: `${entry.deityNameHi} · ${entry.subtitleHi}`,
-        keywords: entry.keywords,
-      }));
+    const bhaktiMatches: QuickCommandItem[] =
+      groupFilter === 'all' || groupFilter === 'tool'
+        ? BHAKTI_ENTRIES.filter(
+            (entry) =>
+              entry.titleHi.toLowerCase().includes(q) ||
+              entry.subtitleHi.toLowerCase().includes(q) ||
+              entry.deityNameHi.toLowerCase().includes(q) ||
+              entry.keywords.toLowerCase().includes(q)
+          )
+            .slice(0, 6)
+            .map((entry) => ({
+              id: `bhakti-${entry.id}`,
+              group: 'scripture',
+              tab: 'sadhana',
+              subRoute: {
+                bhaktiCategory: entry.category,
+                bhaktiEntryId: entry.id,
+              },
+              icon: entry.category === 'aarti' ? 'music_note' : 'temple_hindu',
+              titleHi: entry.titleHi,
+              titleEn: `${entry.titleHi} (${entry.deityNameHi})`,
+              descHi: `${entry.deityNameHi} · ${entry.subtitleHi}`,
+              descEn: `${entry.deityNameHi} · ${entry.subtitleHi}`,
+              keywords: entry.keywords,
+            }))
+        : [];
 
-    return [...commandMatches, ...bhaktiMatches];
-  }, [query, pinnedIds]);
+    const cityMatches: QuickCommandItem[] =
+      onSelectCity && (groupFilter === 'all' || groupFilter === 'action') && q.length >= 2
+        ? INDIAN_CITIES.filter((city) => matchesCityQuery(city, q))
+            .slice(0, 4)
+            .map((city) => ({
+              id: `city-${city.id}`,
+              group: 'city',
+              cityMatch: city,
+              icon: 'location_on',
+              titleHi: `स्थान बदलें: ${city.nameHi}`,
+              titleEn: `Switch City: ${city.nameEn}`,
+              descHi: `${city.stateHi} · पंचांग व सूर्योदय तुरंत अद्यतन`,
+              descEn: `${city.stateHi} · Recalculate Panchang immediately`,
+              keywords: `${city.nameEn} ${city.nameHi}`,
+            }))
+        : [];
+
+    return [...commandMatches, ...cityMatches, ...bhaktiMatches];
+  }, [query, pinnedIds, groupFilter, onSelectCity]);
 
   const recentCommands = useMemo(
     () =>
@@ -1132,7 +1571,13 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
   }, [query, isOpen]);
 
   const executeItem = async (item: QuickCommandItem) => {
-    if (!item.id.startsWith('bhakti-')) {
+    triggerHaptic('light');
+    if (item.cityMatch && onSelectCity) {
+      onSelectCity(item.cityMatch);
+      onClose();
+      return;
+    }
+    if (!item.id.startsWith('bhakti-') && !item.id.startsWith('city-')) {
       setRecentIds((prev) => {
         const next = [item.id, ...prev.filter((x) => x !== item.id)].slice(0, 5);
         saveStringList(STORAGE_QJ_RECENT_KEY, next);
@@ -1165,11 +1610,16 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
     else if (item.action === 'whatsapp') onOpenWhatsAppBulletin?.();
     else if (item.action === 'toggle-fullscreen') onTogglePageFullscreen?.();
     else if (item.action === 'shortcuts') onOpenShortcuts?.();
+    else if (item.action === 'upgrades') onOpenUpgrades?.();
+    else if (item.action === 'toggle-contrast') onToggleHighContrast?.();
+    else if (item.action === 'toggle-zen') onToggleZenReading?.();
+    else if (item.action === 'toggle-numerals') onToggleNumeralStyle?.();
   };
 
   useEffect(() => {
     if (!isOpen) return;
     setQuery('');
+    setGroupFilter('all');
     setCopyNote(null);
     setActiveIndex(0);
   }, [isOpen]);
@@ -1254,25 +1704,53 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
           </div>
         )}
 
-        {/* Live Panchang & Active Dasha Context Strip */}
-        {(panchang || activeDashaLabel) && (
-          <div className="px-4 py-2 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low/70 dark:bg-dark-surface-container/70 text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            {panchang && (
-              <span>
-                {panchang.limbs.find((l) => l.key === 'tithi')?.nameHi} ·{' '}
-                {panchang.limbs.find((l) => l.key === 'nakshatra')?.nameHi}
-              </span>
-            )}
-            {activeDashaLabel && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono tabular-nums text-light-primary dark:text-dark-primary">
-                  {activeDashaLabel}
-                </span>
-              </>
-            )}
+        {/* Live Panchang & Category Filter Strip */}
+        <div className="px-4 py-2 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low/70 dark:bg-dark-surface-container/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            {(
+              [
+                { id: 'all', en: 'All', hi: 'सभी' },
+                { id: 'workspace', en: 'Tabs', hi: 'टैब' },
+                { id: 'tool', en: 'Tools', hi: 'टूल्स' },
+                { id: 'oracle', en: 'Oracles', hi: 'विद्या' },
+                { id: 'action', en: 'Actions', hi: 'कमांड' },
+              ] as const
+            ).map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => {
+                  setGroupFilter(g.id);
+                  setActiveIndex(0);
+                }}
+                className={`px-2 py-0.5 rounded font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  groupFilter === g.id
+                    ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                    : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
+                }`}
+              >
+                {isEn ? g.en : g.hi}
+              </button>
+            ))}
           </div>
-        )}
+          {(panchang || activeDashaLabel) && (
+            <div className="text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center gap-x-1.5 truncate">
+              {panchang && (
+                <span className="truncate">
+                  {panchang.limbs.find((l) => l.key === 'tithi')?.nameHi}
+                </span>
+              )}
+              {activeDashaLabel && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono tabular-nums text-light-primary dark:text-dark-primary whitespace-nowrap">
+                    {activeDashaLabel}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Recent Quick Jumps */}
         {!query && recentCommands.length > 0 && (

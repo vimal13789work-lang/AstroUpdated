@@ -49,6 +49,12 @@ import {
   setSelectedAstroEngineTier,
 } from '../lib/swissEphManager';
 
+import type {
+  AccentPaletteId,
+  ReadingComfortId,
+  UiDensityId,
+} from '../lib/uxEnhancements';
+
 export type AppConnectionMode = 'offline' | 'online';
 export type AppThemeMode = 'light' | 'dark';
 
@@ -74,6 +80,11 @@ const STORAGE_HIGH_CONTRAST_KEY = 'ui.highContrast';
 const STORAGE_ZEN_READING_KEY = 'ui.zenReading';
 const STORAGE_NUMERAL_STYLE_KEY = 'ui.numeralStyle';
 const STORAGE_NARRATION_STYLE_KEY = 'ui.narrationStyle';
+const STORAGE_ACCENT_PALETTE_KEY = 'ui.accentPalette';
+const STORAGE_UI_DENSITY_KEY = 'ui.density';
+const STORAGE_READING_COMFORT_KEY = 'ui.readingComfort';
+const STORAGE_HAPTICS_KEY = 'ui.hapticsEnabled';
+const STORAGE_SHORTCUT_HINTS_KEY = 'ui.showShortcutHints';
 
 export type TextScaleOption = '100' | '112.5' | '125';
 export type UiModeOption = 'simple' | 'expert';
@@ -148,6 +159,44 @@ function loadInitialNarrationStyle(): NarrationStyleOption {
     return raw === 'classic' ? 'classic' : 'layman';
   } catch {
     return 'layman';
+  }
+}
+
+function loadInitialAccentPalette(): AccentPaletteId {
+  try {
+    const raw = localStorage.getItem(STORAGE_ACCENT_PALETTE_KEY);
+    if (raw === 'indigo' || raw === 'emerald' || raw === 'saffron') return raw;
+  } catch {
+    // ignore
+  }
+  return 'classic';
+}
+
+function loadInitialUiDensity(): UiDensityId {
+  try {
+    const raw = localStorage.getItem(STORAGE_UI_DENSITY_KEY);
+    if (raw === 'compact' || raw === 'spacious') return raw;
+  } catch {
+    // ignore
+  }
+  return 'comfortable';
+}
+
+function loadInitialReadingComfort(): ReadingComfortId {
+  try {
+    const raw = localStorage.getItem(STORAGE_READING_COMFORT_KEY);
+    if (raw === 'relaxed' || raw === 'dyslexia') return raw;
+  } catch {
+    // ignore
+  }
+  return 'standard';
+}
+
+function loadDefaultTrueBool(key: string): boolean {
+  try {
+    return localStorage.getItem(key) !== 'false';
+  } catch {
+    return true;
   }
 }
 
@@ -256,6 +305,16 @@ interface AppSettingsContextValue {
   toggleNumeralStyle: () => void;
   narrationStyle: NarrationStyleOption;
   toggleNarrationStyle: () => void;
+  accentPalette: AccentPaletteId;
+  setAccentPalette: (palette: AccentPaletteId) => void;
+  uiDensity: UiDensityId;
+  setUiDensity: (density: UiDensityId) => void;
+  readingComfort: ReadingComfortId;
+  setReadingComfort: (comfort: ReadingComfortId) => void;
+  hapticsEnabled: boolean;
+  toggleHapticsEnabled: () => void;
+  showShortcutHints: boolean;
+  toggleShowShortcutHints: () => void;
   cacheStats: OfflineCacheStats;
   refreshCacheStats: () => void;
   clearCache: (namespace?: CacheNamespace) => void;
@@ -337,6 +396,21 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   );
   const [narrationStyle, setNarrationStyle] = useState<NarrationStyleOption>(() =>
     loadInitialNarrationStyle()
+  );
+  const [accentPalette, setAccentPaletteState] = useState<AccentPaletteId>(() =>
+    loadInitialAccentPalette()
+  );
+  const [uiDensity, setUiDensityState] = useState<UiDensityId>(() =>
+    loadInitialUiDensity()
+  );
+  const [readingComfort, setReadingComfortState] = useState<ReadingComfortId>(() =>
+    loadInitialReadingComfort()
+  );
+  const [hapticsEnabled, setHapticsEnabled] = useState<boolean>(() =>
+    loadDefaultTrueBool(STORAGE_HAPTICS_KEY)
+  );
+  const [showShortcutHints, setShowShortcutHints] = useState<boolean>(() =>
+    loadDefaultTrueBool(STORAGE_SHORTCUT_HINTS_KEY)
   );
   const [homepageConfig, setHomepageConfig] = useState<HomepageBlockConfigItem[]>(
     () => loadHomepageConfig()
@@ -764,6 +838,75 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   }, []);
 
   useEffect(() => {
+    const root = document.documentElement;
+    if (accentPalette === 'classic') root.removeAttribute('data-accent-palette');
+    else root.setAttribute('data-accent-palette', accentPalette);
+    try {
+      localStorage.setItem(STORAGE_ACCENT_PALETTE_KEY, accentPalette);
+    } catch {
+      // ignore
+    }
+  }, [accentPalette]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (uiDensity === 'comfortable') root.removeAttribute('data-ui-density');
+    else root.setAttribute('data-ui-density', uiDensity);
+    try {
+      localStorage.setItem(STORAGE_UI_DENSITY_KEY, uiDensity);
+    } catch {
+      // ignore
+    }
+  }, [uiDensity]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (readingComfort === 'standard') root.removeAttribute('data-reading-comfort');
+    else root.setAttribute('data-reading-comfort', readingComfort);
+    try {
+      localStorage.setItem(STORAGE_READING_COMFORT_KEY, readingComfort);
+    } catch {
+      // ignore
+    }
+  }, [readingComfort]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_HAPTICS_KEY, String(hapticsEnabled));
+    } catch {
+      // ignore
+    }
+  }, [hapticsEnabled]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_SHORTCUT_HINTS_KEY, String(showShortcutHints));
+    } catch {
+      // ignore
+    }
+  }, [showShortcutHints]);
+
+  const setAccentPalette = useCallback((palette: AccentPaletteId) => {
+    setAccentPaletteState(palette);
+  }, []);
+
+  const setUiDensity = useCallback((density: UiDensityId) => {
+    setUiDensityState(density);
+  }, []);
+
+  const setReadingComfort = useCallback((comfort: ReadingComfortId) => {
+    setReadingComfortState(comfort);
+  }, []);
+
+  const toggleHapticsEnabled = useCallback(() => {
+    setHapticsEnabled((p) => !p);
+  }, []);
+
+  const toggleShowShortcutHints = useCallback(() => {
+    setShowShortcutHints((p) => !p);
+  }, []);
+
+  useEffect(() => {
     saveHomepageConfig(homepageConfig);
     if (!skipAutoSyncRef.current) {
       window.dispatchEvent(new CustomEvent('astropi-local-mutated'));
@@ -1117,6 +1260,16 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       toggleNumeralStyle,
       narrationStyle,
       toggleNarrationStyle,
+      accentPalette,
+      setAccentPalette,
+      uiDensity,
+      setUiDensity,
+      readingComfort,
+      setReadingComfort,
+      hapticsEnabled,
+      toggleHapticsEnabled,
+      showShortcutHints,
+      toggleShowShortcutHints,
       cacheStats,
       refreshCacheStats,
       clearCache,
@@ -1174,6 +1327,16 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       toggleNumeralStyle,
       narrationStyle,
       toggleNarrationStyle,
+      accentPalette,
+      setAccentPalette,
+      uiDensity,
+      setUiDensity,
+      readingComfort,
+      setReadingComfort,
+      hapticsEnabled,
+      toggleHapticsEnabled,
+      showShortcutHints,
+      toggleShowShortcutHints,
       cacheStats,
       refreshCacheStats,
       clearCache,

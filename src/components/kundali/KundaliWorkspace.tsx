@@ -1,10 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { PanchangData } from '../../lib/vedicPanchang';
 import { KUNDALI_SUB_I18N, pickLang, type AppLanguageMode } from '../../lib/i18n';
 import type { KundaliSubViewId } from '../../types/navigation';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useCloudSync } from '../../context/CloudSyncContext';
+import { useToast } from '../../context/ToastContext';
+import {
+  loadPinnedTools,
+  togglePinnedTool,
+  triggerHaptic,
+} from '../../lib/uxEnhancements';
 import { KundaliOverviewView } from './KundaliOverviewView';
 import { PersonalChartsView } from './PersonalChartsView';
 import { GocharDashaView } from './GocharDashaView';
@@ -116,6 +122,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
   } = useUserProfile();
   const { isPageFullscreen } = useAppSettings();
   const { user } = useCloudSync();
+  const { showToast } = useToast();
   const isEn = languageMode === 'en';
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -123,6 +130,69 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
   const [isPrintSheetOpen, setIsPrintSheetOpen] = useState(false);
   const [pdfExporting, setPdfExporting] = useState(false);
   const [pdfStatus, setPdfStatus] = useState<string | null>(null);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
+  const [pinnedIds, setPinnedIds] = useState<string[]>(() => loadPinnedTools('kundali'));
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExportMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [exportMenuOpen]);
+
+  const natalMoon = useMemo(
+    () => kundali.planets.find((p) => p.key === 'moon'),
+    [kundali.planets]
+  );
+
+  const handleTogglePin = (id: KundaliSubViewId) => {
+    const next = togglePinnedTool('kundali', id);
+    setPinnedIds(next);
+    triggerHaptic('light');
+    showToast(
+      next.includes(id)
+        ? isEn
+          ? 'Pinned to Kundali quick bar'
+          : 'कुंडली त्वरित पट्टी में पिन किया गया'
+        : isEn
+          ? 'Removed from pinned tools'
+          : 'पिन सूची से हटाया गया',
+      'info'
+    );
+  };
+
+  const handleCopyNatalSummary = async () => {
+    const summary = [
+      `AstroPI Janma Kundali Summary — ${kundali.name || 'Native'}`,
+      `Birth: ${kundali.birthDateStr} · ${kundali.birthTimeStr} · ${birthCity.nameEn}`,
+      `Lagna: ${kundali.lagnaRashiNameHi} (${kundali.lagnaDegreeInRashi.toFixed(1)}°)`,
+      natalMoon ? `Moon Rashi: ${natalMoon.rashiNameHi} · Nakshatra: ${natalMoon.nakshatraNameHi}` : '',
+      `Active Dasha: ${dasha.activeMahadasha.planet.nameHi} / ${dasha.activeAntardasha.planet.nameHi} / ${dasha.activePratyantardasha.planet.nameHi}`,
+      `Active Yogas: ${yogasReport.yogas.length}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+    try {
+      await navigator.clipboard.writeText(summary);
+      triggerHaptic('success');
+      showToast(isEn ? 'Natal chart summary copied!' : 'कुंडली सारांश कॉपी हो गया!', 'success');
+      setExportMenuOpen(false);
+    } catch {
+      showToast(isEn ? 'Copy failed' : 'कॉपी विफल रहा', 'error');
+    }
+  };
 
   const openUnifiedModal = (mode: KundaliModalMode) => {
     setAddModalMode(mode);
@@ -365,6 +435,20 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
               </select>
             </label>
 
+            {/* 1-Click Edit Active Profile Button */}
+            <button
+              type="button"
+              onClick={() => openUnifiedModal('edit')}
+              title={isEn ? 'Edit active birth profile' : 'सक्रिय जन्म-विवरण संपादित करें'}
+              aria-label={isEn ? 'Edit active birth profile' : 'सक्रिय जन्म-विवरण संपादित करें'}
+              className="h-9 sm:h-[34px] px-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary text-xs font-semibold inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-[15px] text-light-primary dark:text-dark-primary">
+                edit
+              </span>
+              <span className="hidden md:inline">{isEn ? 'Edit' : 'संपादित'}</span>
+            </button>
+
             {/* 1-Click Swap Primary <-> Partner Button */}
             {selectedPartnerId && selectedPartnerId !== activeProfileId && (
               <button
@@ -374,6 +458,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                   const prevPartner = selectedPartnerId;
                   selectFamilyProfile(prevPartner);
                   selectPartnerProfile(prevPrimary);
+                  triggerHaptic('light');
                 }}
                 title={isEn ? 'Swap Primary & Partner Charts' : 'प्राथमिक व साथी कुंडली आपस में बदलें'}
                 aria-label={isEn ? 'Swap Primary & Partner Charts' : 'प्राथमिक व साथी कुंडली बदलें'}
@@ -408,91 +493,172 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
             </label>
           </div>
 
-          {/* Action Buttons Group (Plus Add + Real Patrika PDF Export) */}
+          {/* Action Buttons Group (Add + Consolidated Export & Print Dropdown) */}
           <div className="flex items-center gap-2 shrink-0">
-            <div className="relative group shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                openUnifiedModal(subView === 'compatibility' ? 'matchmaking' : 'single')
+              }
+              title={isEn ? 'Add New Birth Profile' : 'नई जन्मकुंडली जोड़ें'}
+              aria-label={isEn ? 'Add New Birth Profile' : 'नई जन्मकुंडली जोड़ें'}
+              className="h-9 sm:h-[34px] px-2.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary inline-flex items-center gap-1 text-xs font-semibold shadow-xs hover:opacity-90 transition-opacity whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                person_add
+              </span>
+              <span className="hidden sm:inline">{isEn ? 'Add' : 'जोड़ें'}</span>
+            </button>
+
+            <div className="relative" ref={exportMenuRef}>
               <button
                 type="button"
-                onClick={() =>
-                  openUnifiedModal(subView === 'compatibility' ? 'matchmaking' : 'single')
-                }
-                title={isEn ? 'Janmkundali Add' : 'जन्मकुंडली जोड़ें'}
-                aria-label={isEn ? 'Janmkundali Add' : 'जन्मकुंडली जोड़ें'}
-                className="w-9 h-9 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shadow-xs hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
+                onClick={() => setExportMenuOpen((v) => !v)}
+                aria-expanded={exportMenuOpen}
+                aria-haspopup="menu"
+                disabled={pdfExporting}
+                className="inline-flex items-center gap-1.5 px-3 min-h-[38px] sm:min-h-[34px] py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0 shadow-2xs disabled:opacity-60"
               >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  add
+                <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">
+                  {pdfExporting ? 'hourglass_top' : 'ios_share'}
+                </span>
+                <span>
+                  {pdfExporting
+                    ? isEn
+                      ? 'Exporting…'
+                      : 'बन रहा है…'
+                    : isEn
+                      ? 'Export & Print'
+                      : 'प्रिंट व PDF'}
+                </span>
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                  expand_more
                 </span>
               </button>
-              <span
-                role="tooltip"
-                className="hidden sm:block pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-1.5 px-2.5 py-1 rounded-md bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface text-[11px] font-medium whitespace-nowrap shadow-md z-30"
-              >
-                {isEn ? 'Janmkundali Add' : 'जन्मकुंडली जोड़ें'}
-              </span>
+
+              {exportMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full mt-1.5 w-64 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-high shadow-lg p-1.5 z-40 flex flex-col gap-1 text-xs"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      setIsPrintSheetOpen(true);
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 font-medium"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary">
+                      print
+                    </span>
+                    <span>{isEn ? 'Full 10-Page Print & PDF Sheet' : '१०-पृष्ठ संपूर्ण प्रिंट रिपोर्ट'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      void handleExportPatrikaPdf();
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 font-medium"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-rose-600">
+                      picture_as_pdf
+                    </span>
+                    <span>{isEn ? '7-Chapter Janam Patrika PDF' : '७-अध्याय जन्म पत्रिका PDF'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      void handleExportRemediesPdf();
+                    }}
+                    className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 font-medium"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-amber-600">
+                      diamond
+                    </span>
+                    <span>{isEn ? 'Remedies & Lal Kitab PDF' : 'उपाय, रत्न व लाल किताब PDF'}</span>
+                  </button>
+                  <div className="my-0.5 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleCopyNatalSummary}
+                    className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 font-medium"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-emerald-600">
+                      content_copy
+                    </span>
+                    <span>{isEn ? 'Copy Natal Summary Text' : 'कुंडली सारांश कॉपी करें'}</span>
+                  </button>
+                  {onOpenGunaMilanShare && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        onOpenGunaMilanShare();
+                      }}
+                      className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 font-medium"
+                    >
+                      <span className="material-symbols-outlined text-[16px] text-pink-600">
+                        favorite
+                      </span>
+                      <span>{isEn ? 'Share Guna Milan Card' : 'गुण मिलान कार्ड शेयर करें'}</span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
+          </div>
+        </div>
 
-            <button
-              type="button"
-              onClick={() => setIsPrintSheetOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 min-h-[38px] sm:min-h-[34px] py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-light-primary whitespace-nowrap shrink-0 shadow-2xs"
-              title={
-                isEn
-                  ? 'Open complete 10-page Kundali Summary Report (Charts, Shadbala, Varga, Jaimini, Dasha, Yogas, Doshas, Life Events, Gemstones & Lal Kitab) for Print & PDF'
-                  : '१०-पृष्ठ संपूर्ण कुंडली विश्लेषण रिपोर्ट (चक्र, षड्बल, वर्ग, जैमिनी, दशा, योग, दोष, जीवन मोड़, रत्न व लाल किताब) प्रिंट / PDF खोलें'
-              }
-            >
-              <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">
-                print
-              </span>
-              <span>{isEn ? 'Full 10-Page Print & PDF' : '१०-पृष्ठ संपूर्ण रिपोर्ट'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExportPatrikaPdf}
-              disabled={pdfExporting}
-              className="inline-flex items-center gap-1.5 px-3 min-h-[38px] sm:min-h-[34px] py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-light-primary whitespace-nowrap shrink-0 shadow-2xs disabled:opacity-60"
-              title={isEn ? 'Download 7-Chapter Traditional Janam Patrika PDF' : '७-अध्याय पारंपरिक जन्म पत्रिका PDF डाउनलोड करें'}
-            >
-              <span className="material-symbols-outlined text-[16px] text-rose-600" aria-hidden="true">
-                {pdfExporting ? 'hourglass_top' : 'picture_as_pdf'}
-              </span>
+        {/* Persistent Natal Identity Ribbon across all 20 Kundali views */}
+        <div className="mt-2 pt-2 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+            <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+              {isEn ? 'Lagna' : 'लग्न'}: {kundali.lagnaRashiNameHi} ({kundali.lagnaDegreeInRashi.toFixed(1)}°)
+            </span>
+            {natalMoon && (
               <span>
-                {pdfExporting
-                  ? isEn
-                    ? 'Exporting…'
-                    : 'बन रहा है…'
-                  : isEn
-                    ? 'Patrika PDF'
-                    : 'पत्रिका PDF'}
+                {isEn ? 'Moon' : 'चन्द्र'}: {natalMoon.rashiNameHi} · {natalMoon.nakshatraNameHi}
               </span>
-            </button>
-
+            )}
+            <span>
+              {isEn ? 'Dasha' : 'दशा'}: {dasha.activeMahadasha.planet.nameHi} / {dasha.activeAntardasha.planet.nameHi} / {dasha.activePratyantardasha.planet.nameHi}
+            </span>
+            <span className="hidden lg:inline">
+              {kundali.birthDateStr} · {birthCity.nameEn}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={handleExportRemediesPdf}
-              disabled={pdfExporting}
-              className="inline-flex items-center gap-1.5 px-3 min-h-[38px] sm:min-h-[34px] py-1.5 rounded-lg border border-amber-300 dark:border-amber-700/60 bg-amber-50/70 dark:bg-amber-950/20 text-xs font-semibold text-amber-900 dark:text-amber-200 hover:border-amber-500 whitespace-nowrap shrink-0 shadow-2xs disabled:opacity-60"
-              title={
-                isEn
-                  ? 'Download Complete Multi-Page Remedial Report PDF (Gemstones, Charity & Lal Kitab Precautions)'
-                  : 'संपूर्ण उपाय रिपोर्ट PDF (रत्न परामर्श, दान संहिता व लाल किताब सावधानियाँ) डाउनलोड करें'
-              }
+              onClick={() => setSubView('lal-kitab')}
+              className="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary font-semibold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap"
             >
-              <span className="material-symbols-outlined text-[16px] text-amber-600 dark:text-amber-400" aria-hidden="true">
-                diamond
-              </span>
-              <span>
-                {pdfExporting
-                  ? isEn
-                    ? 'Exporting…'
-                    : 'बन रहा है…'
-                  : isEn
-                    ? 'Remedies PDF'
-                    : 'उपाय PDF'}
-              </span>
+              {isEn ? 'Lal Kitab' : 'लाल किताब'}
             </button>
+            <button
+              type="button"
+              onClick={() => setSubView('orrery')}
+              className="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary font-semibold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap"
+            >
+              {isEn ? '3D Sky' : '3D वेधशाला'}
+            </button>
+            {selectedPartnerId && (
+              <button
+                type="button"
+                onClick={() => setSubView('compatibility')}
+                className="px-2 py-0.5 rounded bg-indigo-600/10 text-indigo-700 dark:text-indigo-300 font-semibold hover:bg-indigo-600/20 whitespace-nowrap"
+              >
+                {isEn ? '36 Guna Milan' : '३६ गुण मिलान'}
+              </button>
+            )}
           </div>
         </div>
 
@@ -574,6 +740,21 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
               )}
             </div>
 
+            <button
+              type="button"
+              onClick={() => handleTogglePin(subView)}
+              aria-pressed={pinnedIds.includes(subView)}
+              title={isEn ? 'Pin or unpin active Kundali tool' : 'सक्रिय कुंडली टूल पिन करें'}
+              className={`h-8 sm:h-7 px-2 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap ${
+                pinnedIds.includes(subView)
+                  ? 'border-indigo-600 bg-indigo-600/10 text-indigo-700 dark:text-indigo-300'
+                  : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant hover:border-indigo-500'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[14px]">push_pin</span>
+              <span className="hidden lg:inline">{isEn ? 'Pin' : 'पिन'}</span>
+            </button>
+
             <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hidden md:inline">
               {activeLabel}
             </span>
@@ -615,6 +796,34 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Pinned Favorite Kundali Tools Quick Strip */}
+        {pinnedIds.length > 0 && !normalizedSubQuery && (
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px]">
+            <span className="text-[10px] uppercase tracking-wide font-semibold text-light-on-surface-variant shrink-0 inline-flex items-center gap-1">
+              <span className="material-symbols-outlined text-[13px] text-indigo-600">push_pin</span>
+              {isEn ? 'Pinned:' : 'पिन:'}
+            </span>
+            {pinnedIds.map((pid) => {
+              const tab = subTabMap.get(pid as KundaliSubViewId);
+              if (!tab) return null;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSubView(tab.id)}
+                  className={`px-2 py-0.5 rounded border whitespace-nowrap shrink-0 font-semibold ${
+                    subView === tab.id
+                      ? 'border-indigo-600 bg-indigo-600 text-white'
+                      : 'border-light-outline-variant dark:border-dark-outline-variant hover:border-indigo-500'
+                  }`}
+                >
+                  {isEn ? tab.shortEn : tab.shortHi}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div
           className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"

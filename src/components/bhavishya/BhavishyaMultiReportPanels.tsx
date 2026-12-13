@@ -14,6 +14,19 @@ import type {
   TripleConvergenceMonth,
 } from '../../lib/bhavishyaMultiReportEngine';
 
+import type { BhavishyaSubViewId } from '../../types/navigation';
+import type { JournalSavePayload } from './BhavishyaAdvancedPanels';
+
+const ENGINE_TO_ORACLE_SUBVIEW: Record<string, BhavishyaSubViewId> = {
+  kp: 'nakshatra-kp',
+  parashari: 'kundali-jyotish',
+  lalkitab: 'lal-kitab',
+  nadi: 'nandi-nadi',
+  numerology: 'ganitiya-ank',
+  pakshi: 'panch-pakshi',
+  swara: 'prana',
+};
+
 // ============================================================================
 // 1. GRAND CONSENSUS DECISION ENGINE PANEL (6 DECISIONS x 7 SYSTEMS)
 // ============================================================================
@@ -21,7 +34,10 @@ import type {
 export const GrandConsensusDecisionPanel: React.FC<{
   decisions: GrandConsensusDecisionResult[];
   languageMode: AppLanguageMode;
-}> = ({ decisions, languageMode }) => {
+  targetDateIso?: string;
+  onChangeSubView?: (sub: BhavishyaSubViewId) => void;
+  onSaveToJournal?: (payload: JournalSavePayload) => void;
+}> = ({ decisions, languageMode, targetDateIso, onChangeSubView, onSaveToJournal }) => {
   const isEn = languageMode === 'en';
   const { numeralStyle } = useAppSettings();
   const fmt = (v: string | number) => formatDigits(v, numeralStyle);
@@ -29,6 +45,7 @@ export const GrandConsensusDecisionPanel: React.FC<{
   const [selectedId, setSelectedId] = useState<ConsensusDecisionId>(
     decisions[0]?.id ?? 'career-switch'
   );
+  const [savedDecisionId, setSavedDecisionId] = useState<string>('');
   const active = decisions.find((d) => d.id === selectedId) ?? decisions[0];
 
   if (!active) return null;
@@ -140,18 +157,72 @@ export const GrandConsensusDecisionPanel: React.FC<{
             </p>
           </div>
 
-          <SmallResultPill
-            percentage={active.consensusScore}
-            label={isEn ? 'Consensus' : 'सर्व-सम्मति'}
-            tone={verdictTone}
-            calculationFormula={active.formulaStr}
-            calculationReasonHi={active.masterReasoningHi}
-            calculationReasonEn={active.masterReasoningEn}
-            contextTitleHi={active.titleHi}
-            contextTitleEn={active.titleEn}
-            size="md"
-            showProgressBar={true}
-          />
+          <div className="flex flex-col items-end gap-2 shrink-0">
+            <SmallResultPill
+              percentage={active.consensusScore}
+              label={isEn ? 'Consensus' : 'सर्व-सम्मति'}
+              tone={verdictTone}
+              calculationFormula={active.formulaStr}
+              calculationReasonHi={active.masterReasoningHi}
+              calculationReasonEn={active.masterReasoningEn}
+              contextTitleHi={active.titleHi}
+              contextTitleEn={active.titleEn}
+              size="md"
+              showProgressBar={true}
+            />
+            {onSaveToJournal && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSaveToJournal({
+                    sourceLabelHi: 'महा-निर्णय सर्व-सम्मति (७ शास्त्र)',
+                    sourceLabelEn: 'Grand Consensus (7-System)',
+                    title: isEn ? active.titleEn : active.titleHi,
+                    score: active.consensusScore,
+                    verdictLabel: isEn ? active.verdictLabelEn : active.verdictLabelHi,
+                    formulaStr: active.formulaStr,
+                    generalLifeImpact: isEn ? active.masterReasoningEn : active.masterReasoningHi,
+                    targetDateIso,
+                  });
+                  setSavedDecisionId(active.id);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-[11px] font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                  {savedDecisionId === active.id ? 'check_circle' : 'bookmark_add'}
+                </span>
+                <span>
+                  {savedDecisionId === active.id
+                    ? isEn
+                      ? 'Saved to Journal'
+                      : 'डायरी में सहेजा गया'
+                    : isEn
+                      ? 'Save to Journal'
+                      : 'निर्णय डायरी में सहेजें'}
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* General Life Impact Callout */}
+        <div className="rounded border border-light-primary/25 dark:border-dark-primary/25 bg-light-primary/5 dark:bg-dark-primary/10 px-3 py-2 text-xs">
+          <span className="font-bold text-light-primary dark:text-dark-primary">
+            {isEn ? 'General Life Impact (संयुक्त फल): ' : 'संयुक्त फल · सामान्य जीवन प्रभाव: '}
+          </span>
+          <span className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+            {active.verdictTier === 'strong_go'
+              ? isEn
+                ? `With ${active.agreeCount} of ${active.totalEngines} disciplines aligned, real-world execution flows smoothly with higher confidence and lower resistance.`
+                : `${fmt(active.agreeCount)}/${fmt(active.totalEngines)} शास्त्रों की सहमति से इस निर्णय में कम अवरोध, बेहतर सहयोग और प्रत्यक्ष प्रगति मिलने की प्रबल संभावना है।`
+              : active.verdictTier === 'proceed_with_care'
+                ? isEn
+                  ? `Mixed planetary alignment means progress is attainable, but clear paperwork, realistic pacing, and backup buffers protect everyday peace.`
+                  : `मिश्रित सहमति दर्शाती है कि सफलता संभव है, पर जल्दबाज़ी से बचकर लिखित स्पष्टता व योजनाबद्ध गति रखने से अनावश्यक तनाव टलेगा।`
+                : isEn
+                  ? `Forcing this step now risks avoidable financial or emotional strain—waiting for a stronger convergence window preserves resources and peace.`
+                  : `अभी दबाव डालकर यह कदम उठाने से अनावश्यक मानसिक या आर्थिक खिंचाव हो सकता है—अनुकूल माह की प्रतीक्षा करना अधिक सुरक्षित रहेगा।`}
+          </span>
         </div>
 
         {/* Master Reasoning + Actionable Step */}
@@ -228,6 +299,18 @@ export const GrandConsensusDecisionPanel: React.FC<{
                       <span className="text-[11px] font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         · {voteText}
                       </span>
+                      {onChangeSubView && ENGINE_TO_ORACLE_SUBVIEW[eng.engineId] && (
+                        <button
+                          type="button"
+                          onClick={() => onChangeSubView(ENGINE_TO_ORACLE_SUBVIEW[eng.engineId])}
+                          className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:underline cursor-pointer"
+                        >
+                          <span>{isEn ? 'Open Oracle' : 'शास्त्र खोलें'}</span>
+                          <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+                            arrow_forward
+                          </span>
+                        </button>
+                      )}
                     </div>
                     <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                       {isEn ? eng.reasonEn : eng.reasonHi}
@@ -305,6 +388,22 @@ export const DiscrepancyResolverPanel: React.FC<{
             size="md"
             showProgressBar={true}
           />
+        </div>
+
+        {/* General Life Impact */}
+        <div className="rounded border border-light-primary/25 dark:border-dark-primary/25 bg-light-primary/5 dark:bg-dark-primary/10 px-3 py-2 text-xs">
+          <span className="font-bold text-light-primary dark:text-dark-primary">
+            {isEn ? 'General Life Impact (संयुक्त फल): ' : 'संयुक्त फल · सामान्य जीवन प्रभाव: '}
+          </span>
+          <span className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+            {report.coherenceScore >= 78
+              ? isEn
+                ? 'All five timing layers pull in a unified direction—your daily choices feel clear, grounded, and free of internal tug-of-war.'
+                : 'पाँचों भविष्य परतें एक ही दिशा में हैं—दैनिक निर्णयों में भ्रम कम रहेगा और प्रयासों का सीधा परिणाम मिलेगा।'
+              : isEn
+                ? 'Some timing layers diverge (e.g., long-term Dasha vs. short-term transit/body rhythm)—pacing long-term goals steadily while honoring daily energy prevents burnout.'
+                : 'दीर्घकालीन दशा और तात्कालिक गोचर/शारीरिक लय में अंतर है—बड़े लक्ष्यों पर शांत गति से चलते हुए दैनिक थकान व जल्दबाज़ी से बचना श्रेष्ठ रहेगा।'}
+          </span>
         </div>
 
         {/* 5 Predictive Layers Comparison Grid */}
@@ -651,13 +750,23 @@ export const TripleConvergenceTimelinePanel: React.FC<{
             </div>
           </div>
 
-          <div className="rounded border border-amber-700/25 dark:border-amber-500/25 bg-amber-50/40 dark:bg-amber-950/20 p-2.5 flex flex-col gap-1">
-            <span className="font-bold text-amber-900 dark:text-amber-300">
-              {isEn ? 'Caution / Guardrail for this Month:' : 'इस माह की प्रमुख सावधानी:'}
-            </span>
-            <p className="text-light-on-surface dark:text-dark-on-surface">
-              {isEn ? active.parashariPoint.cautionEn : active.parashariPoint.cautionHi}
-            </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <div className="rounded border border-light-primary/25 dark:border-dark-primary/25 bg-light-primary/5 dark:bg-dark-primary/10 p-2.5 flex flex-col gap-1">
+              <span className="font-bold text-light-primary dark:text-dark-primary">
+                {isEn ? 'General Life Impact (संयुक्त फल):' : 'संयुक्त फल · इस माह का जीवन प्रभाव:'}
+              </span>
+              <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                {isEn ? active.reasoningEn : active.reasoningHi}
+              </p>
+            </div>
+            <div className="rounded border border-amber-700/25 dark:border-amber-500/25 bg-amber-50/40 dark:bg-amber-950/20 p-2.5 flex flex-col gap-1">
+              <span className="font-bold text-amber-900 dark:text-amber-300">
+                {isEn ? 'Caution / Guardrail for this Month:' : 'इस माह की प्रमुख सावधानी:'}
+              </span>
+              <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                {isEn ? active.parashariPoint.cautionEn : active.parashariPoint.cautionHi}
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -1216,6 +1325,26 @@ export const EightCrisisResolutionPanel: React.FC<{
             size="md"
             showProgressBar={true}
           />
+        </div>
+
+        {/* General Life Impact */}
+        <div className="rounded border border-light-primary/25 dark:border-dark-primary/25 bg-light-primary/5 dark:bg-dark-primary/10 px-3 py-2 text-xs">
+          <span className="font-bold text-light-primary dark:text-dark-primary">
+            {isEn ? 'General Life Impact (संयुक्त फल): ' : 'संयुक्त फल · सामान्य जीवन प्रभाव: '}
+          </span>
+          <span className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+            {active.priorityLevel === 'protected'
+              ? isEn
+                ? 'Your natal shield is strong in this domain—minor setbacks pass quickly without disturbing long-term stability.'
+                : 'इस क्षेत्र में आपकी कुंडली का सुरक्षा कवच मजबूत है—छोटी चुनौतियाँ शीघ्र शांत हो जाती हैं और दीर्घकालीन स्थिरता बनी रहती है।'
+              : active.priorityLevel === 'moderate'
+                ? isEn
+                  ? 'Manageable pressure appears during challenging transits—consistent daily habits and preventive remedies keep everyday life steady.'
+                  : 'कठिन गोचर के दौरान हल्का दबाव महसूस हो सकता है—नियमित दिनचर्या व सरल सात्त्विक उपायों से जीवन सहज बना रहेगा।'
+                : isEn
+                  ? 'This area needs proactive care right now—addressing the root habit and starting the 43-day sattvic remedy noticeably lowers recurring stress.'
+                  : 'इस क्षेत्र में अभी विशेष सजगता आवश्यक है—मूल कारण को समझकर ४३-दिवसीय सात्त्विक उपाय करने से बार-बार आने वाला तनाव स्पष्ट रूप से कम होगा।'}
+          </span>
         </div>
 
         {/* 4-Engine Root-Cause Audit */}
