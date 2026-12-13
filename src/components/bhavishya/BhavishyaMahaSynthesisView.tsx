@@ -23,6 +23,27 @@ import {
   computeForeheadLines,
   computeDailyRealTimeSync,
 } from '../../lib/bhavishyaDeepEngines';
+import { calculateKPAstrology } from '../../lib/kpAstrologyEngine';
+import { calculateJaiminiProfile } from '../../lib/jaiminiSutramEngine';
+import { calculateAyurJyotish } from '../../lib/ayurJyotishEngine';
+import { buildLalKitabDeepSuite } from '../../lib/lalKitabDeepEngine';
+import { buildPanchapakshiSchedule } from '../../lib/panchapakshi';
+import {
+  auditKarmicDebtsAndSoulContract,
+  buildEightCrisisResolutions,
+  buildLiveTriClockPilot,
+  buildTripleConvergence12MonthTimeline,
+  evaluateGrandConsensusDecisions,
+  resolveMultiOracleDiscrepancies,
+} from '../../lib/bhavishyaMultiReportEngine';
+import {
+  DiscrepancyResolverPanel,
+  EightCrisisResolutionPanel,
+  GrandConsensusDecisionPanel,
+  KarmicDebtAuditorPanel,
+  LiveTriClockPilotPanel,
+  TripleConvergenceTimelinePanel,
+} from './BhavishyaMultiReportPanels';
 
 interface BhavishyaMahaSynthesisViewProps {
   panchang: PanchangData;
@@ -33,7 +54,18 @@ interface BhavishyaMahaSynthesisViewProps {
   onJumpToKundaliSubView: (sub: KundaliSubViewId) => void;
 }
 
-type SynthesisSubTab = 'spheres' | 'chougan' | 'teva' | 'forehead' | 'realtime' | 'matrix';
+type SynthesisSubTab =
+  | 'consensus'
+  | 'conflicts'
+  | 'timeline12'
+  | 'karmic'
+  | 'realtime'
+  | 'crises'
+  | 'spheres'
+  | 'chougan'
+  | 'teva'
+  | 'forehead'
+  | 'matrix';
 
 interface LifeSphereDiagnostic {
   id: 'health' | 'career' | 'marriage' | 'mind';
@@ -62,9 +94,9 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
   const isEn = languageMode === 'en';
   const { numeralStyle } = useAppSettings();
   const fmt = (v: string | number) => formatDigits(v, numeralStyle);
-  const { kundali, profile, dasha } = useUserProfile();
+  const { kundali, profile, dasha, ashtakavargaReport, birthCity } = useUserProfile();
 
-  const [activeTab, setActiveTab] = useState<SynthesisSubTab>('spheres');
+  const [activeTab, setActiveTab] = useState<SynthesisSubTab>('consensus');
   const [activeSphere, setActiveSphere] = useState<'all' | 'health' | 'career' | 'marriage' | 'mind'>('all');
 
   // Compute live multi-oracle data for the synthesis
@@ -98,6 +130,142 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
   const realTimeSync = useMemo(
     () => computeDailyRealTimeSync(nowMinutes, panchang),
     [nowMinutes, panchang]
+  );
+
+  // Additional Commercial-Safe In-House Engines for Multi-Report Synthesis
+  const kpReport = useMemo(() => calculateKPAstrology(kundali, selectedDate), [kundali, selectedDate]);
+  const jaiminiReport = useMemo(() => calculateJaiminiProfile(kundali), [kundali]);
+  const ayurJyotish = useMemo(() => calculateAyurJyotish(kundali), [kundali]);
+  const lalKitabSuite = useMemo(
+    () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, selectedDate),
+    [kundali, ashtakavargaReport, selectedDate]
+  );
+
+  const pakshiSchedule = useMemo(() => {
+    const natalMoon = kundali.planets.find((p) => p.key === 'moon');
+    const natalSun = kundali.planets.find((p) => p.key === 'sun');
+    const janmaNakshatraIndex = natalMoon?.nakshatraIndex ?? 0;
+    const birthIsShukla =
+      natalMoon && natalSun
+        ? ((natalMoon.siderealLon - natalSun.siderealLon + 360) % 360) < 180
+        : true;
+    return buildPanchapakshiSchedule({
+      panchang,
+      janmaNakshatraIndex,
+      birthIsShukla,
+      nowMinutes,
+    });
+  }, [kundali, panchang, nowMinutes]);
+
+  // 6 Multi-Report Cross-Synthesis Suites
+  const consensusDecisions = useMemo(
+    () =>
+      evaluateGrandConsensusDecisions({
+        kundali,
+        dasha,
+        ashtakavargaReport,
+        kpReport,
+        lalKitabSuite,
+        nandiNadi,
+        numerology,
+        pakshiSchedule,
+        activeNostril,
+        swaraSync: realTimeSync,
+      }),
+    [
+      kundali,
+      dasha,
+      ashtakavargaReport,
+      kpReport,
+      lalKitabSuite,
+      nandiNadi,
+      numerology,
+      pakshiSchedule,
+      activeNostril,
+      realTimeSync,
+    ]
+  );
+
+  const discrepancyReport = useMemo(
+    () =>
+      resolveMultiOracleDiscrepancies({
+        kundali,
+        dasha,
+        ashtakavargaReport,
+        kpReport,
+        lalKitabSuite,
+        hastarekha,
+        ayurJyotish,
+        pakshiSchedule,
+        swaraSync: realTimeSync,
+      }),
+    [
+      kundali,
+      dasha,
+      ashtakavargaReport,
+      kpReport,
+      lalKitabSuite,
+      hastarekha,
+      ayurJyotish,
+      pakshiSchedule,
+      realTimeSync,
+    ]
+  );
+
+  const convergence12Months = useMemo(
+    () =>
+      buildTripleConvergence12MonthTimeline({
+        kundali,
+        ashtakavargaReport,
+        birthDateStr: profile.birthDateStr,
+        birthTimeStr: profile.birthTimeStr,
+        birthCity,
+        startDate: selectedDate,
+        numerology,
+        lalKitabSuite,
+      }),
+    [
+      kundali,
+      ashtakavargaReport,
+      profile.birthDateStr,
+      profile.birthTimeStr,
+      birthCity,
+      selectedDate,
+      numerology,
+      lalKitabSuite,
+    ]
+  );
+
+  const karmicAudit = useMemo(
+    () =>
+      auditKarmicDebtsAndSoulContract({
+        kundali,
+        lalKitabSuite,
+        jaiminiReport,
+        hastarekha,
+      }),
+    [kundali, lalKitabSuite, jaiminiReport, hastarekha]
+  );
+
+  const liveTriClockPilot = useMemo(
+    () =>
+      buildLiveTriClockPilot({
+        pakshiSchedule,
+        sunriseMinutes: panchang.sunriseMinutes,
+      }),
+    [pakshiSchedule, panchang.sunriseMinutes]
+  );
+
+  const eightCrises = useMemo(
+    () =>
+      buildEightCrisisResolutions({
+        kundali,
+        ashtakavargaReport,
+        lalKitabSuite,
+        kpReport,
+        ayurJyotish,
+      }),
+    [kundali, ashtakavargaReport, lalKitabSuite, kpReport, ayurJyotish]
   );
 
   // Composite Life Power Index
@@ -331,18 +499,101 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
         className="flex flex-wrap items-center gap-1.5 p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container"
       >
         {[
-          { id: 'spheres', hi: '४ प्रमुख जीवन क्षेत्र', en: '4 Life Spheres', icon: 'grid_view' },
-          { id: 'chougan', hi: 'चौगान भाग्य चक्र', en: 'Chougan Destiny Cross', icon: 'explore' },
-          { id: 'teva', hi: 'लाल किताब तेवा निदान', en: 'Lal Kitab Teva Suite', icon: 'menu_book' },
-          { id: 'forehead', hi: 'सामुद्रिक ललाट सप्त-रेखा', en: 'Forehead 7-Lines', icon: 'face' },
-          { id: 'realtime', hi: 'दैनिक स्वर व काल मिलान', en: 'Real-Time Swara Sync', icon: 'schedule' },
-          { id: 'matrix', hi: '१४ विद्या मैट्रिक्स', en: '14-Oracle Matrix', icon: 'dashboard' },
+          {
+            id: 'consensus',
+            hi: 'महा-निर्णय सर्व-सम्मति',
+            en: 'Grand Consensus (7-Sys)',
+            icon: 'how_to_vote',
+            hintHi: 'इंजन: KP + पाराशरी दशा/SAV + लाल किताब १९३९ + नंदी नाड़ी + अंक विद्या + पंच पक्षी + स्वरोदय',
+            hintEn: 'Engines: KP + Parashari Dasha/SAV + Lal Kitab 1939 + Nandi Nadi + Numerology + Panch Pakshi + Swara',
+          },
+          {
+            id: 'conflicts',
+            hi: 'विरोधाभास समाधान',
+            en: 'Conflict Resolver',
+            icon: 'compare_arrows',
+            hintHi: 'इंजन: ५-परत तुलनात्मक निदान (पाराशरी + लाल किताब + KP + आयुर्ज्योतिष + पंच पक्षी/स्वर)',
+            hintEn: 'Engines: 5-Layer Cross-Audit (Parashari + Lal Kitab + KP + Ayur-Jyotish + Pakshi/Swara)',
+          },
+          {
+            id: 'timeline12',
+            hi: '१२-माह त्रिकाल अभिसरण',
+            en: '12-Month Convergence',
+            icon: 'timeline',
+            hintHi: 'इंजन: दशा+गोचर+अष्टकवर्ग + पर्सनल मंथ अंकशास्त्र + लाल किताब वर्षफल',
+            hintEn: 'Engines: Dasha+Gochar+SAV + Numerology Personal Months + Lal Kitab Varshaphal',
+          },
+          {
+            id: 'karmic',
+            hi: 'कर्मिक ऋण व अनुबंध',
+            en: 'Karmic Debt Auditor',
+            icon: 'history_edu',
+            hintHi: 'इंजन: लाल किताब ९-ऋण + महर्षि जैमिनी चर कारक + नंदी नाड़ी राहु-केतु + हस्तरेखा',
+            hintEn: 'Engines: Lal Kitab 9-Rins + Jaimini Chara Karakas + Nandi Nadi Axis + Palmistry',
+          },
+          {
+            id: 'realtime',
+            hi: 'त्रि-घड़ी लाइव पायलट',
+            en: 'Live Tri-Clock Pilot',
+            icon: 'schedule',
+            hintHi: 'इंजन: पंच पक्षी १० याम + ग्रह होरा + इड़ा/पिंगला स्वरोदय लाइव इंजन',
+            hintEn: 'Engines: Panch Pakshi 10-Yama + Planetary Hora + Live Ida/Pingala Swara Engine',
+          },
+          {
+            id: 'crises',
+            hi: '८ संकट समाधान',
+            en: '8 Crisis Resolver',
+            icon: 'health_and_safety',
+            hintHi: 'इंजन: पाराशरी भाव ६/८/१२ + लाल किताब + KP कार्येश + आयुर्ज्योतिष त्रिदोष',
+            hintEn: 'Engines: Parashari H6/8/12 + Lal Kitab + KP Significators + Ayur-Jyotish Tridosha',
+          },
+          {
+            id: 'spheres',
+            hi: '४ जीवन क्षेत्र',
+            en: '4 Life Spheres',
+            icon: 'grid_view',
+            hintHi: 'इंजन: हस्तरेखा + नंदी नाड़ी + अंकशास्त्र + स्वरोदय',
+            hintEn: 'Engines: Palmistry + Nandi Nadi + Numerology + Swara Vigyan',
+          },
+          {
+            id: 'chougan',
+            hi: 'चौगान भाग्य चक्र',
+            en: 'Chougan Cross',
+            icon: 'explore',
+            hintHi: 'इंजन: चौगान चतुष्कोण भाग्य इंजन (bhavishyaDeepEngines)',
+            hintEn: 'Engine: Chougan 4-Corner Destiny Engine (bhavishyaDeepEngines)',
+          },
+          {
+            id: 'teva',
+            hi: 'लाल किताब तेवा',
+            en: 'Lal Kitab Teva',
+            icon: 'menu_book',
+            hintHi: 'इंजन: लाल किताब १९३९ विशेष तेवा निदान (अंधा, धर्मी, रतौंधी, बीमार)',
+            hintEn: 'Engine: Lal Kitab 1939 Special Teva Diagnostic Engine',
+          },
+          {
+            id: 'forehead',
+            hi: 'ललाट सप्त-रेखा',
+            en: 'Forehead 7-Lines',
+            icon: 'face',
+            hintHi: 'इंजन: सामुद्रिक ललाट सप्त-ग्रह रेखा इंजन',
+            hintEn: 'Engine: Samudrika Forehead 7-Line Planetary Engine',
+          },
+          {
+            id: 'matrix',
+            hi: '१४ विद्या मैट्रिक्स',
+            en: '14-Oracle Matrix',
+            icon: 'dashboard',
+            hintHi: 'इंजन: सभी १४ भविष्य विद्याओं का लाइव संकलित डैशबोर्ड',
+            hintEn: 'Engine: All 14 Divinatory Oracles Live Matrix',
+          },
         ].map((tab) => (
           <button
             key={tab.id}
             type="button"
+            title={isEn ? tab.hintEn : tab.hintHi}
             onClick={() => setActiveTab(tab.id as SynthesisSubTab)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               activeTab === tab.id
                 ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs'
                 : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-high'
@@ -355,6 +606,42 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
           </button>
         ))}
       </nav>
+
+      {/* NEW MULTI-REPORT CROSS-SYNTHESIS PANELS */}
+      {activeTab === 'consensus' && (
+        <GrandConsensusDecisionPanel
+          decisions={consensusDecisions}
+          languageMode={languageMode}
+        />
+      )}
+
+      {activeTab === 'conflicts' && (
+        <DiscrepancyResolverPanel
+          report={discrepancyReport}
+          languageMode={languageMode}
+        />
+      )}
+
+      {activeTab === 'timeline12' && (
+        <TripleConvergenceTimelinePanel
+          months={convergence12Months}
+          languageMode={languageMode}
+        />
+      )}
+
+      {activeTab === 'karmic' && (
+        <KarmicDebtAuditorPanel
+          audit={karmicAudit}
+          languageMode={languageMode}
+        />
+      )}
+
+      {activeTab === 'crises' && (
+        <EightCrisisResolutionPanel
+          crises={eightCrises}
+          languageMode={languageMode}
+        />
+      )}
 
       {/* 3. SUB-TAB 1: 4 CORE LIFE SPHERES DIAGNOSTICS */}
       {activeTab === 'spheres' && (
@@ -716,70 +1003,12 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
         </section>
       )}
 
-      {/* 7. SUB-TAB 5: REAL-TIME DAILY SWARA & MUHURTA SYNCHRONIZER */}
+      {/* 7. SUB-TAB 5: UPGRADED LIVE 24-HOUR TRI-CLOCK PILOT (PAKSHI + HORA + SWARA) */}
       {activeTab === 'realtime' && (
-        <section className="flex flex-col gap-3.5">
-          <div className="rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline-variant/50 pb-3">
-              <div>
-                <h3 className="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? 'Real-Time Swara, Hora & Muhurta Synchronizer' : 'तात्कालिक दैनिक स्वर व काल मिलान (Real-Time Swara Sync)'}
-                </h3>
-                <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn
-                    ? 'Matches live minute-of-day with active nostril current (Ida/Pingala) for optimum action selection.'
-                    : 'दिन के वर्तमान समय अनुसार सक्रिय नाड़ी (इड़ा/पिंगला) से कार्यों का श्रेष्ठ तालमेल एवं वर्जित कार्यों की पहचान।'}
-                </span>
-              </div>
-
-              <SmallResultPill
-                percentage={realTimeSync.resonancePct}
-                label={isEn ? 'Live Resonance' : 'तात्कालिक सामंजस्य'}
-                tone="good"
-                calculationReasonHi={realTimeSync.muhurtaSyncVerdictHi}
-                calculationReasonEn={realTimeSync.muhurtaSyncVerdictEn}
-                contextTitleHi="दैनिक स्वर व काल मिलान"
-                contextTitleEn="Real-Time Swara Alignment"
-                showProgressBar={true}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="rounded-md border border-blue-700/30 bg-blue-50/50 dark:bg-blue-950/20 p-3.5 flex flex-col gap-2">
-                <div className="flex items-center gap-2 font-bold text-blue-900 dark:text-blue-300">
-                  <span className="material-symbols-outlined text-[16px]">air</span>
-                  <span>{isEn ? 'Active Nostril Current' : 'वर्तमान सक्रिय स्वर'}</span>
-                </div>
-                <div className="font-mono text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? realTimeSync.activeSwaraEn : realTimeSync.activeSwaraHi}
-                </div>
-                <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-                  {isEn ? realTimeSync.swaraNatureEn : realTimeSync.swaraNatureHi}
-                </p>
-              </div>
-
-              <div className="rounded-md border border-emerald-700/30 bg-emerald-50/50 dark:bg-emerald-950/20 p-3.5 flex flex-col gap-2">
-                <div className="flex items-center gap-2 font-bold text-emerald-900 dark:text-emerald-300">
-                  <span className="material-symbols-outlined text-[16px]">task_alt</span>
-                  <span>{isEn ? 'Best Actions to Undertake Now' : 'इस समय करने योग्य श्रेष्ठ कार्य'}</span>
-                </div>
-                <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-                  {isEn ? realTimeSync.optimumActionEn : realTimeSync.optimumActionHi}
-                </p>
-              </div>
-
-              <div className="rounded-md border border-rose-700/30 bg-rose-50/50 dark:bg-rose-950/20 p-3.5 flex flex-col gap-2 md:col-span-2">
-                <div className="flex items-center gap-2 font-bold text-rose-900 dark:text-rose-300">
-                  <span className="material-symbols-outlined text-[16px]">block</span>
-                  <span>{isEn ? 'Actions to Postpone / Avoid Right Now' : 'इस समय वर्जित या टालने योग्य कार्य'}</span>
-                </div>
-                <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-                  {isEn ? realTimeSync.activitiesToAvoidEn : realTimeSync.activitiesToAvoidHi}
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
+        <LiveTriClockPilotPanel
+          pilot={liveTriClockPilot}
+          languageMode={languageMode}
+        />
       )}
 
       {/* 8. SUB-TAB 6: 14-ORACLE MATRIX GRID */}
