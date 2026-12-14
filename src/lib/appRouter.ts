@@ -212,6 +212,7 @@ const BHAVISHYA_SLUG_TO_ID: Record<string, BhavishyaSubViewId> = {
   guhya: 'guhya',
   prana: 'prana',
   'ramal-shalaka': 'ramal-shalaka',
+  vastu: 'vastu',
   ramal: 'ramal-shalaka',
 };
 
@@ -522,6 +523,7 @@ export const BHAVISHYA_SUB_LABELS: Record<BhavishyaSubViewId, string> = {
   guhya: 'गुह्य विद्या',
   prana: 'प्राण विद्या',
   'ramal-shalaka': 'रमल व राम शलाका',
+  vastu: 'वास्तु व दिशा',
 };
 
 export const SETTINGS_SUB_LABELS: Record<SettingsSubViewId, string> = {
@@ -601,6 +603,7 @@ export const BHAVISHYA_SUB_LABELS_EN: Record<BhavishyaSubViewId, string> = {
   guhya: 'Guhya Esoteric Vidya',
   prana: 'Prana Swara Vidya',
   'ramal-shalaka': 'Ramal & Ram Shalaka',
+  vastu: 'Vedic Vastu',
 };
 
 export const SETTINGS_SUB_LABELS_EN: Record<SettingsSubViewId, string> = {

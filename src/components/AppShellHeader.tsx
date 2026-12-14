@@ -158,8 +158,8 @@ export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
     Icon: Flame,
     hi: 'साधना',
     en: 'Sadhana',
-    descHi: 'भक्ति, चालीसा, १०८ जप माला',
-    descEn: 'Bhakti, Stotras & Japa',
+    descHi: 'पाठ, जप, मंत्र व साधना डायरी',
+    descEn: 'Paath, Japa, Mantras & Journal',
     activeGradient: 'from-rose-500 via-pink-600 to-orange-500',
     iconBg: 'bg-rose-100 dark:bg-rose-500/20',
     iconText: 'text-rose-600 dark:text-rose-300',
@@ -171,8 +171,8 @@ export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
     Icon: Brain,
     hi: 'मन व व्यवहार',
     en: 'Mann',
-    descHi: 'दशा मनोविज्ञान व डायरी',
-    descEn: 'Mind pulse & journal',
+    descHi: 'मूड, चंद्र, स्वप्न व दिनचर्या',
+    descEn: 'Mood, moon, dreams & routine',
     activeGradient: 'from-blue-600 to-cyan-500',
     iconBg: 'bg-blue-100 dark:bg-blue-500/20',
     iconText: 'text-blue-600 dark:text-blue-300',
@@ -190,19 +190,6 @@ export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
     iconBg: 'bg-fuchsia-100 dark:bg-fuchsia-500/20',
     iconText: 'text-fuchsia-600 dark:text-fuchsia-300',
     glowClass: 'shadow-fuchsia-500/30',
-  },
-  {
-    id: 'observatory',
-    group: 'more',
-    Icon: Globe2,
-    hi: '३D खगोल',
-    en: '3D Sky',
-    descHi: 'लाइव ग्रह वेधशाला व गोचर',
-    descEn: 'Interactive 3D Orrery',
-    activeGradient: 'from-sky-500 via-cyan-500 to-teal-500',
-    iconBg: 'bg-sky-100 dark:bg-sky-500/20',
-    iconText: 'text-sky-600 dark:text-sky-300',
-    glowClass: 'shadow-sky-500/30',
   },
   {
     id: 'settings',
@@ -233,6 +220,8 @@ function isTabActive(activeTab: WorkspaceTabId, itemId: WorkspaceTabId): boolean
   if (itemId === 'sadhana' && activeTab === 'pooja') return true;
   if (itemId === 'mann' && activeTab === 'jyotish') return true;
   if (itemId === 'panchang' && activeTab === 'transits') return true;
+  // 3D sky is reached from कुंडली (and home/kundali shortcuts), so highlight कुंडली there.
+  if (itemId === 'kundali' && activeTab === 'observatory') return true;
   return false;
 }
 

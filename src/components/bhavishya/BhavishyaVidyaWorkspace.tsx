@@ -1,3 +1,4 @@
+import { VastuDirectionView } from '../jyotish/VastuDirectionView';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
 import type { PanchangData } from '../../lib/vedicPanchang';
@@ -34,6 +35,8 @@ interface BhavishyaVidyaWorkspaceProps {
   subView: BhavishyaSubViewId;
   onChangeSubView: (sub: BhavishyaSubViewId) => void;
   onJumpToKundaliSubView: (sub: KundaliSubViewId) => void;
+  /** Open a Panchang sub-view (used for पंच पक्षी, which lives in पंचांग). */
+  onOpenPanchangSubView?: (subView: 'panchapakshi') => void;
 }
 
 interface VidyaTabMeta {
@@ -64,16 +67,47 @@ export const BHAVISHYA_VIDYA_TABS: VidyaTabMeta[] = [
   { id: 'ramal-shalaka', index: 14, group: 'esoteric', hi: 'रमल व राम शलाका', en: 'Ramal & Shalaka', icon: 'casino', engineHintHi: 'संचालित: इन-हाउस रमल प्रश्नावली एवं श्री राम शलाका ओरेकल इंजन', engineHintEn: 'Powered by In-House Ramal Prashnavali & Shri Ram Shalaka Oracle Engine' },
 ];
 
+/**
+ * These 3 already have a proper home elsewhere, so they are not listed here again
+ * (picking them jumps to their real place): कुंडली ज्योतिष & लाल किताब → कुंडली tab,
+ * पंच पक्षी → पंचांग tab. Vastu (moved from "मन") is added here.
+ */
+const DUPLICATE_ELSEWHERE = new Set<BhavishyaSubViewId>(['kundali-jyotish', 'lal-kitab', 'panch-pakshi']);
+const VASTU_TAB: VidyaTabMeta = {
+  id: 'vastu',
+  index: 15,
+  group: 'vedic',
+  hi: 'वास्तु व दिशा',
+  en: 'Vedic Vastu',
+  icon: 'explore',
+  engineHintHi: 'घर व कार्यस्थल की दिशा, वास्तु सुझाव',
+  engineHintEn: 'Home & workplace directions, Vastu tips',
+};
+const MENU_TABS: VidyaTabMeta[] = [
+  ...BHAVISHYA_VIDYA_TABS.filter((t) => !DUPLICATE_ELSEWHERE.has(t.id)),
+  VASTU_TAB,
+];
+const ALL_TABS: VidyaTabMeta[] = [...BHAVISHYA_VIDYA_TABS, VASTU_TAB];
+
+
 export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = ({
   panchang,
   selectedDate,
   nowMinutes,
   languageMode,
   subView,
-  onChangeSubView,
+  onChangeSubView: onChangeSubViewRaw,
   onJumpToKundaliSubView,
+  onOpenPanchangSubView,
 }) => {
   const isEn = languageMode === 'en';
+  // Send duplicates to their real home instead of showing a second copy here.
+  const onChangeSubView = (id: BhavishyaSubViewId) => {
+    if (id === 'kundali-jyotish') return onJumpToKundaliSubView?.('overview');
+    if (id === 'lal-kitab') return onJumpToKundaliSubView?.('lal-kitab');
+    if (id === 'panch-pakshi' && onOpenPanchangSubView) return onOpenPanchangSubView('panchapakshi');
+    return onChangeSubViewRaw(id);
+  };
   const { numeralStyle } = useAppSettings();
   const { showToast } = useToast();
   const fmt = (v: string | number) => formatDigits(v, numeralStyle);
@@ -108,7 +142,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
   const visibleTabs = useMemo(() => {
     const q = oracleSearch.trim().toLowerCase();
     if (q) {
-      return BHAVISHYA_VIDYA_TABS.filter(
+      return MENU_TABS.filter(
         (t) =>
           t.en.toLowerCase().includes(q) ||
           t.hi.toLowerCase().includes(q) ||
@@ -117,13 +151,13 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
       );
     }
     return groupFilter === 'all' || groupFilter === 'synthesis'
-      ? BHAVISHYA_VIDYA_TABS
-      : BHAVISHYA_VIDYA_TABS.filter((t) => t.group === groupFilter);
+      ? MENU_TABS
+      : MENU_TABS.filter((t) => t.group === groupFilter);
   }, [groupFilter, oracleSearch]);
 
   const activeTabMeta =
-    BHAVISHYA_VIDYA_TABS.find((t) => t.id === subView) ?? BHAVISHYA_VIDYA_TABS[0];
-  const activeTabIdx = BHAVISHYA_VIDYA_TABS.findIndex((t) => t.id === activeTabMeta.id);
+    ALL_TABS.find((t) => t.id === subView) ?? ALL_TABS[0];
+  const activeTabIdx = MENU_TABS.findIndex((t) => t.id === activeTabMeta.id);
 
   const handleTogglePin = (id: BhavishyaSubViewId) => {
     const next = togglePinnedTool('bhavishya', id);
@@ -236,8 +270,8 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
               <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium">
                 {isSelfActive
                   ? isEn
-                    ? 'All 14 Oracles Linked to This Kundali'
-                    : 'सभी १४ विद्याएँ इस कुंडली से सीधे जुड़ी हैं'
+                    ? `All ${MENU_TABS.length} Oracles Linked to This Kundali`
+                    : `सभी ${fmt(MENU_TABS.length)} विद्याएँ इस कुंडली से सीधे जुड़ी हैं`
                   : isEn
                     ? 'Viewing Comparison Profile'
                     : 'अन्य प्रोफ़ाइल का तुलनात्मक विश्लेषण'}
@@ -333,7 +367,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') setOracleSearch('');
                 }}
-                placeholder={isEn ? 'Search 14 oracles...' : '१४ विद्याएँ खोजें...'}
+                placeholder={isEn ? 'Search oracles...' : 'विद्या खोजें...'}
                 aria-label={isEn ? 'Search Bhavishya oracles' : 'भविष्य विद्या खोजें'}
                 className="h-8 w-44 sm:w-52 pl-8 pr-6 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary"
               />
@@ -379,8 +413,8 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
                     onClick={() => {
                       const prev =
                         activeTabIdx > 0
-                          ? BHAVISHYA_VIDYA_TABS[activeTabIdx - 1]
-                          : BHAVISHYA_VIDYA_TABS[BHAVISHYA_VIDYA_TABS.length - 1];
+                          ? MENU_TABS[activeTabIdx - 1]
+                          : MENU_TABS[MENU_TABS.length - 1];
                       onChangeSubView(prev.id);
                     }}
                     aria-label={isEn ? 'Previous oracle' : 'पिछली विद्या'}
@@ -389,15 +423,15 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
                     <span className="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span>
                   </button>
                   <span className="font-mono text-[11px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant px-0.5">
-                    {Math.max(1, activeTabIdx + 1)}/{BHAVISHYA_VIDYA_TABS.length}
+                    {Math.max(1, activeTabIdx + 1)}/{MENU_TABS.length}
                   </span>
                   <button
                     type="button"
                     onClick={() => {
                       const next =
-                        activeTabIdx >= 0 && activeTabIdx < BHAVISHYA_VIDYA_TABS.length - 1
-                          ? BHAVISHYA_VIDYA_TABS[activeTabIdx + 1]
-                          : BHAVISHYA_VIDYA_TABS[0];
+                        activeTabIdx >= 0 && activeTabIdx < MENU_TABS.length - 1
+                          ? MENU_TABS[activeTabIdx + 1]
+                          : MENU_TABS[0];
                       onChangeSubView(next.id);
                     }}
                     aria-label={isEn ? 'Next oracle' : 'अगली विद्या'}
@@ -566,7 +600,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
               {isEn ? 'Pinned:' : 'पिन:'}
             </span>
             {pinnedIds.map((pid) => {
-              const tab = BHAVISHYA_VIDYA_TABS.find((t) => t.id === pid);
+              const tab = MENU_TABS.find((t) => t.id === pid);
               if (!tab) return null;
               return (
                 <button
@@ -600,11 +634,11 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
             onSelect={setGroupFilter}
             items={[
               { id: 'synthesis', icon: 'auto_awesome', label: isEn ? 'Maha Synthesis' : 'महा-संश्लेषण' },
-              { id: 'all', icon: 'apps', label: isEn ? 'All 14' : 'सभी १४ विद्याएँ' },
-              { id: 'vedic', icon: 'temple_hindu', label: isEn ? 'Vedic & Nadi' : 'वैदिक, नाड़ी व अंक', badge: fmt(6) },
-              { id: 'body', icon: 'back_hand', label: isEn ? 'Palm & Body' : 'हस्त व सामुद्रिक', badge: fmt(3) },
-              { id: 'cards', icon: 'style', label: isEn ? 'Chinese & Tarot' : 'चीनी व टैरो', badge: fmt(2) },
-              { id: 'esoteric', icon: 'visibility', label: isEn ? 'Esoteric & Ramal' : 'गुह्य, प्राण व रमल', badge: fmt(3) },
+              { id: 'all', icon: 'apps', label: isEn ? `All ${MENU_TABS.length}` : `सभी ${fmt(MENU_TABS.length)} विद्याएँ` },
+              { id: 'vedic', icon: 'temple_hindu', label: isEn ? 'Vedic, Numbers & Vastu' : 'वैदिक, अंक व वास्तु', badge: fmt(MENU_TABS.filter((t) => t.group === 'vedic').length) },
+              { id: 'body', icon: 'back_hand', label: isEn ? 'Palm & Body' : 'हस्त व सामुद्रिक', badge: fmt(MENU_TABS.filter((t) => t.group === 'body').length) },
+              { id: 'cards', icon: 'style', label: isEn ? 'Chinese & Tarot' : 'चीनी व टैरो', badge: fmt(MENU_TABS.filter((t) => t.group === 'cards').length) },
+              { id: 'esoteric', icon: 'visibility', label: isEn ? 'Esoteric & Ramal' : 'गुह्य, प्राण व रमल', badge: fmt(MENU_TABS.filter((t) => t.group === 'esoteric').length) },
             ]}
           />
 
@@ -635,7 +669,6 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
                   id: tab.id,
                   label: isEn ? tab.en : tab.hi,
                   icon: tab.icon,
-                  badge: fmt(tab.index),
                   title: isEn ? tab.engineHintEn : tab.engineHintHi,
                 }))}
               />
@@ -700,6 +733,8 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
               onJumpToKundaliSubView={onJumpToKundaliSubView}
             />
           )}
+
+          {subView === 'vastu' && <VastuDirectionView panchang={panchang} languageMode={languageMode} />}
 
           {(subView === 'guhya' || subView === 'prana' || subView === 'ramal-shalaka') && (
             <EsotericAndRamalView

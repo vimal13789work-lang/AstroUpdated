@@ -1337,8 +1337,8 @@ const QUICK_COMMANDS: QuickCommandItem[] = [
     icon: 'keyboard',
     titleHi: 'कीबोर्ड शॉर्टकट मार्गदर्शिका (?)',
     titleEn: 'Keyboard Shortcuts Guide (?)',
-    descHi: 'सभी त्वरित कुंजियों (⌘K, Alt+C, Alt+T, Alt+1–8) की सूची देखें',
-    descEn: 'View all keyboard shortcuts (⌘K, Alt+C, Alt+T, Alt+1–8)',
+    descHi: 'सभी त्वरित कुंजियों (⌘K, Alt+C, Alt+T, Alt+1–7) की सूची देखें',
+    descEn: 'View all keyboard shortcuts (⌘K, Alt+C, Alt+T, Alt+1–7)',
     keywords: 'keyboard shortcuts hotkeys help keys शॉर्टकट कुंजी',
   },
   {

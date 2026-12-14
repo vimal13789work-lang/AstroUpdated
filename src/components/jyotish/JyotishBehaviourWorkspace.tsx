@@ -75,6 +75,8 @@ interface JyotishBehaviourWorkspaceProps {
   onOpenShareStudio?: () => void;
 }
 
+// "मन" now holds only mind & daily-rhythm tools. Mantras, sadhana tracker and scriptural guide
+// moved to the साधना tab; Vastu moved to भविष्य विद्या; the glossary is in the top bar (शब्दकोश).
 const WORKSPACE_TABS: {
   id: JyotishBehaviourTabId;
   labelHi: string;
@@ -83,13 +85,8 @@ const WORKSPACE_TABS: {
 }[] = [
   { id: 'behaviour-hub', labelHi: 'मनोविज्ञान व व्यवहार', labelEn: 'Behaviour Hub', icon: 'psychology' },
   { id: 'chandra-science', labelHi: 'चन्द्र विज्ञान व खगोल', labelEn: 'Chandra & Khagol', icon: 'brightness_3' },
-  { id: 'wisdom-glossary', labelHi: 'ज्योतिष ज्ञान व शब्दकोश', labelEn: 'Wisdom & Glossary', icon: 'menu_book' },
-  { id: 'mantra-rituals', labelHi: 'दैनिक मंत्र व अनुष्ठान', labelEn: 'Mantras & Rituals', icon: 'spa' },
-  { id: 'sadhana-journal', labelHi: 'साधना प्रगति व डायरी', labelEn: 'Sadhana & Journal', icon: 'task_alt' },
-  { id: 'scriptural-guide', labelHi: 'शास्त्रीय मार्गदर्शिका', labelEn: 'Scriptural Guide', icon: 'auto_stories' },
   { id: 'swapna-shastra', labelHi: 'स्वप्न शास्त्र', labelEn: 'Swapna Shastra', icon: 'bedtime' },
   { id: 'dinacharya', labelHi: 'दिनचर्या व ऋतुचर्या', labelEn: 'Dinacharya & Ritu', icon: 'schedule' },
-  { id: 'vastu-shastra', labelHi: 'वास्तु व दिशा दर्शक', labelEn: 'Vedic Vastu', icon: 'explore' },
 ];
 
 const PRANAYAMA_PRESETS = [
@@ -260,35 +257,16 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
     () => [
       {
         id: 'mind' as const,
-        labelHi: 'मन, साधना व दिनचर्या',
+        labelHi: 'मन व दिनचर्या',
         labelEn: 'Mind & Daily Rhythm',
         icon: 'psychology',
-        tabs: ['behaviour-hub', 'sadhana-journal', 'dinacharya', 'swapna-shastra'] as JyotishBehaviourTabId[],
-      },
-      {
-        id: 'wisdom' as const,
-        labelHi: 'चन्द्र, मंत्र व वास्तु',
-        labelEn: 'Mantras, Wisdom & Vastu',
-        icon: 'spa',
-        tabs: [
-          'chandra-science',
-          'mantra-rituals',
-          'wisdom-glossary',
-          'scriptural-guide',
-          'vastu-shastra',
-        ] as JyotishBehaviourTabId[],
+        tabs: ['behaviour-hub', 'chandra-science', 'dinacharya', 'swapna-shastra'] as JyotishBehaviourTabId[],
       },
     ],
     []
   );
 
-  const [activeCategoryId, setActiveCategoryId] = useState<'mind' | 'wisdom'>(() =>
-    ['chandra-science', 'mantra-rituals', 'wisdom-glossary', 'scriptural-guide', 'vastu-shastra'].includes(
-      controlledSubTab ?? 'behaviour-hub'
-    )
-      ? 'wisdom'
-      : 'mind'
-  );
+  const [activeCategoryId, setActiveCategoryId] = useState<'mind'>('mind');
 
   useEffect(() => {
     const found = JYOTISH_CATEGORIES.find((cat) => cat.tabs.includes(activeSubTab));
@@ -414,6 +392,7 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
             role="group"
+            hidden={JYOTISH_CATEGORIES.length < 2}
             aria-label={pickLang(languageMode, 'मन व ज्ञान विभाग', 'Mind & Wisdom Categories')}
             className="inline-flex max-w-full items-center p-1 rounded-xl border border-sky-200/80 dark:border-sky-800/60 bg-sky-50/75 dark:bg-sky-950/35 gap-1 overflow-x-auto no-scrollbar overscroll-x-contain"
           >

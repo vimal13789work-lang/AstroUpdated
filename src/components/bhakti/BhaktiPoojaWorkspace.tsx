@@ -1,3 +1,4 @@
+import { SadhanaPracticeViews } from './SadhanaPracticeViews';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BHAKTI_CATEGORY_TABS,
@@ -163,6 +164,70 @@ interface BhaktiPoojaWorkspaceProps {
   routeCategory?: BhaktiCategoryId;
   routeEntryId?: string | null;
   onRouteChange?: (category: BhaktiCategoryId, entryId: string | null) => void;
+  /** Date used by the practice tracker / mantra views (defaults to today). */
+  selectedDate?: Date;
+  /** Open a specific section (e.g. from an old "मन" link). */
+  requestedMode?: SadhanaModeId | null;
+}
+
+export type SadhanaModeId =
+  | 'library'
+  | 'katha'
+  | 'shastra'
+  | 'prashnavali'
+  | 'mala'
+  | 'mantra-rituals'
+  | 'yantra'
+  | 'sankalp'
+  | 'anushthan'
+  | 'tracker';
+
+/** 10 Sadhana sections in 3 simple groups. */
+const SADHANA_GROUPS: {
+  id: 'path' | 'jap' | 'pragati';
+  icon: string;
+  hi: string;
+  en: string;
+  modes: { id: SadhanaModeId; icon: string; hi: string; en: string }[];
+}[] = [
+  {
+    id: 'path',
+    icon: 'menu_book',
+    hi: 'पाठ व कथा',
+    en: 'Read & Listen',
+    modes: [
+      { id: 'library', icon: 'menu_book', hi: 'आरती, चालीसा, स्तोत्र', en: 'Library' },
+      { id: 'katha', icon: 'auto_stories', hi: 'कहानी / कथा', en: 'Katha' },
+      { id: 'shastra', icon: 'history_edu', hi: 'शास्त्रीय मार्गदर्शिका', en: 'Scriptural Guide' },
+      { id: 'prashnavali', icon: 'grid_on', hi: 'राम प्रश्नावली', en: 'Prashnavali' },
+    ],
+  },
+  {
+    id: 'jap',
+    icon: 'radio_button_checked',
+    hi: 'जप, मंत्र व ध्यान',
+    en: 'Japa, Mantra & Dhyana',
+    modes: [
+      { id: 'mala', icon: 'radio_button_checked', hi: 'डिजिटल माला', en: 'Digital Mala' },
+      { id: 'mantra-rituals', icon: 'spa', hi: 'आज के मंत्र व अनुष्ठान', en: "Today's Mantras" },
+      { id: 'yantra', icon: 'filter_vintage', hi: 'यन्त्र व मुद्रा', en: 'Yantra & Mudra' },
+    ],
+  },
+  {
+    id: 'pragati',
+    icon: 'task_alt',
+    hi: 'संकल्प व प्रगति',
+    en: 'Sankalpa & Progress',
+    modes: [
+      { id: 'tracker', icon: 'task_alt', hi: 'साधना प्रगति व डायरी', en: 'Tracker & Journal' },
+      { id: 'sankalp', icon: 'volunteer_activism', hi: 'संकल्प', en: 'Sankalpa' },
+      { id: 'anushthan', icon: 'event_repeat', hi: '४०-दिन अनुष्ठान', en: 'Anushthan' },
+    ],
+  },
+];
+
+function findSadhanaGroup(mode: SadhanaModeId) {
+  return SADHANA_GROUPS.find((g) => g.modes.some((m) => m.id === mode)) ?? SADHANA_GROUPS[0];
 }
 
 function loadFavorites(): string[] {
@@ -245,6 +310,8 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
   routeCategory,
   routeEntryId,
   onRouteChange,
+  selectedDate,
+  requestedMode,
 }) => {
   const isEn = languageMode === 'en';
   const { showToast } = useToast();
@@ -301,9 +368,11 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
   const [copiedEntry, setCopiedEntry] = useState<boolean>(false);
   const [activeManualStanza, setActiveManualStanza] = useState<number | null>(null);
   const [checkedSamagri, setCheckedSamagri] = useState<Record<string, boolean>>({});
-  const [workspaceMode, setWorkspaceMode] = useState<
-    'library' | 'mala' | 'prashnavali' | 'anushthan' | 'yantra' | 'sankalp' | 'katha'
-  >('library');
+  const [workspaceMode, setWorkspaceMode] = useState<SadhanaModeId>(requestedMode ?? 'library');
+  useEffect(() => {
+    if (requestedMode) setWorkspaceMode(requestedMode);
+  }, [requestedMode]);
+  const activeSadhanaGroup = findSadhanaGroup(workspaceMode);
 
   // UX Upgrades: Collapsible Companion Dock, Recent Scriptures, Paath Stats, Teleprompter, Reader Theme, Audio Speed
   const [companionDockOpen, setCompanionDockOpen] = useState<boolean>(false);
@@ -775,22 +844,35 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
       {/* Workspace Mode Switcher + Search (Hidden in Focus Reader unless toggled back) */}
       {!focusReader && (
         <section className="flex flex-col gap-3 rounded-2xl border border-amber-200/80 dark:border-amber-800/50 bg-gradient-to-br from-amber-50/85 via-white to-rose-50/75 dark:from-amber-950/30 dark:via-dark-surface-container-low dark:to-rose-950/20 p-3.5 shadow-xs">
+          {/* Step 1: pick a group (3) — Step 2: pick a section inside it */}
+          <MotionSubTabBar
+            layoutId="bhakti-group-subtabs"
+            ariaLabel={isEn ? 'Sadhana groups' : 'साधना समूह'}
+            accent="rose"
+            size="sm"
+            activeId={activeSadhanaGroup.id}
+            onSelect={(groupId) => {
+              const group = SADHANA_GROUPS.find((g) => g.id === groupId);
+              if (group && group.id !== activeSadhanaGroup.id) setWorkspaceMode(group.modes[0].id);
+            }}
+            items={SADHANA_GROUPS.map((g) => ({
+              id: g.id,
+              icon: g.icon,
+              label: isEn ? g.en : g.hi,
+            }))}
+          />
           <MotionSubTabBar
             layoutId="bhakti-mode-subtabs"
-            ariaLabel={isEn ? 'Bhakti Workspaces' : 'भक्ति अनुभाग'}
-            accent="rose"
+            ariaLabel={isEn ? 'Sadhana sections' : 'साधना अनुभाग'}
+            accent="amber"
             size="sm"
             activeId={workspaceMode}
             onSelect={setWorkspaceMode}
-            items={[
-              { id: 'library', icon: 'menu_book', label: isEn ? 'Library' : 'पुस्तकालय' },
-              { id: 'mala', icon: 'radio_button_checked', label: isEn ? 'Digital Mala' : 'डिजिटल माला' },
-              { id: 'prashnavali', icon: 'grid_on', label: isEn ? 'Prashnavali' : 'प्रश्नावली' },
-              { id: 'anushthan', icon: 'event_repeat', label: isEn ? 'Anushthan' : '४०-दिन अनुष्ठान' },
-              { id: 'yantra', icon: 'spa', label: isEn ? 'Yantra & Mudra' : 'यन्त्र व मुद्रा' },
-              { id: 'sankalp', icon: 'volunteer_activism', label: isEn ? 'Sankalpa' : 'संकल्प' },
-              { id: 'katha', icon: 'auto_stories', label: isEn ? 'Kahani / Katha' : 'कहानी / कथा' },
-            ]}
+            items={activeSadhanaGroup.modes.map((m) => ({
+              id: m.id,
+              icon: m.icon,
+              label: isEn ? m.en : m.hi,
+            }))}
           />
 
           {/* Collapsible Sadhana Companion Dock (keeps scriptures immediately above the fold) */}
@@ -1257,7 +1339,14 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
         </section>
       )}
 
-      {workspaceMode === 'mala' ? (
+      {workspaceMode === 'mantra-rituals' || workspaceMode === 'tracker' || workspaceMode === 'shastra' ? (
+        <SadhanaPracticeViews
+          view={workspaceMode}
+          panchang={panchang}
+          selectedDate={selectedDate ?? new Date()}
+          languageMode={languageMode}
+        />
+      ) : workspaceMode === 'mala' ? (
         <DigitalMalaTimerView />
       ) : workspaceMode === 'prashnavali' ? (
         <PrashnavaliView panchang={panchang} languageMode={languageMode} />

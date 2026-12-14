@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
+import type { SadhanaModeId } from './components/bhakti/BhaktiPoojaWorkspace';
 import { CityLocation, DEFAULT_CITY, INDIAN_CITIES } from './data/indianCities';
 import { BHAKTI_ENTRIES, BhaktiCategoryId } from './data/bhaktiLibrary';
 import { calculateVedicPanchang } from './lib/vedicPanchang';
@@ -111,6 +112,14 @@ const FloatingAstrologerChatDrawer = lazy(() =>
     default: m.FloatingAstrologerChatDrawer,
   }))
 );
+
+const MOVED_MANN_VIEWS: Partial<Record<JyotishSubViewId, SadhanaModeId | 'vastu' | 'glossary'>> = {
+  'mantra-rituals': 'mantra-rituals',
+  'sadhana-journal': 'tracker',
+  'scriptural-guide': 'shastra',
+  'vastu-shastra': 'vastu',
+  'wisdom-glossary': 'glossary',
+};
 
 const STORAGE_CITY_KEY = 'astropi_selected_city_v1';
 const STORAGE_SIDEBAR_COLLAPSED_KEY = 'astropi_sidebar_collapsed_v1';
@@ -420,7 +429,6 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
       'sadhana',
       'mann',
       'bhavishya',
-      'observatory',
       'settings',
     ];
     const isEditable = (target: HTMLElement | null) =>
@@ -582,6 +590,33 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
     void astroEngineRevision;
     return calculateVedicPanchang(selectedDate, selectedCity);
   }, [selectedDate, selectedCity, astroEngineRevision]);
+
+  // Old "मन" links for tools that moved: send them to their new home (साधना / भविष्य विद्या).
+  const [sadhanaModeRequest, setSadhanaModeRequest] = useState<SadhanaModeId | null>(null);
+  useEffect(() => {
+    if (routeState.activeTab !== 'mann' && routeState.activeTab !== 'jyotish') return;
+    const moved = MOVED_MANN_VIEWS[routeState.jyotishSubView];
+    if (!moved) return;
+    if (moved === 'vastu') {
+      updateRoute({ activeTab: 'bhavishya', bhavishyaSubView: 'vastu' });
+    } else if (moved === 'glossary') {
+      updateRoute({ activeTab: 'mann', jyotishSubView: 'behaviour-hub' });
+      setGlossaryOpen(true);
+    } else {
+      setSadhanaModeRequest(moved);
+      updateRoute({ activeTab: 'sadhana' });
+    }
+  }, [routeState.activeTab, routeState.jyotishSubView, updateRoute]);
+
+  // Bhavishya no longer keeps its own copies of लाल किताब / पंच पक्षी — open their real home.
+  useEffect(() => {
+    if (routeState.activeTab !== 'bhavishya') return;
+    if (routeState.bhavishyaSubView === 'lal-kitab') {
+      updateRoute({ activeTab: 'kundali', kundaliSubView: 'lal-kitab' });
+    } else if (routeState.bhavishyaSubView === 'panch-pakshi') {
+      updateRoute({ activeTab: 'panchang', panchangSubView: 'panchapakshi' });
+    }
+  }, [routeState.activeTab, routeState.bhavishyaSubView, updateRoute]);
 
   const handleSelectTab = useCallback(
     (tab: WorkspaceTabId, subView?: string) => {
@@ -905,6 +940,8 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
                   <BhaktiPoojaWorkspace
                     panchang={panchang}
                     languageMode={languageMode}
+                    selectedDate={selectedDate}
+                    requestedMode={sadhanaModeRequest}
                     routeCategory={routeState.bhaktiCategory}
                     routeEntryId={routeState.bhaktiEntryId}
                     onRouteChange={(category: BhaktiCategoryId, entryId: string | null) =>
@@ -927,6 +964,10 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
                     }
                     onJumpToKundaliSubView={(subView: KundaliSubViewId) => {
                       updateRoute({ activeTab: 'kundali', kundaliSubView: subView });
+                      window.scrollTo({ top: 0, behavior: getPreferredScrollBehavior() });
+                    }}
+                    onOpenPanchangSubView={(subView) => {
+                      updateRoute({ activeTab: 'panchang', panchangSubView: subView });
                       window.scrollTo({ top: 0, behavior: getPreferredScrollBehavior() });
                     }}
                   />

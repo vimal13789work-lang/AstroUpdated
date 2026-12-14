@@ -25,7 +25,8 @@ export type BhavishyaSubViewId =
   | 'tarot'
   | 'guhya'
   | 'prana'
-  | 'ramal-shalaka';
+  | 'ramal-shalaka'
+  | 'vastu';
 
 export type KhagolStageTab = 'sphere' | 'ingress';
 export type KhagolSphereMode = 'natal' | 'sky' | 'synastry';
