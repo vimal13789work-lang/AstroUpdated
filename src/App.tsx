@@ -417,10 +417,10 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
       'home',
       'panchang',
       'kundali',
-      'observatory',
       'sadhana',
       'mann',
       'bhavishya',
+      'observatory',
       'settings',
     ];
     const isEditable = (target: HTMLElement | null) =>

@@ -108,14 +108,17 @@ export interface NavItemConfig {
   iconBg: string;
   iconText: string;
   glowClass: string;
+  /** 'primary' = 5 main sections; 'more' = shown smaller under "और". */
+  group: 'primary' | 'more';
 }
 
 export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
   {
     id: 'home',
+    group: 'primary',
     Icon: Home,
-    hi: 'होम',
-    en: 'Home',
+    hi: 'आज',
+    en: 'Today',
     descHi: 'दैनिक सारांश व शुभ काल',
     descEn: 'Daily pulse & overview',
     activeGradient: 'from-amber-500 via-orange-500 to-rose-500',
@@ -125,6 +128,7 @@ export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
   },
   {
     id: 'panchang',
+    group: 'primary',
     Icon: CalendarDays,
     hi: 'पंचांग',
     en: 'Panchang',
@@ -137,6 +141,7 @@ export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
   },
   {
     id: 'kundali',
+    group: 'primary',
     Icon: Sparkles,
     hi: 'कुंडली',
     en: 'Kundali',
@@ -148,19 +153,8 @@ export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
     glowClass: 'shadow-indigo-500/30',
   },
   {
-    id: 'observatory',
-    Icon: Globe2,
-    hi: '३D खगोल',
-    en: '3D Sky',
-    descHi: 'लाइव ग्रह वेधशाला व गोचर',
-    descEn: 'Interactive 3D Orrery',
-    activeGradient: 'from-sky-500 via-cyan-500 to-teal-500',
-    iconBg: 'bg-sky-100 dark:bg-sky-500/20',
-    iconText: 'text-sky-600 dark:text-sky-300',
-    glowClass: 'shadow-sky-500/30',
-  },
-  {
     id: 'sadhana',
+    group: 'primary',
     Icon: Flame,
     hi: 'साधना',
     en: 'Sadhana',
@@ -173,6 +167,7 @@ export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
   },
   {
     id: 'mann',
+    group: 'primary',
     Icon: Brain,
     hi: 'मन व व्यवहार',
     en: 'Mann',
@@ -185,6 +180,7 @@ export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
   },
   {
     id: 'bhavishya',
+    group: 'more',
     Icon: Wand2,
     hi: 'भविष्य विद्या',
     en: 'Oracles',
@@ -196,7 +192,21 @@ export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
     glowClass: 'shadow-fuchsia-500/30',
   },
   {
+    id: 'observatory',
+    group: 'more',
+    Icon: Globe2,
+    hi: '३D खगोल',
+    en: '3D Sky',
+    descHi: 'लाइव ग्रह वेधशाला व गोचर',
+    descEn: 'Interactive 3D Orrery',
+    activeGradient: 'from-sky-500 via-cyan-500 to-teal-500',
+    iconBg: 'bg-sky-100 dark:bg-sky-500/20',
+    iconText: 'text-sky-600 dark:text-sky-300',
+    glowClass: 'shadow-sky-500/30',
+  },
+  {
     id: 'settings',
+    group: 'more',
     Icon: Settings,
     hi: 'सेटिंग्स',
     en: 'Settings',
@@ -309,7 +319,9 @@ export const AppShellSidebar: React.FC<{
                 }}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative group w-full flex items-center gap-3 rounded-2xl px-2.5 py-2 text-sm font-semibold transition-colors duration-150 min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60',
+                  'relative group w-full flex items-center gap-3 rounded-2xl px-2.5 py-2 text-sm font-semibold transition-colors duration-150',
+                  item.group === 'more' ? 'min-h-[40px]' : 'min-h-[48px]',
+                  ' focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60',
                   collapsed ? 'justify-center' : 'justify-center lg:justify-start',
                   active
                     ? 'text-white'
@@ -352,6 +364,7 @@ export const AppShellSidebar: React.FC<{
                   <div
                     className={cn(
                       'truncate text-[10px] leading-tight mt-0.5 font-medium',
+                      item.group === 'more' && !active && 'hidden',
                       active ? 'text-white/80' : 'text-muted-foreground'
                     )}
                   >
@@ -372,8 +385,23 @@ export const AppShellSidebar: React.FC<{
               </button>
             );
 
+            const showMoreDivider =
+              item.group === 'more' && WORKSPACE_NAV_ITEMS[idx - 1]?.group === 'primary';
+
             return (
-              <Tooltip key={item.id}>
+              <React.Fragment key={item.id}>
+              {showMoreDivider && (
+                <div
+                  role="separator"
+                  className={cn(
+                    'mt-3 mb-1 border-t border-border/70 pt-2 px-2.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground',
+                    collapsed ? 'text-center' : 'text-center lg:text-left'
+                  )}
+                >
+                  <span className={cn(collapsed ? 'hidden' : 'hidden lg:inline')}>{isEn ? 'More' : 'और'}</span>
+                </div>
+              )}
+              <Tooltip>
                 <TooltipTrigger asChild>{buttonEl}</TooltipTrigger>
                 <TooltipContent side="right" className={cn(!collapsed && 'lg:hidden')}>
                   <div className="flex flex-col">
@@ -384,6 +412,7 @@ export const AppShellSidebar: React.FC<{
                   </div>
                 </TooltipContent>
               </Tooltip>
+              </React.Fragment>
             );
           })}
         </nav>

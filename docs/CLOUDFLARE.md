@@ -1,0 +1,21 @@
+# Cloudflare पर होस्टिंग (Workers + Static Assets)
+
+## ढाँचा
+- `dist/` (React/Vite बिल्ड) सीधे Cloudflare से static files के रूप में परोसा जाता है।
+- सिर्फ़ `/api/*` अनुरोध Worker (`worker/index.ts`) तक जाते हैं, जो वही Express ऐप चलाता है (`server/app.ts`)।
+- लोकल/Node के लिए `server.ts` पहले जैसा ही चलता है (`npm run dev`)।
+
+## पहली बार डिप्लॉय
+1. `npx wrangler login` (Cloudflare खाते में लॉगिन)
+2. `npx wrangler secret put GEMINI_API_KEY` (Gemini कुंजी डालें)
+3. `npm run cf:deploy`
+4. Firebase Console → Authentication → Settings → Authorized domains में नया `*.workers.dev` या अपना डोमेन जोड़ें।
+
+## लोकल टेस्ट
+- `.dev.vars` फ़ाइल बनाएँ: `GEMINI_API_KEY=...`
+- `npm run cf:dev` → http://localhost:8787
+
+## ध्यान दें
+- Worker में डिस्क कैश बंद है; AI जवाबों का कैश सिर्फ़ मेमोरी में रहता है (Worker रीस्टार्ट पर खाली)।
+- rate limiter भी प्रति-Worker-इंस्टेंस है; सख़्त सीमा चाहिए तो Cloudflare Rate Limiting नियम लगाएँ।
+- `vercel.json` अब ज़रूरी नहीं, Cloudflare पूरी तरह चलने के बाद हटाया जा सकता है।

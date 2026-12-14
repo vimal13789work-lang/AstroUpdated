@@ -44,7 +44,7 @@ export const WorkspaceBreadcrumbsBar: React.FC<WorkspaceBreadcrumbsBarProps> = (
           className="inline-flex items-center gap-1 hover:text-primary font-semibold whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
         >
           <Home className="h-3.5 w-3.5 text-orange-500" />
-          <span>{isEn ? 'Home' : 'होम'}</span>
+          <span>{isEn ? 'Today' : 'आज'}</span>
         </button>
         <ChevronRight className="h-3.5 w-3.5 opacity-60 shrink-0" />
         <span className="font-bold text-foreground whitespace-nowrap shrink-0">

@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "astropi-surya-panchang",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Needed so Express, crypto, process.env etc. work inside the Worker.
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    // Any unknown page (e.g. /kundali) returns index.html, like the old Vercel rewrite.
+    "not_found_handling": "single-page-application",
+    // Only API calls wake the Worker; everything else is served as static files for free.
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true }
+  // Secret (not in this file): run `npx wrangler secret put GEMINI_API_KEY`
+}
