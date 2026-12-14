@@ -218,7 +218,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
               <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
                 {isEn ? 'Mantra / Path Template' : 'मंत्र या पाठ चुनें'}
               </span>
-              <select
+              <select aria-label="Select option"
                 value={presetId}
                 onChange={(e) => handleSelectPreset(e.target.value)}
                 className="min-h-[40px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface"
@@ -238,7 +238,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
               <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
                 {isEn ? 'Anushthan Title' : 'अनुष्ठान का नाम'}
               </span>
-              <input
+              <input aria-label="Input in Anushthan Planner View"
                 type="text"
                 required
                 value={customTitle}
@@ -252,7 +252,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
               <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
                 {isEn ? 'Mantra Text' : 'संकल्पित मंत्र'}
               </span>
-              <input
+              <input aria-label="Input in Anushthan Planner View"
                 type="text"
                 required
                 value={customMantra}
@@ -280,7 +280,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
                     {d}d
                   </button>
                 ))}
-                <input
+                <input aria-label="Enter numeric value"
                   type="number"
                   min={1}
                   max={365}
@@ -310,7 +310,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
                     {t.toLocaleString('en-IN')}
                   </button>
                 ))}
-                <input
+                <input aria-label="Enter numeric value"
                   type="number"
                   min={108}
                   step={108}
@@ -325,11 +325,11 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
               <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
                 {isEn ? 'Start Date' : 'प्रारंभ तिथि'}
               </span>
-              <input
+              <input aria-label="Select date"
                 type="date"
                 value={startDateStr}
                 onChange={(e) => setStartDateStr(e.target.value)}
-                className="min-h-[40px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono"
+                className="min-h-[40px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono tabular-nums"
               />
             </label>
 
@@ -337,7 +337,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
               <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
                 {isEn ? 'Personal Intention (Optional)' : 'संकल्प उद्देश्य (ऐच्छिक)'}
               </span>
-              <input
+              <input aria-label="Enter note"
                 type="text"
                 value={sankalpNote}
                 onChange={(e) => setSankalpNote(e.target.value)}
@@ -359,7 +359,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
             </span>
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg bg-gradient-to-r from-amber-600 to-orange-600 text-white font-bold"
+              className="px-4 py-2 rounded-lg bg-gradient-to-r from-amber-600 to-orange-600 text-white font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               {isEn ? 'Begin Anushthan' : 'संकल्प प्रारंभ करें'}
             </button>
@@ -390,7 +390,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleDeletePlan(activePlan.id)}
-                  className="text-xs text-light-on-surface-variant hover:text-light-error px-2.5 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant"
+                  className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error px-2.5 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant transition-colors"
                 >
                   {isEn ? 'Delete' : 'हटाएँ'}
                 </button>
@@ -411,7 +411,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
                 </div>
                 <div className="h-2.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-amber-500 to-orange-600 transition-all duration-300"
+                    className="h-full bg-gradient-to-r from-amber-500 to-orange-600 transition-all duration-300 motion-reduce:transition-none"
                     style={{ width: `${metrics.percentComplete}%` }}
                   />
                 </div>
@@ -438,7 +438,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
                   <div className="font-mono text-base font-bold tabular-nums text-emerald-700 dark:text-emerald-300 mt-0.5">
                     {metrics.todayLoggedCount.toLocaleString('en-IN')}
                   </div>
-                  <div className="text-[11px] text-light-on-surface-variant font-mono tabular-nums">
+                  <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono tabular-nums">
                     {Math.floor(metrics.todayLoggedCount / 108)} {isEn ? 'Malas' : 'माला'}
                   </div>
                 </div>
@@ -450,7 +450,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
                   <div className="font-mono text-base font-bold tabular-nums text-light-on-surface dark:text-dark-on-surface mt-0.5">
                     {metrics.remainingDays}
                   </div>
-                  <div className="text-[11px] text-light-on-surface-variant font-mono tabular-nums">
+                  <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono tabular-nums">
                     {isEn ? `Day ${metrics.elapsedDays}/${activePlan.durationDays}` : `दिन ${metrics.elapsedDays}/${activePlan.durationDays}`}
                   </div>
                 </div>
@@ -503,7 +503,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
                   </button>
                 ))}
                 <div className="flex items-center gap-1.5 w-full sm:w-auto sm:ml-auto">
-                  <input
+                  <input aria-label="Enter numeric value"
                     type="number"
                     min={1}
                     value={customAddCount}
@@ -579,7 +579,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
             {metrics.paceStatus === 'completed' && (
               <article className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-5 flex flex-col gap-2">
                 <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-bold text-sm">
-                  <span className="material-symbols-outlined text-[20px]">verified</span>
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">verified</span>
                   <span>
                     {isEn ? 'Purashcharan Milestone Reached!' : 'अनुष्ठान संकल्प पूर्ण!'}
                   </span>

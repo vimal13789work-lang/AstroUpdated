@@ -123,7 +123,12 @@ export const D3ZodiacRashiMandala: React.FC<D3ZodiacRashiMandalaProps> = ({ plan
       </div>
 
       <div className="flex flex-col md:flex-row items-center justify-center gap-6">
-        <svg ref={svgRef} className="w-full max-w-[360px] h-auto" />
+        <svg
+          ref={svgRef}
+          className="w-full max-w-[360px] h-auto"
+          role="img"
+          aria-label={pickLang(languageMode, 'इंटरैक्टिव राशि चक्र मण्डला', 'Interactive Zodiac Rashi Mandala chart')}
+        />
 
         {selectedPlanet && (
           <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 dark:bg-amber-950/40 space-y-2 w-full md:w-auto md:min-w-[240px]">
@@ -139,7 +144,7 @@ export const D3ZodiacRashiMandala: React.FC<D3ZodiacRashiMandalaProps> = ({ plan
                 ✕
               </button>
             </div>
-            <div className="space-y-1 text-xs font-mono">
+            <div className="space-y-1 text-xs font-mono tabular-nums">
               <div>{isEn ? 'Rashi:' : 'राशि:'} <strong className="font-bold">{selectedPlanet.rashiNameHi}</strong></div>
               <div>{isEn ? 'House:' : 'भाव:'} <strong className="font-bold">{selectedPlanet.house}st House</strong></div>
               <div>{isEn ? 'Degree:' : 'अंश:'} <strong className="font-bold">{selectedPlanet.degreeFormatted}</strong></div>

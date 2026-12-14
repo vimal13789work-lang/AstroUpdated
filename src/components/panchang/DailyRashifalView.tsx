@@ -189,10 +189,13 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
     if (wisdomLoading) return;
     setWisdomLoading(true);
     setWisdomError(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 15000);
     try {
       const res = await fetch('/api/panchang-wisdom', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           dateStrHi: panchang.dateStrHi,
           weekdayHi: panchang.weekdayHi,
@@ -209,6 +212,7 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
           refresh,
         }),
       });
+      window.clearTimeout(timeoutId);
       const data = (await res.json()) as OfflinePanchangWisdomData & { error?: string };
       if (!res.ok || !data.headlineHi) {
         setWisdomError(
@@ -280,7 +284,7 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
                 onClick={onOpenShareStudio}
                 title={pickLang(languageMode, 'सोशल शेयर कार्ड', 'Social Card')}
                 aria-label={pickLang(languageMode, 'सोशल शेयर कार्ड', 'Social Card')}
-                className="inline-flex items-center justify-center p-2 min-h-[38px] min-w-[38px] rounded-lg border border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary hover:bg-light-primary/20 dark:hover:bg-dark-primary/25 transition-colors shrink-0"
+                className="inline-flex items-center justify-center p-2 min-h-[38px] min-w-[38px] rounded-lg border border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary hover:bg-light-primary/20 dark:hover:bg-dark-primary/25 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   auto_awesome_mosaic
@@ -300,7 +304,7 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
                   ? pickLang(languageMode, 'कॉपी हुआ', 'Copied')
                   : pickLang(languageMode, 'पाठ कॉपी करें', 'Copy Text')
               }
-              className="inline-flex items-center justify-center p-2 min-h-[38px] min-w-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors shrink-0"
+              className="inline-flex items-center justify-center p-2 min-h-[38px] min-w-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 {copiedFeedback ? 'check' : 'content_copy'}
@@ -320,7 +324,7 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
                   ? pickLang(languageMode, 'रिपोर्ट बन रही है...', 'Creating Card...')
                   : pickLang(languageMode, 'पंचांग कार्ड सहेजें', 'Save Daily Card')
               }
-              className="inline-flex items-center justify-center p-2 min-h-[38px] min-w-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container transition-colors shrink-0 disabled:opacity-60"
+              className="inline-flex items-center justify-center p-2 min-h-[38px] min-w-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container transition-colors shrink-0 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 download
@@ -462,7 +466,7 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
                 upayaDone
                   ? 'bg-light-tertiary dark:bg-dark-tertiary text-light-on-tertiary dark:text-dark-on-tertiary'
                   : 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container'
-              }`}
+              } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60`}
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 {upayaDone ? 'task_alt' : 'check_circle'}

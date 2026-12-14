@@ -129,7 +129,7 @@ export const MorningBriefAndRemedyPlannerCard: React.FC = () => {
                 <span className="text-light-outline-variant dark:text-dark-outline-variant" aria-hidden="true">
                   ·
                 </span>
-                <span className="font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {isEn ? brief.dateLabelEn : brief.dateLabelHi}
                 </span>
               </div>
@@ -252,7 +252,7 @@ export const MorningBriefAndRemedyPlannerCard: React.FC = () => {
                   <span className="text-[13px]" aria-hidden="true">
                     {d.planetSymbol}
                   </span>
-                  <span className="text-[9px] font-mono">
+                  <span className="text-[10px] font-mono tabular-nums">
                     {isToday ? (isEn ? 'NOW' : 'आज') : d.isPriorityPlanet ? '★' : '·'}
                   </span>
                 </button>
@@ -308,7 +308,7 @@ export const MorningBriefAndRemedyPlannerCard: React.FC = () => {
               isTodayDone
                 ? 'border-light-tertiary dark:border-dark-tertiary bg-light-tertiary/10 dark:bg-dark-tertiary/15 text-light-tertiary dark:text-dark-tertiary'
                 : 'border-light-primary dark:border-dark-primary bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-95'
-            }`}
+            } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60`}
           >
             <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
               {isTodayDone ? 'check_circle' : 'task_alt'}

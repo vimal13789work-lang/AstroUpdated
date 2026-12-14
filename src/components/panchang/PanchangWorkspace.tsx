@@ -27,6 +27,12 @@ import { LocalSkyDomeView } from './LocalSkyDomeView';
 import { GrahanVakriTrackerView } from './GrahanVakriTrackerView';
 import { TransitsDashboardSection } from '../kundali/TransitsDashboardSection';
 import { DailyTimingSuitePanel } from './DailyTimingSuitePanel';
+import { WeeklyPanchangStrip } from './WeeklyPanchangStrip';
+import { HorizonDaylightArcCard } from './HorizonDaylightArcCard';
+import { DailyShubhReadinessCard } from './DailyShubhReadinessCard';
+import { LunarPhasePakshaCard } from './LunarPhasePakshaCard';
+import { DailyVedicLuckStrip } from './DailyVedicLuckStrip';
+import { MotionSubTabBar } from '../ui';
 
 
 interface PanchangWorkspaceProps {
@@ -221,12 +227,13 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
         ev.id.toLowerCase().includes('ekadashi')
     );
     if (ekadashi) {
+      const dateLabel = ekadashi.date.toLocaleDateString(isEn ? 'en-IN' : 'hi-IN');
       onSelectDate(new Date(ekadashi.date));
       triggerHaptic('success');
       showToast(
         isEn
-          ? `Jumped to ${ekadashi.titleHi} (${ekadashi.date.toLocaleDateString()})`
-          : `${ekadashi.titleHi} (${ekadashi.date.toLocaleDateString()}) पर पहुँचे`,
+          ? `Jumped to ${ekadashi.titleHi} (${dateLabel})`
+          : `${ekadashi.titleHi} (${dateLabel}) पर पहुँचे`,
         'success'
       );
     } else {
@@ -243,7 +250,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
     const yoga = panchang.limbs.find((l) => l.key === 'yoga')?.nameHi ?? '';
     const karana = panchang.limbs.find((l) => l.key === 'karana')?.nameHi ?? '';
     const summary = [
-      `AstroPI Panchang — ${isEn ? panchang.city.nameEn : panchang.city.nameHi} (${selectedDate.toLocaleDateString()})`,
+      `AstroPI Panchang — ${isEn ? panchang.city.nameEn : panchang.city.nameHi} (${selectedDate.toLocaleDateString(isEn ? 'en-IN' : 'hi-IN')})`,
       `Tithi: ${tithi} (${panchang.pakshaHi})`,
       `Nakshatra: ${nak} · Chandra Rashi: ${panchang.chandraRashiHi}`,
       `Yoga: ${yoga} · Karana: ${karana}`,
@@ -322,17 +329,17 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
     <div className="flex flex-col gap-6">
       {/* Structured 3-Category Segmented Strip + Single-Row Scrollable Sub-View Tabs */}
       <section
-        className={`md:sticky ${
+        className={`md:sticky md:top-14 ${
           isPageFullscreen
-            ? 'md:top-14 -mx-2.5 sm:-mx-4 lg:-mx-6 px-2.5 sm:px-4 lg:px-5'
-            : 'md:top-16 -mx-4 lg:-mx-6 px-4 lg:px-5'
-        } z-25 bg-light-surface-container-low/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-b border-light-outline-variant dark:border-dark-outline-variant shadow-2xs py-2.5 flex flex-col gap-2`}
+            ? '-mx-2.5 sm:-mx-4 lg:-mx-6 px-2.5 sm:px-4 lg:px-5'
+            : '-mx-3 sm:-mx-5 lg:-mx-6 px-3 sm:px-5 lg:px-6'
+        } z-[25] bg-light-surface/92 dark:bg-dark-surface/92 backdrop-blur-xl border-b border-emerald-200/70 dark:border-emerald-800/50 shadow-xs py-2.5 flex flex-col gap-2 print:hidden`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
             role="group"
             aria-label={pickLang(languageMode, 'पंचांग अनुभाग', 'Panchang Categories')}
-            className="inline-flex max-w-full items-center p-1 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container gap-1 overflow-x-auto no-scrollbar"
+            className="inline-flex max-w-full items-center p-1 rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/30 gap-1 overflow-x-auto no-scrollbar overscroll-x-contain"
           >
             {PANCHANG_CATEGORIES.map((cat) => {
               const selected = activeCategoryId === cat.id;
@@ -346,11 +353,11 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
                       setSubView(cat.tabs[0]);
                     }
                   }}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                     selected
-                      ? 'bg-emerald-600 text-white shadow-2xs'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
-                  }`}
+                      ? 'bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-sm shadow-emerald-600/25'
+                      : 'text-emerald-900/80 dark:text-emerald-200/80 hover:bg-white/70 dark:hover:bg-emerald-900/40'
+                  } motion-reduce:transition-none`}
                 >
                   <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                     {cat.icon}
@@ -364,7 +371,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
           <div className="flex flex-wrap items-center gap-1.5">
             {/* Cross-category instant search across all 12 Panchang views */}
             <div className="relative flex items-center">
-              <span className="material-symbols-outlined text-[14px] text-light-on-surface-variant absolute left-2 pointer-events-none">
+              <span className="material-symbols-outlined text-[14px] text-emerald-600 dark:text-emerald-400 absolute left-2.5 pointer-events-none" aria-hidden="true">
                 search
               </span>
               <input
@@ -376,16 +383,16 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
                 }}
                 placeholder={isEn ? 'Find view...' : 'विभाग खोजें...'}
                 aria-label={isEn ? 'Search Panchang views' : 'पंचांग विभाग खोजें'}
-                className="h-7 w-28 sm:w-36 pl-7 pr-6 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-[11px] text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-emerald-600"
+                className="h-8 w-32 sm:w-40 pl-7 pr-6 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-emerald-500/35 focus:border-emerald-500"
               />
               {subSearch && (
                 <button
                   type="button"
                   onClick={() => setSubSearch('')}
                   aria-label={isEn ? 'Clear search' : 'खोज हटाएँ'}
-                  className="absolute right-1.5 text-light-on-surface-variant hover:text-emerald-600"
+                  className="absolute right-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-emerald-600 cursor-pointer transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[13px]">close</span>
+                  <span className="material-symbols-outlined text-[13px]" aria-hidden="true">close</span>
                 </button>
               )}
             </div>
@@ -395,17 +402,17 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
               onClick={() => handleTogglePin(subView)}
               title={isCurrentPinned ? (isEn ? 'Unpin this view' : 'पिन हटाएँ') : (isEn ? 'Pin this view' : 'इस विभाग को पिन करें')}
               aria-pressed={isCurrentPinned}
-              className={`h-7 px-2 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap ${
+              className={`h-8 px-2.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
                 isCurrentPinned
-                  ? 'border-emerald-600 bg-emerald-600/10 text-emerald-700 dark:text-emerald-300'
-                  : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant hover:border-emerald-600'
+                  ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant hover:border-emerald-500'
               }`}
             >
-              <span className="material-symbols-outlined text-[14px]">push_pin</span>
-              <span className="hidden md:inline">{isCurrentPinned ? (isEn ? 'Pinned' : 'पिन') : (isEn ? 'Pin' : 'पिन')}</span>
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">push_pin</span>
+              <span className="hidden md:inline">{isCurrentPinned ? (isEn ? 'Pinned' : 'पिन किया') : (isEn ? 'Pin' : 'पिन')}</span>
             </button>
 
-            <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hidden lg:inline">
+            <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 hidden lg:inline">
               {activeSubLabel}
             </span>
             <div className="inline-flex items-center gap-1 shrink-0">
@@ -420,21 +427,21 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
                       onClick={() => setSubView(prevTab.id)}
                       title={PANCHANG_SUB_I18N[prevTab.id][languageMode]}
                       aria-label={isEn ? 'Previous Panchang view' : 'पिछला पंचांग विभाग'}
-                      className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-emerald-500 flex items-center justify-center transition-colors"
+                      className="w-8 h-8 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 flex items-center justify-center transition-colors cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                         chevron_left
                       </span>
                     </button>
-                    <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant px-0.5">
-                      {idx + 1}/{SUB_TABS.length}
+                    <span className="font-mono text-[11px] font-bold tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant px-0.5">
+                      {Math.max(1, idx + 1)}/{SUB_TABS.length}
                     </span>
                     <button
                       type="button"
                       onClick={() => setSubView(nextTab.id)}
                       title={PANCHANG_SUB_I18N[nextTab.id][languageMode]}
                       aria-label={isEn ? 'Next Panchang view' : 'अगला पंचांग विभाग'}
-                      className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-emerald-500 flex items-center justify-center transition-colors"
+                      className="w-8 h-8 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 flex items-center justify-center transition-colors cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                         chevron_right
@@ -449,9 +456,9 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
 
         {/* Pinned Quick-Access Row */}
         {pinnedIds.length > 0 && !subSearch && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px]">
-            <span className="text-[10px] uppercase tracking-wide font-semibold text-light-on-surface-variant shrink-0 inline-flex items-center gap-1">
-              <span className="material-symbols-outlined text-[13px] text-emerald-600">push_pin</span>
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] overscroll-x-contain">
+            <span className="text-[10px] uppercase tracking-wide font-bold text-emerald-700 dark:text-emerald-400 shrink-0 inline-flex items-center gap-1">
+              <span className="material-symbols-outlined text-[13px]" aria-hidden="true">push_pin</span>
               {isEn ? 'Pinned:' : 'पिन:'}
             </span>
             {pinnedIds.map((pid) => {
@@ -463,10 +470,10 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
                   key={id}
                   type="button"
                   onClick={() => setSubView(id)}
-                  className={`px-2 py-0.5 rounded border whitespace-nowrap shrink-0 font-semibold ${
+                  className={`px-2.5 py-0.5 rounded-lg border whitespace-nowrap shrink-0 font-bold cursor-pointer transition-colors ${
                     subView === id
                       ? 'border-emerald-600 bg-emerald-600 text-white'
-                      : 'border-light-outline-variant dark:border-dark-outline-variant hover:border-emerald-600'
+                      : 'border-emerald-200 dark:border-emerald-800 bg-light-surface-container-lowest dark:bg-dark-surface-container hover:border-emerald-500'
                   }`}
                 >
                   {label}
@@ -476,77 +483,57 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
           </div>
         )}
 
-        <div
-          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
-          role="tablist"
-          aria-label="Panchang Sub-Views"
-        >
-          {displayedTabs.length === 0 ? (
-            <div className="flex items-center gap-2 text-xs text-light-on-surface-variant py-1">
-              <span>{isEn ? `No views matched "${subSearch}".` : `"${subSearch}" से कोई विभाग नहीं मिला।`}</span>
-              <button
-                type="button"
-                onClick={() => setSubSearch('')}
-                className="text-emerald-600 font-semibold hover:underline"
-              >
-                {isEn ? 'Reset' : 'रीसेट'}
-              </button>
-            </div>
-          ) : (
-            displayedTabs.map((tab) => {
-              const isSelected = subView === tab.id;
-              const label = PANCHANG_SUB_I18N[tab.id][languageMode];
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => {
-                    setSubView(tab.id);
-                    if (subSearch) setSubSearch('');
-                  }}
-                  className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
-                    isSelected
-                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm font-bold'
-                      : 'border border-emerald-200/70 dark:border-emerald-800/60 bg-white/85 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
-                  }`}
-                >
-                  <span
-                    className={`material-symbols-outlined text-[15px] ${
-                      isSelected ? 'text-white' : 'text-emerald-600 dark:text-emerald-400'
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {tab.icon}
-                  </span>
-                  <span>{label}</span>
-                </button>
-              );
-            })
-          )}
-        </div>
+        {displayedTabs.length === 0 ? (
+          <div className="flex items-center gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant py-1.5 px-2">
+            <span>{isEn ? `No views matched "${subSearch}".` : `"${subSearch}" से कोई विभाग नहीं मिला।`}</span>
+            <button
+              type="button"
+              onClick={() => setSubSearch('')}
+              className="text-emerald-600 font-bold hover:underline cursor-pointer"
+            >
+              {isEn ? 'Reset' : 'रीसेट'}
+            </button>
+          </div>
+        ) : (
+          <MotionSubTabBar
+            layoutId="panchang-subtabs"
+            ariaLabel="Panchang Sub-Views"
+            accent="emerald"
+            size="sm"
+            activeId={subView}
+            onSelect={(id) => {
+              setSubView(id);
+              if (subSearch) setSubSearch('');
+            }}
+            items={displayedTabs.map((tab) => ({
+              id: tab.id,
+              label: PANCHANG_SUB_I18N[tab.id][languageMode],
+              icon: tab.icon,
+            }))}
+          />
+        )}
       </section>
 
       {/* Live Solar, Muhurat Context Ribbon + Quick Date Stepper + Copy / ICS / Print Actions */}
       <section
         aria-label={isEn ? 'Solar context and quick date tools' : 'सूर्य समय व त्वरित तिथि उपकरण'}
-        className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+        className="rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 bg-gradient-to-r from-emerald-50/85 via-white to-teal-50/80 dark:from-emerald-950/35 dark:via-dark-surface-container-low dark:to-teal-950/30 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs shadow-xs print:hidden"
       >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] tabular-nums">
-          <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
+          <span className="font-bold text-emerald-950 dark:text-emerald-100 inline-flex items-center gap-1">
+            <span className="material-symbols-outlined text-[16px] text-amber-500" aria-hidden="true">wb_sunny</span>
             {isEn ? 'Sun' : 'सूर्य'}: {formatTimeShortHi(panchang.sunriseMinutes)} – {formatTimeShortHi(panchang.sunsetMinutes)} ({daylightH}h {daylightM}m)
           </span>
-          <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium">
             {panchang.pakshaHi} · {panchang.chandraRashiHi}
           </span>
           <span
-            className={`font-semibold ${
+            className={`px-2 py-0.5 rounded-lg text-[11px] font-bold ${
               inRahuNow
-                ? 'text-rose-700 dark:text-rose-300'
+                ? 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300'
                 : inAbhijitNow
-                  ? 'text-emerald-700 dark:text-emerald-300'
-                  : 'text-light-primary dark:text-dark-primary'
+                  ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-amber-100/80 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
             }`}
           >
             {inRahuNow
@@ -564,20 +551,20 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex items-center rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-0.5 text-[11px]">
-            <button type="button" onClick={() => onShiftDate(-7)} className="px-1.5 py-0.5 rounded hover:bg-light-surface-container-lowest dark:hover:bg-dark-surface-container-high font-mono">
+          <div className="inline-flex items-center rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-white/90 dark:bg-dark-surface-container p-0.5 text-[11px]">
+            <button type="button" onClick={() => onShiftDate(-7)} className="px-2 py-1 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/50 font-mono tabular-nums font-bold cursor-pointer transition-colors">
               -7d
             </button>
-            <button type="button" onClick={() => onShiftDate(-1)} className="px-1.5 py-0.5 rounded hover:bg-light-surface-container-lowest dark:hover:bg-dark-surface-container-high font-mono">
+            <button type="button" onClick={() => onShiftDate(-1)} className="px-2 py-1 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/50 font-mono tabular-nums font-bold cursor-pointer transition-colors">
               -1d
             </button>
-            <button type="button" onClick={handleResetToday} className="px-2 py-0.5 rounded font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-light-surface-container-lowest dark:hover:bg-dark-surface-container-high">
+            <button type="button" onClick={handleResetToday} className="px-2.5 py-1 rounded-lg font-bold bg-emerald-600/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600/20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors">
               {isEn ? 'Today' : 'आज'}
             </button>
-            <button type="button" onClick={() => onShiftDate(1)} className="px-1.5 py-0.5 rounded hover:bg-light-surface-container-lowest dark:hover:bg-dark-surface-container-high font-mono">
+            <button type="button" onClick={() => onShiftDate(1)} className="px-2 py-1 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/50 font-mono tabular-nums font-bold cursor-pointer transition-colors">
               +1d
             </button>
-            <button type="button" onClick={() => onShiftDate(7)} className="px-1.5 py-0.5 rounded hover:bg-light-surface-container-lowest dark:hover:bg-dark-surface-container-high font-mono">
+            <button type="button" onClick={() => onShiftDate(7)} className="px-2 py-1 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/50 font-mono tabular-nums font-bold cursor-pointer transition-colors">
               +7d
             </button>
           </div>
@@ -585,7 +572,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
           <button
             type="button"
             onClick={handleJumpNextEkadashi}
-            className="px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-emerald-600 text-[11px] font-semibold whitespace-nowrap"
+            className="px-2.5 py-1.5 rounded-xl border border-emerald-300/80 dark:border-emerald-700/60 bg-white/90 dark:bg-dark-surface-container hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-[11px] font-bold text-emerald-800 dark:text-emerald-200 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
           >
             {isEn ? 'Next Ekadashi' : 'अगली एकादशी'}
           </button>
@@ -593,52 +580,83 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
             type="button"
             onClick={handleCopyFullPanchang}
             title={isEn ? 'Copy full daily Panchang' : 'संपूर्ण दैनिक पंचांग कॉपी करें'}
-            className="px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-emerald-600 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+            aria-label={isEn ? 'Copy full daily Panchang' : 'संपूर्ण दैनिक पंचांग कॉपी करें'}
+            className="px-2.5 py-1.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-white/90 dark:bg-dark-surface-container hover:border-emerald-500 text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
           >
-            <span className="material-symbols-outlined text-[14px]">content_copy</span>
+            <span className="material-symbols-outlined text-[14px] text-emerald-600 dark:text-emerald-400" aria-hidden="true">content_copy</span>
             <span className="hidden sm:inline">{isEn ? 'Copy' : 'कॉपी'}</span>
           </button>
           <button
             type="button"
             onClick={handleExportMuhuratsIcs}
             title={isEn ? 'Export Muhurat & Rahu Kaal .ics calendar' : 'मुहूर्त व राहुकाल .ics कैलेंडर डाउनलोड करें'}
-            className="px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-emerald-600 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+            aria-label={isEn ? 'Export Muhurat calendar (.ics)' : 'मुहूर्त कैलेंडर (.ics) डाउनलोड करें'}
+            className="px-2.5 py-1.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-white/90 dark:bg-dark-surface-container hover:border-emerald-500 text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
           >
-            <span className="material-symbols-outlined text-[14px]">event_available</span>
+            <span className="material-symbols-outlined text-[14px] text-teal-600 dark:text-teal-400" aria-hidden="true">event_available</span>
             <span>.ICS</span>
           </button>
           <button
             type="button"
             onClick={() => window.print()}
             title={isEn ? 'Print Panchang sheet' : 'पंचांग पृष्ठ प्रिंट करें'}
-            className="px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-emerald-600 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+            aria-label={isEn ? 'Print Panchang sheet' : 'पंचांग पृष्ठ प्रिंट करें'}
+            className="px-2 py-1.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-white/90 dark:bg-dark-surface-container hover:border-emerald-500 text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
           >
-            <span className="material-symbols-outlined text-[14px]">print</span>
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">print</span>
           </button>
           {onOpenShareStudio && (
             <button
               type="button"
               onClick={onOpenShareStudio}
-              className="px-2 py-1 rounded bg-emerald-600 text-white text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap hover:bg-emerald-700"
+              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap hover:brightness-110 shadow-sm shadow-emerald-600/25 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
-              <span className="material-symbols-outlined text-[14px]">share</span>
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">share</span>
               <span className="hidden sm:inline">{isEn ? 'Share' : 'शेयर'}</span>
             </button>
           )}
         </div>
       </section>
 
+      {/* 7-Day Interactive Panchang & Moon Phase Strip */}
+      <WeeklyPanchangStrip
+        selectedDate={selectedDate}
+        city={panchang.city}
+        languageMode={languageMode}
+        onShiftDate={onShiftDate}
+        onSelectDate={onSelectDate}
+      />
+
       {/* Active Sub-View Content */}
       {subView === 'summary' && (
         <div className="flex flex-col gap-4">
+          <HorizonDaylightArcCard
+            panchang={panchang}
+            nowMinutes={nowMinutes}
+            languageMode={languageMode}
+          />
+          <DailyShubhReadinessCard
+            panchang={panchang}
+            nowMinutes={nowMinutes}
+            languageMode={languageMode}
+            onExploreMuhurat={() => onChangeSubView?.('muhurat')}
+          />
+          <DailyVedicLuckStrip panchang={panchang} languageMode={languageMode} />
+          <LunarPhasePakshaCard
+            panchang={panchang}
+            selectedDate={selectedDate}
+            languageMode={languageMode}
+            onShiftDate={onShiftDate}
+            onSelectDate={onSelectDate}
+          />
           <div className="flex flex-col gap-2">
             <button
               type="button"
               onClick={() => setTimingSuiteCollapsed((v) => !v)}
               aria-expanded={!timingSuiteCollapsed}
-              className="self-start inline-flex items-center gap-1.5 text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-emerald-700 dark:hover:text-emerald-300"
+              className="self-start inline-flex items-center gap-1.5 text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors"
             >
-              <span className="material-symbols-outlined text-[16px]">
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 {timingSuiteCollapsed ? 'unfold_more' : 'unfold_less'}
               </span>
               <span>
@@ -676,9 +694,9 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
               type="button"
               onClick={() => setTimingSuiteCollapsed((v) => !v)}
               aria-expanded={!timingSuiteCollapsed}
-              className="self-start inline-flex items-center gap-1.5 text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-emerald-700 dark:hover:text-emerald-300"
+              className="self-start inline-flex items-center gap-1.5 text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors"
             >
-              <span className="material-symbols-outlined text-[16px]">
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 {timingSuiteCollapsed ? 'unfold_more' : 'unfold_less'}
               </span>
               <span>

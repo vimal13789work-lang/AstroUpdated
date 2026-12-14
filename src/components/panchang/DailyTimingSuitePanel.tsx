@@ -124,7 +124,7 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
         <button
           type="button"
           onClick={handleExportIcs}
-          className="px-3 py-1.5 rounded border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary hover:bg-light-primary/10 text-label-sm font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+          className="px-3 py-1.5 rounded border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/10 text-label-sm font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
         >
           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
             event_available
@@ -184,7 +184,7 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
           </div>
           <div className="h-1.5 w-full rounded bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
             <div
-              className="h-full bg-amber-600 dark:bg-amber-400 transition-transform"
+              className="h-full bg-amber-600 dark:bg-amber-400 transition-transform motion-reduce:transition-none"
               style={{ width: `${daylightPct}%` }}
             />
           </div>
@@ -367,7 +367,7 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
                 <div className="flex items-center justify-between gap-1 text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
                   <span className="truncate">{h.nameHi}</span>
                   {isNow && (
-                    <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400 shrink-0">
+                    <span className="text-[10px] font-mono tabular-nums text-emerald-700 dark:text-emerald-400 shrink-0">
                       ●
                     </span>
                   )}
@@ -417,7 +417,7 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
             <button
               type="button"
               onClick={handleCopyLucky}
-              className="text-[11px] font-medium text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap shrink-0"
+              className="text-[11px] font-medium text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               {isEn ? 'Copy' : 'कॉपी करें'}
             </button>

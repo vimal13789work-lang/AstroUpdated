@@ -29,7 +29,7 @@ export const ChoghadiyaCountdownWidget: React.FC<ChoghadiyaCountdownWidgetProps>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-            <span className="material-symbols-outlined text-[18px]">timer</span>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">timer</span>
           </span>
           <div>
             <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
@@ -40,7 +40,7 @@ export const ChoghadiyaCountdownWidget: React.FC<ChoghadiyaCountdownWidgetProps>
             </p>
           </div>
         </div>
-        <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+        <span className="font-mono tabular-nums text-xs font-bold text-emerald-700 dark:text-emerald-300 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
           {remainingMins} min left
         </span>
       </div>
@@ -48,11 +48,11 @@ export const ChoghadiyaCountdownWidget: React.FC<ChoghadiyaCountdownWidgetProps>
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-xs font-semibold">
           <span className="text-light-on-surface dark:text-dark-on-surface">{currentChog?.nameHi} ({currentChog?.qualityLabelHi})</span>
-          <span className="font-mono text-light-on-surface-variant">{Math.round(progressPct)}%</span>
+          <span className="font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">{Math.round(progressPct)}%</span>
         </div>
         <div className="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-300"
+            className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-300 motion-reduce:transition-none"
             style={{ width: `${progressPct}%` }}
           />
         </div>

@@ -273,6 +273,10 @@ export function compressImageFileToAvatarDataUrl(
             return;
           }
 
+          if (!img.width || !img.height) {
+            reject(new Error('अमान्य चित्र आयाम। कृपया दूसरा चित्र चुनें।'));
+            return;
+          }
           const minSide = Math.min(img.width, img.height);
           const sx = (img.width - minSide) / 2;
           const sy = (img.height - minSide) / 2;

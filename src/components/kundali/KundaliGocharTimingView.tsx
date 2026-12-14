@@ -85,10 +85,14 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
     return TIMING_ACTIVITIES.find((a) => a.id === selectedActivity) || TIMING_ACTIVITIES[0];
   }, [selectedActivity]);
 
-  const handleCopyMantra = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedMantra(true);
-    setTimeout(() => setCopiedMantra(false), 2000);
+  const handleCopyMantra = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedMantra(true);
+      window.setTimeout(() => setCopiedMantra(false), 2000);
+    } catch {
+      // Clipboard blocked in restricted context
+    }
   };
 
   const horizons: { id: TimingHorizonId; labelHi: string; labelEn: string; icon: string }[] = [
@@ -105,7 +109,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
       <section className="rounded-2xl border border-indigo-200/90 dark:border-indigo-800/80 bg-gradient-to-r from-indigo-500/10 via-purple-500/5 to-amber-500/10 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xs">
         <div className="flex items-start gap-3.5">
           <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md mt-0.5">
-            <span className="material-symbols-outlined text-[26px]">alarm_on</span>
+            <span className="material-symbols-outlined text-[26px]" aria-hidden="true">alarm_on</span>
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -129,11 +133,11 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         {/* Quick Context Summary Chips */}
         <div className="flex flex-wrap md:flex-col items-start md:items-end gap-1.5 text-xs shrink-0">
           <span className="px-2.5 py-1 rounded-lg bg-white/90 dark:bg-dark-surface-container border border-indigo-200/80 dark:border-indigo-800/60 font-semibold text-indigo-900 dark:text-indigo-200 inline-flex items-center gap-1">
-            <span className="material-symbols-outlined text-[14px]">location_on</span>
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">location_on</span>
             <span>{city.nameHi || city.nameEn || 'दिल्ली'}</span>
           </span>
           <span className="px-2.5 py-1 rounded-lg bg-white/90 dark:bg-dark-surface-container border border-indigo-200/80 dark:border-indigo-800/60 font-semibold text-indigo-900 dark:text-indigo-200 inline-flex items-center gap-1">
-            <span className="material-symbols-outlined text-[14px]">calendar_today</span>
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">calendar_today</span>
             <span>{selectedDate.toLocaleDateString('hi-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
           </span>
         </div>
@@ -143,7 +147,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
       <section className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-[16px] text-indigo-600 dark:text-indigo-400">touch_app</span>
+            <span className="material-symbols-outlined text-[16px] text-indigo-600 dark:text-indigo-400" aria-hidden="true">touch_app</span>
             <span>{isEn ? 'Select Life Activity to Evaluate:' : 'जाँच हेतु कार्य / निर्णय चुनें:'}</span>
           </span>
           <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -163,7 +167,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                   active
                     ? 'bg-gradient-to-br from-indigo-600 to-purple-700 text-white shadow-md border-transparent ring-2 ring-indigo-400/40'
                     : 'bg-light-surface-container-lowest dark:bg-dark-surface-container border-light-outline-variant/70 dark:border-dark-outline-variant/70 hover:border-indigo-400 dark:hover:border-indigo-600 text-light-on-surface dark:text-dark-on-surface'
-                }`}
+                } motion-reduce:transition-none`}
               >
                 <div className="flex items-center justify-between gap-1">
                   <span
@@ -173,10 +177,10 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                         : 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300'
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[17px]">{act.icon}</span>
+                    <span className="material-symbols-outlined text-[17px]" aria-hidden="true">{act.icon}</span>
                   </span>
                   <span
-                    className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
+                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
                       active
                         ? 'bg-white/25 text-white'
                         : 'bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200'
@@ -206,9 +210,9 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
 
       {/* Time Horizon Selection Bar */}
       <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 overscroll-x-contain">
           <span className="text-[11px] font-bold uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant mr-1 shrink-0 flex items-center gap-1">
-            <span className="material-symbols-outlined text-[14px]">timelapse</span>
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">timelapse</span>
             <span>{isEn ? 'Horizon:' : 'समय सीमा:'}</span>
           </span>
           {horizons.map((h) => {
@@ -222,9 +226,9 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                   active
                     ? 'bg-indigo-600 text-white shadow-2xs font-bold'
                     : 'border border-light-outline-variant/80 dark:border-dark-outline-variant/70 bg-white dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-indigo-50 dark:hover:bg-indigo-950/40'
-                }`}
+                } motion-reduce:transition-none`}
               >
-                <span className="material-symbols-outlined text-[15px]">{h.icon}</span>
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">{h.icon}</span>
                 <span>{isEn ? h.labelEn : h.labelHi}</span>
               </button>
             );
@@ -235,10 +239,10 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         {(selectedActivity === 'start_with_spouse' || selectedActivity === 'partnership_venture') && partnerProfiles.length > 0 && (
           <div className="flex items-center gap-1.5 shrink-0 bg-purple-50 dark:bg-purple-950/30 p-1.5 rounded-xl border border-purple-200 dark:border-purple-800">
             <span className="text-[11px] font-bold text-purple-900 dark:text-purple-200 flex items-center gap-1 pl-1">
-              <span className="material-symbols-outlined text-[14px]">group</span>
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">group</span>
               <span>{isEn ? 'Synergy Partner:' : 'संयुक्त कुंडली:'}</span>
             </span>
-            <select
+            <select aria-label="Select profile"
               value={selectedPartnerId}
               onChange={(e) => setSelectedPartnerId(e.target.value)}
               className="text-xs font-semibold px-2 py-1 rounded-lg border border-purple-300 dark:border-purple-700 bg-white dark:bg-dark-surface-container text-purple-950 dark:text-purple-100"
@@ -262,7 +266,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
             : evaluation.verdict === 'moderate'
               ? 'border-amber-300 dark:border-amber-700 bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-amber-500/10'
               : 'border-rose-300 dark:border-rose-700 bg-gradient-to-br from-rose-500/10 via-orange-500/5 to-rose-500/10'
-        }`}
+        } motion-reduce:transition-none`}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
@@ -275,7 +279,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                     : 'bg-rose-600'
               }`}
             >
-              <span className="material-symbols-outlined text-[32px]">
+              <span className="material-symbols-outlined text-[32px]" aria-hidden="true">
                 {evaluation.verdict === 'favorable'
                   ? 'check_circle'
                   : evaluation.verdict === 'moderate'
@@ -343,7 +347,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         {/* Partner Synergy Banner if active */}
         {evaluation.partnerSynergy && (
           <div className="rounded-xl border border-purple-300 dark:border-purple-700 bg-purple-50/80 dark:bg-purple-950/40 p-3 flex items-start gap-3">
-            <span className="material-symbols-outlined text-purple-600 dark:text-purple-400 text-[22px] shrink-0 mt-0.5">
+            <span className="material-symbols-outlined text-purple-600 dark:text-purple-400 text-[22px] shrink-0 mt-0.5" aria-hidden="true">
               handshake
             </span>
             <div className="text-xs">
@@ -351,7 +355,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                 <span>
                   {isEn ? `Dual-Chart Synergy with ${evaluation.partnerSynergy.partnerName}:` : `${evaluation.partnerSynergy.partnerName} के साथ संयुक्त तालमेल:`}
                 </span>
-                <span className="px-2 py-0.2 rounded-full bg-purple-600 text-white font-mono text-[10px] font-bold">
+                <span className="px-2 py-0.5 rounded-full bg-purple-600 text-white font-mono tabular-nums text-[10px] font-bold">
                   {evaluation.partnerSynergy.jointScore} / 100
                 </span>
               </div>
@@ -369,7 +373,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         <div className="rounded-2xl border border-light-outline-variant/80 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 flex flex-col gap-2.5 shadow-2xs">
           <div className="flex items-center justify-between border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-900 dark:text-indigo-200">
-              <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[18px]">
+              <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[18px]" aria-hidden="true">
                 grid_view
               </span>
               <span>{isEn ? '1. Natal House Alignment' : '१. जन्मकुंडली भाव स्थिति'}</span>
@@ -400,7 +404,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         <div className="rounded-2xl border border-light-outline-variant/80 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 flex flex-col gap-2.5 shadow-2xs">
           <div className="flex items-center justify-between border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-purple-900 dark:text-purple-200">
-              <span className="material-symbols-outlined text-purple-600 dark:text-purple-400 text-[18px]">
+              <span className="material-symbols-outlined text-purple-600 dark:text-purple-400 text-[18px]" aria-hidden="true">
                 stars
               </span>
               <span>{isEn ? '2. Tarabala & Chandrabala' : '२. ताराबल व चंद्रबल'}</span>
@@ -439,7 +443,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         <div className="rounded-2xl border border-light-outline-variant/80 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 flex flex-col gap-2.5 shadow-2xs">
           <div className="flex items-center justify-between border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900 dark:text-amber-200">
-              <span className="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[18px]">
+              <span className="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[18px]" aria-hidden="true">
                 schedule
               </span>
               <span>{isEn ? '3. Live Panchang Timing' : '३. पंचांग अंग व काल'}</span>
@@ -467,7 +471,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         <section className="rounded-2xl border border-indigo-200/90 dark:border-indigo-800/80 bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 flex flex-col gap-4 shadow-2xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2.5">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[20px]">
+              <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[20px]" aria-hidden="true">
                 analytics
               </span>
               <h4 className="font-headline text-sm sm:text-base font-bold text-light-on-surface dark:text-dark-on-surface">
@@ -492,7 +496,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                   {isEn ? 'Active Vimshottari Dasha' : 'सक्रिय विंशोत्तरी दशा'}
                 </span>
                 <span
-                  className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-extrabold ${
+                  className={`px-1.5 py-0.5 rounded font-mono tabular-nums text-[10px] font-extrabold ${
                     evaluation.advancedMetrics.dashaResonance.scoreDelta >= 0
                       ? 'bg-emerald-600 text-white'
                       : 'bg-rose-600 text-white'
@@ -520,7 +524,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                 <span className="font-bold text-purple-950 dark:text-purple-100">
                   {isEn ? '6-Fold Shadbala & SAV' : 'षड्बल (रूप) व सर्वाष्टकवर्ग'}
                 </span>
-                <span className="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-purple-600 text-white">
+                <span className="px-1.5 py-0.5 rounded font-mono tabular-nums text-[10px] font-bold bg-purple-600 text-white">
                   SAV {evaluation.advancedMetrics.shadbalaHighlights.primaryHouseSavBindus}
                 </span>
               </div>
@@ -561,7 +565,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                 <span className="font-bold text-amber-950 dark:text-amber-100">
                   {isEn ? 'Functional Roles & Vedha' : 'कार्यात्मक भूमिका व वेध स्थिति'}
                 </span>
-                <span className="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-amber-600 text-white">
+                <span className="px-1.5 py-0.5 rounded font-mono tabular-nums text-[10px] font-bold bg-amber-600 text-white">
                   {evaluation.advancedMetrics.kakshyaBinduActiveCount}/6 {isEn ? 'Kakshya' : 'कक्ष्या'}
                 </span>
               </div>
@@ -622,7 +626,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                   <span className="font-extrabold">
                     {my.kind === 'auspicious-yoga' ? '✦' : '▲'} {isEn ? my.nameEn : my.nameHi}
                   </span>
-                  <span className="font-mono text-[10.5px] font-bold opacity-85">
+                  <span className="font-mono tabular-nums text-[10.5px] font-bold opacity-85">
                     ({my.scoreDelta > 0 ? `+${my.scoreDelta}` : my.scoreDelta})
                   </span>
                 </div>
@@ -642,7 +646,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                     {isEn ? sb.labelEn : sb.labelHi}
                   </span>
                   <span
-                    className={`font-mono font-extrabold text-xs shrink-0 ${
+                    className={`font-mono tabular-nums font-extrabold text-xs shrink-0 ${
                       sb.delta > 0
                         ? 'text-emerald-600 dark:text-emerald-400'
                         : sb.delta < 0
@@ -666,7 +670,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
       <section className="rounded-2xl border border-light-outline-variant/80 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 flex flex-col gap-3 shadow-2xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2.5">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[20px]">
+            <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[20px]" aria-hidden="true">
               public
             </span>
             <h4 className="font-headline text-sm sm:text-base font-bold text-light-on-surface dark:text-dark-on-surface">
@@ -697,7 +701,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                   </span>
                 </div>
                 <span
-                  className={`px-1.5 py-0.2 rounded text-[10px] font-extrabold ${
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
                     g.isFavorableForActivity
                       ? 'bg-emerald-600 text-white'
                       : 'bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant'
@@ -766,7 +770,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
       <section className="rounded-2xl border border-amber-200/90 dark:border-amber-800/80 bg-gradient-to-r from-amber-50/70 via-orange-50/40 to-amber-50/70 dark:from-amber-950/25 dark:via-dark-surface-container dark:to-amber-950/25 p-4 sm:p-5 flex flex-col gap-3 shadow-2xs">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-amber-950 dark:text-amber-100 font-bold text-xs sm:text-sm">
-            <span className="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[20px]">
+            <span className="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[20px]" aria-hidden="true">
               wb_sunny
             </span>
             <span>{isEn ? 'Recommended Peak Muhurat Slots Today:' : 'आज के अनुशंसित सर्वश्रेष्ठ समय अंतराल:'}</span>
@@ -787,11 +791,11 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                   <span className="font-extrabold text-amber-950 dark:text-amber-100 text-xs truncate">
                     {isEn ? slot.titleEn : slot.titleHi}
                   </span>
-                  <span className="text-[10px] font-extrabold px-1.5 py-0.2 rounded bg-amber-600 text-white tabular-nums">
+                  <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-600 text-white tabular-nums">
                     {slot.score}%
                   </span>
                 </div>
-                <div className="text-amber-800 dark:text-amber-300 font-mono font-bold text-xs mt-1">
+                <div className="text-amber-800 dark:text-amber-300 font-mono tabular-nums font-bold text-xs mt-1">
                   ⏰ {slot.timeRange}
                 </div>
               </div>
@@ -807,7 +811,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
       <section className="rounded-2xl border border-light-outline-variant/80 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 flex flex-col gap-3 shadow-2xs">
         <div className="flex items-center justify-between border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2.5">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[20px]">
+            <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[20px]" aria-hidden="true">
               date_range
             </span>
             <h4 className="font-headline text-sm sm:text-base font-bold text-light-on-surface dark:text-dark-on-surface">
@@ -836,7 +840,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                       : hf.verdict === 'moderate'
                         ? 'border-amber-200 dark:border-amber-800 bg-amber-50/30 dark:bg-amber-950/20 hover:border-amber-400'
                         : 'border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-white/60 dark:bg-dark-surface-container-low'
-                }`}
+                } motion-reduce:transition-none`}
               >
                 <div>
                   <div className="text-[11px] font-bold text-light-on-surface dark:text-dark-on-surface">
@@ -864,7 +868,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                 </div>
 
                 <span
-                  className={`px-1 py-0.2 rounded text-[9px] font-bold uppercase ${
+                  className={`px-1 py-0.5 rounded text-[10px] font-bold uppercase ${
                     hf.verdict === 'favorable'
                       ? 'bg-emerald-600 text-white'
                       : hf.verdict === 'moderate'
@@ -914,7 +918,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           <div className="p-3 rounded-xl bg-white/85 dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col gap-1">
             <span className="text-[10.5px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
-              <span className="material-symbols-outlined text-[14px]">auto_awesome</span>
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
               <span>{isEn ? 'Natal Kundali Position' : 'जन्मकुंडली में स्थिति'}</span>
             </span>
             <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
@@ -923,7 +927,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
           </div>
           <div className="p-3 rounded-xl bg-white/85 dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col gap-1">
             <span className="text-[10.5px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-300 flex items-center gap-1">
-              <span className="material-symbols-outlined text-[14px]">orbit</span>
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">orbit</span>
               <span>{isEn ? 'Live Gochar Support' : 'वर्तमान गोचर प्रभाव'}</span>
             </span>
             <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
@@ -968,7 +972,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         </div>
 
         <p className="text-xs text-indigo-950 dark:text-indigo-100 bg-indigo-100/70 dark:bg-indigo-900/40 px-3 py-2 rounded-xl leading-relaxed flex items-center gap-2">
-          <span className="material-symbols-outlined text-[16px] text-indigo-700 dark:text-indigo-300 shrink-0">tips_and_updates</span>
+          <span className="material-symbols-outlined text-[16px] text-indigo-700 dark:text-indigo-300 shrink-0" aria-hidden="true">tips_and_updates</span>
           <span>{isEn ? evaluation.mostBeneficialPlanet.activationGuidanceEn : evaluation.mostBeneficialPlanet.activationGuidanceHi}</span>
         </p>
       </section>
@@ -979,7 +983,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         <div className="rounded-2xl border border-light-outline-variant/80 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 flex flex-col gap-3 shadow-2xs">
           <div className="flex items-center justify-between border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[20px]">psychology</span>
+              <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[20px]" aria-hidden="true">psychology</span>
               <h4 className="font-headline text-sm sm:text-base font-bold text-light-on-surface dark:text-dark-on-surface">
                 {isEn ? 'Astrological Reasoning (Why Now?)' : 'ज्योतिषीय कारण एवं आधार विश्लेषण'}
               </h4>
@@ -996,7 +1000,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
           <ul className="space-y-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {(isEn ? evaluation.detailedReason.keyDriversEn : evaluation.detailedReason.keyDriversHi).map((driver, idx) => (
               <li key={idx} className="flex items-start gap-2">
-                <span className="material-symbols-outlined text-[15px] text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5">arrow_right</span>
+                <span className="material-symbols-outlined text-[15px] text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" aria-hidden="true">arrow_right</span>
                 <span className="leading-relaxed">{driver}</span>
               </li>
             ))}
@@ -1022,7 +1026,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         <div className="rounded-2xl border border-light-outline-variant/80 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 flex flex-col gap-3 shadow-2xs">
           <div className="flex items-center justify-between border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-emerald-600 dark:text-emerald-400 text-[20px]">monitoring</span>
+              <span className="material-symbols-outlined text-emerald-600 dark:text-emerald-400 text-[20px]" aria-hidden="true">monitoring</span>
               <h4 className="font-headline text-sm sm:text-base font-bold text-light-on-surface dark:text-dark-on-surface">
                 {isEn ? 'Expected Effects & Risk Radar' : 'संभावित प्रभाव, लाभ व जोखिम'}
               </h4>
@@ -1035,7 +1039,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
           <div className="flex flex-col gap-3 text-xs">
             <div className="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-800/60">
               <div className="font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5 mb-1.5">
-                <span className="material-symbols-outlined text-[16px]">trending_up</span>
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">trending_up</span>
                 <span>{isEn ? 'Favorable Outcomes & Gains' : 'शुभ प्रभाव व संभावित लाभ'}</span>
               </div>
               <ul className="space-y-1.5 text-emerald-950/90 dark:text-emerald-100/90">
@@ -1050,7 +1054,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
 
             <div className="p-3 rounded-xl bg-rose-50/60 dark:bg-rose-950/25 border border-rose-200/70 dark:border-rose-800/60">
               <div className="font-bold text-rose-900 dark:text-rose-200 flex items-center gap-1.5 mb-1.5">
-                <span className="material-symbols-outlined text-[16px]">gpp_maybe</span>
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">gpp_maybe</span>
                 <span>{isEn ? 'Potential Friction & Pitfalls' : 'संभावित अवरोध व सावधानी क्षेत्र'}</span>
               </div>
               <ul className="space-y-1.5 text-rose-950/90 dark:text-rose-100/90">
@@ -1072,7 +1076,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         <div className="lg:col-span-7 rounded-2xl border border-amber-200/90 dark:border-amber-800/70 bg-amber-50/40 dark:bg-amber-950/20 p-4 sm:p-5 flex flex-col gap-3 shadow-2xs">
           <div className="flex items-center justify-between border-b border-amber-200/70 dark:border-amber-800/50 pb-2">
             <div className="flex items-center gap-2 text-amber-950 dark:text-amber-100 font-bold text-sm sm:text-base">
-              <span className="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[20px]">auto_fix_high</span>
+              <span className="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[20px]" aria-hidden="true">auto_fix_high</span>
               <span>{isEn ? 'Tailored Vedic Remedies (Upaya)' : 'कार्य सिद्धि हेतु विशेष वैदिक उपाय'}</span>
             </div>
             <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
@@ -1087,7 +1091,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                 className="p-3 rounded-xl bg-white/95 dark:bg-dark-surface-container border border-amber-200/80 dark:border-amber-800/60 flex flex-col gap-1 text-xs"
               >
                 <div className="flex items-center gap-1.5 font-bold text-amber-950 dark:text-amber-100">
-                  <span className="material-symbols-outlined text-[16px] text-amber-600 dark:text-amber-400">{rem.icon}</span>
+                  <span className="material-symbols-outlined text-[16px] text-amber-600 dark:text-amber-400" aria-hidden="true">{rem.icon}</span>
                   <span>{isEn ? rem.titleEn : rem.titleHi}</span>
                 </div>
                 <p className="text-[11.5px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
@@ -1102,7 +1106,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         <div className="lg:col-span-5 rounded-2xl border border-rose-200/90 dark:border-rose-800/70 bg-rose-50/40 dark:bg-rose-950/20 p-4 sm:p-5 flex flex-col gap-3 shadow-2xs">
           <div className="flex items-center justify-between border-b border-rose-200/70 dark:border-rose-800/50 pb-2">
             <div className="flex items-center gap-2 text-rose-950 dark:text-rose-100 font-bold text-sm sm:text-base">
-              <span className="material-symbols-outlined text-rose-600 dark:text-rose-400 text-[20px]">shield</span>
+              <span className="material-symbols-outlined text-rose-600 dark:text-rose-400 text-[20px]" aria-hidden="true">shield</span>
               <span>{isEn ? 'Essential Precautions' : 'आवश्यक सावधानियाँ (परहेज)'}</span>
             </div>
             <span className="text-[11px] font-semibold text-rose-800 dark:text-rose-300">
@@ -1116,7 +1120,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
                 key={idx}
                 className="p-3 rounded-xl bg-white/95 dark:bg-dark-surface-container border border-rose-200/80 dark:border-rose-800/60 flex items-start gap-2.5 text-xs"
               >
-                <span className="material-symbols-outlined text-[18px] text-rose-600 dark:text-rose-400 shrink-0 mt-0.5">{pre.icon}</span>
+                <span className="material-symbols-outlined text-[18px] text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true">{pre.icon}</span>
                 <div>
                   <div className="font-bold text-rose-950 dark:text-rose-100">
                     {isEn ? pre.titleEn : pre.titleHi}
@@ -1135,7 +1139,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
       <section className="rounded-2xl border border-light-outline-variant/90 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 flex flex-col gap-3 shadow-2xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2.5">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[20px]">menu_book</span>
+            <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[20px]" aria-hidden="true">menu_book</span>
             <h4 className="font-headline text-sm sm:text-base font-bold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Classical Jyotish & Muhurat Shastra References' : 'शास्त्रीय ग्रंथ प्रमाण एवं सूत्र संदर्भ'}
             </h4>
@@ -1179,14 +1183,14 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
       <section className="rounded-2xl border border-teal-200 dark:border-teal-800/80 bg-teal-50/60 dark:bg-teal-950/30 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xs">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
-            <span className="material-symbols-outlined text-[22px]">spa</span>
+            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">spa</span>
           </div>
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-teal-900 dark:text-teal-200">
                 {isEn ? 'Spiritual Alignment & Sankalp Mantra:' : 'कार्य सिद्धि हेतु संकल्प व इष्ट मंत्र:'}
               </span>
-              <span className="text-[11px] font-semibold text-teal-800 dark:text-teal-300 bg-teal-100 dark:bg-teal-900/60 px-2 py-0.2 rounded-full">
+              <span className="text-[11px] font-semibold text-teal-800 dark:text-teal-300 bg-teal-100 dark:bg-teal-900/60 px-2 py-0.5 rounded-full">
                 अधिष्ठाता: {evaluation.remedyAndSankalp.deityHi}
               </span>
             </div>
@@ -1204,7 +1208,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
           onClick={() => handleCopyMantra(evaluation.remedyAndSankalp.sankalpMantraHi)}
           className="shrink-0 px-3.5 py-2 rounded-xl border border-teal-300 dark:border-teal-700 bg-white dark:bg-dark-surface-container text-xs font-bold text-teal-900 dark:text-teal-200 hover:bg-teal-100/60 transition-colors inline-flex items-center gap-1.5 self-start md:self-auto min-h-[36px]"
         >
-          <span className="material-symbols-outlined text-[16px]">
+          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
             {copiedMantra ? 'check' : 'content_copy'}
           </span>
           <span>{copiedMantra ? (isEn ? 'Copied' : 'कॉपी हुआ') : (isEn ? 'Copy Mantra' : 'मंत्र कॉपी करें')}</span>

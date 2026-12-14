@@ -80,7 +80,7 @@ export const D3AshtakootaRadarBreakdown: React.FC<D3AshtakootaRadarBreakdownProp
         .attr('y', labelY)
         .attr('text-anchor', 'middle')
         .attr('dominant-baseline', 'central')
-        .attr('class', 'text-[9px] font-bold fill-current text-light-on-surface dark:text-dark-on-surface')
+        .attr('class', 'text-[10px] font-bold fill-current text-light-on-surface dark:text-dark-on-surface')
         .text(d.axis);
     });
 
@@ -105,13 +105,18 @@ export const D3AshtakootaRadarBreakdown: React.FC<D3AshtakootaRadarBreakdownProp
         <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
           {pickLang(languageMode, 'अष्टकूट ३६-गुण राडार ब्रेकडाउन (D3 Radar)', 'Ashtakoota 36-Point Radial Breakdown (D3)')}
         </h3>
-        <p className="text-xs text-light-on-surface-variant dark:text-light-on-surface-variant">
+        <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
           {pickLang(languageMode, 'विवाह मिलान के आठ घटकों का आनुपातिक संतुलन ग्राफ', 'Proportional radar balance across the 8 matchmaking criteria')}
         </p>
       </div>
 
       <div className="flex items-center justify-center">
-        <svg ref={svgRef} className="w-full max-w-[360px] h-auto" />
+        <svg
+          ref={svgRef}
+          className="w-full max-w-[360px] h-auto"
+          role="img"
+          aria-label={pickLang(languageMode, 'अष्टकूट ३६-गुण राडार ग्राफ', 'Ashtakoota 36-point compatibility radar chart')}
+        />
       </div>
     </div>
   );

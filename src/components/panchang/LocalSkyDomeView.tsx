@@ -168,21 +168,21 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
             <button
               type="button"
               onClick={() => setScrubMinutes(Math.round(panchang.sunriseMinutes))}
-              className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:bg-indigo-500/10"
+              className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:bg-indigo-500/10 transition-colors"
             >
               {isEn ? 'Sunrise' : 'सूर्योदय'}
             </button>
             <button
               type="button"
               onClick={() => setScrubMinutes(Math.round(panchang.sunsetMinutes))}
-              className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:bg-indigo-500/10"
+              className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:bg-indigo-500/10 transition-colors"
             >
               {isEn ? 'Sunset' : 'सूर्यास्त'}
             </button>
             <button
               type="button"
               onClick={() => setScrubMinutes(1260)}
-              className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:bg-indigo-500/10"
+              className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:bg-indigo-500/10 transition-colors"
             >
               {isEn ? 'Night 9 PM' : 'रात्रि ०९:००'}
             </button>
@@ -211,8 +211,8 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
             aria-label={isEn ? 'Time of day sky scrubber' : 'आकाश समय स्लाइडर'}
             className="flex-1 accent-indigo-600 cursor-pointer"
           />
-          <label className="inline-flex items-center gap-1.5 text-xs text-light-on-surface-variant shrink-0 cursor-pointer">
-            <input
+          <label className="inline-flex items-center gap-1.5 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 cursor-pointer">
+            <input aria-label="Toggle option in Local Sky Dome View"
               type="checkbox"
               checked={showBelowHorizon}
               onChange={(e) => setShowBelowHorizon(e.target.checked)}
@@ -230,9 +230,9 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
           ref={domeCardRef}
           className={`${
             isFullscreen
-              ? 'fixed inset-0 z-[100] w-screen h-screen bg-slate-950 text-slate-100 p-6 flex flex-col items-center justify-between shadow-2xl overflow-y-auto'
+              ? 'fixed inset-0 z-[100] w-screen h-[100dvh] bg-slate-950 text-slate-100 p-6 flex flex-col items-center justify-between shadow-2xl overflow-y-auto'
               : 'lg:col-span-6 rounded-2xl border border-slate-800/80 bg-slate-950 text-slate-100 p-5 flex flex-col items-center gap-3'
-          } transition-all duration-150`}
+          } transition-all duration-150 motion-reduce:transition-none overscroll-contain`}
         >
           <div className="w-full flex items-center justify-between text-xs text-slate-300 gap-2">
             <div className="flex flex-wrap items-center gap-3">
@@ -261,9 +261,9 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
                 isFullscreen
                   ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-md'
                   : 'bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 border border-indigo-500/30'
-              }`}
+              } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 motion-reduce:transition-none`}
             >
-              <span className="material-symbols-outlined text-[16px]">
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
               </span>
               <span>{isFullscreen ? (isEn ? 'Exit' : 'बंद') : (isEn ? 'Fullscreen' : 'पूर्णस्क्रीन')}</span>
@@ -274,9 +274,9 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
             viewBox="0 0 400 400"
             className={`${
               isFullscreen
-                ? 'w-auto h-[74vh] max-w-[90vw] aspect-square my-auto'
+                ? 'w-auto h-[74dvh] max-w-[90vw] aspect-square my-auto'
                 : 'w-full max-w-[390px]'
-            } select-none transition-all duration-150`}
+            } select-none transition-all duration-150 motion-reduce:transition-none`}
             role="img"
             aria-label={isEn ? 'Local horizon zenith sky dome' : 'स्थानीय क्षितिज व नक्षत्र आकाश गुंबद'}
           >
@@ -482,13 +482,13 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
               </div>
               <div className="grid grid-cols-3 gap-2 text-xs font-mono tabular-nums">
                 <div>
-                  <span className="text-light-on-surface-variant block text-[11px]">
+                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant block text-[11px]">
                     {isEn ? 'Altitude' : 'उन्नतांश (Alt)'}
                   </span>
                   <strong>{activeBody.altitudeDeg.toFixed(1)}°</strong>
                 </div>
                 <div>
-                  <span className="text-light-on-surface-variant block text-[11px]">
+                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant block text-[11px]">
                     {isEn ? 'Azimuth' : 'दिगंश (Az)'}
                   </span>
                   <strong>
@@ -497,7 +497,7 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
                   </strong>
                 </div>
                 <div>
-                  <span className="text-light-on-surface-variant block text-[11px]">
+                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant block text-[11px]">
                     {isEn ? 'Nakshatra' : 'नक्षत्र'}
                   </span>
                   <strong className="font-sans">{activeBody.nakshatraNameHi}</strong>
@@ -510,14 +510,14 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
             <div className="px-4 py-3 border-b border-light-outline-variant dark:border-dark-outline-variant text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Instantaneous Horizontal Coordinates' : 'तत्काल स्थानीय आकाश ग्रह तालिका'}
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
+            <div className="overflow-x-auto overscroll-x-contain">
+              <table aria-label="Local Sky Dome View data table" className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-left text-light-on-surface-variant">
-                    <th className="py-2 px-3">{isEn ? 'Body' : 'ग्रह'}</th>
-                    <th className="py-2 px-3">{isEn ? 'Rashi / Nakshatra' : 'राशि / नक्षत्र'}</th>
-                    <th className="py-2 px-3 text-right">{isEn ? 'Alt' : 'उन्नतांश'}</th>
-                    <th className="py-2 px-3 text-right">{isEn ? 'Azimuth' : 'दिशा'}</th>
+                  <tr className="border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-left text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <th scope="col" className="py-2 px-3">{isEn ? 'Body' : 'ग्रह'}</th>
+                    <th scope="col" className="py-2 px-3">{isEn ? 'Rashi / Nakshatra' : 'राशि / नक्षत्र'}</th>
+                    <th scope="col" className="py-2 px-3 text-right">{isEn ? 'Alt' : 'उन्नतांश'}</th>
+                    <th scope="col" className="py-2 px-3 text-right">{isEn ? 'Azimuth' : 'दिशा'}</th>
                   </tr>
                 </thead>
                 <tbody>

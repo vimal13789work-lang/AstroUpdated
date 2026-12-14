@@ -1,9 +1,12 @@
 import React, { useMemo, useState } from 'react';
+import { Activity, ArrowRight, Briefcase, Coins, HeartPulse, Sparkles, X } from 'lucide-react';
 import { PanchangData } from '../../lib/vedicPanchang';
 import { KundaliData, KundaliPlanetPosition } from '../../lib/vedicKundali';
 import { VimshottariResult } from '../../lib/vimshottariDasha';
 import { AppLanguageMode } from '../../lib/i18n';
 import { WorkspaceTabId } from '../../types/navigation';
+import { Card } from '../ui';
+import { cn } from '../../lib/utils';
 
 interface PersonalDailyVedicScorecardProps {
   panchang: PanchangData;
@@ -65,13 +68,15 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
 
     let headlineHi = '';
     if (chandraHouseFromNatal === 1) headlineHi = 'जन्मरूढ़ चन्द्र — नई ऊर्जा व आत्म-प्रतिष्ठा';
-    else if (chandraHouseFromNatal === 10 || chandraHouseFromNatal === 11) headlineHi = 'कर्म व लाभ भाव — उपलब्धियों का दिन';
+    else if (chandraHouseFromNatal === 10 || chandraHouseFromNatal === 11)
+      headlineHi = 'कर्म व लाभ भाव — उपलब्धियों का दिन';
     else if (isAshtamaOrKantaka) headlineHi = 'अष्टम/चतुर्थ चन्द्र — धैर्य व संयम';
     else headlineHi = 'संतुलित गोचर व स्थिर प्रगति';
 
     let headlineEn = '';
     if (chandraHouseFromNatal === 1) headlineEn = 'Moon in 1st House: Renewed Focus';
-    else if (chandraHouseFromNatal === 10 || chandraHouseFromNatal === 11) headlineEn = 'Moon in 10th/11th: Career & Gains';
+    else if (chandraHouseFromNatal === 10 || chandraHouseFromNatal === 11)
+      headlineEn = 'Moon in 10th/11th: Career & Gains';
     else if (isAshtamaOrKantaka) headlineEn = 'Lunar Transit: Practice Patience';
     else headlineEn = 'Balanced Daily Alignment';
 
@@ -81,6 +86,10 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
         labelHi: 'मनोबल',
         labelEn: 'Mental',
         score: manobalScore,
+        Icon: Sparkles,
+        barGradient: 'from-violet-500 to-indigo-500',
+        tileAccent: 'border-indigo-200/90 dark:border-indigo-500/30 bg-indigo-50/75 dark:bg-indigo-950/35',
+        iconColor: 'text-indigo-600 dark:text-indigo-300',
         reasonHi: isBeneficChandraHouse
           ? `जन्म राशि से ${chandraHouseFromNatal}वाँ चन्द्र${panchang.isShuklaPaksha ? ' व शुक्ल पक्ष' : ''} मानसिक स्पष्टता और आत्मविश्वास बढ़ा रहा है।`
           : isAshtamaOrKantaka
@@ -97,6 +106,10 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
         labelHi: 'कर्मबल',
         labelEn: 'Career',
         score: karmabalScore,
+        Icon: Briefcase,
+        barGradient: 'from-sky-500 to-cyan-500',
+        tileAccent: 'border-sky-200/90 dark:border-sky-500/30 bg-sky-50/75 dark:bg-sky-950/35',
+        iconColor: 'text-sky-600 dark:text-sky-300',
         reasonHi: `${activeMahaLordHi} महादशा${chandraHouseFromNatal === 10 || chandraHouseFromNatal === 11 ? ' एवं दशम/एकादश चन्द्र' : ''} कार्यक्षेत्र में ठोस पहल व अनुशासन देती है।`,
         reasonEn: `${activeMahaLordEn} Mahadasha${chandraHouseFromNatal === 10 || chandraHouseFromNatal === 11 ? ' plus 10th/11th Moon' : ''} strengthens workplace focus and follow-through.`,
       },
@@ -105,6 +118,10 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
         labelHi: 'अर्थबल',
         labelEn: 'Finance',
         score: arthabalScore,
+        Icon: Coins,
+        barGradient: 'from-emerald-500 to-teal-500',
+        tileAccent: 'border-emerald-200/90 dark:border-emerald-500/30 bg-emerald-50/75 dark:bg-emerald-950/35',
+        iconColor: 'text-emerald-600 dark:text-emerald-300',
         reasonHi: [2, 5, 9, 11].includes(chandraHouseFromNatal)
           ? `चन्द्रमा का ${chandraHouseFromNatal}वाँ धन/लाभ भाव गोचर लेन-देन व वित्तीय योजनाओं के लिए अनुकूल है।`
           : `${activeMahaLordHi} दशा के अंतर्गत आज बड़े निवेश के बजाय नियमित बजट संतुलन बेहतर रहेगा।`,
@@ -117,12 +134,18 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
         labelHi: 'आरोग्य',
         labelEn: 'Vitality',
         score: arogyaScore,
-        reasonHi: chandraHouseFromNatal === 6 || chandraHouseFromNatal === 8
-          ? `चन्द्र गोचर (${chandraHouseFromNatal}वाँ भाव) के कारण पर्याप्त जल, हल्का भोजन और विश्राम प्राथमिकता रखें।`
-          : `शारीरिक स्फूर्ति अनुकूल है — प्राणायाम व नियमित दिनचर्या से ऊर्जा स्थिर रहेगी।`,
-        reasonEn: chandraHouseFromNatal === 6 || chandraHouseFromNatal === 8
-          ? `With Moon in house ${chandraHouseFromNatal}, prioritize hydration, light meals, and proper rest.`
-          : `Physical vitality stays supportive — breathwork and steady pacing maintain energy.`,
+        Icon: HeartPulse,
+        barGradient: 'from-rose-500 to-orange-500',
+        tileAccent: 'border-rose-200/90 dark:border-rose-500/30 bg-rose-50/75 dark:bg-rose-950/35',
+        iconColor: 'text-rose-600 dark:text-rose-300',
+        reasonHi:
+          chandraHouseFromNatal === 6 || chandraHouseFromNatal === 8
+            ? `चन्द्र गोचर (${chandraHouseFromNatal}वाँ भाव) के कारण पर्याप्त जल, हल्का भोजन और विश्राम प्राथमिकता रखें।`
+            : `शारीरिक स्फूर्ति अनुकूल है — प्राणायाम व नियमित दिनचर्या से ऊर्जा स्थिर रहेगी।`,
+        reasonEn:
+          chandraHouseFromNatal === 6 || chandraHouseFromNatal === 8
+            ? `With Moon in house ${chandraHouseFromNatal}, prioritize hydration, light meals, and proper rest.`
+            : `Physical vitality stays supportive — breathwork and steady pacing maintain energy.`,
       },
     ];
 
@@ -137,61 +160,55 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
 
   const activePillar = scorecardData.pillars.find((p) => p.id === selectedPillarId) ?? null;
 
-  const getScoreBarClass = (score: number) => {
-    if (score >= 82) return 'bg-emerald-500 dark:bg-emerald-400';
-    if (score >= 70) return 'bg-amber-500 dark:bg-amber-400';
-    return 'bg-rose-500 dark:bg-rose-400';
-  };
-
   return (
-    <article className="w-full h-full rounded-2xl border border-amber-300/70 dark:border-amber-800/60 bg-gradient-to-r from-amber-50/80 via-white to-orange-50/50 dark:from-amber-950/30 dark:via-dark-surface-container-low dark:to-orange-950/20 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between gap-2.5 relative overflow-hidden">
-      {/* Top Row: Title, Headline, Overall Score & Link */}
+    <Card tone="saffron" className="w-full h-full p-4 flex flex-col justify-between gap-3">
       <div className="flex items-start sm:items-center justify-between gap-2.5 min-w-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-8 h-8 rounded-lg bg-gradient-to-tr from-amber-500 to-orange-600 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
-            <span className="material-symbols-outlined text-[18px]">vital_signs</span>
+          <span className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 via-orange-500 to-rose-500 text-white flex items-center justify-center shadow-md shadow-orange-500/25 shrink-0">
+            <Activity className="h-5 w-5" />
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h3 className="font-headline font-bold text-xs sm:text-sm text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
+              <h3 className="font-headline font-bold text-sm text-foreground whitespace-nowrap">
                 {isEn ? 'Daily Vedic Scorecard' : 'वैदिक स्कोरकार्ड'}
               </h3>
-              <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
+              <span className="text-xs font-bold text-orange-700 dark:text-amber-300 whitespace-nowrap">
                 · {scorecardData.natalRashiNameHi}
               </span>
             </div>
-            <p className="text-[11px] text-amber-900/80 dark:text-amber-200/80 font-medium truncate">
-              · {isEn ? scorecardData.headlineEn : scorecardData.headlineHi}
+            <p className="text-xs text-muted-foreground font-medium truncate">
+              {isEn ? scorecardData.headlineEn : scorecardData.headlineHi}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] uppercase font-bold text-amber-900/70 dark:text-amber-300/70">
-              {isEn ? 'Harmony' : 'संतुलन'}
-            </span>
-            <span className="font-mono text-base font-black tabular-nums text-transparent bg-clip-text bg-gradient-to-r from-amber-600 to-orange-600 dark:from-amber-300 dark:to-orange-300">
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="text-right">
+            <div className="font-mono text-xl font-extrabold tabular-nums leading-none text-transparent bg-clip-text bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 dark:from-amber-300 dark:via-orange-300 dark:to-rose-300">
               {scorecardData.overallScore}%
-            </span>
+            </div>
+            <div className="text-[10px] font-semibold text-muted-foreground mt-0.5">
+              {isEn ? 'Harmony' : 'संतुलन'}
+            </div>
           </div>
 
           {onNavigate && (
             <button
               type="button"
               onClick={() => onNavigate('kundali')}
-              className="font-semibold text-light-primary dark:text-dark-primary hover:underline text-xs whitespace-nowrap"
+              className="inline-flex items-center gap-1 font-bold text-primary hover:underline text-xs whitespace-nowrap"
             >
-              {isEn ? 'Details →' : 'विवरण →'}
+              <span>{isEn ? 'Details' : 'विवरण'}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
       </div>
 
-      {/* Bottom Row: Interactive 4 Pillars with Color-Coded Progress Bars */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {scorecardData.pillars.map((p) => {
           const isSelected = selectedPillarId === p.id;
+          const Icon = p.Icon;
           return (
             <button
               key={p.id}
@@ -199,21 +216,24 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
               aria-pressed={isSelected}
               onClick={() => setSelectedPillarId((prev) => (prev === p.id ? null : p.id))}
               title={isEn ? 'Tap for Jyotish insight' : 'ज्योतिषीय कारण देखने हेतु टैप करें'}
-              className={`min-h-[48px] px-2.5 py-2 sm:px-2 sm:py-1.5 rounded-lg border text-center shadow-2xs transition-colors flex flex-col items-center justify-center gap-1 ${
-                isSelected
-                  ? 'bg-amber-100/90 dark:bg-amber-950/60 border-amber-500 dark:border-amber-500'
-                  : 'bg-white/90 dark:bg-dark-surface-container border-amber-200/60 dark:border-amber-800/50 hover:border-amber-400 dark:hover:border-amber-600'
-              }`}
+              className={cn(
+                'min-h-[66px] px-2.5 py-2 rounded-xl border text-left transition-all flex flex-col justify-between gap-1.5 hover:-translate-y-0.5',
+                p.tileAccent,
+                isSelected && 'ring-2 ring-orange-500 dark:ring-amber-400 shadow-sm'
+              )}
             >
-              <div className="text-[11px] sm:text-[10px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant truncate w-full">
+              <div className="flex items-center justify-between gap-1">
+                <Icon className={cn('h-3.5 w-3.5 shrink-0', p.iconColor)} />
+                <span className="font-mono text-xs font-extrabold tabular-nums text-foreground">
+                  {p.score}%
+                </span>
+              </div>
+              <div className="text-[11px] font-bold text-foreground truncate">
                 {isEn ? p.labelEn : p.labelHi}
               </div>
-              <div className="font-mono text-xs font-bold tabular-nums text-light-on-surface dark:text-dark-on-surface">
-                {p.score}%
-              </div>
-              <div className="w-full h-1 rounded-full bg-amber-200/55 dark:bg-amber-950/70 overflow-hidden">
+              <div className="w-full h-1.5 rounded-full bg-black/8 dark:bg-white/10 overflow-hidden">
                 <div
-                  className={`h-full rounded-full transition-all duration-300 ${getScoreBarClass(p.score)}`}
+                  className={cn('h-full rounded-full bg-gradient-to-r transition-all duration-300', p.barGradient)}
                   style={{ width: `${p.score}%` }}
                 />
               </div>
@@ -223,9 +243,9 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
       </div>
 
       {activePillar && (
-        <div className="flex items-start justify-between gap-2 rounded-lg border border-amber-300/70 dark:border-amber-800/60 bg-white/85 dark:bg-dark-surface-container px-2.5 py-2 text-[11px] text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+        <div className="flex items-start justify-between gap-2 rounded-xl border border-orange-300/70 dark:border-amber-500/35 bg-card px-3 py-2.5 text-xs text-foreground leading-relaxed astropi-fade-in">
           <div className="min-w-0">
-            <span className="font-semibold text-amber-800 dark:text-amber-300">
+            <span className="font-bold text-orange-700 dark:text-amber-300">
               {isEn ? activePillar.labelEn : activePillar.labelHi}:{' '}
             </span>
             <span>{isEn ? activePillar.reasonEn : activePillar.reasonHi}</span>
@@ -234,12 +254,12 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
             type="button"
             onClick={() => setSelectedPillarId(null)}
             aria-label={isEn ? 'Dismiss detail' : 'विवरण बंद करें'}
-            className="shrink-0 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface"
+            className="shrink-0 text-muted-foreground hover:text-foreground p-0.5 transition-colors"
           >
-            <span className="material-symbols-outlined text-[15px]">close</span>
+            <X className="h-4 w-4" />
           </button>
         </div>
       )}
-    </article>
+    </Card>
   );
 };

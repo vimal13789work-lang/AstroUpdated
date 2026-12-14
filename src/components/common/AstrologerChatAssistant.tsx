@@ -1,3 +1,4 @@
+import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAmbientAudio } from '../../context/AmbientAudioContext';
@@ -518,7 +519,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
 
   // Auto-scroll to newest message while streaming
   useEffect(() => {
-    scrollEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    scrollEndRef.current?.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'end' });
   }, [messages, isStreaming]);
 
   // Cleanup on unmount
@@ -900,7 +901,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
       `Birth: ${chartContext.birthSummary}`,
       `Lagna & Moon: ${chartContext.lagnaMoonSummary}`,
       `Active Dasha: ${chartContext.dashaSummary}`,
-      `Exported: ${new Date().toLocaleString()}`,
+      `Exported: ${new Date().toLocaleString(isEn ? 'en-IN' : 'hi-IN')}`,
       `============================================================`,
       ``,
     ];
@@ -930,7 +931,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
 
   const handleStopStreaming = () => {
@@ -1051,7 +1052,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
                 setChatTab('chat');
               }}
               aria-expanded={showPromptLibrary}
-              title={isEn ? '24 Curated Jyotish Questions' : '२४ चुने हुए ज्योतिष प्रश्न'}
+              title={isEn ? '32 Curated Jyotish Questions' : '३२ चुने हुए ज्योतिष प्रश्न'}
               className={`px-2 py-1 rounded border text-[11px] font-medium transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
                 showPromptLibrary
                   ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary'
@@ -1061,7 +1062,11 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                 menu_book
               </span>
-              <span className="hidden sm:inline">{isEn ? 'Prompts (32)' : 'प्रश्न (३२)'}</span>
+              <span className="hidden sm:inline">
+                {isEn
+                  ? `Prompts (${CURATED_ASTROLOGER_PROMPTS.length})`
+                  : `प्रश्न (${CURATED_ASTROLOGER_PROMPTS.length})`}
+              </span>
             </button>
 
             {/* Saved Insights Tab Toggle (#36) */}
@@ -1110,7 +1115,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
                 aria-label={
                   isEn ? 'Download consultation transcript' : 'संवाद डाउनलोड करें'
                 }
-                className="p-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary transition-colors shrink-0"
+                className="p-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   download
@@ -1124,7 +1129,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
                 onClick={handleClearChat}
                 title={isEn ? 'New conversation' : 'नई बातचीत शुरू करें'}
                 aria-label={isEn ? 'New conversation' : 'नई बातचीत शुरू करें'}
-                className="p-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary transition-colors shrink-0"
+                className="p-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   refresh
@@ -1137,7 +1142,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
                 type="button"
                 onClick={onCloseDrawer}
                 aria-label={isEn ? 'Close chat assistant' : 'चैट बंद करें'}
-                className="p-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors shrink-0"
+                className="p-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                   close
@@ -1150,7 +1155,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
         {/* Consultation Focus Lenses + Depth & Language Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <div
-            className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full"
+            className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full overscroll-x-contain"
             role="tablist"
             aria-label={isEn ? 'Consultation focus lens' : 'परामर्श विषय चुनें'}
           >
@@ -1246,7 +1251,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
                   type="button"
                   onClick={() => setChatTextSize(sz)}
                   title={isEn ? `Text size: ${sz.toUpperCase()}` : `अक्षर आकार`}
-                  className={`px-1.5 py-0.5 rounded font-mono transition-colors ${
+                  className={`px-1.5 py-0.5 rounded font-mono tabular-nums transition-colors ${
                     chatTextSize === sz
                       ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold'
                       : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
@@ -1289,18 +1294,18 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
             <div className="flex items-center justify-between gap-2">
               <span className="font-title text-label-md font-semibold text-light-on-surface dark:text-dark-on-surface">
                 {isEn
-                  ? '24 Curated Jyotish Consultation Prompts'
-                  : '२४ चुने हुए वैदिक ज्योतिष परामर्श प्रश्न'}
+                  ? `${CURATED_ASTROLOGER_PROMPTS.length} Curated Jyotish Consultation Prompts`
+                  : `${CURATED_ASTROLOGER_PROMPTS.length} चुने हुए वैदिक ज्योतिष परामर्श प्रश्न`}
               </span>
               <button
                 type="button"
                 onClick={() => setShowPromptLibrary(false)}
-                className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary"
+                className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary transition-colors"
               >
                 {isEn ? 'Close' : 'बंद करें'}
               </button>
             </div>
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar overscroll-x-contain">
               {PROMPT_LIBRARY_CATEGORIES.map((cat) => (
                 <button
                   key={cat.id}
@@ -1355,9 +1360,13 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
                 search
               </span>
               <input
-                type="search"
+                type="text"
+                inputMode="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setSearchQuery('');
+                }}
                 placeholder={
                   isEn
                     ? 'Search conversation keywords or remedies…'
@@ -1451,7 +1460,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
       <div
         className={`flex-1 overflow-y-auto px-4 sm:px-5 py-4 flex flex-col gap-4 ${
           isDrawer ? '' : 'max-h-[560px]'
-        }`}
+        } overscroll-contain`}
       >
         {chatTab === 'saved' ? (
           <div className="flex flex-col gap-3">
@@ -1469,7 +1478,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setChatTab('chat')}
-                className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0"
+                className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0 transition-colors"
               >
                 {isEn ? 'Back to Chat' : 'चैट पर लौटें'}
               </button>
@@ -1492,7 +1501,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
                     </span>
                     <div className="flex items-center gap-1.5">
                       <span className="font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {new Date(item.savedAt).toLocaleDateString()}
+                        {new Date(item.savedAt).toLocaleDateString(isEn ? 'en-IN' : 'hi-IN')}
                       </span>
                       <button
                         type="button"
@@ -1696,7 +1705,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => handleRegenerateAtIndex(idx)}
-                      className="self-start px-3 py-1 rounded border border-light-error/50 dark:border-dark-error/50 text-label-sm font-medium hover:bg-light-error/10 transition-colors whitespace-nowrap shrink-0"
+                      className="self-start px-3 py-1 rounded border border-light-error/50 dark:border-dark-error/50 text-label-sm font-medium hover:bg-light-error/10 dark:hover:bg-dark-error/10 transition-colors whitespace-nowrap shrink-0"
                     >
                       {isEn ? 'Retry Question' : 'पुनः प्रयास करें'}
                     </button>
@@ -1707,7 +1716,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
                       <>
                         {renderFormattedLines(msg.text)}
                         {isMsgStreaming && (
-                          <span className="text-[11px] font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          <span className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                             {isEn ? 'Writing counsel…' : 'मार्गदर्शन लिखा जा रहा है…'}
                           </span>
                         )}
@@ -1799,7 +1808,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
       >
         {/* One-Click Quick-Action Chips Above Composer (#39) */}
         {messages.length > 0 && !isStreaming && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar overscroll-x-contain">
             {quickComposerActions.map((qa) => (
               <button
                 key={qa.id}
@@ -1816,7 +1825,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
           </div>
         )}
         <div className="flex items-end gap-2">
-          <textarea
+          <textarea aria-label="Text entry in Astrologer Chat Assistant"
             ref={inputRef}
             rows={1}
             value={input}
@@ -1854,7 +1863,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
                 isListening
                   ? 'border-light-error dark:border-dark-error bg-light-error/12 dark:bg-dark-error/20 text-light-error dark:text-dark-error'
                   : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary'
-              }`}
+              } disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60`}
             >
               <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
                 {isListening ? 'mic_off' : 'mic'}
@@ -1866,7 +1875,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
             <button
               type="button"
               onClick={handleStopStreaming}
-              className="h-[42px] px-3.5 rounded border border-light-error dark:border-dark-error text-light-error dark:text-dark-error text-label-md font-medium hover:bg-light-error/10 transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+              className="h-[42px] px-3.5 rounded border border-light-error dark:border-dark-error text-light-error dark:text-dark-error text-label-md font-medium hover:bg-light-error/10 dark:hover:bg-dark-error/10 transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                 stop
@@ -1877,7 +1886,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
             <button
               type="submit"
               disabled={input.trim().length < 2}
-              className="h-[42px] px-4 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95 disabled:opacity-45 transition-opacity inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="h-[42px] px-4 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95 disabled:opacity-45 transition-opacity inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                 send
@@ -1897,7 +1906,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
                 ? 'Quick Mode active · Crisp takeaways & practical Upaay'
                 : 'संक्षिप्त मोड सक्रिय · स्पष्ट निष्कर्ष और व्यावहारिक उपाय'}
           </span>
-          <span className="hidden sm:inline font-mono">
+          <span className="hidden sm:inline font-mono tabular-nums">
             {isEn ? 'Enter to send' : 'भेजने के लिए Enter'}
           </span>
         </div>
@@ -1951,7 +1960,7 @@ export const FloatingAstrologerChatDrawer: React.FC<FloatingAstrologerChatDrawer
             isPlaying
               ? 'bottom-[calc(142px+env(safe-area-inset-bottom))] lg:bottom-5'
               : 'bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-5'
-          } right-3 sm:right-5 z-40 inline-flex items-center gap-2 px-4 h-11 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-lg hover:opacity-95 active:scale-95 transition-all whitespace-nowrap shrink-0 print:hidden`}
+          } right-3 sm:right-5 z-40 inline-flex items-center gap-2 px-4 h-11 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-lg hover:opacity-95 active:scale-95 transition-all whitespace-nowrap shrink-0 print:hidden motion-reduce:transition-none`}
         >
           <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
             forum

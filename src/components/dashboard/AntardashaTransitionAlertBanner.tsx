@@ -139,7 +139,7 @@ export const AntardashaTransitionAlertBanner: React.FC<
             onClick={onDismiss}
             aria-label={isEn ? 'Dismiss transition alert' : 'अलर्ट बंद करें'}
             title={isEn ? 'Dismiss alert' : 'अलर्ट बंद करें'}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary transition-colors"
+            className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               close
@@ -184,7 +184,7 @@ export const AntardashaTransitionAlertBanner: React.FC<
           </div>
           <div className="w-full h-1.5 rounded-full bg-amber-200/70 dark:bg-amber-950 overflow-hidden">
             <div
-              className="h-full rounded-full bg-amber-600 dark:bg-amber-400 transition-all"
+              className="h-full rounded-full bg-amber-600 dark:bg-amber-400 transition-all motion-reduce:transition-none"
               style={{ width: `${effectiveBarPct}%` }}
             />
           </div>
@@ -264,7 +264,7 @@ export const AntardashaTransitionAlertBanner: React.FC<
             <button
               type="button"
               onClick={onOpenTimeline}
-              className="font-semibold text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap"
+              className="font-semibold text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               {isEn ? 'View Dasha Timeline' : 'दशा समयरेखा देखें'}
             </button>
@@ -273,7 +273,7 @@ export const AntardashaTransitionAlertBanner: React.FC<
             <button
               type="button"
               onClick={onOpenDeepPsychology}
-              className="font-semibold text-amber-800 dark:text-amber-300 hover:underline whitespace-nowrap"
+              className="font-semibold text-amber-800 dark:text-amber-300 hover:underline whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               {isEn ? 'Deep Dasha Psychology →' : 'गहन दशा मनोविज्ञान →'}
             </button>

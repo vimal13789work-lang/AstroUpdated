@@ -1,3 +1,4 @@
+import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { INDIAN_CITIES } from '../../data/indianCities';
 import { useAppSettings } from '../../context/AppSettingsContext';
@@ -455,7 +456,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
     });
     setSelectedAspectId(asp.id);
     setAspectFocusRequest({ aspectId: asp.id, nonce: Date.now() });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: getPreferredScrollBehavior() });
   };
 
   const analyzedAspects = useMemo(() => {
@@ -760,7 +761,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
           <div
             role="tablist"
             aria-label={isEn ? '3D Khagol Visualization Mode' : '३D खगोल दृश्य प्रकार'}
-            className="inline-flex max-w-full overflow-x-auto no-scrollbar p-0.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-xs"
+            className="inline-flex max-w-full overflow-x-auto no-scrollbar p-0.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-xs overscroll-x-contain"
           >
             <button
               type="button"
@@ -848,9 +849,9 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
               coordinatesLabel: `${activeCity.lat.toFixed(1)}°N ${activeCity.lon.toFixed(1)}°E`,
               pakshaLabel: pakshaSummary,
               onJumpToDetails: () =>
-                detailsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+                detailsSectionRef.current?.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'start' }),
               onJumpToPracticalEffects: () =>
-                practicalSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+                practicalSectionRef.current?.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'start' }),
               aspectSummaryCounts,
               timeMinutes,
               onChangeTimeMinutes: setTimeMinutes,
@@ -958,7 +959,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                     : isPageFullscreen
                       ? 'w-full h-[calc(100dvh-215px)] sm:h-[calc(100dvh-195px)] min-h-[380px] sm:min-h-[460px] bg-[#f7f2e8] dark:bg-[#081115]'
                       : 'w-full h-[390px] sm:h-[540px] lg:h-[580px] bg-[#f7f2e8] dark:bg-[#081115]'
-                } transition-all duration-150`}
+                } transition-all duration-150 motion-reduce:transition-none`}
               >
                 {!ingressFallback2D ? (
                   <TransitIngress3DWebGL
@@ -979,7 +980,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                   />
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center gap-3">
-                    <span className="material-symbols-outlined text-[40px] text-amber-600 dark:text-amber-400">
+                    <span className="material-symbols-outlined text-[40px] text-amber-600 dark:text-amber-400" aria-hidden="true">
                       timeline
                     </span>
                     <p className="text-sm font-medium text-light-on-surface dark:text-dark-on-surface max-w-md">
@@ -992,7 +993,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
 
                 {!ingressFallback2D && (
                   <div className="pointer-events-none absolute top-2.5 inset-x-2.5 sm:top-3 sm:inset-x-3 z-10 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                    <div className="pointer-events-auto self-start max-w-full overflow-x-auto no-scrollbar flex items-center gap-1 p-1 rounded-xl bg-light-surface-container-lowest/95 dark:bg-dark-surface-container/95 backdrop-blur-sm border border-light-outline-variant dark:border-dark-outline-variant shadow-sm">
+                    <div className="pointer-events-auto self-start max-w-full overflow-x-auto no-scrollbar flex items-center gap-1 p-1 rounded-xl bg-light-surface-container-lowest/95 dark:bg-dark-surface-container/95 backdrop-blur-sm border border-light-outline-variant dark:border-dark-outline-variant shadow-sm overscroll-x-contain">
                       {(
                         [
                           { id: 'helix', hi: '३D कुंडल', en: '3D Helix', icon: '3d_rotation' },
@@ -1013,7 +1014,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                               : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high'
                           }`}
                         >
-                          <span className="material-symbols-outlined text-[14px]">{preset.icon}</span>
+                          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">{preset.icon}</span>
                           <span>{isEn ? preset.en : preset.hi}</span>
                         </button>
                       ))}
@@ -1031,7 +1032,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                             : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container'
                         }`}
                       >
-                        <span className="material-symbols-outlined text-[18px]">
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                           {autoRotate ? 'pause_circle' : 'rotate_right'}
                         </span>
                       </button>
@@ -1039,17 +1040,17 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                         type="button"
                         onClick={() => ingressWebglRef.current?.zoomIn()}
                         title={isEn ? 'Zoom In' : 'ज़ूम इन'}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[18px]">add</span>
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => ingressWebglRef.current?.zoomOut()}
                         title={isEn ? 'Zoom Out' : 'ज़ूम आउट'}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[18px]">remove</span>
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">remove</span>
                       </button>
                       <button
                         type="button"
@@ -1058,9 +1059,9 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                           ingressWebglRef.current?.resetOrbit();
                         }}
                         title={isEn ? 'Reset View' : 'रीसेट दृश्य'}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[18px]">restart_alt</span>
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">restart_alt</span>
                       </button>
                       <button
                         type="button"
@@ -1070,9 +1071,9 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                           isIngressFullscreen
                             ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-md'
                             : 'text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high'
-                        }`}
+                        } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60`}
                       >
-                        <span className="material-symbols-outlined text-[18px]">
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                           {isIngressFullscreen ? 'fullscreen_exit' : 'fullscreen'}
                         </span>
                         <span className="hidden sm:inline">
@@ -1101,7 +1102,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                           ? clampedIngressTooltip.event.planetNameEn
                           : clampedIngressTooltip.event.planetNameHi}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 font-mono text-[10px] font-semibold">
+                      <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 font-mono tabular-nums text-[10px] font-semibold">
                         {Math.round(clampedIngressTooltip.event.daysFromAnchor)}
                         {isEn ? 'd' : ' दिन'}
                       </span>
@@ -1135,7 +1136,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                       </p>
                     </div>
                   </div>
-                  <div className="text-xs font-mono font-semibold text-amber-700 dark:text-amber-300 shrink-0">
+                  <div className="text-xs font-mono tabular-nums font-semibold text-amber-700 dark:text-amber-300 shrink-0">
                     {selectedIngressEvent.ingressDate.toLocaleDateString(
                       isEn ? 'en-US' : 'hi-IN',
                       { day: 'numeric', month: 'short', year: 'numeric' }
@@ -1217,7 +1218,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
               type="button"
               onClick={() =>
                 checkinSectionRef.current?.scrollIntoView({
-                  behavior: 'smooth',
+                  behavior: getPreferredScrollBehavior(),
                   block: 'center',
                 })
               }
@@ -1263,7 +1264,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                      window.scrollTo({ top: 0, behavior: getPreferredScrollBehavior() });
                       focusPlanetIn3D(topPeakTransit.natalKey);
                     }}
                     className="font-body font-semibold text-light-primary dark:text-dark-primary hover:underline"
@@ -1330,7 +1331,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                   setChartMode((prev) =>
                     prev === 'synastry' ? 'natal' : 'synastry'
                   );
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  window.scrollTo({ top: 0, behavior: getPreferredScrollBehavior() });
                 }}
                 className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                   chartMode === 'synastry'
@@ -1511,7 +1512,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                 </div>
                 <div className="flex-1 max-w-md h-2 rounded-full bg-rose-500/25 overflow-hidden border border-light-outline-variant/40 dark:border-dark-outline-variant/40">
                   <div
-                    className="h-full bg-emerald-600 dark:bg-emerald-400 transition-all duration-300"
+                    className="h-full bg-emerald-600 dark:bg-emerald-400 transition-all duration-300 motion-reduce:transition-none"
                     style={{ width: `${beneficPct}%` }}
                   />
                 </div>
@@ -1544,7 +1545,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <span
-                            className={`inline-block font-mono text-[10px] font-bold px-2 py-0.5 rounded border mb-1 ${
+                            className={`inline-block font-mono tabular-nums text-[10px] font-bold px-2 py-0.5 rounded border mb-1 ${
                               al.polarity === 'benefic'
                                 ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
                                 : al.polarity === 'malefic'
@@ -1557,7 +1558,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                           <h3 className="font-title text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
                             {al.title}
                           </h3>
-                          <span className="font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          <span className="font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                             {al.astroReason}
                           </span>
                         </div>
@@ -1565,10 +1566,10 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                           <button
                             type="button"
                             onClick={() => {
-                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                              window.scrollTo({ top: 0, behavior: getPreferredScrollBehavior() });
                               focusPlanetIn3D(al.planetKey!);
                             }}
-                            className="shrink-0 px-2.5 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:border-light-primary"
+                            className="shrink-0 px-2.5 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:border-light-primary transition-colors"
                           >
                             {isEn ? 'Focus 3D' : '३D में देखें'}
                           </button>
@@ -1581,13 +1582,13 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                         <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1.5">
-                          <strong className="block font-mono text-[10px] text-emerald-800 dark:text-emerald-300">
+                          <strong className="block font-mono tabular-nums text-[10px] text-emerald-800 dark:text-emerald-300">
                             {isEn ? 'Do / Practice' : 'क्या करें'}
                           </strong>
                           {al.doAction}
                         </div>
                         <div className="rounded-lg bg-rose-500/10 border border-rose-500/25 px-2.5 py-1.5">
-                          <strong className="block font-mono text-[10px] text-rose-800 dark:text-rose-300">
+                          <strong className="block font-mono tabular-nums text-[10px] text-rose-800 dark:text-rose-300">
                             {isEn ? 'Precaution / Avoid' : 'सावधानी / क्या टालें'}
                           </strong>
                           {al.precautionAvoid}
@@ -1634,7 +1635,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5 mb-1">
                             <span
-                              className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded border ${
+                              className={`font-mono tabular-nums text-[10px] font-bold px-2 py-0.5 rounded border ${
                                 guidance.polarity === 'benefic'
                                   ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
                                   : guidance.polarity === 'malefic'
@@ -1667,7 +1668,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                         </button>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono tabular-nums">
                         {guidance.domains.map((dom) => (
                           <span
                             key={dom.id}
@@ -1689,7 +1690,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                         <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-2">
-                          <strong className="block font-mono text-[10px] text-emerald-800 dark:text-emerald-300 mb-0.5">
+                          <strong className="block font-mono tabular-nums text-[10px] text-emerald-800 dark:text-emerald-300 mb-0.5">
                             {isEn ? 'Action / What To Do' : 'क्या करें'}
                           </strong>
                           <span className="text-light-on-surface dark:text-dark-on-surface leading-snug">
@@ -1697,7 +1698,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                           </span>
                         </div>
                         <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-2.5 py-2">
-                          <strong className="block font-mono text-[10px] text-rose-800 dark:text-rose-300 mb-0.5">
+                          <strong className="block font-mono tabular-nums text-[10px] text-rose-800 dark:text-rose-300 mb-0.5">
                             {isEn ? 'Precaution / Avoid' : 'सावधानी व क्या टालें'}
                           </strong>
                           <span className="text-light-on-surface dark:text-dark-on-surface leading-snug">
@@ -1762,7 +1763,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                             : `${asp.fromNameHi} → ${asp.toNameHi}`}
                         </span>
                         <span
-                          className={`font-mono text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                          className={`font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
                             polarity === 'benefic'
                               ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                               : polarity === 'malefic'

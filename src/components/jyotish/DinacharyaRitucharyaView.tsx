@@ -112,13 +112,13 @@ export const DinacharyaRitucharyaView: React.FC<DinacharyaRitucharyaViewProps> =
                   key={block.id}
                   className="py-3.5 first:pt-1 last:pb-1 flex items-start gap-3 cursor-pointer"
                 >
-                  <input
+                  <input aria-label="Toggle option in Dinacharya Ritucharya View"
                     type="checkbox"
                     checked={checked}
                     onChange={() =>
                       setCheckMap((prev) => toggleDinacharyaCheck(prev, dateKey, block.id))
                     }
-                    className="mt-1 rounded border-light-outline-variant"
+                    className="mt-1 rounded border-light-outline-variant dark:border-dark-outline-variant"
                   />
                   <div className="flex flex-col gap-0.5 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">

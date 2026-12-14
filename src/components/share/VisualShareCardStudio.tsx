@@ -626,7 +626,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-5 print:hidden"
       role="dialog"
       aria-modal="true"
       aria-label={pickLang(languageMode, 'विजुअल शेयर कार्ड स्टूडियो', 'Visual Share Card Studio')}
@@ -662,9 +662,9 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
             type="button"
             onClick={onClose}
             aria-label={pickLang(languageMode, 'स्टूडियो बंद करें', 'Close studio')}
-            className="w-10 h-10 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container shrink-0"
+            className="w-10 h-10 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
           >
-            <span className="material-symbols-outlined text-[20px]">close</span>
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
           </button>
         </header>
 
@@ -872,7 +872,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                   </span>
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
-                      {pickLang(languageMode, 'स्वर्ण पत्र', 'Swarna Patra')}
+                      {pickLang(languageMode, 'सूर्य उत्सव', 'Surya Utsav')}
                     </div>
                     <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {pickLang(languageMode, 'उज्ज्वल हस्तपत्र', 'Warm Parchment')}
@@ -893,10 +893,10 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                   </span>
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
-                      {pickLang(languageMode, 'संध्या दीप', 'Sandhya Deep')}
+                      {pickLang(languageMode, 'नक्षत्र दीप', 'Nakshatra Deep')}
                     </div>
                     <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {pickLang(languageMode, 'गहन संध्या', 'Observatory Dark')}
+                      {pickLang(languageMode, 'गहन रात्रि', 'Observatory Dark')}
                     </div>
                   </div>
                 </button>
@@ -929,7 +929,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                       </div>
                     )}
                   </div>
-                  <input
+                  <input aria-label="Toggle option in Visual Share Card Studio"
                     type="checkbox"
                     checked={showAlignment}
                     onChange={(e) => setShowAlignment(e.target.checked)}
@@ -947,7 +947,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                       'Show Abhijit Muhurat & Rahu Kaal'
                     )}
                   </span>
-                  <input
+                  <input aria-label="Toggle option in Visual Share Card Studio"
                     type="checkbox"
                     checked={showMuhurat}
                     onChange={(e) => setShowMuhurat(e.target.checked)}
@@ -964,7 +964,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                     'Show Location Coordinates Footer'
                   )}
                 </span>
-                <input
+                <input aria-label="Toggle option in Visual Share Card Studio"
                   type="checkbox"
                   checked={showCoordinates}
                   onChange={(e) => setShowCoordinates(e.target.checked)}
@@ -1004,7 +1004,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                   type="button"
                   onClick={handleDownloadPng}
                   disabled={!previewUrl || rendering}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 disabled:opacity-50 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 disabled:opacity-50 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     download
@@ -1015,7 +1015,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                   type="button"
                   onClick={handleNativeShare}
                   disabled={!previewUrl || rendering}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-lg border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/15 text-xs font-semibold disabled:opacity-50 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-lg border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/15 text-xs font-semibold disabled:opacity-50 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     share
@@ -1028,7 +1028,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                   type="button"
                   onClick={handleCopyImage}
                   disabled={!previewUrl || rendering}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-medium hover:bg-light-surface-container disabled:opacity-50 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-medium hover:bg-light-surface-container dark:hover:bg-dark-surface-container disabled:opacity-50 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     image
@@ -1038,7 +1038,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyText}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-medium hover:bg-light-surface-container whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-medium hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     content_copy
@@ -1057,19 +1057,21 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
           {/* Right Column: Live Preview Stage */}
           <div className="lg:col-span-7 p-4 sm:p-5 bg-light-surface-container-low dark:bg-dark-surface flex flex-col items-center justify-center gap-3">
             <div
-              className={`${previewFrameClass} rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container overflow-hidden shadow-lg flex items-center justify-center relative transition-all duration-200`}
+              className={`${previewFrameClass} rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container overflow-hidden shadow-lg flex items-center justify-center relative transition-all duration-200 motion-reduce:transition-none`}
             >
               {previewUrl ? (
                 <img
                   src={previewUrl}
                   alt={pickLang(languageMode, 'विजुअल शेयर कार्ड प्रीव्यू', 'Visual share card preview')}
-                  className={`w-full h-full object-contain transition-opacity duration-150 ${
+                  decoding="async"
+                  loading="lazy"
+                  className={`w-full h-full object-contain transition-opacity duration-150 motion-reduce:transition-none ${
                     rendering ? 'opacity-65' : 'opacity-100'
                   }`}
                 />
               ) : (
                 <div className="flex flex-col items-center gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  <span className="material-symbols-outlined text-[28px] animate-spin">
+                  <span className="material-symbols-outlined text-[28px] animate-spin motion-reduce:animate-none" aria-hidden="true">
                     progress_activity
                   </span>
                   <span className="tabular-nums">

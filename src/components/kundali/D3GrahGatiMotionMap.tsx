@@ -108,7 +108,7 @@ export const D3GrahGatiMotionMap: React.FC<D3GrahGatiMotionMapProps> = ({ langua
       .attr('x', xScale(conjLon))
       .attr('y', 60)
       .attr('text-anchor', 'middle')
-      .attr('class', 'text-[9px] font-bold fill-red-500 dark:fill-red-400')
+      .attr('class', 'text-[10px] font-bold fill-red-500 dark:fill-red-400')
       .text(`${p1Name} ☌ ${p2Name}`);
 
     // Axis
@@ -117,7 +117,7 @@ export const D3GrahGatiMotionMap: React.FC<D3GrahGatiMotionMapProps> = ({ langua
       .attr('transform', `translate(0, ${innerHeight})`)
       .call(xAxis)
       .selectAll('text')
-      .attr('class', 'text-[10px] font-mono fill-current text-light-on-surface-variant');
+      .attr('class', 'text-[10px] font-mono tabular-nums fill-current text-light-on-surface-variant dark:text-dark-on-surface-variant');
   }, [conjunctionData, isEn]);
 
   return (
@@ -131,8 +131,13 @@ export const D3GrahGatiMotionMap: React.FC<D3GrahGatiMotionMapProps> = ({ langua
         </p>
       </div>
 
-      <div className="w-full overflow-x-auto">
-        <svg ref={svgRef} className="w-full h-auto" />
+      <div className="w-full overflow-x-auto overscroll-x-contain">
+        <svg
+          ref={svgRef}
+          className="w-full h-auto"
+          role="img"
+          aria-label={pickLang(languageMode, 'ग्रह गति एवं युति पथ मानचित्र', 'Planetary motion and conjunction path map')}
+        />
       </div>
     </div>
   );

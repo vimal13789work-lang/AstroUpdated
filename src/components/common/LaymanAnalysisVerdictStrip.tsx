@@ -121,12 +121,12 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
   };
 
   return (
-    <article className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-3.5 sm:p-4 flex flex-col gap-3">
+    <article className="rounded-2xl border border-light-outline-variant/85 dark:border-dark-outline-variant/85 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-3.5 shadow-sm">
       {/* Header + Balance Bar */}
-      <div className="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-        <div className="min-w-0 flex flex-col gap-0.5">
+      <div className="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+        <div className="min-w-0 flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
-            <span className={`font-semibold ${toneTextClass}`}>
+            <span className={`font-bold ${toneTextClass}`}>
               {bundle.tone === 'good' ? '●' : bundle.tone === 'caution' ? '▲' : '◆'} {toneLabel}
             </span>
             {(bundle.subtitleEn || bundle.subtitleHi) && (
@@ -134,13 +134,13 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
                 <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">
                   ·
                 </span>
-                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium">
                   {isEn ? bundle.subtitleEn : bundle.subtitleHi}
                 </span>
               </>
             )}
           </div>
-          <h3 className="font-headline text-title-sm sm:text-title-md font-bold text-light-on-surface dark:text-dark-on-surface leading-snug">
+          <h3 className="font-headline text-title-sm sm:text-title-md font-extrabold text-light-on-surface dark:text-dark-on-surface leading-snug">
             {isEn ? bundle.titleEn : bundle.titleHi}
           </h3>
         </div>
@@ -161,7 +161,7 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
               type="button"
               onClick={() => void handleCopy()}
               title={isEn ? 'Copy Layman & Lal Kitab summary' : 'व्याख्या व उपाय कॉपी करें'}
-              className="px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary hover:text-light-on-surface dark:hover:text-dark-on-surface inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+              className="px-2.5 py-1.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/70 dark:bg-dark-surface-container text-[11px] font-bold text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary hover:text-light-on-surface dark:hover:text-dark-on-surface inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                 content_copy
@@ -174,7 +174,7 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
 
       {/* General Life Narration Paragraph */}
       <p className="text-xs sm:text-[13px] text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-        <span className="font-semibold text-light-primary dark:text-dark-primary">
+        <span className="font-bold text-light-primary dark:text-dark-primary">
           {narrationStyle === 'layman'
             ? isEn
               ? 'In Simple Everyday Life: '
@@ -187,9 +187,9 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
       </p>
 
       {/* 4-Pillar Grid: Good · Bad/Watch-Out · Layman Everyday Remedy · Lal Kitab Analysis & Upaay */}
-      <div className={`grid grid-cols-1 ${compact ? 'md:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-4'} gap-2.5 text-xs`}>
-        <div className="rounded border border-emerald-700/25 dark:border-emerald-400/25 bg-emerald-700/5 dark:bg-emerald-400/5 p-2.5 flex flex-col gap-1">
-          <span className="font-semibold text-emerald-800 dark:text-emerald-300">
+      <div className={`grid grid-cols-1 ${compact ? 'md:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-4'} gap-3 text-xs`}>
+        <div className="rounded-xl border border-emerald-200/90 dark:border-emerald-800/60 bg-gradient-to-br from-emerald-50/90 to-teal-50/70 dark:from-emerald-950/40 dark:to-teal-950/30 p-3 flex flex-col gap-1.5">
+          <span className="font-bold text-emerald-700 dark:text-emerald-300">
             ● {isEn ? 'Good / What Helps You' : 'शुभ / अच्छा प्रभाव'}
           </span>
           <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
@@ -197,8 +197,8 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
           </p>
         </div>
 
-        <div className="rounded border border-rose-700/25 dark:border-rose-400/25 bg-rose-700/5 dark:bg-rose-400/5 p-2.5 flex flex-col gap-1">
-          <span className="font-semibold text-rose-800 dark:text-rose-300">
+        <div className="rounded-xl border border-rose-200/90 dark:border-rose-800/60 bg-gradient-to-br from-rose-50/90 to-pink-50/70 dark:from-rose-950/40 dark:to-pink-950/30 p-3 flex flex-col gap-1.5">
+          <span className="font-bold text-rose-700 dark:text-rose-300">
             ▲ {isEn ? 'Bad / Watch-Out' : 'कमजोर / सावधानी पक्ष'}
           </span>
           <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
@@ -206,8 +206,8 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
           </p>
         </div>
 
-        <div className="rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-2.5 flex flex-col gap-1">
-          <span className="font-semibold text-light-primary dark:text-dark-primary">
+        <div className="rounded-xl border border-indigo-200/90 dark:border-indigo-800/60 bg-gradient-to-br from-indigo-50/90 to-sky-50/70 dark:from-indigo-950/40 dark:to-sky-950/30 p-3 flex flex-col gap-1.5">
+          <span className="font-bold text-indigo-700 dark:text-indigo-300">
             ✦ {isEn ? 'Simple Layman Remedy' : 'सरल व्यावहारिक उपाय'}
           </span>
           <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
@@ -215,8 +215,8 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
           </p>
         </div>
 
-        <div className="rounded border border-amber-700/35 dark:border-amber-400/35 bg-amber-700/5 dark:bg-amber-400/5 p-2.5 flex flex-col gap-1">
-          <span className="font-semibold text-amber-900 dark:text-amber-300">
+        <div className="rounded-xl border border-amber-200/90 dark:border-amber-800/60 bg-gradient-to-br from-amber-50/95 to-orange-50/75 dark:from-amber-950/40 dark:to-orange-950/30 p-3 flex flex-col gap-1.5">
+          <span className="font-bold text-amber-800 dark:text-amber-300">
             ❖ {isEn ? 'Lal Kitab Analysis & Upaay' : 'लाल किताब विश्लेषण व उपाय'}
           </span>
           <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug">
@@ -232,7 +232,7 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
       <button
         type="button"
         onClick={() => setShowDeepImpact((prev: boolean) => !prev)}
-        className="w-full flex items-center justify-between p-2.5 rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 hover:bg-light-surface-container-high/50 text-left transition-colors cursor-pointer select-none"
+        className="w-full flex items-center justify-between p-2.5 rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 hover:bg-light-surface-container-high/50 dark:hover:bg-dark-surface-container-high/50 text-left transition-colors cursor-pointer select-none"
       >
         <div className="flex items-center gap-2">
           <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">
@@ -247,7 +247,7 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
         <div className="flex items-center gap-1 text-[11px] font-medium text-light-primary dark:text-dark-primary">
           <span>{showDeepImpact ? (isEn ? 'Hide' : 'संक्षेप करें') : (isEn ? 'View Analysis' : 'विस्तार देखें')}</span>
           <span
-            className="material-symbols-outlined text-[18px] transition-transform duration-200"
+            className="material-symbols-outlined text-[18px] transition-transform duration-200 motion-reduce:transition-none"
             style={{ transform: showDeepImpact ? 'rotate(180deg)' : 'none' }}
             aria-hidden="true"
           >
@@ -311,7 +311,7 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
             <button
               type="button"
               onClick={onOpenLalKitabStudio}
-              className="font-semibold text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap shrink-0"
+              className="font-semibold text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               {isEn ? 'Open Full Lal Kitab Studio →' : 'संपूर्ण लाल किताब स्टूडियो खोलें →'}
             </button>

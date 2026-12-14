@@ -699,7 +699,9 @@ function buildTransitionAnalysis(params: {
   const sandhiRitualEn = `${bridgeDurationEn}: First close ${fromSpec.nameEn} gracefully—${fromSpec.releasePracticeEn}. Then welcome ${toSpec.nameEn}—${toSpec.welcomeRitualEn}.`;
   const sandhiRitualHi = `${bridgeDurationHi}: पहले ${fromPlanet.nameHi} का कृतज्ञतापूर्वक समापन करें—${fromSpec.releasePracticeHi}। फिर ${toPlanet.nameHi} के स्वागत हेतु ${toSpec.welcomeRitualHi}।`;
 
-  const id = `trans-${level}-${mahaPlanet.key}-${antarPlanet.key}-${fromPlanet.key}-to-${toPlanet.key}-${transitionDate.toISOString().slice(0, 10)}`;
+  const toLocalDateKey = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const id = `trans-${level}-${mahaPlanet.key}-${antarPlanet.key}-${fromPlanet.key}-to-${toPlanet.key}-${toLocalDateKey(transitionDate)}`;
 
   return {
     id,
@@ -887,7 +889,7 @@ export function buildPratyantardashaTimelineForAntardasha(params: {
       : null;
 
     items.push({
-      id: `pd-${maha.planet.key}-${antar.planet.key}-${pPlanet.key}-${startDate.toISOString().slice(0, 10)}`,
+      id: `pd-${maha.planet.key}-${antar.planet.key}-${pPlanet.key}-${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}-${String(startDate.getDate()).padStart(2, '0')}`,
       mahaPlanet: maha.planet,
       antarPlanet: antar.planet,
       planet: pPlanet,
@@ -999,7 +1001,7 @@ export function buildFullAntardashaTimeline(params: {
     });
 
     return {
-      id: `ad-${maha.planet.key}-${antar.planet.key}-${antar.startDate.toISOString().slice(0, 10)}`,
+      id: `ad-${maha.planet.key}-${antar.planet.key}-${antar.startDate.getFullYear()}-${String(antar.startDate.getMonth() + 1).padStart(2, '0')}-${String(antar.startDate.getDate()).padStart(2, '0')}`,
       mahaPlanet: maha.planet,
       planet: antar.planet,
       previousPlanet: incomingFromPlanet,

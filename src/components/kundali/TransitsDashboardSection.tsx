@@ -314,7 +314,7 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex items-start gap-3">
             <span className="w-11 h-11 rounded-xl bg-gradient-to-tr from-amber-600 via-orange-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-amber-500/20">
-              <span className="material-symbols-outlined text-[24px]">timeline</span>
+              <span className="material-symbols-outlined text-[24px]" aria-hidden="true">timeline</span>
             </span>
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -349,7 +349,7 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
                       active
                         ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs'
                         : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-white'
-                    }`}
+                    } motion-reduce:transition-none`}
                   >
                     {isEn ? opt.en : opt.hi}
                   </button>
@@ -372,9 +372,9 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
                 isFullscreen
                   ? 'bg-rose-600 text-white'
                   : 'bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary border border-light-primary/30 dark:border-dark-primary/40 hover:bg-light-primary/20'
-              }`}
+              } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 motion-reduce:transition-none`}
             >
-              <span className="material-symbols-outlined text-[16px]">
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
               </span>
               <span>{isFullscreen ? (isEn ? 'Exit Fullscreen' : 'फुलस्क्रीन बंद') : (isEn ? 'Fullscreen 3D' : 'पूर्णस्क्रीन ३D')}</span>
@@ -417,9 +417,9 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
           ref={stageRef}
           className={`relative ${
             isFullscreen
-              ? 'fixed inset-0 z-[100] w-screen h-screen bg-[#081115] p-4 sm:p-6 overflow-hidden flex flex-col justify-between shadow-2xl'
+              ? 'fixed inset-0 z-[100] w-screen h-[100dvh] bg-[#081115] p-4 sm:p-6 overflow-hidden flex flex-col justify-between shadow-2xl'
               : 'w-full h-[430px] sm:h-[490px] lg:h-[520px] bg-[#f7f2e8] dark:bg-[#081115]'
-          } transition-all duration-150`}
+          } transition-all duration-150 motion-reduce:transition-none`}
         >
           {!useFallback2D ? (
             <TransitIngress3DWebGL
@@ -440,7 +440,7 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
             />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center gap-3">
-              <span className="material-symbols-outlined text-[40px] text-amber-600 dark:text-amber-400">
+              <span className="material-symbols-outlined text-[40px] text-amber-600 dark:text-amber-400" aria-hidden="true">
                 timeline
               </span>
               <p className="text-sm font-medium text-light-on-surface dark:text-dark-on-surface max-w-md">
@@ -474,7 +474,7 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
                       : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[14px]">{preset.icon}</span>
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">{preset.icon}</span>
                   <span>{isEn ? preset.en : preset.hi}</span>
                 </button>
               ))}
@@ -495,7 +495,7 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
                     : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container'
                 }`}
               >
-                <span className="material-symbols-outlined text-[18px]">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   {autoRotate ? 'pause_circle' : 'rotate_right'}
                 </span>
               </button>
@@ -503,17 +503,17 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
                 type="button"
                 onClick={() => webglRef.current?.zoomIn()}
                 title={isEn ? 'Zoom In' : 'ज़ूम इन'}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px]">add</span>
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
               </button>
               <button
                 type="button"
                 onClick={() => webglRef.current?.zoomOut()}
                 title={isEn ? 'Zoom Out' : 'ज़ूम आउट'}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px]">remove</span>
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">remove</span>
               </button>
               <button
                 type="button"
@@ -522,9 +522,9 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
                   webglRef.current?.resetOrbit();
                 }}
                 title={isEn ? 'Reset View' : 'रीसेट दृश्य'}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px]">restart_alt</span>
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">restart_alt</span>
               </button>
               <button
                 type="button"
@@ -551,9 +551,9 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
                   isFullscreen
                     ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-md'
                     : 'text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high'
-                }`}
+                } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60`}
               >
-                <span className="material-symbols-outlined text-[18px]">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
                 </span>
                 <span className="hidden sm:inline">
@@ -592,7 +592,7 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
                     ? clampedTooltip.event.planetNameEn
                     : `${clampedTooltip.event.planetNameHi} (${clampedTooltip.event.planetNameEn.split(' ')[0]})`}
                 </span>
-                <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 font-mono text-[10px] font-semibold">
+                <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 font-mono tabular-nums text-[10px] font-semibold">
                   {formatCountdown(clampedTooltip.event.daysFromAnchor, isEn)}
                 </span>
               </div>
@@ -664,7 +664,7 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
                     : `चन्द्र से ${selectedIngress.natalMoonHouse}वाँ भाव`}
                 </div>
               )}
-              <div className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-300 text-xs font-bold font-mono whitespace-nowrap">
+              <div className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-300 text-xs font-bold font-mono tabular-nums whitespace-nowrap">
                 {formatCountdown(selectedIngress.daysFromAnchor, isEn)}
               </div>
             </div>
@@ -687,14 +687,14 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
                   : '३D मॉडल में सटीक राशि-परिवर्तन बिंदु देखने के लिए किसी भी गोचर कार्ड पर क्लिक करें।'}
               </p>
             </div>
-            <span className="px-2.5 py-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-xs font-mono font-semibold text-light-on-surface dark:text-dark-on-surface">
+            <span className="px-2.5 py-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-xs font-mono tabular-nums font-semibold text-light-on-surface dark:text-dark-on-surface">
               {visibleIngresses.length} {isEn ? 'events' : 'गोचर'}
             </span>
           </div>
 
           {groupedIngresses.length === 0 ? (
             <div className="py-10 text-center flex flex-col items-center gap-2">
-              <span className="material-symbols-outlined text-[32px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span className="material-symbols-outlined text-[32px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">
                 event_busy
               </span>
               <p className="text-sm font-medium text-light-on-surface dark:text-dark-on-surface">
@@ -713,13 +713,13 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
               )}
             </div>
           ) : (
-            <div className="mt-4 flex flex-col gap-5 max-h-[600px] overflow-y-auto pr-1">
+            <div className="mt-4 flex flex-col gap-5 max-h-[600px] overflow-y-auto pr-1 overscroll-contain">
               {groupedIngresses.map((group) => (
                 <div key={group.key} className="flex flex-col gap-2">
                   <div className="sticky top-0 z-10 py-1 px-2.5 rounded-lg bg-light-surface-container/95 dark:bg-dark-surface-container/95 text-xs font-bold text-light-primary dark:text-dark-primary border border-light-outline-variant/50 dark:border-dark-outline-variant/50">
                     {group.heading}
                   </div>
-                  <div className="relative pl-4 border-l-2 border-light-outline-variant/70 dark:border-dark-outline-variant/70 flex flex-col gap-2.5 ml-2">
+                  <div className="relative pl-4 border-l border-light-outline-variant/80 dark:border-dark-outline-variant/80 flex flex-col gap-2.5 ml-2">
                     {group.items.map((ev) => {
                       const active = ev.id === selectedIngress?.id;
                       return (
@@ -731,7 +731,7 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
                             active
                               ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 shadow-xs'
                               : 'border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/60 dark:bg-dark-surface-container/50 hover:border-light-primary/50'
-                          }`}
+                          } motion-reduce:transition-none`}
                         >
                           <span
                             className="absolute -left-[23px] top-4 w-3 h-3 rounded-full border-2 border-light-surface-container-lowest dark:border-dark-surface-container-low"
@@ -760,10 +760,10 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
                             </div>
 
                             <div className="text-right">
-                              <div className="text-xs font-mono font-bold text-light-on-surface dark:text-dark-on-surface">
+                              <div className="text-xs font-mono tabular-nums font-bold text-light-on-surface dark:text-dark-on-surface">
                                 {formatIngressDate(ev.ingressDate, isEn)}
                               </div>
-                              <div className="text-[11px] font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                              <div className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                                 {formatIngressTime(ev.ingressDate, isEn)} ·{' '}
                                 <span className="text-amber-700 dark:text-amber-300 font-semibold">
                                   {formatCountdown(ev.daysFromAnchor, isEn)}
@@ -856,7 +856,7 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
                           {isEn ? track.planetNameEn : track.planetNameHi}
                         </span>
                         {track.isCurrentlyRetrograde && (
-                          <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-300">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-300">
                             {isEn ? 'R' : 'वक्री'}
                           </span>
                         )}
@@ -876,10 +876,10 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
                   <div className="text-right shrink-0">
                     {nextEv ? (
                       <>
-                        <div className="text-xs font-mono font-bold text-light-on-surface dark:text-dark-on-surface">
+                        <div className="text-xs font-mono tabular-nums font-bold text-light-on-surface dark:text-dark-on-surface">
                           {formatIngressDate(nextEv.ingressDate, isEn)}
                         </div>
-                        <div className="text-[11px] font-mono font-semibold text-amber-700 dark:text-amber-300">
+                        <div className="text-[11px] font-mono tabular-nums font-semibold text-amber-700 dark:text-amber-300">
                           {formatCountdown(nextEv.daysFromAnchor, isEn)}
                         </div>
                       </>

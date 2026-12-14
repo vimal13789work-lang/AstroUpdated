@@ -590,6 +590,8 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
     if (coachLoading) return;
     setCoachLoading(true);
     setCoachError(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 15000);
     try {
       const tithiLimb = panchang.limbs.find((l) => l.key === 'tithi');
       const nakshatraLimb = panchang.limbs.find((l) => l.key === 'nakshatra');
@@ -598,6 +600,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
       const res = await fetch('/api/behaviour-insight', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           lagnaHi: kundali.lagnaRashiNameHi,
           chandraRashiHi: kundali.avakahada.janmaRashiHi,
@@ -611,6 +614,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
           languageMode,
         }),
       });
+      window.clearTimeout(timeoutId);
       const data = (await res.json()) as AiBehaviourInsight & { error?: string };
       if (!res.ok) {
         // Deterministic Vedic fallback synthesis
@@ -673,9 +677,9 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
               type="button"
               onClick={() => onShiftDate?.(-1)}
               aria-label={pickLang(languageMode, 'पिछला दिन', 'Previous Day')}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high active:scale-95 transition-transform"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high active:scale-95 transition-transform motion-reduce:transition-none"
             >
-              <span className="material-symbols-outlined text-[20px]">chevron_left</span>
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span>
             </button>
 
             <button
@@ -685,9 +689,9 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                 isSelectedDateToday
                   ? 'bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary border border-light-primary/30 dark:border-dark-primary/30'
                   : 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-95'
-              }`}
+              } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60`}
             >
-              <span className="material-symbols-outlined text-[16px]">today</span>
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">today</span>
               <span>{pickLang(languageMode, 'आज (Today)', 'Today')}</span>
             </button>
 
@@ -695,20 +699,20 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
               type="button"
               onClick={() => onShiftDate?.(1)}
               aria-label={pickLang(languageMode, 'अगला दिन', 'Next Day')}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high active:scale-95 transition-transform"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high active:scale-95 transition-transform motion-reduce:transition-none"
             >
-              <span className="material-symbols-outlined text-[20px]">chevron_right</span>
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span>
             </button>
 
             {/* Native Date Picker trigger */}
             <label
-              className="min-h-[44px] px-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface flex items-center gap-1 cursor-pointer hover:border-light-primary dark:hover:border-dark-primary text-xs"
+              className="min-h-[44px] px-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface flex items-center gap-1 cursor-pointer hover:border-light-primary dark:hover:border-dark-primary text-xs transition-colors"
               title={pickLang(languageMode, 'कैलेंडर से तिथि चुनें', 'Pick date from calendar')}
             >
-              <span className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary">
+              <span className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary" aria-hidden="true">
                 calendar_month
               </span>
-              <input
+              <input aria-label="Select date"
                 type="date"
                 value={selectedDateKey}
                 onChange={(e) => {
@@ -718,7 +722,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                 }}
                 className="sr-only"
               />
-              <span className="hidden sm:inline font-mono font-medium">{selectedDateKey}</span>
+              <span className="hidden sm:inline font-mono tabular-nums font-medium">{selectedDateKey}</span>
             </label>
           </div>
 
@@ -729,7 +733,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                 <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant hidden md:inline">
                   {pickLang(languageMode, 'कुंडली:', 'Profile:')}
                 </span>
-                <select
+                <select aria-label="Select profile"
                   value={activeProfileId || savedProfiles[0]?.id}
                   onChange={(e) => selectFamilyProfile(e.target.value)}
                   className="min-h-[44px] px-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface text-xs font-semibold focus:outline-none focus:border-light-primary dark:focus:border-dark-primary"
@@ -745,7 +749,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
 
             {/* Mind Balance & Tithi/Nakshatra Badge */}
             <div className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-lg bg-light-surface dark:bg-dark-surface text-xs font-medium text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant">
-              <span className="font-mono font-bold text-sky-600 dark:text-sky-400">
+              <span className="font-mono tabular-nums font-bold text-sky-600 dark:text-sky-400">
                 {dailyPulse.harmonyScore}% {pickLang(languageMode, 'मनःसंतुलन', 'Harmony')}
               </span>
               <span aria-hidden="true">·</span>
@@ -757,9 +761,9 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
               type="button"
               onClick={onOpenShareStudio}
               aria-label={pickLang(languageMode, 'कार्ड साझा करें', 'Share as image card')}
-              className="min-h-[44px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary text-xs font-medium inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary text-xs font-medium inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
             >
-              <span className="material-symbols-outlined text-[18px]">share</span>
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">share</span>
               <span className="hidden sm:inline">{pickLang(languageMode, 'साझा करें', 'Share')}</span>
             </button>
           </div>
@@ -769,7 +773,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
         <div
           role="tablist"
           aria-label={pickLang(languageMode, 'साप्ताहिक तिथि चयन', 'Swipeable week date strip')}
-          className="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 no-scrollbar snap-x"
+          className="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 no-scrollbar snap-x overscroll-x-contain"
         >
           {weekStrip.map((day) => {
             const isSel = day.isSelected;
@@ -786,7 +790,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                     : day.isToday
                       ? 'border-2 border-light-primary/70 dark:border-dark-primary/70 bg-light-primary/5 dark:bg-dark-primary/10 text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container'
                       : 'border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface dark:bg-dark-surface text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
-                }`}
+                } motion-reduce:transition-none`}
               >
                 <span className="text-[10px] uppercase tracking-wider">
                   {isEn ? day.dayEn : day.dayHi}
@@ -803,7 +807,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                       title={pickLang(languageMode, 'लॉग उपलब्ध', 'Check-in saved')}
                     />
                   ) : (
-                    <span className="text-[9px] opacity-75">{day.monthStr}</span>
+                    <span className="text-[10px] opacity-75">{day.monthStr}</span>
                   )}
                 </div>
               </button>
@@ -841,24 +845,25 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
               }}
               className="min-h-[44px] px-3.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-95 shadow-xs"
             >
-              <span className="material-symbols-outlined text-[18px]">calendar_month</span>
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_month</span>
               <span>{pickLang(languageMode, 'Google Calendar में जोड़ें', 'Add to Google Cal')}</span>
             </a>
             <button
               type="button"
               onClick={handleDownloadIcs}
+              aria-label={pickLang(languageMode, 'Apple/Outlook हेतु .ics डाउनलोड करें', 'Download .ics for Outlook/Apple')}
               title={pickLang(languageMode, 'Apple/Outlook हेतु .ics डाउनलोड करें', 'Download .ics for Outlook/Apple')}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:border-light-primary text-xs font-medium"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:border-light-primary text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
             >
-              <span className="material-symbols-outlined text-[18px]">download</span>
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
             </button>
             <button
               type="button"
               onClick={handleCopyShareLink}
               title={pickLang(languageMode, 'पेज लिंक कॉपी करें', 'Copy page link')}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:border-light-primary text-xs font-medium"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:border-light-primary text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
             >
-              <span className="material-symbols-outlined text-[18px]">
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 {copiedLink ? 'check' : 'content_copy'}
               </span>
             </button>
@@ -867,7 +872,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
 
         {calendarToast && (
           <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2">
-            <span className="material-symbols-outlined text-[16px]">check_circle</span>
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
             <span>
               {pickLang(
                 languageMode,
@@ -884,7 +889,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
           <div className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container p-3.5 flex flex-col justify-between gap-2.5">
             <div className="flex items-center justify-between text-xs">
               <span className="flex items-center gap-1.5 font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <span className="material-symbols-outlined text-[16px] text-amber-500">bolt</span>
+                <span className="material-symbols-outlined text-[16px] text-amber-500" aria-hidden="true">bolt</span>
                 {pickLang(languageMode, 'शारीरिक ऊर्जा', 'Energy Drive')}
               </span>
               <span className="font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400">
@@ -893,7 +898,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
             </div>
             <div className="h-2 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
               <div
-                className="h-full bg-amber-500 rounded-full transition-all duration-500"
+                className="h-full bg-amber-500 rounded-full transition-all duration-500 motion-reduce:transition-none"
                 style={{ width: `${visualScores.energyScore}%` }}
               />
             </div>
@@ -908,7 +913,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
           <div className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container p-3.5 flex flex-col justify-between gap-2.5">
             <div className="flex items-center justify-between text-xs">
               <span className="flex items-center gap-1.5 font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <span className="material-symbols-outlined text-[16px] text-emerald-500">
+                <span className="material-symbols-outlined text-[16px] text-emerald-500" aria-hidden="true">
                   center_focus_strong
                 </span>
                 {pickLang(languageMode, 'मानसिक एकाग्रता', 'Focus & Clarity')}
@@ -919,7 +924,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
             </div>
             <div className="h-2 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
               <div
-                className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                className="h-full bg-emerald-500 rounded-full transition-all duration-500 motion-reduce:transition-none"
                 style={{ width: `${visualScores.focusScore}%` }}
               />
             </div>
@@ -934,7 +939,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
           <div className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container p-3.5 flex flex-col justify-between gap-2.5">
             <div className="flex items-center justify-between text-xs">
               <span className="flex items-center gap-1.5 font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <span className="material-symbols-outlined text-[16px] text-indigo-500">
+                <span className="material-symbols-outlined text-[16px] text-indigo-500" aria-hidden="true">
                   self_improvement
                 </span>
                 {pickLang(languageMode, 'मनःसंतुलन (Harmony)', 'Mind Harmony')}
@@ -945,7 +950,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
             </div>
             <div className="h-2 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
               <div
-                className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+                className="h-full bg-indigo-500 rounded-full transition-all duration-500 motion-reduce:transition-none"
                 style={{ width: `${visualScores.harmonyScore}%` }}
               />
             </div>
@@ -960,7 +965,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
           <div className="rounded-xl border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container p-3.5 flex flex-col justify-between gap-2.5">
             <div className="flex items-center justify-between text-xs">
               <span className="flex items-center gap-1.5 font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <span className="material-symbols-outlined text-[16px] text-teal-500">psychology</span>
+                <span className="material-symbols-outlined text-[16px] text-teal-500" aria-hidden="true">psychology</span>
                 {pickLang(languageMode, 'भावनात्मक स्थिरता', 'Emotional Calm')}
               </span>
               <span className="font-mono tabular-nums font-bold text-teal-600 dark:text-teal-400">
@@ -969,7 +974,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
             </div>
             <div className="h-2 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
               <div
-                className="h-full bg-teal-500 rounded-full transition-all duration-500"
+                className="h-full bg-teal-500 rounded-full transition-all duration-500 motion-reduce:transition-none"
                 style={{ width: `${visualScores.emotionalCalmScore}%` }}
               />
             </div>
@@ -985,7 +990,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
           {/* Actionable Concrete Tip */}
           <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/20 p-4 flex items-start gap-3">
-            <span className="material-symbols-outlined text-2xl text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5">
+            <span className="material-symbols-outlined text-2xl text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" aria-hidden="true">
               lightbulb
             </span>
             <div className="flex flex-col gap-1">
@@ -1007,7 +1012,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
 
           {/* Caution Area Alert */}
           <div className="rounded-xl border border-amber-500/30 bg-amber-50/70 dark:bg-amber-950/20 p-4 flex items-start gap-3">
-            <span className="material-symbols-outlined text-2xl text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
+            <span className="material-symbols-outlined text-2xl text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true">
               warning
             </span>
             <div className="flex flex-col gap-1">
@@ -1033,7 +1038,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
       <nav
         role="tablist"
         aria-label={pickLang(languageMode, 'व्यवहार वर्कस्पेस अनुभाग', 'Behaviour workspace sections')}
-        className="flex items-center gap-2 overflow-x-auto border-b border-light-outline-variant dark:border-dark-outline-variant -mb-px"
+        className="flex items-center gap-2 overflow-x-auto border-b border-light-outline-variant dark:border-dark-outline-variant -mb-px overscroll-x-contain"
       >
         {[
           { id: 'overview', labelHi: 'दैनिक गहन विश्लेषण', labelEn: 'Overview & Matrix', icon: 'dashboard' },
@@ -1056,7 +1061,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                   : 'border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
               }`}
             >
-              <span className="material-symbols-outlined text-[18px]">{tab.icon}</span>
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{tab.icon}</span>
               <span>{isEn ? tab.labelEn : tab.labelHi}</span>
             </button>
           );
@@ -1285,7 +1290,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                       {focus} / 5
                     </span>
                   </div>
-                  <input
+                  <input aria-label="Adjust slider in Behaviour Hub View"
                     type="range"
                     min={1}
                     max={5}
@@ -1304,7 +1309,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                       {energy} / 5
                     </span>
                   </div>
-                  <input
+                  <input aria-label="Adjust slider in Behaviour Hub View"
                     type="range"
                     min={1}
                     max={5}
@@ -1316,7 +1321,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
               </div>
 
               <div className="flex items-center gap-2">
-                <input
+                <input aria-label="Enter note"
                   type="text"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
@@ -1326,7 +1331,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                 <button
                   type="button"
                   onClick={handleSaveCheckIn}
-                  className="min-h-[38px] px-3.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 whitespace-nowrap shrink-0"
+                  className="min-h-[38px] px-3.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                 >
                   {justSaved
                     ? pickLang(languageMode, 'लॉग सहेजा ✓', 'Saved ✓')
@@ -1594,7 +1599,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                 <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {pickLang(languageMode, 'औसत ऊर्जा स्तर', 'Avg Energy')}
                 </span>
-                <p className="font-mono text-lg font-bold text-amber-600 dark:text-amber-400 mt-0.5">
+                <p className="font-mono tabular-nums text-lg font-bold text-amber-600 dark:text-amber-400 mt-0.5">
                   {Math.round(
                     trendChartData.reduce((acc, c) => acc + c.energy, 0) / trendChartData.length
                   )}
@@ -1605,7 +1610,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                 <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {pickLang(languageMode, 'औसत एकाग्रता स्तर', 'Avg Focus')}
                 </span>
-                <p className="font-mono text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                <p className="font-mono tabular-nums text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
                   {Math.round(
                     trendChartData.reduce((acc, c) => acc + c.focus, 0) / trendChartData.length
                   )}
@@ -1667,7 +1672,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
 
             {correlationData.length === 0 ? (
               <div className="py-8 px-4 text-center rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-dashed border-light-outline-variant dark:border-dark-outline-variant flex flex-col items-center gap-2">
-                <span className="material-symbols-outlined text-3xl text-light-secondary dark:text-dark-secondary">
+                <span className="material-symbols-outlined text-3xl text-light-secondary dark:text-dark-secondary" aria-hidden="true">
                   analytics
                 </span>
                 <p className="text-sm font-medium text-light-on-surface dark:text-dark-on-surface">
@@ -1776,7 +1781,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                     {actualEnergy} / 5
                   </span>
                 </div>
-                <input
+                <input aria-label="Adjust slider in Behaviour Hub View"
                   type="range"
                   min={1}
                   max={5}
@@ -1795,7 +1800,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                     {actualFocus} / 5
                   </span>
                 </div>
-                <input
+                <input aria-label="Adjust slider in Behaviour Hub View"
                   type="range"
                   min={1}
                   max={5}
@@ -1807,7 +1812,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
             </div>
 
             {/* Reflection Note */}
-            <textarea
+            <textarea aria-label="Text entry in Behaviour Hub View"
               rows={3}
               value={reflectionNote}
               onChange={(e) => setReflectionNote(e.target.value)}
@@ -1839,7 +1844,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
             <button
               type="button"
               onClick={handleSaveReflection}
-              className="min-h-[44px] px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 transition-opacity"
+              className="min-h-[44px] px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               {reflectionSaved
                 ? pickLang(languageMode, 'डायरी में सहेजा गया ✓', 'Reflection Logged ✓')
@@ -1858,7 +1863,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                 )}
               </h3>
 
-              <div className="flex items-center gap-1 overflow-x-auto">
+              <div className="flex items-center gap-1 overflow-x-auto overscroll-x-contain">
                 <button
                   type="button"
                   onClick={() => setLogMoodFilter('all')}
@@ -1891,7 +1896,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
             {!existingLogForDate && (
               <div className="p-4 rounded-xl border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="material-symbols-outlined text-2xl text-light-primary dark:text-dark-primary">
+                  <span className="material-symbols-outlined text-2xl text-light-primary dark:text-dark-primary" aria-hidden="true">
                     edit_note
                   </span>
                   <span>
@@ -1908,7 +1913,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                     const el = document.querySelector('textarea');
                     el?.focus();
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-light-primary/10 text-light-primary font-semibold text-xs whitespace-nowrap"
+                  className="px-3 py-1.5 rounded-lg bg-light-primary/10 text-light-primary dark:text-dark-primary font-semibold text-xs whitespace-nowrap"
                 >
                   {pickLang(languageMode, 'लॉग जोड़ें', 'Log Now')}
                 </button>
@@ -1920,7 +1925,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                 {pickLang(languageMode, 'कोई प्रविष्टि नहीं मिली।', 'No check-in logs found.')}
               </div>
             ) : (
-              <div className="divide-y divide-light-outline-variant/70 dark:divide-dark-outline-variant/70 max-h-[420px] overflow-y-auto pr-1">
+              <div className="divide-y divide-light-outline-variant/70 dark:divide-dark-outline-variant/70 max-h-[420px] overflow-y-auto pr-1 overscroll-contain">
                 {filteredLogs.map((entry) => (
                   <div
                     key={entry.id}
@@ -1937,7 +1942,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                           E {entry.energy}/5 · F {entry.focus}/5
                         </span>
                         {entry.alignmentScore && (
-                          <span className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-mono font-semibold text-[10px]">
+                          <span className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-mono tabular-nums font-semibold text-[10px]">
                             {entry.alignmentScore}% {pickLang(languageMode, 'सामंजस्य', 'Aligned')}
                           </span>
                         )}
@@ -1951,7 +1956,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                         </p>
                       )}
                       {entry.reflectionNote && (
-                        <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant italic border-l-2 border-indigo-400 pl-2 mt-0.5">
+                        <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant italic rounded-md bg-light-surface-container-low/70 dark:bg-dark-surface-container/70 border border-light-outline-variant/60 dark:border-dark-outline-variant/60 px-2.5 py-1.5 mt-1">
                           "{entry.reflectionNote}"
                         </p>
                       )}
@@ -1960,9 +1965,9 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                       type="button"
                       onClick={() => onDeleteBehaviourLog(entry.id)}
                       aria-label={pickLang(languageMode, 'प्रविष्टि हटाएँ', 'Delete check-in')}
-                      className="text-light-outline dark:text-dark-outline hover:text-light-error dark:hover:text-dark-error p-1.5 shrink-0"
+                      className="text-light-outline dark:text-dark-outline hover:text-light-error dark:hover:text-dark-error p-1.5 shrink-0 transition-colors"
                     >
-                      <span className="material-symbols-outlined text-[18px]">delete</span>
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
                     </button>
                   </div>
                 ))}
@@ -2018,7 +2023,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
               <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container text-xs flex flex-col gap-1.5">
                 <div className="flex justify-between">
                   <span>{pickLang(languageMode, 'चन्द्र गोचर भाव:', 'Transit Moon House:')}</span>
-                  <strong className="font-mono">भाव {dailyPulse.chandraHouseFromNatal}</strong>
+                  <strong className="font-mono tabular-nums">भाव {dailyPulse.chandraHouseFromNatal}</strong>
                 </div>
                 <div className="flex justify-between">
                   <span>{pickLang(languageMode, 'मनोभाव प्रवाह:', 'Mind Tone:')}</span>
@@ -2026,7 +2031,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                 </div>
                 <div className="flex justify-between">
                   <span>{pickLang(languageMode, 'ऊर्जा स्तर:', 'Energy Drive:')}</span>
-                  <strong className="font-mono">{visualScores.energyScore}%</strong>
+                  <strong className="font-mono tabular-nums">{visualScores.energyScore}%</strong>
                 </div>
               </div>
             </article>
@@ -2047,7 +2052,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
               <div className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container text-xs flex flex-col gap-1.5">
                 <div className="flex justify-between">
                   <span>{pickLang(languageMode, 'चन्द्र गोचर तालमेल:', 'Transit Harmony:')}</span>
-                  <strong className="font-mono text-light-tertiary dark:text-dark-tertiary">
+                  <strong className="font-mono tabular-nums text-light-tertiary dark:text-dark-tertiary">
                     {coupleDominance.energyMatchPct}%
                   </strong>
                 </div>
@@ -2119,7 +2124,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                   handleFetchBehaviourCoach(chip);
                 }}
                 disabled={coachLoading}
-                className="min-h-[44px] px-3.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-xs text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary disabled:opacity-50 text-left"
+                className="min-h-[44px] px-3.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-xs text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary disabled:opacity-50 text-left transition-colors"
               >
                 {chip}
               </button>
@@ -2128,7 +2133,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
 
           {/* Custom Question Form */}
           <div className="flex flex-col sm:flex-row items-center gap-2">
-            <input
+            <input aria-label="Input in Behaviour Hub View"
               type="text"
               value={customQuestion}
               onChange={(e) => setCustomQuestion(e.target.value)}

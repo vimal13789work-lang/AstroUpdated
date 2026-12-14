@@ -238,7 +238,7 @@ export const SmallResultPill: React.FC<SmallResultPillProps> = ({
         }
         className={`group inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border transition-all cursor-pointer select-none text-left ${toneClasses.pillBorder} ${toneClasses.pillBg} ${
           size === 'sm' ? 'text-[10px]' : 'text-[11px] py-1 px-2.5'
-        }`}
+        } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 motion-reduce:transition-none`}
       >
         <span className={`font-medium ${toneClasses.pillText}`}>
           {displayLabel}
@@ -261,7 +261,7 @@ export const SmallResultPill: React.FC<SmallResultPillProps> = ({
           aria-hidden="true"
         >
           <div
-            className={`h-full transition-all duration-300 ${toneClasses.barFill}`}
+            className={`h-full transition-all duration-300 ${toneClasses.barFill} motion-reduce:transition-none`}
             style={{ width: `${Math.max(8, Math.min(100, percentage))}%` }}
           />
         </div>
@@ -279,7 +279,7 @@ export const SmallResultPill: React.FC<SmallResultPillProps> = ({
           {/* Header Row */}
           <div className="flex items-start justify-between gap-2 pb-2 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
             <div className="flex flex-col gap-0.5 min-w-0">
-              <div className="flex items-center gap-1.5 text-[10px] font-mono tracking-wider uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <div className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums tracking-wider uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 <span className="material-symbols-outlined text-[12px] text-light-primary dark:text-dark-primary" aria-hidden="true">
                   analytics
                 </span>
@@ -298,7 +298,7 @@ export const SmallResultPill: React.FC<SmallResultPillProps> = ({
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="p-1 rounded text-light-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
+              className="p-1 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors"
               aria-label={isEn ? 'Close reason' : 'बंद करें'}
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
@@ -325,10 +325,10 @@ export const SmallResultPill: React.FC<SmallResultPillProps> = ({
           {/* Formula Breakdown Card */}
           {activeFormula && (
             <div className="rounded border border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-2">
-              <span className="block text-[9px] font-mono tracking-wider uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant mb-0.5">
+              <span className="block text-[10px] font-mono tabular-nums tracking-wider uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant mb-0.5">
                 {isEn ? 'Mathematical Equation' : 'गणितीय समीकरण'}
               </span>
-              <code className="text-[11px] font-mono font-semibold text-light-primary dark:text-dark-primary break-all">
+              <code className="text-[11px] font-mono tabular-nums font-semibold text-light-primary dark:text-dark-primary break-all">
                 {activeFormula}
               </code>
             </div>

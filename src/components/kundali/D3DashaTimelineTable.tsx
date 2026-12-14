@@ -23,21 +23,21 @@ export const D3DashaTimelineTable: React.FC<D3DashaTimelineTableProps> = ({ lang
           <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
             {pickLang(languageMode, 'विंशोत्तरी दशा कालक्रम सारणी (Timeline Table)', 'Vimshottari Dasha Scrollable Timeline Table')}
           </h3>
-          <p className="text-xs text-light-on-surface-variant dark:text-light-on-surface-variant">
+          <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {pickLang(languageMode, 'महादशा, अंतर्दशा व प्रत्यंतर्दशा की तिथिवार अनुसूची', 'Chronological schedule of Mahadasha, Antardasha & Pratyantar')}
           </p>
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-        <table className="w-full text-left text-xs font-mono">
+      <div className="overflow-x-auto rounded-xl border border-light-outline-variant/60 dark:border-dark-outline-variant/60 overscroll-x-contain">
+        <table aria-label="Vimshottari Dasha periods table" className="w-full text-left text-xs font-mono tabular-nums">
           <thead className="bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <tr>
-              <th className="p-3 font-semibold">{isEn ? 'Mahadasha' : 'महादशा'}</th>
-              <th className="p-3 font-semibold">{isEn ? 'Antardasha' : 'अंतर्दशा'}</th>
-              <th className="p-3 font-semibold">{isEn ? 'Pratyantar' : 'प्रत्यंतर्दशा'}</th>
-              <th className="p-3 font-semibold">{isEn ? 'Start Date' : 'प्रारंभ तिथि'}</th>
-              <th className="p-3 font-semibold">{isEn ? 'End Date' : 'समाप्ति तिथि'}</th>
+              <th scope="col" className="p-3 font-semibold">{isEn ? 'Mahadasha' : 'महादशा'}</th>
+              <th scope="col" className="p-3 font-semibold">{isEn ? 'Antardasha' : 'अंतर्दशा'}</th>
+              <th scope="col" className="p-3 font-semibold">{isEn ? 'Pratyantar' : 'प्रत्यंतर्दशा'}</th>
+              <th scope="col" className="p-3 font-semibold">{isEn ? 'Start Date' : 'प्रारंभ तिथि'}</th>
+              <th scope="col" className="p-3 font-semibold">{isEn ? 'End Date' : 'समाप्ति तिथि'}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">

@@ -94,7 +94,7 @@ export const DraggableDashboardWidget: React.FC<DraggableDashboardWidgetProps> =
           : isArrangeMode
             ? 'ring-1 ring-indigo-400/60 dark:ring-indigo-500/50 cursor-grab active:cursor-grabbing'
             : ''
-      }`}
+      } motion-reduce:transition-none`}
     >
       {/* Arrange-Mode Header Strip (or subtle hover drag handle when Arrange Mode is off) */}
       {isArrangeMode ? (
@@ -114,7 +114,7 @@ export const DraggableDashboardWidget: React.FC<DraggableDashboardWidgetProps> =
               type="button"
               onClick={() => onCycleSpan(id)}
               title={isEn ? 'Cycle widget width (1/3, 1/2, Full)' : 'विजेट चौड़ाई बदलें (१/३, १/२, पूर्ण)'}
-              className="min-h-[32px] sm:min-h-[26px] px-2.5 sm:px-2 py-0.5 rounded-md border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-dark-surface-container font-mono tabular-nums font-bold text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 whitespace-nowrap"
+              className="min-h-[32px] sm:min-h-[26px] px-2.5 sm:px-2 py-0.5 rounded-md border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-dark-surface-container font-mono tabular-nums font-bold text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 whitespace-nowrap transition-colors"
             >
               {isEn ? spanLabel.en : spanLabel.hi}
             </button>
@@ -123,27 +123,27 @@ export const DraggableDashboardWidget: React.FC<DraggableDashboardWidgetProps> =
               onClick={() => onMoveStep(id, -1)}
               disabled={!canMovePrev}
               aria-label={isEn ? 'Move widget earlier' : 'विजेट पीछे ले जाएँ'}
-              className="w-8 h-8 sm:w-6 sm:h-6 rounded-md border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-dark-surface-container flex items-center justify-center text-indigo-700 dark:text-indigo-300 disabled:opacity-35 hover:bg-indigo-100"
+              className="w-8 h-8 sm:w-6 sm:h-6 rounded-md border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-dark-surface-container flex items-center justify-center text-indigo-700 dark:text-indigo-300 disabled:opacity-35 hover:bg-indigo-100 dark:hover:bg-indigo-950/40 transition-colors"
             >
-              <span className="material-symbols-outlined text-[15px] sm:text-[14px]">chevron_left</span>
+              <span className="material-symbols-outlined text-[15px] sm:text-[14px]" aria-hidden="true">chevron_left</span>
             </button>
             <button
               type="button"
               onClick={() => onMoveStep(id, 1)}
               disabled={!canMoveNext}
               aria-label={isEn ? 'Move widget later' : 'विजेट आगे ले जाएँ'}
-              className="w-8 h-8 sm:w-6 sm:h-6 rounded-md border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-dark-surface-container flex items-center justify-center text-indigo-700 dark:text-indigo-300 disabled:opacity-35 hover:bg-indigo-100"
+              className="w-8 h-8 sm:w-6 sm:h-6 rounded-md border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-dark-surface-container flex items-center justify-center text-indigo-700 dark:text-indigo-300 disabled:opacity-35 hover:bg-indigo-100 dark:hover:bg-indigo-950/40 transition-colors"
             >
-              <span className="material-symbols-outlined text-[15px] sm:text-[14px]">chevron_right</span>
+              <span className="material-symbols-outlined text-[15px] sm:text-[14px]" aria-hidden="true">chevron_right</span>
             </button>
             <button
               type="button"
               onClick={() => onHide(id)}
               aria-label={isEn ? `Hide ${title}` : `${title} छिपाएँ`}
               title={isEn ? 'Hide widget' : 'विजेट छिपाएँ'}
-              className="w-8 h-8 sm:w-6 sm:h-6 rounded-md border border-rose-200 dark:border-rose-800 bg-white dark:bg-dark-surface-container flex items-center justify-center text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60"
+              className="w-8 h-8 sm:w-6 sm:h-6 rounded-md border border-rose-200 dark:border-rose-800 bg-white dark:bg-dark-surface-container flex items-center justify-center text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition-colors"
             >
-              <span className="material-symbols-outlined text-[15px] sm:text-[14px]">visibility_off</span>
+              <span className="material-symbols-outlined text-[15px] sm:text-[14px]" aria-hidden="true">visibility_off</span>
             </button>
           </div>
         </div>

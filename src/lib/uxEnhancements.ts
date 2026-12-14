@@ -17,12 +17,12 @@ export interface AccentPaletteMeta {
 export const ACCENT_PALETTES: AccentPaletteMeta[] = [
   {
     id: 'classic',
-    labelEn: 'Swarna Sindoor',
-    labelHi: 'स्वर्ण सिंदूर (मूल)',
-    descEn: 'Archival crimson & antique gold',
-    descHi: 'शास्त्रीय सिंदूरी व स्वर्ण पत्र शैली',
-    swatchLight: '#6E091C',
-    swatchDark: '#E5AA4E',
+    labelEn: 'Surya Utsav',
+    labelHi: 'सूर्य उत्सव (मूल)',
+    descEn: 'Vibrant solar vermilion & warm gold',
+    descHi: 'जीवंत सूर्य सिंदूरी व स्वर्ण आभा',
+    swatchLight: '#C2311B',
+    swatchDark: '#FF9A52',
   },
   {
     id: 'indigo',
@@ -66,6 +66,31 @@ export const UX_STORAGE_KEYS = {
   HAPTICS: 'ui.hapticsEnabled',
 } as const;
 
+let sharedAudioContext: AudioContext | null = null;
+
+/**
+ * Returns a single shared AudioContext instance across the app so repeated chimes
+ * never exhaust the browser's hardware AudioContext pool (typically 6 contexts).
+ */
+export function getSharedAudioContext(): AudioContext | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!sharedAudioContext || sharedAudioContext.state === 'closed') {
+      sharedAudioContext = new AudioCtx();
+    }
+    if (sharedAudioContext.state === 'suspended') {
+      void sharedAudioContext.resume().catch(() => undefined);
+    }
+    return sharedAudioContext;
+  } catch {
+    return null;
+  }
+}
+
 export function triggerHaptic(kind: 'light' | 'medium' | 'success' = 'light'): void {
   try {
     if (localStorage.getItem(UX_STORAGE_KEYS.HAPTICS) === 'false') return;
@@ -80,11 +105,8 @@ export function triggerHaptic(kind: 'light' | 'medium' | 'success' = 'light'): v
 
 export function playGentleBell(freq = 528, durationSec = 0.45): void {
   try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = getSharedAudioContext();
+    if (!ctx) return;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
@@ -94,11 +116,16 @@ export function playGentleBell(freq = 528, durationSec = 0.45): void {
     gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + durationSec);
     osc.connect(gain);
     gain.connect(ctx.destination);
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        gain.disconnect();
+      } catch {
+        // already disconnected
+      }
+    };
     osc.start();
     osc.stop(ctx.currentTime + durationSec + 0.05);
-    window.setTimeout(() => {
-      void ctx.close().catch(() => {});
-    }, Math.ceil((durationSec + 0.15) * 1000));
   } catch {
     // ignore audio block
   }
@@ -471,7 +498,7 @@ export function downloadTextFile(filename: string, content: string, mime = 'text
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
 export function buildPanchangIcsFile(
@@ -512,3 +539,14 @@ export function buildPanchangIcsFile(
   lines.push('END:VCALENDAR');
   return lines.join('\r\n');
 }
+
+export function getPreferredScrollBehavior(): ScrollBehavior {
+  if (
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  ) {
+    return 'auto';
+  }
+  return 'smooth';
+}
+

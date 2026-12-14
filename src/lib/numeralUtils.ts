@@ -85,9 +85,13 @@ export function importCompanionPreferencesBundle(jsonText: string): {
     let restoredCount = 0;
     for (const [k, v] of Object.entries(parsed.entries)) {
       if (!allowed.has(k)) continue;
-      if (typeof v === 'string') {
-        localStorage.setItem(k, v);
-        restoredCount += 1;
+      if (typeof v === 'string' && v.length <= 200_000) {
+        try {
+          localStorage.setItem(k, v);
+          restoredCount += 1;
+        } catch {
+          // Skip key if storage quota is exceeded
+        }
       }
     }
     window.dispatchEvent(new CustomEvent('astropi-cloud-hydrated'));

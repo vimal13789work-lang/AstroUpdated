@@ -1,21 +1,43 @@
 import React from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
+import { useToast } from '../../context/ToastContext';
 
 export const GemstoneRemedyView: React.FC = () => {
   const { languageMode } = useAppSettings();
   const { kundali } = useUserProfile();
+  const { showToast } = useToast();
   const isEn = languageMode === 'en';
 
   const lagnaRashi = kundali.lagnaRashiNameHi;
 
-  const handleShareReport = () => {
-    const text = `AstroPI वैदिक रत्न व रुद्राक्ष संदर्शिका: जातक ${kundali.name || 'मुख्य जातक'}, लग्न राशि: ${lagnaRashi}. अनुकूल रत्न: माणिक्य, पुखराज, नीलम, मोती। रुद्राक्ष व वैदिक उपाय।`;
+  const handleShareReport = async () => {
+    const text = isEn
+      ? `AstroPI Vedic Gemstone & Rudraksha Guide: Native ${kundali.name || 'Primary Profile'}, Lagna: ${lagnaRashi}. Recommended remedies: Ruby, Yellow Sapphire, Blue Sapphire, Pearl & Rudraksha.`
+      : `AstroPI वैदिक रत्न व रुद्राक्ष संदर्शिका: जातक ${kundali.name || 'मुख्य जातक'}, लग्न राशि: ${lagnaRashi}. अनुकूल रत्न: माणिक्य, पुखराज, नीलम, मोती। रुद्राक्ष व वैदिक उपाय।`;
     if (navigator.share) {
-      navigator.share({ title: 'AstroPI Gemstone & Remedies', text }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(text);
-      alert('रत्न व उपाय रिपोर्ट क्लिपबोर्ड पर कॉपी हो गई है!');
+      try {
+        await navigator.share({ title: 'AstroPI Gemstone & Remedies', text });
+        return;
+      } catch {
+        // User cancelled or share unsupported; fall back to clipboard
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(
+        isEn
+          ? 'Gemstone & remedies report copied to clipboard!'
+          : 'रत्न व उपाय रिपोर्ट क्लिपबोर्ड पर कॉपी हो गई है!',
+        'success'
+      );
+    } catch {
+      showToast(
+        isEn
+          ? 'Unable to access clipboard on this device.'
+          : 'इस डिवाइस पर क्लिपबोर्ड उपलब्ध नहीं है।',
+        'error'
+      );
     }
   };
 
@@ -99,7 +121,7 @@ export const GemstoneRemedyView: React.FC = () => {
         <button
           type="button"
           onClick={handleShareReport}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-90 shadow-sm"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-90 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
         >
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">share</span>
           <span>{isEn ? 'Share Report' : 'रिपोर्ट शेयर करें'}</span>

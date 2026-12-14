@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { RASHI_NAMES_HI, type PlanetKey } from '../../lib/vedicKundali';
@@ -118,6 +118,13 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      audioAbortRef.current?.abort();
+    };
+  }, []);
 
   // Varshaphal state
   const [targetYear, setTargetYear] = useState<number>(selectedDate.getFullYear());
@@ -235,13 +242,22 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
   const handleGenerateDashaAudio = async () => {
     setAudioLoading(true);
     setAudioError(null);
+    audioAbortRef.current?.abort();
+    const controller = new AbortController();
+    audioAbortRef.current = controller;
+    const timer = window.setTimeout(() => controller.abort(), 15000);
     try {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        throw new Error('OFFLINE_MODE');
+      }
       const scriptHi = `${kundali.name ? `${kundali.name} जी के लिए ` : ''}वर्तमान विंशोत्तरी दशा मार्गदर्शन। आपकी सक्रिय महादशा ${dasha.activeMahadasha.planet.nameHi} की है और अन्तर्दशा ${dasha.activeAntardasha.planet.nameHi} की चल रही है। ${dasha.spiritualSynthesisHi} इस चरण के लिए साधना उपाय: ${dasha.activeAntardasha.planet.sadhanaUpayaHi} शांति मंत्र: ${dasha.activeAntardasha.planet.mantraHi}`;
       const res = await fetch('/api/dasha-phala-audio', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({ scriptHi, voiceName: 'Kore', mode: 'dasha' }),
       });
+      window.clearTimeout(timer);
       const rawText = await res.text();
       let data: { audioBase64?: string; mimeType?: string; error?: string } = {};
       try {
@@ -285,6 +301,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
         );
       }
     } finally {
+      window.clearTimeout(timer);
       setAudioLoading(false);
     }
   };
@@ -353,7 +370,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
             <button
               type="button"
               onClick={onOpenDashaCalendar}
-              className="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded border border-light-primary/40 dark:border-dark-primary/40 bg-light-primary/10 dark:bg-dark-primary/15 text-label-md font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/20 dark:hover:bg-dark-primary/25"
+              className="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded border border-light-primary/40 dark:border-dark-primary/40 bg-light-primary/10 dark:bg-dark-primary/15 text-label-md font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/20 dark:hover:bg-dark-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">date_range</span>
               <span>{isEn ? 'Dasha Calendar' : 'दशा कैलेंडर'}</span>
@@ -362,7 +379,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
           <button
             type="button"
             onClick={handleExportDashaIcs}
-            className="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high"
+            className="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">event</span>
             <span>{isEn ? 'Dasha .ics' : 'दशा .ics'}</span>
@@ -370,7 +387,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
           <button
             type="button"
             onClick={handleExportGocharIcs}
-            className="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high"
+            className="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">calendar_add_on</span>
             <span>{isEn ? 'Gochar .ics' : 'गोचर .ics'}</span>
@@ -428,7 +445,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                 type="button"
                 onClick={handleGenerateDashaAudio}
                 disabled={audioLoading}
-                className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary hover:opacity-95 disabled:opacity-60 shrink-0"
+                className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary hover:opacity-95 disabled:opacity-60 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   {audioLoading ? 'hourglass_top' : 'graphic_eq'}
@@ -460,7 +477,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                     onClick={() => setSelectedMahaKey(maha.planet.key)}
                     style={{ width: `${widthPct}%` }}
                     title={`${maha.planet.nameHi} (${maha.startStrHi} – ${maha.endStrHi})`}
-                    className={`h-full flex items-center justify-center border-r last:border-r-0 border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-label-sm font-mono transition-colors truncate px-1 ${
+                    className={`h-full flex items-center justify-center border-r last:border-r-0 border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-label-sm font-mono tabular-nums transition-colors truncate px-1 ${
                       maha.isActive
                         ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold'
                         : isSelected
@@ -519,7 +536,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                   className="relative h-3 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden"
                 >
                   <div
-                    className="h-full rounded-full bg-light-primary dark:bg-dark-primary transition-all duration-500"
+                    className="h-full rounded-full bg-light-primary dark:bg-dark-primary transition-all duration-500 motion-reduce:transition-none"
                     style={{
                       width: `${Math.max(2, Math.min(100, dasha.mahaElapsed.elapsedPctExact))}%`,
                     }}
@@ -591,7 +608,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                   className="relative h-3 w-full rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden"
                 >
                   <div
-                    className="h-full rounded-full bg-light-secondary dark:bg-dark-secondary transition-all duration-500"
+                    className="h-full rounded-full bg-light-secondary dark:bg-dark-secondary transition-all duration-500 motion-reduce:transition-none"
                     style={{
                       width: `${Math.max(2, Math.min(100, dasha.antarElapsed.elapsedPctExact))}%`,
                     }}
@@ -635,7 +652,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                     {selectedMaha.progressPct}%
                   </span>
                 </div>
-                <p className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <p className="font-mono tabular-nums text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {selectedMaha.startStrHi} — {selectedMaha.endStrHi}
                 </p>
                 <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
@@ -649,14 +666,14 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                 </p>
               </div>
 
-              <div className="lg:col-span-7 overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+              <div className="lg:col-span-7 overflow-x-auto overscroll-x-contain">
+                <table aria-label="Vimshottari Dasha periods table" className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase">
-                      <th className="py-1.5 pr-gutter-sm font-medium">{isEn ? 'Antardasha' : 'अन्तर्दशा'}</th>
-                      <th className="py-1.5 px-gutter-sm font-medium">{isEn ? 'Start' : 'आरंभ'}</th>
-                      <th className="py-1.5 px-gutter-sm font-medium">{isEn ? 'End' : 'समाप्ति'}</th>
-                      <th className="py-1.5 pl-gutter-sm font-medium text-right">{isEn ? 'Status' : 'स्थिति'}</th>
+                      <th scope="col" className="py-1.5 pr-gutter-sm font-medium">{isEn ? 'Antardasha' : 'अन्तर्दशा'}</th>
+                      <th scope="col" className="py-1.5 px-gutter-sm font-medium">{isEn ? 'Start' : 'आरंभ'}</th>
+                      <th scope="col" className="py-1.5 px-gutter-sm font-medium">{isEn ? 'End' : 'समाप्ति'}</th>
+                      <th scope="col" className="py-1.5 pl-gutter-sm font-medium text-right">{isEn ? 'Status' : 'स्थिति'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60 text-body-sm">
@@ -731,7 +748,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                     : `${natalMoon.rashiNameHi} चन्द्र राशि एवं ${kundali.lagnaRashiNameHi} लग्न के सापेक्ष वर्तमान गोचर`}
                 </p>
               </div>
-              <span className="font-mono text-mono-sm text-light-tertiary dark:text-dark-tertiary">
+              <span className="font-mono tabular-nums text-mono-sm text-light-tertiary dark:text-dark-tertiary">
                 {isEn ? 'Live Sidereal' : 'निरयण गोचर'}
               </span>
             </header>
@@ -912,7 +929,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                 <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {isEn ? 'Question Domain' : 'प्रश्न विषय'}
                 </span>
-                <select
+                <select aria-label="Select option"
                   value={prashnaTopic}
                   onChange={(e) => setPrashnaTopic(e.target.value as PrashnaTopicId)}
                   className="px-gutter-sm py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface"
@@ -930,7 +947,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Your Question (Optional)' : 'आपका प्रश्न (वैकल्पिक)'}
                   </span>
-                  <input
+                  <input aria-label="Input in Gochar Dasha View"
                     type="text"
                     value={prashnaQuestion}
                     onChange={(e) => setPrashnaQuestion(e.target.value)}
@@ -942,14 +959,14 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Number 1–108' : 'अंक (१–१०८)'}
                   </span>
-                  <input
+                  <input aria-label="Auto"
                     type="number"
                     min={1}
                     max={108}
                     value={prashnaNumInput}
                     onChange={(e) => setPrashnaNumInput(e.target.value)}
                     placeholder="Auto"
-                    className="px-gutter-sm py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface"
+                    className="px-gutter-sm py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-mono tabular-nums text-body-sm text-light-on-surface dark:text-dark-on-surface"
                   />
                 </label>
               </div>
@@ -973,7 +990,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                   {prashnaReading.verdictScore}/100
                 </span>
               </div>
-              <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span className="font-mono tabular-nums text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {prashnaReading.prashnaKundali.lagnaRashiNameHi} लग्न · {prashnaReading.lagnaModalityHi}
               </span>
               <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
@@ -1026,7 +1043,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                         {tp.categoryLabelHi}
                       </span>
                       <span
-                        className={`font-mono text-label-sm ${
+                        className={`font-mono tabular-nums text-label-sm ${
                           tp.status === 'active'
                             ? 'text-light-primary dark:text-dark-primary font-semibold'
                             : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
@@ -1097,7 +1114,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                   {lifeEvents.spouseProfile.navamshaSupportHi}
                 </p>
                 {lifeEvents.spouseProfile.marriageTimingWindowsHi.length > 0 && (
-                  <p className="font-mono text-mono-sm text-light-primary dark:text-dark-primary mt-1.5">
+                  <p className="font-mono tabular-nums text-mono-sm text-light-primary dark:text-dark-primary mt-1.5">
                     {lifeEvents.spouseProfile.marriageTimingWindowsHi.slice(0, 2).join(' · ')}
                   </p>
                 )}

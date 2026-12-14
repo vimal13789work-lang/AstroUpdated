@@ -148,19 +148,24 @@ export const D3MultiAxisShadbalaRadar: React.FC<D3MultiAxisShadbalaRadarProps> =
           <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
             {pickLang(languageMode, 'षडबल बहु-अक्षीय तुलनात्मक राडार (D3 Radar)', 'Multi-Axis Shadbala Comparison Radar (D3)')}
           </h3>
-          <p className="text-xs text-light-on-surface-variant dark:text-light-on-surface-variant">
+          <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {pickLang(languageMode, 'जन्म कुंडली बल (Natal) बनाम वर्तमान गोचर बल (Transit)', 'Comparing natal chart strength against current transit influence')}
           </p>
         </div>
       </div>
 
       <div className="flex flex-col items-center justify-center">
-        <svg ref={svgRef} className="w-full max-w-[380px] h-auto" />
+        <svg
+          ref={svgRef}
+          className="w-full max-w-[380px] h-auto"
+          role="img"
+          aria-label={pickLang(languageMode, 'षडबल बहु-अक्षीय तुलनात्मक राडार', 'Multi-axis Shadbala natal versus transit radar chart')}
+        />
       </div>
 
-      <div className="flex items-center justify-center gap-4 text-xs font-semibold pt-2 border-t border-light-outline-variant/60">
-        <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-xs bg-amber-500/80" /> Natal Chart</span>
-        <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-xs bg-sky-400/80" /> Current Transit</span>
+      <div className="flex items-center justify-center gap-4 text-xs font-semibold pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-light-on-surface dark:text-dark-on-surface">
+        <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-xs bg-amber-500/80" /> {isEn ? 'Natal Chart' : 'जन्म कुंडली'}</span>
+        <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-xs bg-sky-400/80" /> {isEn ? 'Current Transit' : 'वर्तमान गोचर'}</span>
       </div>
     </div>
   );

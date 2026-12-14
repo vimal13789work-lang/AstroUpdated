@@ -65,16 +65,21 @@ export const D3MahadashaCircularGauge: React.FC<D3MahadashaCircularGaugeProps> =
         <h3 className="font-headline font-bold text-lg text-light-on-surface dark:text-dark-on-surface">
           {planetName} {isEn ? 'Mahadasha' : 'महादशा'}
         </h3>
-        <p className="text-xs text-light-on-surface-variant dark:text-light-on-surface-variant font-mono">
+        <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono tabular-nums">
           {isEn ? 'Remaining:' : 'शेष अवधि:'} {yearsRemaining}
         </p>
       </div>
 
       <div className="relative flex items-center justify-center shrink-0">
-        <svg ref={svgRef} className="w-32 h-32" />
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center font-mono pointer-events-none">
+        <svg
+          ref={svgRef}
+          className="w-32 h-32"
+          role="img"
+          aria-label={isEn ? `${planetName} Mahadasha ${completionPct} percent complete` : `${planetName} महादशा ${completionPct} प्रतिशत पूर्ण`}
+        />
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center font-mono tabular-nums pointer-events-none">
           <span className="text-lg font-extrabold text-amber-600 dark:text-amber-400">{completionPct}%</span>
-          <span className="text-[9px] text-light-on-surface-variant">{isEn ? 'Completed' : 'पूर्ण'}</span>
+          <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">{isEn ? 'Completed' : 'पूर्ण'}</span>
         </div>
       </div>
     </div>

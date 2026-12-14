@@ -68,7 +68,7 @@ export const PrintVargaJaiminiPage: React.FC<
             ? 'Divisional Charts (D10, Chalit, D2, D7), Jaimini Karakas & Elements'
             : 'वर्ग कुंडली (D10, चलित, D2, D7), जैमिनी चरकारक एवं तत्व संतुलन'}
         </h2>
-        <span className="font-mono text-[11px] text-[#645B50]">
+        <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
           {isEn
             ? `Chalit Shifts: ${chalit.shiftedPlanets.length} · Karakamsa: ${RASHI_NAMES_EN[jaimini.karakamsaRashiIndex]}`
             : `चलित परिवर्तन: ${chalit.shiftedPlanets.length} · कारकांश: ${RASHI_NAMES_HI[jaimini.karakamsaRashiIndex]}`}
@@ -173,7 +173,7 @@ export const PrintVargaJaiminiPage: React.FC<
                   <td className="py-1 px-2 whitespace-nowrap">
                     {isEn ? RASHI_NAMES_EN[p.rashiIndex] : p.rashiNameHi} (H{p.house})
                   </td>
-                  <td className={`py-1 px-2 font-mono whitespace-nowrap ${shifted ? 'font-bold text-[#B83B1D]' : ''}`}>
+                  <td className={`py-1 px-2 font-mono tabular-nums whitespace-nowrap ${shifted ? 'font-bold text-[#B83B1D]' : ''}`}>
                     H{pCh?.house ?? p.house}{shifted ? '*' : ''}
                   </td>
                   <td className="py-1 px-2 whitespace-nowrap">
@@ -207,7 +207,7 @@ export const PrintVargaJaiminiPage: React.FC<
             {jaimini.karakas.map((k, idx) => (
               <div key={k.code} className="py-1 flex items-center justify-between gap-2">
                 <span>
-                  <strong className={`font-mono mr-1.5 ${idx === 0 ? 'text-[#6E091C]' : ''}`}>{k.code}</strong>
+                  <strong className={`font-mono tabular-nums mr-1.5 ${idx === 0 ? 'text-[#6E091C]' : ''}`}>{k.code}</strong>
                   <span className="font-semibold">{isEn ? k.titleEn : k.titleHi}:</span>{' '}
                   {isEn ? PLANET_NAMES_EN[k.planetKey] : k.planetNameHi} ({k.degreeInSign.toFixed(1)}°)
                 </span>
@@ -237,7 +237,7 @@ export const PrintVargaJaiminiPage: React.FC<
               <div key={el.key} className="space-y-0.5">
                 <div className="flex justify-between text-[10.5px]">
                   <span className="font-semibold">{isEn ? el.labelEn : el.labelHi}</span>
-                  <span className="font-mono font-bold">{el.pct}% ({el.count})</span>
+                  <span className="font-mono tabular-nums font-bold">{el.pct}% ({el.count})</span>
                 </div>
                 <div className="h-2 rounded bg-[#F2EBE0] overflow-hidden">
                   <div
@@ -253,7 +253,7 @@ export const PrintVargaJaiminiPage: React.FC<
               <div key={g.key} className="space-y-0.5">
                 <div className="flex justify-between text-[10.5px]">
                   <span className="font-semibold">{isEn ? g.labelEn : g.labelHi}</span>
-                  <span className="font-mono font-bold">{g.pct}% ({g.count})</span>
+                  <span className="font-mono tabular-nums font-bold">{g.pct}% ({g.count})</span>
                 </div>
                 <div className="h-2 rounded bg-[#F2EBE0] overflow-hidden">
                   <div
@@ -275,7 +275,7 @@ export const PrintVargaJaiminiPage: React.FC<
         <span>
           {kundali.name} · {isEn ? 'Divisional Charts, Jaimini & Elements' : 'वर्ग कुंडली, जैमिनी एवं तत्व'}
         </span>
-        <span className="font-mono">
+        <span className="font-mono tabular-nums">
           {isEn ? `Page ${pageNumber} / ${totalPages}` : `पृष्ठ ${pageNumber} / ${totalPages}`}
         </span>
       </footer>
@@ -308,7 +308,7 @@ export const PrintDashaTransitionsPage: React.FC<
             ? '120-Year Vimshottari Dasha, Active Antardashas & Sandhi Remedies'
             : '१२० वर्षीय विंशोत्तरी दशा, अन्तर्दशा एवं ग्रह-संधि आध्यात्मिक उपाय'}
         </h2>
-        <span className="font-mono text-[11px] text-[#645B50]">
+        <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
           {isEn ? `Birth Balance: ${dasha.birthBalanceLabelHi}` : `जन्म दशा शेष: ${dasha.birthBalanceLabelHi}`}
         </span>
       </header>
@@ -323,7 +323,7 @@ export const PrintDashaTransitionsPage: React.FC<
             {dasha.activeMahadasha.planet.symbol}{' '}
             {isEn ? PLANET_NAMES_EN[dasha.activeMahadasha.planet.key as PlanetKey] : dasha.activeMahadasha.planet.nameHi}
           </div>
-          <div className="font-mono text-[10.5px] text-[#4A4035]">
+          <div className="font-mono tabular-nums text-[10.5px] text-[#4A4035]">
             {dasha.activeMahadasha.startStrHi} – {dasha.activeMahadasha.endStrHi}
           </div>
           <div className="text-[10.5px] text-[#645B50]">
@@ -338,7 +338,7 @@ export const PrintDashaTransitionsPage: React.FC<
             {dasha.activeAntardasha.planet.symbol}{' '}
             {isEn ? PLANET_NAMES_EN[dasha.activeAntardasha.planet.key as PlanetKey] : dasha.activeAntardasha.planet.nameHi}
           </div>
-          <div className="font-mono text-[10.5px] text-[#4A4035]">
+          <div className="font-mono tabular-nums text-[10.5px] text-[#4A4035]">
             {dasha.activeAntardasha.startStrHi} – {dasha.activeAntardasha.endStrHi}
           </div>
           <div className="text-[10.5px] text-[#645B50]">
@@ -353,7 +353,7 @@ export const PrintDashaTransitionsPage: React.FC<
             {dasha.activePratyantardasha.planet.symbol}{' '}
             {isEn ? PLANET_NAMES_EN[dasha.activePratyantardasha.planet.key as PlanetKey] : dasha.activePratyantardasha.planet.nameHi}
           </div>
-          <div className="font-mono text-[10.5px] text-[#4A4035]">
+          <div className="font-mono tabular-nums text-[10.5px] text-[#4A4035]">
             {dasha.activePratyantardasha.startStrHi} – {dasha.activePratyantardasha.endStrHi}
           </div>
           <div className="text-[10.5px] text-[#645B50]">
@@ -388,7 +388,7 @@ export const PrintDashaTransitionsPage: React.FC<
                   {m.planet.symbol} {isEn ? PLANET_NAMES_EN[m.planet.key as PlanetKey] : m.planet.nameHi}
                   {m.isBirthBalance ? (isEn ? ' (Bal)' : ' (शेष)') : ''}
                 </td>
-                <td className="py-1 px-2 font-mono">{m.durationYears.toFixed(1)}y</td>
+                <td className="py-1 px-2 font-mono tabular-nums">{m.durationYears.toFixed(1)}y</td>
                 <td className="py-1 px-2 whitespace-nowrap">{m.startStrHi}</td>
                 <td className="py-1 px-2 whitespace-nowrap">{m.endStrHi}</td>
                 <td
@@ -425,7 +425,7 @@ export const PrintDashaTransitionsPage: React.FC<
                   {ad.planet.symbol} {isEn ? PLANET_NAMES_EN[ad.planet.key as PlanetKey] : ad.planet.nameHi}
                   {ad.isActive ? ' ●' : ''}
                 </span>
-                <span className="font-mono text-[10px] text-[#645B50]">
+                <span className="font-mono tabular-nums text-[10px] text-[#645B50]">
                   {((ad.endDate.getTime() - ad.startDate.getTime()) / (30.437 * 86400000)).toFixed(1)}m
                 </span>
               </div>
@@ -460,7 +460,7 @@ export const PrintDashaTransitionsPage: React.FC<
                   {isEn ? PLANET_NAMES_EN[tr.fromPlanet.key as PlanetKey] : tr.fromPlanet.nameHi} → {tr.toPlanet.symbol}{' '}
                   {isEn ? PLANET_NAMES_EN[tr.toPlanet.key as PlanetKey] : tr.toPlanet.nameHi}
                 </span>
-                <span className="font-mono text-[10px] font-semibold text-[#1B6B46]">
+                <span className="font-mono tabular-nums text-[10px] font-semibold text-[#1B6B46]">
                   {isEn ? tr.transitionDateStrEn : tr.transitionDateStrHi}
                 </span>
               </div>
@@ -480,7 +480,7 @@ export const PrintDashaTransitionsPage: React.FC<
         <span>
           {kundali.name} · {isEn ? '120-Year Dasha & Sandhi Remedies' : '१२०-वर्षीय दशा एवं संधि उपाय'}
         </span>
-        <span className="font-mono">
+        <span className="font-mono tabular-nums">
           {isEn ? `Page ${pageNumber} / ${totalPages}` : `पृष्ठ ${pageNumber} / ${totalPages}`}
         </span>
       </footer>
@@ -508,7 +508,7 @@ export const PrintLifeEventsSpousePage: React.FC<
             ? `Life Turning Points (Age ${lifeReport.currentAge}), Spouse Profile & Classical Checks`
             : `जीवन के प्रमुख मोड़ (आयु ${lifeReport.currentAge}), जीवनसाथी विश्लेषण एवं संवेदनशील योग`}
         </h2>
-        <span className="font-mono text-[11px] text-[#645B50]">
+        <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
           {isEn
             ? `Marriage Harmony: ${spouseProfile.harmonyIndexPct}%`
             : `दांपत्य सौहार्द सूचकांक: ${spouseProfile.harmonyIndexPct}%`}
@@ -534,7 +534,7 @@ export const PrintLifeEventsSpousePage: React.FC<
                 <span className="font-bold text-[#6E091C]">
                   {tp.categoryLabelHi} · {tp.titleHi}
                 </span>
-                <span className="font-mono text-[10px] font-semibold text-[#4A4035]">
+                <span className="font-mono tabular-nums text-[10px] font-semibold text-[#4A4035]">
                   {tp.ageRangeHi} ({tp.yearRangeHi})
                 </span>
               </div>
@@ -554,7 +554,7 @@ export const PrintLifeEventsSpousePage: React.FC<
               ? 'Marriage & Spouse Profile (7th House · Darakaraka · Navamsha D9)'
               : 'विवाह एवं जीवनसाथी विश्लेषण (सप्तम भाव · दारकारक · नवांश D9)'}
           </h3>
-          <span className="font-mono text-[10.5px] font-semibold text-[#1B6B46]">
+          <span className="font-mono tabular-nums text-[10.5px] font-semibold text-[#1B6B46]">
             {spouseProfile.seventhRashiHi} · {spouseProfile.seventhLordHi} (H{spouseProfile.seventhLordHouse}) · DK: {spouseProfile.darakarakaHi}
           </span>
         </div>
@@ -605,7 +605,7 @@ export const PrintLifeEventsSpousePage: React.FC<
             }`}
           >
             <div className="font-bold text-[#6E091C]">{sy.titleHi}</div>
-            <div className="font-mono text-[10px] font-semibold text-[#4A4035]">
+            <div className="font-mono tabular-nums text-[10px] font-semibold text-[#4A4035]">
               {sy.statusLabelHi} · {sy.scoreLabelHi}
             </div>
             <p className="text-[#2C241D]">{sy.classicalInterpretationHi}</p>
@@ -620,7 +620,7 @@ export const PrintLifeEventsSpousePage: React.FC<
         <span>
           {kundali.name} · {isEn ? 'Life Events, Spouse Profile & Classical Checks' : 'जीवन मोड़, जीवनसाथी व संवेदनशील योग'}
         </span>
-        <span className="font-mono">
+        <span className="font-mono tabular-nums">
           {isEn ? `Page ${pageNumber} / ${totalPages}` : `पृष्ठ ${pageNumber} / ${totalPages}`}
         </span>
       </footer>

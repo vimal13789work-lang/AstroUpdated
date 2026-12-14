@@ -42,7 +42,7 @@ export const TransitTimeScrubberWidget: React.FC<TransitTimeScrubberWidgetProps>
           </h3>
         </div>
         <div className="flex items-center gap-3">
-          <div className="font-mono text-xs font-bold px-3 py-1.5 rounded-lg bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary">
+          <div className="font-mono tabular-nums text-xs font-bold px-3 py-1.5 rounded-lg bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary">
             {currentScrubbedDate.toLocaleDateString(languageMode === 'en' ? 'en-US' : 'hi-IN', {
               day: 'numeric',
               month: 'short',
@@ -54,7 +54,7 @@ export const TransitTimeScrubberWidget: React.FC<TransitTimeScrubberWidgetProps>
             <button
               type="button"
               onClick={handleResetToday}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-light-surface-container-high dark:bg-dark-surface-container hover:bg-light-surface-container-highest transition-colors"
+              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-light-surface-container-high dark:bg-dark-surface-container hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               {pickLang(languageMode, 'आज पर लौटें', 'Reset Today')}
             </button>
@@ -63,7 +63,7 @@ export const TransitTimeScrubberWidget: React.FC<TransitTimeScrubberWidgetProps>
       </div>
 
       <div className="space-y-2">
-        <input
+        <input aria-label="Adjust slider in Transit Time Scrubber Widget"
           type="range"
           min="-15"
           max="15"
@@ -72,7 +72,7 @@ export const TransitTimeScrubberWidget: React.FC<TransitTimeScrubberWidgetProps>
           onChange={handleSliderChange}
           className="w-full accent-emerald-600 cursor-pointer h-2 bg-light-outline-variant dark:bg-dark-outline-variant rounded-lg"
         />
-        <div className="flex justify-between text-[11px] font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <div className="flex justify-between text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
           <span>-15 {pickLang(languageMode, 'दिन', 'Days')}</span>
           <span>{pickLang(languageMode, 'वर्तमान तिथि (0)', 'Today (0)')}</span>
           <span>+15 {pickLang(languageMode, 'दिन', 'Days')}</span>

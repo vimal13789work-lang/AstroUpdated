@@ -188,7 +188,7 @@ export const FullPanchangTableView: React.FC<FullPanchangTableViewProps> = ({
           <button
             type="button"
             onClick={onResetToday}
-            className="px-3.5 min-h-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold whitespace-nowrap"
+            className="px-3.5 min-h-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             {pickLang(languageMode, 'आज', 'Today')} · {panchang.dateStrHi}
           </button>
@@ -275,7 +275,7 @@ export const FullPanchangTableView: React.FC<FullPanchangTableViewProps> = ({
                 copiedTable
                   ? 'border-emerald-600 bg-emerald-600 text-white'
                   : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:border-light-primary'
-              }`}
+              } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60`}
               title={pickLang(languageMode, '५-अंग पंचांग सारांश कॉपी करें', 'Copy 5-Limbs Panchang Summary')}
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
@@ -291,7 +291,7 @@ export const FullPanchangTableView: React.FC<FullPanchangTableViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenShareStudio}
-                className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-lg border border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary text-xs font-semibold hover:bg-light-primary/20 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-lg border border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary text-xs font-semibold hover:bg-light-primary/20 dark:hover:bg-dark-primary/20 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 title={pickLang(languageMode, 'विजुअल शेयर कार्ड स्टूडियो खोलें', 'Open Visual Share Card Studio')}
               >
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">auto_awesome_mosaic</span>
@@ -301,7 +301,7 @@ export const FullPanchangTableView: React.FC<FullPanchangTableViewProps> = ({
             <button
               type="button"
               onClick={handleExportDayIcs}
-              className="inline-flex items-center gap-1 px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">calendar_add_on</span>
               <span>.ics</span>
@@ -310,7 +310,7 @@ export const FullPanchangTableView: React.FC<FullPanchangTableViewProps> = ({
               type="button"
               onClick={() => handleDownloadReport('pdf')}
               disabled={exportingFormat !== null}
-              className="inline-flex items-center gap-1 px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap disabled:opacity-50 transition-colors"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">picture_as_pdf</span>
               <span>{exportingFormat === 'pdf' ? '...' : 'PDF'}</span>
@@ -327,8 +327,8 @@ export const FullPanchangTableView: React.FC<FullPanchangTableViewProps> = ({
           </div>
         </div>
 
-        <div className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+        <div className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low overflow-x-auto overscroll-x-contain">
+          <table aria-label="Vedic Panchang schedule table" className="w-full text-left border-collapse">
             <thead className="bg-light-surface-container-low dark:bg-dark-surface-container border-b border-light-outline-variant dark:border-dark-outline-variant">
               <tr className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 <th scope="col" className="px-5 py-3 font-medium whitespace-nowrap">

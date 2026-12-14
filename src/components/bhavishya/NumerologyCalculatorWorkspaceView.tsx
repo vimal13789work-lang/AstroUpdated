@@ -147,7 +147,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                 setCalcDob(kundali.birthDateStr);
                 setCalcName(profile.name);
               }}
-              className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0 transition-colors"
             >
               {isEn ? '↺ Reset to My Kundali' : '↺ मेरी कुंडली पर लौटें'}
             </button>
@@ -163,11 +163,11 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                 {isEn ? 'Mulank + Bhagyank' : 'मूलांक + भाग्यांक'}
               </span>
             </span>
-            <input
+            <input aria-label="Select date"
               type="date"
               value={calcDob}
               onChange={(e) => setCalcDob(e.target.value)}
-              className="h-10 px-3 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-mono text-xs"
+              className="h-10 px-3 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-mono tabular-nums text-xs"
             />
           </label>
 
@@ -178,7 +178,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                 {isEn ? 'Expression Number' : 'नामांक गणना'}
               </span>
             </span>
-            <input
+            <input aria-label="Enter name"
               type="text"
               value={calcName}
               onChange={(e) => setCalcName(e.target.value)}
@@ -318,7 +318,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                         {fmt(card.num)}
                       </span>
                       {card.compound !== undefined && card.compound !== card.num && (
-                        <span className="font-mono text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        <span className="font-mono tabular-nums text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                           ({fmt(card.compound)})
                         </span>
                       )}
@@ -344,7 +344,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                     <span className="font-bold text-light-on-surface dark:text-dark-on-surface">
                       {isEn ? 'Driver & Destiny Alignment' : 'मूलांक व भाग्यांक सामंजस्य'}
                     </span>
-                    <span className="font-mono font-bold text-light-primary dark:text-dark-primary">
+                    <span className="font-mono tabular-nums font-bold text-light-primary dark:text-dark-primary">
                       {fmt(numerologyReport.harmonyScore)}%
                     </span>
                   </div>
@@ -401,16 +401,16 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
             </div>
 
             {/* 1-9 Planet-Rashi-Nakshatra Master Reference Table */}
-            <div className="overflow-x-auto pt-1">
-              <table className="w-full text-left text-xs border-collapse">
+            <div className="overflow-x-auto pt-1 overscroll-x-contain">
+              <table aria-label="Vedic Numerology matrix table" className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    <th className="py-2 pr-3 font-semibold">{isEn ? 'No.' : 'अंक'}</th>
-                    <th className="py-2 pr-3 font-semibold">{isEn ? 'Planet' : 'स्वामी ग्रह'}</th>
-                    <th className="py-2 pr-3 font-semibold">{isEn ? 'Rashi' : 'राशि'}</th>
-                    <th className="py-2 pr-3 font-semibold">{isEn ? 'Nakshatras' : 'संबद्ध नक्षत्र'}</th>
-                    <th className="py-2 pr-3 font-semibold">{isEn ? 'Lucky Days' : 'शुभ वार'}</th>
-                    <th className="py-2 font-semibold">{isEn ? 'Lucky Colors' : 'शुभ रंग'}</th>
+                    <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'No.' : 'अंक'}</th>
+                    <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Planet' : 'स्वामी ग्रह'}</th>
+                    <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Rashi' : 'राशि'}</th>
+                    <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Nakshatras' : 'संबद्ध नक्षत्र'}</th>
+                    <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Lucky Days' : 'शुभ वार'}</th>
+                    <th scope="col" className="py-2 font-semibold">{isEn ? 'Lucky Colors' : 'शुभ रंग'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">
@@ -508,10 +508,10 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                   <span className="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
                     {l.upper}
                   </span>
-                  <span className="font-mono text-xs font-bold text-light-primary dark:text-dark-primary">
+                  <span className="font-mono tabular-nums text-xs font-bold text-light-primary dark:text-dark-primary">
                     {fmt(calcSystem === 'chaldean' ? l.chaldeanVal : l.pythagoreanVal)}
                   </span>
-                  <span className="text-[9px] text-light-on-surface-variant dark:text-dark-on-surface-variant opacity-75">
+                  <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant opacity-75">
                     {l.isVowel ? (isEn ? 'Vowel' : 'स्वर') : (isEn ? 'Cons.' : 'व्यंजन')}
                   </span>
                 </div>
@@ -554,7 +554,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
               </div>
 
               <div className="flex flex-col sm:flex-row gap-2">
-                <input
+                <input aria-label="Enter name"
                   type="text"
                   value={tuningName}
                   onChange={(e) => setTuningName(e.target.value)}
@@ -580,11 +580,11 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                   <div className="flex flex-col gap-0.5">
                     <span className="font-bold text-light-on-surface dark:text-dark-on-surface">
                       “{tunedAnalysis.cleanName}” → {isEn ? 'Compound ' : 'संयुक्त योग '}
-                      <span className="font-mono font-bold text-light-primary dark:text-dark-primary">
+                      <span className="font-mono tabular-nums font-bold text-light-primary dark:text-dark-primary">
                         {fmt(tunedAnalysis.totalCompound)}
                       </span>{' '}
                       ({isEn ? 'Root ' : 'मूलांक '}
-                      <span className="font-mono font-bold text-light-primary dark:text-dark-primary">
+                      <span className="font-mono tabular-nums font-bold text-light-primary dark:text-dark-primary">
                         {fmt(tunedAnalysis.singleNumber)}
                       </span>
                       ) · {ANK_PLANET_TABLE[tunedAnalysis.singleNumber].planetHi}
@@ -655,7 +655,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                           isPresent
                             ? 'border-amber-700 dark:border-amber-400 bg-white dark:bg-[#28221B] shadow-xs'
                             : 'border-dashed border-stone-300 dark:border-stone-700 bg-stone-100/60 dark:bg-stone-900/40 opacity-45'
-                        }`}
+                        } motion-reduce:transition-none`}
                       >
                         <span className="font-mono tabular-nums text-xl sm:text-2xl font-bold text-light-on-surface dark:text-dark-on-surface">
                           {fmt(cell.num)}
@@ -669,7 +669,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                         >
                           {isPresent ? (isEn ? `×${count}` : `(×${fmt(count)})`) : '—'}
                         </span>
-                        <span className="text-[9px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate w-full text-center">
+                        <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate w-full text-center">
                           {cell.label}
                         </span>
                       </div>
@@ -703,7 +703,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                           {isEn ? p.nameEn : p.nameHi}
                         </span>
                         <span
-                          className={`font-mono text-[11px] font-bold ${
+                          className={`font-mono tabular-nums text-[11px] font-bold ${
                             p.status === 'complete'
                               ? 'text-emerald-700 dark:text-emerald-300'
                               : p.status === 'partial'
@@ -750,7 +750,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                         <span>
                           {isEn ? `Missing Number ${rem.num}` : `अनुपस्थित अंक ${fmt(rem.num)}`}
                         </span>
-                        <span className="font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        <span className="font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                           {rem.planetHi}
                         </span>
                       </div>
@@ -827,7 +827,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-light-on-surface dark:text-dark-on-surface flex items-center gap-1.5">
-                        <span className="font-mono text-light-primary dark:text-dark-primary">
+                        <span className="font-mono tabular-nums text-light-primary dark:text-dark-primary">
                           {fmt(stage.year)}.
                         </span>
                         <span>{isEn ? `Stage ${stage.year}` : `चरण ${fmt(stage.year)}`}</span>
@@ -896,12 +896,12 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2">
-              <input
+              <input aria-label="Input in Numerology Calculator Workspace View"
                 type="text"
                 value={vibrationInput}
                 onChange={(e) => setVibrationInput(e.target.value)}
                 placeholder={isEn ? 'Type number or plate (e.g. 9811122233)...' : 'संख्या लिखें (जैसे ९८१११२२२३३)...'}
-                className="flex-1 h-10 px-3 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-xs text-light-on-surface dark:text-dark-on-surface font-mono"
+                className="flex-1 h-10 px-3 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-xs text-light-on-surface dark:text-dark-on-surface font-mono tabular-nums"
               />
             </div>
 
@@ -911,11 +911,11 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-sm text-light-on-surface dark:text-dark-on-surface">
                     “{vibrationResult.input}” → {isEn ? 'Root Number ' : 'एकल अंक '}
-                    <span className="font-mono text-lg text-light-primary dark:text-dark-primary font-bold">
+                    <span className="font-mono tabular-nums text-lg text-light-primary dark:text-dark-primary font-bold">
                       {fmt(vibrationResult.reducedDigit)}
                     </span>
                   </span>
-                  <span className="font-mono text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <span className="font-mono tabular-nums text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     ({isEn ? 'Sum ' : 'योग '}{fmt(vibrationResult.compoundSum)})
                   </span>
                 </div>

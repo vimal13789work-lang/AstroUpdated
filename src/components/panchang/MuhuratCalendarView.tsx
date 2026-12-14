@@ -139,7 +139,7 @@ export const MuhuratCalendarView: React.FC<MuhuratCalendarViewProps> = ({
           type="button"
           onClick={handleExportAll12Months}
           disabled={total12MonthCount === 0}
-          className="self-start lg:self-auto inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-50"
+          className="self-start lg:self-auto inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
         >
           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
             event_available
@@ -156,7 +156,7 @@ export const MuhuratCalendarView: React.FC<MuhuratCalendarViewProps> = ({
 
       {/* Ceremony Category Selector + Bilingual Search Bar + Ati-Shubh Toggle */}
       <section className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap" role="group" aria-label="Ceremony Categories">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap overscroll-x-contain" role="group" aria-label="Ceremony Categories">
           {MUHURAT_EVENT_CATEGORIES.map((cat) => {
             const active = selectedCategory === cat.id;
             const count = calendar.byCategory[cat.id]?.length ?? 0;
@@ -176,7 +176,7 @@ export const MuhuratCalendarView: React.FC<MuhuratCalendarViewProps> = ({
                 }`}
               >
                 {isEn ? cat.englishLabel : cat.shortLabelHi}
-                <span className="ml-1.5 font-mono opacity-80">({count})</span>
+                <span className="ml-1.5 font-mono tabular-nums opacity-80">({count})</span>
               </button>
             );
           })}
@@ -187,7 +187,7 @@ export const MuhuratCalendarView: React.FC<MuhuratCalendarViewProps> = ({
             <span className="material-symbols-outlined text-[18px] text-light-outline dark:text-dark-outline absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">
               search
             </span>
-            <input
+            <input aria-label="Search"
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -225,7 +225,7 @@ export const MuhuratCalendarView: React.FC<MuhuratCalendarViewProps> = ({
       </section>
 
       {/* 12-Month Navigation Strip */}
-      <section className="flex items-center gap-1.5 overflow-x-auto pb-1">
+      <section className="flex items-center gap-1.5 overflow-x-auto pb-1 overscroll-x-contain">
         {monthBuckets.map((bucket) => {
           const isCurrent = bucket.monthKey === activeBucket?.monthKey;
           return (

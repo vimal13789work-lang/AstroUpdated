@@ -342,7 +342,7 @@ export const AshtakavargaBenchmarkReport: React.FC = () => {
       {/* SAV / BAV Selector Bar (shown in Lagna perspective) */}
       {perspective === 'lagna' && (
         <div
-          className="flex items-center gap-1.5 overflow-x-auto pb-1"
+          className="flex items-center gap-1.5 overflow-x-auto pb-1 overscroll-x-contain"
           role="group"
           aria-label="सर्वाष्टकवर्ग व भिन्नाष्टकवर्ग ग्रह चयन"
         >
@@ -603,7 +603,7 @@ export const AshtakavargaBenchmarkReport: React.FC = () => {
                     <li key={i} className="flex items-start gap-2">
                       <span
                         aria-hidden="true"
-                        className="text-light-tertiary dark:text-dark-tertiary font-mono"
+                        className="text-light-tertiary dark:text-dark-tertiary font-mono tabular-nums"
                       >
                         ✓
                       </span>
@@ -675,7 +675,7 @@ export const AshtakavargaBenchmarkReport: React.FC = () => {
               </span>
               <button
                 type="submit"
-                className="px-gutter-md py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-sm hover:opacity-95 transition-opacity whitespace-nowrap shrink-0"
+                className="px-gutter-md py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-sm hover:opacity-95 transition-opacity whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 नोट सहेजें
               </button>

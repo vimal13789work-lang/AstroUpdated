@@ -68,10 +68,15 @@ export const D3TithiProgressArc: React.FC<D3TithiProgressArcProps> = ({ panchang
       </div>
 
       <div className="relative flex items-center justify-center shrink-0">
-        <svg ref={svgRef} className="w-36 h-36" />
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center font-mono">
+        <svg
+          ref={svgRef}
+          className="w-36 h-36"
+          role="img"
+          aria-label={pickLang(languageMode, `तिथि प्रगति ${completionPct} प्रतिशत पूर्ण`, `Lunar Tithi progress ${completionPct} percent complete`)}
+        />
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center font-mono tabular-nums pointer-events-none">
           <span className="text-xl font-extrabold text-amber-600 dark:text-amber-400">{completionPct}%</span>
-          <span className="text-[10px] text-light-on-surface-variant">{isEn ? 'Completed' : 'पूर्ण'}</span>
+          <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">{isEn ? 'Completed' : 'पूर्ण'}</span>
         </div>
       </div>
     </div>

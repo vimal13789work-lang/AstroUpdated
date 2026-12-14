@@ -92,7 +92,7 @@ export const SadhanaDailyTrackerCard: React.FC<SadhanaDailyTrackerCardProps> = (
   return (
     <aside
       aria-label={isEn ? 'Daily Sadhana Discipline & Streak' : 'दैनिक साधना नियम व संकल्प'}
-      className="rounded-2xl border border-amber-300/80 dark:border-amber-700/80 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/15 p-3 sm:p-4 shadow-2xs flex flex-col gap-2.5 transition-all"
+      className="rounded-2xl border border-amber-300/80 dark:border-amber-700/80 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/15 p-3 sm:p-4 shadow-2xs flex flex-col gap-2.5 transition-all motion-reduce:transition-none"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
@@ -128,9 +128,9 @@ export const SadhanaDailyTrackerCard: React.FC<SadhanaDailyTrackerCardProps> = (
               streakData.todayMarkedDone
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'border border-amber-400 dark:border-amber-600 bg-white dark:bg-dark-surface-container text-amber-900 dark:text-amber-100 hover:bg-amber-100/60'
-            }`}
+            } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 motion-reduce:transition-none`}
           >
-            <span className="material-symbols-outlined text-[16px]">
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               {streakData.todayMarkedDone ? 'check_circle' : 'radio_button_unchecked'}
             </span>
             <span>{streakData.todayMarkedDone ? (isEn ? 'Completed' : 'साधना संपन्न') : (isEn ? 'Mark Done' : 'नियम पूर्ण')}</span>
@@ -140,9 +140,9 @@ export const SadhanaDailyTrackerCard: React.FC<SadhanaDailyTrackerCardProps> = (
             type="button"
             onClick={() => setIsExpanded((v) => !v)}
             aria-label={isEn ? 'Toggle details' : 'विवरण देखें'}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface-variant hover:text-light-on-surface"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
           >
-            <span className="material-symbols-outlined text-[18px]">
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               {isExpanded ? 'expand_less' : 'expand_more'}
             </span>
           </button>

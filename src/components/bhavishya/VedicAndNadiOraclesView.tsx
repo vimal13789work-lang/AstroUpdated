@@ -194,7 +194,7 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
                 className="rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 p-3.5 flex flex-col justify-between gap-3"
               >
                 <div className="flex flex-col gap-1.5">
-                  <span className="font-mono text-xs text-light-primary dark:text-dark-primary font-semibold">
+                  <span className="font-mono tabular-nums text-xs text-light-primary dark:text-dark-primary font-semibold">
                     {s.num}.
                   </span>
                   <h3 className="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
@@ -211,7 +211,7 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
                   <button
                     type="button"
                     onClick={s.action}
-                    className="font-semibold text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap shrink-0"
+                    className="font-semibold text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                   >
                     {isEn ? s.actionLabelEn : s.actionLabelHi} →
                   </button>
@@ -269,7 +269,7 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
                 >
                   <div className="font-bold text-light-on-surface dark:text-dark-on-surface flex items-center justify-between">
                     <span>{p.nameHi}</span>
-                    <span className="font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <span className="font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {isEn ? `H${p.house}` : `भाव ${fmt(p.house)}`}
                     </span>
                   </div>
@@ -394,7 +394,7 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
               >
                 <div className="flex items-center justify-between font-bold text-light-on-surface dark:text-dark-on-surface">
                   <span>{shift.planet.nameHi}</span>
-                  <span className="font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <span className="font-mono tabular-nums text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? `H${shift.natalHouse} → H${shift.annualHouse}` : `भाव ${fmt(shift.natalHouse)} → ${fmt(shift.annualHouse)}`}
                   </span>
                 </div>
@@ -441,18 +441,18 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
               <span className="font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isEn ? 'Birth Date (Default: Your Kundali)' : 'जन्म तिथि (डिफ़ॉल्ट: आपकी कुंडली)'}
               </span>
-              <input
+              <input aria-label="Select date"
                 type="date"
                 value={customDob || kundali.birthDateStr}
                 onChange={(e) => setCustomDob(e.target.value)}
-                className="h-10 px-3 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-mono text-xs"
+                className="h-10 px-3 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-mono tabular-nums text-xs"
               />
             </label>
             <label className="flex flex-col gap-1 text-xs">
               <span className="font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isEn ? 'Name (For Name Number)' : 'नाम (नामांक गणना हेतु)'}
               </span>
-              <input
+              <input aria-label="Enter name"
                 type="text"
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
@@ -467,7 +467,7 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
                   setCustomDob('');
                   setCustomName('');
                 }}
-                className="h-10 px-3 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap"
+                className="h-10 px-3 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
               >
                 {isEn ? 'Reset to My Profile' : 'मेरी कुंडली पर लौटें'}
               </button>
@@ -524,15 +524,15 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
           </div>
 
           {/* 1-9 Planet-Rashi-Nakshatra Reference Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
+          <div className="overflow-x-auto overscroll-x-contain">
+            <table aria-label="Vedic And Nadi Oracles View data table" className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  <th className="py-2 pr-3 font-semibold">{isEn ? 'No.' : 'अंक'}</th>
-                  <th className="py-2 pr-3 font-semibold">{isEn ? 'Planet' : 'स्वामी ग्रह'}</th>
-                  <th className="py-2 pr-3 font-semibold">{isEn ? 'Rashi' : 'राशि'}</th>
-                  <th className="py-2 pr-3 font-semibold">{isEn ? 'Nakshatras' : 'संबद्ध नक्षत्र'}</th>
-                  <th className="py-2 font-semibold">{isEn ? 'Lucky Days & Colors' : 'शुभ वार व रंग'}</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'No.' : 'अंक'}</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Planet' : 'स्वामी ग्रह'}</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Rashi' : 'राशि'}</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Nakshatras' : 'संबद्ध नक्षत्र'}</th>
+                  <th scope="col" className="py-2 font-semibold">{isEn ? 'Lucky Days & Colors' : 'शुभ वार व रंग'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">

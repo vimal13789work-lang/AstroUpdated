@@ -231,28 +231,28 @@ export const PanchangComparisonView: React.FC<PanchangComparisonViewProps> = ({
             <button
               type="button"
               onClick={() => applyPreset('birth')}
-              className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap"
+              className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
             >
               {pickLang(languageMode, 'आज बनाम जन्मदिन', 'Today vs Birth')}
             </button>
             <button
               type="button"
               onClick={() => applyPreset('tomorrow')}
-              className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap"
+              className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
             >
               {pickLang(languageMode, 'आज बनाम कल', 'Today vs +1d')}
             </button>
             <button
               type="button"
               onClick={() => applyPreset('month')}
-              className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap"
+              className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
             >
               {pickLang(languageMode, '+३० दिन', '+30 Days')}
             </button>
             <button
               type="button"
               onClick={() => applyPreset('year')}
-              className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap"
+              className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
             >
               {pickLang(languageMode, '+१ वर्ष', '+1 Year')}
             </button>
@@ -263,7 +263,7 @@ export const PanchangComparisonView: React.FC<PanchangComparisonViewProps> = ({
           <div className="flex items-end gap-2">
             <label className="flex-1 flex flex-col gap-1 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
               <span>{pickLang(languageMode, 'तिथि A (आधार)', 'Date A (Primary)')}</span>
-              <input
+              <input aria-label="Select date"
                 type="date"
                 value={dateAStr}
                 onChange={(e) => setDateAStr(e.target.value)}
@@ -273,7 +273,7 @@ export const PanchangComparisonView: React.FC<PanchangComparisonViewProps> = ({
             <button
               type="button"
               onClick={() => onInspectDate(dateA)}
-              className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap"
+              className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
             >
               {pickLang(languageMode, 'खोलें', 'Open')}
             </button>
@@ -282,7 +282,7 @@ export const PanchangComparisonView: React.FC<PanchangComparisonViewProps> = ({
           <div className="flex items-end gap-2">
             <label className="flex-1 flex flex-col gap-1 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
               <span>{pickLang(languageMode, 'तिथि B (तुलना)', 'Date B (Compare)')}</span>
-              <input
+              <input aria-label="Select date"
                 type="date"
                 value={dateBStr}
                 onChange={(e) => setDateBStr(e.target.value)}
@@ -292,7 +292,7 @@ export const PanchangComparisonView: React.FC<PanchangComparisonViewProps> = ({
             <button
               type="button"
               onClick={() => onInspectDate(dateB)}
-              className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap"
+              className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
             >
               {pickLang(languageMode, 'खोलें', 'Open')}
             </button>
@@ -305,17 +305,17 @@ export const PanchangComparisonView: React.FC<PanchangComparisonViewProps> = ({
         <h3 className="text-base font-semibold text-light-on-surface dark:text-dark-on-surface">
           {pickLang(languageMode, 'पंचांग तुलना तालिका', 'Panchang Side-by-Side Matrix')}
         </h3>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs sm:text-sm">
+        <div className="overflow-x-auto overscroll-x-contain">
+          <table aria-label="Vedic Panchang schedule table" className="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <th className="py-2.5 pr-3 font-semibold">
+                <th scope="col" className="py-2.5 pr-3 font-semibold">
                   {pickLang(languageMode, 'अंग / मानदंड', 'Panchang Limb')}
                 </th>
-                <th className="py-2.5 px-3 font-semibold">
+                <th scope="col" className="py-2.5 px-3 font-semibold">
                   {formatDateFullHi(dateA)}
                 </th>
-                <th className="py-2.5 pl-3 font-semibold">
+                <th scope="col" className="py-2.5 pl-3 font-semibold">
                   {formatDateFullHi(dateB)}
                 </th>
               </tr>
@@ -364,20 +364,20 @@ export const PanchangComparisonView: React.FC<PanchangComparisonViewProps> = ({
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs sm:text-sm">
+        <div className="overflow-x-auto overscroll-x-contain">
+          <table aria-label="Vedic Panchang schedule table" className="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <th className="py-2.5 pr-3 font-semibold">
+                <th scope="col" className="py-2.5 pr-3 font-semibold">
                   {pickLang(languageMode, 'ग्रह', 'Planet')}
                 </th>
-                <th className="py-2.5 px-3 font-semibold">
+                <th scope="col" className="py-2.5 px-3 font-semibold">
                   {dateAStr}
                 </th>
-                <th className="py-2.5 px-3 font-semibold">
+                <th scope="col" className="py-2.5 px-3 font-semibold">
                   {dateBStr}
                 </th>
-                <th className="py-2.5 pl-3 font-semibold">
+                <th scope="col" className="py-2.5 pl-3 font-semibold">
                   {pickLang(languageMode, 'परिवर्तन स्थिति', 'Transit Diff')}
                 </th>
               </tr>

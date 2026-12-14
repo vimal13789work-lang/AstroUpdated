@@ -102,7 +102,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpen3DSynastry}
-                  className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-primary dark:bg-dark-primary text-label-md text-light-on-primary dark:text-dark-on-primary hover:opacity-90 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-primary dark:bg-dark-primary text-label-md text-light-on-primary dark:text-dark-on-primary hover:opacity-90 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     layers
@@ -114,7 +114,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenShareCard}
-                  className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-label-md text-light-primary dark:text-dark-primary hover:bg-light-primary/15 dark:hover:bg-dark-primary/25 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 text-label-md text-light-primary dark:text-dark-primary hover:bg-light-primary/15 dark:hover:bg-dark-primary/25 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     auto_awesome_mosaic
@@ -125,7 +125,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
               <button
                 type="button"
                 onClick={handleSwapPartners}
-                className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">swap_horiz</span>
                 <span>{isEn ? 'Swap Var / Vadhu' : 'वर / वधू अदला-बदली'}</span>
@@ -202,7 +202,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenAddPartnerModal}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95 transition-opacity whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95 transition-opacity whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   add
@@ -295,7 +295,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
                 x="70"
                 y="66"
                 textAnchor="middle"
-                className="fill-light-on-surface dark:fill-dark-on-surface font-mono text-[22px] font-bold"
+                className="fill-light-on-surface dark:fill-dark-on-surface font-mono tabular-nums text-[22px] font-bold"
               >
                 {milanReport.totalObtained}
               </text>
@@ -303,7 +303,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
                 x="70"
                 y="84"
                 textAnchor="middle"
-                className="fill-light-on-surface-variant dark:fill-dark-on-surface-variant font-mono text-[11px]"
+                className="fill-light-on-surface-variant dark:fill-dark-on-surface-variant font-mono tabular-nums text-[11px]"
               >
                 / 36 {isEn ? 'Gunas' : 'गुण'}
               </text>
@@ -336,7 +336,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
                 {milanReport.manglikComparison.verdictTitleHi}
               </span>
               <span
-                className={`font-mono text-label-sm font-semibold ${
+                className={`font-mono tabular-nums text-label-sm font-semibold ${
                   milanReport.manglikComparison.compatible
                     ? 'text-light-tertiary dark:text-dark-tertiary'
                     : 'text-light-secondary dark:text-dark-secondary'
@@ -358,7 +358,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
             <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
               {isEn ? '8-Koota Compatibility Radar' : 'अष्टकूट संतुलन रडार'}
             </h2>
-            <span className="font-mono text-mono-sm text-light-secondary dark:text-dark-secondary">
+            <span className="font-mono tabular-nums text-mono-sm text-light-secondary dark:text-dark-secondary">
               {isEn ? '8 Dimensions' : '८ कूट'}
             </span>
           </header>
@@ -374,15 +374,15 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
           </h2>
         </header>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+        <div className="overflow-x-auto overscroll-x-contain">
+          <table aria-label="Ashtakoota Guna Milan compatibility table" className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase">
-                <th className="py-2 pr-gutter-sm font-medium">{isEn ? 'Koota' : 'कूट'}</th>
-                <th className="py-2 px-gutter-sm font-medium">{milanReport.person1.name}</th>
-                <th className="py-2 px-gutter-sm font-medium">{milanReport.person2.name}</th>
-                <th className="py-2 px-gutter-sm font-medium">{isEn ? 'Score' : 'अंक'}</th>
-                <th className="py-2 pl-gutter-sm font-medium">{isEn ? 'Status & Parihar' : 'स्थिति व परिहार'}</th>
+                <th scope="col" className="py-2 pr-gutter-sm font-medium">{isEn ? 'Koota' : 'कूट'}</th>
+                <th scope="col" className="py-2 px-gutter-sm font-medium">{milanReport.person1.name}</th>
+                <th scope="col" className="py-2 px-gutter-sm font-medium">{milanReport.person2.name}</th>
+                <th scope="col" className="py-2 px-gutter-sm font-medium">{isEn ? 'Score' : 'अंक'}</th>
+                <th scope="col" className="py-2 pl-gutter-sm font-medium">{isEn ? 'Status & Parihar' : 'स्थिति व परिहार'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60 text-body-sm">

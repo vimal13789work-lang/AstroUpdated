@@ -33,6 +33,7 @@ import { KundaliDeepExplorerSuite } from './KundaliDeepExplorerSuite';
 import { LalKitabMasterStudio } from './LalKitabMasterStudio';
 import { downloadCompleteJanamPatrikaPdf } from '../../lib/janamPatrikaPdfExporter';
 import { downloadKundaliStrengthPdf } from '../../lib/kundaliStrengthPdfExporter';
+import { MotionSubTabBar } from '../ui';
 
 
 interface KundaliWorkspaceProps {
@@ -229,13 +230,28 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
           ? `Downloaded ${result.pageCount}-page Patrika (${result.filename})`
           : `${result.pageCount}-पृष्ठ जन्म पत्रिका डाउनलोड हुई`
       );
-      window.setTimeout(() => setPdfStatus(null), 5000);
+      scheduleClearPdfStatus();
     } catch {
       setPdfStatus(isEn ? 'Could not generate Patrika PDF.' : 'PDF निर्माण में त्रुटि आई।');
     } finally {
       setPdfExporting(false);
     }
   };
+
+  const pdfTimerRef = useRef<number | null>(null);
+  const scheduleClearPdfStatus = () => {
+    if (pdfTimerRef.current !== null) window.clearTimeout(pdfTimerRef.current);
+    pdfTimerRef.current = window.setTimeout(() => {
+      setPdfStatus(null);
+      pdfTimerRef.current = null;
+    }, 5000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (pdfTimerRef.current !== null) window.clearTimeout(pdfTimerRef.current);
+    };
+  }, []);
 
   const handleExportRemediesPdf = async () => {
     if (pdfExporting) return;
@@ -268,7 +284,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
           ? `Downloaded ${result.pageCount}-page Remedial Dossier (${result.filename})`
           : `${result.pageCount}-पृष्ठ उपाय व लाल किताब रिपोर्ट डाउनलोड हुई`
       );
-      window.setTimeout(() => setPdfStatus(null), 5000);
+      scheduleClearPdfStatus();
     } catch {
       setPdfStatus(isEn ? 'Could not generate Remedial PDF.' : 'उपाय PDF निर्माण में त्रुटि आई।');
     } finally {
@@ -404,15 +420,16 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
       {/* Top Kundali Profile & Partner Bar (Sticky only on desktop so mobile stays spacious) */}
       <section
         aria-label={isEn ? 'Family Kundali Vault Selector' : 'पारिवारिक कुंडली कोष'}
-        className={`md:sticky ${
+        className={`md:sticky md:top-14 ${
           isPageFullscreen
-            ? 'md:top-14 -mx-2.5 sm:-mx-4 lg:-mx-6 px-2.5 sm:px-4 lg:px-6'
-            : 'md:top-16 -mx-4 lg:-mx-6 px-4 lg:px-6'
-        } z-25 bg-light-surface-container-low/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-b border-light-outline-variant dark:border-dark-outline-variant shadow-2xs py-2.5`}
+            ? '-mx-2.5 sm:-mx-4 lg:-mx-6 px-2.5 sm:px-4 lg:px-6'
+            : '-mx-3 sm:-mx-5 lg:-mx-6 px-3 sm:px-5 lg:px-6'
+        } z-[25] bg-light-surface/92 dark:bg-dark-surface/92 backdrop-blur-xl border-b border-indigo-200/75 dark:border-indigo-800/50 shadow-xs py-2.5 print:hidden`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-            <span className="font-body text-label-sm font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-100/80 dark:bg-indigo-950/60 font-body text-[11px] font-bold text-indigo-700 dark:text-indigo-300 uppercase tracking-wider whitespace-nowrap">
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
               {isEn ? 'Family Vault' : 'कुंडली कोष'}
             </span>
 
@@ -441,9 +458,9 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
               onClick={() => openUnifiedModal('edit')}
               title={isEn ? 'Edit active birth profile' : 'सक्रिय जन्म-विवरण संपादित करें'}
               aria-label={isEn ? 'Edit active birth profile' : 'सक्रिय जन्म-विवरण संपादित करें'}
-              className="h-9 sm:h-[34px] px-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary text-xs font-semibold inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
+              className="h-9 sm:h-[34px] px-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary text-xs font-semibold inline-flex items-center gap-1 shrink-0 whitespace-nowrap transition-colors"
             >
-              <span className="material-symbols-outlined text-[15px] text-light-primary dark:text-dark-primary">
+              <span className="material-symbols-outlined text-[15px] text-light-primary dark:text-dark-primary" aria-hidden="true">
                 edit
               </span>
               <span className="hidden md:inline">{isEn ? 'Edit' : 'संपादित'}</span>
@@ -502,7 +519,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
               }
               title={isEn ? 'Add New Birth Profile' : 'नई जन्मकुंडली जोड़ें'}
               aria-label={isEn ? 'Add New Birth Profile' : 'नई जन्मकुंडली जोड़ें'}
-              className="h-9 sm:h-[34px] px-2.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary inline-flex items-center gap-1 text-xs font-semibold shadow-xs hover:opacity-90 transition-opacity whitespace-nowrap"
+              className="h-9 sm:h-[34px] px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white inline-flex items-center gap-1 text-xs font-bold shadow-sm shadow-indigo-600/25 hover:brightness-110 transition-all whitespace-nowrap cursor-pointer motion-reduce:transition-none"
             >
               <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                 person_add
@@ -517,7 +534,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                 aria-expanded={exportMenuOpen}
                 aria-haspopup="menu"
                 disabled={pdfExporting}
-                className="inline-flex items-center gap-1.5 px-3 min-h-[38px] sm:min-h-[34px] py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0 shadow-2xs disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-3 min-h-[38px] sm:min-h-[34px] py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0 shadow-2xs disabled:opacity-60 transition-colors"
               >
                 <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">
                   {pdfExporting ? 'hourglass_top' : 'ios_share'}
@@ -548,9 +565,9 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                       setExportMenuOpen(false);
                       setIsPrintSheetOpen(true);
                     }}
-                    className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 font-medium"
+                    className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 font-medium transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary">
+                    <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">
                       print
                     </span>
                     <span>{isEn ? 'Full 10-Page Print & PDF Sheet' : '१०-पृष्ठ संपूर्ण प्रिंट रिपोर्ट'}</span>
@@ -562,9 +579,9 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                       setExportMenuOpen(false);
                       void handleExportPatrikaPdf();
                     }}
-                    className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 font-medium"
+                    className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 font-medium transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[16px] text-rose-600">
+                    <span className="material-symbols-outlined text-[16px] text-rose-600" aria-hidden="true">
                       picture_as_pdf
                     </span>
                     <span>{isEn ? '7-Chapter Janam Patrika PDF' : '७-अध्याय जन्म पत्रिका PDF'}</span>
@@ -576,9 +593,9 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                       setExportMenuOpen(false);
                       void handleExportRemediesPdf();
                     }}
-                    className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 font-medium"
+                    className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 font-medium transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[16px] text-amber-600">
+                    <span className="material-symbols-outlined text-[16px] text-amber-600" aria-hidden="true">
                       diamond
                     </span>
                     <span>{isEn ? 'Remedies & Lal Kitab PDF' : 'उपाय, रत्न व लाल किताब PDF'}</span>
@@ -588,9 +605,9 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                     type="button"
                     role="menuitem"
                     onClick={handleCopyNatalSummary}
-                    className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 font-medium"
+                    className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[16px] text-emerald-600">
+                    <span className="material-symbols-outlined text-[16px] text-emerald-600" aria-hidden="true">
                       content_copy
                     </span>
                     <span>{isEn ? 'Copy Natal Summary Text' : 'कुंडली सारांश कॉपी करें'}</span>
@@ -603,9 +620,9 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                         setExportMenuOpen(false);
                         onOpenGunaMilanShare();
                       }}
-                      className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 font-medium"
+                      className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-2 font-medium transition-colors"
                     >
-                      <span className="material-symbols-outlined text-[16px] text-pink-600">
+                      <span className="material-symbols-outlined text-[16px] text-pink-600" aria-hidden="true">
                         favorite
                       </span>
                       <span>{isEn ? 'Share Guna Milan Card' : 'गुण मिलान कार्ड शेयर करें'}</span>
@@ -639,14 +656,14 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => setSubView('lal-kitab')}
-              className="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary font-semibold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap"
+              className="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary font-semibold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap transition-colors"
             >
               {isEn ? 'Lal Kitab' : 'लाल किताब'}
             </button>
             <button
               type="button"
               onClick={() => setSubView('orrery')}
-              className="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary font-semibold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap"
+              className="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary font-semibold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap transition-colors"
             >
               {isEn ? '3D Sky' : '3D वेधशाला'}
             </button>
@@ -654,7 +671,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => setSubView('compatibility')}
-                className="px-2 py-0.5 rounded bg-indigo-600/10 text-indigo-700 dark:text-indigo-300 font-semibold hover:bg-indigo-600/20 whitespace-nowrap"
+                className="px-2 py-0.5 rounded bg-indigo-600/10 text-indigo-700 dark:text-indigo-300 font-semibold hover:bg-indigo-600/20 whitespace-nowrap transition-colors"
               >
                 {isEn ? '36 Guna Milan' : '३६ गुण मिलान'}
               </button>
@@ -670,12 +687,12 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
       </section>
 
       {/* Structured 3-Category Selector + Single-Row Scrollable Sub-View Strip */}
-      <section className="flex flex-col gap-2.5 border-b border-light-outline-variant dark:border-dark-outline-variant pb-3">
+      <section className="flex flex-col gap-2.5 rounded-2xl border border-indigo-200/75 dark:border-indigo-800/50 bg-gradient-to-r from-indigo-50/75 via-white to-violet-50/70 dark:from-indigo-950/30 dark:via-dark-surface-container-low dark:to-violet-950/25 p-3 shadow-xs print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
             role="group"
             aria-label={isEn ? 'Kundali Section Categories' : 'कुंडली विभाग'}
-            className="inline-flex max-w-full items-center p-1 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container gap-1 overflow-x-auto no-scrollbar"
+            className="inline-flex max-w-full items-center p-1 rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 bg-indigo-50/80 dark:bg-indigo-950/40 gap-1 overflow-x-auto no-scrollbar overscroll-x-contain"
           >
             {KUNDALI_CATEGORIES.map((cat) => {
               const isSelectedCat = activeCategoryId === cat.id;
@@ -689,11 +706,11 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                       setSubView(cat.tabs[0]);
                     }
                   }}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                     isSelectedCat
-                      ? 'bg-indigo-600 text-white shadow-2xs'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
-                  }`}
+                      ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-600/25'
+                      : 'text-indigo-900/80 dark:text-indigo-200/80 hover:bg-white/75 dark:hover:bg-indigo-900/40'
+                  } motion-reduce:transition-none`}
                 >
                   <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                     {cat.icon}
@@ -714,7 +731,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                 search
               </span>
               <input
-                type="search"
+                type="text"
                 value={subViewQuery}
                 onChange={(e) => setSubViewQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -724,14 +741,14 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                 }}
                 placeholder={isEn ? 'Find tool…' : 'टूल खोजें…'}
                 aria-label={isEn ? 'Find Kundali tool across all categories' : 'सभी कुंडली विभाग खोजें'}
-                className="w-full sm:w-44 min-h-[38px] sm:min-h-[32px] pl-8 pr-7 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                className="w-full sm:w-44 min-h-[38px] sm:min-h-[32px] pl-8 pr-7 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 dark:placeholder:text-dark-outline"
               />
               {subViewQuery && (
                 <button
                   type="button"
                   onClick={() => setSubViewQuery('')}
                   aria-label={isEn ? 'Clear search' : 'खोज हटाएँ'}
-                  className="absolute right-1.5 w-6 h-6 rounded-full hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  className="absolute right-1 w-7 h-7 rounded-full hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant transition-colors"
                 >
                   <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                     close
@@ -749,10 +766,18 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                 pinnedIds.includes(subView)
                   ? 'border-indigo-600 bg-indigo-600/10 text-indigo-700 dark:text-indigo-300'
                   : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant hover:border-indigo-500'
-              }`}
+              } transition-colors`}
             >
-              <span className="material-symbols-outlined text-[14px]">push_pin</span>
-              <span className="hidden lg:inline">{isEn ? 'Pin' : 'पिन'}</span>
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">push_pin</span>
+              <span className="hidden lg:inline">
+                {pinnedIds.includes(subView)
+                  ? isEn
+                    ? 'Pinned'
+                    : 'पिन किया'
+                  : isEn
+                    ? 'Pin'
+                    : 'पिन'}
+              </span>
             </button>
 
             <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hidden md:inline">
@@ -777,7 +802,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                       </span>
                     </button>
                     <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant px-0.5">
-                      {idx + 1}/{SUB_TABS.length}
+                      {Math.max(1, idx + 1)}/{SUB_TABS.length}
                     </span>
                     <button
                       type="button"
@@ -799,9 +824,9 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
 
         {/* Pinned Favorite Kundali Tools Quick Strip */}
         {pinnedIds.length > 0 && !normalizedSubQuery && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px]">
-            <span className="text-[10px] uppercase tracking-wide font-semibold text-light-on-surface-variant shrink-0 inline-flex items-center gap-1">
-              <span className="material-symbols-outlined text-[13px] text-indigo-600">push_pin</span>
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] overscroll-x-contain">
+            <span className="text-[10px] uppercase tracking-wide font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 inline-flex items-center gap-1">
+              <span className="material-symbols-outlined text-[13px] text-indigo-600" aria-hidden="true">push_pin</span>
               {isEn ? 'Pinned:' : 'पिन:'}
             </span>
             {pinnedIds.map((pid) => {
@@ -816,7 +841,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                     subView === tab.id
                       ? 'border-indigo-600 bg-indigo-600 text-white'
                       : 'border-light-outline-variant dark:border-dark-outline-variant hover:border-indigo-500'
-                  }`}
+                  } transition-colors`}
                 >
                   {isEn ? tab.shortEn : tab.shortHi}
                 </button>
@@ -825,61 +850,41 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
           </div>
         )}
 
-        <div
-          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
-          role="tablist"
-          aria-label="Kundali Sub-Views"
-        >
-          {displayedSubTabs.length === 0 ? (
-            <div className="flex items-center gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant py-1">
-              <span>
-                {isEn
-                  ? `No Kundali tools matched "${subViewQuery}".`
-                  : `"${subViewQuery}" से कोई विभाग नहीं मिला।`}
-              </span>
-              <button
-                type="button"
-                onClick={() => setSubViewQuery('')}
-                className="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline whitespace-nowrap"
-              >
-                {isEn ? 'Reset' : 'रीसेट करें'}
-              </button>
-            </div>
-          ) : (
-            displayedSubTabs.map((tab) => {
-              const isActive = subView === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => {
-                    setSubView(tab.id);
-                    if (normalizedSubQuery) {
-                      setSubViewQuery('');
-                    }
-                  }}
-                  className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
-                    isActive
-                      ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-sm font-bold'
-                      : 'border border-indigo-200/70 dark:border-indigo-800/60 bg-white/85 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-indigo-50 dark:hover:bg-indigo-950/40'
-                  }`}
-                >
-                  <span
-                    className={`material-symbols-outlined text-[15px] ${
-                      isActive ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {tab.icon}
-                  </span>
-                  <span>{isEn ? tab.shortEn : tab.shortHi}</span>
-                </button>
-              );
-            })
-          )}
-        </div>
+        {displayedSubTabs.length === 0 ? (
+          <div className="flex items-center gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant py-1.5 px-2">
+            <span>
+              {isEn
+                ? `No Kundali tools matched "${subViewQuery}".`
+                : `"${subViewQuery}" से कोई विभाग नहीं मिला।`}
+            </span>
+            <button
+              type="button"
+              onClick={() => setSubViewQuery('')}
+              className="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline whitespace-nowrap"
+            >
+              {isEn ? 'Reset' : 'रीसेट करें'}
+            </button>
+          </div>
+        ) : (
+          <MotionSubTabBar
+            layoutId="kundali-subtabs"
+            ariaLabel="Kundali Sub-Views"
+            accent="indigo"
+            size="sm"
+            activeId={subView}
+            onSelect={(id) => {
+              setSubView(id);
+              if (normalizedSubQuery) {
+                setSubViewQuery('');
+              }
+            }}
+            items={displayedSubTabs.map((tab) => ({
+              id: tab.id,
+              label: isEn ? tab.shortEn : tab.shortHi,
+              icon: tab.icon,
+            }))}
+          />
+        )}
       </section>
 
 

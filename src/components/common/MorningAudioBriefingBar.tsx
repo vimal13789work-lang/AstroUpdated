@@ -1,5 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Check,
+  Copy,
+  FileText,
+  Loader2,
+  MessageCircle,
+  Pause,
+  Square,
+  Volume2,
+} from 'lucide-react';
+import {
   DEVOTIONAL_VOICE_OPTIONS,
   GeminiTtsVoiceId,
   fetchGeminiTtsAudioUrl,
@@ -14,6 +24,7 @@ import {
 import { KundaliData } from '../../lib/vedicKundali';
 import { VimshottariResult } from '../../lib/vimshottariDasha';
 import { AppLanguageMode } from '../../lib/i18n';
+import { Button, Card } from '../ui';
 
 interface MorningAudioBriefingBarProps {
   panchang: PanchangData;
@@ -77,7 +88,10 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
         `Today is ${panchang.purnimantaMonthHi} ${panchang.pakshaHi} ${tithiLimb?.nameHi ?? ''}, with Moon transiting ${panchang.chandraRashiHi} in ${nakshatraLimb?.nameHi ?? ''} Nakshatra.`,
         `Sunrise is at ${formatTimeShortHi(panchang.sunriseMinutes)} and Sunset at ${formatTimeShortHi(panchang.sunsetMinutes)}.`,
         abhijit
-          ? `Abhijit auspicious window runs around midday, while Rahu Kaal requires pause from ${formatTimeShortHi(rahuKaal?.startMinutes ?? null)} to ${formatTimeShortHi(rahuKaal?.endMinutes ?? null)}.`
+          ? `Abhijit auspicious window runs from ${formatTimeShortHi(abhijit.startMinutes)} to ${formatTimeShortHi(abhijit.endMinutes)}.`
+          : '',
+        rahuKaal
+          ? `Rahu Kaal requires pause from ${formatTimeShortHi(rahuKaal.startMinutes)} to ${formatTimeShortHi(rahuKaal.endMinutes)}.`
           : '',
         `The current planetary Hora is ${activeHora.rulingPlanetHi ?? activeHora.nameHi}. Your natal chart sits under ${dasha.activeMahadasha.planet.nameHi} Mahadasha and ${dasha.activeAntardasha.planet.nameHi} Antardasha. Stay calm, intentional, and mindful of Disha Shool toward ${panchang.dishaShoolHi}.`,
       ]
@@ -124,20 +138,14 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
     setDurationSec(0);
   };
 
-  useEffect(() => {
-    return () => {
-      stopAudio();
-    };
-  }, []);
+  useEffect(() => () => stopAudio(), []);
 
-  // Sync live playback speed onto active audio element
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.playbackRate = playbackRate;
     }
   }, [playbackRate]);
 
-  // Stop if date or language switches
   useEffect(() => {
     stopAudio();
   }, [panchang.dateStrHi, languageMode]);
@@ -152,7 +160,7 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
       setCopiedScript(true);
       window.setTimeout(() => setCopiedScript(false), 1800);
     } catch {
-      // ignore clipboard errors
+      // ignore
     }
   };
 
@@ -168,9 +176,15 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
     }
 
     if (audioRef.current && audioRef.current.paused && currentSec > 0) {
-      audioRef.current.playbackRate = playbackRate;
-      await audioRef.current.play();
-      setIsPlaying(true);
+      try {
+        audioRef.current.playbackRate = playbackRate;
+        await audioRef.current.play();
+        setIsPlaying(true);
+      } catch {
+        setErrorMsg(
+          isEn ? 'Unable to resume audio playback.' : 'ऑडियो पुनः प्रारंभ नहीं हो सका।'
+        );
+      }
       return;
     }
 
@@ -194,12 +208,8 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
       audio.playbackRate = playbackRate;
       audioRef.current = audio;
 
-      audio.onloadedmetadata = () => {
-        setDurationSec(audio.duration || 0);
-      };
-      audio.ontimeupdate = () => {
-        setCurrentSec(audio.currentTime);
-      };
+      audio.onloadedmetadata = () => setDurationSec(audio.duration || 0);
+      audio.ontimeupdate = () => setCurrentSec(audio.currentTime);
       audio.onended = () => {
         setIsPlaying(false);
         setCurrentSec(0);
@@ -230,9 +240,7 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
           setIsLoading(false);
           setIsPlaying(false);
           setErrorMsg(
-            isEn
-              ? 'Voice playback unavailable right now.'
-              : 'श्रव्य पंचांग अभी अनुपलब्ध है।'
+            isEn ? 'Voice playback unavailable right now.' : 'श्रव्य पंचांग अभी अनुपलब्ध है।'
           );
         },
       });
@@ -242,73 +250,78 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
         setIsLoading(false);
         setIsPlaying(false);
         setErrorMsg(
-          isEn
-            ? 'Voice playback unavailable offline.'
-            : 'श्रव्य पंचांग सेवा अभी अनुपलब्ध है।'
+          isEn ? 'Voice playback unavailable offline.' : 'श्रव्य पंचांग सेवा अभी अनुपलब्ध है।'
         );
       }
     }
   };
 
   return (
-    <section
+    <Card
+      tone="indigo"
+      className="w-full h-full p-4 flex flex-col justify-between gap-3 print:hidden"
       aria-label={isEn ? 'Spoken Morning Panchang Briefing' : 'प्रातःकालीन श्रव्य पंचांग'}
-      className="w-full h-full rounded-2xl border border-amber-500/30 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-3.5 sm:p-4 flex flex-col justify-between gap-2.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          {onOpenBulletin && (
-            <button
-              type="button"
-              onClick={onOpenBulletin}
-              title={isEn ? 'WhatsApp Morning Bulletin' : 'व्हाट्सऐप प्रातःकालीन बुलेटिन'}
-              className="inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary whitespace-nowrap shrink-0 transition-colors"
-            >
-              <span className="material-symbols-outlined text-[17px] text-emerald-600 dark:text-emerald-400" aria-hidden="true">
-                chat
-              </span>
-              <span>{isEn ? 'Bulletin' : 'बुलेटिन'}</span>
-            </button>
-          )}
-          <button
+          <Button
             type="button"
+            variant="vibrant"
+            size="sm"
             onClick={() => void handleTogglePlay()}
             disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 text-white text-xs font-bold whitespace-nowrap shrink-0 hover:opacity-95 disabled:opacity-60 transition-opacity"
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              {isLoading ? 'hourglass_top' : isPlaying ? 'pause' : 'volume_up'}
-            </span>
+            {isLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+            ) : isPlaying ? (
+              <Pause className="h-4 w-4" />
+            ) : (
+              <Volume2 className="h-4 w-4" />
+            )}
             <span>
               {isLoading
                 ? isEn
-                  ? 'Preparing Audio...'
-                  : 'स्वर तैयार हो रहा...'
+                  ? 'Preparing...'
+                  : 'तैयार हो रहा...'
                 : isPlaying
                   ? isEn
-                    ? 'Pause Briefing'
+                    ? 'Pause'
                     : 'रोकें'
                   : isEn
                     ? 'Listen Morning Briefing'
                     : 'प्रातःकालीन पंचांग सुनें'}
             </span>
-          </button>
+          </Button>
+
+          {onOpenBulletin && (
+            <Button
+              type="button"
+              variant="emerald"
+              size="sm"
+              onClick={onOpenBulletin}
+              title={isEn ? 'WhatsApp Morning Bulletin' : 'व्हाट्सऐप प्रातःकालीन बुलेटिन'}
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              <span>{isEn ? 'Bulletin' : 'बुलेटिन'}</span>
+            </Button>
+          )}
 
           {(isPlaying || currentSec > 0) && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="icon-sm"
               onClick={stopAudio}
               aria-label={isEn ? 'Stop briefing' : 'बंद करें'}
-              className="w-9 h-9 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface-variant hover:text-light-error shrink-0"
             >
-              <span className="material-symbols-outlined text-[18px]">stop</span>
-            </button>
+              <Square className="h-3.5 w-3.5 fill-current text-rose-500" />
+            </Button>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           {durationSec > 0 && (
-            <span className="font-mono text-xs tabular-nums text-light-on-surface-variant">
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">
               {formatAudioTime(currentSec)} / {formatAudioTime(durationSec)}
             </span>
           )}
@@ -317,8 +330,7 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
             type="button"
             onClick={cyclePlaybackRate}
             title={isEn ? 'Playback speed' : 'बोलने की गति बदलें'}
-            aria-label={isEn ? `Playback speed ${playbackRate}x` : `गति ${playbackRate}x`}
-            className="px-2 min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono text-[11px] font-bold tabular-nums text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap"
+            className="px-2.5 h-8 rounded-lg border border-border bg-card font-mono text-[11px] font-bold tabular-nums text-foreground hover:border-indigo-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             {playbackRate}×
           </button>
@@ -330,7 +342,7 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
               stopAudio();
               setVoice(e.target.value as GeminiTtsVoiceId);
             }}
-            className="min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-2 text-xs text-light-on-surface dark:text-dark-on-surface"
+            className="h-8 rounded-lg border border-border bg-card px-2 text-xs font-medium text-foreground"
           >
             {DEVOTIONAL_VOICE_OPTIONS.map((v) => (
               <option key={v.id} value={v.id}>
@@ -342,52 +354,47 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
           <button
             type="button"
             onClick={() => setShowTranscript((v) => !v)}
-            className="px-2.5 min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2.5 h-8 rounded-lg border border-border bg-card text-xs font-semibold text-muted-foreground hover:text-foreground hover:border-indigo-400 transition-colors"
           >
-            {showTranscript
-              ? isEn
-                ? 'Hide Text'
-                : 'पाठ छुपाएँ'
-              : isEn
-                ? 'Script'
-                : 'पाठ देखें'}
+            <FileText className="h-3.5 w-3.5" />
+            <span>
+              {showTranscript
+                ? isEn
+                  ? 'Hide'
+                  : 'छुपाएँ'
+                : isEn
+                  ? 'Script'
+                  : 'पाठ'}
+            </span>
           </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 min-w-0 pt-1 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40">
-        <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface truncate">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-w-0 pt-2 border-t border-indigo-200/60 dark:border-indigo-500/20">
+        <span className="text-xs font-bold text-foreground truncate">
           {isEn ? 'Daily Audio Panchang & Dasha Digest' : 'प्रातःकालीन श्रव्य पंचांग व दशा सार'}
         </span>
-        <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+        <span className="text-[11px] text-indigo-700 dark:text-indigo-300 font-semibold truncate">
           {tithiLimb?.nameHi} · {nakshatraLimb?.nameHi} · {panchang.chandraRashiHi}{' '}
           {isEn ? 'Moon' : 'चन्द्र'} · {kundali.lagnaRashiNameHi}
         </span>
       </div>
 
       {durationSec > 0 && (
-        <div className="h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
+        <div className="h-1.5 rounded-full bg-indigo-200/70 dark:bg-indigo-950 overflow-hidden">
           <div
-            className="h-full bg-amber-600 transition-all duration-150"
-            style={{ width: `${Math.min(100, (currentSec / durationSec) * 100)}%` }}
+            className="h-full w-full origin-left bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 transition-transform duration-150 will-change-transform motion-reduce:transition-none"
+            style={{ transform: `scaleX(${Math.min(1, currentSec / durationSec)})` }}
           />
         </div>
       )}
 
       {showTranscript && (
-        <div className="p-3 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-2">
-          <p className="text-xs leading-relaxed text-light-on-surface dark:text-dark-on-surface">
-            {morningScript}
-          </p>
+        <div className="p-3 rounded-xl bg-card border border-border/80 flex flex-col gap-2 astropi-fade-in">
+          <p className="text-xs leading-relaxed text-foreground">{morningScript}</p>
           <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => void handleCopyScript()}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-[11px] font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap"
-            >
-              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                {copiedScript ? 'check' : 'content_copy'}
-              </span>
+            <Button size="xs" variant="outline" onClick={() => void handleCopyScript()}>
+              {copiedScript ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
               <span>
                 {copiedScript
                   ? isEn
@@ -397,14 +404,12 @@ export const MorningAudioBriefingBar: React.FC<MorningAudioBriefingBarProps> = (
                     ? 'Copy Script'
                     : 'पाठ कॉपी करें'}
               </span>
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
-      {errorMsg && (
-        <p className="text-xs text-light-error dark:text-dark-error">{errorMsg}</p>
-      )}
-    </section>
+      {errorMsg && <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{errorMsg}</p>}
+    </Card>
   );
 };

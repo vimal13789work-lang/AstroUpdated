@@ -218,6 +218,8 @@ export const ChandraScienceView: React.FC<ChandraScienceViewProps> = ({
     if (factLoading) return;
     setFactLoading(true);
     setFactError(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 15000);
     try {
       const startOfYear = new Date(selectedDate.getFullYear(), 0, 0);
       const dayOfYear = Math.floor(
@@ -226,6 +228,7 @@ export const ChandraScienceView: React.FC<ChandraScienceViewProps> = ({
       const res = await fetch('/api/astronomy-fact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           topic,
           dateStrHi: panchang.dateStrHi,
@@ -240,6 +243,7 @@ export const ChandraScienceView: React.FC<ChandraScienceViewProps> = ({
           refresh: true,
         }),
       });
+      window.clearTimeout(timeoutId);
       const data = (await res.json()) as {
         fact?: OfflineAstronomyFactData;
         error?: string;
@@ -462,7 +466,7 @@ export const ChandraScienceView: React.FC<ChandraScienceViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 p-1 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant overflow-x-auto">
+            <div className="flex items-center gap-1 p-1 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant overflow-x-auto overscroll-x-contain">
               {ASTRO_TOPICS.map((t) => (
                 <button
                   key={t.id}
@@ -483,7 +487,7 @@ export const ChandraScienceView: React.FC<ChandraScienceViewProps> = ({
               type="button"
               onClick={handleRefreshAiAstronomy}
               disabled={factLoading}
-              className="px-3.5 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary disabled:opacity-50 whitespace-nowrap"
+              className="px-3.5 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary disabled:opacity-50 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
             >
               {factLoading
                 ? pickLang(languageMode, 'लोड हो रहा है...', 'Refreshing...')

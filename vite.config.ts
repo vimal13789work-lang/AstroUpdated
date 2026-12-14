@@ -25,8 +25,8 @@ export default defineConfig(() => {
           short_name: 'AstroPI',
           description:
             'Vedic Astrology, Human Behaviour & Daily Panchang — offline-ready Hindi/English Kundali, Muhurat, Bhakti & Sadhana platform.',
-          theme_color: '#6E091C',
-          background_color: '#FEF9F1',
+          theme_color: '#EA580C',
+          background_color: '#FFFBF4',
           display: 'standalone',
           start_url: '/',
           scope: '/',
@@ -60,7 +60,7 @@ export default defineConfig(() => {
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-              handler: 'CacheFirst',
+              handler: 'StaleWhileRevalidate',
               options: {
                 cacheName: 'google-fonts-cache',
                 expiration: {

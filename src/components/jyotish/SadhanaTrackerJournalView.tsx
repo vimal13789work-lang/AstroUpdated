@@ -201,7 +201,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
                       isFocused
                         ? 'ring-2 ring-light-primary dark:ring-dark-primary ring-offset-1 ring-offset-light-surface-container-lowest dark:ring-offset-dark-surface-container-low'
                         : ''
-                    }`}
+                    } motion-reduce:transition-none`}
                   >
                     {day.dateKey.slice(8)}
                   </button>
@@ -248,7 +248,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
                         }`}
                       >
                         {checked && (
-                          <span className="material-symbols-outlined text-[12px]">check</span>
+                          <span className="material-symbols-outlined text-[12px]" aria-hidden="true">check</span>
                         )}
                       </span>
                       <span
@@ -292,7 +292,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
           </header>
 
           <form onSubmit={handleSubmitJournal} className="flex flex-col gap-3.5 flex-1">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-1">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-1 overscroll-x-contain">
               {JOURNAL_CATEGORIES.map((cat) => (
                 <button
                   key={cat.id}
@@ -309,7 +309,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
               ))}
             </div>
 
-            <input
+            <input aria-label="Input in Sadhana Tracker Journal View"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -321,7 +321,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
               className="w-full min-h-[40px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary"
             />
 
-            <textarea
+            <textarea aria-label="Text entry in Sadhana Tracker Journal View"
               rows={6}
               value={body}
               onChange={(e) => setBody(e.target.value)}
@@ -344,7 +344,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
               <button
                 type="submit"
                 disabled={!body.trim()}
-                className="px-5 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 disabled:opacity-40 whitespace-nowrap"
+                className="px-5 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 disabled:opacity-40 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 {savedToast
                   ? pickLang(languageMode, 'डायरी सहेजी गई ✓', 'Entry Saved ✓')
@@ -370,13 +370,18 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
 
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <input
-              type="search"
+              type="text"
+              inputMode="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setSearchQuery('');
+              }}
+              aria-label={pickLang(languageMode, 'डायरी में खोजें', 'Search journal entries')}
               placeholder={pickLang(languageMode, 'डायरी में खोजें...', 'Search journal...')}
               className="min-h-[38px] w-full sm:w-56 px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary"
             />
-            <div className="flex items-center gap-1 max-w-full overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1 max-w-full overflow-x-auto no-scrollbar overscroll-x-contain">
               <button
                 type="button"
                 onClick={() => setFilterCat('all')}
@@ -447,9 +452,9 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
                     type="button"
                     onClick={() => onDeleteJournalEntry(entry.id)}
                     aria-label={pickLang(languageMode, 'प्रविष्टि हटाएँ', 'Delete journal entry')}
-                    className="w-9 h-9 flex items-center justify-center rounded-lg text-light-outline dark:text-dark-outline hover:text-light-error dark:hover:text-dark-error shrink-0"
+                    className="w-9 h-9 flex items-center justify-center rounded-lg text-light-outline dark:text-dark-outline hover:text-light-error dark:hover:text-dark-error shrink-0 transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[18px]">delete</span>
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
                   </button>
                 </article>
               );

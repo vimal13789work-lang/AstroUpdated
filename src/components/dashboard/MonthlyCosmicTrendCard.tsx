@@ -145,7 +145,7 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
             className="w-8 h-8 rounded-lg bg-gradient-to-tr from-sky-600 via-indigo-600 to-amber-500 text-white flex items-center justify-center shadow-sm shadow-sky-500/25 shrink-0"
             aria-hidden="true"
           >
-            <span className="material-symbols-outlined text-[18px]">calendar_month</span>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_month</span>
           </span>
           <div className="flex flex-col gap-0.5 min-w-0">
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-sky-900/80 dark:text-sky-200/90">
@@ -254,7 +254,7 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
             <button
               type="button"
               onClick={onOpenShareStudio}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-sky-300 dark:border-sky-700 bg-white/80 dark:bg-dark-surface-container text-[11px] font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/50 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-sky-300 dark:border-sky-700 bg-white/80 dark:bg-dark-surface-container text-[11px] font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/50 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                 auto_awesome_mosaic
@@ -407,7 +407,7 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
                 setInspectedIdx(trend.days.length - 1);
               }
             }}
-            className="overflow-x-auto pb-1 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+            className="overflow-x-auto pb-1 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary overscroll-x-contain"
           >
             <div className="min-w-[780px] flex flex-col gap-2 select-none">
               {/* Row 1: 30-Day Date Ruler */}
@@ -435,7 +435,7 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
                               : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
                         }`}
                       >
-                        <span className="leading-none text-[9px] opacity-80">
+                        <span className="leading-none text-[10px] opacity-80">
                           {showMonthLabel ? (isEn ? d.monthShortEn : d.monthShortHi) : (isEn ? d.weekdayShortEn[0] : d.weekdayShortHi[0])}
                         </span>
                         <span className="leading-tight mt-0.5">{d.dayNum}</span>
@@ -625,7 +625,7 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
                         onMouseEnter={() => setInspectedIdx(d.dayIndex)}
                         onClick={() => setInspectedIdx(d.dayIndex)}
                         title={`${isEn ? d.tithiNameEn : d.tithiNameHi} · ${getQualityLabel(d.tithiQuality, isEn)}`}
-                        className={`min-w-0 min-h-0 flex flex-col items-center justify-between py-1 rounded border text-[9px] font-mono tabular-nums transition-colors ${
+                        className={`min-w-0 min-h-0 flex flex-col items-center justify-between py-1 rounded border text-[10px] font-mono tabular-nums transition-colors ${
                           isInspected
                             ? 'border-light-primary dark:border-dark-primary bg-light-primary/12 dark:bg-dark-primary/20 font-bold text-light-on-surface dark:text-dark-on-surface'
                             : 'border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low/50 dark:bg-dark-surface-container/40 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary/50'
@@ -638,7 +638,7 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
                         <span className="mt-0.5 leading-none">
                           {d.isPurnima ? 'P' : d.isAmavasya ? 'A' : d.tithiDayInPaksha}
                         </span>
-                        <span className="text-[8px] opacity-75 leading-none mt-0.5">
+                        <span className="text-[10px] opacity-75 leading-none mt-0.5">
                           {d.isShukla ? (isEn ? 'S' : 'शु') : isEn ? 'K' : 'कृ'}
                         </span>
                       </button>
@@ -670,7 +670,7 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
                           containsInspected
                             ? 'ring-2 ring-light-primary dark:ring-dark-primary ring-offset-1 ring-offset-light-surface-container-lowest dark:ring-offset-dark-surface-container-low'
                             : 'opacity-90 hover:opacity-100'
-                        }`}
+                        } motion-reduce:transition-none`}
                       >
                         <span aria-hidden="true">{span.symbol}</span>
                         <span className="truncate">
@@ -716,7 +716,7 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
                               : 'border-dashed border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant'
                         }`}
                       >
-                        <span className="block text-[9px] leading-tight truncate">
+                        <span className="block text-[10px] leading-tight truncate">
                           {isEn ? d.nakshatraShortEn : d.nakshatraShortHi}
                         </span>
                       </button>
@@ -848,7 +848,7 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('panchang')}
-                  className="inline-flex items-center gap-1 px-3 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/8 whitespace-nowrap transition-colors"
+                  className="inline-flex items-center gap-1 px-3 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/8 dark:hover:bg-dark-primary/8 whitespace-nowrap transition-colors"
                 >
                   <span>{isEn ? 'Full Day Panchang' : 'संपूर्ण पंचांग'}</span>
                   <span className="material-symbols-outlined text-[15px]" aria-hidden="true">

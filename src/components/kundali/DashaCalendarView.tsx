@@ -704,7 +704,7 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
           <button
             type="button"
             onClick={() => jumpToDate(selectedDate)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0 transition-colors"
           >
             <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
               my_location
@@ -715,7 +715,7 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
           <button
             type="button"
             onClick={handleExportIcs}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
           >
             <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
               event
@@ -792,7 +792,7 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
                       : `${planet.nameHi} से कैलेंडर फ़िल्टर करें`
                   }
                   title={isEn ? 'Filter calendar by this planet' : 'इस ग्रह से कैलेंडर फ़िल्टर करें'}
-                  className="px-1.5 py-1 border-l border-current/20 hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center"
+                  className="px-1.5 py-1 border-l border-current/20 hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center transition-colors"
                 >
                   <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
                     {isSelected ? 'filter_alt_off' : 'filter_alt'}
@@ -819,9 +819,9 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
                   onClick={() => stepMonth(-1)}
                   disabled={viewYear === minYear && viewMonth === 0}
                   aria-label={isEn ? 'Previous Month' : 'पिछला माह'}
-                  className="w-8 h-8 rounded-md border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container disabled:opacity-40"
+                  className="w-8 h-8 rounded-md border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container disabled:opacity-40 transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[18px]">chevron_left</span>
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
                 </button>
 
                 <select
@@ -855,9 +855,9 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
                   onClick={() => stepMonth(1)}
                   disabled={viewYear === maxYear && viewMonth === 11}
                   aria-label={isEn ? 'Next Month' : 'अगला माह'}
-                  className="w-8 h-8 rounded-md border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container disabled:opacity-40"
+                  className="w-8 h-8 rounded-md border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container disabled:opacity-40 transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
                 </button>
               </div>
 
@@ -1043,7 +1043,7 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
                         )
                       )}
                       {cell.boundaries.length > 1 && (
-                        <span className="text-[9px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        <span className="text-[10px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                           +{cell.boundaries.length - 1} {isEn ? 'more' : 'अन्य'}
                         </span>
                       )}
@@ -1239,7 +1239,7 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
                     : 'इस पूरे माह में ग्रह-दशा स्थिर रहेगी — कोई महादशा, अन्तर्दशा या प्रत्यन्तर्दशा परिवर्तन नहीं है।'}
                 </p>
               ) : (
-                <div className="flex flex-col gap-1.5 max-h-[280px] overflow-y-auto pr-1">
+                <div className="flex flex-col gap-1.5 max-h-[280px] overflow-y-auto pr-1 overscroll-contain">
                   {transitionsInVisibleMonth.map((ev) => {
                     const pal = PLANET_PALETTE[ev.primaryPlanet.key];
                     return (
@@ -1300,9 +1300,9 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
                   onClick={() => setViewYear((y) => Math.max(minYear, y - 1))}
                   disabled={viewYear <= minYear}
                   aria-label={isEn ? 'Previous Year' : 'पिछला वर्ष'}
-                  className="w-8 h-8 rounded-md border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center hover:bg-light-surface-container dark:hover:bg-dark-surface-container disabled:opacity-40"
+                  className="w-8 h-8 rounded-md border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center hover:bg-light-surface-container dark:hover:bg-dark-surface-container disabled:opacity-40 transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[18px]">chevron_left</span>
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
                 </button>
                 <select
                   aria-label={isEn ? 'Select Year' : 'वर्ष चुनें'}
@@ -1321,9 +1321,9 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
                   onClick={() => setViewYear((y) => Math.min(maxYear, y + 1))}
                   disabled={viewYear >= maxYear}
                   aria-label={isEn ? 'Next Year' : 'अगला वर्ष'}
-                  className="w-8 h-8 rounded-md border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center hover:bg-light-surface-container dark:hover:bg-dark-surface-container disabled:opacity-40"
+                  className="w-8 h-8 rounded-md border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center hover:bg-light-surface-container dark:hover:bg-dark-surface-container disabled:opacity-40 transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
                 </button>
               </div>
 
@@ -1392,7 +1392,7 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
                       {(isEn ? WEEKDAYS_SHORT_EN : WEEKDAYS_SHORT_HI).map((wd, wIdx) => (
                         <span
                           key={wIdx}
-                          className="text-[9px] text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium"
+                          className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium"
                         >
                           {wd}
                         </span>
@@ -1489,9 +1489,9 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
                         onClick={() => jumpToDate(ev.date, true)}
                         aria-label={isEn ? 'Jump to month' : 'माह खोलें'}
                         title={isEn ? 'Jump to month' : 'माह खोलें'}
-                        className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
+                        className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[16px]">
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                           calendar_month
                         </span>
                       </button>
@@ -1536,7 +1536,7 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
                     title={`${getPlanetLabel(maha.planet)}: ${formatDateLocale(maha.startDate, isEn)} – ${formatDateLocale(maha.endDate, isEn)}`}
                     className={`h-full flex items-center justify-center border-r last:border-r-0 border-white/25 text-white text-xs font-semibold truncate px-1 hover:brightness-110 transition-all ${
                       dimmed ? 'opacity-25' : ''
-                    }`}
+                    } motion-reduce:transition-none`}
                   >
                     {maha.planet.symbol} {getPlanetLabel(maha.planet).slice(0, 4)}
                   </button>
@@ -1611,14 +1611,14 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
                       <button
                         type="button"
                         onClick={() => jumpToDate(maha.startDate, true)}
-                        className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
+                        className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
                       >
                         {isEn ? 'Open Start' : 'आरंभ माह'}
                       </button>
                       <button
                         type="button"
                         onClick={() => jumpToDate(maha.endDate, true)}
-                        className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
+                        className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
                       >
                         {isEn ? 'Open End' : 'समाप्ति माह'}
                       </button>

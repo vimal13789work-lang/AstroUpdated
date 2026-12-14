@@ -51,17 +51,17 @@ export const YearlyMuhuratHeatmap: React.FC<YearlyMuhuratHeatmapProps> = ({
           <button
             type="button"
             onClick={() => setSelectedYear((y) => y - 1)}
-            className="px-2.5 py-1 rounded border text-xs font-mono"
+            className="px-2.5 py-1 rounded border text-xs font-mono tabular-nums"
           >
             ← {selectedYear - 1}
           </button>
-          <span className="font-mono text-sm font-bold text-amber-600 dark:text-amber-400">
+          <span className="font-mono tabular-nums text-sm font-bold text-amber-600 dark:text-amber-400">
             {selectedYear}
           </span>
           <button
             type="button"
             onClick={() => setSelectedYear((y) => y + 1)}
-            className="px-2.5 py-1 rounded border text-xs font-mono"
+            className="px-2.5 py-1 rounded border text-xs font-mono tabular-nums"
           >
             {selectedYear + 1} →
           </button>
@@ -85,20 +85,20 @@ export const YearlyMuhuratHeatmap: React.FC<YearlyMuhuratHeatmapProps> = ({
               type="button"
               onClick={() => onSelectDate(item.date)}
               title={`${item.label}: ${item.quality}`}
-              className={`w-full aspect-square rounded-md transition-all ${colorClass} shadow-2xs hover:scale-110`}
+              className={`w-full aspect-square rounded-md transition-all ${colorClass} shadow-2xs hover:scale-110 motion-reduce:transition-none`}
             />
           );
         })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1 border-t border-light-outline-variant/60">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
         <div className="flex items-center gap-3 text-[11px]">
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-xs bg-emerald-500" /> Ati-Shubh</span>
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-xs bg-teal-400" /> Shubh</span>
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-xs bg-amber-400" /> Samanya</span>
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-xs bg-rose-500" /> Ashubh</span>
         </div>
-        <span className="text-[11px] text-light-on-surface-variant">90-Day Quarter View</span>
+        <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">90-Day Quarter View</span>
       </div>
     </div>
   );

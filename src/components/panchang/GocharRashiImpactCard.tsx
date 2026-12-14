@@ -360,7 +360,7 @@ export const GocharRashiImpactCard: React.FC<GocharRashiImpactCardProps> = ({
             <button
               type="button"
               onClick={onOpenKundaliProfile}
-              className="px-3.5 min-h-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold whitespace-nowrap shrink-0 self-start sm:self-center"
+              className="px-3.5 min-h-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold whitespace-nowrap shrink-0 self-start sm:self-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               जन्म विवरण जोड़ें →
             </button>

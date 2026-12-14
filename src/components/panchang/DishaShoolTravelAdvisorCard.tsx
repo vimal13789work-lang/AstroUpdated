@@ -46,7 +46,7 @@ export const DishaShoolTravelAdvisorCard: React.FC<DishaShoolTravelAdvisorCardPr
         {/* Disha Shool Box */}
         <div className="p-4 rounded-xl border border-rose-500/40 bg-gradient-to-br from-rose-500/[0.08] to-rose-500/[0.02] dark:from-rose-950/30 dark:to-rose-900/10 flex flex-col gap-2">
           <div className="flex items-center gap-2 text-xs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wide">
-            <span className="material-symbols-outlined text-[16px]">block</span>
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">block</span>
             <span>{isEn ? 'Disha Shool (Forbidden Direction)' : 'दिशा शूल (वर्जित दिशा)'}</span>
           </div>
           <div className="font-headline text-xl font-bold text-rose-700 dark:text-rose-300">
@@ -60,10 +60,10 @@ export const DishaShoolTravelAdvisorCard: React.FC<DishaShoolTravelAdvisorCardPr
         {/* Rahu Kaal & Travel Safety */}
         <div className="p-4 rounded-xl border border-amber-500/40 bg-gradient-to-br from-amber-500/[0.08] to-amber-500/[0.02] dark:from-amber-950/30 dark:to-amber-900/10 flex flex-col gap-2">
           <div className="flex items-center gap-2 text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wide">
-            <span className="material-symbols-outlined text-[16px]">schedule</span>
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
             <span>{isEn ? 'Rahu Kaal & Safe Travel Windows' : 'राहुकाल एवं सुरक्षित यात्रा काल'}</span>
           </div>
-          <div className="font-mono text-sm text-amber-800 dark:text-amber-300 font-bold">
+          <div className="font-mono tabular-nums text-sm text-amber-800 dark:text-amber-300 font-bold">
             {rahuKaalStr}
           </div>
           <p className="text-xs text-amber-950/80 dark:text-amber-200/80 leading-relaxed">
@@ -94,7 +94,7 @@ export const DishaShoolTravelAdvisorCard: React.FC<DishaShoolTravelAdvisorCardPr
                   isForbidden
                     ? 'border-rose-500/40 bg-rose-500/10 text-rose-800 dark:text-rose-200'
                     : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
-                }`}
+                } motion-reduce:transition-none`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-bold text-xs">{isEn ? dir.en : dir.hi}</span>
@@ -102,7 +102,7 @@ export const DishaShoolTravelAdvisorCard: React.FC<DishaShoolTravelAdvisorCardPr
                     className={`material-symbols-outlined text-[15px] ${
                       isForbidden ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
                     }`}
-                  >
+                   aria-hidden="true">
                     {isForbidden ? 'cancel' : 'check_circle'}
                   </span>
                 </div>

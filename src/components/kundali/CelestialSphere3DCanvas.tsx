@@ -1682,7 +1682,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       {node.layer !== 'natal' && (
-                        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container text-light-primary dark:text-dark-primary whitespace-nowrap">
+                        <span className="font-mono tabular-nums text-[10px] px-1.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container text-light-primary dark:text-dark-primary whitespace-nowrap">
                           {node.layer === 'transit'
                             ? isEn
                               ? 'Transit'
@@ -1693,7 +1693,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                         </span>
                       )}
                       <span
-                        className={`font-mono text-[9px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
+                        className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
                       >
                         {tone.label}
                       </span>
@@ -1713,7 +1713,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     {isEn ? `House ${node.house}` : `भाव ${node.house}`}
                   </div>
                   {(isMahaLord || isAntarLord || houseSav || node.navamshaLinkEn) && (
-                    <div className="mt-1 flex flex-wrap items-center gap-1 font-mono text-[9px]">
+                    <div className="mt-1 flex flex-wrap items-center gap-1 font-mono tabular-nums text-[10px]">
                       {(isMahaLord || isAntarLord) && (
                         <span className="px-1.5 py-0.5 rounded bg-amber-600/15 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/35">
                           {isMahaLord
@@ -1763,7 +1763,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                   )}
                   {hoverPairSynthesis && (
                     <div className="mt-1.5 pt-1.5 border-t border-amber-500/40 bg-amber-500/10 rounded-lg px-2 py-1.5">
-                      <div className="flex items-center justify-between gap-1 font-mono text-[9px] font-semibold text-amber-800 dark:text-amber-300">
+                      <div className="flex items-center justify-between gap-1 font-mono tabular-nums text-[10px] font-semibold text-amber-800 dark:text-amber-300">
                         <span>
                           {isEn ? `vs Pinned: ${hoverPairSynthesis.labelAEn}` : `तुलना: ${hoverPairSynthesis.labelAHi}`}
                         </span>
@@ -1797,12 +1797,12 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                         : `${asp.fromNameHi} → ${asp.toNameHi}`}
                     </span>
                     <span
-                      className={`font-mono text-[9px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
+                      className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
                     >
                       {tone.label}
                     </span>
                   </div>
-                  <div className="mt-0.5 flex items-center justify-between gap-2 font-mono text-[10px] text-light-primary dark:text-dark-primary">
+                  <div className="mt-0.5 flex items-center justify-between gap-2 font-mono tabular-nums text-[10px] text-light-primary dark:text-dark-primary">
                     <span className="inline-flex items-center gap-1.5">
                       <span
                         className="w-2 h-2 rounded-full shrink-0"
@@ -1821,7 +1821,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     const virupas = asp.balaVirupas ?? Math.round(balaVal * 60);
                     return (
                       <div className="mt-1.5 flex flex-col gap-1">
-                        <div className="flex items-center justify-between gap-2 font-mono text-[9px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        <div className="flex items-center justify-between gap-2 font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                           <span>{isEn ? 'Drishti Bala' : 'दृष्टि बल तीव्रता'}</span>
                           <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
                             {isEn ? `${virupas}/60 Virupas (${balaPct}%)` : `${virupas}/60 विरूप (${balaPct}%)`}
@@ -1829,7 +1829,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                         </div>
                         <div className="h-1.5 w-full rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest overflow-hidden">
                           <div
-                            className="h-full rounded-full transition-all duration-200"
+                            className="h-full rounded-full transition-all duration-200 motion-reduce:transition-none"
                             style={{
                               width: `${balaPct}%`,
                               backgroundColor: asp.color,
@@ -1843,7 +1843,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                   {((isEn ? asp.dashaBoostEn : asp.dashaBoostHi) ||
                     (isEn ? asp.savContextEn : asp.savContextHi) ||
                     (isEn ? asp.navamshaLinkEn : asp.navamshaLinkHi)) && (
-                    <div className="mt-1 flex flex-wrap items-center gap-1 font-mono text-[9px]">
+                    <div className="mt-1 flex flex-wrap items-center gap-1 font-mono tabular-nums text-[10px]">
                       {(isEn ? asp.dashaBoostEn : asp.dashaBoostHi) && (
                         <span className="px-1.5 py-0.5 rounded bg-amber-600/15 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/35">
                           {isEn ? asp.dashaBoostEn : asp.dashaBoostHi}
@@ -1877,7 +1877,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       <div className="mt-1.5 pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1 text-[10px]">
                         <div className="flex items-center justify-between gap-1">
                           <span
-                            className={`px-1.5 py-0.5 rounded font-mono font-semibold border ${
+                            className={`px-1.5 py-0.5 rounded font-mono tabular-nums font-semibold border ${
                               g.polarity === 'benefic'
                                 ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
                                 : g.polarity === 'malefic'
@@ -1887,7 +1887,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                           >
                             {g.badgeLabel}
                           </span>
-                          <span className="font-mono text-[9px] text-light-primary dark:text-dark-primary">
+                          <span className="font-mono tabular-nums text-[10px] text-light-primary dark:text-dark-primary">
                             {isEn ? 'Click beam for precautions' : 'सावधानी हेतु क्लिक करें'}
                           </span>
                         </div>
@@ -1921,7 +1921,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                         : `${metaNode?.nameHi ?? arc.planetKey} ३०-दिवसीय पथ`}
                     </span>
                     <span
-                      className={`font-mono text-[9px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
+                      className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
                     >
                       {tone.label}
                     </span>
@@ -1934,7 +1934,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                   {((isEn ? arc.dashaBoostEn : arc.dashaBoostHi) ||
                     (isEn ? arc.savContextEn : arc.savContextHi) ||
                     (isEn ? arc.navamshaLinkEn : arc.navamshaLinkHi)) && (
-                    <div className="mt-1 flex flex-wrap items-center gap-1 font-mono text-[9px]">
+                    <div className="mt-1 flex flex-wrap items-center gap-1 font-mono tabular-nums text-[10px]">
                       {(isEn ? arc.dashaBoostEn : arc.dashaBoostHi) && (
                         <span className="px-1.5 py-0.5 rounded bg-amber-600/15 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/35">
                           {isEn ? arc.dashaBoostEn : arc.dashaBoostHi}
@@ -1959,7 +1959,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                   )}
                   {hoverPairSynthesis && (
                     <div className="mt-1.5 pt-1.5 border-t border-amber-500/40 bg-amber-500/10 rounded-lg px-2 py-1.5">
-                      <div className="flex items-center justify-between gap-1 font-mono text-[9px] font-semibold text-amber-800 dark:text-amber-300">
+                      <div className="flex items-center justify-between gap-1 font-mono tabular-nums text-[10px] font-semibold text-amber-800 dark:text-amber-300">
                         <span>
                           {isEn ? `vs Pinned: ${hoverPairSynthesis.labelAEn}` : `तुलना: ${hoverPairSynthesis.labelAHi}`}
                         </span>
@@ -1998,25 +1998,25 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                         : `Nakshatra ${idx + 1}`}
                     </span>
                     <span
-                      className={`font-mono text-[9px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
+                      className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
                     >
                       {tone.label}
                     </span>
                   </div>
                   {profile && (
                     <>
-                      <div className="mt-0.5 font-mono text-[10px] text-sky-700 dark:text-sky-300 truncate">
+                      <div className="mt-0.5 font-mono tabular-nums text-[10px] text-sky-700 dark:text-sky-300 truncate">
                         {isEn
                           ? `${profile.asterismEn} · Lord: ${profile.rulerEn}`
                           : `${profile.asterismHi} · स्वामी: ${profile.rulerHi}`}
                       </div>
-                      <div className="mt-0.5 font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                      <div className="mt-0.5 font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
                         {isEn
                           ? `Devata: ${profile.devataEn} · ${profile.qualityEn}`
                           : `देवता: ${profile.devataHi} · ${profile.qualityHi}`}
                       </div>
                       {profile.natalResidents.length > 0 && (
-                        <div className="mt-1 font-mono text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                        <div className="mt-1 font-mono tabular-nums text-[10px] font-semibold text-amber-700 dark:text-amber-300">
                           {isEn ? 'Natal: ' : 'जन्म ग्रह: '}
                           {profile.natalResidents
                             .map((r) => `${isEn ? r.nameEn : r.nameHi} (H${r.house})`)
@@ -2028,7 +2028,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       </p>
                       {hoverPairSynthesis && (
                         <div className="mt-1.5 pt-1.5 border-t border-amber-500/40 bg-amber-500/10 rounded-lg px-2 py-1.5">
-                          <div className="flex items-center justify-between gap-1 font-mono text-[9px] font-semibold text-amber-800 dark:text-amber-300">
+                          <div className="flex items-center justify-between gap-1 font-mono tabular-nums text-[10px] font-semibold text-amber-800 dark:text-amber-300">
                             <span>
                               {isEn ? `vs Pinned: ${hoverPairSynthesis.labelAEn}` : `तुलना: ${hoverPairSynthesis.labelAHi}`}
                             </span>
@@ -2045,7 +2045,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                           </p>
                         </div>
                       )}
-                      <div className="mt-1 text-[9px] font-mono uppercase tracking-wider text-light-primary dark:text-dark-primary">
+                      <div className="mt-1 text-[10px] font-mono tabular-nums uppercase tracking-wider text-light-primary dark:text-dark-primary">
                         {pinnedCompare
                           ? isEn
                             ? 'Shift+Click star cluster to compare'
@@ -2066,7 +2066,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
       <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 sm:top-3.5 sm:left-3.5 sm:right-3.5 z-10 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
         <div className={`pointer-events-auto rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 w-full sm:w-auto sm:max-w-xs flex flex-col gap-0.5 ${surfacePanelClass}`}>
           {variant !== 'compact' && (
-            <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-wider text-light-primary dark:text-dark-primary">
+            <div className="flex items-center justify-between gap-2 text-[10px] font-mono tabular-nums uppercase tracking-wider text-light-primary dark:text-dark-primary">
               <span className="truncate">{modeBadgeLabel}</span>
               {observatoryControls?.coordinatesLabel && (
                 <span className="shrink-0 opacity-80">{observatoryControls.coordinatesLabel}</span>
@@ -2084,12 +2084,12 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   {selectedNode.isVargottama && (
-                    <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600/15 dark:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 whitespace-nowrap">
+                    <span className="font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600/15 dark:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 whitespace-nowrap">
                       {isEn ? 'VG' : 'वर्गो.'}
                     </span>
                   )}
                   {selectedNode.isRetrograde && (
-                    <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-600/15 dark:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-500/35 whitespace-nowrap">
+                    <span className="font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-600/15 dark:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-500/35 whitespace-nowrap">
                       {isEn ? '℞' : 'वक्री'}
                     </span>
                   )}
@@ -2139,7 +2139,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                         observatoryControls.onChangeDayOffset(Math.max(-30, observatoryControls.dayOffset - 1))
                       }
                       title={isEn ? 'Previous day ([)' : 'पिछला दिन ([)'}
-                      className="px-1.5 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container hover:bg-light-surface-variant"
+                      className="px-1.5 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
                     >
                       −1d
                     </button>
@@ -2152,7 +2152,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                         observatoryControls.onChangeDayOffset(Math.min(30, observatoryControls.dayOffset + 1))
                       }
                       title={isEn ? 'Next day (])' : 'अगला दिन (])'}
-                      className="px-1.5 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container hover:bg-light-surface-variant"
+                      className="px-1.5 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
                     >
                       +1d
                     </button>
@@ -2202,7 +2202,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                         layer: selectedNode.layer,
                       })
                     }
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-semibold border transition-colors ${
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono tabular-nums font-semibold border transition-colors ${
                       pinnedCompare?.kind === 'planet' &&
                       pinnedCompare.planetKey === selectedNode.key
                         ? 'bg-amber-600 text-white border-transparent'
@@ -2231,14 +2231,14 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                   </button>
                   {pinnedCompare && (
                     <div className="flex items-center gap-1 min-w-0">
-                      <span className="font-mono text-[9px] text-amber-700 dark:text-amber-300 truncate max-w-[115px]">
+                      <span className="font-mono tabular-nums text-[10px] text-amber-700 dark:text-amber-300 truncate max-w-[115px]">
                         A: {formatCompareShortLabel(pinnedCompare)}
                       </span>
                       <button
                         type="button"
                         onClick={handleClearCompare}
                         aria-label={isEn ? 'Clear compare pin' : 'पिन हटाएँ'}
-                        className="text-light-on-surface-variant hover:text-rose-600 text-[11px] px-1"
+                        className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-rose-600 text-[11px] px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                       >
                         ✕
                       </button>
@@ -2252,7 +2252,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
 
         {/* Top-Right Quick Observatory Tools (Inspector, Guided Tour, PNG Snapshot, Details, Fullscreen Exit) */}
         <div className="pointer-events-auto flex flex-col items-end gap-2 max-w-full">
-          <div className="flex items-center sm:flex-wrap sm:justify-end gap-1.5 max-w-full overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
+          <div className="flex items-center sm:flex-wrap sm:justify-end gap-1.5 max-w-full overflow-x-auto no-scrollbar pb-0.5 sm:pb-0 overscroll-x-contain">
             {!useFallback2D &&
               observatoryControls?.moonNakshatraPlacement &&
               variant !== 'compact' && (
@@ -2350,7 +2350,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                 type="button"
                 onClick={handleCaptureSnapshot}
                 title={isEn ? 'Download 3D Observatory PNG Snapshot' : '३D वेधशाला चित्र सहेजें'}
-                className={`inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-container-high transition-colors ${surfacePanelClass}`}
+                className={`inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-container-high transition-colors ${surfacePanelClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60`}
               >
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   {snapshotStatus === 'saved' ? 'check' : 'photo_camera'}
@@ -2376,7 +2376,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     ? 'View Benefic & Malefic Real-Life Effects and Precautions'
                     : 'शुभ-अशुभ व्यावहारिक प्रभाव व सावधानियाँ देखें'
                 }
-                className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-container-high transition-colors ${surfacePanelClass}`}
+                className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-container-high transition-colors ${surfacePanelClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60`}
               >
                 <span className="material-symbols-outlined text-[15px] text-amber-600 dark:text-amber-400" aria-hidden="true">
                   shield
@@ -2402,7 +2402,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               <button
                 type="button"
                 onClick={observatoryControls.onJumpToDetails}
-                className={`inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-container-high transition-colors ${surfacePanelClass}`}
+                className={`inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-container-high transition-colors ${surfacePanelClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60`}
               >
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   south
@@ -2450,7 +2450,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                   setShowCosmicSearch(false);
                 }}
                 title={isEn ? '3D Controls & Shortcuts (?)' : '३D शॉर्टकट व सहायता (?)'}
-                className={`inline-flex items-center justify-center w-9 h-9 rounded-lg text-xs font-mono font-bold transition-colors ${
+                className={`inline-flex items-center justify-center w-9 h-9 rounded-lg text-xs font-mono tabular-nums font-bold transition-colors ${
                   showShortcutsPopover
                     ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
                     : `text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-container-high ${surfacePanelClass}`
@@ -2465,7 +2465,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                 type="button"
                 onClick={toggleFullscreen}
                 aria-label={isEn ? 'Exit Fullscreen' : 'फुलस्क्रीन बंद करें'}
-                className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-lg"
+                className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   fullscreen_exit
@@ -2535,9 +2535,10 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                   <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">
                     search
                   </span>
-                  <input
+                  <input aria-label="Search"
                     ref={cosmicSearchInputRef}
-                    type="search"
+                    type="text"
+                    inputMode="search"
                     value={cosmicSearchQuery}
                     onChange={(e) => setCosmicSearchQuery(e.target.value)}
                     onKeyDown={(e) => {
@@ -2550,18 +2551,18 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       }
                     }}
                     placeholder={isEn ? 'Fly to Graha, Rashi, Nakshatra...' : 'ग्रह, राशि या नक्षत्र पर जाएँ...'}
-                    className="w-full bg-transparent text-xs text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant focus:outline-none"
+                    className="w-full bg-transparent text-xs text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant focus:outline-none dark:placeholder:text-dark-outline"
                   />
                   <button
                     type="button"
                     onClick={() => setShowCosmicSearch(false)}
                     aria-label={isEn ? 'Close search' : 'बंद करें'}
-                    className="text-light-on-surface-variant hover:text-light-on-surface text-xs px-1"
+                    className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface text-xs px-1 transition-colors"
                   >
                     ✕
                   </button>
                 </div>
-                <div className="max-h-52 overflow-y-auto flex flex-col gap-1 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 pt-1.5">
+                <div className="max-h-52 overflow-y-auto flex flex-col gap-1 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 pt-1.5 overscroll-contain">
                   {filtered.length === 0 ? (
                     <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant px-1 py-2 text-center">
                       {isEn ? 'No celestial match found' : 'कोई खगोल पिंड नहीं मिला'}
@@ -2572,12 +2573,12 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                         key={item.id}
                         type="button"
                         onClick={item.onJump}
-                        className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-light-surface-variant/70 dark:hover:bg-dark-surface-container-high flex items-center justify-between gap-2 transition-colors"
+                        className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-light-surface-variant/70 dark:hover:bg-dark-surface-container-high flex items-center justify-between gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                       >
                         <span className="truncate font-medium text-light-on-surface dark:text-dark-on-surface">
                           {item.label}
                         </span>
-                        <span className="font-mono text-[10px] text-light-primary dark:text-dark-primary shrink-0">
+                        <span className="font-mono tabular-nums text-[10px] text-light-primary dark:text-dark-primary shrink-0">
                           {item.kindLabel}
                         </span>
                       </button>
@@ -2600,13 +2601,13 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                 <button
                   type="button"
                   onClick={() => setShowShortcutsPopover(false)}
-                  className="text-light-on-surface-variant hover:text-light-on-surface"
+                  className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
                   aria-label={isEn ? 'Close help' : 'बंद करें'}
                 >
                   ✕
                 </button>
               </div>
-              <div className="grid grid-cols-[64px_1fr] gap-y-1 font-mono text-[10px]">
+              <div className="grid grid-cols-[64px_1fr] gap-y-1 font-mono tabular-nums text-[10px]">
                 <span className="font-bold text-light-primary dark:text-dark-primary">/</span>
                 <span className="font-body text-light-on-surface dark:text-dark-on-surface">
                   {isEn ? 'Find Graha, Rashi or Nakshatra' : 'ग्रह, राशि या नक्षत्र खोजें'}
@@ -2667,7 +2668,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       type="button"
                       onClick={() => setShowTelemetryDrawer(false)}
                       aria-label={isEn ? 'Close inspector' : 'बंद करें'}
-                      className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface"
+                      className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
                     >
                       <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                         close
@@ -2858,7 +2859,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                               {isEn ? 'Life Impact & Precaution' : 'जीवन प्रभाव व सावधानी'}
                             </span>
                             <span
-                              className={`font-mono text-[9px] font-semibold px-1.5 py-0.5 rounded border ${
+                              className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
                                 pGuide.polarity === 'benefic'
                                   ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
                                   : pGuide.polarity === 'malefic'
@@ -2907,7 +2908,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                                         : `${asp.fromNameHi} → ${asp.toNameHi}`}
                                     </span>
                                     <span
-                                      className={`font-mono text-[9px] shrink-0 px-1 rounded ${
+                                      className={`font-mono tabular-nums text-[10px] shrink-0 px-1 rounded ${
                                         pol === 'benefic'
                                           ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/15'
                                           : pol === 'malefic'
@@ -2946,12 +2947,12 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               aria-label={isEn ? 'Selected Aspect Practical Effects & Precautions' : 'चयनित दृष्टि का व्यावहारिक प्रभाव व सावधानी'}
               className={`pointer-events-auto absolute ${
                 isDockCollapsed ? 'bottom-12' : 'bottom-[132px] sm:bottom-[122px]'
-              } left-1/2 -translate-x-1/2 z-20 w-[min(740px,95vw)] max-h-[46%] sm:max-h-[58%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-2 transition-all duration-200 ${surfacePanelClass}`}
+              } left-1/2 -translate-x-1/2 z-20 w-[min(740px,95vw)] max-h-[46%] sm:max-h-[58%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-2 transition-all duration-200 ${surfacePanelClass} motion-reduce:transition-none`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <span
-                    className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded border whitespace-nowrap ${
+                    className={`font-mono tabular-nums text-[10px] font-bold px-2 py-0.5 rounded border whitespace-nowrap ${
                       guidance.polarity === 'benefic'
                         ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
                         : guidance.polarity === 'malefic'
@@ -2985,7 +2986,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       onSelectPlanet(asp.fromKey);
                       webglRef.current?.focusPlanet(asp.fromKey);
                     }}
-                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant"
+                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
                   >
                     {isEn ? asp.fromNameEn.split(' ')[0] : asp.fromNameHi}
                   </button>
@@ -2995,7 +2996,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       onSelectPlanet(asp.toKey);
                       webglRef.current?.focusPlanet(asp.toKey);
                     }}
-                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant"
+                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
                   >
                     {isEn ? asp.toNameEn.split(' ')[0] : asp.toNameHi}
                   </button>
@@ -3003,7 +3004,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     type="button"
                     onClick={() => handleSelectAspect(null)}
                     aria-label={isEn ? 'Close aspect guidance' : 'बंद करें'}
-                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant hover:text-light-on-surface"
+                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
                   >
                     <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                       close
@@ -3012,7 +3013,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono tabular-nums">
                 {guidance.domains.map((dom) => (
                   <span
                     key={dom.id}
@@ -3034,7 +3035,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                 <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5">
-                  <span className="block font-mono text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
+                  <span className="block font-mono tabular-nums text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
                     {isEn ? 'What To Do' : isHinglish ? 'Kya Karein (Do)' : 'क्या करें'}
                   </span>
                   <span className="text-light-on-surface dark:text-dark-on-surface leading-snug">
@@ -3042,7 +3043,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                   </span>
                 </div>
                 <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5">
-                  <span className="block font-mono text-[10px] font-bold text-rose-800 dark:text-rose-300">
+                  <span className="block font-mono tabular-nums text-[10px] font-bold text-rose-800 dark:text-rose-300">
                     {isEn ? 'Precaution / Avoid' : isHinglish ? 'Savdhani / Avoid' : 'सावधानी व क्या टालें'}
                   </span>
                   <span className="text-light-on-surface dark:text-dark-on-surface leading-snug">
@@ -3071,11 +3072,11 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               aria-label={isEn ? 'Nakshatra Sphere Inspector' : 'नक्षत्र खगोल विवरण'}
               className={`pointer-events-auto absolute ${
                 isDockCollapsed ? 'bottom-12' : 'bottom-[132px] sm:bottom-[122px]'
-              } left-1/2 -translate-x-1/2 z-20 w-[min(660px,94vw)] max-h-[46%] sm:max-h-[58%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass}`}
+              } left-1/2 -translate-x-1/2 z-20 w-[min(660px,94vw)] max-h-[46%] sm:max-h-[58%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass} motion-reduce:transition-none`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-sky-600/15 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300">
+                  <span className="font-mono tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded bg-sky-600/15 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300">
                     #{profile.nakIndex + 1}/27
                   </span>
                   <span className="font-title text-xs sm:text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
@@ -3085,7 +3086,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     </span>
                   </span>
                   <span
-                    className={`font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
+                    className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
                   >
                     {tone.label}
                   </span>
@@ -3096,7 +3097,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     type="button"
                     onClick={() => handleInspectNakshatra(profile.nakIndex - 1)}
                     aria-label={isEn ? 'Previous Nakshatra' : 'पिछला नक्षत्र'}
-                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant"
+                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
                   >
                     {isEn ? 'Prev' : 'पिछला'}
                   </button>
@@ -3104,7 +3105,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     type="button"
                     onClick={() => handleInspectNakshatra(profile.nakIndex + 1)}
                     aria-label={isEn ? 'Next Nakshatra' : 'अगला नक्षत्र'}
-                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant"
+                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
                   >
                     {isEn ? 'Next' : 'अगला'}
                   </button>
@@ -3146,7 +3147,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     type="button"
                     onClick={() => setExploredNakIndex(null)}
                     aria-label={isEn ? 'Close Nakshatra inspector' : 'बंद करें'}
-                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant hover:text-light-on-surface"
+                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
                   >
                     <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                       close
@@ -3155,7 +3156,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 <span>
                   {isEn ? `Devata: ${profile.devataEn}` : `देवता: ${profile.devataHi}`}
                 </span>
@@ -3173,7 +3174,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               </div>
 
               {(profile.natalResidents.length > 0 || profile.transitResidents.length > 0) && (
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono tabular-nums">
                   {profile.natalResidents.length > 0 && (
                     <span className="px-2 py-0.5 rounded bg-amber-600/15 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/35">
                       {isEn ? 'Natal: ' : 'जन्म स्थित: '}
@@ -3216,18 +3217,18 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               aria-label={isEn ? 'Two-Target Vedic Synthesis' : 'द्वि-लक्ष्य ज्योतिष तुलना'}
               className={`pointer-events-auto absolute ${
                 isDockCollapsed ? 'bottom-12' : 'bottom-[132px] sm:bottom-[122px]'
-              } left-1/2 -translate-x-1/2 z-20 w-[min(680px,94vw)] max-h-[46%] sm:max-h-[58%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass}`}
+              } left-1/2 -translate-x-1/2 z-20 w-[min(680px,94vw)] max-h-[46%] sm:max-h-[58%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass} motion-reduce:transition-none`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
-                  <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-600/20 text-amber-800 dark:text-amber-300 border border-amber-500/40">
+                  <span className="font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-600/20 text-amber-800 dark:text-amber-300 border border-amber-500/40">
                     {isEn ? 'PAIR SYNTHESIS' : 'युग्म फल'}
                   </span>
                   <span className="font-title text-xs sm:text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
                     {isEn ? lockedPairSynthesis.headlineEn : lockedPairSynthesis.headlineHi}
                   </span>
                   <span
-                    className={`font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
+                    className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
                   >
                     {tone.label}
                   </span>
@@ -3241,14 +3242,14 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       setPinnedCompare(pairTargetB);
                       setPairTargetB(prevA);
                     }}
-                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant"
+                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
                   >
                     {isEn ? 'Swap A↔B' : 'अदल-बदल'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setPairTargetB(null)}
-                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant"
+                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
                   >
                     {isEn ? 'Pick New B' : 'नया B चुनें'}
                   </button>
@@ -3256,7 +3257,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     type="button"
                     onClick={handleClearCompare}
                     aria-label={isEn ? 'Close comparison' : 'तुलना बंद करें'}
-                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant hover:text-light-on-surface"
+                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                   >
                     <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                       close
@@ -3265,7 +3266,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+              <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums text-[11px]">
                 <span className="px-2 py-0.5 rounded bg-light-primary/15 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary font-semibold">
                   {isEn
                     ? lockedPairSynthesis.maitriOrTaraBadgeEn
@@ -3296,7 +3297,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
           <div
             className={`pointer-events-auto absolute ${
               isDockCollapsed ? 'bottom-12' : 'bottom-[132px] sm:bottom-[122px]'
-            } left-1/2 -translate-x-1/2 z-20 max-w-[94vw] rounded-full px-3.5 py-1.5 flex items-center gap-2 text-[11px] font-mono ${surfacePanelClass}`}
+            } left-1/2 -translate-x-1/2 z-20 max-w-[94vw] rounded-full px-3.5 py-1.5 flex items-center gap-2 text-[11px] font-mono tabular-nums ${surfacePanelClass}`}
           >
             <span className="text-amber-800 dark:text-amber-300 font-semibold">
               {isEn
@@ -3306,7 +3307,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
             <button
               type="button"
               onClick={handleClearCompare}
-              className="px-1.5 py-0.5 rounded bg-rose-600/15 text-rose-700 dark:text-rose-300 text-[10px] font-semibold"
+              className="px-1.5 py-0.5 rounded bg-rose-600/15 text-rose-700 dark:text-rose-300 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               {isEn ? 'Clear' : 'हटाएँ'}
             </button>
@@ -3328,7 +3329,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               aria-label={isEn ? 'Guided Jyotish Tour' : 'निर्देशित खगोल भ्रमण'}
               className={`pointer-events-auto absolute ${
                 isDockCollapsed ? 'bottom-12' : 'bottom-[132px] sm:bottom-[122px]'
-              } left-1/2 -translate-x-1/2 z-20 w-[min(640px,94vw)] max-h-[45%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass}`}
+              } left-1/2 -translate-x-1/2 z-20 w-[min(640px,94vw)] max-h-[45%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass} motion-reduce:transition-none`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-title text-xs sm:text-sm font-semibold text-light-primary dark:text-dark-primary">
@@ -3340,7 +3341,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     disabled={tourStepIdx === 0}
                     onClick={() => applyTourStep(tourStepIdx - 1)}
                     aria-label={isEn ? 'Previous tour stop' : 'पिछला चरण'}
-                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant disabled:opacity-40 hover:bg-light-surface-variant"
+                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant disabled:opacity-40 hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
                   >
                     {isEn ? 'Prev' : 'पीछे'}
                   </button>
@@ -3368,7 +3369,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     type="button"
                     onClick={() => setTourStepIdx(null)}
                     aria-label={isEn ? 'Exit tour' : 'भ्रमण बंद करें'}
-                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant hover:text-light-on-surface"
+                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
                   >
                     <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                       close
@@ -3391,7 +3392,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               type="button"
               onClick={handleFocusSelected}
               title={isEn ? 'Focus Graha (F)' : 'ग्रह ज़ूम (F)'}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant ${surfacePanelClass}`}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant ${surfacePanelClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors`}
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                 center_focus_strong
@@ -3402,7 +3403,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               type="button"
               onClick={onToggleAutoRotate}
               aria-label={autoRotate ? 'Pause orbit' : 'Rotate sphere'}
-              className={`inline-flex items-center justify-center w-8 h-8 rounded-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant ${surfacePanelClass}`}
+              className={`inline-flex items-center justify-center w-8 h-8 rounded-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant ${surfacePanelClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors`}
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 {autoRotate ? 'pause' : 'play_arrow'}
@@ -3412,7 +3413,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               type="button"
               onClick={handleResetOrbit}
               title={isEn ? 'Reset orbit (R)' : 'रीसेट (R)'}
-              className={`inline-flex items-center justify-center w-8 h-8 rounded-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant ${surfacePanelClass}`}
+              className={`inline-flex items-center justify-center w-8 h-8 rounded-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant ${surfacePanelClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors`}
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 my_location
@@ -3422,7 +3423,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               type="button"
               onClick={toggleFullscreen}
               title={isEn ? 'Fullscreen (Shift+F)' : 'पूर्णस्क्रीन (Shift+F)'}
-              className={`inline-flex items-center justify-center w-8 h-8 rounded-lg text-light-primary dark:text-dark-primary hover:bg-light-surface-variant ${surfacePanelClass}`}
+              className={`inline-flex items-center justify-center w-8 h-8 rounded-lg text-light-primary dark:text-dark-primary hover:bg-light-surface-variant ${surfacePanelClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors`}
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
@@ -3433,7 +3434,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
             <button
               type="button"
               onClick={onExpandObservatory}
-              className="pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
+              className="pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-medium hover:opacity-90 transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                 open_in_full
@@ -3446,7 +3447,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
         <div
           className={`pointer-events-none absolute bottom-2.5 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 w-[min(940px,95vw)] flex flex-col items-center transition-transform duration-200 ease-out ${
             isDockCollapsed ? 'translate-y-[calc(100%-26px)]' : 'translate-y-0'
-          }`}
+          } motion-reduce:transition-none`}
         >
           {/* Collapse / Expand Zen Mode Handle attached to top of dock */}
           <button
@@ -3454,7 +3455,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
             onClick={() => setIsDockCollapsed((v) => !v)}
             aria-expanded={!isDockCollapsed}
             title={isEn ? 'Toggle Controls (H)' : 'नियंत्रण दिखाएँ/छिपाएँ (H)'}
-            className={`pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-1 rounded-t-xl border-b-0 text-[11px] font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary ${surfacePanelClass}`}
+            className={`pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-1 rounded-t-xl border-b-0 text-[11px] font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary ${surfacePanelClass} transition-colors`}
           >
             <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
               {isDockCollapsed ? 'expand_less' : 'expand_more'}
@@ -3510,7 +3511,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                   type="button"
                   onClick={handleFocusSelected}
                   title={isEn ? 'Focus selected Graha (F)' : 'चयनित ग्रह पर ज़ूम (F)'}
-                  className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-medium whitespace-nowrap hover:opacity-90"
+                  className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-medium whitespace-nowrap hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                 >
                   <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                     center_focus_strong
@@ -3522,7 +3523,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                   onClick={onToggleAutoRotate}
                   aria-label={autoRotate ? 'Pause 3D orbit' : 'Play 3D orbit'}
                   title={isEn ? 'Toggle auto-orbit (Space)' : 'स्वतः घूर्णन (Space)'}
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 >
                   <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                     {autoRotate ? 'pause' : 'play_arrow'}
@@ -3533,7 +3534,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                   onClick={handleZoomIn}
                   aria-label="Zoom in"
                   title={isEn ? 'Zoom in (+)' : 'ज़ूम इन (+)'}
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 >
                   <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                     add
@@ -3544,7 +3545,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                   onClick={handleZoomOut}
                   aria-label="Zoom out"
                   title={isEn ? 'Zoom out (-)' : 'ज़ूम आउट (-)'}
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 >
                   <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                     remove
@@ -3554,7 +3555,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                   type="button"
                   onClick={handleResetOrbit}
                   title={isEn ? 'Reset orbit (R)' : 'रीसेट (R)'}
-                  className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-medium hover:bg-light-surface-variant"
+                  className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-medium hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 >
                   <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                     my_location
@@ -3569,7 +3570,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     isFullscreen
                       ? 'bg-rose-600 text-white'
                       : 'border border-light-primary/35 dark:border-dark-primary/40 bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary hover:bg-light-primary/20'
-                  }`}
+                  } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors`}
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
@@ -3686,7 +3687,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                             key={v}
                             type="button"
                             onClick={() => observatoryControls.onChangeVargaChart!(v)}
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold uppercase transition-colors ${
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums font-semibold uppercase transition-colors ${
                               on
                                 ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
                                 : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
@@ -3735,7 +3736,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                 </div>
 
                 {/* Smoothly Damped Layer Separation (Exploded Rings) Slider */}
-                <label className="flex items-center gap-2 text-[11px] font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <label className="flex items-center gap-2 text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   <span>{isEn ? 'Explode' : 'परत'}</span>
                   <input
                     type="range"
@@ -3750,7 +3751,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                 </label>
 
                 {/* Quick 9-Graha Direct Selector (1–9 shortcuts) */}
-                <div className="flex items-center gap-1 overflow-x-auto max-w-full py-0.5">
+                <div className="flex items-center gap-1 overflow-x-auto max-w-full py-0.5 overscroll-x-contain">
                   {primaryNodes.map((n, idx) => {
                     const active = n.key === selectedPlanetKey;
                     return (
@@ -3797,7 +3798,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                 {/* 1-Click Curated Observatory Scene Lenses */}
                 <div className="w-full flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
                   <div className="flex flex-wrap items-center gap-1">
-                    <span className="font-mono text-[10px] font-bold text-light-on-surface-variant dark:text-dark-on-surface-variant mr-1">
+                    <span className="font-mono tabular-nums text-[10px] font-bold text-light-on-surface-variant dark:text-dark-on-surface-variant mr-1">
                       {isEn ? 'Scene Lenses:' : 'खगोल दृश्य:'}
                     </span>
                     {(
@@ -3944,10 +3945,10 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       fastLoadMode
                         ? 'bg-amber-600 text-white border-transparent shadow-2xs'
                         : 'bg-light-surface-container-lowest dark:bg-dark-surface-container text-amber-800 dark:text-amber-300 border-amber-300/80 dark:border-amber-700/80 hover:bg-amber-50'
-                    }`}
+                    } motion-reduce:transition-none`}
                     title={isEn ? 'Toggle progressive fast load mode' : 'त्वरित लोड / सम्पूर्ण खगोल टॉगल'}
                   >
-                    <span className="material-symbols-outlined text-[13px]">
+                    <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
                       {fastLoadMode ? 'bolt' : 'all_inclusive'}
                     </span>
                     <span>{fastLoadMode ? (isEn ? '⚡ Fast Mode' : '⚡ त्वरित लोड') : (isEn ? '🌌 All Layers' : '🌌 सम्पूर्ण खगोल')}</span>
@@ -4223,13 +4224,13 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
 
                 {showPrecessionSayana && (
                   <div className="w-full flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40">
-                    <span className="font-mono text-[10px] text-indigo-700 dark:text-indigo-300 whitespace-nowrap">
+                    <span className="font-mono tabular-nums text-[10px] text-indigo-700 dark:text-indigo-300 whitespace-nowrap">
                       {isEn
                         ? `Axial Epoch: ${precessionYears === 0 ? 'Present (Dhruva · Polaris)' : `${precessionYears > 0 ? '+' : ''}${precessionYears} yrs`}`
                         : `अक्षीय युग: ${precessionYears === 0 ? 'वर्तमान (ध्रुव तारा)' : `${precessionYears > 0 ? '+' : ''}${precessionYears} वर्ष`}`}
                     </span>
                     <div className="flex-1 min-w-[120px] flex items-center gap-2">
-                      <span className="font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <span className="font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         -13k
                       </span>
                       <input
@@ -4246,7 +4247,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                         }
                         className="w-full accent-indigo-600 dark:accent-indigo-400 cursor-pointer"
                       />
-                      <span className="font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <span className="font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         +13k
                       </span>
                     </div>
@@ -4254,7 +4255,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       <button
                         type="button"
                         onClick={() => setPrecessionYears(0)}
-                        className="px-2 py-0.5 rounded font-mono text-[10px] border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant"
+                        className="px-2 py-0.5 rounded font-mono tabular-nums text-[10px] border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
                       >
                         {isEn ? '0 yr' : 'वर्तमान'}
                       </button>
@@ -4262,7 +4263,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                   </div>
                 )}
 
-                <div className="w-full flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 text-[10px] font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <div className="w-full flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 text-[10px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
                       {isEn ? 'Drishti Bala Color Intensity:' : 'दृष्टि बल रंग तीव्रता:'}
@@ -4284,7 +4285,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     <button
                       type="button"
                       onClick={() => webglRef.current?.replayDrishtiArcs()}
-                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-light-primary/15 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary border border-light-primary/35 dark:border-dark-primary/35 hover:bg-light-primary/25 transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-light-primary/15 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary border border-light-primary/35 dark:border-dark-primary/35 hover:bg-light-primary/25 dark:hover:bg-dark-primary/25 transition-colors"
                     >
                       <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
                         timeline
@@ -4309,7 +4310,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                           ? 'Pause ephemeris playback'
                           : 'Play ephemeris playback'
                       }
-                      className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface"
+                      className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                     >
                       <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                         {observatoryControls.isTimePlaying ? 'pause' : 'play_arrow'}
@@ -4323,7 +4324,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                   </div>
 
                   <div className="flex-1 min-w-[120px] flex items-center gap-2">
-                    <span className="font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <span className="font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       -30d
                     </span>
                     <input
@@ -4336,7 +4337,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       aria-label={isEn ? 'Scrub transits ±30 days' : '±३० दिन गोचर स्क्रबर'}
                       className="w-full accent-light-primary dark:accent-dark-primary cursor-pointer"
                     />
-                    <span className="font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <span className="font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       +30d
                     </span>
                   </div>
@@ -4363,7 +4364,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       <button
                         type="button"
                         onClick={observatoryControls.onApplyDate}
-                        className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-light-primary/40 dark:border-dark-primary/40 text-light-primary dark:text-dark-primary hover:bg-light-primary/10 whitespace-nowrap"
+                        className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-light-primary/40 dark:border-dark-primary/40 text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/10 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                       >
                         {isEn ? 'Apply' : 'लागू'}
                       </button>
@@ -4383,14 +4384,14 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                           {observatoryControls.formattedTimeStr}
                         </span>
                         {observatoryControls.lagnaRashiLabel && (
-                          <span className="font-mono text-[11px] text-amber-700 dark:text-amber-300 whitespace-nowrap">
+                          <span className="font-mono tabular-nums text-[11px] text-amber-700 dark:text-amber-300 whitespace-nowrap">
                             · {observatoryControls.lagnaRashiLabel}
                           </span>
                         )}
                       </div>
 
                       <div className="flex-1 min-w-[120px] flex items-center gap-2">
-                        <span className="font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        <span className="font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                           00:00
                         </span>
                         <input
@@ -4405,7 +4406,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                           aria-label={isEn ? 'Scrub intraday clock (Lagna & Horizon)' : 'दैनिक घड़ी समय स्क्रबर'}
                           className="w-full accent-amber-600 dark:accent-amber-400 cursor-pointer"
                         />
-                        <span className="font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        <span className="font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                           23:45
                         </span>
                       </div>
@@ -4414,7 +4415,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                         <button
                           type="button"
                           onClick={observatoryControls.onResetToNow}
-                          className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant hover:text-light-on-surface"
+                          className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                         >
                           {isEn ? 'Now' : 'अभी'}
                         </button>
@@ -4432,7 +4433,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     <div className="flex flex-wrap items-center gap-1.5">
                       {observatoryControls.solarSkyData && (
                         <span
-                          className={`px-2 py-0.5 rounded font-mono text-[10px] font-semibold whitespace-nowrap border ${
+                          className={`px-2 py-0.5 rounded font-mono tabular-nums text-[10px] font-semibold whitespace-nowrap border ${
                             observatoryControls.solarSkyData.inRahuKaal
                               ? 'bg-rose-600/15 text-rose-700 dark:text-rose-300 border-rose-500/40'
                               : observatoryControls.solarSkyData.inAbhijit
@@ -4457,7 +4458,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                               observatoryControls.onChangeDayOffset(m.dayOffset);
                               onSelectPlanet(m.planetKey);
                             }}
-                            className={`px-2 py-0.5 rounded font-mono text-[10px] whitespace-nowrap border transition-colors ${
+                            className={`px-2 py-0.5 rounded font-mono tabular-nums text-[10px] whitespace-nowrap border transition-colors ${
                               active
                                 ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-transparent'
                                 : 'bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant/80 dark:border-dark-outline-variant/80 hover:border-light-primary'
@@ -4471,8 +4472,8 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
 
                     {observatoryControls.celestialEvents &&
                       observatoryControls.celestialEvents.length > 0 && (
-                        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                          <span className="font-mono text-[10px] uppercase tracking-wider text-sky-700 dark:text-sky-300 shrink-0 font-semibold">
+                        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 overscroll-x-contain">
+                          <span className="font-mono tabular-nums text-[10px] uppercase tracking-wider text-sky-700 dark:text-sky-300 shrink-0 font-semibold">
                             {isEn ? 'Sky Events:' : 'खगोल संयोग:'}
                           </span>
                           {observatoryControls.celestialEvents.map((evt) => {
@@ -4492,7 +4493,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                                     webglRef.current?.focusLongitude(evt.targetLonDeg, 2.35);
                                   }, 80);
                                 }}
-                                className={`px-2 py-0.5 rounded font-mono text-[10px] whitespace-nowrap border transition-colors ${
+                                className={`px-2 py-0.5 rounded font-mono tabular-nums text-[10px] whitespace-nowrap border transition-colors ${
                                   active
                                     ? 'bg-sky-700 dark:bg-sky-500 text-white dark:text-slate-950 border-transparent'
                                     : 'bg-sky-600/10 dark:bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-500/35 hover:border-sky-500'

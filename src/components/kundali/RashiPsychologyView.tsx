@@ -90,7 +90,7 @@ export const RashiPsychologyView: React.FC<RashiPsychologyViewProps> = ({ langua
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-1 border-b border-light-outline-variant/60 pb-3">
+      <section className="flex flex-col gap-1 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
         <span className="text-xs font-semibold text-purple-600 dark:text-purple-400 uppercase tracking-wider">
           {pickLang(languageMode, 'चन्द्र राशि एवं मानसिक स्वभाव विज्ञान', 'Chandra Rashi Psychological Archetype')}
         </span>
@@ -100,12 +100,17 @@ export const RashiPsychologyView: React.FC<RashiPsychologyViewProps> = ({ langua
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-        <div className="lg:col-span-6 rounded-2xl border border-purple-500/30 bg-gradient-to-br from-purple-500/[0.06] via-light-surface-container-lowest to-indigo-500/[0.04] p-6 flex flex-col items-center justify-center shadow-sm">
-          <svg ref={svgRef} className="w-full max-w-[340px] h-auto" />
+        <div className="lg:col-span-6 rounded-2xl border border-purple-500/30 bg-gradient-to-br from-purple-500/[0.06] via-light-surface-container-lowest dark:via-dark-surface-container-low to-indigo-500/[0.04] p-6 flex flex-col items-center justify-center shadow-sm">
+          <svg
+            ref={svgRef}
+            className="w-full max-w-[340px] h-auto"
+            role="img"
+            aria-label={pickLang(languageMode, `${rashiName} राशि मनोविज्ञान राडार`, `${rashiName} Rashi psychological traits radar chart`)}
+          />
         </div>
 
         <div className="lg:col-span-6 space-y-4">
-          <div className="p-5 rounded-2xl border border-light-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-sm space-y-3">
+          <div className="p-5 rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-sm space-y-3">
             <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
               {pickLang(languageMode, 'व्यवहारगत विशेषताएं व मानसिक प्रवृत्ति', 'Behavioral Traits & Inner Archetype')}
             </h3>

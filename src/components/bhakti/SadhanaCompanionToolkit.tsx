@@ -6,6 +6,7 @@ import { useUserProfile } from '../../context/UserProfileContext';
 import { useToast } from '../../context/ToastContext';
 import { getPlanetNameEn } from '../../lib/dashaTransitionEngine';
 import { formatDigits } from '../../lib/numeralUtils';
+import { getSharedAudioContext } from '../../lib/uxEnhancements';
 
 interface SadhanaCompanionToolkitProps {
   panchang: PanchangData;
@@ -227,11 +228,8 @@ function getTodayDateKey(): string {
 
 function playSingingBowlChime(isComplete: boolean): void {
   try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = getSharedAudioContext();
+    if (!ctx) return;
     const now = ctx.currentTime;
     const baseFreq = isComplete ? 528 : 432;
     const freqs = isComplete ? [baseFreq, baseFreq * 1.5, baseFreq * 2] : [baseFreq, baseFreq * 2];
@@ -246,12 +244,17 @@ function playSingingBowlChime(isComplete: boolean): void {
       gain.gain.exponentialRampToValueAtTime(0.0001, now + (isComplete ? 2.4 : 1.1));
       osc.connect(gain);
       gain.connect(ctx.destination);
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          gain.disconnect();
+        } catch {
+          // already disconnected
+        }
+      };
       osc.start(now);
       osc.stop(now + (isComplete ? 2.5 : 1.2));
     });
-    window.setTimeout(() => {
-      void ctx.close();
-    }, 2800);
   } catch {
     // Web Audio unavailable
   }
@@ -514,7 +517,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
     showToast(isEn ? 'Sankalp journal exported (.txt)' : 'संकल्प डायरी डाउनलोड हुई', {
       tone: 'success',
     });
@@ -606,7 +609,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
         <div
           role="tablist"
           aria-label={isEn ? 'Sadhana tools' : 'साधना उपकरण'}
-          className="flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0"
+          className="flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0 overscroll-x-contain"
         >
           {(
             [
@@ -676,7 +679,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
               type="button"
               onClick={() => void handleCopyMantra(card.data.devanagari, card.data.roman)}
               title={isEn ? 'Copy Beej Mantra' : 'बीज मंत्र कॉपी करें'}
-              className="px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+              className="px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
             >
               <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                 content_copy
@@ -700,7 +703,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
           </div>
           <div className="h-1.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
             <div
-              className="h-full bg-light-primary dark:bg-dark-primary transition-all"
+              className="h-full bg-light-primary dark:bg-dark-primary transition-all motion-reduce:transition-none"
               style={{ width: `${upaayPct}%` }}
             />
           </div>
@@ -756,7 +759,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
                       type="button"
                       onClick={() => handleRemoveCustomUpaay(item.id)}
                       aria-label={isEn ? 'Delete custom Upaay' : 'उपाय हटाएँ'}
-                      className="text-light-on-surface-variant hover:text-light-error p-0.5 shrink-0"
+                      className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error p-0.5 shrink-0 transition-colors"
                     >
                       <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                         delete
@@ -769,7 +772,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
           </div>
 
           <form onSubmit={handleAddCustomUpaay} className="flex flex-wrap items-center gap-2 pt-1">
-            <input
+            <input aria-label="Input in Sadhana Companion Toolkit"
               type="text"
               value={newUpaayText}
               onChange={(e) => setNewUpaayText(e.target.value)}
@@ -792,7 +795,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
             <button
               type="submit"
               disabled={newUpaayText.trim().length < 3}
-              className="px-3 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-medium disabled:opacity-45 whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-medium disabled:opacity-45 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               {isEn ? '+ Add Upaay' : '+ उपाय जोड़ें'}
             </button>
@@ -810,7 +813,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
             <button
               type="button"
               onClick={incrementMalaBead}
-              className="w-36 h-36 rounded-full border-2 border-light-primary dark:border-dark-primary bg-light-surface-container-low dark:bg-dark-surface-container hover:bg-light-primary/10 active:scale-95 transition-all flex flex-col items-center justify-center gap-0.5 select-none"
+              className="w-36 h-36 rounded-full border-2 border-light-primary dark:border-dark-primary bg-light-surface-container-low dark:bg-dark-surface-container hover:bg-light-primary/10 dark:hover:bg-dark-primary/10 active:scale-95 transition-all flex flex-col items-center justify-center gap-0.5 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 motion-reduce:transition-none"
             >
               <span className="font-mono tabular-nums text-3xl font-bold text-light-primary dark:text-dark-primary">
                 {fmt(malaBeads)}
@@ -904,7 +907,12 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
           <div className="md:col-span-5 flex flex-col items-center gap-2 py-2">
             <div className="relative w-36 h-36 flex items-center justify-center">
-              <svg viewBox="0 0 120 120" className="w-full h-full">
+              <svg
+                viewBox="0 0 120 120"
+                className="w-full h-full"
+                role="img"
+                aria-label={isEn ? 'Guided Vedic Pranayama breath pacer ring' : 'वैदिक प्राणायाम श्वास चक्र'}
+              >
                 <circle
                   cx="60"
                   cy="60"
@@ -923,7 +931,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
                       : 34
                   }
                   fill="currentColor"
-                  className="text-light-primary/15 dark:text-dark-primary/20 transition-all duration-1000"
+                  className="text-light-primary/15 dark:text-dark-primary/20 transition-all duration-1000 motion-reduce:transition-none"
                 />
                 <circle
                   cx="60"
@@ -936,7 +944,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2.5"
-                  className="text-light-primary dark:text-dark-primary transition-all duration-1000"
+                  className="text-light-primary dark:text-dark-primary transition-all duration-1000 motion-reduce:transition-none"
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
@@ -1038,7 +1046,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
       {activeTab === 'journal' && (
         <div className="flex flex-col gap-3">
           <form onSubmit={handleSaveJournal} className="flex flex-col gap-2">
-            <textarea
+            <textarea aria-label="Text entry in Sadhana Companion Toolkit"
               rows={2}
               value={journalDraft}
               onChange={(e) => setJournalDraft(e.target.value)}
@@ -1078,7 +1086,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
                   <button
                     type="button"
                     onClick={handleExportJournal}
-                    className="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-xs text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0"
+                    className="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-xs text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                   >
                     {isEn ? 'Export .txt' : 'डाउनलोड .txt'}
                   </button>
@@ -1086,7 +1094,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
                 <button
                   type="submit"
                   disabled={journalDraft.trim().length < 3}
-                  className="px-3 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-medium disabled:opacity-45 whitespace-nowrap shrink-0"
+                  className="px-3 py-1.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-medium disabled:opacity-45 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                 >
                   {isEn ? 'Save Sankalp' : 'संकल्प सहेजें'}
                 </button>
@@ -1115,7 +1123,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
                   <option value="reflective">{isEn ? 'Reflective' : 'चिंतनशील'}</option>
                 </select>
               </div>
-              <div className="flex flex-col gap-2 max-h-56 overflow-y-auto">
+              <div className="flex flex-col gap-2 max-h-56 overflow-y-auto overscroll-contain">
                 {journalEntries
                   .filter((e) => journalFilter === 'all' || e.mood === journalFilter)
                   .slice(0, 12)
@@ -1124,7 +1132,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
                       key={entry.id}
                       className="rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 p-2.5 text-xs flex flex-col gap-1"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         <span>
                           {entry.dateKey} · {entry.tithi} · {entry.nakshatra}
                         </span>

@@ -340,7 +340,7 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
             className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 via-indigo-600 to-sky-500 text-white flex items-center justify-center shadow-sm shadow-purple-500/25 shrink-0"
             aria-hidden="true"
           >
-            <span className="material-symbols-outlined text-[18px]">planet</span>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">planet</span>
           </span>
           <div className="flex flex-col gap-0.5 min-w-0">
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-purple-900/80 dark:text-purple-200/90">
@@ -489,7 +489,7 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
             <button
               type="button"
               onClick={onOpenShareStudio}
-              className="min-h-[30px] inline-flex items-center gap-1 px-2.5 rounded-lg border border-purple-300 dark:border-purple-700 bg-white/80 dark:bg-dark-surface-container text-[11px] font-semibold text-purple-700 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition-colors whitespace-nowrap"
+              className="min-h-[30px] inline-flex items-center gap-1 px-2.5 rounded-lg border border-purple-300 dark:border-purple-700 bg-white/80 dark:bg-dark-surface-container text-[11px] font-semibold text-purple-700 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                 auto_awesome_mosaic
@@ -555,7 +555,7 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
                   isSelected
                     ? 'border-purple-500 bg-purple-500/15 text-light-on-surface dark:text-dark-on-surface shadow-2xs'
                     : 'border-purple-200/70 dark:border-purple-800/60 bg-white/75 dark:bg-dark-surface-container/60 text-light-on-surface dark:text-dark-on-surface hover:border-purple-400'
-                }`}
+                } motion-reduce:transition-none`}
               >
                 <span
                   className="text-xs font-bold leading-none"
@@ -594,7 +594,7 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
             </div>
           )}
           {chartMode === 'matrix' ? (
-            <div className="rounded-xl border border-purple-200/80 dark:border-purple-800/70 bg-white/80 dark:bg-dark-surface-container/70 p-2 overflow-x-auto">
+            <div className="rounded-xl border border-purple-200/80 dark:border-purple-800/70 bg-white/80 dark:bg-dark-surface-container/70 p-2 overflow-x-auto overscroll-x-contain">
               <svg
                 ref={svgMatrixRef}
                 tabIndex={0}
@@ -1215,7 +1215,7 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
                   {mapData.natalTriggers.length}
                 </span>
               </div>
-              <div className="flex flex-col gap-1 max-h-[120px] overflow-y-auto pr-1">
+              <div className="flex flex-col gap-1 max-h-[120px] overflow-y-auto pr-1 overscroll-contain">
                 {mapData.natalTriggers.slice(0, 8).map((tr) => (
                   <button
                     key={tr.id}
@@ -1264,7 +1264,7 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
             </div>
 
             {displayedIngresses.length > 0 ? (
-              <div className="flex flex-col gap-1 max-h-[140px] overflow-y-auto pr-1">
+              <div className="flex flex-col gap-1 max-h-[140px] overflow-y-auto pr-1 overscroll-contain">
                 {displayedIngresses.slice(0, 12).map((ev) => (
                   <button
                     key={ev.id}

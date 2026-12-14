@@ -1,3 +1,4 @@
+import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   DashaPlanetKey,
@@ -325,7 +326,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
   return (
     <article
       aria-label={isEn ? 'Dasha Psychology and Mental Rhythm Insight' : 'दशा मनोविज्ञान एवं आंतरिक चेतना अंतर्दृष्टि'}
-      className={`rounded-2xl border border-indigo-300/80 dark:border-indigo-700/80 bg-gradient-to-br from-indigo-500/10 via-white to-amber-500/10 dark:from-indigo-950/45 dark:via-dark-surface-container-low dark:to-amber-950/30 p-3.5 sm:p-4 shadow-sm flex flex-col justify-between gap-3 relative overflow-hidden transition-all ${className}`}
+      className={`rounded-2xl border border-indigo-300/80 dark:border-indigo-700/80 bg-gradient-to-br from-indigo-500/10 via-white to-amber-500/10 dark:from-indigo-950/45 dark:via-dark-surface-container-low dark:to-amber-950/30 p-3.5 sm:p-4 shadow-sm flex flex-col justify-between gap-3 relative overflow-hidden transition-all ${className} motion-reduce:transition-none`}
     >
       {/* Decorative celestial background ambient aura */}
       <div
@@ -340,7 +341,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
             className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 via-purple-600 to-fuchsia-600 text-white flex items-center justify-center font-bold shadow-sm shadow-indigo-500/25 shrink-0"
             aria-hidden="true"
           >
-            <span className="material-symbols-outlined text-[18px]">psychology</span>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">psychology</span>
           </span>
 
           <div className="flex flex-col gap-0.5">
@@ -401,7 +402,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
               isExpanded
                 ? 'bg-indigo-600 text-white border-indigo-700 shadow-indigo-500/20'
                 : 'border-indigo-300 dark:border-indigo-700 bg-indigo-50/90 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/60'
-            }`}
+            } motion-reduce:transition-none`}
           >
             <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
               {isExpanded ? 'unfold_less' : 'cognition'}
@@ -418,7 +419,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
               type="button"
               onClick={onOpenShareStudio}
               title={isEn ? 'Generate & Export Visual Share Card' : 'विजुअल शेयर कार्ड तैयार करें'}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-200/80 dark:border-indigo-800/80 bg-white/80 dark:bg-dark-surface-container text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors shadow-2xs whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-200/80 dark:border-indigo-800/80 bg-white/80 dark:bg-dark-surface-container text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors shadow-2xs whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                 auto_awesome_mosaic
@@ -431,7 +432,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
             type="button"
             onClick={handleCopyInsight}
             title={isEn ? 'Copy psychological summary' : 'मनोवैज्ञानिक सार कॉपी करें'}
-            className="w-7 h-7 rounded-lg border border-indigo-200/80 dark:border-indigo-800/80 bg-white/80 dark:bg-dark-surface-container flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+            className="w-7 h-7 rounded-lg border border-indigo-200/80 dark:border-indigo-800/80 bg-white/80 dark:bg-dark-surface-container flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
               {copied ? 'done' : 'content_copy'}
@@ -457,7 +458,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
             ? (isEn ? 'Click to collapse detailed Vedic analysis' : 'गहन वैदिक विश्लेषण समेटने के लिए क्लिक करें')
             : (isEn ? 'Click to reveal deeper psychological analysis' : 'गहन मनोवैज्ञानिक विश्लेषण खोलने के लिए क्लिक करें')
         }
-        className="relative z-10 bg-white/75 dark:bg-dark-surface-container/70 hover:bg-white/95 dark:hover:bg-dark-surface-container border border-indigo-200/80 dark:border-indigo-800/60 hover:border-indigo-400 dark:hover:border-indigo-600 rounded-xl p-3 flex flex-col gap-2 shadow-2xs transition-all cursor-pointer group"
+        className="relative z-10 bg-white/75 dark:bg-dark-surface-container/70 hover:bg-white/95 dark:hover:bg-dark-surface-container border border-indigo-200/80 dark:border-indigo-800/60 hover:border-indigo-400 dark:hover:border-indigo-600 rounded-xl p-3 flex flex-col gap-2 shadow-2xs transition-all cursor-pointer group motion-reduce:transition-none"
       >
         <p className="text-xs sm:text-[13px] leading-relaxed text-light-on-surface dark:text-dark-on-surface font-medium">
           {synthesisSummary}
@@ -507,7 +508,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
         {/* Expansion Affordance Strip */}
         <div className="pt-2 border-t border-indigo-100/70 dark:border-indigo-900/40 flex items-center justify-between text-xs font-semibold text-indigo-700 dark:text-indigo-300">
           <span className="inline-flex items-center gap-1.5 group-hover:underline">
-            <span className="material-symbols-outlined text-[16px] transition-transform group-hover:scale-110" aria-hidden="true">
+            <span className="material-symbols-outlined text-[16px] transition-transform group-hover:scale-110 motion-reduce:transition-none" aria-hidden="true">
               {isExpanded ? 'expand_less' : 'psychology_alt'}
             </span>
             <span>
@@ -538,7 +539,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
               activeTab === 'overview'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-white'
-            }`}
+            } motion-reduce:transition-none`}
           >
             {isEn ? 'Mindset & Drive' : 'मनोभाव व प्रेरक शक्ति'}
           </button>
@@ -551,7 +552,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
               activeTab === 'shadows'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-white'
-            }`}
+            } motion-reduce:transition-none`}
           >
             {isEn ? 'Strengths & Blindspots' : 'संज्ञानात्मक बल व छाया'}
           </button>
@@ -564,7 +565,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
               activeTab === 'grounding'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-white'
-            }`}
+            } motion-reduce:transition-none`}
           >
             {isEn ? 'Grounding & Mantra' : 'दैनिक मानसिक लंगर'}
           </button>
@@ -654,7 +655,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
                     : `${antar.nameHi} शांति बीज मंत्र`}
                 </span>
               </div>
-              <p className="font-mono text-purple-950 dark:text-purple-100 text-xs leading-snug font-medium">
+              <p className="font-mono tabular-nums text-purple-950 dark:text-purple-100 text-xs leading-snug font-medium">
                 {antar.mantraHi}
               </p>
               <span className="text-[11px] text-purple-800/80 dark:text-purple-300/80">
@@ -669,7 +670,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
 
       {/* Expandable Dasha Detail View (Unfolds smoothly when active) */}
       {isExpanded && (
-        <div className="relative z-10 pt-1 transition-all">
+        <div className="relative z-10 pt-1 transition-all motion-reduce:transition-none">
           <ExpandableDashaDetailView
             dasha={dasha}
             kundali={kundali}
@@ -693,7 +694,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
           </div>
           <div className="w-full h-1.5 rounded-full bg-indigo-100 dark:bg-indigo-950 overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-amber-500 transition-all duration-500"
+              className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-amber-500 transition-all duration-500 motion-reduce:transition-none"
               style={{ width: `${Math.max(4, Math.min(100, progressPct))}%` }}
               role="progressbar"
               aria-valuenow={progressPct}
@@ -725,7 +726,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
             onClick={() => {
               const el = document.getElementById('home-dasha-timeline');
               if (el) {
-                el.scrollIntoView({ behavior: 'smooth' });
+                el.scrollIntoView({ behavior: getPreferredScrollBehavior() });
               } else if (onNavigate) {
                 onNavigate('kundali');
               }
@@ -746,7 +747,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
             >
               <span>{isEn ? 'Full Dasha Calendar' : 'संपूर्ण दशा कैलेंडर'}</span>
               <span
-                className="material-symbols-outlined text-[15px] group-hover:translate-x-0.5 transition-transform"
+                className="material-symbols-outlined text-[15px] group-hover:translate-x-0.5 transition-transform motion-reduce:transition-none"
                 aria-hidden="true"
               >
                 arrow_forward

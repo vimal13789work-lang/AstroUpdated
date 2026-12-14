@@ -114,7 +114,7 @@ export const D3RashiCompatibilityMatrix: React.FC<D3RashiCompatibilityMatrixProp
       .attr('transform', `translate(0, ${innerHeight})`)
       .call(d3.axisBottom(xScale).tickSize(0))
       .selectAll('text')
-      .attr('class', 'text-[9px] font-mono fill-current text-light-on-surface-variant')
+      .attr('class', 'text-[10px] font-mono tabular-nums fill-current text-light-on-surface-variant dark:text-dark-on-surface-variant')
       .attr('transform', 'rotate(-30)')
       .style('text-anchor', 'end');
 
@@ -122,7 +122,7 @@ export const D3RashiCompatibilityMatrix: React.FC<D3RashiCompatibilityMatrixProp
     g.append('g')
       .call(d3.axisLeft(yScale).tickSize(0))
       .selectAll('text')
-      .attr('class', 'text-[9px] font-bold fill-current text-light-on-surface');
+      .attr('class', 'text-[10px] font-bold fill-current text-light-on-surface dark:text-dark-on-surface');
 
     g.selectAll('.domain').remove();
   }, [isEn]);
@@ -138,8 +138,13 @@ export const D3RashiCompatibilityMatrix: React.FC<D3RashiCompatibilityMatrixProp
         </p>
       </div>
 
-      <div className="w-full overflow-x-auto">
-        <svg ref={svgRef} className="w-full h-auto min-w-[360px] sm:min-w-0" />
+      <div className="w-full overflow-x-auto overscroll-x-contain">
+        <svg
+          ref={svgRef}
+          className="w-full h-auto min-w-[360px] sm:min-w-0"
+          role="img"
+          aria-label={pickLang(languageMode, 'राशि अनुकूलता मैट्रिक्स ग्राफ', 'Rashi compatibility matrix heatmap')}
+        />
       </div>
     </div>
   );

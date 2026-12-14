@@ -92,7 +92,7 @@ export const D3AshtakavargaHeatmap: React.FC<D3AshtakavargaHeatmapProps> = ({
       .attr('x', (d) => xScale(d.id)! + xScale.bandwidth() / 2)
       .attr('y', (d) => yScale(d.bindus) - 5)
       .attr('text-anchor', 'middle')
-      .attr('class', 'font-mono text-[10px] font-bold fill-current text-light-on-surface dark:text-dark-on-surface')
+      .attr('class', 'font-mono tabular-nums text-[10px] font-bold fill-current text-light-on-surface dark:text-dark-on-surface')
       .text((d) => d.bindus);
 
     // X Axis labels
@@ -128,13 +128,18 @@ export const D3AshtakavargaHeatmap: React.FC<D3AshtakavargaHeatmapProps> = ({
             {pickLang(languageMode, '२८+ बिन्दु वाले भाव शुभ व शक्तिशाली माने जाते हैं', 'Houses with 28+ bindus indicate stellar strength')}
           </p>
         </div>
-        <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 shrink-0">
-          Total: {ashtakavarga.sarvaTotal || 337} Bindus
+        <span className="text-xs font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
+          {pickLang(languageMode, `कुल: ${ashtakavarga.sarvaTotal || 337} बिन्दु`, `Total: ${ashtakavarga.sarvaTotal || 337} Bindus`)}
         </span>
       </div>
 
-      <div className="w-full overflow-x-auto">
-        <svg ref={svgRef} className="w-full h-auto" />
+      <div className="w-full overflow-x-auto overscroll-x-contain">
+        <svg
+          ref={svgRef}
+          className="w-full h-auto"
+          role="img"
+          aria-label={pickLang(languageMode, 'सर्वषष्टकवर्ग बिन्दु हीटमैप', 'Sarvashtakavarga bindu strength heatmap')}
+        />
       </div>
     </div>
   );

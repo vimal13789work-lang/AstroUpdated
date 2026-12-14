@@ -324,10 +324,10 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
             className="text-amber-500/25"
           />
           {/* Cardinal 00 / 06 / 12 / 18 ticks */}
-          <text x="100" y="34" textAnchor="middle" className="fill-amber-700/70 dark:fill-amber-300/70 font-mono text-[8px] font-semibold">00</text>
-          <text x="168" y="103" textAnchor="middle" className="fill-amber-700/70 dark:fill-amber-300/70 font-mono text-[8px] font-semibold">06</text>
-          <text x="100" y="173" textAnchor="middle" className="fill-amber-700/70 dark:fill-amber-300/70 font-mono text-[8px] font-semibold">12</text>
-          <text x="32" y="103" textAnchor="middle" className="fill-amber-700/70 dark:fill-amber-300/70 font-mono text-[8px] font-semibold">18</text>
+          <text x="100" y="34" textAnchor="middle" className="fill-amber-700/70 dark:fill-amber-300/70 font-mono tabular-nums text-[8px] font-semibold">00</text>
+          <text x="168" y="103" textAnchor="middle" className="fill-amber-700/70 dark:fill-amber-300/70 font-mono tabular-nums text-[8px] font-semibold">06</text>
+          <text x="100" y="173" textAnchor="middle" className="fill-amber-700/70 dark:fill-amber-300/70 font-mono tabular-nums text-[8px] font-semibold">12</text>
+          <text x="32" y="103" textAnchor="middle" className="fill-amber-700/70 dark:fill-amber-300/70 font-mono tabular-nums text-[8px] font-semibold">18</text>
           {/* Interactive Clock Needle + Handle */}
           <g transform={`rotate(${needleAngle.toFixed(1)} 100 100)`}>
             <line
@@ -401,7 +401,7 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
               inBrahma
                 ? 'bg-purple-600 text-white border-purple-600 shadow-2xs'
                 : 'text-purple-700 dark:text-purple-300 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/20'
-            }`}
+            } motion-reduce:transition-none`}
           >
             {isEn ? 'Brahma' : 'ब्रह्म मुहूर्त'}
           </button>
@@ -413,7 +413,7 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
               inAbhijit
                 ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
                 : 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/20'
-            }`}
+            } motion-reduce:transition-none`}
           >
             {isEn ? 'Abhijit' : 'अभिजित'}
           </button>
@@ -425,7 +425,7 @@ export const SolarMuhuratDialCard: React.FC<SolarMuhuratDialCardProps> = ({
               inRahu
                 ? 'bg-rose-600 text-white border-rose-600 shadow-2xs'
                 : 'text-rose-700 dark:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/20'
-            }`}
+            } motion-reduce:transition-none`}
           >
             {isEn ? 'Rahu Kaal' : 'राहुकाल'}
           </button>

@@ -59,7 +59,7 @@ type CompactEntry = [
 
 const RAW_UPGRADES: CompactEntry[] = [
   // 1. DESIGN SYSTEM & ACCESSIBILITY (26 items: 1-26)
-  ['design-a11y', 'new', 'Swarna Sindoor Accent Palette', 'स्वर्ण सिंदूर मूल थीम पैलेट', 'Preserved archival parchment & vermilion palette with refined semantic contrast.', 'शास्त्रीय स्वर्ण पत्र व सिंदूर रंगों का संतुलित संयोजन।', 'settings', 'general'],
+  ['design-a11y', 'new', 'Surya Utsav Accent Palette', 'सूर्य उत्सव मूल थीम पैलेट', 'Vibrant vermilion, marigold gold & warm ivory palette with WCAG AA semantic contrast.', 'जीवंत सूर्य सिंदूरी, केसरिया व स्वर्ण रंगों का संतुलित संयोजन।', 'settings', 'general'],
   ['design-a11y', 'new', 'Neel Akash Celestial Accent Theme', 'नील आकाश खगोलीय थीम पैलेट', 'Switch entire app accent tokens to deep Jyotish indigo across light and dark modes.', 'संपूर्ण ऐप को नील आकाश खगोलीय रंग में बदलने की सुविधा।', 'settings', 'general'],
   ['design-a11y', 'new', 'Tulsi Harit Sattvic Accent Theme', 'तुलसी हरित सात्विक थीम पैलेट', 'Calming sacred emerald palette tuned for WCAG AA readability in both themes.', 'शांत सात्विक हरित पैलेट जो दिन और रात दोनों मोड में स्पष्ट दिखता है।', 'settings', 'general'],
   ['design-a11y', 'new', 'Kesariya Agni Solar Accent Theme', 'केसरिया अग्नि सूर्य थीम पैलेट', 'Warm solar saffron primary palette for devotional and morning Panchang reading.', 'प्रातःकालीन पंचांग व भक्ति पाठ हेतु केसरिया सूर्य पैलेट।', 'settings', 'general'],
@@ -94,7 +94,7 @@ const RAW_UPGRADES: CompactEntry[] = [
   ['navigation-shell', 'new', 'Global Workspace Breadcrumbs & Context Bar', 'संदर्भ ब्रेडक्रम्ब व त्वरित उपकरण पट्टी', 'Single-line bar displays active path, active profile, and recent history chips.', 'वर्तमान पथ, सक्रिय प्रोफ़ाइल और हाल ही में देखे गए अनुभाग एक पंक्ति में।', 'panchang', 'summary'],
   ['navigation-shell', 'new', 'Automatic Recent Views History Tracker', 'हाल ही में देखे गए अनुभागों का इतिहास', 'Tracks the last 8 visited tools across workspaces for 1-click return.', 'पिछले ८ देखे गए टूल्स पर एक क्लिक में वापस जाने की सुविधा।', 'home'],
   ['navigation-shell', 'new', 'Header Quick Family Profile Switcher', 'हेडर मेनू में त्वरित परिवार प्रोफ़ाइल स्विचर', 'Switch between saved family birth charts right from the top profile menu.', 'ऊपरी प्रोफ़ाइल मेनू से ही परिवार के किसी भी सदस्य की कुंडली चुनें।', 'home'],
-  ['navigation-shell', 'new', 'Alt+D Instant Dark/Light Theme Hotkey', 'Alt+D त्वरित डार्क/लाइट थीम शॉर्टकट', 'Toggle Swarna Patra and Sandhya Deep instantly from anywhere via keyboard.', 'किसी भी पेज से Alt+D दबाकर थीम बदलें।', 'home'],
+  ['navigation-shell', 'new', 'Alt+D Instant Dark/Light Theme Hotkey', 'Alt+D त्वरित डार्क/लाइट थीम शॉर्टकट', 'Toggle Surya Utsav and Nakshatra Deep instantly from anywhere via keyboard.', 'किसी भी पेज से Alt+D दबाकर थीम बदलें।', 'home'],
   ['navigation-shell', 'new', 'Alt+L Instant Language Cycle Hotkey', 'Alt+L त्वरित भाषा परिवर्तन शॉर्टकट', 'Cycle Hindi, Hinglish, and English without opening any dropdown.', 'बिना मेनू खोले Alt+L से हिंदी, हिंग्लिश व अंग्रेज़ी बदलें।', 'home'],
   ['navigation-shell', 'new', 'Alt+S Quick Share Card Studio Hotkey', 'Alt+S शेयर कार्ड स्टूडियो शॉर्टकट', 'Launch Visual Share Card Studio from any workspace with one shortcut.', 'कहीं से भी Alt+S से विजुअल शेयर कार्ड स्टूडियो खोलें।', 'home'],
   ['navigation-shell', 'new', 'Alt+G Quick Vedic Glossary Hotkey', 'Alt+G वैदिक शब्दकोश शॉर्टकट', 'Open the Vedic Jyotish dictionary immediately while reading charts.', 'कुंडली पढ़ते समय Alt+G से तुरंत शब्दकोश खोलें।', 'home'],

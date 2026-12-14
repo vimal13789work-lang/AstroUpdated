@@ -88,7 +88,7 @@ export const PanchapakshiSchedulerView: React.FC<PanchapakshiSchedulerViewProps>
           <button
             type="button"
             onClick={() => setUseCustomOverride((v) => !v)}
-            className="px-3.5 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0"
+            className="px-3.5 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0 transition-colors"
           >
             {useCustomOverride
               ? pickLang(languageMode, 'मेरी कुंडली पर लौटें', 'Use My Kundali')
@@ -100,7 +100,7 @@ export const PanchapakshiSchedulerView: React.FC<PanchapakshiSchedulerViewProps>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
             <label className="flex flex-col gap-1 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
               <span>{pickLang(languageMode, 'जन्म नक्षत्र', 'Janma Nakshatra')}</span>
-              <select
+              <select aria-label="Select option"
                 value={customNakIdx}
                 onChange={(e) => setCustomNakIdx(Number(e.target.value))}
                 className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-sm text-light-on-surface dark:text-dark-on-surface"
@@ -114,7 +114,7 @@ export const PanchapakshiSchedulerView: React.FC<PanchapakshiSchedulerViewProps>
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
               <span>{pickLang(languageMode, 'जन्म पक्ष', 'Birth Paksha')}</span>
-              <select
+              <select aria-label="Select option"
                 value={customBirthShukla ? 'shukla' : 'krishna'}
                 onChange={(e) => setCustomBirthShukla(e.target.value === 'shukla')}
                 className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-sm text-light-on-surface dark:text-dark-on-surface"
@@ -194,23 +194,23 @@ export const PanchapakshiSchedulerView: React.FC<PanchapakshiSchedulerViewProps>
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs sm:text-sm">
+        <div className="overflow-x-auto overscroll-x-contain">
+          <table aria-label="Panchapakshi Scheduler View data table" className="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <th className="py-2.5 pr-3 font-semibold">
+                <th scope="col" className="py-2.5 pr-3 font-semibold">
                   {pickLang(languageMode, 'याम व समय', 'Yama & Time')}
                 </th>
-                <th className="py-2.5 px-3 font-semibold">
+                <th scope="col" className="py-2.5 px-3 font-semibold">
                   {pickLang(languageMode, 'पक्षी अवस्था', 'State')}
                 </th>
-                <th className="py-2.5 px-3 font-semibold text-right">
+                <th scope="col" className="py-2.5 px-3 font-semibold text-right">
                   {pickLang(languageMode, 'ऊर्जा', 'Strength')}
                 </th>
-                <th className="py-2.5 px-3 font-semibold">
+                <th scope="col" className="py-2.5 px-3 font-semibold">
                   {pickLang(languageMode, 'होरा', 'Hora')}
                 </th>
-                <th className="py-2.5 pl-3 font-semibold">
+                <th scope="col" className="py-2.5 pl-3 font-semibold">
                   {pickLang(languageMode, 'उपयुक्त कार्य', 'Recommended Activity')}
                 </th>
               </tr>

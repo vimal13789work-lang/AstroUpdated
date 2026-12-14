@@ -295,6 +295,7 @@ class SadhanaSoundscapeEngine {
       choirFilter.frequency.setValueAtTime(540, now);
       choirFilter.Q.setValueAtTime(1.4, now);
       choirFilter.connect(this.masterGain);
+      this.nodes.push(choirFilter);
 
       const voices: { freq: number; type: OscillatorType; gain: number; lfoRate: number }[] = [
         { freq: 136.1, type: 'sine', gain: 0.42, lfoRate: 0.08 },
@@ -322,7 +323,7 @@ class SadhanaSoundscapeEngine {
         g.connect(choirFilter);
         osc.start(now);
         lfo.start(now);
-        this.nodes.push(osc, lfo);
+        this.nodes.push(osc, lfo, g, lfoGain);
       });
     } else if (presetId === 'temple-bells') {
       // Soft ambient drone bed + spaced resonant bronze temple bell chimes
@@ -334,7 +335,7 @@ class SadhanaSoundscapeEngine {
       bed.connect(bedGain);
       bedGain.connect(this.masterGain);
       bed.start(now);
-      this.nodes.push(bed);
+      this.nodes.push(bed, bedGain);
 
       const strikeBell = () => {
         if (!this.ctx || !this.isPlaying || !this.masterGain) return;
@@ -400,7 +401,7 @@ class SadhanaSoundscapeEngine {
       shimmerGain.connect(this.masterGain);
 
       src.start(now);
-      this.nodes.push(src);
+      this.nodes.push(src, bodyFilter, shimmerFilter, bodyGain, shimmerGain);
     } else if (presetId === 'tanpura') {
       const strings: { f: number; g: number; t: OscillatorType }[] = [
         { f: 136.1, g: 0.42, t: 'sine' },
@@ -417,7 +418,7 @@ class SadhanaSoundscapeEngine {
         osc.connect(g);
         g.connect(this.masterGain!);
         osc.start(now);
-        this.nodes.push(osc);
+        this.nodes.push(osc, g);
       });
     } else if (presetId === 'ganga-jal') {
       const bufferLen = ctx.sampleRate * 2;
@@ -446,7 +447,7 @@ class SadhanaSoundscapeEngine {
       filter.connect(g);
       g.connect(this.masterGain);
       src.start(now);
-      this.nodes.push(src);
+      this.nodes.push(src, filter, g);
     } else if (presetId === 'shankh-naad') {
       const hornOsc = ctx.createOscillator();
       hornOsc.type = 'sawtooth';
@@ -467,16 +468,16 @@ class SadhanaSoundscapeEngine {
       lfo.connect(lfoGain);
       lfoGain.connect(hornGain.gain);
       lfo.start(now);
-      this.nodes.push(lfo);
+      this.nodes.push(lfo, lfoGain);
 
       hornOsc.connect(hornFilter);
       hornFilter.connect(hornGain);
       hornGain.connect(this.masterGain);
       hornOsc.start(now);
-      this.nodes.push(hornOsc);
+      this.nodes.push(hornOsc, hornFilter, hornGain);
 
       this.intervalId = window.setInterval(() => {
-        if (!this.ctx || !this.masterGain) return;
+        if (!this.ctx || !this.masterGain || !this.isPlaying || this.ctx.state !== 'running') return;
         const chimeOsc = this.ctx.createOscillator();
         const chimeGain = this.ctx.createGain();
         chimeOsc.type = 'sine';
@@ -497,11 +498,11 @@ class SadhanaSoundscapeEngine {
       streamOsc.connect(streamGain);
       streamGain.connect(this.masterGain);
       streamOsc.start(now);
-      this.nodes.push(streamOsc);
+      this.nodes.push(streamOsc, streamGain);
 
       const dropFreqs = [1200, 1420, 980, 1600, 1100];
       this.intervalId = window.setInterval(() => {
-        if (!this.ctx || !this.masterGain) return;
+        if (!this.ctx || !this.masterGain || !this.isPlaying || this.ctx.state !== 'running') return;
         const dropOsc = this.ctx.createOscillator();
         const dropGain = this.ctx.createGain();
         const f = dropFreqs[Math.floor(Math.random() * dropFreqs.length)];
@@ -533,11 +534,11 @@ class SadhanaSoundscapeEngine {
       breezeSrc.connect(breezeFilter);
       breezeFilter.connect(this.masterGain);
       breezeSrc.start(now);
-      this.nodes.push(breezeSrc);
+      this.nodes.push(breezeSrc, breezeFilter);
 
       const chimeNotes = [528, 594, 660, 792, 880];
       this.intervalId = window.setInterval(() => {
-        if (!this.ctx || !this.masterGain) return;
+        if (!this.ctx || !this.masterGain || !this.isPlaying || this.ctx.state !== 'running') return;
         const chime = this.ctx.createOscillator();
         const cg = this.ctx.createGain();
         const note = chimeNotes[Math.floor(Math.random() * chimeNotes.length)];
@@ -646,16 +647,22 @@ export const AmbientAudioProvider: React.FC<AmbientAudioProviderProps> = ({
     }
   }, [isPlaying, effectiveVolume]);
 
+  // Stop audio engine cleanly if provider unmounts
+  useEffect(() => {
+    return () => {
+      sharedEngine.stop();
+    };
+  }, []);
+
   const togglePlay = useCallback(() => {
-    setIsPlaying((prev) => {
-      if (prev) {
-        sharedEngine.stop();
-        return false;
-      }
+    if (isPlaying) {
+      sharedEngine.stop();
+      setIsPlaying(false);
+    } else {
       sharedEngine.start(activePreset, effectiveVolume / 100);
-      return true;
-    });
-  }, [activePreset, effectiveVolume]);
+      setIsPlaying(true);
+    }
+  }, [isPlaying, activePreset, effectiveVolume]);
 
   const selectPreset = useCallback(
     (presetId: SoundscapePresetId) => {

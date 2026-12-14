@@ -38,6 +38,7 @@ import {
 import { AstroLeadDays } from '../../lib/astroAlerts';
 import { PWAInstallButton } from '../PWAInstallButton';
 import { useCloudSync } from '../../context/CloudSyncContext';
+import { MotionSubTabBar } from '../ui';
 import { useToast } from '../../context/ToastContext';
 import { AstroEngineSettingsCard } from './AstroEngineSettingsCard';
 import {
@@ -45,8 +46,7 @@ import {
   clearStorageKeys,
   downloadTextFile,
   getLocalStorageBreakdown,
-  triggerHaptic,
-} from '../../lib/uxEnhancements';
+  triggerHaptic, getPreferredScrollBehavior } from '../../lib/uxEnhancements';
 
 export type SettingsTabId = 'general' | 'homepage' | 'alerts' | 'data-pwa';
 
@@ -232,7 +232,21 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
   const handleImportHomepageLayoutJson = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      showToast(
+        isEn ? 'Layout file is too large (max 5 MB).' : 'लेआउट फ़ाइल बहुत बड़ी है (अधिकतम 5 MB)।',
+        'error'
+      );
+      e.target.value = '';
+      return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => {
+      showToast(
+        isEn ? 'Failed to read layout file.' : 'लेआउट फ़ाइल पढ़ने में त्रुटि आई।',
+        'error'
+      );
+    };
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result ?? '')) as {
@@ -303,11 +317,9 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
   );
 
   const updateNotif = (patch: Partial<NotificationPreferences>) => {
-    setNotifPrefs((prev) => {
-      const next = { ...prev, ...patch };
-      saveNotificationPrefs(next);
-      return next;
-    });
+    const next = { ...notifPrefs, ...patch };
+    setNotifPrefs(next);
+    saveNotificationPrefs(next);
   };
 
   const handleRequestPermission = async () => {
@@ -347,7 +359,25 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setPendingRestore(null);
+      setDataFeedback({
+        tone: 'err',
+        text: isEn
+          ? 'Backup file exceeds the 5 MB safety limit.'
+          : 'बैकअप फ़ाइल 5 MB की सुरक्षा सीमा से बड़ी है।',
+      });
+      e.target.value = '';
+      return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => {
+      setPendingRestore(null);
+      setDataFeedback({
+        tone: 'err',
+        text: isEn ? 'Could not read the selected backup file.' : 'चुनी गई बैकअप फ़ाइल पढ़ी नहीं जा सकी।',
+      });
+    };
     reader.onload = () => {
       try {
         const raw = typeof reader.result === 'string' ? reader.result : '';
@@ -396,7 +426,8 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
           key &&
           (key.startsWith('surya_panchang_') ||
             key.startsWith('surya_offline_cache_') ||
-            key.startsWith('astropi_'))
+            key.startsWith('astropi_') ||
+            key.startsWith('ui.'))
         ) {
           keysToRemove.push(key);
         }
@@ -427,14 +458,15 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
   return (
     <div className="flex flex-col gap-6">
       {/* Workspace Header */}
-      <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-light-outline-variant dark:border-dark-outline-variant pb-5">
+      <section className="rounded-2xl border border-rose-200/80 dark:border-amber-500/30 bg-gradient-to-br from-rose-50/90 via-white to-amber-50/85 dark:from-indigo-950/45 dark:via-dark-surface-container-low dark:to-amber-950/25 p-5 flex flex-col md:flex-row md:items-end justify-between gap-4 shadow-sm">
         <div>
-          <div className="text-xs font-medium text-light-secondary dark:text-dark-secondary">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-light-primary/10 dark:bg-dark-primary/15 text-xs font-bold text-light-primary dark:text-dark-primary">
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">verified_user</span>
             {isEn
               ? 'Local-First Configuration · Privacy-Preserving PWA'
               : 'स्थानीय-प्रथम सेटिंग्स · पूर्ण गोपनीयता व ऑफ़लाइन PWA'}
           </div>
-          <h1 className="font-headline text-3xl font-bold text-light-on-surface dark:text-dark-on-surface mt-1">
+          <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-light-on-surface dark:text-dark-on-surface mt-2">
             {isEn ? 'Settings & Utilities' : 'सेटिंग्स एवं उपयोगिताएँ'}
           </h1>
         </div>
@@ -444,7 +476,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
             <button
               type="button"
               onClick={onOpenUpgrades}
-              className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-lg border border-light-primary/60 dark:border-dark-primary/60 text-light-primary dark:text-dark-primary text-xs font-semibold hover:bg-light-primary/10 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl border border-light-primary/40 dark:border-dark-primary/50 bg-white/90 dark:bg-dark-surface-container text-light-primary dark:text-dark-primary text-xs font-bold hover:bg-light-primary/10 dark:hover:bg-dark-primary/10 whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                 auto_awesome
@@ -456,7 +488,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
             <button
               type="button"
               onClick={onOpenShortcuts}
-              className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface text-xs font-semibold hover:border-light-primary whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-white/90 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-bold hover:border-light-primary whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                 keyboard
@@ -467,7 +499,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
           <button
             type="button"
             onClick={onOpenShareStudio}
-            className="inline-flex items-center gap-2 px-4 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 min-h-[40px] rounded-xl bg-gradient-to-r from-[#C81E3A] via-[#EA580C] to-[#F59E0B] text-white text-xs font-bold hover:brightness-110 shadow-sm shadow-orange-600/25 whitespace-nowrap cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 motion-reduce:transition-none"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               auto_awesome_mosaic
@@ -478,31 +510,18 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
       </section>
 
       {/* Sub-navigation Tabs */}
-      <nav
-        aria-label="Settings Sections"
-        className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-light-outline-variant dark:border-dark-outline-variant pb-3"
-      >
-        {SUB_TABS.map((tab) => {
-          const active = activeSubTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveSubTab(tab.id)}
-              className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-semibold transition-colors whitespace-nowrap ${
-                active
-                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-2xs'
-                  : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                {tab.icon}
-              </span>
-              <span>{isEn ? tab.en : tab.hi}</span>
-            </button>
-          );
-        })}
-      </nav>
+      <MotionSubTabBar
+        layoutId="settings-subtabs"
+        ariaLabel="Settings Sections"
+        accent="amber"
+        activeId={activeSubTab}
+        onSelect={setActiveSubTab}
+        items={SUB_TABS.map((tab) => ({
+          id: tab.id,
+          label: isEn ? tab.en : tab.hi,
+          icon: tab.icon,
+        }))}
+      />
 
       {/* TAB 1: GENERAL & ASTRO */}
       {activeSubTab === 'general' && (
@@ -549,42 +568,42 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={() => setThemeMode('light')}
-                  className={`p-3.5 rounded-lg border text-left transition-colors flex items-center gap-3 ${
+                  className={`p-3.5 rounded-xl border text-left transition-all flex items-center gap-3 cursor-pointer ${
                     themeMode === 'light'
-                      ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15'
-                      : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container'
-                  }`}
+                      ? 'border-light-primary dark:border-dark-primary bg-gradient-to-r from-rose-50 to-amber-50 dark:from-dark-primary/15 dark:to-dark-secondary/10 shadow-xs'
+                      : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container hover:border-light-primary/40'
+                  } motion-reduce:transition-none`}
                 >
-                  <span className="w-8 h-8 rounded-full border border-[#D4C5B3] bg-[#FEF9F1] text-[#6E091C] flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-[18px]">light_mode</span>
+                  <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#C81E3A] to-[#EA580C] text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">light_mode</span>
                   </span>
                   <div>
-                    <div className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
-                      {isEn ? 'Swarna Patra' : 'स्वर्ण पत्र (Light)'}
+                    <div className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+                      {isEn ? 'Surya Utsav (Light)' : 'सूर्य उत्सव (Light)'}
                     </div>
                     <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {isEn ? 'Archival Parchment' : 'उज्ज्वल हस्तपत्र'}
+                      {isEn ? 'Vibrant Warm Radiance' : 'उज्ज्वल व जीवंत रंग'}
                     </div>
                   </div>
                 </button>
                 <button
                   type="button"
                   onClick={() => setThemeMode('dark')}
-                  className={`p-3.5 rounded-lg border text-left transition-colors flex items-center gap-3 ${
+                  className={`p-3.5 rounded-xl border text-left transition-all flex items-center gap-3 cursor-pointer ${
                     themeMode === 'dark'
-                      ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15'
-                      : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container'
-                  }`}
+                      ? 'border-light-primary dark:border-dark-primary bg-indigo-950/20 dark:bg-indigo-950/60 shadow-xs'
+                      : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container hover:border-dark-primary/40'
+                  } motion-reduce:transition-none`}
                 >
-                  <span className="w-8 h-8 rounded-full border border-[#44372C] bg-[#161210] text-[#E5AA4E] flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-[18px]">dark_mode</span>
+                  <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#141831] to-[#312E81] text-[#FFB703] border border-indigo-500/40 flex items-center justify-center shrink-0 shadow-xs">
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
                   </span>
                   <div>
-                    <div className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
-                      {isEn ? 'Sandhya Deep' : 'संध्या दीप (Dark)'}
+                    <div className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+                      {isEn ? 'Nakshatra Deep (Dark)' : 'नक्षत्र दीप (Dark)'}
                     </div>
                     <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {isEn ? 'Evening Sanctuary' : 'शांत संध्या मोड'}
+                      {isEn ? 'Starlit Cosmic Indigo' : 'जगमगाती नील रात्रि'}
                     </div>
                   </div>
                 </button>
@@ -684,7 +703,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                 </button>
               </div>
               <div className="relative flex items-center">
-                <span className="material-symbols-outlined text-[16px] text-light-on-surface-variant absolute left-2.5 pointer-events-none">
+                <span className="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 pointer-events-none" aria-hidden="true">
                   search
                 </span>
                 <input
@@ -700,9 +719,9 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                     type="button"
                     onClick={() => setCitySearchQuery('')}
                     aria-label={isEn ? 'Clear city search' : 'खोज हटाएँ'}
-                    className="absolute right-2 text-light-on-surface-variant hover:text-light-primary"
+                    className="absolute right-2 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[15px]">close</span>
+                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">close</span>
                   </button>
                 )}
               </div>
@@ -789,7 +808,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={handleResetVisualPreferences}
-                className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:border-light-primary whitespace-nowrap"
+                className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:border-light-primary whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
               >
                 {isEn ? 'Reset Visuals' : 'दृश्य रीसेट करें'}
               </button>
@@ -944,7 +963,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                   <span className="font-medium text-light-on-surface dark:text-dark-on-surface">
                     {isEn ? item.labelEn : item.labelHi}
                   </span>
-                  <input
+                  <input aria-label="Toggle option in Settings Workspace"
                     type="checkbox"
                     checked={item.checked}
                     onChange={item.onToggle}
@@ -974,7 +993,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={resetAstrologyPrefs}
-                className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary"
+                className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
               >
                 {isEn ? 'Reset Astro Prefs' : 'डिफ़ॉल्ट करें'}
               </button>
@@ -1012,7 +1031,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                   <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
                     {isEn ? item.en : item.hi}
                   </span>
-                  <input
+                  <input aria-label="Toggle option in Settings Workspace"
                     type="checkbox"
                     checked={astrologyPrefs[item.key]}
                     onChange={(e) =>
@@ -1071,38 +1090,38 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <input
+                <input aria-label="Input in Settings Workspace"
                   ref={layoutImportInputRef}
                   type="file"
                   accept="application/json"
                   onChange={handleImportHomepageLayoutJson}
-                  className="hidden"
+                  className="hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/50 dark:focus-visible:ring-dark-primary/50"
                 />
                 <button
                   type="button"
                   onClick={handleExportHomepageLayoutJson}
-                  className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary"
+                  className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 >
                   {isEn ? 'Export Layout JSON' : 'लेआउट निर्यात'}
                 </button>
                 <button
                   type="button"
                   onClick={() => layoutImportInputRef.current?.click()}
-                  className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary"
+                  className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary transition-colors"
                 >
                   {isEn ? 'Import Layout' : 'लेआउट आयात'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setAllHomepageBlocks(true)}
-                  className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container"
+                  className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
                 >
                   {isEn ? 'Enable All' : 'सभी चालू करें'}
                 </button>
                 <button
                   type="button"
                   onClick={resetHomepageConfig}
-                  className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-primary dark:text-dark-primary hover:bg-light-primary/10"
+                  className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 >
                   {isEn ? 'Reset Default' : 'डिफ़ॉल्ट क्रम'}
                 </button>
@@ -1160,7 +1179,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                     }`}
                   >
                     <label className="flex items-start gap-3 flex-1 min-w-0 cursor-pointer">
-                      <input
+                      <input aria-label="Toggle option in Settings Workspace"
                         type="checkbox"
                         checked={item.enabled}
                         onChange={() => toggleHomepageBlock(item.id)}
@@ -1190,18 +1209,18 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                         disabled={idx === 0}
                         onClick={() => moveHomepageBlockByStep(item.id, -1)}
                         aria-label={isEn ? 'Move up' : 'ऊपर ले जाएँ'}
-                        className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container disabled:opacity-35"
+                        className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container disabled:opacity-35 transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[16px]">arrow_upward</span>
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_upward</span>
                       </button>
                       <button
                         type="button"
                         disabled={idx === homepageConfig.length - 1}
                         onClick={() => moveHomepageBlockByStep(item.id, 1)}
                         aria-label={isEn ? 'Move down' : 'नीचे ले जाएँ'}
-                        className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container disabled:opacity-35"
+                        className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container disabled:opacity-35 transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_downward</span>
                       </button>
                     </div>
                   </div>
@@ -1225,14 +1244,14 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                   {isEn
                     ? 'Browser permission status:'
                     : 'ब्राउज़र सूचना अनुमति:'}{' '}
-                  <strong className="font-mono">{browserPerm}</strong>
+                  <strong className="font-mono tabular-nums">{browserPerm}</strong>
                 </p>
               </div>
               {browserPerm !== 'granted' && browserPerm !== 'unsupported' && (
                 <button
                   type="button"
                   onClick={handleRequestPermission}
-                  className="px-3.5 min-h-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold"
+                  className="px-3.5 min-h-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                 >
                   {isEn ? 'Enable Browser Alerts' : 'अनुमति सक्रिय करें'}
                 </button>
@@ -1250,7 +1269,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                     : 'अनुमति मिलने पर पुश सूचना एवं अन्यथा इन-ऐप सूचना दिखाता है।'}
                 </div>
               </div>
-              <input
+              <input aria-label="Toggle option in Settings Workspace"
                 type="checkbox"
                 checked={notifPrefs.enabled}
                 onChange={(e) => updateNotif({ enabled: e.target.checked })}
@@ -1285,11 +1304,11 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                   </button>
                 ))}
                 {notifPrefs.morningMode === 'custom' && (
-                  <input
+                  <input aria-label="Select time"
                     type="time"
                     value={notifPrefs.customTime}
                     onChange={(e) => updateNotif({ customTime: e.target.value })}
-                    className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-mono text-light-on-surface dark:text-dark-on-surface"
+                    className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface"
                   />
                 )}
               </div>
@@ -1314,7 +1333,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                   <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
                     {isEn ? row.en : row.hi}
                   </span>
-                  <input
+                  <input aria-label="Toggle option in Settings Workspace"
                     type="checkbox"
                     checked={notifPrefs[row.key]}
                     onChange={(e) => updateNotif({ [row.key]: e.target.checked })}
@@ -1365,26 +1384,26 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => handleSendTestAlert('morning')}
-                className="min-h-[40px] px-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-left text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary flex items-center justify-between"
+                className="min-h-[40px] px-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-left text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary flex items-center justify-between transition-colors"
               >
                 <span>{isEn ? 'Test Morning Panchang Summary' : 'प्रातः पंचांग सारांश परीक्षण'}</span>
-                <span className="material-symbols-outlined text-[16px]">send</span>
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">send</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleSendTestAlert('abhijit')}
-                className="min-h-[40px] px-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-left text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary flex items-center justify-between"
+                className="min-h-[40px] px-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-left text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary flex items-center justify-between transition-colors"
               >
                 <span>{isEn ? 'Test Abhijit Muhurat Alert' : 'अभिजित मुहूर्त अलर्ट परीक्षण'}</span>
-                <span className="material-symbols-outlined text-[16px]">send</span>
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">send</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleSendTestAlert('rahu')}
-                className="min-h-[40px] px-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-left text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary flex items-center justify-between"
+                className="min-h-[40px] px-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-left text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary flex items-center justify-between transition-colors"
               >
                 <span>{isEn ? 'Test Rahu Kaal Caution Alert' : 'राहुकाल सावधानी अलर्ट परीक्षण'}</span>
-                <span className="material-symbols-outlined text-[16px]">send</span>
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">send</span>
               </button>
             </div>
 
@@ -1392,7 +1411,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
               <div className="p-4 rounded-lg border border-light-tertiary/40 dark:border-dark-tertiary/40 bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-light-tertiary dark:text-dark-tertiary">
                   <span>{testAlertBanner.payload.categoryHi}</span>
-                  <span className="font-mono">{testAlertBanner.payload.sentAtHi}</span>
+                  <span className="font-mono tabular-nums">{testAlertBanner.payload.sentAtHi}</span>
                 </div>
                 <div className="text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
                   {testAlertBanner.payload.title}
@@ -1421,6 +1440,11 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                     src={cloudUser.photoURL}
                     alt={cloudUser.displayName || 'Google Account'}
                     referrerPolicy="no-referrer"
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
                     className="w-11 h-11 rounded-full object-cover border border-light-outline-variant dark:border-dark-outline-variant shrink-0"
                   />
                 ) : (
@@ -1447,7 +1471,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                     {isCloudSignedIn
                       ? `${cloudUser?.email ?? ''} · ${
                           lastSyncedAt
-                            ? `${isEn ? 'Last synced' : 'अंतिम सिंक'}: ${new Date(lastSyncedAt).toLocaleString()}`
+                            ? `${isEn ? 'Last synced' : 'अंतिम सिंक'}: ${new Date(lastSyncedAt).toLocaleString(isEn ? 'en-IN' : 'hi-IN')}`
                             : isEn
                               ? 'Ready to sync'
                               : 'सिंक हेतु तैयार'
@@ -1490,7 +1514,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                     >
                       <span
                         className={`material-symbols-outlined text-[16px] ${
-                          syncStatus === 'syncing' ? 'animate-spin' : ''
+                          syncStatus === 'syncing' ? 'animate-spin motion-reduce:animate-none' : ''
                         }`}
                         aria-hidden="true"
                       >
@@ -1509,7 +1533,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                     <button
                       type="button"
                       onClick={() => void signOutGoogle()}
-                      className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-error hover:text-light-error"
+                      className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-error hover:text-light-error transition-colors"
                     >
                       <span>{isEn ? 'Sign Out' : 'साइन-आउट'}</span>
                     </button>
@@ -1605,18 +1629,18 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                       type="button"
                       disabled={syncStatus === 'syncing' || !isOnlineNetwork}
                       onClick={() => void pushLocalToCloud()}
-                      className="inline-flex items-center gap-1.5 px-3 min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-3 min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary disabled:opacity-50 transition-colors"
                     >
-                      <span className="material-symbols-outlined text-[15px]">cloud_upload</span>
+                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">cloud_upload</span>
                       <span>{isEn ? 'Push Local → Cloud' : 'स्थानीय → क्लाउड भेजें'}</span>
                     </button>
                     <button
                       type="button"
                       disabled={syncStatus === 'syncing' || !isOnlineNetwork}
                       onClick={() => void pullCloudToLocal()}
-                      className="inline-flex items-center gap-1.5 px-3 min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-3 min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary disabled:opacity-50 transition-colors"
                     >
-                      <span className="material-symbols-outlined text-[15px]">cloud_download</span>
+                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">cloud_download</span>
                       <span>{isEn ? 'Pull Cloud → Local' : 'क्लाउड → स्थानीय लाएँ'}</span>
                     </button>
                   </div>
@@ -1633,13 +1657,13 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
             )}
 
             {cloudError && (
-              <div className="p-3 rounded-lg border border-light-error/35 bg-light-error-container/25 text-xs text-light-error dark:text-dark-error flex flex-col gap-1">
+              <div className="p-3 rounded-lg border border-light-error/35 dark:border-dark-error/35 bg-light-error-container/25 dark:bg-dark-error-container text-xs text-light-error dark:text-dark-error flex flex-col gap-1">
                 <span>{cloudError}</span>
                 {quotaUpgradeUrl && (
                   <a
                     href={quotaUpgradeUrl}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="underline font-semibold self-start"
                   >
                     {isEn ? 'Open Firestore Quota & Upgrade Console' : 'Firestore कोटा कंसोल खोलें'}
@@ -1698,7 +1722,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={handleDownloadBackup}
-                className="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   download
@@ -1706,17 +1730,17 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                 <span>{isEn ? 'Export Backup JSON' : 'बैकअप JSON डाउनलोड करें'}</span>
               </button>
 
-              <input
+              <input aria-label="Input in Settings Workspace"
                 ref={fileInputRef}
                 type="file"
                 accept="application/json,.json"
                 onChange={handleFileChange}
-                className="hidden"
+                className="hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/50 dark:focus-visible:ring-dark-primary/50"
               />
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-semibold hover:bg-light-surface-container"
+                className="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   upload_file
@@ -1731,14 +1755,14 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                   {isEn ? 'Backup File Verified — Ready to Restore' : 'बैकअप फ़ाइल सत्यापित — पुनर्स्थापन हेतु तैयार'}
                 </div>
                 <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {pendingRestore.deviceLabel} · {new Date(pendingRestore.exportedAt).toLocaleString()} ·{' '}
+                  {pendingRestore.deviceLabel} · {new Date(pendingRestore.exportedAt).toLocaleString(isEn ? 'en-IN' : 'hi-IN')} ·{' '}
                   {getBackupSummaryCounts(pendingRestore).profilesCount} {isEn ? 'profiles' : 'प्रोफ़ाइल'}
                 </div>
                 <div className="flex items-center gap-2 pt-1">
                   <button
                     type="button"
                     onClick={handleApplyRestore}
-                    className="px-3.5 py-1.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold"
+                    className="px-3.5 py-1.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                   >
                     {isEn ? 'Confirm & Restore' : 'पुष्टि करें व पुनर्स्थापित करें'}
                   </button>
@@ -1771,7 +1795,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmResetStep(true)}
-                  className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-error/40 text-light-error dark:text-dark-error text-xs font-medium hover:bg-light-error/10"
+                  className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-error/40 dark:border-dark-error/40 text-light-error dark:text-dark-error text-xs font-medium hover:bg-light-error/10 dark:hover:bg-dark-error/10 transition-colors"
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     delete_forever
@@ -1779,7 +1803,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                   <span>{isEn ? 'Reset All Local Data' : 'सभी स्थानीय डेटा रीसेट करें'}</span>
                 </button>
               ) : (
-                <div className="p-3 rounded-lg border border-light-error/40 bg-light-error-container/30 dark:bg-dark-error-container/20 flex flex-col gap-2">
+                <div className="p-3 rounded-lg border border-light-error/40 dark:border-dark-error/40 bg-light-error-container/30 dark:bg-dark-error-container/20 flex flex-col gap-2">
                   <p className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
                     {isEn
                       ? 'This will erase all locally saved profiles, journals, bookmarks, and preferences. Export a backup first if needed.'
@@ -1789,7 +1813,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                     <button
                       type="button"
                       onClick={handleResetLocalData}
-                      className="px-3.5 py-1.5 rounded-lg bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error text-xs font-semibold"
+                      className="px-3.5 py-1.5 rounded-lg bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                     >
                       {isEn ? 'Yes, Reset Everything' : 'हाँ, सब रीसेट करें'}
                     </button>
@@ -1823,9 +1847,9 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                 type="button"
                 onClick={refreshCacheStats}
                 aria-label={isEn ? 'Refresh cache stats' : 'कैश ताज़ा करें'}
-                className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary shrink-0"
+                className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
               >
-                <span className="material-symbols-outlined text-[16px]">refresh</span>
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</span>
               </button>
             </div>
 
@@ -1870,7 +1894,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                 <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
                   {isEn ? 'Manual AI fetch only (never auto-call on mount)' : 'केवल मैन्युअल क्लिक पर AI कॉल करें'}
                 </span>
-                <input
+                <input aria-label="Toggle option in Settings Workspace"
                   type="checkbox"
                   checked={settings.onlineManualOnly}
                   onChange={(e) => setOnlineManualOnly(e.target.checked)}
@@ -1914,7 +1938,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => clearCache()}
-                className="self-start px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary"
+                className="self-start px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary transition-colors"
               >
                 {isEn ? 'Clear All Offline Cache' : 'संपूर्ण ऑफ़लाइन कैश साफ़ करें'}
               </button>
@@ -1946,10 +1970,10 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                   window.setTimeout(() => {
                     document
                       .getElementById('astro-engine-settings')
-                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      ?.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'start' });
                   }, 60);
                 }}
-                className="px-3 min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/10 whitespace-nowrap"
+                className="px-3 min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/10 whitespace-nowrap transition-colors"
               >
                 {isEn ? 'Manage Engine' : 'इंजन प्रबंधन'}
               </button>
@@ -1971,7 +1995,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={() => setStorageRefreshTick((t) => t + 1)}
-                  className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-semibold hover:border-light-primary"
+                  className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-semibold hover:border-light-primary transition-colors"
                 >
                   {isEn ? 'Refresh' : 'ताज़ा करें'}
                 </button>
@@ -1994,7 +2018,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                           {isEn ? cat.labelEn : cat.labelHi}
                         </span>
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="font-mono text-[11px] tabular-nums text-light-on-surface-variant">
+                          <span className="font-mono text-[11px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                             {formatBytesHi(cat.bytes)} ({cat.keys.length})
                           </span>
                           {cat.keys.length > 0 && cat.id !== 'profiles' && (
@@ -2021,7 +2045,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => setConfirmClearCatId(null)}
-                                  className="px-1.5 py-0.5 rounded border border-light-outline-variant text-[10px]"
+                                  className="px-1.5 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[10px]"
                                 >
                                   {isEn ? 'Cancel' : 'रद्द'}
                                 </button>

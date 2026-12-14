@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 export type ToastTone = 'info' | 'success' | 'warning' | 'error';
 
@@ -27,7 +27,16 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [pausedId, setPausedId] = useState<string | null>(null);
   const timersRef = useRef<Map<string, number>>(new Map());
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((timerId) => window.clearTimeout(timerId));
+      timers.clear();
+    };
+  }, []);
 
   const dismissToast = useCallback((id: string) => {
     const t = timersRef.current.get(id);
@@ -85,7 +94,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         <div
           aria-live="polite"
           aria-atomic="false"
-          className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 w-[calc(100vw-2rem)] max-w-md pointer-events-none print:hidden"
+          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 w-[calc(100vw-2rem)] max-w-md pointer-events-none print:hidden"
         >
           {toasts.map((toast) => {
             const iconName =
@@ -118,13 +127,17 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 key={toast.id}
                 role={toast.tone === 'error' || toast.tone === 'warning' ? 'alert' : 'status'}
                 onMouseEnter={() => {
+                  setPausedId(toast.id);
                   const t = timersRef.current.get(toast.id);
                   if (t) {
                     window.clearTimeout(t);
                     timersRef.current.delete(toast.id);
                   }
                 }}
-                onMouseLeave={() => scheduleDismiss(toast.id, 1800)}
+                onMouseLeave={() => {
+                  setPausedId((curr) => (curr === toast.id ? null : curr));
+                  scheduleDismiss(toast.id, 1800);
+                }}
                 className="pointer-events-auto astropi-fade-in relative overflow-hidden rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-lg px-3.5 py-2.5 flex items-center justify-between gap-3 text-body-xs"
               >
                 <div className="flex items-center gap-2 min-w-0">
@@ -153,7 +166,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                     type="button"
                     onClick={() => dismissToast(toast.id)}
                     aria-label="Dismiss notification"
-                    className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface p-0.5 rounded"
+                    className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface p-0.5 rounded transition-colors"
                   >
                     <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                       close
@@ -163,7 +176,10 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 <span
                   aria-hidden="true"
                   className={`astropi-toast-bar absolute bottom-0 left-0 right-0 h-[2px] opacity-70 ${barClass}`}
-                  style={{ animationDuration: `${toast.durationMs}ms` }}
+                  style={{
+                    animationDuration: `${toast.durationMs}ms`,
+                    animationPlayState: pausedId === toast.id ? 'paused' : 'running',
+                  }}
                 />
               </div>
             );

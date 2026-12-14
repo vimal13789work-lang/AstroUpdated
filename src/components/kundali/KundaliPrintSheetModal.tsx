@@ -1,3 +1,4 @@
+import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppSettings } from '../../context/AppSettingsContext';
@@ -254,7 +255,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
   const handleJumpToPage = (pageId: KundaliReportPageId) => {
     const el = document.getElementById(`kundali-print-${pageId}`);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'start' });
     }
   };
 
@@ -444,7 +445,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
               aria-label={isEn ? 'Close print preview' : 'बंद करें'}
               className="p-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
             >
-              <span className="material-symbols-outlined text-[18px]">close</span>
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
             </button>
           </div>
         </div>
@@ -697,7 +698,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                 ? 'Navagraha Sidereal Longitudes, Baladi Avastha & Dignity'
                 : 'नवग्रह स्पष्ट अंश, नक्षत्र, बलादि अवस्था एवं बल तालिका'}
             </h2>
-            <span className="font-mono text-[11px] text-[#645B50]">
+            <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
               {isEn
                 ? '(R) Retrograde · (C) Combust · ★ Vargottama · ✦ Pushkara'
                 : '(व) वक्री · (अ) अस्त · ★ वर्गोत्तम · ✦ पुष्कर'}
@@ -745,7 +746,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                         {isVarg ? ' ★' : ''}
                         {isPushkara ? ' ✦' : ''}
                       </td>
-                      <td className="py-1.5 px-2 font-mono text-[11px] whitespace-nowrap">
+                      <td className="py-1.5 px-2 font-mono tabular-nums text-[11px] whitespace-nowrap">
                         {isEn ? p.baladiAvasthaLabelEn ?? '—' : p.baladiAvasthaLabelHi ?? '—'}
                       </td>
                       <td
@@ -777,7 +778,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
           <span>
             {kundali.name} · {isEn ? 'Birth Chart D1 / D9 & Navagraha' : 'जन्म कुंडली एवं नवग्रह'}
           </span>
-          <span className="font-mono">
+          <span className="font-mono tabular-nums">
             {isEn
               ? `Page ${getPageNum('charts')} / ${totalVisiblePages}`
               : `पृष्ठ ${getPageNum('charts')} / ${totalVisiblePages}`}
@@ -814,7 +815,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
               ? 'Planetary Strength (Shadbala & SAV) + Birth Nakshatra Deep Profile'
               : 'ग्रह-बल (षड्बल व सर्वाष्टकवर्ग) एवं जन्म नक्षत्र गहन विश्लेषण'}
           </h2>
-          <span className="font-mono text-[11px] text-[#645B50]">
+          <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
             {isEn ? '60 Virupas = 1 Rupa · Classical BPHS Standard' : '६० विरूप = १ रूप · बृहत् पाराशर मानक'}
           </span>
         </header>
@@ -844,7 +845,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                   <tr key={key} className={idx % 2 === 0 ? 'bg-white' : 'bg-[#FAF6EE]'}>
                     <td className="py-1 px-2 font-sans font-semibold whitespace-nowrap">
                       {sb.symbol} {isEn ? sb.nameEn : sb.nameHi}{' '}
-                      <span className="font-mono text-[10px] text-[#645B50]">#{sb.rank}</span>
+                      <span className="font-mono tabular-nums text-[10px] text-[#645B50]">#{sb.rank}</span>
                     </td>
                     <td className="py-1 px-1.5 text-right">{sb.sthanaBala.toFixed(1)}</td>
                     <td className="py-1 px-1.5 text-right">{sb.digBala.toFixed(1)}</td>
@@ -887,7 +888,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                 ? 'Ranked Strength vs. 100% Classical Minimum'
                 : 'न्यूनतम शास्त्रीय मानक (१००%) की तुलना में ग्रह बल'}
             </span>
-            <span className="font-mono text-[11px] text-[#645B50]">
+            <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
               {isEn
                 ? `Strongest: ${shadbala.strongestPlanet.nameEn} · Weakest: ${shadbala.weakestPlanet.nameEn}`
                 : `सर्वाधिक बली: ${shadbala.strongestPlanet.nameHi} · न्यून बल: ${shadbala.weakestPlanet.nameHi}`}
@@ -937,7 +938,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                 ? '12-House Sarvashtakavarga (337 Bindus) & Lagna Roles'
                 : '१२-भाव सर्वाष्टकवर्ग (३३७ बिंदु) व लग्न भूमिका'}
             </h3>
-            <span className="font-mono text-[10px] text-[#645B50]">
+            <span className="font-mono tabular-nums text-[10px] text-[#645B50]">
               {isEn ? '30+ Strong · 25–29 Balanced · ≤24 Effort' : '३०+ प्रबल · २५–२९ संतुलित · ≤२४ प्रयास'}
             </span>
           </div>
@@ -954,7 +955,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                       : 'bg-[#FAF6EE]'
                 }`}
               >
-                <div className="font-mono text-[10px] text-[#645B50]">H{h.houseNumber}</div>
+                <div className="font-mono tabular-nums text-[10px] text-[#645B50]">H{h.houseNumber}</div>
                 <div
                   className={`font-mono text-sm font-bold tabular-nums ${
                     h.savBindus >= 30
@@ -994,7 +995,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                 ? `Birth Nakshatra & Pada Profile: ${nakshatra.nameEn} (Pada ${nakshatra.pada}) — ${nakshatra.archetypeEn}`
                 : `जन्म नक्षत्र एवं चरण विशेष: ${nakshatra.nameHi} (चरण ${nakshatra.pada}) — ${nakshatra.archetypeHi}`}
             </h3>
-            <span className="font-mono text-[11px] text-[#645B50]">
+            <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
               {isEn ? `Lord: ${nakshatra.lordEn}` : `स्वामी: ${nakshatra.lordHi}`}
             </span>
           </div>
@@ -1038,7 +1039,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
             {kundali.name} ·{' '}
             {isEn ? 'Shadbala, SAV & Birth Nakshatra Deep Profile' : 'षड्बल, सर्वाष्टकवर्ग एवं जन्म नक्षत्र'}
           </span>
-          <span className="font-mono">
+          <span className="font-mono tabular-nums">
             {isEn
               ? `Page ${getPageNum('shadbala')} / ${totalVisiblePages}`
               : `पृष्ठ ${getPageNum('shadbala')} / ${totalVisiblePages}`}
@@ -1061,7 +1062,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
               ? 'All 9 Planets (Navagraha) — Everyday Effect, Pros, Cons & Practical Upaay'
               : 'सभी ९ ग्रहों (नवग्रह) का विस्तृत फलादेश — लाभ (Pros), सावधानी (Cons) एवं उपाय'}
           </h2>
-          <span className="font-mono text-[11px] text-[#645B50]">
+          <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
             {isEn ? '● Benefic · ◆ Balanced · ▲ Needs Care' : '● शुभ · ◆ संतुलित · ▲ सावधानी'}
           </span>
         </header>
@@ -1079,7 +1080,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                     {pl.symbol} {isEn ? pl.nameEn : pl.nameHi} —{' '}
                     {isEn ? `H${pl.house} (${pl.rashiEn})` : `${pl.house}वाँ भाव (${pl.rashiHi})`}
                   </span>
-                  <span className="font-mono font-normal text-[10.5px] text-[#645B50]">
+                  <span className="font-mono tabular-nums font-normal text-[10.5px] text-[#645B50]">
                     {pl.degreeFormatted} · {pl.nakshatraNameHi} P{pl.nakshatraPada}
                   </span>
                 </div>
@@ -1118,7 +1119,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
             {kundali.name} ·{' '}
             {isEn ? 'Complete Navagraha Pros, Cons & Solutions' : 'संपूर्ण नवग्रह लाभ-हानि व उपाय'}
           </span>
-          <span className="font-mono">
+          <span className="font-mono tabular-nums">
             {isEn
               ? `Page ${getPageNum('planets')} / ${totalVisiblePages}`
               : `पृष्ठ ${getPageNum('planets')} / ${totalVisiblePages}`}
@@ -1141,7 +1142,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
               ? 'All 12 Houses (Bhaav & Bhavesh) — Life Area Pros, Cons & Practical Upaay'
               : 'संपूर्ण १२ भाव (भावेश सहित) — जीवन क्षेत्र के लाभ, सावधानी व उपाय'}
           </h2>
-          <span className="font-mono text-[11px] text-[#645B50]">
+          <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
             {isEn ? 'House Lord + SAV Bindus + Everyday Implementation' : 'भावेश स्थिति + SAV बिंदु + व्यावहारिक मार्गदर्शन'}
           </span>
         </header>
@@ -1157,7 +1158,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                   <span className={`mr-1 ${toneTextClass(hs.tone)}`}>{toneBadgeGlyph(hs.tone)}</span>
                   H{hs.houseNumber}: {isEn ? hs.titleEn : hs.titleHi}
                 </div>
-                <span className="font-mono text-[10px] font-semibold text-[#645B50] shrink-0">
+                <span className="font-mono tabular-nums text-[10px] font-semibold text-[#645B50] shrink-0">
                   {isEn
                     ? `Lord ${hs.lordNameEn}→H${hs.lordPlacedHouse} · SAV ${hs.savBindus}`
                     : `स्वामी ${hs.lordNameHi}→${hs.lordPlacedHouse} · SAV ${hs.savBindus}`}
@@ -1185,7 +1186,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
           <span>
             {kundali.name} · {isEn ? '12-House Life Blueprint (H1–H12)' : '१२-भाव जीवन मानचित्र (H1–H12)'}
           </span>
-          <span className="font-mono">
+          <span className="font-mono tabular-nums">
             {isEn
               ? `Page ${getPageNum('houses')} / ${totalVisiblePages}`
               : `पृष्ठ ${getPageNum('houses')} / ${totalVisiblePages}`}
@@ -1208,7 +1209,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
               ? '6 Core Life Domains, 6-Dosha Audit, Auspicious Yogas & Drishti'
               : '६ प्रमुख जीवन क्षेत्र, ६-दोष परीक्षण, सक्रिय शुभ योग एवं ग्रह दृष्टियाँ'}
           </h2>
-          <span className="font-mono text-[11px] text-[#645B50]">
+          <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
             {isEn ? 'Career · Money · Marriage · Health · Property · Foreign' : 'करियर · धन · विवाह · स्वास्थ्य · संपत्ति · विदेश'}
           </span>
         </header>
@@ -1232,7 +1233,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                 </span>
               </div>
 
-              <div className="text-[10.5px] font-mono text-[#645B50]">
+              <div className="text-[10.5px] font-mono tabular-nums text-[#645B50]">
                 {isEn ? topic.keyFactorsEn : topic.keyFactorsHi}
               </div>
 
@@ -1261,7 +1262,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                 ? `Complete 6-Dosha Audit (${doshReport.presentCount} Active / ${doshReport.clearCount} Clear)`
                 : `संपूर्ण ६-दोष परीक्षण (${doshReport.presentCount} सक्रिय / ${doshReport.clearCount} दोष-मुक्त)`}
             </h3>
-            <span className="font-mono text-[10px] text-[#645B50]">{doshReport.overallStatusHi}</span>
+            <span className="font-mono tabular-nums text-[10px] text-[#645B50]">{doshReport.overallStatusHi}</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-6 gap-1.5 text-center text-[10.5px]">
             {doshReport.items.slice(0, 6).map((d) => (
@@ -1300,7 +1301,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                   <li key={yg.id} className="leading-snug">
                     <div className="font-semibold text-[#1C1814]">
                       • {yg.nameHi}{' '}
-                      <span className="font-mono text-[10px] text-[#1B6B46]">
+                      <span className="font-mono tabular-nums text-[10px] text-[#1B6B46]">
                         ({yg.statusLabelHi})
                       </span>
                     </div>
@@ -1346,7 +1347,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
           <span>
             {kundali.name} · {isEn ? '6 Life Domains, Yogas & Drishti' : '६ जीवन क्षेत्र, योग एवं दृष्टि'}
           </span>
-          <span className="font-mono">
+          <span className="font-mono tabular-nums">
             {isEn
               ? `Page ${getPageNum('domainsYogasDoshas')} / ${totalVisiblePages}`
               : `पृष्ठ ${getPageNum('domainsYogasDoshas')} / ${totalVisiblePages}`}
@@ -1399,7 +1400,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
               ? 'Malefic Precautions, 12-Month Roadmap, Gemstones & 7-Day Upaay'
               : 'अशुभ सावधानियाँ, १२-माह अवसर, रत्न-रुद्राक्ष एवं ७-दिवसीय उपाय'}
           </h2>
-          <span className="font-mono text-[11px] text-[#645B50]">
+          <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
             {isEn ? 'Calm, Actionable Safeguards — Zero Fear' : 'शांत व व्यावहारिक समाधान — बिना किसी भय के'}
           </span>
         </header>
@@ -1484,7 +1485,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                 ? 'Next 12-Month Opportunity Roadmap (Dasha + Gochar + SAV)'
                 : 'आगामी १२ माह अवसर व सावधानी सारणी (दशा + गोचर + SAV)'}
             </h3>
-            <span className="font-mono text-[10px] text-[#645B50]">
+            <span className="font-mono tabular-nums text-[10px] text-[#645B50]">
               {isEn ? '● Green Window · ◆ Steady · ▲ Caution' : '● शुभ अवसर · ◆ संतुलित · ▲ सावधानी'}
             </span>
           </div>
@@ -1501,7 +1502,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                       : 'border-[#D4C5B3] bg-[#FAF6EE]'
                 }`}
               >
-                <div className="font-mono text-[10px] text-[#4A4035]">
+                <div className="font-mono tabular-nums text-[10px] text-[#4A4035]">
                   {isEn ? m.shortLabelEn : m.shortLabelHi}
                 </div>
                 <div
@@ -1639,7 +1640,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
               ? 'Precautions, 12-Month Windows & 7-Day Upaay Schedule'
               : 'सावधानियाँ, १२-माह अवसर एवं ७-दिवसीय उपाय'}
           </span>
-          <span className="font-mono">
+          <span className="font-mono tabular-nums">
             {isEn
               ? `Page ${getPageNum('precautionsGemsUpaay')} / ${totalVisiblePages}`
               : `पृष्ठ ${getPageNum('precautionsGemsUpaay')} / ${totalVisiblePages}`}
@@ -1662,7 +1663,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
               ? `Lal Kitab Analysis, Annual Varshaphal (Age ${lalKitabDeep.runningAge}) & Layman Guide`
               : `लाल किताब विश्लेषण, वार्षिक वर्षफल (आयु ${lalKitabDeep.runningAge}) एवं सरल जीवन उपाय`}
           </h2>
-          <span className="font-mono text-[11px] text-[#645B50]">
+          <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
             {isEn
               ? `Nek Balance: ${lalKitabDeep.nekScorePct}% (${lalKitabDeep.nekCount} Nek · ${lalKitabDeep.badCount} Needs Upaay)`
               : `नेक संतुलन: ${lalKitabDeep.nekScorePct}% (${lalKitabDeep.nekCount} नेक · ${lalKitabDeep.badCount} उपाय योग्य)`}
@@ -1839,7 +1840,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
               ? 'Lal Kitab Analysis, Annual Varshaphal & Layman Remedies'
               : 'लाल किताब विश्लेषण, वार्षिक वर्षफल एवं सरल जीवन उपाय'}
           </span>
-          <span className="font-mono">
+          <span className="font-mono tabular-nums">
             {isEn
               ? `Page ${getPageNum('lalKitab')} / ${totalVisiblePages}`
               : `पृष्ठ ${getPageNum('lalKitab')} / ${totalVisiblePages}`}

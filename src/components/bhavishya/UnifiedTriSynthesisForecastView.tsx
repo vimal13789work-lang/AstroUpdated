@@ -538,26 +538,26 @@ export const UnifiedTriSynthesisForecastView: React.FC<UnifiedTriSynthesisForeca
               : 'इस फ़िल्टर में आज कोई ग्रह नहीं है—पूर्ण तालिका देखने के लिए "सभी ७ ग्रह" चुनें।'}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+          <div className="overflow-x-auto overscroll-x-contain">
+            <table aria-label="Unified Tri Synthesis Forecast View data table" className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-light-outline-variant/70 dark:border-dark-outline-variant/70 text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  <th className="py-2 pr-3 font-semibold whitespace-nowrap">
+                  <th scope="col" className="py-2 pr-3 font-semibold whitespace-nowrap">
                     {isEn ? 'Planet & Role' : 'ग्रह व भूमिका'}
                   </th>
-                  <th className="py-2 px-2 font-semibold whitespace-nowrap">
+                  <th scope="col" className="py-2 px-2 font-semibold whitespace-nowrap">
                     {isEn ? 'Natal / Shadbala' : 'जन्म / षड्बल'}
                   </th>
-                  <th className="py-2 px-2 font-semibold whitespace-nowrap">
+                  <th scope="col" className="py-2 px-2 font-semibold whitespace-nowrap">
                     {isEn ? 'Gochar (Moon / Lagna)' : 'गोचर (चन्द्र / लग्न)'}
                   </th>
-                  <th className="py-2 px-2 font-semibold whitespace-nowrap">
+                  <th scope="col" className="py-2 px-2 font-semibold whitespace-nowrap">
                     {isEn ? 'Vedha & Kakshya' : 'वेध व कक्ष्या'}
                   </th>
-                  <th className="py-2 px-2 font-semibold text-right whitespace-nowrap">
+                  <th scope="col" className="py-2 px-2 font-semibold text-right whitespace-nowrap">
                     {isEn ? 'BAV / SAV' : 'BAV / SAV'}
                   </th>
-                  <th className="py-2 pl-3 font-semibold text-left">
+                  <th scope="col" className="py-2 pl-3 font-semibold text-left">
                     {isEn ? 'Net Impact · General Life Effect (संयुक्त फल)' : 'संयुक्त फल · सामान्य जीवन प्रभाव'}
                   </th>
                 </tr>
@@ -572,7 +572,7 @@ export const UnifiedTriSynthesisForecastView: React.FC<UnifiedTriSynthesisForeca
                       <div className="font-bold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
                         {row.symbol} {isEn ? row.nameEn : row.nameHi}
                         {row.dashaRoleTagsEn.length > 0 && (
-                          <span className="ml-1.5 text-[11px] font-mono text-light-primary dark:text-dark-primary">
+                          <span className="ml-1.5 text-[11px] font-mono tabular-nums text-light-primary dark:text-dark-primary">
                             · {(isEn ? row.dashaRoleTagsEn : row.dashaRoleTagsHi).join(' / ')}
                           </span>
                         )}

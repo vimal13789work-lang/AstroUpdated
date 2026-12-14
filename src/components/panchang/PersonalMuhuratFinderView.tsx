@@ -160,7 +160,7 @@ export const PersonalMuhuratFinderView: React.FC<PersonalMuhuratFinderViewProps>
             type="button"
             onClick={handleExportIcs}
             disabled={results.length === 0}
-            className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+            className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             {pickLang(languageMode, 'शीर्ष तिथियाँ (.ics) निर्यात', 'Export Top Dates (.ics)')}
           </button>
@@ -195,7 +195,7 @@ export const PersonalMuhuratFinderView: React.FC<PersonalMuhuratFinderViewProps>
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
           <label className="md:col-span-5 flex flex-col gap-1.5 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <span>{pickLang(languageMode, 'शुभ कार्य / संस्कार चुनें', 'Event Category')}</span>
-            <select
+            <select aria-label="Select filter mode"
               value={category}
               onChange={(e) => setCategory(e.target.value as MuhuratEventCategoryId)}
               className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-sm text-light-on-surface dark:text-dark-on-surface"
@@ -210,7 +210,7 @@ export const PersonalMuhuratFinderView: React.FC<PersonalMuhuratFinderViewProps>
 
           <label className="md:col-span-4 flex flex-col gap-1.5 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <span>{pickLang(languageMode, 'खोज अवधि', 'Search Horizon')}</span>
-            <select
+            <select aria-label="Select day"
               value={horizonDays}
               onChange={(e) => setHorizonDays(Number(e.target.value))}
               className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-sm text-light-on-surface dark:text-dark-on-surface"
@@ -224,11 +224,11 @@ export const PersonalMuhuratFinderView: React.FC<PersonalMuhuratFinderViewProps>
 
           <div className="md:col-span-3 flex items-end">
             <label className="flex items-center gap-2 text-xs font-medium text-light-on-surface dark:text-dark-on-surface cursor-pointer py-2">
-              <input
+              <input aria-label="Toggle option in Personal Muhurat Finder View"
                 type="checkbox"
                 checked={onlyAllAligned}
                 onChange={(e) => setOnlyAllAligned(e.target.checked)}
-                className="rounded border-light-outline-variant"
+                className="rounded border-light-outline-variant dark:border-dark-outline-variant"
               />
               <span>
                 {pickLang(
@@ -289,7 +289,7 @@ export const PersonalMuhuratFinderView: React.FC<PersonalMuhuratFinderViewProps>
 
           {includeGuest && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              <input
+              <input aria-label="Enter name"
                 type="text"
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}

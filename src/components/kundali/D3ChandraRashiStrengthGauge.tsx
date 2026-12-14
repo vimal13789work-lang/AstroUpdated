@@ -64,16 +64,21 @@ export const D3ChandraRashiStrengthGauge: React.FC<D3ChandraRashiStrengthGaugePr
         <h3 className="font-headline font-bold text-lg text-light-on-surface dark:text-dark-on-surface">
           {rashiName} {isEn ? 'Rashi' : 'राशि'}
         </h3>
-        <p className="text-xs text-light-on-surface-variant dark:text-light-on-surface-variant max-w-xs">
+        <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xs">
           {pickLang(languageMode, 'जन्म राशि और वर्तमान गोचर चन्द्रमा के मध्य सामंजस्य स्कोर', 'Harmonic strength score between natal Moon and transit')}
         </p>
       </div>
 
       <div className="relative flex items-center justify-center shrink-0">
-        <svg ref={svgRef} className="w-32 h-32" />
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center font-mono pointer-events-none">
+        <svg
+          ref={svgRef}
+          className="w-32 h-32"
+          role="img"
+          aria-label={pickLang(languageMode, `चन्द्र राशि बल स्कोर ${strengthScore} प्रतिशत`, `Chandra Rashi strength gauge ${strengthScore} percent`)}
+        />
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center font-mono tabular-nums pointer-events-none">
           <span className="text-lg font-extrabold text-sky-600 dark:text-sky-400">{strengthScore}%</span>
-          <span className="text-[9px] text-light-on-surface-variant">{isEn ? 'Strength' : 'बल स्कोर'}</span>
+          <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">{isEn ? 'Strength' : 'बल स्कोर'}</span>
         </div>
       </div>
     </div>

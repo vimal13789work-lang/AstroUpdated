@@ -60,7 +60,7 @@ export const PrashnaHoraryWheelWidget: React.FC<PrashnaHoraryWheelWidgetProps> =
             {isEn ? 'Instant Prashna Seed Number (1-108)' : '1 से 108 संख्या द्वारा तत्काल प्रश्न फल'}
           </h2>
         </div>
-        <div className="font-mono text-sm font-bold px-3.5 py-1.5 rounded-lg bg-light-primary/15 text-light-primary dark:text-dark-primary">
+        <div className="font-mono tabular-nums text-sm font-bold px-3.5 py-1.5 rounded-lg bg-light-primary/15 text-light-primary dark:text-dark-primary">
           {pickLang(languageMode, 'चयनित संख्या:', 'Selected Seed:')} {seedNumber}
         </div>
       </header>
@@ -69,12 +69,12 @@ export const PrashnaHoraryWheelWidget: React.FC<PrashnaHoraryWheelWidgetProps> =
         {/* Number Picker Slider / Grid */}
         <div className="md:col-span-6 space-y-4 p-5 rounded-xl border border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-white/80 dark:bg-dark-surface-container">
           <div className="space-y-2">
-            <div className="flex justify-between text-xs font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <div className="flex justify-between text-xs font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
               <span>1</span>
               <span className="font-bold text-light-primary dark:text-dark-primary">{pickLang(languageMode, 'अपने मन में प्रश्न रखकर कोई संख्या चुनें', 'Pick any sacred number')}</span>
               <span>108</span>
             </div>
-            <input
+            <input aria-label="Adjust slider in Prashna Horary Wheel Widget"
               type="range"
               min="1"
               max="108"
@@ -91,7 +91,7 @@ export const PrashnaHoraryWheelWidget: React.FC<PrashnaHoraryWheelWidgetProps> =
                 key={n}
                 type="button"
                 onClick={() => setSeedNumber(n)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-colors ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-mono tabular-nums font-bold transition-colors ${
                   seedNumber === n
                     ? 'bg-amber-600 text-white shadow-sm'
                     : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container'
@@ -118,7 +118,7 @@ export const PrashnaHoraryWheelWidget: React.FC<PrashnaHoraryWheelWidgetProps> =
             </span>
           </div>
 
-          <div className="space-y-1 text-xs font-mono">
+          <div className="space-y-1 text-xs font-mono tabular-nums">
             <div>{pickLang(languageMode, 'स्वामी ग्रह / नक्षत्र:', 'Ruling Lord:')} <strong className="font-bold">{currentResult.lordHi}</strong></div>
           </div>
 

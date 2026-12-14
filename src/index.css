@@ -2,106 +2,123 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* AstroPI Swarna Patra (Light) & Sandhya Deep (Dark) Original Palette */
-  --color-brand: #6E091C;
-  --color-accent: #C2410C;
-  --color-good: #1B6B46;
-  --color-caution: #B45309;
-  --color-bad: #BA1A1A;
+  /* AstroPI Surya Utsav (Vibrant Light) & Nakshatra Deep (Luminous Dark) Palette */
+  --color-brand: #C81E3A;
+  --color-accent: #EA580C;
+  --color-good: #059669;
+  --color-caution: #D97706;
+  --color-bad: #E11D48;
 
-  --color-success: #1B6B46;
-  --color-warning: #B45309;
+  --color-success: #059669;
+  --color-warning: #D97706;
 
-  /* Navagraha Colors */
-  --color-surya: #EA580C;
-  --color-chandra: #0284C7;
-  --color-mangal: #DC2626;
-  --color-budha: #059669;
-  --color-guru: #D97706;
-  --color-shukra: #D946EF;
-  --color-shani: #4F46E5;
-  --color-rahu: #7C3AED;
-  --color-ketu: #0D9488;
+  /* Vibrant Navagraha Jewel Spectrum */
+  --color-surya: #F97316;
+  --color-chandra: #0EA5E9;
+  --color-mangal: #EF4444;
+  --color-budha: #10B981;
+  --color-guru: #F59E0B;
+  --color-shukra: #EC4899;
+  --color-shani: #6366F1;
+  --color-rahu: #8B5CF6;
+  --color-ketu: #14B8A6;
 
-  /* Light Mode — Swarna Patra (Archival Parchment) */
-  --color-light-primary: #6E091C;
+  /* Light Mode — Surya Utsav (Radiant Warm Ivory + Vivid Jewel Accents) */
+  --color-light-primary: #C81E3A;
   --color-light-on-primary: #FFFFFF;
-  --color-light-primary-container: #F5D5D9;
-  --color-light-on-primary-container: #4C0411;
-  --color-light-secondary: #B83B1D;
+  --color-light-primary-container: #FFE4E9;
+  --color-light-on-primary-container: #68091C;
+  --color-light-secondary: #EA580C;
   --color-light-on-secondary: #FFFFFF;
-  --color-light-secondary-container: #FDE5DC;
-  --color-light-on-secondary-container: #5D1900;
-  --color-light-tertiary: #9A6314;
+  --color-light-secondary-container: #FFEDD5;
+  --color-light-on-secondary-container: #7C2D12;
+  --color-light-tertiary: #059669;
   --color-light-on-tertiary: #FFFFFF;
-  --color-light-tertiary-container: #FAECD1;
-  --color-light-on-tertiary-container: #4D2F02;
-  --color-light-error: #9F2B2B;
+  --color-light-tertiary-container: #D1FAE5;
+  --color-light-on-tertiary-container: #064E3B;
+  --color-light-error: #DC2626;
   --color-light-on-error: #FFFFFF;
-  --color-light-error-container: #FFDAD6;
-  --color-light-on-error-container: #690005;
-  --color-light-background: #FEF9F1;
-  --color-light-on-background: #1C1814;
-  --color-light-surface: #FEF9F1;
-  --color-light-surface-dim: #EFE5D5;
+  --color-light-error-container: #FEE2E2;
+  --color-light-on-error-container: #7F1D1D;
+  --color-light-background: #FFFBF4;
+  --color-light-on-background: #1A1423;
+  --color-light-surface: #FFFBF4;
+  --color-light-surface-dim: #F7EBDA;
   --color-light-surface-bright: #FFFFFF;
   --color-light-surface-container-lowest: #FFFFFF;
-  --color-light-surface-container-low: #FAF3E7;
-  --color-light-surface-container: #F5ECDC;
-  --color-light-surface-container-high: #EFE2CD;
-  --color-light-surface-container-highest: #E8D8BE;
-  --color-light-on-surface: #1C1814;
-  --color-light-surface-variant: #EFE2CE;
-  --color-light-on-surface-variant: #645B50;
-  --color-light-outline: #8D7F6E;
-  --color-light-outline-variant: #D4C5B3;
-  --color-light-inverse-surface: #2A221C;
-  --color-light-inverse-on-surface: #FAF8F4;
-  --color-light-inverse-primary: #E5AA4E;
+  --color-light-surface-container-low: #FFF6EA;
+  --color-light-surface-container: #FDEFD9;
+  --color-light-surface-container-high: #F9E3C2;
+  --color-light-surface-container-highest: #F3D4AA;
+  --color-light-on-surface: #1A1423;
+  --color-light-surface-variant: #F6E6D2;
+  --color-light-on-surface-variant: #5B4E66;
+  --color-light-outline: #9A8496;
+  --color-light-outline-variant: #E7D4C0;
+  --color-light-inverse-surface: #1E1B3A;
+  --color-light-inverse-on-surface: #FFFBF4;
+  --color-light-inverse-primary: #FFB703;
 
-  /* Dark Mode — Sandhya Deep (Evening Sanctuary) */
-  --color-dark-primary: #E5AA4E;
-  --color-dark-on-primary: #2B1900;
-  --color-dark-primary-container: #5B3C0A;
-  --color-dark-on-primary-container: #FCE0AD;
-  --color-dark-secondary: #E2623D;
-  --color-dark-on-secondary: #2B0900;
-  --color-dark-secondary-container: #68210B;
-  --color-dark-on-secondary-container: #FFD8CC;
-  --color-dark-tertiary: #48C789;
-  --color-dark-on-tertiary: #002916;
-  --color-dark-tertiary-container: #0D5634;
-  --color-dark-on-tertiary-container: #B5F5D4;
-  --color-dark-error: #F07575;
+  /* Dark Mode — Nakshatra Deep (Luminous Starlit Indigo Sanctuary) */
+  --color-dark-primary: #FFB703;
+  --color-dark-on-primary: #1F1200;
+  --color-dark-primary-container: #5C3A00;
+  --color-dark-on-primary-container: #FFE8A3;
+  --color-dark-secondary: #FB7185;
+  --color-dark-on-secondary: #2B040E;
+  --color-dark-secondary-container: #6E1428;
+  --color-dark-on-secondary-container: #FFD6DE;
+  --color-dark-tertiary: #34D399;
+  --color-dark-on-tertiary: #00291B;
+  --color-dark-tertiary-container: #065F46;
+  --color-dark-on-tertiary-container: #A7F3D0;
+  --color-dark-error: #F87171;
   --color-dark-on-error: #3B0000;
-  --color-dark-error-container: #731818;
-  --color-dark-on-error-container: #FFDAD6;
-  --color-dark-background: #161210;
-  --color-dark-on-background: #F6F0E6;
-  --color-dark-surface: #161210;
-  --color-dark-surface-dim: #100D0B;
-  --color-dark-surface-bright: #2A221C;
-  --color-dark-surface-container-lowest: #120E0C;
-  --color-dark-surface-container-low: #201A16;
-  --color-dark-surface-container: #261F1A;
-  --color-dark-surface-container-high: #302721;
-  --color-dark-surface-container-highest: #3B3029;
-  --color-dark-on-surface: #F6F0E6;
-  --color-dark-surface-variant: #342A23;
-  --color-dark-on-surface-variant: #BDB0A0;
-  --color-dark-outline: #8B7D6E;
-  --color-dark-outline-variant: #44372C;
-  --color-dark-inverse-surface: #FAF8F4;
-  --color-dark-inverse-on-surface: #1C1814;
-  --color-dark-inverse-primary: #6E091C;
+  --color-dark-error-container: #7F1D1D;
+  --color-dark-on-error-container: #FEE2E2;
+  --color-dark-background: #0B0D1C;
+  --color-dark-on-background: #F8F5FF;
+  --color-dark-surface: #0F1226;
+  --color-dark-surface-dim: #080915;
+  --color-dark-surface-bright: #1E2447;
+  --color-dark-surface-container-lowest: #0D1022;
+  --color-dark-surface-container-low: #141831;
+  --color-dark-surface-container: #1B2040;
+  --color-dark-surface-container-high: #232952;
+  --color-dark-surface-container-highest: #2C3366;
+  --color-dark-on-surface: #F8F5FF;
+  --color-dark-surface-variant: #252B52;
+  --color-dark-on-surface-variant: #BFC5E6;
+  --color-dark-outline: #7E87B8;
+  --color-dark-outline-variant: #2E3663;
+  --color-dark-inverse-surface: #FFFBF4;
+  --color-dark-inverse-on-surface: #1A1423;
+  --color-dark-inverse-primary: #C81E3A;
+
+  /* shadcn/ui Semantic Color Bridges */
+  --color-background: var(--ui-background);
+  --color-foreground: var(--ui-foreground);
+  --color-card: var(--ui-card);
+  --color-card-foreground: var(--ui-card-foreground);
+  --color-popover: var(--ui-popover);
+  --color-popover-foreground: var(--ui-popover-foreground);
+  --color-primary: var(--ui-primary);
+  --color-primary-foreground: var(--ui-primary-foreground);
+  --color-secondary: var(--ui-secondary);
+  --color-secondary-foreground: var(--ui-secondary-foreground);
+  --color-muted: var(--ui-muted);
+  --color-muted-foreground: var(--ui-muted-foreground);
+  --color-border: var(--ui-border);
+  --color-input: var(--ui-input);
+  --color-ring: var(--ui-ring);
 
   /* Typography Stacks */
-  --font-display: "Noto Serif Devanagari", "Instrument Serif", Georgia, serif;
-  --font-headline: "Noto Serif Devanagari", "Instrument Serif", Georgia, serif;
+  --font-display: "Noto Serif Devanagari", "Plus Jakarta Sans", Georgia, serif;
+  --font-headline: "Noto Serif Devanagari", "Plus Jakarta Sans", Georgia, serif;
   --font-title: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
   --font-body: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
   --font-label: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", "Space Mono", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   /* Type Scale Tokens used across AstroPI workspaces */
   --text-display-lg: 2rem;
@@ -122,12 +139,16 @@
   --text-body-md--line-height: 1.45rem;
   --text-body-sm: 0.8125rem;
   --text-body-sm--line-height: 1.25rem;
+  --text-body-xs: 0.75rem;
+  --text-body-xs--line-height: 1.15rem;
   --text-label-lg: 0.875rem;
   --text-label-lg--line-height: 1.25rem;
   --text-label-md: 0.8125rem;
   --text-label-md--line-height: 1.15rem;
   --text-label-sm: 0.75rem;
   --text-label-sm--line-height: 1.05rem;
+  --text-label-xs: 0.6875rem;
+  --text-label-xs--line-height: 1rem;
   --text-mono-sm: 0.75rem;
   --text-mono-sm--line-height: 1.05rem;
 
@@ -141,12 +162,59 @@
   --spacing-page-margin: 24px;
 }
 
+:root {
+  --ui-background: #FFFBF4;
+  --ui-foreground: #1A1423;
+  --ui-card: #FFFFFF;
+  --ui-card-foreground: #1A1423;
+  --ui-popover: #FFFFFF;
+  --ui-popover-foreground: #1A1423;
+  --ui-primary: #C81E3A;
+  --ui-primary-foreground: #FFFFFF;
+  --ui-secondary: #FFF1E0;
+  --ui-secondary-foreground: #7C2D12;
+  --ui-muted: #F9EFE2;
+  --ui-muted-foreground: #5B4E66;
+  --ui-border: #EAD6C3;
+  --ui-input: #E2C9B2;
+  --ui-ring: #EA580C;
+}
+
+.dark {
+  --ui-background: #0B0D1C;
+  --ui-foreground: #F8F5FF;
+  --ui-card: #141831;
+  --ui-card-foreground: #F8F5FF;
+  --ui-popover: #161B36;
+  --ui-popover-foreground: #F8F5FF;
+  --ui-primary: #FFB703;
+  --ui-primary-foreground: #1F1200;
+  --ui-secondary: #21274D;
+  --ui-secondary-foreground: #F8F5FF;
+  --ui-muted: #1B2040;
+  --ui-muted-foreground: #BFC5E6;
+  --ui-border: #2E3663;
+  --ui-input: #363F73;
+  --ui-ring: #FFB703;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
     color-scheme: light;
     font-size: 100%;
     overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: rgba(234, 88, 12, 0.22);
+    color: inherit;
+  }
+
+  html.dark ::selection {
+    background-color: rgba(255, 183, 3, 0.28);
+    color: inherit;
   }
 
   html[data-text-scale="112.5"] {
@@ -163,8 +231,8 @@
 
   body {
     font-family: var(--font-body);
-    background-color: var(--color-light-background);
-    color: var(--color-light-on-background);
+    background-color: var(--ui-background);
+    color: var(--ui-foreground);
     font-size: 1rem;
     line-height: 1.65;
     font-variant-numeric: tabular-nums;
@@ -172,8 +240,8 @@
   }
 
   html.dark body {
-    background-color: var(--color-dark-background);
-    color: var(--color-dark-on-background);
+    background-color: var(--ui-background);
+    color: var(--ui-foreground);
     letter-spacing: 0.01em;
   }
 
@@ -193,9 +261,9 @@
 
   h1 {
     font-family: var(--font-headline);
-    font-size: clamp(1.5rem, 2.5vw, 2.1rem);
+    font-size: clamp(1.5rem, 2.5vw, 2.15rem);
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.22;
     text-wrap: balance;
   }
 
@@ -203,7 +271,7 @@
     font-family: var(--font-headline);
     font-size: clamp(1.2rem, 2vw, 1.55rem);
     font-weight: 700;
-    line-height: 1.3;
+    line-height: 1.28;
     text-wrap: balance;
   }
 
@@ -221,16 +289,8 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid var(--color-light-primary);
+    outline: 2px solid var(--ui-ring);
     outline-offset: 2px;
-  }
-
-  html.dark button:focus-visible,
-  html.dark a:focus-visible,
-  html.dark input:focus-visible,
-  html.dark select:focus-visible,
-  html.dark textarea:focus-visible {
-    outline-color: var(--color-dark-primary);
   }
 }
 
@@ -252,11 +312,11 @@
   white-space: nowrap;
   direction: ltr;
   vertical-align: middle;
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  font-variation-settings: 'FILL' 0, 'wght' 450, 'GRAD' 0, 'opsz' 24;
 }
 
 .material-symbols-filled {
-  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+  font-variation-settings: 'FILL' 1, 'wght' 550, 'GRAD' 0, 'opsz' 24;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -277,59 +337,93 @@ html[data-reduced-motion="true"] *::after {
 }
 
 html[data-high-contrast="true"] {
-  --color-light-on-surface: #0D0A07;
-  --color-light-on-surface-variant: #3D352C;
-  --color-light-outline-variant: #9B8A76;
+  --color-light-on-surface: #0D0914;
+  --color-light-on-surface-variant: #2D2338;
+  --color-light-outline-variant: #9A7D68;
   --color-dark-on-surface: #FFFFFF;
-  --color-dark-on-surface-variant: #E2D8CA;
-  --color-dark-outline-variant: #7A6958;
+  --color-dark-on-surface-variant: #E8ECFF;
+  --color-dark-outline-variant: #6B77B5;
+  --ui-foreground: #0D0914;
+  --ui-card-foreground: #0D0914;
+  --ui-muted-foreground: #2D2338;
+  --ui-border: #9A7D68;
+  --ui-input: #7A6050;
+}
+
+html.dark[data-high-contrast="true"] {
+  --ui-foreground: #FFFFFF;
+  --ui-card-foreground: #FFFFFF;
+  --ui-muted-foreground: #E8ECFF;
+  --ui-border: #6B77B5;
+  --ui-input: #818CF8;
 }
 
 html[data-zen-reading="true"] main {
-  max-width: 56rem !important;
+  max-width: 58rem !important;
 }
 
 /* Custom Accent Palettes (WCAG AA contrast in Light & Dark) */
 html[data-accent-palette="indigo"] {
-  --color-light-primary: #283593;
-  --color-light-primary-container: #DDE1FF;
-  --color-light-on-primary-container: #00105C;
-  --color-light-secondary: #4F46E5;
-  --color-dark-primary: #8FA8FF;
-  --color-dark-on-primary: #0D1B4D;
-  --color-dark-primary-container: #1E2A78;
-  --color-dark-secondary: #A5B4FC;
+  --color-light-primary: #4338CA;
+  --color-light-primary-container: #E0E7FF;
+  --color-light-on-primary-container: #1E1B4B;
+  --color-light-secondary: #7C3AED;
+  --color-dark-primary: #818CF8;
+  --color-dark-on-primary: #0F133D;
+  --color-dark-primary-container: #312E81;
+  --color-dark-secondary: #C084FC;
+  --ui-primary: #4338CA;
+  --ui-ring: #6366F1;
+}
+
+html.dark[data-accent-palette="indigo"] {
+  --ui-primary: #818CF8;
+  --ui-ring: #818CF8;
 }
 
 html[data-accent-palette="emerald"] {
-  --color-light-primary: #145A3C;
-  --color-light-primary-container: #CBEFD9;
-  --color-light-on-primary-container: #032E1C;
-  --color-light-secondary: #0F766E;
-  --color-dark-primary: #52D196;
-  --color-dark-on-primary: #002916;
-  --color-dark-primary-container: #0D4B30;
-  --color-dark-secondary: #5EEAD4;
+  --color-light-primary: #047857;
+  --color-light-primary-container: #D1FAE5;
+  --color-light-on-primary-container: #022C22;
+  --color-light-secondary: #0D9488;
+  --color-dark-primary: #34D399;
+  --color-dark-on-primary: #00291B;
+  --color-dark-primary-container: #065F46;
+  --color-dark-secondary: #2DD4BF;
+  --ui-primary: #047857;
+  --ui-ring: #10B981;
+}
+
+html.dark[data-accent-palette="emerald"] {
+  --ui-primary: #34D399;
+  --ui-ring: #34D399;
 }
 
 html[data-accent-palette="saffron"] {
-  --color-light-primary: #9A3412;
+  --color-light-primary: #C2410C;
   --color-light-primary-container: #FFEDD5;
   --color-light-on-primary-container: #431407;
-  --color-light-secondary: #C2410C;
-  --color-dark-primary: #F59E0B;
-  --color-dark-on-primary: #2B1700;
-  --color-dark-primary-container: #78350F;
-  --color-dark-secondary: #FB923C;
+  --color-light-secondary: #EA580C;
+  --color-dark-primary: #FB923C;
+  --color-dark-on-primary: #2B1200;
+  --color-dark-primary-container: #7C2D12;
+  --color-dark-secondary: #FBBF24;
+  --ui-primary: #C2410C;
+  --ui-ring: #F97316;
+}
+
+html.dark[data-accent-palette="saffron"] {
+  --ui-primary: #FB923C;
+  --ui-ring: #FB923C;
 }
 
 /* UI Density Modes */
 html[data-ui-density="compact"] main {
   --spacing-section: 20px;
 }
-html[data-ui-density="compact"] article {
-  padding-top: 0.85rem;
-  padding-bottom: 0.85rem;
+html[data-ui-density="compact"] main > section,
+html[data-ui-density="compact"] main > div {
+  row-gap: 0.75rem;
 }
 html[data-ui-density="spacious"] main {
   --spacing-section: 40px;
@@ -353,17 +447,13 @@ html[data-reading-comfort="dyslexia"] body {
   left: 1rem;
   z-index: 100;
   padding: 0.6rem 1rem;
-  border-radius: 0.5rem;
-  background-color: var(--color-light-primary);
-  color: var(--color-light-on-primary);
+  border-radius: 0.75rem;
+  background-color: var(--ui-primary);
+  color: var(--ui-primary-foreground);
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 700;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
   transition: top 150ms ease;
-}
-html.dark .skip-to-main {
-  background-color: var(--color-dark-primary);
-  color: var(--color-dark-on-primary);
 }
 .skip-to-main:focus {
   top: 0.75rem;
@@ -373,14 +463,14 @@ html.dark .skip-to-main {
 @media (pointer: fine) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(141, 127, 110, 0.35) transparent;
+    scrollbar-color: rgba(234, 88, 12, 0.28) transparent;
   }
   html.dark * {
-    scrollbar-color: rgba(189, 176, 160, 0.28) transparent;
+    scrollbar-color: rgba(129, 140, 248, 0.32) transparent;
   }
 }
 
-/* Toast countdown bar & subtle entrance animations */
+/* Toast countdown bar & crisp entrance animations */
 @keyframes astropi-toast-shrink {
   from {
     transform: scaleX(1);
@@ -398,7 +488,7 @@ html.dark .skip-to-main {
 @keyframes astropi-fade-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -407,39 +497,140 @@ html.dark .skip-to-main {
 }
 
 .astropi-fade-in {
-  animation: astropi-fade-in 180ms ease-out both;
+  animation: astropi-fade-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Luminous Vedic Cosmic Background & Accent Utilities */
+@keyframes astropi-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes astropi-sheet-right {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes astropi-sheet-left {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes astropi-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-sheet-up {
+  animation: astropi-sheet-up 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-sheet-right {
+  animation: astropi-sheet-right 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-sheet-left {
+  animation: astropi-sheet-left 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-dialog-in {
+  animation: astropi-dialog-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astropi-fade-in,
+  .animate-sheet-up,
+  .animate-sheet-right,
+  .animate-sheet-left,
+  .animate-dialog-in {
+    animation: none !important;
+  }
+}
+
+/* Native dark-mode form controls (date/time pickers & select menus) + crisp pointer affordance */
+html.dark {
+  color-scheme: dark;
+}
+html.dark select option {
+  background-color: #141831;
+  color: #f8f5ff;
+}
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Vibrant Alive Celestial Canvas Backdrop */
 .vedic-cosmic-bg {
   background-image:
-    radial-gradient(at 0% 0%, rgba(251, 191, 36, 0.08) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, rgba(244, 63, 94, 0.06) 0px, transparent 50%),
-    radial-gradient(at 50% 100%, rgba(99, 102, 241, 0.05) 0px, transparent 50%);
+    radial-gradient(at 0% 0%, rgba(251, 146, 60, 0.16) 0px, transparent 48%),
+    radial-gradient(at 100% 0%, rgba(244, 63, 94, 0.12) 0px, transparent 46%),
+    radial-gradient(at 85% 65%, rgba(99, 102, 241, 0.1) 0px, transparent 50%),
+    radial-gradient(at 12% 95%, rgba(16, 185, 129, 0.1) 0px, transparent 48%);
+  background-attachment: scroll;
 }
 
 html.dark .vedic-cosmic-bg {
   background-image:
-    radial-gradient(at 10% 0%, rgba(245, 158, 11, 0.1) 0px, transparent 45%),
-    radial-gradient(at 90% 10%, rgba(99, 102, 241, 0.1) 0px, transparent 45%),
-    radial-gradient(at 50% 90%, rgba(225, 29, 72, 0.06) 0px, transparent 55%);
+    radial-gradient(at 6% 4%, rgba(245, 158, 11, 0.16) 0px, transparent 44%),
+    radial-gradient(at 94% 6%, rgba(139, 92, 246, 0.2) 0px, transparent 46%),
+    radial-gradient(at 80% 85%, rgba(236, 72, 153, 0.13) 0px, transparent 50%),
+    radial-gradient(at 15% 88%, rgba(14, 165, 233, 0.14) 0px, transparent 48%);
+  background-attachment: scroll;
 }
 
-/* Planetary Glow Helpers */
+@media (min-width: 1024px) {
+  .vedic-cosmic-bg,
+  html.dark .vedic-cosmic-bg {
+    background-attachment: fixed;
+  }
+}
+
+/* Luminous Planetary Glow Helpers */
 .glow-surya {
-  box-shadow: 0 4px 20px -2px rgba(249, 115, 22, 0.25);
+  box-shadow: 0 8px 26px -6px rgba(249, 115, 22, 0.32);
 }
 .glow-chandra {
-  box-shadow: 0 4px 20px -2px rgba(56, 189, 248, 0.25);
+  box-shadow: 0 8px 26px -6px rgba(14, 165, 233, 0.32);
 }
 .glow-guru {
-  box-shadow: 0 4px 20px -2px rgba(245, 158, 11, 0.28);
+  box-shadow: 0 8px 26px -6px rgba(245, 158, 11, 0.34);
 }
 .glow-budha {
-  box-shadow: 0 4px 20px -2px rgba(16, 185, 129, 0.25);
+  box-shadow: 0 8px 26px -6px rgba(16, 185, 129, 0.32);
 }
 .glow-shani {
-  box-shadow: 0 4px 20px -2px rgba(99, 102, 241, 0.25);
+  box-shadow: 0 8px 26px -6px rgba(99, 102, 241, 0.34);
+}
+.glow-rose {
+  box-shadow: 0 8px 26px -6px rgba(225, 29, 72, 0.3);
 }
 
 /* Formatted A4 Print Layout for Kundali Birth Chart & Planetary Strength Sheet */
@@ -473,6 +664,7 @@ html.dark .vedic-cosmic-bg {
     display: block !important;
   }
 
+  .no-print,
   .kundali-print-portal .no-print {
     display: none !important;
   }
@@ -495,4 +687,3 @@ html.dark .vedic-cosmic-bg {
     break-after: page;
   }
 }
-

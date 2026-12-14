@@ -82,7 +82,7 @@ export const D3TithiDevataCircle: React.FC<D3TithiDevataCircleProps> = ({ langua
         .attr('y', ly)
         .attr('text-anchor', 'middle')
         .attr('dominant-baseline', 'central')
-        .attr('class', 'text-[9px] font-bold fill-current text-light-on-surface dark:text-dark-on-surface')
+        .attr('class', 'text-[10px] font-bold fill-current text-light-on-surface dark:text-dark-on-surface')
         .text(item.tithi);
     });
 
@@ -96,7 +96,7 @@ export const D3TithiDevataCircle: React.FC<D3TithiDevataCircleProps> = ({ langua
   }, [isEn]);
 
   return (
-    <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/[0.05] via-light-surface-container-lowest to-orange-500/[0.04] p-5 shadow-sm space-y-3">
+    <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/[0.05] via-light-surface-container-lowest dark:via-dark-surface-container-low to-orange-500/[0.04] p-5 shadow-sm space-y-3">
       <div>
         <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
           {pickLang(languageMode, 'तिथि एवं आधिपत्य देवता मण्डला (D3 Flow)', 'Tithi & Ruling Devatas Circular Flow (D3)')}
@@ -107,7 +107,12 @@ export const D3TithiDevataCircle: React.FC<D3TithiDevataCircleProps> = ({ langua
       </div>
 
       <div className="flex items-center justify-center">
-        <svg ref={svgRef} className="w-full max-w-[360px] h-auto" />
+        <svg
+          ref={svgRef}
+          className="w-full max-w-[360px] h-auto"
+          role="img"
+          aria-label={pickLang(languageMode, 'तिथि एवं आधिपत्य देवता मण्डला', 'Tithi and ruling deities circular mandala')}
+        />
       </div>
     </div>
   );

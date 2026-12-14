@@ -600,10 +600,11 @@ export function downloadMuhuratWindowsIcs(panchang: PanchangData, selectedDate: 
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `shubh-muhurat-${selectedDate.toISOString().slice(0, 10)}.ics`;
+  const localStamp = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`;
+  a.download = `shubh-muhurat-${localStamp}.ics`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   return windows.length;
 }

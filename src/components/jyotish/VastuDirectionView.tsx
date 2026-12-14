@@ -302,7 +302,7 @@ export const VastuDirectionView: React.FC<VastuDirectionViewProps> = ({
             <button
               type="button"
               onClick={() => setSelectedDir(centerSector.id)}
-              className="underline hover:text-light-primary"
+              className="underline hover:text-light-primary transition-colors"
             >
               {isEn ? 'Inspect Brahmasthana' : 'ब्रह्मस्थान देखें'}
             </button>
@@ -375,7 +375,7 @@ export const VastuDirectionView: React.FC<VastuDirectionViewProps> = ({
                     key={i}
                     className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-light-on-surface dark:text-dark-on-surface flex items-center gap-1.5"
                   >
-                    <span className="material-symbols-outlined text-[15px] text-emerald-600 dark:text-emerald-400">
+                    <span className="material-symbols-outlined text-[15px] text-emerald-600 dark:text-emerald-400" aria-hidden="true">
                       check_circle
                     </span>
                     <span>{u}</span>

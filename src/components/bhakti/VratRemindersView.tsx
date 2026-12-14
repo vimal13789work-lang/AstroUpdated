@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { PanchangData } from '../../lib/vedicPanchang';
 import { AppLanguageMode } from '../../lib/i18n';
+import { formatDateParam } from '../../lib/appRouter';
 import {
   VRAT_DEFINITIONS,
   VratDefinition,
@@ -24,10 +25,7 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
   const [selectedVratId, setSelectedVratId] = useState<string>(VRAT_DEFINITIONS[0].id);
   const [vratLogs, setVratLogs] = useState<VratLogEntry[]>(() => loadVratLogs());
   const [customNote, setCustomNote] = useState('');
-  const [targetDateKey, setTargetDateKey] = useState<string>(() => {
-    const d = new Date();
-    return d.toISOString().split('T')[0];
-  });
+  const [targetDateKey, setTargetDateKey] = useState<string>(() => formatDateParam(new Date()));
 
   const activeVrat: VratDefinition =
     VRAT_DEFINITIONS.find((v) => v.id === selectedVratId) ?? VRAT_DEFINITIONS[0];
@@ -86,7 +84,7 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
                 : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface'
             }`}
           >
-            <span className="material-symbols-outlined text-[15px]">star</span>
+            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">star</span>
             <span>{isEkadashiToday ? (isEn ? 'Ekadashi Today!' : 'आज एकादशी व्रत है!') : (isEn ? 'Ekadashi Next' : 'एकादशी (शीघ्र)')}</span>
           </div>
 
@@ -97,7 +95,7 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
                 : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface'
             }`}
           >
-            <span className="material-symbols-outlined text-[15px]">brightness_medium</span>
+            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">brightness_medium</span>
             <span>{isTrayodashiToday ? (isEn ? 'Pradosh Today!' : 'आज प्रदोष व्रत है!') : (isEn ? 'Pradosh Next' : 'प्रदोष (शीघ्र)')}</span>
           </div>
 
@@ -108,7 +106,7 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
                 : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface'
             }`}
           >
-            <span className="material-symbols-outlined text-[15px]">flare</span>
+            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">flare</span>
             <span>{isChaturthiToday ? (isEn ? 'Sankashti Today!' : 'आज संकष्टी चतुर्थी है!') : (isEn ? 'Sankashti Next' : 'संकष्टी (शीघ्र)')}</span>
           </div>
 
@@ -119,7 +117,7 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
                 : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface'
             }`}
           >
-            <span className="material-symbols-outlined text-[15px]">dark_mode</span>
+            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">dark_mode</span>
             <span>{isPurnimaToday ? (isEn ? 'Purnima Today!' : 'आज पूर्णिमा व्रत है!') : (isEn ? 'Purnima Next' : 'पूर्णिमा (शीघ्र)')}</span>
           </div>
         </div>
@@ -170,11 +168,11 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
                 <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {isEn ? 'Fast Date' : 'व्रत तिथि'}
                 </span>
-                <input
+                <input aria-label="Select date"
                   type="date"
                   value={targetDateKey}
                   onChange={(e) => setTargetDateKey(e.target.value)}
-                  className="min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 text-xs text-light-on-surface"
+                  className="min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 text-xs text-light-on-surface dark:text-dark-on-surface"
                 />
               </label>
 
@@ -182,12 +180,12 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
                 <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {isEn ? 'Personal Sankalp Note (Optional)' : 'संकल्प उद्देश्य / व्यक्तिगत नोट'}
                 </span>
-                <input
+                <input aria-label="उदा. पारिवारिक सुख-शांति हेतु निर्जल/फलाहार व्रत"
                   type="text"
                   value={customNote}
                   onChange={(e) => setCustomNote(e.target.value)}
                   placeholder="उदा. पारिवारिक सुख-शांति हेतु निर्जल/फलाहार व्रत"
-                  className="min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 text-xs text-light-on-surface"
+                  className="min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-3 text-xs text-light-on-surface dark:text-dark-on-surface"
                 />
               </label>
 
@@ -211,7 +209,7 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
 
             {/* Log History */}
             {vratLogs.length > 0 && (
-              <div className="flex flex-col gap-2 mt-2 pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant max-h-56 overflow-y-auto">
+              <div className="flex flex-col gap-2 mt-2 pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant max-h-56 overflow-y-auto overscroll-contain">
                 <div className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
                   {isEn ? 'Logged Fasts' : 'सहेजे गए व्रत लॉग'}
                 </div>
@@ -231,10 +229,10 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleDeleteLog(log.id)}
-                      className="w-9 h-9 rounded-lg flex items-center justify-center text-light-on-surface-variant hover:text-light-error shrink-0"
+                      className="w-9 h-9 rounded-lg flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error shrink-0 transition-colors"
                       aria-label="Delete log"
                     >
-                      <span className="material-symbols-outlined text-[16px]">delete</span>
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
                     </button>
                   </div>
                 ))}
@@ -299,7 +297,7 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
                     key={idx}
                     className="p-2.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface flex items-center gap-2"
                   >
-                    <span className="material-symbols-outlined text-[15px] text-light-primary dark:text-dark-primary">
+                    <span className="material-symbols-outlined text-[15px] text-light-primary dark:text-dark-primary" aria-hidden="true">
                       check_circle
                     </span>
                     <span>{item}</span>
@@ -317,7 +315,7 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
                 {activeVrat.mantrasHi.map((m, idx) => (
                   <div
                     key={idx}
-                    className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container text-sm font-medium text-light-primary dark:text-dark-primary font-mono"
+                    className="p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container text-sm font-medium text-light-primary dark:text-dark-primary font-mono tabular-nums"
                   >
                     {m}
                   </div>

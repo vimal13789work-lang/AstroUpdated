@@ -162,7 +162,7 @@ export const AstroEngineSettingsCard: React.FC<AstroEngineSettingsCardProps> = (
                 <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {isEn ? 'License' : 'लाइसेंस'}
                 </div>
-                <div className="font-mono font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                <div className="font-mono tabular-nums font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
                   MIT Free
                 </div>
               </div>
@@ -312,7 +312,7 @@ export const AstroEngineSettingsCard: React.FC<AstroEngineSettingsCardProps> = (
                     <button
                       type="button"
                       onClick={cancelHighPrecisionDownload}
-                      className="font-sans font-semibold text-light-error dark:text-dark-error hover:underline"
+                      className="font-sans font-semibold text-light-error dark:text-dark-error hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                     >
                       {isEn ? 'Cancel' : 'रद्द करें'}
                     </button>
@@ -323,14 +323,14 @@ export const AstroEngineSettingsCard: React.FC<AstroEngineSettingsCardProps> = (
 
             {/* DOWNLOAD ERROR FEEDBACK */}
             {astroEngineDownload.stage === 'error' && (
-              <div className="p-3 rounded-lg border border-light-error/40 bg-light-error-container/25 dark:bg-dark-error-container/20 text-xs text-light-error dark:text-dark-error flex flex-col gap-1">
+              <div className="p-3 rounded-lg border border-light-error/40 dark:border-dark-error/40 bg-light-error-container/25 dark:bg-dark-error-container/20 text-xs text-light-error dark:text-dark-error flex flex-col gap-1">
                 <div className="font-semibold">
                   {isEn
                     ? 'Download failed — internet is required once to fetch the offline pack.'
                     : 'डाउनलोड विफल — ऑफ़लाइन पैक प्राप्त करने हेतु एक बार इंटरनेट आवश्यक है।'}
                 </div>
                 {astroEngineDownload.errorMessage && (
-                  <div className="text-[11px] opacity-90 font-mono">
+                  <div className="text-[11px] opacity-90 font-mono tabular-nums">
                     {astroEngineDownload.errorMessage}
                   </div>
                 )}
@@ -405,7 +405,7 @@ export const AstroEngineSettingsCard: React.FC<AstroEngineSettingsCardProps> = (
                     type="button"
                     disabled={isDownloading}
                     onClick={() => setConfirmRemove(true)}
-                    className="inline-flex items-center gap-1 px-2.5 min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-error hover:text-light-error whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 px-2.5 min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-error hover:text-light-error whitespace-nowrap shrink-0 transition-colors"
                   >
                     <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                       delete_outline
@@ -469,7 +469,7 @@ export const AstroEngineSettingsCard: React.FC<AstroEngineSettingsCardProps> = (
         <button
           type="button"
           onClick={() => setShowRestrictions((v) => !v)}
-          className="flex items-center justify-between gap-2 text-left text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary"
+          className="flex items-center justify-between gap-2 text-left text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary transition-colors"
         >
           <span>
             {isEn

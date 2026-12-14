@@ -156,7 +156,7 @@ export const NakshatraQuickChecker: React.FC<NakshatraQuickCheckerProps> = ({
               <button
                 type="button"
                 onClick={handleUseMyBirthNakshatra}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-primary/40 dark:border-dark-primary/40 bg-light-primary/10 dark:bg-dark-primary/15 text-label-sm font-medium text-light-primary dark:text-dark-primary hover:bg-light-primary/15 dark:hover:bg-dark-primary/25 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-primary/40 dark:border-dark-primary/40 bg-light-primary/10 dark:bg-dark-primary/15 text-label-sm font-medium text-light-primary dark:text-dark-primary hover:bg-light-primary/15 dark:hover:bg-dark-primary/25 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   person_pin
@@ -171,7 +171,7 @@ export const NakshatraQuickChecker: React.FC<NakshatraQuickCheckerProps> = ({
             <button
               type="button"
               onClick={handleSwap}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-label-sm font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-label-sm font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                 swap_horiz
@@ -717,23 +717,23 @@ export const NakshatraQuickChecker: React.FC<NakshatraQuickCheckerProps> = ({
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+        <div className="overflow-x-auto overscroll-x-contain">
+          <table aria-label="Nakshatra Quick Checker data table" className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/70 dark:bg-dark-surface-container/60 text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <th className="py-2.5 px-4 font-semibold">
+                <th scope="col" className="py-2.5 px-4 font-semibold">
                   {isEn ? 'Koota' : 'कूट'}
                 </th>
-                <th className="py-2.5 px-3 font-semibold">
+                <th scope="col" className="py-2.5 px-3 font-semibold">
                   {isEn ? 'Person 1' : 'व्यक्ति १'}
                 </th>
-                <th className="py-2.5 px-3 font-semibold">
+                <th scope="col" className="py-2.5 px-3 font-semibold">
                   {isEn ? 'Person 2' : 'व्यक्ति २'}
                 </th>
-                <th className="py-2.5 px-3 font-semibold text-right">
+                <th scope="col" className="py-2.5 px-3 font-semibold text-right">
                   {isEn ? 'Score' : 'अंक'}
                 </th>
-                <th className="py-2.5 px-4 font-semibold">
+                <th scope="col" className="py-2.5 px-4 font-semibold">
                   {isEn ? 'Status & Classical Note' : 'स्थिति व शास्त्रीय टिप्पणी'}
                 </th>
               </tr>
@@ -810,7 +810,7 @@ export const NakshatraQuickChecker: React.FC<NakshatraQuickCheckerProps> = ({
             <button
               type="button"
               onClick={onSwitchToFullMilan}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-label-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-label-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                 auto_graph

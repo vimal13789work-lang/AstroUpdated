@@ -251,7 +251,7 @@ export const SankalpGeneratorPanel: React.FC<SankalpGeneratorPanelProps> = ({
           <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {isEn ? 'Yajamana Name' : 'यजमान / साधक नाम'}
           </span>
-          <input
+          <input aria-label="Enter name"
             type="text"
             value={yajamanaName}
             onChange={(e) => setYajamanaName(e.target.value)}
@@ -263,7 +263,7 @@ export const SankalpGeneratorPanel: React.FC<SankalpGeneratorPanelProps> = ({
           <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {isEn ? 'Gotra (Lineage)' : 'गोत्र (Gotra)'}
           </span>
-          <input
+          <input aria-label="कश्यप / भारद्वाज"
             type="text"
             value={gotra}
             onChange={(e) => setGotra(e.target.value)}
@@ -276,7 +276,7 @@ export const SankalpGeneratorPanel: React.FC<SankalpGeneratorPanelProps> = ({
           <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {isEn ? 'Presiding Deity' : 'आराध्य देव'}
           </span>
-          <select
+          <select aria-label="Select option"
             value={deityId}
             onChange={(e) =>
               setDeityId(e.target.value as (typeof SANKALP_DEITIES)[number]['id'])
@@ -295,7 +295,7 @@ export const SankalpGeneratorPanel: React.FC<SankalpGeneratorPanelProps> = ({
           <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {isEn ? 'Sankalp Intention' : 'संकल्प उद्देश्य'}
           </span>
-          <select
+          <select aria-label="Select option"
             value={purposeId}
             onChange={(e) =>
               setPurposeId(e.target.value as (typeof SANKALP_PURPOSES)[number]['id'])
@@ -328,7 +328,7 @@ export const SankalpGeneratorPanel: React.FC<SankalpGeneratorPanelProps> = ({
             type="button"
             onClick={handleToggleRecite}
             disabled={audioLoading}
-            className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container disabled:opacity-50 text-xs font-semibold whitespace-nowrap transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container disabled:opacity-50 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               {audioLoading ? 'hourglass_top' : audioPlaying ? 'pause' : 'volume_up'}
@@ -365,7 +365,7 @@ export const SankalpGeneratorPanel: React.FC<SankalpGeneratorPanelProps> = ({
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
         >
           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
             {copied ? 'check' : 'content_copy'}

@@ -19,7 +19,7 @@ export const SadeSatiTrackerCard: React.FC<SadeSatiTrackerCardProps> = ({ langua
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-            <span className="material-symbols-outlined text-[18px]">hourglass_top</span>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">hourglass_top</span>
           </span>
           <div>
             <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
@@ -30,7 +30,7 @@ export const SadeSatiTrackerCard: React.FC<SadeSatiTrackerCardProps> = ({ langua
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+        <span className="px-2.5 py-1 rounded-full text-xs font-mono tabular-nums font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
           Peak Phase Active
         </span>
       </div>
@@ -49,10 +49,10 @@ export const SadeSatiTrackerCard: React.FC<SadeSatiTrackerCardProps> = ({ langua
                   : isPast
                   ? 'border-emerald-500/30 bg-emerald-500/5 dark:bg-emerald-950/20 opacity-75'
                   : 'border-light-outline-variant/60 bg-light-surface-container-low dark:bg-dark-surface-container'
-              }`}
+              } motion-reduce:transition-none`}
             >
               <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-bold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="font-mono tabular-nums text-xs font-bold text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   Phase {ph.id}
                 </span>
                 <span
@@ -72,7 +72,7 @@ export const SadeSatiTrackerCard: React.FC<SadeSatiTrackerCardProps> = ({ langua
                 <h4 className="font-headline font-bold text-sm text-light-on-surface dark:text-dark-on-surface">
                   {isEn ? ph.nameEn : ph.nameHi}
                 </h4>
-                <p className="text-xs font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
+                <p className="text-xs font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
                   {ph.years}
                 </p>
               </div>

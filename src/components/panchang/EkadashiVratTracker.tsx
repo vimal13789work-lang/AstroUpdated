@@ -31,7 +31,7 @@ export const EkadashiVratTracker: React.FC<EkadashiVratTrackerProps> = ({ langua
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center">
-            <span className="material-symbols-outlined text-[18px]">verified</span>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">verified</span>
           </span>
           <div>
             <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
@@ -42,7 +42,7 @@ export const EkadashiVratTracker: React.FC<EkadashiVratTrackerProps> = ({ langua
             </p>
           </div>
         </div>
-        <span className="font-mono text-xs font-bold text-purple-700 dark:text-purple-300 px-2.5 py-1 rounded-full bg-purple-500/10 border border-purple-500/20">
+        <span className="font-mono tabular-nums text-xs font-bold text-purple-700 dark:text-purple-300 px-2.5 py-1 rounded-full bg-purple-500/10 border border-purple-500/20">
           {progress}% Completed
         </span>
       </div>
@@ -59,11 +59,11 @@ export const EkadashiVratTracker: React.FC<EkadashiVratTrackerProps> = ({ langua
                 isDone
                   ? 'border-purple-500/50 bg-purple-500/10 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200 shadow-2xs'
                   : 'border-light-outline-variant/60 bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface'
-              }`}
+              } motion-reduce:transition-none`}
             >
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] font-semibold opacity-75">{e.date}</span>
-                <span className={`material-symbols-outlined text-[16px] ${isDone ? 'text-purple-600 dark:text-purple-400' : 'text-slate-400'}`}>
+                <span className="font-mono tabular-nums text-[10px] font-semibold opacity-75">{e.date}</span>
+                <span className={`material-symbols-outlined text-[16px] ${isDone ? 'text-purple-600 dark:text-purple-400' : 'text-slate-400'}`} aria-hidden="true">
                   {isDone ? 'check_box' : 'check_box_outline_blank'}
                 </span>
               </div>

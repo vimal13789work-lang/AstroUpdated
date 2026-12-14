@@ -256,7 +256,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
           <button
             type="button"
             onClick={handleExportTodayMuhuratsIcs}
-            className="self-start lg:self-auto inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors whitespace-nowrap shrink-0"
+            className="self-start lg:self-auto inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">
               event_available
@@ -267,7 +267,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
 
         {/* Activity Filters */}
         <div
-          className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap"
+          className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap overscroll-x-contain"
           role="group"
           aria-label={isEn ? 'Filter by activity' : 'कार्य के अनुसार फ़िल्टर'}
         >
@@ -293,7 +293,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
       </section>
 
       {/* Quick Weekday Tabs Bar (Inspired by Reference Screenshot) */}
-      <div className="flex items-center justify-between gap-1 p-1 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-amber-500/30 overflow-x-auto text-xs">
+      <div className="flex items-center justify-between gap-1 p-1 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-amber-500/30 overflow-x-auto text-xs overscroll-x-contain">
         {(isEn
           ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
           : ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि']
@@ -332,7 +332,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
           <section className="rounded-2xl border border-amber-500/40 bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface shadow-lg overflow-hidden grid grid-cols-1 md:grid-cols-2">
             <div className="p-4 sm:p-5 flex flex-col justify-between gap-2 border-b md:border-b-0 md:border-r border-amber-500/20 bg-light-surface-container/50 dark:bg-dark-surface-container/50">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-amber-600 dark:text-amber-400 font-bold text-lg sm:text-xl tracking-wide">
+                <span className="font-mono tabular-nums text-amber-600 dark:text-amber-400 font-bold text-lg sm:text-xl tracking-wide">
                   {activeChog ? `${format24h(activeChog.startMinutes)} – ${format24h(activeChog.endMinutes)}` : '—'}
                 </span>
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-semibold">
@@ -345,7 +345,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
                   <span className="material-symbols-outlined text-xl" aria-hidden="true">timer</span>
                 </div>
                 <div>
-                  <div className="font-mono text-xl sm:text-2xl font-bold tracking-wider text-light-on-surface dark:text-dark-on-surface">
+                  <div className="font-mono tabular-nums text-xl sm:text-2xl font-bold tracking-wider text-light-on-surface dark:text-dark-on-surface">
                     {formattedCountdown}
                   </div>
                   <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -363,7 +363,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
                     {activeChog ? `${activeChog.nameHi} - ${activeChog.qualityLabelHi}` : '—'}
                   </span>
                 </div>
-                <span className="material-symbols-outlined text-amber-500 text-[20px]">
+                <span className="material-symbols-outlined text-amber-500 text-[20px]" aria-hidden="true">
                   {activeChog?.quality === 'ashubh' ? 'block' : 'verified'}
                 </span>
               </div>
@@ -529,10 +529,10 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
                 strokeWidth="1"
                 className="text-light-outline-variant dark:text-dark-outline-variant"
               />
-              <text x="110" y="34" textAnchor="middle" className="fill-current text-light-outline dark:text-dark-outline font-mono text-[9px]">00</text>
-              <text x="186" y="113" textAnchor="middle" className="fill-current text-light-outline dark:text-dark-outline font-mono text-[9px]">06</text>
-              <text x="110" y="191" textAnchor="middle" className="fill-current text-light-outline dark:text-dark-outline font-mono text-[9px]">12</text>
-              <text x="34" y="113" textAnchor="middle" className="fill-current text-light-outline dark:text-dark-outline font-mono text-[9px]">18</text>
+              <text x="110" y="34" textAnchor="middle" className="fill-current text-light-outline dark:text-dark-outline font-mono tabular-nums text-[9px]">00</text>
+              <text x="186" y="113" textAnchor="middle" className="fill-current text-light-outline dark:text-dark-outline font-mono tabular-nums text-[9px]">06</text>
+              <text x="110" y="191" textAnchor="middle" className="fill-current text-light-outline dark:text-dark-outline font-mono tabular-nums text-[9px]">12</text>
+              <text x="34" y="113" textAnchor="middle" className="fill-current text-light-outline dark:text-dark-outline font-mono tabular-nums text-[9px]">18</text>
 
               <g transform={`rotate(${needleAngle.toFixed(1)} 110 110)`}>
                 <line
@@ -950,7 +950,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
           </div>
 
           {/* Planet Filter Strip */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 overscroll-x-contain">
             {HORA_PLANET_FILTERS.map((pf) => {
               const selected = horaPlanet === pf.key;
               return (
@@ -972,8 +972,8 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+        <div className="overflow-x-auto overscroll-x-contain">
+          <table aria-label="Muhurat and Choghadiya timings table" className="w-full text-left border-collapse">
             <thead className="bg-light-surface-container-low dark:bg-dark-surface-container border-b border-light-outline-variant dark:border-dark-outline-variant">
               <tr className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 <th scope="col" className="px-5 py-3 font-medium">

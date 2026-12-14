@@ -224,7 +224,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
 
         {/* Sankalp / Question Bar */}
         <div className="flex flex-col sm:flex-row gap-2.5">
-          <input
+          <input aria-label="Input in Prashnavali View"
             type="text"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
@@ -238,7 +238,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
           <button
             type="button"
             onClick={handleRandomDraw}
-            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 text-white text-xs font-bold whitespace-nowrap hover:opacity-95 transition-opacity"
+            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 text-white text-xs font-bold whitespace-nowrap hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
               auto_awesome
@@ -275,7 +275,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
                 <span>{isEn ? 'Swipe 15×15 grid to tap clearly' : 'स्पष्ट चयन हेतु १५×१५ तालिका दाएँ-बाएँ खिसकाएँ'}</span>
               </div>
 
-              <div className="w-full overflow-x-auto pb-1">
+              <div className="w-full overflow-x-auto pb-1 overscroll-x-contain">
                 <div
                   className="grid gap-1 select-none min-w-[460px] sm:min-w-0"
                   style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))' }}
@@ -297,7 +297,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
                             : isInChain
                               ? 'bg-amber-500/25 dark:bg-amber-500/35 text-amber-900 dark:text-amber-100 border border-amber-500/50 font-bold'
                               : 'bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-amber-500/15 border border-light-outline-variant/40 dark:border-dark-outline-variant/40'
-                        }`}
+                        } motion-reduce:transition-none`}
                       >
                         {cell.akshara}
                       </button>
@@ -338,7 +338,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
                         active
                           ? 'bg-gradient-to-br from-orange-600 to-amber-600 text-white border-transparent scale-105 shadow-md'
                           : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-orange-500 hover:bg-orange-500/10'
-                      }`}
+                      } motion-reduce:transition-none`}
                     >
                       {num}
                     </button>
@@ -403,7 +403,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
               </article>
             ) : (
               <div className="rounded-2xl border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 text-center flex flex-col gap-2">
-                <span className="material-symbols-outlined text-3xl text-amber-600 dark:text-amber-400">
+                <span className="material-symbols-outlined text-3xl text-amber-600 dark:text-amber-400" aria-hidden="true">
                   temple_hindu
                 </span>
                 <div className="font-title text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
@@ -458,7 +458,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
             </article>
           ) : (
             <div className="rounded-2xl border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 text-center flex flex-col gap-2">
-              <span className="material-symbols-outlined text-3xl text-orange-600 dark:text-orange-400">
+              <span className="material-symbols-outlined text-3xl text-orange-600 dark:text-orange-400" aria-hidden="true">
                 brightness_7
               </span>
               <div className="font-title text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
@@ -485,12 +485,12 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
                     setHistory([]);
                     saveHistory([]);
                   }}
-                  className="text-[11px] text-light-on-surface-variant hover:text-light-error"
+                  className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error transition-colors"
                 >
                   {isEn ? 'Clear Log' : 'इतिहास मिटाएँ'}
                 </button>
               </div>
-              <div className="flex flex-col gap-2 max-h-60 overflow-y-auto">
+              <div className="flex flex-col gap-2 max-h-60 overflow-y-auto overscroll-contain">
                 {history.slice(0, 6).map((item) => (
                   <div
                     key={item.id}
@@ -500,7 +500,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
                       <span className="font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
                         {item.question}
                       </span>
-                      <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant shrink-0">
+                      <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
                         {item.cellOrNumber}
                       </span>
                     </div>

@@ -320,7 +320,7 @@ export const AntardashaPratyantardashaTimelineCard: React.FC<
           <button
             type="button"
             onClick={handleExportTransitionsIcs}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-label-sm font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-label-sm font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             title={
               isEn
                 ? 'Download upcoming Antardasha & Pratyantardasha transition reminders with mantras'
@@ -364,7 +364,7 @@ export const AntardashaPratyantardashaTimelineCard: React.FC<
                 <button
                   type="button"
                   onClick={handleJumpToActiveNow}
-                  className="text-label-sm font-medium text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap shrink-0"
+                  className="text-label-sm font-medium text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                 >
                   {isEn ? 'Jump to Active Now' : 'वर्तमान सक्रिय दशा पर लौटें'}
                 </button>
@@ -390,7 +390,7 @@ export const AntardashaPratyantardashaTimelineCard: React.FC<
                     <span>{maha.planet.symbol}</span>
                     <span>{isEn ? getPlanetNameEn(maha.planet.key) : maha.planet.nameHi}</span>
                     {maha.isActive && (
-                      <span className="font-mono text-[10px] opacity-90">
+                      <span className="font-mono tabular-nums text-[10px] opacity-90">
                         {isEn ? '(Now)' : '(सक्रिय)'}
                       </span>
                     )}
@@ -427,7 +427,7 @@ export const AntardashaPratyantardashaTimelineCard: React.FC<
                     title={`${isEn ? getPlanetNameEn(ad.planet.key) : ad.planet.nameHi}: ${
                       isEn ? `${ad.startStrEn} – ${ad.endStrEn}` : `${ad.startStrHi} – ${ad.endStrHi}`
                     }`}
-                    className={`relative h-full flex items-center justify-center px-1 border-r last:border-r-0 border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-label-sm font-mono transition-colors truncate ${
+                    className={`relative h-full flex items-center justify-center px-1 border-r last:border-r-0 border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-label-sm font-mono tabular-nums transition-colors truncate ${
                       isSelected
                         ? 'bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary font-semibold'
                         : ad.status === 'active'
@@ -501,7 +501,7 @@ export const AntardashaPratyantardashaTimelineCard: React.FC<
                               ? 'Upcoming'
                               : 'आगामी'}
                       </span>
-                      <span className="font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <span className="font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         H{ad.natalHouse}
                       </span>
                     </div>
@@ -540,7 +540,7 @@ export const AntardashaPratyantardashaTimelineCard: React.FC<
                     title={`${isEn ? getPlanetNameEn(pd.planet.key) : pd.planet.nameHi}: ${
                       isEn ? `${pd.startStrEn} – ${pd.endStrEn}` : `${pd.startStrHi} – ${pd.endStrHi}`
                     }`}
-                    className={`relative h-full flex items-center justify-center px-1 border-r last:border-r-0 border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-[11px] font-mono transition-colors truncate ${
+                    className={`relative h-full flex items-center justify-center px-1 border-r last:border-r-0 border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-[11px] font-mono tabular-nums transition-colors truncate ${
                       isSelected
                         ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold'
                         : pd.status === 'active'

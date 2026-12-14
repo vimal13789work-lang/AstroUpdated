@@ -170,7 +170,7 @@ export const GlobalAndCardOraclesView: React.FC<GlobalAndCardProps> = ({
                 <button
                   type="button"
                   onClick={() => setCustomChineseDob(kundali.birthDateStr)}
-                  className="px-2.5 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
+                  className="px-2.5 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
                 >
                   {isEn ? '↺ My Kundali Date' : '↺ मेरी कुंडली तिथि'}
                 </button>
@@ -179,11 +179,11 @@ export const GlobalAndCardOraclesView: React.FC<GlobalAndCardProps> = ({
                 <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">
                   {isEn ? 'Check Any Date:' : 'अन्य जन्म-तिथि जाँचें:'}
                 </span>
-                <input
+                <input aria-label="Select date"
                   type="date"
                   value={customChineseDob || kundali.birthDateStr}
                   onChange={(e) => setCustomChineseDob(e.target.value)}
-                  className="h-9 px-2.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-mono text-xs"
+                  className="h-9 px-2.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-mono tabular-nums text-xs"
                 />
               </label>
             </div>
@@ -350,7 +350,7 @@ export const GlobalAndCardOraclesView: React.FC<GlobalAndCardProps> = ({
             <button
               type="button"
               onClick={shuffleDeck}
-              className="px-3 py-2 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap"
+              className="px-3 py-2 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
             >
               {isEn ? 'Shuffle 11 Cards' : '११ पत्ते फेंटें'}
             </button>
@@ -358,7 +358,7 @@ export const GlobalAndCardOraclesView: React.FC<GlobalAndCardProps> = ({
               type="button"
               onClick={handleParrotAutoPick}
               disabled={parrotPicking}
-              className="px-3.5 py-2 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 whitespace-nowrap"
+              className="px-3.5 py-2 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               {parrotPicking
                 ? isEn
@@ -373,7 +373,7 @@ export const GlobalAndCardOraclesView: React.FC<GlobalAndCardProps> = ({
 
         {/* Question Input */}
         <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
-          <input
+          <input aria-label="Input in Global And Card Oracles View"
             type="text"
             value={tarotQuestion}
             onChange={(e) => setTarotQuestion(e.target.value)}
@@ -406,7 +406,7 @@ export const GlobalAndCardOraclesView: React.FC<GlobalAndCardProps> = ({
                     : disabled
                       ? 'border-light-outline-variant/50 dark:border-dark-outline-variant/50 opacity-45 cursor-not-allowed'
                       : 'border-amber-800/40 dark:border-amber-400/40 bg-gradient-to-b from-[#6E091C] to-[#3B0812] text-amber-100 hover:-translate-y-1 cursor-pointer shadow-xs'
-                }`}
+                } motion-reduce:transition-none`}
                 aria-label={`${isEn ? 'Select Tarot Card' : 'टैरो कार्ड चुनें'} ${idx + 1}`}
               >
                 {alreadyDrawn ? (
@@ -464,7 +464,7 @@ export const GlobalAndCardOraclesView: React.FC<GlobalAndCardProps> = ({
                     <TarotSymbolSvg symbolKey={item.card.symbolKey} color={item.card.accentHex} />
                   </div>
                   <div className="text-center">
-                    <div className="font-mono text-xs text-[#734C2F] dark:text-amber-300">
+                    <div className="font-mono tabular-nums text-xs text-[#734C2F] dark:text-amber-300">
                       {item.card.numeral} · {isEn ? item.card.elementEn : item.card.elementHi}
                     </div>
                     <h3 className="font-headline text-base font-bold text-[#2F1B10] dark:text-amber-100">

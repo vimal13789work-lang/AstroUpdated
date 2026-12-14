@@ -262,7 +262,7 @@ export const MoodDashaCorrelationCard: React.FC<MoodDashaCorrelationCardProps> =
                   cell.isSelected
                     ? 'ring-2 ring-offset-1 ring-pink-600 dark:ring-pink-400'
                     : ''
-                }`}
+                } motion-reduce:transition-none`}
               />
             );
           })}

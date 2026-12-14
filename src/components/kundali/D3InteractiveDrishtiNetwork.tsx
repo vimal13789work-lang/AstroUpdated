@@ -131,14 +131,19 @@ export const D3InteractiveDrishtiNetwork: React.FC<D3InteractiveDrishtiNetworkPr
           <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
             {pickLang(languageMode, 'इंटरेक्टिव ग्रह दृष्टि नेटवर्क (Animated D3 Net)', 'Interactive Graha Drishti Network Graph (Animated D3)')}
           </h3>
-          <p className="text-xs text-light-on-surface-variant dark:text-light-on-surface-variant">
+          <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {pickLang(languageMode, 'किसी भी ग्रह पर होवर करने पर दृष्टि रेखाएं एनीमेशन के साथ चमकती हैं', 'Hover over any planet to animate glowing aspect transition lines')}
           </p>
         </div>
       </div>
 
       <div className="flex items-center justify-center">
-        <svg ref={svgRef} className="w-full max-w-[450px] h-auto" />
+        <svg
+          ref={svgRef}
+          className="w-full max-w-[450px] h-auto"
+          role="img"
+          aria-label={pickLang(languageMode, 'इंटरेक्टिव ग्रह दृष्टि नेटवर्क ग्राफ', 'Interactive planetary aspect network graph')}
+        />
       </div>
     </div>
   );

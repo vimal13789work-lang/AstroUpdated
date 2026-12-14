@@ -187,7 +187,7 @@ export const PersonalChartsView: React.FC = () => {
                   : `${kundali.lagnaRashiNameHi} लग्न · ${kundali.avakahada.lagnaDegreeFormatted}`}
               </p>
             </div>
-            <span className="font-mono text-mono-sm text-light-secondary dark:text-dark-secondary">
+            <span className="font-mono tabular-nums text-mono-sm text-light-secondary dark:text-dark-secondary">
               {isEn ? 'Click house' : 'भाव चुनें'}
             </span>
           </header>
@@ -264,7 +264,7 @@ export const PersonalChartsView: React.FC = () => {
                 {vargaChart.meta.domainHi}
               </p>
             </div>
-            <span className="font-mono text-mono-sm text-light-tertiary dark:text-dark-tertiary">
+            <span className="font-mono tabular-nums text-mono-sm text-light-tertiary dark:text-dark-tertiary">
               {isEn ? RASHI_SHORT_EN[vargaChart.lagnaRashiIndex] : vargaChart.lagnaRashiNameHi}
             </span>
           </header>
@@ -296,7 +296,7 @@ export const PersonalChartsView: React.FC = () => {
               {vargaChart.insightBodyHi}
             </p>
             {vargaChart.vargottamaPlanets.length > 0 && (
-              <span className="font-mono text-mono-sm text-light-tertiary dark:text-dark-tertiary mt-1">
+              <span className="font-mono tabular-nums text-mono-sm text-light-tertiary dark:text-dark-tertiary mt-1">
                 {isEn ? 'Vargottama:' : 'वर्गोत्तम ग्रह:'}{' '}
                 {vargaChart.vargottamaPlanets.map((p) => (isEn ? PLANET_NAME_EN[p.key] : p.nameHi)).join(', ')}
               </span>
@@ -323,22 +323,22 @@ export const PersonalChartsView: React.FC = () => {
           </div>
         </header>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+        <div className="overflow-x-auto overscroll-x-contain">
+          <table aria-label="Personal Charts View data table" className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase">
-                <th className="py-2 pr-gutter-md font-medium">{isEn ? 'Planet' : 'ग्रह'}</th>
-                <th className="py-2 px-gutter-sm font-medium">{isEn ? 'Sign (D1)' : 'राशि (D1)'}</th>
-                <th className="py-2 px-gutter-sm font-medium">{isEn ? 'Degree' : 'अंश'}</th>
-                <th className="py-2 px-gutter-sm font-medium">{isEn ? 'House' : 'भाव'}</th>
-                <th className="py-2 px-gutter-sm font-medium">{isEn ? 'Nakshatra / Pada' : 'नक्षत्र / चरण'}</th>
-                <th className="py-2 px-gutter-sm font-medium">{isEn ? 'D9 Sign' : 'नवांश (D9)'}</th>
-                <th className="py-2 px-gutter-sm font-medium">
+                <th scope="col" className="py-2 pr-gutter-md font-medium">{isEn ? 'Planet' : 'ग्रह'}</th>
+                <th scope="col" className="py-2 px-gutter-sm font-medium">{isEn ? 'Sign (D1)' : 'राशि (D1)'}</th>
+                <th scope="col" className="py-2 px-gutter-sm font-medium">{isEn ? 'Degree' : 'अंश'}</th>
+                <th scope="col" className="py-2 px-gutter-sm font-medium">{isEn ? 'House' : 'भाव'}</th>
+                <th scope="col" className="py-2 px-gutter-sm font-medium">{isEn ? 'Nakshatra / Pada' : 'नक्षत्र / चरण'}</th>
+                <th scope="col" className="py-2 px-gutter-sm font-medium">{isEn ? 'D9 Sign' : 'नवांश (D9)'}</th>
+                <th scope="col" className="py-2 px-gutter-sm font-medium">
                   <JyotishTermTooltip term="baladi-avastha">
                     {isEn ? 'Avastha (Age)' : 'बलादि अवस्था'}
                   </JyotishTermTooltip>
                 </th>
-                <th className="py-2 pl-gutter-sm font-medium">{isEn ? 'Dignity & State' : 'अवस्था व बल'}</th>
+                <th scope="col" className="py-2 pl-gutter-sm font-medium">{isEn ? 'Dignity & State' : 'अवस्था व बल'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60 text-body-sm">
@@ -347,13 +347,13 @@ export const PersonalChartsView: React.FC = () => {
                 return (
                   <tr
                     key={p.key}
-                    className="hover:bg-light-surface-container-low/70 dark:hover:bg-dark-surface-container/60"
+                    className="hover:bg-light-surface-container-low/70 dark:hover:bg-dark-surface-container/60 transition-colors"
                   >
                     <td className="py-2.5 pr-gutter-md font-title font-medium text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
                       <span className="mr-1.5 text-light-primary dark:text-dark-primary">{p.symbol}</span>
                       {isEn ? PLANET_NAME_EN[p.key] : p.nameHi}
                       {p.isRetrograde && (
-                        <span className="ml-1 font-mono text-label-sm text-light-secondary dark:text-dark-secondary">
+                        <span className="ml-1 font-mono tabular-nums text-label-sm text-light-secondary dark:text-dark-secondary">
                           <JyotishTermTooltip
                             term="retrograde"
                             chartContextEn={`${PLANET_NAME_EN[p.key]} is retrograde in House ${p.house}, giving deeper inner focus.`}
@@ -364,7 +364,7 @@ export const PersonalChartsView: React.FC = () => {
                         </span>
                       )}
                       {p.isCombust && (
-                        <span className="ml-1 font-mono text-label-sm text-light-error dark:text-dark-error">
+                        <span className="ml-1 font-mono tabular-nums text-label-sm text-light-error dark:text-dark-error">
                           <JyotishTermTooltip
                             term="combust"
                             chartContextEn={`${PLANET_NAME_EN[p.key]} sits very close to the Sun; practice quiet patience in House ${p.house} matters.`}
@@ -375,7 +375,7 @@ export const PersonalChartsView: React.FC = () => {
                         </span>
                       )}
                       {p.inGrahaYuddha && (
-                        <span className="ml-1 font-mono text-label-sm text-light-error dark:text-dark-error">
+                        <span className="ml-1 font-mono tabular-nums text-label-sm text-light-error dark:text-dark-error">
                           <JyotishTermTooltip
                             term="graha-yuddha"
                             chartContextEn={

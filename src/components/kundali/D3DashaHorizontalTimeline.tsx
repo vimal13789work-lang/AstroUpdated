@@ -85,7 +85,7 @@ export const D3DashaHorizontalTimeline: React.FC<D3DashaHorizontalTimelineProps>
       .attr('transform', `translate(0, 60)`)
       .call(xAxis)
       .selectAll('text')
-      .attr('class', 'text-[10px] font-mono fill-current text-light-on-surface-variant');
+      .attr('class', 'text-[10px] font-mono tabular-nums fill-current text-light-on-surface-variant');
   }, [mahadashaList, activePlanetKey, isEn]);
 
   return (
@@ -99,8 +99,13 @@ export const D3DashaHorizontalTimeline: React.FC<D3DashaHorizontalTimelineProps>
         </p>
       </div>
 
-      <div className="w-full overflow-x-auto">
-        <svg ref={svgRef} className="w-full h-auto" />
+      <div className="w-full overflow-x-auto overscroll-x-contain">
+        <svg
+          ref={svgRef}
+          className="w-full h-auto"
+          role="img"
+          aria-label={pickLang(languageMode, 'विंशोत्तरी महादशा क्षैतिज समयरेखा', 'Vimshottari Mahadasha horizontal timeline')}
+        />
       </div>
     </div>
   );

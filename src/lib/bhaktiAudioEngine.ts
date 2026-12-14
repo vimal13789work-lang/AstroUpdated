@@ -138,15 +138,22 @@ export async function fetchGeminiTtsAudioUrl(params: {
   }
 
   const timeoutController = new AbortController();
-  const timer = window.setTimeout(() => timeoutController.abort(), 2800);
-  const combinedSignal = params.signal || timeoutController.signal;
+  const timer = window.setTimeout(() => timeoutController.abort(), 15000);
+  const onCallerAbort = () => timeoutController.abort();
+  if (params.signal) {
+    if (params.signal.aborted) {
+      window.clearTimeout(timer);
+      throw new DOMException('Aborted', 'AbortError');
+    }
+    params.signal.addEventListener('abort', onCallerAbort, { once: true });
+  }
 
   let res: Response;
   try {
     res = await fetch('/api/dasha-phala-audio', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      signal: combinedSignal,
+      signal: timeoutController.signal,
       body: JSON.stringify({
         scriptHi: cleanScript,
         voiceName: params.voiceName,
@@ -156,6 +163,9 @@ export async function fetchGeminiTtsAudioUrl(params: {
     });
   } finally {
     window.clearTimeout(timer);
+    if (params.signal) {
+      params.signal.removeEventListener('abort', onCallerAbort);
+    }
   }
 
   const rawText = await res.text();

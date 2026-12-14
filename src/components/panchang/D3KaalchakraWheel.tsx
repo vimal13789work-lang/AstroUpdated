@@ -61,7 +61,7 @@ export const D3KaalchakraWheel: React.FC<D3KaalchakraWheelProps> = ({ languageMo
         .attr('y', y)
         .attr('text-anchor', 'middle')
         .attr('dominant-baseline', 'central')
-        .attr('class', 'text-[9px] font-mono font-bold fill-current text-amber-700 dark:text-amber-300')
+        .attr('class', 'text-[10px] font-mono tabular-nums font-bold fill-current text-amber-700 dark:text-amber-300')
         .text(c.label);
     });
 
@@ -84,19 +84,19 @@ export const D3KaalchakraWheel: React.FC<D3KaalchakraWheelProps> = ({ languageMo
         .attr('y', py)
         .attr('text-anchor', 'middle')
         .attr('dominant-baseline', 'central')
-        .attr('class', 'text-[9px] font-bold fill-white')
+        .attr('class', 'text-[10px] font-bold fill-white')
         .text(p.name.slice(0, 2));
     });
   }, [rotationDeg]);
 
   return (
-    <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/[0.05] via-light-surface-container-lowest to-orange-500/[0.04] p-5 shadow-sm space-y-3">
-      <div className="flex items-center justify-between">
+    <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/[0.05] via-light-surface-container-lowest dark:via-dark-surface-container-low to-orange-500/[0.04] p-5 shadow-sm space-y-3">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
             {pickLang(languageMode, 'कालचक्र सूर्य क्षितिज मण्डला (D3 Wheel)', 'Kaalchakra Horizon Time Wheel (D3)')}
           </h3>
-          <p className="text-xs text-light-on-surface-variant dark:text-light-on-surface-variant">
+          <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {pickLang(languageMode, 'क्षैतिज रेखा के सापेक्ष ग्रहों की स्थिति व चक्र घूर्णन', 'Interactive horizon wheel rotation for sunrise/sunset alignment')}
           </p>
         </div>
@@ -104,14 +104,19 @@ export const D3KaalchakraWheel: React.FC<D3KaalchakraWheelProps> = ({ languageMo
         <button
           type="button"
           onClick={() => setRotationDeg((d) => (d + 30) % 360)}
-          className="px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-semibold hover:bg-amber-500/20 border border-amber-500/20 transition-all"
+          className="px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-semibold hover:bg-amber-500/20 border border-amber-500/20 transition-all motion-reduce:transition-none whitespace-nowrap shrink-0 tabular-nums"
         >
           {isEn ? 'Rotate 30°' : '३०° घुमाएं'}
         </button>
       </div>
 
       <div className="flex items-center justify-center">
-        <svg ref={svgRef} className="w-full max-w-[360px] h-auto cursor-pointer" />
+        <svg
+          ref={svgRef}
+          className="w-full max-w-[360px] h-auto cursor-pointer"
+          role="img"
+          aria-label={pickLang(languageMode, 'कालचक्र सूर्य क्षितिज मण्डला चक्र', 'Kaalchakra horizon time wheel visualization')}
+        />
       </div>
     </div>
   );

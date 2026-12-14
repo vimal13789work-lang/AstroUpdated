@@ -168,7 +168,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-xs print:hidden"
       role="dialog"
       aria-modal="true"
       aria-label={isEn ? 'Janmkundali Add & Matchmaking' : 'जन्मकुंडली जोड़ें एवं मिलान'}
@@ -201,7 +201,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={isEn ? 'Close' : 'बंद करें'}
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors shrink-0"
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               close
@@ -269,7 +269,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Full Name *' : 'पूरा नाम *'}
                   </span>
-                  <input
+                  <input aria-label="Enter name"
                     type="text"
                     value={singleName}
                     onChange={(e) => setSingleName(e.target.value)}
@@ -284,7 +284,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Relation' : 'संबंध'}
                   </span>
-                  <select
+                  <select aria-label="Select option"
                     value={singleRelation}
                     onChange={(e) => setSingleRelation(e.target.value as FamilyRelationHi)}
                     className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface"
@@ -301,12 +301,12 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Birth Date *' : 'जन्म तिथि *'}
                   </span>
-                  <input
+                  <input aria-label="Select date"
                     type="date"
                     value={singleDate}
                     onChange={(e) => setSingleDate(e.target.value)}
                     required
-                    className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface"
+                    className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono tabular-nums text-body-sm text-light-on-surface dark:text-dark-on-surface"
                   />
                 </label>
 
@@ -314,12 +314,12 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Birth Time *' : 'जन्म समय *'}
                   </span>
-                  <input
+                  <input aria-label="Select time"
                     type="time"
                     value={singleTime}
                     onChange={(e) => setSingleTime(e.target.value)}
                     required
-                    className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface"
+                    className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono tabular-nums text-body-sm text-light-on-surface dark:text-dark-on-surface"
                   />
                 </label>
 
@@ -327,7 +327,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Birth City *' : 'जन्म स्थान *'}
                   </span>
-                  <select
+                  <select aria-label="Select city"
                     value={singleCityId}
                     onChange={(e) => setSingleCityId(e.target.value)}
                     className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface"
@@ -344,7 +344,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Gotra (Optional)' : 'गोत्र (वैकल्पिक)'}
                   </span>
-                  <input
+                  <input aria-label="Input in Kundali Add Modal"
                     type="text"
                     value={singleGotra}
                     onChange={(e) => setSingleGotra(e.target.value)}
@@ -389,13 +389,13 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high"
+                  className="px-4 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 >
                   {isEn ? 'Cancel' : 'रद्द करें'}
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     add
@@ -415,11 +415,11 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   <span className="text-label-sm text-light-primary dark:text-dark-primary font-semibold uppercase">
                     {isEn ? '1. Primary Account (Var)' : '१. प्राथमिक कुंडली (वर)'}
                   </span>
-                  <span className="font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <span className="font-mono tabular-nums text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {activePrimary?.birthDateStr} · {activePrimary?.birthTimeStr}
                   </span>
                 </div>
-                <select
+                <select aria-label="Select profile"
                   value={activeProfileId}
                   onChange={(e) => selectFamilyProfile(e.target.value)}
                   className="px-2.5 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-body-sm text-light-on-surface dark:text-dark-on-surface"
@@ -443,7 +443,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                     <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {isEn ? 'Partner Name *' : 'साथी का नाम *'}
                     </span>
-                    <input
+                    <input aria-label="Enter name"
                       type="text"
                       value={partnerName}
                       onChange={(e) => setPartnerName(e.target.value)}
@@ -458,12 +458,12 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                     <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {isEn ? 'Birth Date *' : 'जन्म तिथि *'}
                     </span>
-                    <input
+                    <input aria-label="Select date"
                       type="date"
                       value={partnerDate}
                       onChange={(e) => setPartnerDate(e.target.value)}
                       required
-                      className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface"
+                      className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono tabular-nums text-body-sm text-light-on-surface dark:text-dark-on-surface"
                     />
                   </label>
 
@@ -471,12 +471,12 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                     <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {isEn ? 'Birth Time *' : 'जन्म समय *'}
                     </span>
-                    <input
+                    <input aria-label="Select time"
                       type="time"
                       value={partnerTime}
                       onChange={(e) => setPartnerTime(e.target.value)}
                       required
-                      className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface"
+                      className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono tabular-nums text-body-sm text-light-on-surface dark:text-dark-on-surface"
                     />
                   </label>
 
@@ -484,7 +484,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                     <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {isEn ? 'Birth City *' : 'जन्म स्थान *'}
                     </span>
-                    <select
+                    <select aria-label="Select city"
                       value={partnerCityId}
                       onChange={(e) => setPartnerCityId(e.target.value)}
                       className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface"
@@ -503,13 +503,13 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high"
+                  className="px-4 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 >
                   {isEn ? 'Cancel' : 'रद्द करें'}
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     favorite
@@ -528,7 +528,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Select Horoscope to Edit' : 'संपादित करने के लिए कुंडली चुनें'}
                   </span>
-                  <select
+                  <select aria-label="Select profile"
                     value={editProfileId}
                     onChange={(e) => setEditProfileId(e.target.value)}
                     className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface"
@@ -547,7 +547,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Full Name *' : 'पूरा नाम *'}
                   </span>
-                  <input
+                  <input aria-label="Enter name"
                     type="text"
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
@@ -561,7 +561,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Relation' : 'संबंध'}
                   </span>
-                  <select
+                  <select aria-label="Select option"
                     value={editRelation}
                     onChange={(e) => setEditRelation(e.target.value as FamilyRelationHi)}
                     className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface"
@@ -578,12 +578,12 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Birth Date *' : 'जन्म तिथि *'}
                   </span>
-                  <input
+                  <input aria-label="Select date"
                     type="date"
                     value={editDate}
                     onChange={(e) => setEditDate(e.target.value)}
                     required
-                    className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface"
+                    className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono tabular-nums text-body-sm text-light-on-surface dark:text-dark-on-surface"
                   />
                 </label>
 
@@ -591,12 +591,12 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Birth Time *' : 'जन्म समय *'}
                   </span>
-                  <input
+                  <input aria-label="Select time"
                     type="time"
                     value={editTime}
                     onChange={(e) => setEditTime(e.target.value)}
                     required
-                    className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface"
+                    className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono tabular-nums text-body-sm text-light-on-surface dark:text-dark-on-surface"
                   />
                 </label>
 
@@ -604,7 +604,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Birth City *' : 'जन्म स्थान *'}
                   </span>
-                  <select
+                  <select aria-label="Select city"
                     value={editCityId}
                     onChange={(e) => setEditCityId(e.target.value)}
                     className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface"
@@ -621,7 +621,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Gotra (Optional)' : 'गोत्र (वैकल्पिक)'}
                   </span>
-                  <input
+                  <input aria-label="Input in Kundali Add Modal"
                     type="text"
                     value={editGotra}
                     onChange={(e) => setEditGotra(e.target.value)}
@@ -639,7 +639,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                       deleteFamilyProfile(editProfileId);
                       onClose();
                     }}
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-label-sm text-light-error dark:text-dark-error hover:bg-light-error/10 dark:hover:bg-dark-error/10"
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-label-sm text-light-error dark:text-dark-error hover:bg-light-error/10 dark:hover:bg-dark-error/10 transition-colors"
                   >
                     <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                       delete
@@ -654,13 +654,13 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-4 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high"
+                    className="px-4 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                   >
                     {isEn ? 'Cancel' : 'रद्द करें'}
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95"
+                    className="px-5 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                   >
                     {isEn ? 'Save Changes' : 'परिवर्तन सहेजें'}
                   </button>

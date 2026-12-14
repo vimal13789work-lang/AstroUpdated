@@ -151,15 +151,15 @@ export const DayRibbonTimeline: React.FC<DayRibbonTimelineProps> = ({
             <button
               type="button"
               onClick={handleResetToNow}
-              className="px-2.5 py-1 text-xs rounded-full bg-light-primary/10 text-light-primary dark:text-dark-primary font-medium hover:bg-light-primary/20 transition-colors flex items-center gap-1"
+              className="px-2.5 py-1 text-xs rounded-full bg-light-primary/10 text-light-primary dark:text-dark-primary font-medium hover:bg-light-primary/20 dark:hover:bg-dark-primary/20 transition-colors flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
-              <span className="material-symbols-outlined text-[14px]">refresh</span>
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">refresh</span>
               <span>{isEn ? 'Reset to Now' : 'वर्तमान समय पर लौटें'}</span>
             </button>
           )}
 
-          <div className="flex items-center gap-1 text-[11px] font-mono px-2.5 py-1 rounded-md bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-semibold">
-            <span className="material-symbols-outlined text-[14px] text-amber-500">schedule</span>
+          <div className="flex items-center gap-1 text-[11px] font-mono tabular-nums px-2.5 py-1 rounded-md bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-semibold">
+            <span className="material-symbols-outlined text-[14px] text-amber-500" aria-hidden="true">schedule</span>
             <span>{formatTimeShortHi(inspectedMinutes)}</span>
             <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant font-normal">
               ({format24h(inspectedMinutes)})
@@ -176,7 +176,7 @@ export const DayRibbonTimeline: React.FC<DayRibbonTimelineProps> = ({
             : moment.overallQuality === 'ashubh'
             ? 'bg-rose-500/10 border-rose-500/30 text-rose-950 dark:text-rose-100'
             : 'bg-amber-500/10 border-amber-500/30 text-amber-950 dark:text-amber-100'
-        }`}
+        } motion-reduce:transition-none`}
       >
         <div className="space-y-1">
           <div className="flex items-center gap-2">
@@ -226,7 +226,7 @@ export const DayRibbonTimeline: React.FC<DayRibbonTimelineProps> = ({
       <div className="space-y-3">
         <div className="flex items-center justify-between text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant px-1 font-medium">
           <span>{isEn ? 'Chronological Choghadiya Sequence (24h)' : 'क्रमबद्ध चौघड़िया चरण (दिन व रात्रि)'}</span>
-          <span className="font-mono text-[11px]">{isEn ? 'Click any block to inspect' : 'किसी भी समय-खंड पर क्लिक करें'}</span>
+          <span className="font-mono tabular-nums text-[11px]">{isEn ? 'Click any block to inspect' : 'किसी भी समय-खंड पर क्लिक करें'}</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2">
@@ -247,7 +247,7 @@ export const DayRibbonTimeline: React.FC<DayRibbonTimelineProps> = ({
                   isSelected
                     ? 'ring-2 ring-amber-500 shadow-md ' + styleTone.activeBg + ' ' + styleTone.border
                     : styleTone.bg + ' ' + styleTone.border + ' hover:shadow'
-                }`}
+                } motion-reduce:transition-none`}
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className={`text-xs font-bold ${styleTone.chipText}`}>
@@ -256,11 +256,11 @@ export const DayRibbonTimeline: React.FC<DayRibbonTimelineProps> = ({
                   <span className={`w-2 h-2 rounded-full ${chog.quality === 'ati-shubh' || chog.quality === 'shubh' ? 'bg-emerald-500' : chog.quality === 'ashubh' ? 'bg-rose-500' : 'bg-amber-500'}`} />
                 </div>
 
-                <div className="space-y-0.5 font-mono text-[10px]">
+                <div className="space-y-0.5 font-mono tabular-nums text-[10px]">
                   <div className="text-light-on-surface dark:text-dark-on-surface font-semibold">
                     {formatTimeShortHi(chog.startMinutes)}
                   </div>
-                  <div className="text-light-on-surface-variant dark:text-dark-on-surface-variant text-[9px]">
+                  <div className="text-light-on-surface-variant dark:text-dark-on-surface-variant text-[10px]">
                     {chog.qualityLabelHi}
                   </div>
                 </div>
@@ -296,7 +296,7 @@ export const DayRibbonTimeline: React.FC<DayRibbonTimelineProps> = ({
                 setScrubMinutes(brahma.startMinutes);
                 onSelectTime?.(brahma.startMinutes);
               }}
-              className="px-2 py-0.5 rounded hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-light-primary dark:text-dark-primary font-medium"
+              className="px-2 py-0.5 rounded hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-light-primary dark:text-dark-primary font-medium transition-colors"
             >
               {isEn ? 'Brahma' : 'ब्रह्म'}
             </button>
@@ -308,7 +308,7 @@ export const DayRibbonTimeline: React.FC<DayRibbonTimelineProps> = ({
                 setScrubMinutes(abhijit.startMinutes);
                 onSelectTime?.(abhijit.startMinutes);
               }}
-              className="px-2 py-0.5 rounded hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-emerald-600 dark:text-emerald-400 font-medium"
+              className="px-2 py-0.5 rounded hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-emerald-600 dark:text-emerald-400 font-medium transition-colors"
             >
               {isEn ? 'Abhijit' : 'अभिजीत'}
             </button>
@@ -320,7 +320,7 @@ export const DayRibbonTimeline: React.FC<DayRibbonTimelineProps> = ({
                 setScrubMinutes(rahuKaal.startMinutes);
                 onSelectTime?.(rahuKaal.startMinutes);
               }}
-              className="px-2 py-0.5 rounded hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-rose-600 dark:text-rose-400 font-medium"
+              className="px-2 py-0.5 rounded hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-rose-600 dark:text-rose-400 font-medium transition-colors"
             >
               {isEn ? 'Rahu Kaal' : 'राहुकाल'}
             </button>

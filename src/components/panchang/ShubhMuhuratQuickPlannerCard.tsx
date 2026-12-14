@@ -109,7 +109,7 @@ export const ShubhMuhuratQuickPlannerCard: React.FC<ShubhMuhuratQuickPlannerCard
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
         <div className="flex items-center gap-2.5">
           <span className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500/20 to-teal-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
-            <span className="material-symbols-outlined text-[22px]">event_available</span>
+            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">event_available</span>
           </span>
           <div>
             <h3 className="font-headline font-semibold text-base md:text-lg text-light-on-surface dark:text-dark-on-surface">
@@ -123,7 +123,7 @@ export const ShubhMuhuratQuickPlannerCard: React.FC<ShubhMuhuratQuickPlannerCard
           </div>
         </div>
 
-        <span className="text-xs px-2.5 py-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant font-mono">
+        <span className="text-xs px-2.5 py-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono tabular-nums">
           {city.nameHi} · ६०-दिवसीय क्षितिज
         </span>
       </div>
@@ -141,17 +141,17 @@ export const ShubhMuhuratQuickPlannerCard: React.FC<ShubhMuhuratQuickPlannerCard
                 isSelected
                   ? 'border-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/15 shadow-sm'
                   : 'border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low dark:bg-dark-surface-container-low hover:bg-light-surface-container'
-              }`}
+              } motion-reduce:transition-none`}
             >
               <div className="flex items-center gap-1.5 text-light-primary dark:text-dark-primary">
-                <span className="material-symbols-outlined text-[18px]">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   {goal.icon}
                 </span>
                 <span className="font-semibold text-xs text-light-on-surface dark:text-dark-on-surface">
                   {isEn ? goal.labelEn : goal.labelHi}
                 </span>
               </div>
-              <span className="text-[10px] text-light-on-surface-variant line-clamp-1">
+              <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-1">
                 {goal.subHi}
               </span>
             </button>
@@ -162,7 +162,7 @@ export const ShubhMuhuratQuickPlannerCard: React.FC<ShubhMuhuratQuickPlannerCard
       {/* Classical Basis Callout */}
       {activeCategoryMeta && (
         <div className="rounded-xl p-3 bg-light-surface-container dark:bg-dark-surface-container text-xs flex items-start gap-2">
-          <span className="material-symbols-outlined text-[16px] text-light-primary shrink-0 mt-0.5">
+          <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary shrink-0 mt-0.5" aria-hidden="true">
             auto_stories
           </span>
           <div className="space-y-0.5">
@@ -200,7 +200,7 @@ export const ShubhMuhuratQuickPlannerCard: React.FC<ShubhMuhuratQuickPlannerCard
                           {entry.pakshaHi} {entry.tithiNameHi}
                         </span>
                       </div>
-                      <p className="text-[11px] text-light-on-surface-variant mt-1">
+                      <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
                         नक्षत्र: <strong>{entry.nakshatraNameHi}</strong> · {entry.summaryHi || entry.primaryWindowLabelHi}
                       </p>
                     </div>
@@ -214,7 +214,7 @@ export const ShubhMuhuratQuickPlannerCard: React.FC<ShubhMuhuratQuickPlannerCard
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 text-xs">
                     <span className="text-[11px] text-light-on-surface dark:text-dark-on-surface font-medium flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[14px] text-amber-500">
+                      <span className="material-symbols-outlined text-[14px] text-amber-500" aria-hidden="true">
                         schedule
                       </span>
                       <span>
@@ -231,7 +231,7 @@ export const ShubhMuhuratQuickPlannerCard: React.FC<ShubhMuhuratQuickPlannerCard
                       className="px-2.5 py-1 rounded-lg bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary text-[11px] font-semibold hover:opacity-90 flex items-center gap-1 transition-opacity"
                     >
                       <span>पंचांग देखें</span>
-                      <span className="material-symbols-outlined text-[13px]">
+                      <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
                         arrow_forward
                       </span>
                     </button>
@@ -241,7 +241,7 @@ export const ShubhMuhuratQuickPlannerCard: React.FC<ShubhMuhuratQuickPlannerCard
             })}
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-light-outline-variant p-6 text-center text-xs text-light-on-surface-variant">
+          <div className="rounded-xl border border-dashed border-light-outline-variant dark:border-dark-outline-variant p-6 text-center text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
             अगले ६० दिनों में इस विशिष्ट संस्कार के लिए कोई शुद्ध मुहूर्त उपलब्ध नहीं है (चातुर्मास या खरमास प्रभाव सम्भव है)।
           </div>
         )}

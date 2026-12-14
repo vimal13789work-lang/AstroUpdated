@@ -41,10 +41,10 @@ export const ReadingProgressBar: React.FC<ReadingProgressBarProps> = ({ hidden =
   return (
     <div
       aria-hidden="true"
-      className="fixed top-0 inset-x-0 z-50 h-[2px] pointer-events-none print:hidden"
+      className="fixed top-0 inset-x-0 z-50 h-[3px] pointer-events-none print:hidden"
     >
       <div
-        className="h-full bg-light-primary dark:bg-dark-primary origin-left transition-transform duration-100"
+        className="h-full bg-gradient-to-r from-[#C81E3A] via-[#EA580C] to-[#F59E0B] dark:from-[#FFB703] dark:via-[#FB7185] dark:to-[#818CF8] origin-left will-change-transform transition-transform duration-100 shadow-[0_0_8px_rgba(234,88,12,0.45)] dark:shadow-[0_0_8px_rgba(255,183,3,0.45)] motion-reduce:transition-none"
         style={{ transform: `scaleX(${progress / 100})` }}
       />
     </div>

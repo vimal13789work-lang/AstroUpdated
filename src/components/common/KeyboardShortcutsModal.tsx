@@ -59,7 +59,7 @@ const SHORTCUT_GROUPS: {
     titleEn: 'Display, Theme & Audio',
     titleHi: 'थीम, भाषा, स्क्रीन व ध्वनि',
     items: [
-      { keys: ['Alt', 'D'], descEn: 'Toggle Light / Dark Theme', descHi: 'स्वर्ण पत्र / संध्या दीप थीम बदलें', action: 'theme' },
+      { keys: ['Alt', 'D'], descEn: 'Toggle Surya Utsav Light / Nakshatra Deep Dark', descHi: 'सूर्य उत्सव / नक्षत्र दीप थीम बदलें', action: 'theme' },
       { keys: ['Alt', 'L'], descEn: 'Cycle Language (Hindi / Hinglish / En)', descHi: 'भाषा बदलें (हिन्दी / हिंग्लिश / En)', action: 'language' },
       { keys: ['Alt', 'F'], descEn: 'Toggle Fullscreen Reading View', descHi: 'पूर्ण स्क्रीन मोड चालू / बंद करें', action: 'fullscreen' },
       { keys: ['Esc'], descEn: 'Close active modal or drawer', descHi: 'खुला मॉडेल या ड्रॉअर बंद करें' },
@@ -128,7 +128,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={isEn ? 'Close shortcuts guide' : 'बंद करें'}
-            className="p-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors shrink-0"
+            className="p-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               close
@@ -138,13 +138,20 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
 
         <div className="px-5 py-2.5 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low/60 dark:bg-dark-surface-container/50 shrink-0">
           <div className="relative">
-            <span className="material-symbols-outlined text-[16px] text-light-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
+            <span className="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">
               search
             </span>
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && query) {
+                  e.stopPropagation();
+                  setQuery('');
+                }
+              }}
+              aria-label={isEn ? 'Filter keyboard shortcuts' : 'कीबोर्ड शॉर्टकट खोजें'}
               placeholder={isEn ? 'Filter shortcuts (e.g. theme, date, glossary, Alt+U)...' : 'शॉर्टकट खोजें (जैसे थीम, तिथि, शब्दकोश)...'}
               className="w-full min-h-[34px] pl-8 pr-7 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-xs text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary"
             />
@@ -153,9 +160,9 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label={isEn ? 'Clear search' : 'खोज हटाएँ'}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-light-on-surface-variant hover:text-light-on-surface"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
               >
-                <span className="material-symbols-outlined text-[14px]">close</span>
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
               </button>
             )}
           </div>

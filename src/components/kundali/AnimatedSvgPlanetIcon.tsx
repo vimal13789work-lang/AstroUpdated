@@ -33,11 +33,14 @@ export const AnimatedSvgPlanetIcon: React.FC<AnimatedSvgPlanetIconProps> = ({
   return (
     <div className="relative inline-flex items-center justify-center">
       {isActiveDasha && (
-        <span className="absolute inset-0 rounded-full animate-ping bg-amber-400/40 opacity-75" />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 rounded-full animate-ping motion-reduce:animate-none bg-amber-400/40 opacity-75"
+        />
       )}
       <div
         style={{ width: size, height: size }}
-        className={`relative rounded-full bg-gradient-to-br ${style.bg} border ${style.border} ${style.glow} shadow-md flex items-center justify-center text-white font-bold text-[11px] transition-transform hover:scale-110`}
+        className={`relative rounded-full bg-gradient-to-br ${style.bg} border ${style.border} ${style.glow} shadow-md flex items-center justify-center text-white font-bold text-[11px] transition-transform motion-reduce:transition-none hover:scale-110`}
         title={nameHi}
       >
         <span>{symbol || nameHi.slice(0, 2)}</span>

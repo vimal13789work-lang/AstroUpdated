@@ -93,8 +93,13 @@ export const D3DashaCollapsibleTree: React.FC<D3DashaCollapsibleTreeProps> = ({ 
         </p>
       </div>
 
-      <div className="w-full overflow-x-auto">
-        <svg ref={svgRef} className="w-full h-auto min-w-[420px] sm:min-w-0" />
+      <div className="w-full overflow-x-auto overscroll-x-contain">
+        <svg
+          ref={svgRef}
+          className="w-full h-auto min-w-[420px] sm:min-w-0"
+          role="img"
+          aria-label={pickLang(languageMode, 'विंशोत्तरी दशा पदानुक्रम वृक्ष', 'Vimshottari Dasha hierarchy tree chart')}
+        />
       </div>
     </div>
   );

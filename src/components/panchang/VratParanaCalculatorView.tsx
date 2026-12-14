@@ -38,13 +38,16 @@ export const VratParanaCalculatorView: React.FC<VratParanaCalculatorViewProps> =
     const icsText = buildVratParanaIcs(entry, city.nameHi);
     const blob = new Blob([icsText], { type: 'text/calendar;charset=utf-8' });
     const url = URL.createObjectURL(blob);
+    const y = entry.vratDate.getFullYear();
+    const m = String(entry.vratDate.getMonth() + 1).padStart(2, '0');
+    const d = String(entry.vratDate.getDate()).padStart(2, '0');
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${entry.kind}-${entry.vratDate.toISOString().slice(0, 10)}.ics`;
+    a.download = `${entry.kind}-${y}-${m}-${d}.ics`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
 
   return (
@@ -131,15 +134,15 @@ export const VratParanaCalculatorView: React.FC<VratParanaCalculatorViewProps> =
                   type="button"
                   onClick={() => handleDownloadIcs(entry)}
                   title={isEn ? 'Add to Calendar (.ics)' : 'कैलेंडर में जोड़ें (.ics)'}
-                  className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium hover:bg-emerald-500/10 flex items-center gap-1"
+                  className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium hover:bg-emerald-500/10 flex items-center gap-1 transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[15px]">event</span>
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">event</span>
                   <span>.ics</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onInspectDate(entry.vratDate)}
-                  className="px-2.5 py-1.5 rounded-lg border border-emerald-500/35 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10"
+                  className="px-2.5 py-1.5 rounded-lg border border-emerald-500/35 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 transition-colors"
                 >
                   {isEn ? 'Panchang →' : 'पंचांग →'}
                 </button>

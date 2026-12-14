@@ -71,7 +71,7 @@ export const D3BhavaPotencyBarChart: React.FC<D3BhavaPotencyBarChartProps> = ({ 
       .attr('transform', `translate(0, ${innerHeight})`)
       .call(d3.axisBottom(xScale).tickSize(0))
       .selectAll('text')
-      .attr('class', 'text-[10px] font-mono font-bold fill-current text-light-on-surface');
+      .attr('class', 'text-[10px] font-mono tabular-nums font-bold fill-current text-light-on-surface');
 
     // Parashari classical benchmark line at 28 SAV bindus
     g.append('line')
@@ -88,15 +88,20 @@ export const D3BhavaPotencyBarChart: React.FC<D3BhavaPotencyBarChartProps> = ({ 
     <div className="rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 shadow-sm space-y-3">
       <div>
         <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
-          {pickLang(languageMode, 'द्वादश भाव बल स्तंभ चार्ट (D3 Bhava Chart)', '12th House Potency Bar Chart (D3)')}
+          {pickLang(languageMode, 'द्वादश भाव बल स्तंभ चार्ट (D3 Bhava Chart)', '12-House Potency Bar Chart (D3)')}
         </h3>
         <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
           {pickLang(languageMode, 'प्रत्येक भाव की आधिपत्य व ग्रह बल क्षमता', 'Relative strength potency of all 12 astrological houses')}
         </p>
       </div>
 
-      <div className="w-full overflow-x-auto">
-        <svg ref={svgRef} className="w-full h-auto" />
+      <div className="w-full overflow-x-auto overscroll-x-contain">
+        <svg
+          ref={svgRef}
+          className="w-full h-auto"
+          role="img"
+          aria-label={pickLang(languageMode, 'द्वादश भाव बल स्तंभ चार्ट', '12-house astrological potency bar chart')}
+        />
       </div>
     </div>
   );

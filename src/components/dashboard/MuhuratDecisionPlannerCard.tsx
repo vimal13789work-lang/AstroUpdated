@@ -195,7 +195,7 @@ export const MuhuratDecisionPlannerCard: React.FC<
                 <button
                   type="button"
                   onClick={() => handleExportIcs(opt)}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/50 text-[11px] font-semibold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/50 text-[11px] font-semibold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-950/40 transition-colors whitespace-nowrap"
                 >
                   <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
                     {isExported ? 'done' : 'event_available'}

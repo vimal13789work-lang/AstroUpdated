@@ -76,13 +76,13 @@ export const D3AntardashaPercentageBars: React.FC<D3AntardashaPercentageBarsProp
               <span className="text-light-on-surface dark:text-dark-on-surface">
                 {isEn ? ant.planetNameEn : ant.planetNameHi}
               </span>
-              <span className="font-mono text-amber-600 dark:text-amber-400">
+              <span className="font-mono tabular-nums text-amber-600 dark:text-amber-400">
                 {ant.percentage}% ({ant.yearsLeft})
               </span>
             </div>
             <div className="h-2.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-500"
+                className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-500 motion-reduce:transition-none"
                 style={{ width: `${ant.percentage}%` }}
               />
             </div>

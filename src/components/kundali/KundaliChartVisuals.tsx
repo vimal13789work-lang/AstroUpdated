@@ -199,7 +199,7 @@ export const NorthIndianChartSvg: React.FC<{
               y={pos.rashiY}
               textAnchor="middle"
               dominantBaseline="central"
-              className="fill-amber-900/70 dark:fill-amber-200/70 font-mono text-[10px] font-bold"
+              className="fill-amber-900/70 dark:fill-amber-200/70 font-mono tabular-nums text-[10px] font-bold"
             >
               {cell.rashiNumber}
             </text>
@@ -219,7 +219,7 @@ export const NorthIndianChartSvg: React.FC<{
                 x={pos.textX}
                 y={startY + idx * 14}
                 textAnchor="middle"
-                className="font-mono text-[11px] font-bold"
+                className="font-mono tabular-nums text-[11px] font-bold"
               >
                 {rowPlanets.map((p, pIdx) => {
                   const label = `${useEnglish ? PLANET_SHORT_EN[p.key] : p.shortHi}${p.isRetrograde ? '*' : ''}${p.badge ?? ''}`;
@@ -256,7 +256,7 @@ export const NorthIndianChartSvg: React.FC<{
             x="180"
             y="184"
             textAnchor="middle"
-            className="fill-light-primary dark:fill-dark-primary font-mono text-[10px] font-semibold"
+            className="fill-light-primary dark:fill-dark-primary font-mono tabular-nums text-[10px] font-semibold"
           >
             {centerLabel}
           </text>
@@ -382,7 +382,7 @@ export const SouthIndianChartSvg: React.FC<{
                 x={x + cellW - 6}
                 y={y + 14}
                 textAnchor="end"
-                className="fill-amber-700 dark:fill-amber-300 font-mono text-[9px] font-bold"
+                className="fill-amber-700 dark:fill-amber-300 font-mono tabular-nums text-[9px] font-bold"
               >
                 {isLagna ? (useEnglish ? 'Asc' : 'ल') : `H${cell.houseNumber}`}
               </text>
@@ -393,7 +393,7 @@ export const SouthIndianChartSvg: React.FC<{
                   x={x + cellW / 2}
                   y={y + cellW / 2 + 2}
                   textAnchor="middle"
-                  className="font-mono text-[11px] font-bold"
+                  className="font-mono tabular-nums text-[11px] font-bold"
                 >
                   {cell.planets.slice(0, 2).map((p, pIdx) => (
                     <tspan
@@ -411,7 +411,7 @@ export const SouthIndianChartSvg: React.FC<{
                     x={x + cellW / 2}
                     y={y + cellW / 2 + 16}
                     textAnchor="middle"
-                    className="font-mono text-[11px] font-bold"
+                    className="font-mono tabular-nums text-[11px] font-bold"
                   >
                     {cell.planets.slice(2, 4).map((p, pIdx) => (
                       <tspan
@@ -430,7 +430,7 @@ export const SouthIndianChartSvg: React.FC<{
                     x={x + cellW / 2}
                     y={y + cellW / 2 + 28}
                     textAnchor="middle"
-                    className="font-mono text-[10px] font-bold"
+                    className="font-mono tabular-nums text-[10px] font-bold"
                   >
                     {cell.planets.slice(4).map((p, pIdx) => (
                       <tspan
@@ -472,7 +472,7 @@ export const SouthIndianChartSvg: React.FC<{
           x={size / 2}
           y={size / 2 + 15}
           textAnchor="middle"
-          className="fill-light-on-surface-variant dark:fill-dark-on-surface-variant font-mono text-[10px]"
+          className="fill-light-on-surface-variant dark:fill-dark-on-surface-variant font-mono tabular-nums text-[10px]"
         >
           {centerSubtitle}
         </text>
@@ -624,7 +624,7 @@ export const SkyRashiChakraSvg: React.FC<{
               y={y}
               textAnchor="middle"
               dominantBaseline="central"
-              className={`font-mono text-[9px] font-semibold ${
+              className={`font-mono tabular-nums text-[10px] font-semibold ${
                 isPrimary
                   ? 'fill-light-on-primary dark:fill-dark-on-primary'
                   : 'fill-light-on-surface dark:fill-dark-on-surface'
@@ -657,7 +657,7 @@ export const SkyRashiChakraSvg: React.FC<{
         x={cx}
         y={cy + 21}
         textAnchor="middle"
-        className="fill-light-secondary dark:fill-dark-secondary font-mono text-[10px] font-semibold"
+        className="fill-light-secondary dark:fill-dark-secondary font-mono tabular-nums text-[10px] font-semibold"
       >
         {kundali.avakahada.lagnaDegreeFormatted}
       </text>
@@ -753,7 +753,7 @@ export const ElementalDonutSvg: React.FC<{
           x="60"
           y="56"
           textAnchor="middle"
-          className="fill-light-on-surface dark:fill-dark-on-surface font-mono text-[14px] font-semibold"
+          className="fill-light-on-surface dark:fill-dark-on-surface font-mono tabular-nums text-[14px] font-semibold"
         >
           {dominant.pct}%
         </text>

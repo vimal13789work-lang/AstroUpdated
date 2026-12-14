@@ -73,7 +73,7 @@ export const UpgradesExplorerModal: React.FC<UpgradesExplorerModalProps> = ({
   const handleExportMarkdown = () => {
     const lines: string[] = [
       `# AstroPI — Surya Panchang · ${UPGRADE_CATALOG_250.length} Implemented UX/UI & Feature Upgrades`,
-      `Generated: ${new Date().toLocaleString()}`,
+      `Generated: ${new Date().toLocaleString(isEn ? 'en-IN' : 'hi-IN')}`,
       '',
     ];
     for (const cat of UPGRADE_CATEGORIES) {
@@ -100,7 +100,7 @@ export const UpgradesExplorerModal: React.FC<UpgradesExplorerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-5 print:hidden"
       role="dialog"
       aria-modal="true"
       aria-label={isEn ? 'Implemented Upgrades Directory' : 'लागू अपग्रेड्स डायरेक्टरी'}
@@ -128,7 +128,7 @@ export const UpgradesExplorerModal: React.FC<UpgradesExplorerModalProps> = ({
             <button
               type="button"
               onClick={handleExportMarkdown}
-              className="inline-flex items-center gap-1.5 px-3 min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 min-h-[34px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                 download
@@ -139,9 +139,9 @@ export const UpgradesExplorerModal: React.FC<UpgradesExplorerModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label={isEn ? 'Close' : 'बंद करें'}
-              className="w-9 h-9 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
+              className="w-9 h-9 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
             >
-              <span className="material-symbols-outlined text-[18px]">close</span>
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
             </button>
           </div>
         </header>
@@ -150,10 +150,10 @@ export const UpgradesExplorerModal: React.FC<UpgradesExplorerModalProps> = ({
         <div className="px-4 sm:px-6 py-3 border-b border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/60 dark:bg-dark-surface-container/50 flex flex-col gap-2.5 shrink-0">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex-1 min-w-[200px]">
-              <span className="material-symbols-outlined text-[17px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+              <span className="material-symbols-outlined text-[17px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">
                 search
               </span>
-              <input
+              <input aria-label="Search"
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -169,9 +169,9 @@ export const UpgradesExplorerModal: React.FC<UpgradesExplorerModalProps> = ({
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label={isEn ? 'Clear search' : 'खोज हटाएँ'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-light-on-surface-variant hover:text-light-on-surface"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[15px]">close</span>
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">close</span>
                 </button>
               )}
             </div>
@@ -202,7 +202,7 @@ export const UpgradesExplorerModal: React.FC<UpgradesExplorerModalProps> = ({
           </div>
 
           {/* Category Filter Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 overscroll-x-contain">
             <button
               type="button"
               onClick={() => setActiveCategory('all')}
@@ -292,7 +292,7 @@ export const UpgradesExplorerModal: React.FC<UpgradesExplorerModalProps> = ({
                       onLaunchUpgrade(item);
                       onClose();
                     }}
-                    className="shrink-0 mt-1 px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/15 whitespace-nowrap inline-flex items-center gap-1"
+                    className="shrink-0 mt-1 px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/15 whitespace-nowrap inline-flex items-center gap-1 transition-colors"
                   >
                     <span>{isEn ? 'Open' : 'खोलें'}</span>
                     <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
@@ -318,7 +318,7 @@ export const UpgradesExplorerModal: React.FC<UpgradesExplorerModalProps> = ({
                   setActiveCategory('all');
                   setKindFilter('all');
                 }}
-                className="px-3 py-1.5 rounded-lg border border-light-primary text-light-primary dark:text-dark-primary font-semibold"
+                className="px-3 py-1.5 rounded-lg border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-semibold"
               >
                 {isEn ? 'Reset Filters' : 'फ़िल्टर रीसेट करें'}
               </button>

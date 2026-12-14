@@ -209,7 +209,7 @@ export const VedicDeepAnalysisPanel: React.FC<VedicDeepAnalysisPanelProps> = ({
           <div
             role="tablist"
             aria-label="शास्त्रोक्त विश्लेषण खंड"
-            className="flex items-center gap-1.5 overflow-x-auto pb-1"
+            className="flex items-center gap-1.5 overflow-x-auto pb-1 overscroll-x-contain"
           >
             {TABS.map((tab) => {
               const isActive = activeTab === tab.id;
@@ -337,7 +337,7 @@ export const VedicDeepAnalysisPanel: React.FC<VedicDeepAnalysisPanelProps> = ({
                     <li key={idx} className="flex items-start gap-2">
                       <span
                         aria-hidden="true"
-                        className="font-mono text-label-sm text-light-secondary dark:text-dark-secondary mt-0.5"
+                        className="font-mono tabular-nums text-label-sm text-light-secondary dark:text-dark-secondary mt-0.5"
                       >
                         ▲
                       </span>
@@ -502,7 +502,7 @@ export const VedicDeepAnalysisPanel: React.FC<VedicDeepAnalysisPanelProps> = ({
                                 copyId
                               )
                             }
-                            className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface whitespace-nowrap shrink-0"
+                            className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface whitespace-nowrap shrink-0 transition-colors"
                           >
                             <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                               {copiedKey === copyId ? 'check' : 'content_copy'}

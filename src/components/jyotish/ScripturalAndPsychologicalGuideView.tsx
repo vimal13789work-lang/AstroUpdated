@@ -118,7 +118,7 @@ export const ScripturalAndPsychologicalGuideView: React.FC<ScripturalAndPsycholo
               {/* Layman Perspective */}
               <div className="flex flex-col gap-3 p-5 rounded-lg border border-amber-500/30 bg-amber-500/5 dark:bg-amber-500/10">
                 <h3 className="font-headline text-title-md text-amber-700 dark:text-amber-400 flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[20px]">person</span>
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
                   <span>सामान्य व्यक्ति (Layman) का दृष्टिकोण</span>
                 </h3>
                 <div className="flex flex-col gap-2 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
@@ -140,7 +140,7 @@ export const ScripturalAndPsychologicalGuideView: React.FC<ScripturalAndPsycholo
               {/* Jyotish Guru Perspective */}
               <div className="flex flex-col gap-3 p-5 rounded-lg border border-indigo-500/30 bg-indigo-500/5 dark:bg-indigo-500/10">
                 <h3 className="font-headline text-title-md text-indigo-700 dark:text-indigo-400 flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[20px]">school</span>
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
                   <span>ज्योतिष गुरु (Jyotish Guru) का दृष्टिकोण</span>
                 </h3>
                 <div className="flex flex-col gap-2 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">

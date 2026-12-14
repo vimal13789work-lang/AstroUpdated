@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { pickLang } from '../../lib/i18n';
@@ -57,9 +57,15 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
     [kundali, ashtakavargaReport]
   );
 
-  // Reset AI reading when primary profile changes from the top dropdown
+  const readingAbortRef = useRef<AbortController | null>(null);
+
+  // Reset AI reading when primary profile changes from the top dropdown & abort on unmount
   useEffect(() => {
+    readingAbortRef.current?.abort();
     setAiReading(null);
+    return () => {
+      readingAbortRef.current?.abort();
+    };
   }, [activeProfileId]);
 
   const handleDownloadPdf = async () => {
@@ -144,8 +150,10 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
       return;
     }
 
+    readingAbortRef.current?.abort();
     const timeoutCtrl = new AbortController();
-    const timer = window.setTimeout(() => timeoutCtrl.abort(), 3200);
+    readingAbortRef.current = timeoutCtrl;
+    const timer = window.setTimeout(() => timeoutCtrl.abort(), 12000);
 
     try {
       const planetSummary = kundali.planets
@@ -225,10 +233,10 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
             type="button"
             onClick={handleDownloadPdf}
             disabled={pdfExporting}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-light-primary disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-light-primary disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
             title={isEn ? 'Download 7-Chapter Janam Patrika PDF' : '७-अध्याय जन्म पत्रिका PDF डाउनलोड करें'}
           >
-            <span className="material-symbols-outlined text-[15px] text-rose-600">picture_as_pdf</span>
+            <span className="material-symbols-outlined text-[15px] text-rose-600" aria-hidden="true">picture_as_pdf</span>
             <span>{isEn ? 'Janam Patrika' : 'जन्म पत्रिका'}</span>
           </button>
 
@@ -236,10 +244,10 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
             type="button"
             onClick={handleDownloadRemedialPdf}
             disabled={pdfExporting}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-amber-300 dark:border-amber-700/60 bg-amber-50/70 dark:bg-amber-950/20 text-xs font-semibold text-amber-900 dark:text-amber-200 hover:border-amber-500 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-amber-300 dark:border-amber-700/60 bg-amber-50/70 dark:bg-amber-950/20 text-xs font-semibold text-amber-900 dark:text-amber-200 hover:border-amber-500 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
             title={isEn ? 'Download Complete Multi-Page Remedial Report PDF (Gemstones, Charity & Lal Kitab Precautions)' : 'संपूर्ण उपाय रिपोर्ट (रत्न, दान संहिता व लाल किताब सावधानियाँ) PDF डाउनलोड करें'}
           >
-            <span className="material-symbols-outlined text-[15px] text-amber-600 dark:text-amber-400">diamond</span>
+            <span className="material-symbols-outlined text-[15px] text-amber-600 dark:text-amber-400" aria-hidden="true">diamond</span>
             <span>{isEn ? 'Remedial Report' : 'उपाय रिपोर्ट'}</span>
           </button>
         </div>
@@ -270,7 +278,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
                   {isEn ? 'Classical birth attributes & temperament' : 'जन्मकालीन शास्त्रीय तत्व एवं गुण'}
                 </p>
               </div>
-              <span className="font-mono text-mono-sm text-light-secondary dark:text-dark-secondary">
+              <span className="font-mono tabular-nums text-mono-sm text-light-secondary dark:text-dark-secondary">
                 {kundali.avakahada.nameSyllableHi}
               </span>
             </header>
@@ -478,7 +486,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
       <section className="rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 bg-gradient-to-r from-indigo-50/90 via-purple-50/80 to-amber-50/60 dark:from-indigo-950/40 dark:via-purple-950/30 dark:to-amber-950/20 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
         <div className="flex items-start gap-3.5">
           <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-            <span className="material-symbols-outlined text-[24px]">alarm_on</span>
+            <span className="material-symbols-outlined text-[24px]" aria-hidden="true">alarm_on</span>
           </div>
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-2">
@@ -486,7 +494,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
                 {isEn ? 'Personal Timing Hub' : 'कुंडली व गोचर समय निर्णय'}
               </span>
               <span className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1">
-                <span className="material-symbols-outlined text-[13px]">bolt</span>
+                <span className="material-symbols-outlined text-[13px]" aria-hidden="true">bolt</span>
                 {isEn ? '9 Life Activities' : '९ प्रमुख कार्य'}
               </span>
             </div>
@@ -503,10 +511,10 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
         <button
           type="button"
           onClick={() => onNavigateSubView('timing-muhurat')}
-          className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-all hover:scale-[1.02] active:scale-95 cursor-pointer"
+          className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-all hover:scale-[1.02] active:scale-95 cursor-pointer motion-reduce:transition-none"
         >
           <span>{isEn ? 'Open Timing Navigator' : 'मुहूर्त निर्णय देखें'}</span>
-          <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
         </button>
       </section>
 
@@ -534,7 +542,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
             type="button"
             onClick={handleFetchAiReading}
             disabled={aiLoading}
-            className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-primary dark:text-dark-primary hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high disabled:opacity-60 shrink-0"
+            className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-primary dark:text-dark-primary hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high disabled:opacity-60 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
             <span className="font-body text-label-md">

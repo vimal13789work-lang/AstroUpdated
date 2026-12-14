@@ -1,4 +1,5 @@
 import { STORAGE_CUSTOM_VRATS_KEY } from './customVrats';
+import { formatDateParam } from './appRouter';
 
 export const VAULT_SCHEMA_VERSION = 1;
 
@@ -79,6 +80,8 @@ function safeReadString(key: string, fallback = ''): string {
 /**
  * Strips undefined values recursively so Firestore never rejects a document write.
  */
+const BLOCKED_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function sanitizeForFirestore(value: unknown): unknown {
   if (value === undefined) return null;
   if (value === null || typeof value !== 'object') return value;
@@ -87,6 +90,7 @@ function sanitizeForFirestore(value: unknown): unknown {
   }
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (BLOCKED_OBJECT_KEYS.has(k)) continue;
     if (v !== undefined) {
       out[k] = sanitizeForFirestore(v);
     }
@@ -372,7 +376,7 @@ export function downloadBackupJsonFile(payload?: SuryaBackupPayload): SuryaBacku
   const data = payload ?? buildBackupPayloadFromLocal();
   const jsonStr = JSON.stringify(data, null, 2);
   const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
-  const dateStamp = new Date().toISOString().slice(0, 10);
+  const dateStamp = formatDateParam(new Date());
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

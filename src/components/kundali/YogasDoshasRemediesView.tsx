@@ -210,7 +210,7 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
                         {yoga.significanceHi}
                       </p>
                     </div>
-                    <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant font-mono tabular-nums text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {yoga.formationDetailHi}
                     </div>
                   </article>
@@ -244,7 +244,7 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
                         {item.nameHi}
                         {item.subtypeHi ? ` — ${item.subtypeHi}` : ''}
                       </span>
-                      <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <span className="font-mono tabular-nums text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         {item.triggerDetailHi}
                       </span>
                       <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -257,7 +257,7 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
                       )}
                     </div>
                     <span
-                      className={`shrink-0 font-mono text-label-sm font-semibold ${
+                      className={`shrink-0 font-mono tabular-nums text-label-sm font-semibold ${
                         !item.present
                           ? 'text-light-tertiary dark:text-dark-tertiary'
                           : item.severity === 'high'
@@ -296,7 +296,7 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
                       key={item.id}
                       className="p-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-start gap-gutter-sm cursor-pointer"
                     >
-                      <input
+                      <input aria-label="Toggle option in Yogas Doshas Remedies View"
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleCompletedRemedyId(item.id)}
@@ -391,9 +391,14 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
             </select>
 
             <input
-              type="search"
+              type="text"
+              inputMode="search"
               value={nameSearch}
               onChange={(e) => setNameSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setNameSearch('');
+              }}
+              aria-label={isEn ? 'Search Nakshatra baby names' : 'नक्षत्र शिशु नाम खोजें'}
               placeholder={isEn ? 'Search all names…' : 'सभी नामों में खोजें…'}
               className="px-gutter-sm py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface w-44"
             />
@@ -476,7 +481,7 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
                   <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                     {entry.nameHi} · {entry.nameEn}
                   </span>
-                  <span className="font-mono text-label-sm text-light-secondary dark:text-dark-secondary shrink-0">
+                  <span className="font-mono tabular-nums text-label-sm text-light-secondary dark:text-dark-secondary shrink-0">
                     {entry.gender === 'boy'
                       ? isEn ? 'Boy' : 'बालक'
                       : entry.gender === 'girl'

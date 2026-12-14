@@ -155,7 +155,7 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
                     onClick={() => setTratakaMode('flame')}
                     className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
                       tratakaMode === 'flame' ? 'bg-amber-600 text-white' : 'text-amber-300/80 hover:text-white'
-                    }`}
+                    } transition-colors`}
                   >
                     {isEn ? 'Lamp Flame' : 'दीप ज्योति'}
                   </button>
@@ -164,7 +164,7 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
                     onClick={() => setTratakaMode('bindu')}
                     className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
                       tratakaMode === 'bindu' ? 'bg-amber-600 text-white' : 'text-amber-300/80 hover:text-white'
-                    }`}
+                    } transition-colors`}
                   >
                     {isEn ? 'Bindu Dot' : 'शून्य बिंदु'}
                   </button>
@@ -204,7 +204,7 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
                       if (tratakaSecondsLeft === 0) setTratakaSecondsLeft(60);
                       setTratakaRunning((r) => !r);
                     }}
-                    className="px-3.5 py-1.5 rounded-md bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold whitespace-nowrap"
+                    className="px-3.5 py-1.5 rounded-md bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold whitespace-nowrap transition-colors"
                   >
                     {tratakaRunning
                       ? isEn
@@ -220,7 +220,7 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
                       setTratakaRunning(false);
                       setTratakaSecondsLeft(60);
                     }}
-                    className="px-3 py-1.5 rounded-md border border-amber-500/40 text-amber-200 text-xs font-semibold hover:bg-amber-900/40 whitespace-nowrap"
+                    className="px-3 py-1.5 rounded-md border border-amber-500/40 text-amber-200 text-xs font-semibold hover:bg-amber-900/40 whitespace-nowrap transition-colors"
                   >
                     {isEn ? 'Reset' : 'रीसेट'}
                   </button>
@@ -367,7 +367,7 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
                         setBreathPattern(pat);
                         setBreathTick(0);
                       }}
-                      className={`px-2 py-0.5 rounded font-mono text-[11px] font-semibold ${
+                      className={`px-2 py-0.5 rounded font-mono tabular-nums text-[11px] font-semibold ${
                         breathPattern === pat
                           ? 'bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary'
                           : 'border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
@@ -382,7 +382,7 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
               <div
                 className={`w-32 h-32 rounded-full border-2 border-light-primary/70 dark:border-dark-primary/70 bg-light-primary/10 dark:bg-dark-primary/15 flex flex-col items-center justify-center text-center transition-transform duration-700 ${
                   breathRunning ? breathPhase.scale : 'scale-100'
-                }`}
+                } motion-reduce:transition-none`}
               >
                 <span className="font-mono tabular-nums text-2xl font-bold text-light-primary dark:text-dark-primary">
                   {breathRunning ? fmt(breathPhase.secLeft) : fmt(inSec)}s
@@ -544,7 +544,7 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
             {/* Interactive 3-Dice Sandalwood Roller */}
             <div className="rounded-md border border-amber-800/30 dark:border-amber-500/30 bg-[#FBF6EA] dark:bg-[#231D15] p-4 flex flex-col gap-3.5">
               <div className="flex flex-col sm:flex-row gap-2.5">
-                <input
+                <input aria-label="Input in Esoteric And Ramal View"
                   type="text"
                   value={ramalQuestion}
                   onChange={(e) => setRamalQuestion(e.target.value)}
@@ -559,7 +559,7 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
                   type="button"
                   onClick={handleRollRamalDice}
                   disabled={rollingDice}
-                  className="h-10 px-4 rounded-md bg-[#6E091C] hover:bg-[#8B0D24] text-white text-xs font-semibold whitespace-nowrap shrink-0"
+                  className="h-10 px-4 rounded-md bg-[#6E091C] hover:bg-[#8B0D24] text-white text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 >
                   {rollingDice
                     ? isEn
@@ -581,7 +581,7 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
                       <span className="font-mono tabular-nums text-lg font-bold text-[#4A2511] dark:text-amber-100">
                         {fmt(val)}
                       </span>
-                      <span className="text-[9px] text-[#734C2F] dark:text-amber-300">
+                      <span className="text-[10px] text-[#734C2F] dark:text-amber-300">
                         {isEn ? `Die ${idx + 1}` : `पाँसा ${fmt(idx + 1)}`}
                       </span>
                     </div>
@@ -622,7 +622,7 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
 
                   {/* 4-row Ramal Dot Figure */}
                   <div className="flex items-center justify-between gap-2 py-1">
-                    <div className="flex flex-col items-center gap-0.5 px-2 py-1 rounded bg-light-surface-container dark:bg-dark-surface-container font-mono text-[10px] leading-none text-light-primary dark:text-dark-primary">
+                    <div className="flex flex-col items-center gap-0.5 px-2 py-1 rounded bg-light-surface-container dark:bg-dark-surface-container font-mono tabular-nums text-[10px] leading-none text-light-primary dark:text-dark-primary">
                       {h.dots.map((d, dIdx) => (
                         <span key={dIdx}>{d === 1 ? '●' : '● ●'}</span>
                       ))}
@@ -658,7 +658,7 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
               </button>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto overscroll-x-contain">
               <div className="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-0.5 min-w-[420px] max-w-2xl mx-auto p-2 rounded-md border border-amber-800/35 dark:border-amber-500/35 bg-[#FBF6EA] dark:bg-[#231D15]">
                 {RAM_SHALAKA_GRID.map((cell) => {
                   const isPicked = shalakaSelectedCell === cell.index;

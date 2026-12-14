@@ -208,6 +208,11 @@ function sanitizeBoundedStringList(raw: unknown, maxLen: number): string[] {
   ).slice(0, maxLen);
 }
 
+function getLocalTodayKey(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 // ============================================================================
 // LOCAL SNAPSHOT READERS
 // ============================================================================
@@ -624,7 +629,7 @@ async function upsertBehaviourCheckInDoc(
       await setDoc(ref, {
         id: cleanId,
         userId: uid,
-        dateKey: sanitizeDateKey(entry.dateKey, new Date().toISOString().slice(0, 10)),
+        dateKey: sanitizeDateKey(entry.dateKey, getLocalTodayKey()),
         createdAtIso: sanitizeStr(
           entry.createdAtIso,
           40,
@@ -676,7 +681,7 @@ async function upsertVedicJournalDoc(
       await setDoc(ref, {
         id: cleanId,
         userId: uid,
-        dateKey: sanitizeDateKey(entry.dateKey, new Date().toISOString().slice(0, 10)),
+        dateKey: sanitizeDateKey(entry.dateKey, getLocalTodayKey()),
         createdAtIso: sanitizeStr(
           entry.createdAtIso,
           40,
@@ -1039,7 +1044,7 @@ export async function runCloudSync(
     cloudBehaviourMap.forEach((docData, docId) => {
       mergedBehaviourById.set(docId, {
         id: docId,
-        dateKey: sanitizeDateKey(docData.dateKey, new Date().toISOString().slice(0, 10)),
+        dateKey: sanitizeDateKey(docData.dateKey, getLocalTodayKey()),
         createdAtIso: sanitizeStr(docData.createdAtIso, 40, new Date().toISOString()),
         mood: VALID_MOODS.includes(docData.mood as BehaviourMoodId)
           ? (docData.mood as BehaviourMoodId)
@@ -1090,7 +1095,7 @@ export async function runCloudSync(
     cloudJournalsMap.forEach((docData, docId) => {
       mergedJournalsById.set(docId, {
         id: docId,
-        dateKey: sanitizeDateKey(docData.dateKey, new Date().toISOString().slice(0, 10)),
+        dateKey: sanitizeDateKey(docData.dateKey, getLocalTodayKey()),
         createdAtIso: sanitizeStr(docData.createdAtIso, 40, new Date().toISOString()),
         category: VALID_JOURNAL_CATEGORIES.includes(
           docData.category as VedicJournalCategory
@@ -1182,7 +1187,7 @@ export async function runCloudSync(
 
   const finalSadhanaProgress: SadhanaProgressMap = {};
   const finalHomeDays: string[] = [];
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayKey = getLocalTodayKey();
   let todayJapa = local.dailyJapa?.dateKey === todayKey ? local.dailyJapa.count : 0;
 
   mergedSadhana.forEach((rec, dateKey) => {

@@ -114,7 +114,7 @@ export const D3TransitHeatmapMatrix: React.FC<D3TransitHeatmapMatrixProps> = ({ 
       .attr('transform', `translate(0, ${innerHeight})`)
       .call(d3.axisBottom(xScale).tickSize(0))
       .selectAll('text')
-      .attr('class', 'text-[10px] font-mono fill-current text-light-on-surface-variant');
+      .attr('class', 'text-[10px] font-mono tabular-nums fill-current text-light-on-surface-variant');
 
     // Y Axis
     g.append('g')
@@ -137,8 +137,13 @@ export const D3TransitHeatmapMatrix: React.FC<D3TransitHeatmapMatrixProps> = ({ 
         </p>
       </div>
 
-      <div className="w-full overflow-x-auto">
-        <svg ref={svgRef} className="w-full h-auto" />
+      <div className="w-full overflow-x-auto overscroll-x-contain">
+        <svg
+          ref={svgRef}
+          className="w-full h-auto"
+          role="img"
+          aria-label={pickLang(languageMode, 'वार्षिक ग्रह गोचर प्रभाव हीटमैप', 'Yearly planetary transit impact heatmap')}
+        />
       </div>
     </div>
   );

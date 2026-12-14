@@ -5,6 +5,7 @@ import {
   SoundscapeId,
 } from '../../lib/dhyanaSoundscape';
 import { AppLanguageMode } from '../../lib/i18n';
+import { getSharedAudioContext } from '../../lib/uxEnhancements';
 
 interface PoojaDhyanaTimerPanelProps {
   languageMode: AppLanguageMode;
@@ -21,12 +22,8 @@ function formatTimerClock(totalSeconds: number): string {
 
 function playCompletionBell(): void {
   try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = getSharedAudioContext();
+    if (!ctx) return;
     const now = ctx.currentTime;
     const partials = [
       { freq: 432, gain: 0.24, decay: 3.4 },
@@ -43,12 +40,17 @@ function playCompletionBell(): void {
       gain.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
       osc.connect(gain);
       gain.connect(ctx.destination);
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          gain.disconnect();
+        } catch {
+          // already disconnected
+        }
+      };
       osc.start(now);
       osc.stop(now + p.decay + 0.1);
     }
-    window.setTimeout(() => {
-      void ctx.close().catch(() => undefined);
-    }, 3800);
   } catch {
     // ignore Web Audio autoplay restrictions
   }
@@ -171,7 +173,7 @@ export const PoojaDhyanaTimerPanel: React.FC<PoojaDhyanaTimerPanelProps> = ({
               cy="50"
               r={radius}
               fill="none"
-              className="stroke-light-primary dark:stroke-dark-primary transition-all duration-300"
+              className="stroke-light-primary dark:stroke-dark-primary transition-all duration-300 motion-reduce:transition-none"
               strokeWidth="6"
               strokeLinecap="round"
               strokeDasharray={circumference}
@@ -269,7 +271,7 @@ export const PoojaDhyanaTimerPanel: React.FC<PoojaDhyanaTimerPanelProps> = ({
         <button
           type="button"
           onClick={handleReset}
-          className="px-3.5 min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container transition-colors"
+          className="px-3.5 min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
         >
           {isEn ? 'Reset' : 'रीसेट'}
         </button>
@@ -277,7 +279,7 @@ export const PoojaDhyanaTimerPanel: React.FC<PoojaDhyanaTimerPanelProps> = ({
         <button
           type="button"
           onClick={handleToggleStart}
-          className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container text-xs font-semibold whitespace-nowrap transition-colors"
+          className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
         >
           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
             {isRunning ? 'pause' : 'play_arrow'}

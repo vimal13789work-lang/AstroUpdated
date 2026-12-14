@@ -58,7 +58,7 @@ export const VedicAmbientSoundscapePanel: React.FC<VedicAmbientSoundscapePanelPr
           <div
             role="group"
             aria-label={isEn ? 'Soundscape Presets' : 'नाद विकल्प'}
-            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap py-0.5 max-w-full"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap py-0.5 max-w-full overscroll-x-contain"
           >
             {presets.map((preset) => {
               const isSelected = activePreset === preset.id;
@@ -111,7 +111,7 @@ export const VedicAmbientSoundscapePanel: React.FC<VedicAmbientSoundscapePanelPr
               value={effectiveVolume}
               onChange={(e) => setManualVolume(Number(e.target.value))}
               aria-label={isEn ? 'Soundscape volume' : 'ध्वनि तीव्रता'}
-              className="w-20 sm:w-24 accent-amber-600 dark:accent-amber-400 h-1.5 rounded-lg bg-light-surface-container-high cursor-pointer"
+              className="w-20 sm:w-24 accent-amber-600 dark:accent-amber-400 h-1.5 rounded-lg bg-light-surface-container-high dark:bg-dark-surface-container-high cursor-pointer"
             />
             <span className="font-mono tabular-nums text-[11px] font-semibold text-light-on-surface dark:text-dark-on-surface w-8 text-right">
               {effectiveVolume}%
@@ -144,7 +144,7 @@ export const VedicAmbientSoundscapePanel: React.FC<VedicAmbientSoundscapePanelPr
               isPlaying
                 ? 'bg-amber-600 text-white hover:bg-amber-700 shadow-xs'
                 : 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90'
-            }`}
+            } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60`}
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               {isPlaying ? 'pause' : 'play_arrow'}
@@ -202,7 +202,7 @@ export const VedicAmbientSoundscapePanel: React.FC<VedicAmbientSoundscapePanelPr
               value={effectiveVolume}
               onChange={(e) => setManualVolume(Number(e.target.value))}
               aria-label={isEn ? 'Soundscape volume' : 'ध्वनि तीव्रता'}
-              className="w-20 sm:w-24 accent-light-primary dark:accent-dark-primary h-1.5 rounded-lg bg-light-surface-container-high cursor-pointer"
+              className="w-20 sm:w-24 accent-light-primary dark:accent-dark-primary h-1.5 rounded-lg bg-light-surface-container-high dark:bg-dark-surface-container-high cursor-pointer"
             />
             <span className="font-mono tabular-nums text-[11px] font-semibold text-light-on-surface dark:text-dark-on-surface w-8 text-right">
               {effectiveVolume}%
@@ -217,7 +217,7 @@ export const VedicAmbientSoundscapePanel: React.FC<VedicAmbientSoundscapePanelPr
               isPlaying
                 ? 'bg-amber-600 text-white hover:bg-amber-700'
                 : 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90'
-            }`}
+            } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60`}
           >
             <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
               {isPlaying ? 'pause' : 'play_arrow'}
@@ -276,8 +276,8 @@ export const VedicAmbientSoundscapePanel: React.FC<VedicAmbientSoundscapePanelPr
                 aria-pressed={autoLinkEnabled}
                 className={`px-2.5 py-1.5 rounded-md border text-[11px] font-medium transition-colors whitespace-nowrap ${
                   autoLinkEnabled
-                    ? 'bg-light-primary/12 dark:bg-dark-primary/20 border-light-primary/40 dark:border-dark-primary/40 text-light-primary dark:text-light-primary font-semibold'
-                    : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container'
+                    ? 'bg-light-primary/12 dark:bg-dark-primary/20 border-light-primary/40 dark:border-dark-primary/40 text-light-primary dark:text-dark-primary font-semibold'
+                    : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container'
                 }`}
               >
                 {autoLinkEnabled
@@ -293,7 +293,7 @@ export const VedicAmbientSoundscapePanel: React.FC<VedicAmbientSoundscapePanelPr
                 <button
                   type="button"
                   onClick={applyRecommendedPreset}
-                  className="px-2.5 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container whitespace-nowrap"
+                  className="px-2.5 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 >
                   {isEn
                     ? `Try ${recommendedMeta.nameEn}`
@@ -305,7 +305,7 @@ export const VedicAmbientSoundscapePanel: React.FC<VedicAmbientSoundscapePanelPr
                 <button
                   type="button"
                   onClick={onJumpToFocusLogs}
-                  className="px-2.5 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-medium text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap"
+                  className="px-2.5 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-medium text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                 >
                   {isEn ? 'Update Focus/Energy →' : 'ऊर्जा लॉग बदलें →'}
                 </button>

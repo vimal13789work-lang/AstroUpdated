@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
 import { AppLanguageMode } from '../lib/i18n';
 
@@ -14,6 +14,18 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   const isEn = languageMode === 'en';
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showGuideModal, setShowGuideModal] = useState(false);
+
+  useEffect(() => {
+    if (!showGuideModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setShowGuideModal(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showGuideModal]);
 
   // In header mode, stay invisible when already installed or when neither prompt nor iOS is detected
   if (variant === 'header') {
@@ -33,14 +45,14 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
     if (!showGuideModal) return null;
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4 print:hidden"
         role="dialog"
         aria-modal="true"
         aria-label={isEn ? 'Install AstroPI App' : 'AstroPI ऐप इंस्टॉल करें'}
         onClick={() => setShowGuideModal(false)}
       >
         <div
-          className="w-full max-w-md rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 shadow-xl flex flex-col gap-4"
+          className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 shadow-xl flex flex-col gap-4 overscroll-contain"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-start justify-between gap-3 border-b border-light-outline-variant dark:border-dark-outline-variant pb-3">
@@ -64,9 +76,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               type="button"
               onClick={() => setShowGuideModal(false)}
               aria-label="Close"
-              className="w-9 h-9 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
             >
-              <span className="material-symbols-outlined text-[20px]">close</span>
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
             </button>
           </div>
 
@@ -169,7 +181,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             <button
               type="button"
               onClick={handleTriggerInstall}
-              className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container text-xs font-semibold whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 download
@@ -201,7 +213,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       <button
         type="button"
         onClick={handleTriggerInstall}
-        className="hidden md:inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-lg border border-light-primary/40 dark:border-dark-primary/40 bg-light-surface-container-low dark:bg-dark-surface-container text-light-primary dark:text-dark-primary hover:bg-light-primary hover:text-light-on-primary dark:hover:bg-dark-primary dark:hover:text-dark-on-primary text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
+        className="hidden md:inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-lg border border-light-primary/40 dark:border-dark-primary/40 bg-light-surface-container-low dark:bg-dark-surface-container text-light-primary dark:text-dark-primary hover:bg-light-primary hover:text-light-on-primary dark:hover:bg-dark-primary dark:hover:text-dark-on-primary text-xs font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
         title={isEn ? 'Install AstroPI PWA' : 'AstroPI ऐप इंस्टॉल करें'}
       >
         <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -226,7 +238,7 @@ export const OfflineIndicator: React.FC<{ languageMode: AppLanguageMode }> = ({
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-[calc(74px+env(safe-area-inset-bottom))] lg:bottom-4 left-3 right-3 sm:right-auto sm:max-w-sm z-40 flex items-center gap-2 rounded-lg border border-light-secondary dark:border-dark-secondary bg-light-surface-container-lowest dark:bg-dark-surface-container px-3.5 py-2 text-xs font-medium text-light-on-surface dark:text-dark-on-surface shadow-lg"
+      className="fixed bottom-[calc(74px+env(safe-area-inset-bottom))] md:bottom-4 left-3 md:left-[88px] lg:left-[264px] right-3 sm:right-auto sm:max-w-sm z-40 flex items-center gap-2 rounded-lg border border-light-secondary dark:border-dark-secondary bg-light-surface-container-lowest dark:bg-dark-surface-container px-3.5 py-2 text-xs font-medium text-light-on-surface dark:text-dark-on-surface shadow-lg print:hidden"
     >
       <span className="material-symbols-outlined text-[16px] text-light-secondary dark:text-dark-secondary" aria-hidden="true">
         cloud_off

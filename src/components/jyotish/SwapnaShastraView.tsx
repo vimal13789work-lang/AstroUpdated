@@ -129,7 +129,7 @@ export const SwapnaShastraView: React.FC<SwapnaShastraViewProps> = ({
     }
 
     const timeoutCtrl = new AbortController();
-    const timer = window.setTimeout(() => timeoutCtrl.abort(), 3200);
+    const timer = window.setTimeout(() => timeoutCtrl.abort(), 8000);
 
     try {
       const symbolNames = entry.symbolIds
@@ -241,7 +241,7 @@ export const SwapnaShastraView: React.FC<SwapnaShastraViewProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="flex flex-col gap-1.5 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
               <span>{pickLang(languageMode, 'स्वप्न शीर्षक', 'Dream Title')}</span>
-              <input
+              <input aria-label="Input in Swapna Shastra View"
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -256,7 +256,7 @@ export const SwapnaShastraView: React.FC<SwapnaShastraViewProps> = ({
 
             <label className="flex flex-col gap-1.5 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
               <span>{pickLang(languageMode, 'स्वप्न का प्रहर (समय)', 'Night Watch (Prahara)')}</span>
-              <select
+              <select aria-label="Select option"
                 value={prahara}
                 onChange={(e) => setPrahara(e.target.value as DreamPraharaId)}
                 className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-sky-500/40"
@@ -326,7 +326,7 @@ export const SwapnaShastraView: React.FC<SwapnaShastraViewProps> = ({
 
           <label className="flex flex-col gap-1.5 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <span>{pickLang(languageMode, 'स्वप्न विवरण (वैकल्पिक)', 'Dream Notes (optional)')}</span>
-            <textarea
+            <textarea aria-label="Text entry in Swapna Shastra View"
               rows={3}
               value={narrative}
               onChange={(e) => setNarrative(e.target.value)}
@@ -347,7 +347,7 @@ export const SwapnaShastraView: React.FC<SwapnaShastraViewProps> = ({
             <button
               type="submit"
               disabled={!title.trim() && !narrative.trim()}
-              className="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 disabled:opacity-45 text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
+              className="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 disabled:opacity-45 text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               {pickLang(languageMode, 'स्वप्न सहेजें', 'Save Dream Entry')}
             </button>
@@ -441,9 +441,14 @@ export const SwapnaShastraView: React.FC<SwapnaShastraViewProps> = ({
 
           <div className="flex flex-wrap items-center gap-2">
             <input
-              type="search"
+              type="text"
+              inputMode="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setSearchQuery('');
+              }}
+              aria-label={pickLang(languageMode, 'स्वप्न संग्रह में खोजें', 'Search recorded dreams')}
               placeholder={pickLang(languageMode, 'खोजें (शीर्षक, नक्षत्र)...', 'Search dreams...')}
               className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-xs text-light-on-surface dark:text-dark-on-surface"
             />

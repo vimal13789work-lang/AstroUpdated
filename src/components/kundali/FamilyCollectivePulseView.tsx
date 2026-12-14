@@ -254,7 +254,7 @@ export const FamilyCollectivePulseView: React.FC<FamilyCollectivePulseViewProps>
           <button
             type="button"
             onClick={onOpenAddMember}
-            className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+            className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             {pickLang(languageMode, '+ परिवार सदस्य जोड़ें', '+ Add Family Profile')}
           </button>

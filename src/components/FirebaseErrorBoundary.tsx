@@ -38,11 +38,11 @@ export class FirebaseErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center p-6 bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background">
+        <div className="min-h-[100dvh] flex items-center justify-center p-6 bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background">
           <div className="max-w-md w-full rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 flex flex-col gap-4">
             <div className="flex items-center gap-3">
               <span className="w-10 h-10 rounded-full bg-light-error/15 text-light-error dark:text-dark-error flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[20px]">cloud_off</span>
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">cloud_off</span>
               </span>
               <div>
                 <h1 className="font-headline text-lg font-bold text-light-on-surface dark:text-dark-on-surface">

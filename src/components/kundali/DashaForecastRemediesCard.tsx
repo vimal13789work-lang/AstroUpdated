@@ -268,7 +268,7 @@ export const DashaForecastRemediesCard: React.FC<DashaForecastRemediesCardProps>
         <div className="flex flex-col gap-2 pb-gutter-sm md:pb-0 md:pr-gutter-md md:border-r border-b md:border-b-0 border-light-outline-variant/70 dark:border-dark-outline-variant/70">
           <div className="flex items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-2 min-w-0">
-              <span className="font-mono text-title-md text-light-primary dark:text-dark-primary" aria-hidden="true">
+              <span className="font-mono tabular-nums text-title-md text-light-primary dark:text-dark-primary" aria-hidden="true">
                 {forecast.mahaPlanet.symbol}
               </span>
               <span className="font-title text-title-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
@@ -319,7 +319,7 @@ export const DashaForecastRemediesCard: React.FC<DashaForecastRemediesCardProps>
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-2 min-w-0">
-              <span className="font-mono text-title-md text-light-secondary dark:text-dark-secondary" aria-hidden="true">
+              <span className="font-mono tabular-nums text-title-md text-light-secondary dark:text-dark-secondary" aria-hidden="true">
                 {forecast.antarPlanet.symbol}
               </span>
               <span className="font-title text-title-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
@@ -408,7 +408,7 @@ export const DashaForecastRemediesCard: React.FC<DashaForecastRemediesCardProps>
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 overscroll-x-contain">
           {activeMaha.antardashas.map((ad) => {
             const isSelected = ad.planet.key === inspectedAntar.planet.key;
             const isLive = ad.isActive;

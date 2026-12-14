@@ -130,7 +130,23 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setLocalMessage(
+        isEn
+          ? 'Backup file is too large (max 5 MB).'
+          : 'बैकअप फ़ाइल ५ MB से अधिक नहीं हो सकती।'
+      );
+      e.target.value = '';
+      return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => {
+      setLocalMessage(
+        isEn
+          ? 'Could not read the selected backup file.'
+          : 'चयनित बैकअप फ़ाइल पढ़ी नहीं जा सकी।'
+      );
+    };
     reader.onload = (event) => {
       try {
         const content = event.target?.result as string;
@@ -308,11 +324,11 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
 
   return (
     <div ref={containerRef} className="relative shrink-0">
-      <input
+      <input aria-label="Input in Cloud Sync Popover"
         ref={fileInputRef}
         type="file"
         accept=".json,application/json"
-        className="hidden"
+        className="hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/50 dark:focus-visible:ring-dark-primary/50"
         onChange={handleFileChange}
       />
 
@@ -328,7 +344,7 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
       >
         <span
           className={`material-symbols-outlined text-[17px] shrink-0 ${badgeMeta.iconClasses} ${
-            badgeMeta.spin ? 'animate-spin' : ''
+            badgeMeta.spin ? 'animate-spin motion-reduce:animate-none' : ''
           }`}
           aria-hidden="true"
         >
@@ -357,7 +373,7 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
         <div
           role="dialog"
           aria-label={isEn ? 'Offline Sync & Local Database Panel' : 'ऑफ़लाइन सिंक व स्थानीय डेटाबेस पैनल'}
-          className="fixed left-3 right-3 top-[60px] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 w-auto sm:w-[372px] max-h-[85dvh] overflow-y-auto overscroll-contain rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface shadow-2xl p-4 sm:p-5 z-50 flex flex-col gap-4 text-left"
+          className="fixed left-3 right-3 top-[60px] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 w-auto sm:w-[372px] max-h-[85dvh] overflow-y-auto overscroll-contain rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface shadow-2xl p-4 sm:p-5 z-50 flex flex-col gap-4 text-left print:hidden"
         >
           {/* Header */}
           <div className="flex items-start justify-between gap-2 border-b border-light-outline-variant/70 dark:border-dark-outline-variant/70 pb-3">
@@ -391,9 +407,9 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
               type="button"
               onClick={() => setOpen(false)}
               aria-label={isEn ? 'Close' : 'बंद करें'}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container shrink-0"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container shrink-0 transition-colors"
             >
-              <span className="material-symbols-outlined text-[18px]">close</span>
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
             </button>
           </div>
 
@@ -489,7 +505,7 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
               >
                 <span
                   className={`material-symbols-outlined text-[16px] ${
-                    syncStatus === 'syncing' ? 'animate-spin' : ''
+                    syncStatus === 'syncing' ? 'animate-spin motion-reduce:animate-none' : ''
                   }`}
                   aria-hidden="true"
                 >
@@ -573,9 +589,9 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
             <button
               type="button"
               onClick={handleExportLocalDb}
-              className="w-full min-h-[38px] px-3.5 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold flex items-center justify-center gap-2 hover:opacity-95 shadow-xs cursor-pointer transition-transform active:scale-[0.98]"
+              className="w-full min-h-[38px] px-3.5 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold flex items-center justify-center gap-2 hover:opacity-95 shadow-xs cursor-pointer transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 motion-reduce:transition-none"
             >
-              <span className="material-symbols-outlined text-[17px]">download</span>
+              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">download</span>
               <span>
                 {isEn
                   ? 'Download Database File (.json)'
@@ -586,9 +602,9 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="w-full min-h-[36px] px-3.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-medium flex items-center justify-center gap-2 hover:bg-light-surface-container cursor-pointer transition-colors"
+              className="w-full min-h-[36px] px-3.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-medium flex items-center justify-center gap-2 hover:bg-light-surface-container dark:hover:bg-dark-surface-container cursor-pointer transition-colors"
             >
-              <span className="material-symbols-outlined text-[17px]">upload_file</span>
+              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">upload_file</span>
               <span>
                 {isEn
                   ? 'Restore Database File (.json)'
@@ -611,9 +627,9 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
                 type="button"
                 disabled={!authReady || syncStatus === 'syncing' || !isOnlineNetwork}
                 onClick={() => void signInWithGoogle()}
-                className="w-full min-h-[36px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-medium flex items-center justify-center gap-2 hover:bg-light-surface-container-high disabled:opacity-50"
+                className="w-full min-h-[36px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface text-xs font-medium flex items-center justify-center gap-2 hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high disabled:opacity-50 transition-colors"
               >
-                <span className="material-symbols-outlined text-[16px]">account_circle</span>
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">account_circle</span>
                 <span>
                   {syncStatus === 'syncing'
                     ? isEn
@@ -632,12 +648,12 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between text-xs px-2.5 py-1.5 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container">
                   <span className="flex items-center gap-1.5 text-[11px] text-light-on-surface dark:text-dark-on-surface truncate">
-                    <span className="material-symbols-outlined text-[15px] text-emerald-600 dark:text-emerald-400">
+                    <span className="material-symbols-outlined text-[15px] text-emerald-600 dark:text-emerald-400" aria-hidden="true">
                       cloud_done
                     </span>
                     <span className="truncate">{user?.email}</span>
                   </span>
-                  <span className="font-mono tabular-nums text-[10px] text-light-on-surface-variant shrink-0">
+                  <span className="font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
                     {formatSyncTime(lastSyncedAt, isEn)}
                   </span>
                 </div>
@@ -680,12 +696,13 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
                     type="button"
                     disabled={syncStatus === 'syncing' || !isOnlineNetwork}
                     onClick={() => void syncNow()}
-                    className="flex-1 min-h-[34px] px-2.5 rounded-lg bg-light-surface-container-high dark:bg-dark-surface-container-high text-xs font-medium text-light-on-surface dark:text-dark-on-surface flex items-center justify-center gap-1 hover:bg-light-surface-container-highest disabled:opacity-50"
+                    className="flex-1 min-h-[34px] px-2.5 rounded-lg bg-light-surface-container-high dark:bg-dark-surface-container-high text-xs font-medium text-light-on-surface dark:text-dark-on-surface flex items-center justify-center gap-1 hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest disabled:opacity-50 transition-colors"
                   >
                     <span
                       className={`material-symbols-outlined text-[15px] ${
-                        syncStatus === 'syncing' ? 'animate-spin' : ''
+                        syncStatus === 'syncing' ? 'animate-spin motion-reduce:animate-none' : ''
                       }`}
+                      aria-hidden="true"
                     >
                       sync
                     </span>
@@ -697,17 +714,17 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
                       setOpen(false);
                       onOpenCloudSettings();
                     }}
-                    className="min-h-[34px] px-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface"
+                    className="min-h-[34px] px-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
                   >
                     {isEn ? 'Manage' : 'प्रबंधन'}
                   </button>
                   <button
                     type="button"
                     onClick={() => void signOutGoogle()}
-                    className="min-h-[34px] px-2 rounded-lg text-xs text-light-error dark:text-dark-error hover:bg-light-error-container/30"
+                    className="min-h-[34px] px-2 rounded-lg text-xs text-light-error dark:text-dark-error hover:bg-light-error-container/30 dark:hover:bg-dark-error-container/30 transition-colors"
                     title={isEn ? 'Sign Out' : 'साइन-आउट'}
                   >
-                    <span className="material-symbols-outlined text-[16px]">logout</span>
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
                   </button>
                 </div>
               </div>
@@ -715,16 +732,16 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
           </div>
 
           {errorMessage && (
-            <div className="p-2.5 rounded-lg border border-light-error/30 bg-light-error-container/25 text-[11px] text-light-error dark:text-dark-error leading-relaxed">
+            <div className="p-2.5 rounded-lg border border-light-error/30 dark:border-dark-error/30 bg-light-error-container/25 dark:bg-dark-error-container text-[11px] text-light-error dark:text-dark-error leading-relaxed">
               <div>{errorMessage}</div>
               {errorMessage.includes('not authorized in Firebase') && (
                 <a
                   href="https://console.firebase.google.com/project/micro-reporter-j5gvv/authentication/settings"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="underline font-bold mt-1.5 inline-flex items-center gap-1 text-light-primary dark:text-dark-primary"
                 >
-                  <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_new</span>
                   <span>{isEn ? 'Open Firebase Authorized Domains' : 'Firebase अधिकृत डोमेन सेटिंग्स खोलें'}</span>
                 </a>
               )}
@@ -732,7 +749,7 @@ export const CloudSyncPopover: React.FC<CloudSyncPopoverProps> = ({
                 <a
                   href={quotaUpgradeUrl}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="underline font-semibold mt-1 inline-block"
                 >
                   {isEn ? 'View Firestore Quota Console' : 'Firestore कोटा देखें'}

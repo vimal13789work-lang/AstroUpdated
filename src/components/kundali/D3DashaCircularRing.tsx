@@ -72,20 +72,29 @@ export const D3DashaCircularRing: React.FC<D3DashaCircularRingProps> = ({
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs">
             <span className="w-3 h-3 rounded-xs bg-amber-500 shrink-0" />
-            <span className="font-bold text-light-on-surface dark:text-dark-on-surface">Mahadasha: {mahadashaName} ({mahaPct}%)</span>
+            <span className="font-bold tabular-nums text-light-on-surface dark:text-dark-on-surface">
+              {isEn ? 'Mahadasha' : 'महादशा'}: {mahadashaName} ({mahaPct}%)
+            </span>
           </div>
           <div className="flex items-center gap-2 text-xs">
             <span className="w-3 h-3 rounded-xs bg-sky-400 shrink-0" />
-            <span className="font-bold text-light-on-surface dark:text-dark-on-surface">Antardasha: {antardashaName} ({antarPct}%)</span>
+            <span className="font-bold tabular-nums text-light-on-surface dark:text-dark-on-surface">
+              {isEn ? 'Antardasha' : 'अंतर्दशा'}: {antardashaName} ({antarPct}%)
+            </span>
           </div>
         </div>
       </div>
 
       <div className="relative flex items-center justify-center shrink-0">
-        <svg ref={svgRef} className="w-40 h-40" />
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center font-mono pointer-events-none">
+        <svg
+          ref={svgRef}
+          className="w-40 h-40"
+          role="img"
+          aria-label={isEn ? `Active Dasha ring: ${mahadashaName} ${mahaPct} percent` : `सक्रिय दशा चक्र: ${mahadashaName} ${mahaPct} प्रतिशत`}
+        />
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center font-mono tabular-nums pointer-events-none">
           <span className="text-sm font-extrabold text-amber-600 dark:text-amber-400">{mahaPct}%</span>
-          <span className="text-[9px] text-light-on-surface-variant">{isEn ? 'Active Dasha' : 'सक्रिय दशा'}</span>
+          <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">{isEn ? 'Active Dasha' : 'सक्रिय दशा'}</span>
         </div>
       </div>
     </div>

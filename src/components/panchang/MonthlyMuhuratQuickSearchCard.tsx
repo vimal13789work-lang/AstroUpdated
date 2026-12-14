@@ -104,14 +104,14 @@ export const MonthlyMuhuratQuickSearchCard: React.FC<MonthlyMuhuratQuickSearchCa
             type="button"
             onClick={() => shiftMonth(-1)}
             aria-label="पिछला माह"
-            className="px-3 min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0"
+            className="px-3 min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0 transition-colors"
           >
             ←
           </button>
           <button
             type="button"
             onClick={resetToCurrentMonth}
-            className="px-3 min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0"
+            className="px-3 min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
           >
             वर्तमान माह
           </button>
@@ -119,7 +119,7 @@ export const MonthlyMuhuratQuickSearchCard: React.FC<MonthlyMuhuratQuickSearchCa
             type="button"
             onClick={() => shiftMonth(1)}
             aria-label="अगला माह"
-            className="px-3 min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0"
+            className="px-3 min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0 transition-colors"
           >
             →
           </button>
@@ -161,9 +161,9 @@ export const MonthlyMuhuratQuickSearchCard: React.FC<MonthlyMuhuratQuickSearchCa
               type="button"
               onClick={() => setQuery('')}
               aria-label="खोज साफ करें"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary transition-colors"
             >
-              <span className="material-symbols-outlined text-[18px]">close</span>
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
             </button>
           )}
         </div>
@@ -184,7 +184,7 @@ export const MonthlyMuhuratQuickSearchCard: React.FC<MonthlyMuhuratQuickSearchCa
 
       {/* Category Filter Buttons */}
       <div
-        className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap"
+        className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap overscroll-x-contain"
         role="group"
         aria-label="मुहूर्त श्रेणी फ़िल्टर"
       >

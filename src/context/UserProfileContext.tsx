@@ -513,6 +513,17 @@ export const UserProfileProvider: React.FC<UserProfileProviderProps> = ({
       const nextFamily = loadInitialFamilyProfiles(nextPrimary);
       setSavedProfiles(nextFamily.profiles);
       setActiveProfileId(nextFamily.activeId);
+      let nextPartnerId = '';
+      try {
+        const savedPartner = localStorage.getItem(STORAGE_SELECTED_PARTNER_ID_KEY) || '';
+        if (savedPartner && nextFamily.profiles.some((p) => p.id === savedPartner)) {
+          nextPartnerId = savedPartner;
+        }
+      } catch {
+        nextPartnerId = '';
+      }
+      setSelectedPartnerId(nextPartnerId);
+      setDashboardWidgets(loadDashboardWidgetVisibility());
       setAstrologyPrefs(loadInitialAstrologyPrefs());
       setPinnedDashaBhuktis(loadPinnedDashaPairs());
       setCompletedRemedyIds(loadCompletedRemedyIds());
@@ -681,48 +692,46 @@ export const UserProfileProvider: React.FC<UserProfileProviderProps> = ({
 
   const updateFamilyProfile = useCallback(
     (id: string, patch: Partial<Omit<SavedFamilyProfile, 'id'>>) => {
+      const existing = savedProfiles.find((item) => item.id === id);
+      if (!existing) return;
+      const updated: SavedFamilyProfile = {
+        ...existing,
+        ...patch,
+        name: patch.name !== undefined ? patch.name : existing.name,
+        isDefault: false,
+      };
       setSavedProfiles((prev) =>
-        prev.map((item) => {
-          if (item.id !== id) return item;
-          const updated: SavedFamilyProfile = {
-            ...item,
-            ...patch,
-            name: patch.name !== undefined ? patch.name : item.name,
-            isDefault: false,
-          };
-          if (id === selectedPartnerId) {
-            setMilanCouple((mc) => ({
-              ...mc,
-              person2: {
-                name: updated.name,
-                birthDateStr: updated.birthDateStr,
-                birthTimeStr: updated.birthTimeStr,
-                cityId: updated.cityId,
-              },
-            }));
-          }
-          return updated;
-        })
+        prev.map((item) => (item.id === id ? updated : item))
       );
+      if (id === selectedPartnerId) {
+        setMilanCouple((mc) => ({
+          ...mc,
+          person2: {
+            name: updated.name,
+            birthDateStr: updated.birthDateStr,
+            birthTimeStr: updated.birthTimeStr,
+            cityId: updated.cityId,
+          },
+        }));
+      }
     },
-    [selectedPartnerId]
+    [savedProfiles, selectedPartnerId]
   );
 
   const deleteFamilyProfile = useCallback(
     (id: string) => {
-      setSavedProfiles((prev) => {
-        if (prev.length <= 1) return prev;
-        const filtered = prev.filter((p) => p.id !== id);
-        if (activeProfileId === id && filtered.length > 0) {
-          setActiveProfileId(filtered[0].id);
-        }
-        if (selectedPartnerId === id) {
-          setSelectedPartnerId('');
-        }
-        return filtered;
-      });
+      if (savedProfiles.length <= 1) return;
+      const filtered = savedProfiles.filter((p) => p.id !== id);
+      if (filtered.length === savedProfiles.length) return;
+      setSavedProfiles(filtered);
+      if (activeProfileId === id && filtered.length > 0) {
+        setActiveProfileId(filtered[0].id);
+      }
+      if (selectedPartnerId === id) {
+        setSelectedPartnerId('');
+      }
     },
-    [activeProfileId, selectedPartnerId]
+    [savedProfiles, activeProfileId, selectedPartnerId]
   );
 
   const updateProfile = useCallback(

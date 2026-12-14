@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
+import { getSharedAudioContext } from '../../lib/uxEnhancements';
 
 interface InteractiveJapaCounterWidgetProps {
   languageMode: AppLanguageMode;
@@ -18,27 +19,52 @@ export const InteractiveJapaCounterWidget: React.FC<InteractiveJapaCounterWidget
   const [count, setCount] = useState(0);
   const [malaRounds, setMalaRounds] = useState(0);
   const [isPlayingChime, setIsPlayingChime] = useState(false);
+  const chimeTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (chimeTimeoutRef.current !== null) {
+        window.clearTimeout(chimeTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const activeMantra = MANTRA_OPTIONS[selectedMantraIdx];
 
   const playSingingBowlChime = () => {
     setIsPlayingChime(true);
     try {
-      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(432, audioCtx.currentTime); // 432 Hz healing frequency
-      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 2.5);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 2.5);
+      const audioCtx = getSharedAudioContext();
+      if (audioCtx) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(432, audioCtx.currentTime); // 432 Hz healing frequency
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 2.5);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.onended = () => {
+          try {
+            osc.disconnect();
+            gain.disconnect();
+          } catch {
+            // already disconnected
+          }
+        };
+        osc.start();
+        osc.stop(audioCtx.currentTime + 2.5);
+      }
     } catch {
       // Audio context blocked or unsupported
     }
-    window.setTimeout(() => setIsPlayingChime(false), 2500);
+    if (chimeTimeoutRef.current !== null) {
+      window.clearTimeout(chimeTimeoutRef.current);
+    }
+    chimeTimeoutRef.current = window.setTimeout(() => {
+      setIsPlayingChime(false);
+      chimeTimeoutRef.current = null;
+    }, 2500);
   };
 
   const handleIncrement = () => {
@@ -74,14 +100,14 @@ export const InteractiveJapaCounterWidget: React.FC<InteractiveJapaCounterWidget
           </h2>
         </div>
         <div className="flex items-center gap-2">
-          <div className="font-mono text-xs font-bold px-3 py-1.5 rounded-lg bg-light-tertiary/15 text-light-tertiary dark:text-dark-tertiary">
+          <div className="font-mono tabular-nums text-xs font-bold px-3 py-1.5 rounded-lg bg-light-tertiary/15 text-light-tertiary dark:text-dark-tertiary">
             {pickLang(languageMode, 'पूर्ण मालाएँ:', 'Mala Rounds:')} <strong className="text-sm font-extrabold">{malaRounds}</strong>
           </div>
         </div>
       </header>
 
       {/* Mantra Selector */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 overscroll-x-contain">
         {MANTRA_OPTIONS.map((m, idx) => (
           <button
             key={m.id}
@@ -104,7 +130,7 @@ export const InteractiveJapaCounterWidget: React.FC<InteractiveJapaCounterWidget
           <button
             type="button"
             onClick={handleIncrement}
-            className="relative w-44 h-44 rounded-full border-4 border-emerald-500/50 bg-gradient-to-br from-emerald-500/15 via-teal-500/20 to-emerald-600/30 flex flex-col items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition-transform cursor-pointer group"
+            className="relative w-44 h-44 rounded-full border-4 border-emerald-500/50 bg-gradient-to-br from-emerald-500/15 via-teal-500/20 to-emerald-600/30 flex flex-col items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition-transform cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 motion-reduce:transition-none"
           >
             <span className="font-mono text-4xl sm:text-5xl font-extrabold text-light-on-surface dark:text-dark-on-surface tabular-nums">
               {count}
@@ -112,19 +138,19 @@ export const InteractiveJapaCounterWidget: React.FC<InteractiveJapaCounterWidget
             <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 mt-1">
               / 108 {pickLang(languageMode, 'मनका', 'Beads')}
             </span>
-            <span className="absolute bottom-3 text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant group-hover:text-emerald-500">
+            <span className="absolute bottom-3 text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant group-hover:text-emerald-500 transition-colors">
               {pickLang(languageMode, 'टैप करके गिनें', 'Tap to Count')}
             </span>
           </button>
 
           <div className="w-full max-w-xs mt-5 space-y-1.5">
-            <div className="flex justify-between text-xs font-mono">
+            <div className="flex justify-between text-xs font-mono tabular-nums">
               <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">{pickLang(languageMode, 'माला प्रगति', 'Mala Progress')}</span>
               <span className="font-bold text-emerald-600 dark:text-emerald-400">{progressPercent}%</span>
             </div>
             <div className="w-full h-2 rounded-full bg-light-outline-variant/60 dark:bg-dark-outline-variant/60 overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-emerald-500 to-teal-600 transition-all duration-300"
+                className="h-full bg-gradient-to-r from-emerald-500 to-teal-600 transition-all duration-300 motion-reduce:transition-none"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -146,8 +172,8 @@ export const InteractiveJapaCounterWidget: React.FC<InteractiveJapaCounterWidget
           </div>
 
           {isPlayingChime && (
-            <div className="px-3 py-2 rounded-lg bg-emerald-500/15 text-xs text-emerald-700 dark:text-emerald-300 font-semibold animate-pulse flex items-center gap-2">
-              <span className="material-symbols-outlined text-[16px]">notifications_active</span>
+            <div className="px-3 py-2 rounded-lg bg-emerald-500/15 text-xs text-emerald-700 dark:text-emerald-300 font-semibold flex items-center gap-2">
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">notifications_active</span>
               <span>{pickLang(languageMode, '108 मनका पूर्ण — घंटी नाद गूँज रहा है!', '108 Beads Completed — Singing Bowl Chime Active!')}</span>
             </div>
           )}
@@ -156,15 +182,15 @@ export const InteractiveJapaCounterWidget: React.FC<InteractiveJapaCounterWidget
             <button
               type="button"
               onClick={playSingingBowlChime}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
-              <span className="material-symbols-outlined text-[16px]">spatial_audio</span>
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">spatial_audio</span>
               <span>{pickLang(languageMode, 'सिंगिंग बाउल नाद सुनें', 'Play Chime')}</span>
             </button>
             <button
               type="button"
               onClick={handleReset}
-              className="px-4 min-h-[40px] rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 transition-colors text-xs font-semibold"
+              className="px-4 min-h-[40px] rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 transition-colors text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               {pickLang(languageMode, 'रीसेट', 'Reset')}
             </button>

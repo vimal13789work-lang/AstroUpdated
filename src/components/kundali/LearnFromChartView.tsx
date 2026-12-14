@@ -371,7 +371,7 @@ export const LearnFromChartView: React.FC<LearnFromChartViewProps> = ({
               type="button"
               disabled={activeLessonIdx === lessons.length - 1}
               onClick={() => setActiveLessonIdx((i) => Math.min(lessons.length - 1, i + 1))}
-              className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold disabled:opacity-40"
+              className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold disabled:opacity-40 transition-colors"
             >
               {pickLang(languageMode, 'अगला अध्याय', 'Next Module')}
             </button>

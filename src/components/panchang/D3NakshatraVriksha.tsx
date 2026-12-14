@@ -101,8 +101,13 @@ export const D3NakshatraVriksha: React.FC<D3NakshatraVrikshaProps> = ({ language
         {pickLang(languageMode, 'वृक्ष देखने के लिए बाएँ-दाएँ स्क्रॉल करें →', 'Swipe horizontally to inspect the tree →')}
       </p>
 
-      <div className="w-full overflow-x-auto no-scrollbar">
-        <svg ref={svgRef} className="w-full h-auto min-w-[380px] sm:min-w-0" />
+      <div className="w-full overflow-x-auto no-scrollbar overscroll-x-contain">
+        <svg
+          ref={svgRef}
+          className="w-full h-auto min-w-[380px] sm:min-w-0"
+          role="img"
+          aria-label={pickLang(languageMode, 'नक्षत्र वृक्ष व पदानुक्रम आरेख', 'Nakshatra Vriksha hierarchy tree visualization')}
+        />
       </div>
     </div>
   );

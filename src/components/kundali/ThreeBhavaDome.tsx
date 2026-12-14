@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
+import { useAppSettings } from '../../context/AppSettingsContext';
 
 interface ThreeBhavaDomeProps {
   languageMode: AppLanguageMode;
@@ -9,10 +10,15 @@ interface ThreeBhavaDomeProps {
 export const ThreeBhavaDome: React.FC<ThreeBhavaDomeProps> = ({ languageMode }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const { reducedMotion } = useAppSettings();
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [webglError, setWebglError] = useState(false);
+  const pausedRef = useRef(false);
+  pausedRef.current = isPaused || reducedMotion;
   const isEn = languageMode === 'en';
 
-  const toggleFullscreen = async () => {
+  const toggleFullscreen = useCallback(async () => {
     const next = !isFullscreen;
     setIsFullscreen(next);
     if (next) {
@@ -32,7 +38,7 @@ export const ThreeBhavaDome: React.FC<ThreeBhavaDomeProps> = ({ languageMode }) 
         // ignore
       }
     }
-  };
+  }, [isFullscreen]);
 
   useEffect(() => {
     const handleFsChange = () => {
@@ -49,46 +55,54 @@ export const ThreeBhavaDome: React.FC<ThreeBhavaDomeProps> = ({ languageMode }) 
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        toggleFullscreen();
+        void toggleFullscreen();
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isFullscreen]);
+  }, [isFullscreen, toggleFullscreen]);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    let width = container.clientWidth || 320;
-    let height = container.clientHeight || 260;
+    const width = container.clientWidth || 320;
+    const height = container.clientHeight || 260;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      setWebglError(true);
+      return;
+    }
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 1000);
     camera.position.set(0, 15, 28);
     camera.lookAt(0, 0, 0);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
+    container.replaceChildren(renderer.domElement);
 
-    const ro = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (!entry) return;
-      const nw = Math.max(100, Math.floor(entry.contentRect.width));
-      const nh = Math.max(100, Math.floor(entry.contentRect.height));
-      camera.aspect = nw / nh;
-      camera.updateProjectionMatrix();
-      renderer.setSize(nw, nh);
-    });
-    ro.observe(container);
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver((entries) => {
+            const entry = entries[0];
+            if (!entry) return;
+            const nw = Math.max(100, Math.floor(entry.contentRect.width));
+            const nh = Math.max(100, Math.floor(entry.contentRect.height));
+            camera.aspect = nw / nh;
+            camera.updateProjectionMatrix();
+            renderer.setSize(nw, nh);
+          })
+        : null;
+    ro?.observe(container);
 
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
     scene.add(ambientLight);
 
-    // Celestial Sphere Dome
     const sphereGeometry = new THREE.SphereGeometry(12, 24, 24);
     const sphereMaterial = new THREE.MeshBasicMaterial({
       color: 0x4f46e5,
@@ -99,39 +113,72 @@ export const ThreeBhavaDome: React.FC<ThreeBhavaDomeProps> = ({ languageMode }) 
     const sphereMesh = new THREE.Mesh(sphereGeometry, sphereMaterial);
     scene.add(sphereMesh);
 
-    // 12 House Meridian Arcs
     const group = new THREE.Group();
+    const curve = new THREE.EllipseCurve(0, 0, 12, 12, 0, Math.PI * 2, false, 0);
+    const points = curve.getPoints(50);
+    const sharedArcGeom = new THREE.BufferGeometry().setFromPoints(
+      points.map((p) => new THREE.Vector3(p.x, 0, p.y))
+    );
+    const ascMat = new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.9 });
+    const otherMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.4 });
+
     for (let i = 0; i < 12; i++) {
-      const curve = new THREE.EllipseCurve(
-        0, 0,
-        12, 12,
-        0, Math.PI * 2,
-        false,
-        0
-      );
-      const points = curve.getPoints(50);
-      const geom = new THREE.BufferGeometry().setFromPoints(points.map((p) => new THREE.Vector3(p.x, 0, p.y)));
-      const mat = new THREE.LineBasicMaterial({ color: i === 0 ? 0xf59e0b : 0x38bdf8, transparent: true, opacity: i === 0 ? 0.9 : 0.4 });
-      const line = new THREE.Line(geom, mat);
+      const line = new THREE.Line(sharedArcGeom, i === 0 ? ascMat : otherMat);
       line.rotation.y = (i * Math.PI) / 6;
       group.add(line);
     }
     scene.add(group);
 
-    let frameId: number;
+    let dragging = false;
+    let prevX = 0;
+    let prevY = 0;
+    const onPointerDown = (e: PointerEvent) => {
+      dragging = true;
+      prevX = e.clientX;
+      prevY = e.clientY;
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      if (!dragging) return;
+      const dx = (e.clientX - prevX) * 0.01;
+      const dy = (e.clientY - prevY) * 0.008;
+      group.rotation.y += dx;
+      group.rotation.x = Math.max(-0.8, Math.min(0.8, group.rotation.x + dy));
+      sphereMesh.rotation.y += dx;
+      prevX = e.clientX;
+      prevY = e.clientY;
+    };
+    const onPointerUp = () => {
+      dragging = false;
+    };
+    const domEl = renderer.domElement;
+    domEl.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+
+    let frameId = 0;
     const animate = () => {
       frameId = requestAnimationFrame(animate);
-      group.rotation.y += 0.003;
-      sphereMesh.rotation.y -= 0.001;
+      if (!pausedRef.current && !dragging) {
+        group.rotation.y += 0.003;
+        sphereMesh.rotation.y -= 0.001;
+      }
       renderer.render(scene, camera);
     };
     animate();
 
     return () => {
-      ro.disconnect();
+      ro?.disconnect();
       cancelAnimationFrame(frameId);
+      domEl.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      sphereGeometry.dispose();
+      sphereMaterial.dispose();
+      sharedArcGeom.dispose();
+      ascMat.dispose();
+      otherMat.dispose();
       renderer.dispose();
-      container.innerHTML = '';
+      container.replaceChildren();
     };
   }, []);
 
@@ -140,23 +187,31 @@ export const ThreeBhavaDome: React.FC<ThreeBhavaDomeProps> = ({ languageMode }) 
       ref={cardRef}
       className={`rounded-2xl border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 text-white shadow-sm flex flex-col justify-between gap-3 ${
         isFullscreen
-          ? 'fixed inset-0 z-[100] w-screen h-screen p-6 shadow-2xl'
+          ? 'fixed inset-0 z-[100] w-screen h-[100dvh] p-4 sm:p-6 shadow-2xl'
           : 'p-5'
-      } transition-all duration-150`}
+      } transition-all duration-150 motion-reduce:transition-none`}
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="font-headline font-bold text-base text-sky-300">
             {pickLang(languageMode, '३D भाव कस्प स्फीयर (Three.js Bhava Dome)', '3D Bhava Cusp Celestial Dome (Three.js)')}
           </h3>
           <p className="text-xs text-slate-300">
-            {pickLang(languageMode, 'द्वादश भावों के विभाजन का त्रिआयामी दृश्य', 'Spatial 3D meridian house cusp projection')}
+            {pickLang(languageMode, 'द्वादश भावों के विभाजन का ड्रैग-सक्षम त्रिआयामी दृश्य', 'Interactive spatial 3D meridian house cusp projection')}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={toggleFullscreen}
+            onClick={() => setIsPaused((p) => !p)}
+            aria-pressed={isPaused}
+            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-500/30 whitespace-nowrap transition-colors"
+          >
+            {isPaused ? (isEn ? 'Resume' : 'चलाएँ') : isEn ? 'Pause' : 'रोकें'}
+          </button>
+          <button
+            type="button"
+            onClick={() => void toggleFullscreen()}
             aria-label={
               isFullscreen
                 ? isEn
@@ -166,29 +221,34 @@ export const ThreeBhavaDome: React.FC<ThreeBhavaDomeProps> = ({ languageMode }) 
                   ? 'Fullscreen 3D'
                   : 'पूर्णस्क्रीन ३D'
             }
-            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
               isFullscreen
                 ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-md'
                 : 'bg-sky-500/20 text-sky-300 hover:bg-sky-500/30 border border-sky-500/30'
-            }`}
+            } motion-reduce:transition-none`}
           >
-            <span className="material-symbols-outlined text-[16px]">
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
             </span>
             <span>{isFullscreen ? (isEn ? 'Exit' : 'बंद') : (isEn ? 'Fullscreen' : 'पूर्णस्क्रीन')}</span>
           </button>
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-sky-500/25 text-sky-300 border border-sky-500/30 hidden sm:inline">
-            3D Sphere
-          </span>
         </div>
       </div>
 
-      <div
-        ref={containerRef}
-        className={`w-full rounded-xl overflow-hidden cursor-grab active:cursor-grabbing ${
-          isFullscreen ? 'flex-1 min-h-[380px]' : 'h-[260px]'
-        }`}
-      />
+      {webglError ? (
+        <div className="w-full h-[260px] rounded-xl bg-slate-900/70 border border-sky-500/20 flex items-center justify-center text-xs text-slate-300 text-center px-4">
+          {isEn
+            ? '3D WebGL Bhava Dome is unavailable on this browser.'
+            : 'इस ब्राउज़र में ३D WebGL भाव डोम उपलब्ध नहीं है।'}
+        </div>
+      ) : (
+        <div
+          ref={containerRef}
+          className={`w-full rounded-xl overflow-hidden cursor-grab active:cursor-grabbing touch-none ${
+            isFullscreen ? 'flex-1 min-h-[320px]' : 'h-[260px]'
+          }`}
+        />
+      )}
     </div>
   );
 };

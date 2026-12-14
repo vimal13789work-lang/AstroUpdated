@@ -186,7 +186,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
         <div
           role="tablist"
           aria-label="वेधशाला दृश्य चुनें"
-          className="flex items-center gap-1.5 overflow-x-auto pb-0.5 shrink-0"
+          className="flex items-center gap-1.5 overflow-x-auto pb-0.5 shrink-0 overscroll-x-contain"
         >
           {(
             [
@@ -250,7 +250,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
               ))}
             </div>
 
-            <div className="flex items-center gap-1 overflow-x-auto pb-0.5" role="group" aria-label="ग्रह चुनें">
+            <div className="flex items-center gap-1 overflow-x-auto pb-0.5 overscroll-x-contain" role="group" aria-label="ग्रह चुनें">
               <button
                 type="button"
                 onClick={() => setSelectedPlanet(null)}
@@ -273,7 +273,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
                     selectedPlanet === p.key
                       ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
                       : 'border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
-                  }`}
+                  } transition-colors`}
                 >
                   {p.shortHi}
                 </button>
@@ -344,7 +344,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
                         y={labelPt.y + 8}
                         textAnchor="middle"
                         dominantBaseline="central"
-                        className="fill-light-on-surface-variant/80 dark:fill-dark-on-surface-variant/80 font-mono text-[8px]"
+                        className="fill-light-on-surface-variant/80 dark:fill-dark-on-surface-variant/80 font-mono tabular-nums text-[8px]"
                       >
                         भा.{houseNum}
                       </text>
@@ -440,7 +440,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
                   x={cx}
                   y={cy + 11}
                   textAnchor="middle"
-                  className="fill-light-on-surface-variant dark:fill-dark-on-surface-variant font-mono text-[9.5px]"
+                  className="fill-light-on-surface-variant dark:fill-dark-on-surface-variant font-mono tabular-nums text-[9.5px]"
                 >
                   {activeFocusPlanet
                     ? `${focusedAspects.length} संबंध`
@@ -477,7 +477,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
                           setSelectedPlanet((prev) => (prev === p.key ? null : p.key));
                         }
                       }}
-                      className="cursor-pointer focus:outline-none"
+                      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500"
                       opacity={isLinked ? 1 : 0.35}
                     >
                       <circle
@@ -555,7 +555,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
                   इस फ़िल्टर के अंतर्गत कोई दृष्टि संबंध सक्रिय नहीं है। कृपया “सभी” फ़िल्टर चुनें।
                 </div>
               ) : (
-                <div className="flex flex-col gap-gutter-sm max-h-[380px] overflow-y-auto pr-1">
+                <div className="flex flex-col gap-gutter-sm max-h-[380px] overflow-y-auto pr-1 overscroll-contain">
                   {focusedAspects.slice(0, 12).map((asp) => (
                     <article
                       key={asp.id}
@@ -752,7 +752,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
                         y={pt.y}
                         textAnchor="middle"
                         dominantBaseline="central"
-                        className="fill-light-tertiary dark:fill-dark-tertiary font-mono text-[8px] font-semibold pointer-events-none"
+                        className="fill-light-tertiary dark:fill-dark-tertiary font-mono tabular-nums text-[8px] font-semibold pointer-events-none"
                       >
                         {tp.shortHi}
                       </text>
@@ -776,7 +776,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
                         setSelectedSkyPlanet(p.key);
                       }
                     }}
-                    className="cursor-pointer focus:outline-none"
+                    className="cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-500"
                   >
                     <circle
                       cx={pt.x}
@@ -819,7 +819,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
                 x={cx}
                 y={cy + 6}
                 textAnchor="middle"
-                className="fill-light-on-surface dark:fill-dark-on-surface font-mono text-[10.5px] font-semibold"
+                className="fill-light-on-surface dark:fill-dark-on-surface font-mono tabular-nums text-[10.5px] font-semibold"
               >
                 {inspectedSkyPlanet.siderealLon.toFixed(1)}°
               </text>
@@ -863,14 +863,14 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
               )}
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+            <div className="overflow-x-auto overscroll-x-contain">
+              <table aria-label="Drishti Wheel And Sky Analyzer data table" className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    <th className="py-1.5 pr-2 font-medium">ग्रह</th>
-                    <th className="py-1.5 px-2 font-medium">३६०° अंश</th>
-                    <th className="py-1.5 px-2 font-medium">राशि / भाव</th>
-                    <th className="py-1.5 pl-2 font-medium">नक्षत्र</th>
+                    <th scope="col" className="py-1.5 pr-2 font-medium">ग्रह</th>
+                    <th scope="col" className="py-1.5 px-2 font-medium">३६०° अंश</th>
+                    <th scope="col" className="py-1.5 px-2 font-medium">राशि / भाव</th>
+                    <th scope="col" className="py-1.5 pl-2 font-medium">नक्षत्र</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60 text-body-sm">
@@ -1063,23 +1063,23 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
             <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
               नवग्रह अवस्था, नक्षत्र मैत्री एवं प्रभावी बल तालिका
             </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+            <div className="overflow-x-auto overscroll-x-contain">
+              <table aria-label="Drishti Wheel And Sky Analyzer data table" className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    <th className="py-2 pr-3 font-medium">ग्रह</th>
-                    <th className="py-2 px-2 font-medium">बलादि अवस्था</th>
-                    <th className="py-2 px-2 font-medium">नक्षत्र मैत्री</th>
-                    <th className="py-2 px-2 font-medium text-right">दिग्बल</th>
-                    <th className="py-2 px-2 font-medium text-right">युति अंतर</th>
-                    <th className="py-2 pl-2 font-medium text-right">प्रभावी बल</th>
+                    <th scope="col" className="py-2 pr-3 font-medium">ग्रह</th>
+                    <th scope="col" className="py-2 px-2 font-medium">बलादि अवस्था</th>
+                    <th scope="col" className="py-2 px-2 font-medium">नक्षत्र मैत्री</th>
+                    <th scope="col" className="py-2 px-2 font-medium text-right">दिग्बल</th>
+                    <th scope="col" className="py-2 px-2 font-medium text-right">युति अंतर</th>
+                    <th scope="col" className="py-2 pl-2 font-medium text-right">प्रभावी बल</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60 text-body-sm">
                   {powerReport.planetProfiles.map((pr) => (
                     <tr
                       key={pr.planet.key}
-                      className="hover:bg-light-surface-container-low/70 dark:hover:bg-dark-surface-container/60"
+                      className="hover:bg-light-surface-container-low/70 dark:hover:bg-dark-surface-container/60 transition-colors"
                     >
                       <td className="py-2 pr-3 font-title font-medium text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
                         {pr.planet.symbol} {pr.planet.nameHi} · भा.{pr.planet.house}

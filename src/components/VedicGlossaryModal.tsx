@@ -583,7 +583,7 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-5 print:hidden"
       role="dialog"
       aria-modal="true"
       aria-label={isEn ? 'Vedic Jyotish & Panchang Glossary' : 'वैदिक ज्योतिष एवं पंचांग शब्दकोश'}
@@ -609,9 +609,9 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={isEn ? 'Close glossary' : 'शब्दकोश बंद करें'}
-            className="w-10 h-10 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container shrink-0"
+            className="w-10 h-10 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
           >
-            <span className="material-symbols-outlined text-[20px]">close</span>
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
           </button>
         </header>
 
@@ -624,7 +624,7 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
             >
               search
             </span>
-            <input
+            <input aria-label="Search"
               type="text"
               autoFocus
               value={query}
@@ -640,7 +640,7 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary whitespace-nowrap shrink-0"
+                className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary whitespace-nowrap shrink-0 transition-colors"
               >
                 {isEn ? 'Clear' : 'साफ़ करें'}
               </button>
@@ -649,7 +649,7 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
 
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div
-              className="flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar pb-0.5"
+              className="flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar pb-0.5 overscroll-x-contain"
               role="tablist"
               aria-label={isEn ? 'Glossary Categories' : 'शब्दकोश श्रेणियाँ'}
             >
@@ -696,7 +696,7 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
                   setQuery('');
                   setSelectedCategory('all');
                 }}
-                className="px-4 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-primary dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0"
+                className="px-4 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-primary dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0 transition-colors"
               >
                 {isEn ? 'Show All Terms' : 'सभी शब्द देखें'}
               </button>
@@ -724,7 +724,7 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
                         title={isEn ? 'Copy term & meaning' : 'परिभाषा कॉपी करें'}
                         className="w-8 h-8 rounded-md flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high shrink-0 transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[15px]">
+                        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                           {copiedTermId === item.id ? 'check' : 'content_copy'}
                         </span>
                       </button>

@@ -281,7 +281,7 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
               type="button"
               onClick={() => shiftMonth(-1)}
               aria-label="पिछला माह"
-              className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary"
+              className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary transition-colors"
             >
               ←
             </button>
@@ -292,7 +292,7 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
                 setViewMonth(today.getMonth());
                 onSelectDate(new Date());
               }}
-              className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap"
+              className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap transition-colors"
             >
               वर्तमान माह
             </button>
@@ -300,7 +300,7 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
               type="button"
               onClick={() => shiftMonth(1)}
               aria-label="अगला माह"
-              className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary"
+              className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary transition-colors"
             >
               →
             </button>
@@ -310,7 +310,7 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
         {/* Lunar Phase Filter Bar (सभी · पूर्णिमा · अमावस्या · एकादशी · प्रदोष) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/70 dark:border-dark-outline-variant/70">
           <div
-            className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0 sm:flex-wrap"
+            className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0 sm:flex-wrap overscroll-x-contain"
             role="group"
             aria-label="चंद्र कला तिथि फ़िल्टर"
           >
@@ -338,7 +338,7 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
                     active
                       ? activeClasses
                       : 'border border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface hover:border-amber-500/50 hover:bg-amber-500/[0.04]'
-                  }`}
+                  } motion-reduce:transition-none`}
                 >
                   {f.labelHi}{' '}
                   <span className="font-mono tabular-nums opacity-90">({count})</span>
@@ -416,7 +416,7 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
                     : isFilterActive && !isFilterMatch
                       ? 'opacity-35'
                       : ''
-                }`}
+                } motion-reduce:transition-none`}
               >
                 <div className="flex items-center justify-between gap-1">
                   <span
@@ -577,7 +577,7 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
               <button
                 type="button"
                 onClick={() => setLookaheadDays((d) => (d === 30 ? 60 : 30))}
-                className="px-2.5 py-1 rounded-md text-xs font-mono border border-light-outline-variant dark:border-dark-outline-variant text-light-secondary dark:text-dark-secondary"
+                className="px-2.5 py-1 rounded-md text-xs font-mono tabular-nums border border-light-outline-variant dark:border-dark-outline-variant text-light-secondary dark:text-dark-secondary"
               >
                 {lookaheadDays}d
               </button>
@@ -617,7 +617,7 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectDate(ev.date)}
-                      className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0"
+                      className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0 transition-colors"
                     >
                       {pickLang(languageMode, 'पंचांग देखें', 'Inspect Day')}
                     </button>
@@ -625,7 +625,7 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onShareFestival(ev)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-light-primary dark:border-dark-primary text-xs font-medium text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/15 whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-light-primary dark:border-dark-primary text-xs font-medium text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/15 whitespace-nowrap shrink-0 transition-colors"
                       >
                         <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                           auto_awesome_mosaic
@@ -674,7 +674,7 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
 
           {showVratForm && (
             <form onSubmit={handleAddCustomVrat} className="flex flex-col gap-2.5 p-3.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs">
-              <input
+              <input aria-label="Input in Calendar Festivals View"
                 type="text"
                 required
                 value={vratTitle}
@@ -683,14 +683,14 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
                 className="min-h-[38px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface"
               />
               <div className="grid grid-cols-2 gap-2">
-                <input
+                <input aria-label="Select date"
                   type="date"
                   required
                   value={vratDate}
                   onChange={(e) => setVratDate(e.target.value)}
                   className="min-h-[38px] px-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface"
                 />
-                <select
+                <select aria-label="Select option"
                   value={vratRecurrence}
                   onChange={(e) => setVratRecurrence(e.target.value as CustomVratRecurrence)}
                   className="min-h-[38px] px-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface"
@@ -700,14 +700,14 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
                   <option value="yearly">{pickLang(languageMode, 'वार्षिक', 'Yearly')}</option>
                 </select>
               </div>
-              <input
+              <input aria-label="Input in Calendar Festivals View"
                 type="text"
                 value={vratDeity}
                 onChange={(e) => setVratDeity(e.target.value)}
                 placeholder={pickLang(languageMode, 'आराध्य देव (वैकल्पिक)', 'Deity / category (optional)')}
                 className="min-h-[38px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface"
               />
-              <input
+              <input aria-label="Enter note"
                 type="text"
                 value={vratNotes}
                 onChange={(e) => setVratNotes(e.target.value)}
@@ -716,7 +716,7 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
               />
               <button
                 type="submit"
-                className="min-h-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold"
+                className="min-h-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 {pickLang(languageMode, 'व्रत सहेजें', 'Save Vrat Reminder')}
               </button>
@@ -753,9 +753,9 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
                     type="button"
                     onClick={() => handleDeleteCustomVrat(v.id)}
                     aria-label="Delete vrat"
-                    className="text-light-outline hover:text-light-error shrink-0"
+                    className="text-light-outline hover:text-light-error shrink-0 transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[16px]">delete</span>
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
                   </button>
                 </div>
               ))}
@@ -766,7 +766,7 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
                   const ics = buildCustomVratsIcsContent(customVrats, panchang.city.nameHi);
                   downloadIcsFile(ics, 'surya-panchang-custom-vrats.ics');
                 }}
-                className="w-full min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-semibold text-light-primary dark:text-dark-primary hover:border-light-primary"
+                className="w-full min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-semibold text-light-primary dark:text-dark-primary hover:border-light-primary transition-colors"
               >
                 {pickLang(languageMode, 'व्यक्तिगत व्रत निर्यात (.ics)', 'Export Custom Vrats (.ics)')}
               </button>

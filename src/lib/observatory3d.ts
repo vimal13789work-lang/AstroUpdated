@@ -1827,13 +1827,17 @@ export interface StoredMoodEntry {
   timestamp: number;
 }
 
+function toLocalMoodDateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 export function loadTodayMoodEntry(date: Date): StoredMoodEntry | null {
   try {
     const raw = localStorage.getItem(MOOD_HISTORY_KEY);
     if (!raw) return null;
     const list = JSON.parse(raw) as StoredMoodEntry[];
     if (!Array.isArray(list)) return null;
-    const key = date.toISOString().slice(0, 10);
+    const key = toLocalMoodDateKey(date);
     return list.find((item) => item.dateKey === key) ?? null;
   } catch {
     return null;
@@ -1845,7 +1849,7 @@ export function saveTodayMoodEntry(
   moodId: DailyCheckinMoodId,
   rulingPlanet: PlanetKey
 ): StoredMoodEntry[] {
-  const key = date.toISOString().slice(0, 10);
+  const key = toLocalMoodDateKey(date);
   const entry: StoredMoodEntry = {
     dateKey: key,
     moodId,

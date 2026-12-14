@@ -211,7 +211,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
       setJournalEntries((prev) => {
         const created: SavedDecisionJournalEntry = {
           id: `journal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          createdAtIso: new Date().toISOString().slice(0, 10),
+          createdAtIso: toIsoDate(new Date()),
           targetDateIso: payload.targetDateIso || effectiveDateIso,
           sourceLabelHi: payload.sourceLabelHi,
           sourceLabelEn: payload.sourceLabelEn,
@@ -786,7 +786,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
       <section className="rounded-md border border-amber-800/40 dark:border-amber-500/40 bg-gradient-to-br from-[#FFFBF2] via-[#FAF3E0] to-[#F5EAD0] dark:from-[#201A12] dark:via-[#261E14] dark:to-[#1C1710] p-4 sm:p-6 shadow-sm flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1 min-w-0">
-            <div className="flex items-center gap-2 text-xs font-mono tracking-wider uppercase text-amber-800 dark:text-amber-300">
+            <div className="flex items-center gap-2 text-xs font-mono tabular-nums tracking-wider uppercase text-amber-800 dark:text-amber-300">
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 all_inclusive
               </span>
@@ -826,7 +826,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
               <button
                 type="button"
                 onClick={handleToggleVoiceReadout}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-amber-800/60 dark:border-amber-500/60 bg-light-surface dark:bg-dark-surface text-[#4A2511] dark:text-amber-200 text-xs font-semibold hover:bg-amber-100/70 dark:hover:bg-amber-900/40 transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-amber-800/60 dark:border-amber-500/60 bg-light-surface dark:bg-dark-surface text-[#4A2511] dark:text-amber-200 text-xs font-semibold hover:bg-amber-100/70 dark:hover:bg-amber-900/40 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   {isSpeaking ? 'stop_circle' : 'volume_up'}
@@ -845,7 +845,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
               <button
                 type="button"
                 onClick={handleOpenDossier}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-amber-800/60 dark:border-amber-500/60 bg-[#F4E3C1] dark:bg-amber-900/40 text-[#4A2511] dark:text-amber-200 text-xs font-semibold hover:bg-amber-200/80 transition-colors shadow-xs cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-amber-800/60 dark:border-amber-500/60 bg-[#F4E3C1] dark:bg-amber-900/40 text-[#4A2511] dark:text-amber-200 text-xs font-semibold hover:bg-amber-200/80 transition-colors shadow-xs cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   description
@@ -862,7 +862,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
             <span className="text-[10px] text-[#7A4E2B] dark:text-amber-300/80">
               {isEn ? 'Driver & Destiny' : 'मूलांक व भाग्यांक'}
             </span>
-            <span className="font-mono font-bold text-[#4A2511] dark:text-amber-200">
+            <span className="font-mono tabular-nums font-bold text-[#4A2511] dark:text-amber-200">
               {fmt(numerology.mulank)} / {fmt(numerology.bhagyank)} ({numerology.mulankProfile.planetHi})
             </span>
           </div>
@@ -935,7 +935,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
                   key={preset.days}
                   type="button"
                   onClick={() => setSimDateStr(targetIso)}
-                  className={`px-2 py-1 rounded text-[11px] font-mono font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`px-2 py-1 rounded text-[11px] font-mono tabular-nums font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                     isSelectedPreset
                       ? 'bg-[#4A2511] dark:bg-amber-400 text-amber-50 dark:text-[#1F150A]'
                       : 'border border-amber-800/35 dark:border-amber-500/35 bg-light-surface/80 dark:bg-dark-surface/80 text-[#4A2511] dark:text-amber-200 hover:border-amber-700'
@@ -946,7 +946,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
               );
             })}
             {isTimeTravelActive && (
-              <span className="text-[11px] font-mono font-semibold text-amber-900 dark:text-amber-300">
+              <span className="text-[11px] font-mono tabular-nums font-semibold text-amber-900 dark:text-amber-300">
                 · {isEn ? 'Live Simulated Sky Active' : 'भविष्य आकाश सक्रिय'}
               </span>
             )}
@@ -1167,7 +1167,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
                 {/* Header */}
                 <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50">
                   <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary p-1.5 rounded-md bg-light-primary/10 dark:bg-dark-primary/10">
+                    <span className="material-symbols-outlined text-[22px] text-light-primary dark:text-dark-primary p-1.5 rounded-md bg-light-primary/10 dark:bg-dark-primary/10" aria-hidden="true">
                       {sphere.icon}
                     </span>
                     <div className="flex flex-col">
@@ -1248,7 +1248,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
       {activeTab === 'chougan' && (
         <section className="flex flex-col gap-4">
           <div className="rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant/50 pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2">
               <div className="flex flex-col">
                 <h3 className="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
                   {isEn ? 'Chougan / 4-Corner Destiny Cross (चौगान भाग्य चक्र)' : 'चौगान भाग्य चक्र · चार दिशाओं का जीवन संतुलन'}
@@ -1283,7 +1283,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
                   key={corner.direction}
                   className="rounded-md border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-3.5 flex flex-col gap-2.5 text-xs"
                 >
-                  <div className="flex items-center justify-between gap-2 border-b border-light-outline-variant/40 pb-2">
+                  <div className="flex items-center justify-between gap-2 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40 pb-2">
                     <div>
                       <h4 className="font-bold text-light-on-surface dark:text-dark-on-surface">
                         {isEn ? corner.titleEn : corner.titleHi}
@@ -1292,7 +1292,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
                         {isEn ? corner.domainEn : corner.domainHi}
                       </span>
                     </div>
-                    <span className="font-mono font-bold text-light-primary dark:text-dark-primary">
+                    <span className="font-mono tabular-nums font-bold text-light-primary dark:text-dark-primary">
                       {fmt(corner.score)}%
                     </span>
                   </div>
@@ -1356,7 +1356,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
                     : 'border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2 border-b border-light-outline-variant/40 pb-2">
+                <div className="flex items-start justify-between gap-2 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40 pb-2">
                   <div>
                     <h4 className="font-bold text-light-on-surface dark:text-dark-on-surface">
                       {isEn ? teva.titleEn : teva.titleHi}
@@ -1428,7 +1428,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
                 key={line.planetKey}
                 className="rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-3.5 flex flex-col gap-2 text-xs shadow-xs"
               >
-                <div className="flex items-start justify-between gap-1.5 border-b border-light-outline-variant/40 pb-2">
+                <div className="flex items-start justify-between gap-1.5 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40 pb-2">
                   <div>
                     <h4 className="font-bold text-light-on-surface dark:text-dark-on-surface">
                       {isEn ? line.nameEn : line.nameHi}
@@ -1465,7 +1465,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
                   </span>
                 </div>
 
-                <div className="text-[11px] text-emerald-800 dark:text-emerald-300 pt-1 border-t border-light-outline-variant/30">
+                <div className="text-[11px] text-emerald-800 dark:text-emerald-300 pt-1 border-t border-light-outline-variant/30 dark:border-dark-outline-variant/30">
                   <strong>{isEn ? 'Remedy: ' : 'सुधार उपाय: '}</strong>
                   <span>{isEn ? line.remedyEn : line.remedyHi}</span>
                 </div>
@@ -1497,7 +1497,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
                   : 'किसी भी विद्या पर क्लिक करके उसके विस्तृत गणना इंजन और व्यक्तिगत उपायों पर सीधे जाएँ।'}
               </p>
             </div>
-            <span className="text-xs font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span className="text-xs font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn ? '14 Active Systems Synced' : '१४ प्रणालियाँ सक्रिय रूप से संयोजित'}
             </span>
           </div>
@@ -1532,18 +1532,18 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
                   key={tab.id}
                   type="button"
                   onClick={() => onChangeSubView(tab.id)}
-                  className="group p-3 rounded-md border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 hover:border-light-primary/80 dark:hover:border-dark-primary/80 text-left flex flex-col justify-between gap-2 transition-all hover:shadow-xs cursor-pointer select-none"
+                  className="group p-3 rounded-md border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 hover:border-light-primary/80 dark:hover:border-dark-primary/80 text-left flex flex-col justify-between gap-2 transition-all hover:shadow-xs cursor-pointer select-none motion-reduce:transition-none"
                 >
                   <div className="flex items-start justify-between gap-1.5 w-full">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="material-symbols-outlined text-[17px] text-light-primary dark:text-dark-primary group-hover:scale-110 transition-transform">
+                      <span className="material-symbols-outlined text-[17px] text-light-primary dark:text-dark-primary group-hover:scale-110 transition-transform motion-reduce:transition-none" aria-hidden="true">
                         {tab.icon}
                       </span>
                       <span className="font-semibold text-xs text-light-on-surface dark:text-dark-on-surface truncate">
                         {isEn ? tab.en : tab.hi}
                       </span>
                     </div>
-                    <span className="font-mono text-[11px] font-bold text-light-primary dark:text-dark-primary shrink-0">
+                    <span className="font-mono tabular-nums text-[11px] font-bold text-light-primary dark:text-dark-primary shrink-0">
                       {fmt(score)}%
                     </span>
                   </div>
@@ -1560,7 +1560,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
                               ? `${chinese.yearElement.hi} ${chinese.animal.nameHi}`
                               : 'व्यक्तिगत विश्लेषण'}
                     </span>
-                    <span className="material-symbols-outlined text-[13px] group-hover:translate-x-0.5 transition-transform">
+                    <span className="material-symbols-outlined text-[13px] group-hover:translate-x-0.5 transition-transform motion-reduce:transition-none" aria-hidden="true">
                       arrow_forward
                     </span>
                   </div>

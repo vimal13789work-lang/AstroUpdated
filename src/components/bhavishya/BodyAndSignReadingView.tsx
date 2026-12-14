@@ -95,7 +95,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
             <button
               type="button"
               onClick={() => setPalmSel(getRecommendedPalmSelection(kundali))}
-              className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap"
+              className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
             >
               {isEn ? '✨ Sync with Natal Kundali' : '✨ कुंडली अनुसार रेखाएँ सिंक करें'}
             </button>
@@ -270,7 +270,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
                   <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
                     {isEn ? 'Life Line (Jeevan Rekha)' : 'जीवन रेखा (आयु व स्वास्थ्य)'}
                   </span>
-                  <select
+                  <select aria-label="Select option"
                     value={palmSel.lifeLine}
                     onChange={(e) => {
                       setHighlightedLine('life');
@@ -288,7 +288,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
                   <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
                     {isEn ? 'Head Line (Mastishk Rekha)' : 'मस्तिष्क रेखा (बुद्धि व निर्णय)'}
                   </span>
-                  <select
+                  <select aria-label="Select option"
                     value={palmSel.headLine}
                     onChange={(e) => {
                       setHighlightedLine('head');
@@ -306,7 +306,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
                   <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
                     {isEn ? 'Heart Line (Hriday Rekha)' : 'हृदय रेखा (प्रेम व संवेदनशीलता)'}
                   </span>
-                  <select
+                  <select aria-label="Select option"
                     value={palmSel.heartLine}
                     onChange={(e) => {
                       setHighlightedLine('heart');
@@ -324,7 +324,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
                   <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
                     {isEn ? 'Fate Line (Bhagya Rekha)' : 'भाग्य रेखा (कर्म व समृद्धि)'}
                   </span>
-                  <select
+                  <select aria-label="Select option"
                     value={palmSel.fateLine}
                     onChange={(e) => {
                       setHighlightedLine('fate');
@@ -407,17 +407,17 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
           </div>
 
           {/* 10-Row KP Star Lord & Sub-Lord Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
+          <div className="overflow-x-auto overscroll-x-contain">
+            <table aria-label="Body And Sign Reading View data table" className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  <th className="py-2 pr-3 font-semibold">{isEn ? 'Body' : 'ग्रह / लग्न'}</th>
-                  <th className="py-2 pr-3 font-semibold">{isEn ? 'House' : 'भाव'}</th>
-                  <th className="py-2 pr-3 font-semibold">{isEn ? 'Nakshatra & Pada' : 'नक्षत्र व पाद'}</th>
-                  <th className="py-2 pr-3 font-semibold">{isEn ? 'Sign Lord' : 'राशि स्वामी'}</th>
-                  <th className="py-2 pr-3 font-semibold">{isEn ? 'Star Lord' : 'नक्षत्र स्वामी'}</th>
-                  <th className="py-2 pr-3 font-semibold">{isEn ? 'KP Sub-Lord' : 'KP उप-स्वामी'}</th>
-                  <th className="py-2 font-semibold">{isEn ? 'KP Ruling Signal' : 'कृष्णमूर्ति निष्कर्ष'}</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Body' : 'ग्रह / लग्न'}</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'House' : 'भाव'}</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Nakshatra & Pada' : 'नक्षत्र व पाद'}</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Sign Lord' : 'राशि स्वामी'}</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Star Lord' : 'नक्षत्र स्वामी'}</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'KP Sub-Lord' : 'KP उप-स्वामी'}</th>
+                  <th scope="col" className="py-2 font-semibold">{isEn ? 'KP Ruling Signal' : 'कृष्णमूर्ति निष्कर्ष'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">
@@ -425,7 +425,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
                   <tr key={r.labelEn}>
                     <td className="py-2 pr-3 font-semibold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
                       {isEn ? r.labelEn : r.labelHi}{' '}
-                      <span className="font-mono text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <span className="font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         {r.siderealDeg}
                       </span>
                     </td>
@@ -480,7 +480,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
             <button
               type="button"
               onClick={() => setThumbPattern(getRecommendedThumbPattern(kundali))}
-              className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap"
+              className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
             >
               {isEn ? '✨ Sync with Natal Lagna' : '✨ जन्म लग्न अनुसार सिंक करें'}
             </button>
@@ -612,7 +612,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
           <button
             type="button"
             onClick={() => setSamudrikaSel(getRecommendedSamudrika(kundali))}
-            className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap"
+            className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
           >
             {isEn ? '✨ Sync with Natal Lagna' : '✨ जन्म लग्न अनुसार सिंक करें'}
           </button>
@@ -624,7 +624,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
             <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Forehead Lines' : 'माथे की रेखा (ललाट)'}
             </span>
-            <select
+            <select aria-label="Select option"
               value={samudrikaSel.foreheadLines}
               onChange={(e) =>
                 setSamudrikaSel((s) => ({
@@ -644,7 +644,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
             <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Face Contour' : 'चेहरे की आकृति'}
             </span>
-            <select
+            <select aria-label="Select option"
               value={samudrikaSel.faceShape}
               onChange={(e) =>
                 setSamudrikaSel((s) => ({
@@ -665,7 +665,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
             <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Eyes & Gaze' : 'नेत्र बनावट'}
             </span>
-            <select
+            <select aria-label="Select option"
               value={samudrikaSel.eyes}
               onChange={(e) =>
                 setSamudrikaSel((s) => ({
@@ -685,7 +685,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
             <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Nose Structure' : 'नासिका (नाक)'}
             </span>
-            <select
+            <select aria-label="Select option"
               value={samudrikaSel.nose}
               onChange={(e) =>
                 setSamudrikaSel((s) => ({
@@ -705,7 +705,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
             <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Prominent Mole (Til)' : 'प्रमुख तिल स्थान'}
             </span>
-            <select
+            <select aria-label="Select option"
               value={samudrikaSel.moleLocation}
               onChange={(e) =>
                 setSamudrikaSel((s) => ({

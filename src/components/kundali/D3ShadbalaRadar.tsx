@@ -114,7 +114,12 @@ export const D3ShadbalaRadar: React.FC<D3ShadbalaRadarProps> = ({ planets, langu
         </p>
       </div>
       <div className="flex items-center justify-center">
-        <svg ref={svgRef} className="w-full max-w-[360px] h-auto" />
+        <svg
+          ref={svgRef}
+          className="w-full max-w-[360px] h-auto"
+          role="img"
+          aria-label={pickLang(languageMode, 'षडबल ग्रह शक्ति राडार चार्ट', 'Shadbala sixfold planetary strength radar chart')}
+        />
       </div>
     </div>
   );

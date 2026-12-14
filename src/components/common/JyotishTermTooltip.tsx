@@ -234,9 +234,9 @@ export const JyotishTermTooltip: React.FC<JyotishTermTooltipProps> = ({
               type="button"
               onClick={() => setOpen(false)}
               aria-label={isEn ? 'Close explanation' : 'बंद करें'}
-              className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface shrink-0"
+              className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface shrink-0 transition-colors"
             >
-              <span className="material-symbols-outlined text-[15px]">close</span>
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">close</span>
             </button>
           </span>
 

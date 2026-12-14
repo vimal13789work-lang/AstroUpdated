@@ -131,6 +131,8 @@ export const MantraRitualsView: React.FC<MantraRitualsViewProps> = ({
     if (mantraLoading) return;
     setMantraLoading(true);
     setMantraNote(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 15000);
     try {
       const varaLimb = panchang.limbs.find((l) => l.key === 'vara');
       const nakshatraLimb = panchang.limbs.find((l) => l.key === 'nakshatra');
@@ -138,6 +140,7 @@ export const MantraRitualsView: React.FC<MantraRitualsViewProps> = ({
       const res = await fetch('/api/vedic-mantra', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           basis: mantraBasis,
           dateStrHi: panchang.dateStrHi,
@@ -151,6 +154,7 @@ export const MantraRitualsView: React.FC<MantraRitualsViewProps> = ({
           refresh: true,
         }),
       });
+      window.clearTimeout(timeoutId);
       const data = (await res.json()) as {
         mantra?: OfflineVedicMantraData;
         error?: string;
@@ -180,17 +184,21 @@ export const MantraRitualsView: React.FC<MantraRitualsViewProps> = ({
     if (audioLoading) return;
     setAudioLoading(true);
     setAudioError(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 20000);
     try {
       const scriptHi = `${activeMantra.mantraTitleHi}। ${activeMantra.mantraDevanagari}। ${activeMantra.mantraDevanagari}। अर्थ: ${activeMantra.hindiMeaning}`;
       const res = await fetch('/api/dasha-phala-audio', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           scriptHi,
           mode: 'mantra',
           voiceName: 'Kore',
         }),
       });
+      window.clearTimeout(timeoutId);
       const rawText = await res.text();
       let data: {
         audioBase64?: string;
@@ -337,7 +345,7 @@ export const MantraRitualsView: React.FC<MantraRitualsViewProps> = ({
             <p className="font-headline text-2xl sm:text-3xl font-bold text-light-primary dark:text-dark-primary leading-snug">
               {activeMantra.mantraDevanagari}
             </p>
-            <p className="text-xs font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <p className="text-xs font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {activeMantra.transliteration}
             </p>
             <p className="text-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed mt-1">
@@ -370,7 +378,7 @@ export const MantraRitualsView: React.FC<MantraRitualsViewProps> = ({
                 type="button"
                 onClick={handleListenMantra}
                 disabled={audioLoading}
-                className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 disabled:opacity-50 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 disabled:opacity-50 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   volume_up
@@ -384,7 +392,7 @@ export const MantraRitualsView: React.FC<MantraRitualsViewProps> = ({
                 type="button"
                 onClick={handleRefreshAiMantra}
                 disabled={mantraLoading}
-                className="px-3.5 min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary disabled:opacity-50 whitespace-nowrap"
+                className="px-3.5 min-h-[38px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary disabled:opacity-50 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
               >
                 {mantraLoading
                   ? pickLang(languageMode, 'नया मंत्र...', 'Loading...')
@@ -437,7 +445,7 @@ export const MantraRitualsView: React.FC<MantraRitualsViewProps> = ({
 
           <div className="flex flex-col items-center justify-center py-3 gap-3">
             <div
-              className="w-36 h-36 rounded-full border-2 border-light-tertiary dark:border-dark-tertiary bg-light-surface-container-lowest dark:bg-dark-surface-container flex flex-col items-center justify-center transition-transform duration-700"
+              className="w-36 h-36 rounded-full border-2 border-light-tertiary dark:border-dark-tertiary bg-light-surface-container-lowest dark:bg-dark-surface-container flex flex-col items-center justify-center transition-transform duration-700 motion-reduce:transition-none"
               style={{
                 transform: pacerActive
                   ? breathPhase === 'inhale'
@@ -533,15 +541,16 @@ export const MantraRitualsView: React.FC<MantraRitualsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onToggleHabit(dateKey, habitId)}
+                      aria-pressed={isDone}
                       aria-label={pickLang(languageMode, 'साधना पूर्ण चिह्नित करें', 'Toggle ritual completion')}
-                      className={`mt-0.5 w-5 h-5 rounded border flex items-center justify-center shrink-0 transition-colors ${
+                      className={`mt-0.5 w-7 h-7 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                         isDone
                           ? 'bg-light-tertiary dark:bg-dark-tertiary border-light-tertiary dark:border-dark-tertiary text-light-on-tertiary dark:text-dark-on-tertiary'
                           : 'border-light-outline dark:border-dark-outline bg-transparent'
                       }`}
                     >
                       {isDone && (
-                        <span className="material-symbols-outlined text-[14px]">check</span>
+                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
                       )}
                     </button>
 
@@ -577,7 +586,7 @@ export const MantraRitualsView: React.FC<MantraRitualsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setExpandedRitualId(isExpanded ? null : ritual.id)}
-                    className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0"
+                    className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0 transition-colors"
                   >
                     {isExpanded
                       ? pickLang(languageMode, 'विधि छिपाएँ', 'Hide Steps')

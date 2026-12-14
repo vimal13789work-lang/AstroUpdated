@@ -263,13 +263,21 @@ export function parseDateParam(raw: string | null): Date | null {
  * Resolve friendly Bhakti URL slug like `/pooja/chalisa/hanuman` to entry ID `chalisa-hanuman`
  * or direct entry IDs like `stuti-shiv-tandav`.
  */
+function safeDecodeURIComponent(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 export function resolveBhaktiEntrySlug(
   category: BhaktiCategoryId,
   rawSlug: string | undefined,
   knownEntryIds: Set<string>
 ): string | null {
   if (!rawSlug) return null;
-  const decoded = decodeURIComponent(rawSlug).trim().toLowerCase();
+  const decoded = safeDecodeURIComponent(rawSlug).trim().toLowerCase();
   if (!decoded) return null;
   if (knownEntryIds.has(decoded)) return decoded;
   const prefixed = `${category}-${decoded}`;
@@ -351,7 +359,7 @@ export function parseLocationToRoute(
       if (third) {
         state.bhaktiEntryId = knownBhaktiIds
           ? resolveBhaktiEntrySlug(state.bhaktiCategory, third, knownBhaktiIds)
-          : `${state.bhaktiCategory}-${decodeURIComponent(third)}`;
+          : `${state.bhaktiCategory}-${safeDecodeURIComponent(third)}`;
       }
     }
     return state;
@@ -633,12 +641,29 @@ export function getWorkspacePageTitle(
         subLabel: isEn ? 'Live Sidereal Orrery & Transits' : 'लाइव ग्रह गोचर एवं नक्षत्र मंडल',
       };
     case 'sadhana':
-    case 'pooja':
-      return {
-        title: `${isEn ? 'Bhakti & Sadhana' : 'भक्ति व साधना'} (${getBhaktiCategoryLabelHi(state.bhaktiCategory)}) · ${brand}`,
-        sectionLabel: isEn ? 'Bhakti' : 'साधना',
-        subLabel: getBhaktiCategoryLabelHi(state.bhaktiCategory),
+    case 'pooja': {
+      const BHAKTI_EN_LABELS: Record<BhaktiCategoryId, string> = {
+        aarti: 'Aarti',
+        chalisa: 'Chalisa',
+        stotram: 'Stotram',
+        ashtakam: 'Ashtakam',
+        stuti: 'Stuti',
+        satnaam: '108 Names',
+        suktam: 'Suktam',
+        mantra: 'Mantras',
+        katha: 'Katha',
+        pooja: 'Pooja Vidhi',
+        vrat: 'Vrat & Fast',
       };
+      const catLabel = isEn
+        ? BHAKTI_EN_LABELS[state.bhaktiCategory] || state.bhaktiCategory
+        : getBhaktiCategoryLabelHi(state.bhaktiCategory);
+      return {
+        title: `${isEn ? 'Bhakti & Sadhana' : 'भक्ति व साधना'} (${catLabel}) · ${brand}`,
+        sectionLabel: isEn ? 'Bhakti' : 'साधना',
+        subLabel: catLabel,
+      };
+    }
     case 'mann':
     case 'jyotish':
       return {

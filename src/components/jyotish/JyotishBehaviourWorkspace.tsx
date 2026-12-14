@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PanchangData } from '../../lib/vedicPanchang';
 import {
   BEHAVIOUR_MOOD_META,
@@ -38,6 +38,7 @@ import {
   toggleFullDaySadhana,
   toggleSadhanaHabit,
 } from './sadhanaStorage';
+import { MotionSubTabBar } from '../ui';
 
 export type JyotishBehaviourTabId =
   | 'behaviour-hub'
@@ -165,8 +166,13 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
     [pranayamaPresetId]
   );
 
+  const phaseIdxRef = useRef(0);
+  const secLeftRef = useRef<number>(PRANAYAMA_PRESETS[0].phases[0].sec);
+
   useEffect(() => {
     setPranayamaRunning(false);
+    phaseIdxRef.current = 0;
+    secLeftRef.current = activePranayamaPreset.phases[0].sec;
     setPranayamaPhaseIdx(0);
     setPranayamaSecLeft(activePranayamaPreset.phases[0].sec);
   }, [activePranayamaPreset]);
@@ -174,22 +180,24 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
   useEffect(() => {
     if (!pranayamaRunning) return;
     const timer = window.setInterval(() => {
-      setPranayamaSecLeft((prev) => {
-        if (prev > 1) return prev - 1;
-        setPranayamaPhaseIdx((curIdx) => {
-          const nextIdx = (curIdx + 1) % activePranayamaPreset.phases.length;
-          if (nextIdx === 0) {
-            setPranayamaCycles((c) => c + 1);
-          }
-          if (pranayamaChime) {
-            playGentleBell(nextIdx === 0 ? 528 : nextIdx === 2 ? 396 : 440, 0.28);
-          }
-          triggerHaptic('light');
-          setPranayamaSecLeft(activePranayamaPreset.phases[nextIdx].sec);
-          return nextIdx;
-        });
-        return prev;
-      });
+      if (secLeftRef.current > 1) {
+        secLeftRef.current -= 1;
+        setPranayamaSecLeft(secLeftRef.current);
+        return;
+      }
+      const nextIdx = (phaseIdxRef.current + 1) % activePranayamaPreset.phases.length;
+      phaseIdxRef.current = nextIdx;
+      const nextDuration = activePranayamaPreset.phases[nextIdx].sec;
+      secLeftRef.current = nextDuration;
+      setPranayamaPhaseIdx(nextIdx);
+      setPranayamaSecLeft(nextDuration);
+      if (nextIdx === 0) {
+        setPranayamaCycles((c) => c + 1);
+      }
+      if (pranayamaChime) {
+        playGentleBell(nextIdx === 0 ? 528 : nextIdx === 2 ? 396 : 440, 0.28);
+      }
+      triggerHaptic('light');
     }, 1000);
     return () => window.clearInterval(timer);
   }, [pranayamaRunning, activePranayamaPreset, pranayamaChime]);
@@ -199,19 +207,6 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
       setInternalSubTab(controlledSubTab);
     }
   }, [controlledSubTab]);
-
-  // Update dynamic page title & metadata for date & user
-  useEffect(() => {
-    const formattedDate = selectedDate.toLocaleDateString(isEn ? 'en-US' : 'hi-IN', {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-    });
-    const baseTitle = isEn
-      ? `Daily Behaviour & Mind · ${profile.name} · ${formattedDate}`
-      : `दैनिक मनःस्थिति व व्यवहार · ${profile.name} · ${formattedDate}`;
-    document.title = `${baseTitle} | Surya Panchang`;
-  }, [selectedDate, profile.name, isEn]);
 
   const setActiveSubTab = (next: JyotishBehaviourTabId) => {
     setInternalSubTab(next);
@@ -357,19 +352,24 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
       return;
     }
     if (format === 'csv') {
+      const csvCell = (val: string | number | undefined) => {
+        const str = String(val ?? '').replace(/\r?\n/g, ' ');
+        const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+        return `"${safe.replace(/"/g, '""')}"`;
+      };
       const header = 'date,mood,energy,focus,tithi,nakshatra,chandra_rashi,mahadasha,antardasha,note';
       const rows = behaviourLogs.map((l) =>
         [
-          l.dateKey,
-          l.mood,
+          csvCell(l.dateKey),
+          csvCell(l.mood),
           l.energy,
           l.focus,
-          `"${(l.tithiHi || '').replace(/"/g, '""')}"`,
-          `"${(l.nakshatraHi || '').replace(/"/g, '""')}"`,
-          `"${(l.chandraRashiHi || '').replace(/"/g, '""')}"`,
-          `"${(l.mahadashaHi || '').replace(/"/g, '""')}"`,
-          `"${(l.antardashaHi || '').replace(/"/g, '""')}"`,
-          `"${(l.note || '').replace(/"/g, '""').replace(/\n/g, ' ')}"`,
+          csvCell(l.tithiHi),
+          csvCell(l.nakshatraHi),
+          csvCell(l.chandraRashiHi),
+          csvCell(l.mahadashaHi),
+          csvCell(l.antardashaHi),
+          csvCell(l.note),
         ].join(',')
       );
       downloadTextFile(
@@ -405,17 +405,17 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
     <div className="flex flex-col gap-5">
       {/* Structured 2-Category Selector + Single-Row Scrollable Sub-Tabs */}
       <section
-        className={`md:sticky ${
+        className={`md:sticky md:top-14 ${
           isPageFullscreen
-            ? 'md:top-14 -mx-2.5 sm:-mx-4 lg:-mx-6 px-2.5 sm:px-4 lg:px-6'
-            : 'md:top-16 -mx-4 lg:-mx-6 px-4 lg:px-6'
-        } z-25 bg-light-surface-container-low/95 dark:bg-dark-surface-container-low/95 backdrop-blur-md border-b border-light-outline-variant dark:border-dark-outline-variant shadow-2xs py-2.5 flex flex-col gap-2`}
+            ? '-mx-2.5 sm:-mx-4 lg:-mx-6 px-2.5 sm:px-4 lg:px-6'
+            : '-mx-3 sm:-mx-5 lg:-mx-6 px-3 sm:px-5 lg:px-6'
+        } z-[25] print:hidden bg-light-surface/92 dark:bg-dark-surface/92 backdrop-blur-xl border-b border-sky-200/75 dark:border-sky-800/50 shadow-xs py-2.5 flex flex-col gap-2`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
             role="group"
             aria-label={pickLang(languageMode, 'मन व ज्ञान विभाग', 'Mind & Wisdom Categories')}
-            className="inline-flex max-w-full items-center p-1 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container gap-1 overflow-x-auto no-scrollbar"
+            className="inline-flex max-w-full items-center p-1 rounded-xl border border-sky-200/80 dark:border-sky-800/60 bg-sky-50/75 dark:bg-sky-950/35 gap-1 overflow-x-auto no-scrollbar overscroll-x-contain"
           >
             {JYOTISH_CATEGORIES.map((cat) => {
               const selected = activeCategoryId === cat.id;
@@ -429,11 +429,11 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
                       setActiveSubTab(cat.tabs[0]);
                     }
                   }}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                     selected
-                      ? 'bg-sky-600 text-white shadow-2xs'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
-                  }`}
+                      ? 'bg-gradient-to-r from-sky-600 to-cyan-500 text-white shadow-sm shadow-sky-600/25'
+                      : 'text-sky-900/80 dark:text-sky-200/80 hover:bg-white/75 dark:hover:bg-sky-900/40'
+                  } motion-reduce:transition-none`}
                 >
                   <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                     {cat.icon}
@@ -446,7 +446,7 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
 
           <div className="flex flex-wrap items-center gap-1.5">
             <div className="relative flex items-center">
-              <span className="material-symbols-outlined text-[14px] text-light-on-surface-variant absolute left-2 pointer-events-none">
+              <span className="material-symbols-outlined text-[14px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2 pointer-events-none" aria-hidden="true">
                 search
               </span>
               <input
@@ -465,9 +465,9 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
                   type="button"
                   onClick={() => setSubSearch('')}
                   aria-label={isEn ? 'Clear search' : 'खोज हटाएँ'}
-                  className="absolute right-1.5 text-light-on-surface-variant hover:text-sky-600"
+                  className="absolute right-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-sky-600 transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[13px]">close</span>
+                  <span className="material-symbols-outlined text-[13px]" aria-hidden="true">close</span>
                 </button>
               )}
             </div>
@@ -480,9 +480,9 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
                 pinnedIds.includes(activeSubTab)
                   ? 'border-sky-600 bg-sky-600/10 text-sky-700 dark:text-sky-300'
                   : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant hover:border-sky-500'
-              }`}
+              } transition-colors`}
             >
-              <span className="material-symbols-outlined text-[14px]">push_pin</span>
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">push_pin</span>
               <span className="hidden md:inline">{isEn ? 'Pin' : 'पिन'}</span>
             </button>
 
@@ -505,7 +505,7 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
                       </span>
                     </button>
                     <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant px-0.5">
-                      {idx + 1}/{WORKSPACE_TABS.length}
+                      {Math.max(1, idx + 1)}/{WORKSPACE_TABS.length}
                     </span>
                     <button
                       type="button"
@@ -526,9 +526,9 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
         </div>
 
         {pinnedIds.length > 0 && !subSearch && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px]">
-            <span className="text-[10px] uppercase tracking-wide font-semibold text-light-on-surface-variant shrink-0 inline-flex items-center gap-1">
-              <span className="material-symbols-outlined text-[13px] text-sky-600">push_pin</span>
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] overscroll-x-contain">
+            <span className="text-[10px] uppercase tracking-wide font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 inline-flex items-center gap-1">
+              <span className="material-symbols-outlined text-[13px] text-sky-600" aria-hidden="true">push_pin</span>
               {isEn ? 'Pinned:' : 'पिन:'}
             </span>
             {pinnedIds.map((pid) => {
@@ -543,7 +543,7 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
                     activeSubTab === t.id
                       ? 'border-sky-600 bg-sky-600 text-white'
                       : 'border-light-outline-variant dark:border-dark-outline-variant hover:border-sky-500'
-                  }`}
+                  } transition-colors`}
                 >
                   {isEn ? t.labelEn : t.labelHi}
                 </button>
@@ -552,66 +552,47 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
           </div>
         )}
 
-        <nav
-          role="tablist"
-          aria-label={pickLang(languageMode, 'व्यवहार व ज्योतिष ज्ञान अनुभाग', 'Behaviour & Jyotish Sub-Views')}
-          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
-        >
-          {visibleTabs.length === 0 ? (
-            <div className="flex items-center gap-2 text-xs text-light-on-surface-variant py-1">
-              <span>{isEn ? `No views matched "${subSearch}".` : `"${subSearch}" से कोई विभाग नहीं मिला।`}</span>
-              <button type="button" onClick={() => setSubSearch('')} className="text-sky-600 font-semibold hover:underline">
-                {isEn ? 'Reset' : 'रीसेट'}
-              </button>
-            </div>
-          ) : (
-            visibleTabs.map((tab) => {
-              const active = activeSubTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => {
-                    setActiveSubTab(tab.id);
-                    if (subSearch) setSubSearch('');
-                  }}
-                  className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
-                    active
-                      ? 'bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-600 text-white shadow-sm font-bold'
-                      : 'border border-sky-200/70 dark:border-sky-800/60 bg-white/85 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-sky-50 dark:hover:bg-sky-950/40'
-                  }`}
-                >
-                  <span
-                    className={`material-symbols-outlined text-[15px] ${
-                      active ? 'text-white' : 'text-sky-600 dark:text-sky-400'
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {tab.icon}
-                  </span>
-                  <span>{isEn ? tab.labelEn : tab.labelHi}</span>
-                </button>
-              );
-            })
-          )}
-        </nav>
+        {visibleTabs.length === 0 ? (
+          <div className="flex items-center gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant py-1.5 px-2">
+            <span>{isEn ? `No views matched "${subSearch}".` : `"${subSearch}" से कोई विभाग नहीं मिला।`}</span>
+            <button type="button" onClick={() => setSubSearch('')} className="text-sky-600 font-semibold hover:underline cursor-pointer">
+              {isEn ? 'Reset' : 'रीसेट'}
+            </button>
+          </div>
+        ) : (
+          <MotionSubTabBar
+            layoutId="mann-subtabs"
+            ariaLabel={pickLang(languageMode, 'व्यवहार व ज्योतिष ज्ञान अनुभाग', 'Behaviour & Jyotish Sub-Views')}
+            accent="cyan"
+            size="sm"
+            activeId={activeSubTab}
+            onSelect={(id) => {
+              setActiveSubTab(id);
+              if (subSearch) setSubSearch('');
+            }}
+            items={visibleTabs.map((tab) => ({
+              id: tab.id,
+              label: isEn ? tab.labelEn : tab.labelHi,
+              icon: tab.icon,
+            }))}
+          />
+        )}
       </section>
 
       {/* Live Mind & Lunar Pulse Strip + Guided Pranayama Trigger + Export CSV/MD */}
-      <section className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3.5 py-2.5 flex flex-col gap-3">
+      <section className="print:hidden rounded-2xl border border-sky-200/80 dark:border-sky-800/50 bg-gradient-to-r from-sky-50/85 via-white to-cyan-50/80 dark:from-sky-950/35 dark:via-dark-surface-container-low dark:to-cyan-950/25 px-4 py-3 flex flex-col gap-3 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-            <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+            <span className="font-bold text-sky-950 dark:text-sky-100 inline-flex items-center gap-1">
+              <span className="material-symbols-outlined text-[16px] text-sky-600 dark:text-sky-400" aria-hidden="true">brightness_3</span>
               {panchang.chandraRashiHi} · {panchang.pakshaHi}
             </span>
-            <span>
+            <span className="font-medium">
               {isEn ? 'Dasha' : 'दशा'}: {dasha.activeMahadasha.planet.nameHi}/{dasha.activeAntardasha.planet.nameHi}
             </span>
-            <span>
+            <span className="px-2 py-0.5 rounded-lg bg-sky-100/80 dark:bg-sky-900/40 text-sky-800 dark:text-sky-200 font-semibold text-[11px]">
               {todayLog
-                ? `${isEn ? 'Today' : 'आज'}: ${BEHAVIOUR_MOOD_META[todayLog.mood]?.labelHi ?? todayLog.mood} (${todayLog.energy}/5)`
+                ? `${isEn ? 'Today' : 'आज'}: ${(isEn ? BEHAVIOUR_MOOD_META[todayLog.mood]?.labelEn : BEHAVIOUR_MOOD_META[todayLog.mood]?.labelHi) ?? todayLog.mood} (${todayLog.energy}/5)`
                 : isEn
                   ? 'Today: Not logged yet'
                   : 'आज: अभी लॉग नहीं'}
@@ -630,26 +611,26 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
               type="button"
               onClick={() => setPranayamaOpen((v) => !v)}
               aria-expanded={pranayamaOpen}
-              className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all ${
                 pranayamaOpen || pranayamaRunning
-                  ? 'border-sky-600 bg-sky-600 text-white'
-                  : 'border-light-outline-variant dark:border-dark-outline-variant hover:border-sky-600 text-light-on-surface dark:text-dark-on-surface'
-              }`}
+                  ? 'border-sky-600 bg-gradient-to-r from-sky-600 to-cyan-500 text-white shadow-sm shadow-sky-600/25'
+                  : 'border-sky-300/80 dark:border-sky-700/60 bg-white/90 dark:bg-dark-surface-container hover:bg-sky-50 dark:hover:bg-sky-950/50 text-sky-800 dark:text-sky-200'
+              } motion-reduce:transition-none`}
             >
-              <span className="material-symbols-outlined text-[14px]">air</span>
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">air</span>
               <span>{isEn ? 'Pranayama Timer' : 'प्राणायाम टाइमर'}</span>
             </button>
             <button
               type="button"
               onClick={() => handleExportBehaviourLogs('csv')}
-              className="px-2 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:border-sky-600 text-[11px] font-semibold whitespace-nowrap"
+              className="px-2 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:border-sky-600 text-[11px] font-semibold whitespace-nowrap transition-colors"
             >
               CSV
             </button>
             <button
               type="button"
               onClick={() => handleExportBehaviourLogs('md')}
-              className="px-2 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:border-sky-600 text-[11px] font-semibold whitespace-nowrap"
+              className="px-2 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:border-sky-600 text-[11px] font-semibold whitespace-nowrap transition-colors"
             >
               .MD
             </button>
@@ -666,7 +647,7 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
                 <div
                   className={`w-16 h-16 rounded-full border-2 border-sky-600 dark:border-sky-400 bg-sky-500/10 flex flex-col items-center justify-center shrink-0 ${
                     reducedMotion ? '' : 'transition-transform duration-700'
-                  } ${pranayamaRunning && !reducedMotion ? (isExpanding ? 'scale-110' : 'scale-90') : 'scale-100'}`}
+                  } ${pranayamaRunning && !reducedMotion ? (isExpanding ? 'scale-110' : 'scale-90') : 'scale-100'} motion-reduce:transition-none`}
                 >
                   <span className="font-mono text-lg font-bold tabular-nums text-sky-700 dark:text-sky-300">
                     {pranayamaSecLeft}s
@@ -704,10 +685,12 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
                 <button
                   type="button"
                   onClick={() => setPranayamaChime((v) => !v)}
+                  aria-label={isEn ? 'Toggle gentle phase chime' : 'चरण ध्वनि चालू/बंद'}
+                  aria-pressed={pranayamaChime}
                   title={isEn ? 'Toggle gentle phase chime' : 'चरण ध्वनि चालू/बंद'}
-                  className="w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface-variant hover:border-sky-600"
+                  className="w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-sky-600 transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[16px]">
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     {pranayamaChime ? 'volume_up' : 'volume_off'}
                   </span>
                 </button>
@@ -715,6 +698,8 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
                   type="button"
                   onClick={() => {
                     setPranayamaRunning(false);
+                    phaseIdxRef.current = 0;
+                    secLeftRef.current = activePranayamaPreset.phases[0].sec;
                     setPranayamaPhaseIdx(0);
                     setPranayamaSecLeft(activePranayamaPreset.phases[0].sec);
                     setPranayamaCycles(0);
@@ -729,9 +714,9 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
                     triggerHaptic('medium');
                     setPranayamaRunning((r) => !r);
                   }}
-                  className="px-3.5 h-8 rounded-lg bg-sky-600 text-white text-xs font-semibold inline-flex items-center gap-1 hover:bg-sky-700"
+                  className="px-3.5 h-8 rounded-lg bg-sky-600 text-white text-xs font-semibold inline-flex items-center gap-1 hover:bg-sky-700 transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[16px]">
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     {pranayamaRunning ? 'pause' : 'play_arrow'}
                   </span>
                   <span>{pranayamaRunning ? (isEn ? 'Pause' : 'रोकें') : isEn ? 'Start' : 'शुरू करें'}</span>

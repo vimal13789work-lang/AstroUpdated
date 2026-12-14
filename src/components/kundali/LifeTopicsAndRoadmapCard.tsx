@@ -269,7 +269,7 @@ export const LifeTopicsAndRoadmapCard: React.FC = () => {
                     <span className={`font-mono text-title-sm font-semibold tabular-nums ${getToneClass(topic.tone)}`}>
                       {topic.score}
                     </span>
-                    <span className={`text-[11px] font-mono ${getToneClass(topic.tone)}`} aria-hidden="true">
+                    <span className={`text-[11px] font-mono tabular-nums ${getToneClass(topic.tone)}`} aria-hidden="true">
                       {getToneGlyph(topic.tone)}
                     </span>
                   </div>
@@ -297,7 +297,7 @@ export const LifeTopicsAndRoadmapCard: React.FC = () => {
                     {isEn ? selectedTopic.verdictLabelEn : selectedTopic.verdictLabelHi}
                   </span>
                 </div>
-                <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="font-mono tabular-nums text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {isEn ? selectedTopic.keyFactorsEn : selectedTopic.keyFactorsHi}
                 </span>
               </div>
@@ -400,7 +400,7 @@ export const LifeTopicsAndRoadmapCard: React.FC = () => {
                       style={{ height: `${Math.max(18, m.score)}%` }}
                     />
                   </div>
-                  <span className="font-mono text-[11px] text-light-on-surface dark:text-dark-on-surface">
+                  <span className="font-mono tabular-nums text-[11px] text-light-on-surface dark:text-dark-on-surface">
                     {isEn ? m.shortLabelEn : m.shortLabelHi}
                   </span>
                 </button>
@@ -469,28 +469,28 @@ export const LifeTopicsAndRoadmapCard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleQuickPreset('career', 'Career Breakthrough / New Role', 'करियर में बड़ा बदलाव / नई नौकरी', 2)}
-                className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container whitespace-nowrap"
+                className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
               >
                 {isEn ? 'Career Jump' : 'करियर बदलाव'}
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickPreset('marriage', 'Marriage / Major Commitment', 'विवाह / महत्वपूर्ण संबंध', 4)}
-                className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container whitespace-nowrap"
+                className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
               >
                 {isEn ? 'Marriage' : 'विवाह'}
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickPreset('relocation', 'Home / City Relocation', 'नया घर / शहर परिवर्तन', 3)}
-                className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container whitespace-nowrap"
+                className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
               >
                 {isEn ? 'Relocation' : 'स्थान परिवर्तन'}
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickPreset('challenge', 'Tough Testing Phase', 'कठिन परीक्षा का दौर', 5)}
-                className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container whitespace-nowrap"
+                className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
               >
                 {isEn ? 'Tough Phase' : 'कठिन दौर'}
               </button>
@@ -506,7 +506,7 @@ export const LifeTopicsAndRoadmapCard: React.FC = () => {
               <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isEn ? 'Life Milestone' : 'घटना का नाम'}
               </span>
-              <input
+              <input aria-label="Input in Life Topics And Roadmap Card"
                 type="text"
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
@@ -520,12 +520,12 @@ export const LifeTopicsAndRoadmapCard: React.FC = () => {
               <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isEn ? 'Date' : 'तिथि'}
               </span>
-              <input
+              <input aria-label="Select date"
                 type="date"
                 value={newDateStr}
                 onChange={(e) => setNewDateStr(e.target.value)}
                 required
-                className="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary/40"
+                className="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-mono tabular-nums text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary/40"
               />
             </label>
 
@@ -533,7 +533,7 @@ export const LifeTopicsAndRoadmapCard: React.FC = () => {
               <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isEn ? 'Area' : 'क्षेत्र'}
               </span>
-              <select
+              <select aria-label="Select filter mode"
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value as PastEventCategory)}
                 className="px-2.5 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary/40"
@@ -550,7 +550,7 @@ export const LifeTopicsAndRoadmapCard: React.FC = () => {
             <div className="sm:col-span-2">
               <button
                 type="submit"
-                className="w-full px-gutter-md py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md hover:opacity-95 whitespace-nowrap"
+                className="w-full px-gutter-md py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md hover:opacity-95 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 {isEn ? 'Verify Event' : 'जाँचें'}
               </button>
@@ -588,9 +588,9 @@ export const LifeTopicsAndRoadmapCard: React.FC = () => {
                         type="button"
                         onClick={() => handleRemoveMilestone(item.milestone.id)}
                         aria-label={isEn ? 'Remove event' : 'हटाएँ'}
-                        className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error dark:hover:text-dark-error"
+                        className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error dark:hover:text-dark-error transition-colors"
                       >
-                        <span className="material-symbols-outlined text-[16px]">delete</span>
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
                       </button>
                     </div>
                   </div>

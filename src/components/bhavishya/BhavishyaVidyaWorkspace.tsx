@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
 import type { PanchangData } from '../../lib/vedicPanchang';
 import type { BhavishyaSubViewId, KundaliSubViewId } from '../../types/navigation';
+import { formatDateParam } from '../../lib/appRouter';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { useCloudSync } from '../../context/CloudSyncContext';
 import { useAppSettings } from '../../context/AppSettingsContext';
@@ -23,6 +24,7 @@ import { GlobalAndCardOraclesView } from './GlobalAndCardOraclesView';
 import { EsotericAndRamalView } from './EsotericAndRamalView';
 import { NumerologyCalculatorWorkspaceView } from './NumerologyCalculatorWorkspaceView';
 import { BhavishyaMahaSynthesisView } from './BhavishyaMahaSynthesisView';
+import { MotionSubTabBar } from '../ui';
 
 interface BhavishyaVidyaWorkspaceProps {
   panchang: PanchangData;
@@ -83,7 +85,16 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
     activeProfileId,
     selectFamilyProfile,
   } = useUserProfile();
-  const [groupFilter, setGroupFilter] = useState<'synthesis' | 'all' | VidyaTabMeta['group']>('synthesis');
+  const [groupFilter, setGroupFilter] = useState<'synthesis' | 'all' | VidyaTabMeta['group']>(() =>
+    subView !== 'kundali-jyotish' ? 'all' : 'synthesis'
+  );
+  const prevSubViewRef = useRef<BhavishyaSubViewId>(subView);
+  useEffect(() => {
+    if (prevSubViewRef.current !== subView) {
+      prevSubViewRef.current = subView;
+      setGroupFilter((cur) => (cur === 'synthesis' ? 'all' : cur));
+    }
+  }, [subView]);
   const [oracleSearch, setOracleSearch] = useState('');
   const [pinnedIds, setPinnedIds] = useState<string[]>(() => loadPinnedTools('bhavishya'));
   const [savedReadings, setSavedReadings] = useState<SavedOracleReading[]>(() =>
@@ -130,6 +141,19 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
     );
   };
 
+  const isSelfActive = activeProfileId === 'profile-self';
+  const loggedInAccountLabel =
+    user?.displayName ||
+    (user?.email ? user.email.split('@')[0] : '');
+
+  const activeSeekerDisplayName =
+    profile.name.trim() ||
+    (isSelfActive && loggedInAccountLabel
+      ? loggedInAccountLabel
+      : isEn
+        ? 'My Kundali (Self)'
+        : 'मेरी कुंडली (स्वयं)');
+
   const handleSaveOracleNote = (e: React.FormEvent) => {
     e.preventDefault();
     const noteText = readingNote.trim();
@@ -142,7 +166,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
       profileName: activeSeekerDisplayName,
       question: qText,
       summary: qText ? `Q: ${qText}${noteText ? ` — ${noteText}` : ''}` : noteText,
-      dateKey: selectedDate.toISOString().slice(0, 10),
+      dateKey: formatDateParam(selectedDate),
     });
     setSavedReadings(updated);
     setReadingQuestion('');
@@ -163,7 +187,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
       '',
       ...savedReadings.map(
         (r) =>
-          `## ${r.vidyaLabelEn} (${r.vidyaLabelHi}) — ${new Date(r.createdAt).toLocaleString()}\n- Profile: ${r.profileName}\n- Reading: ${r.summary}\n`
+          `## ${r.vidyaLabelEn} (${r.vidyaLabelHi}) — ${new Date(r.createdAt).toLocaleString(isEn ? 'en-IN' : 'hi-IN')}\n- Profile: ${r.profileName}\n- Reading: ${r.summary}\n`
       ),
     ];
     downloadTextFile('astropi-oracle-notebook.md', lines.join('\n'), 'text/markdown;charset=utf-8');
@@ -177,7 +201,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
       `AstroPI Bhavishya Vidya — ${label}`,
       `Seeker: ${activeSeekerDisplayName} (${profile.birthDateStr} ${profile.birthTimeStr})`,
       `Lagna: ${kundali.avakahada.lagnaRashiHi} (${kundali.avakahada.lagnaDegreeFormatted}) · Moon: ${kundali.avakahada.janmaRashiHi} · Nakshatra: ${kundali.avakahada.janmaNakshatraHi}`,
-      `Date: ${selectedDate.toLocaleDateString()}`,
+      `Date: ${selectedDate.toLocaleDateString(isEn ? 'en-IN' : 'hi-IN')}`,
     ].join('\n');
     try {
       await navigator.clipboard.writeText(text);
@@ -188,25 +212,12 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
     }
   };
 
-  const isSelfActive = activeProfileId === 'profile-self';
-  const loggedInAccountLabel =
-    user?.displayName ||
-    (user?.email ? user.email.split('@')[0] : '');
-
-  const activeSeekerDisplayName =
-    profile.name.trim() ||
-    (isSelfActive && loggedInAccountLabel
-      ? loggedInAccountLabel
-      : isEn
-        ? 'My Kundali (Self)'
-        : 'मेरी कुंडली (स्वयं)');
-
   return (
     <div className="flex flex-col gap-5 pb-10">
-      {/* Archival Workspace Masthead */}
-      <header className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
+      {/* Vibrant Oracle Workspace Masthead */}
+      <header className="rounded-2xl border border-fuchsia-200/80 dark:border-fuchsia-800/50 bg-gradient-to-br from-fuchsia-50/80 via-white to-amber-50/70 dark:from-fuchsia-950/30 dark:via-dark-surface-container-low dark:to-amber-950/20 p-4 sm:p-5 flex flex-col gap-4 shadow-sm">
         {/* Dedicated Logged-In User & Active Birth Kundali Banner */}
-        <div className="rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-3 sm:p-3.5 flex flex-col gap-2.5">
+        <div className="rounded-xl border border-fuchsia-200/70 dark:border-fuchsia-800/40 bg-white/85 dark:bg-dark-surface-container/75 p-3 sm:p-3.5 flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="material-symbols-outlined text-base text-emerald-700 dark:text-emerald-400" aria-hidden="true">
@@ -289,25 +300,25 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] tabular-nums">
               <span className="font-semibold text-light-primary dark:text-dark-primary">
-                {kundali.avakahada.lagnaRashiHi} लग्न ({kundali.avakahada.lagnaDegreeFormatted})
+                {kundali.avakahada.lagnaRashiHi} {isEn ? 'Lagna' : 'लग्न'} ({kundali.avakahada.lagnaDegreeFormatted})
               </span>
               <span aria-hidden="true" className="text-light-outline">·</span>
               <span className="text-light-on-surface dark:text-dark-on-surface">
-                चन्द्र राशि: {kundali.avakahada.janmaRashiHi}
+                {isEn ? 'Moon Sign' : 'चन्द्र राशि'}: {kundali.avakahada.janmaRashiHi}
               </span>
               <span aria-hidden="true" className="text-light-outline">·</span>
               <span className="text-light-on-surface dark:text-dark-on-surface">
-                नक्षत्र: {kundali.avakahada.janmaNakshatraHi} (पाद {fmt(kundali.avakahada.janmaPada)})
+                {isEn ? 'Nakshatra' : 'नक्षत्र'}: {kundali.avakahada.janmaNakshatraHi} ({isEn ? 'Pada' : 'पाद'} {fmt(kundali.avakahada.janmaPada)})
               </span>
             </div>
           </div>
         </div>
 
         {/* Utility Row: Instant Oracle Search + Pin + Stepper + Save Reading + Notebook + Copy/Print */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="print:hidden flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
             <div className="relative flex items-center">
-              <span className="material-symbols-outlined text-[15px] text-light-on-surface-variant absolute left-2.5 pointer-events-none">
+              <span className="material-symbols-outlined text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 pointer-events-none" aria-hidden="true">
                 search
               </span>
               <input
@@ -331,9 +342,9 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
                   type="button"
                   onClick={() => setOracleSearch('')}
                   aria-label={isEn ? 'Clear oracle search' : 'खोज हटाएँ'}
-                  className="absolute right-1.5 text-light-on-surface-variant hover:text-light-primary"
+                  className="absolute right-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[14px]">close</span>
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
                 </button>
               )}
             </div>
@@ -348,10 +359,18 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
                     pinnedIds.includes(activeTabMeta.id)
                       ? 'border-light-primary bg-light-primary/10 text-light-primary dark:text-dark-primary'
                       : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant hover:border-light-primary'
-                  }`}
+                  } transition-colors`}
                 >
-                  <span className="material-symbols-outlined text-[14px]">push_pin</span>
-                  <span>{isEn ? 'Pin' : 'पिन'}</span>
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">push_pin</span>
+                  <span>
+                    {pinnedIds.includes(activeTabMeta.id)
+                      ? isEn
+                        ? 'Pinned'
+                        : 'पिन किया'
+                      : isEn
+                        ? 'Pin'
+                        : 'पिन'}
+                  </span>
                 </button>
 
                 <div className="inline-flex items-center gap-1 shrink-0">
@@ -365,12 +384,12 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
                       onChangeSubView(prev.id);
                     }}
                     aria-label={isEn ? 'Previous oracle' : 'पिछली विद्या'}
-                    className="w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center hover:border-light-primary"
+                    className="w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center hover:border-light-primary transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[16px]">chevron_left</span>
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span>
                   </button>
-                  <span className="font-mono text-[11px] tabular-nums text-light-on-surface-variant px-0.5">
-                    {activeTabIdx + 1}/{BHAVISHYA_VIDYA_TABS.length}
+                  <span className="font-mono text-[11px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant px-0.5">
+                    {Math.max(1, activeTabIdx + 1)}/{BHAVISHYA_VIDYA_TABS.length}
                   </span>
                   <button
                     type="button"
@@ -382,9 +401,9 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
                       onChangeSubView(next.id);
                     }}
                     aria-label={isEn ? 'Next oracle' : 'अगली विद्या'}
-                    className="w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center hover:border-light-primary"
+                    className="w-8 h-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center hover:border-light-primary transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
                   </button>
                 </div>
               </>
@@ -395,9 +414,9 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
             <button
               type="button"
               onClick={() => setSaveFormOpen((v) => !v)}
-              className="h-8 px-2.5 rounded-lg border border-light-primary/60 text-light-primary dark:text-dark-primary hover:bg-light-primary/10 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+              className="h-8 px-2.5 rounded-lg border border-light-primary/60 dark:border-dark-primary/60 text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/10 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors"
             >
-              <span className="material-symbols-outlined text-[15px]">bookmark_add</span>
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">bookmark_add</span>
               <span>{isEn ? 'Save Reading' : 'पठन सहेजें'}</span>
             </button>
             <button
@@ -408,9 +427,9 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
                 notebookOpen
                   ? 'border-light-primary bg-light-primary text-light-on-primary'
                   : 'border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary'
-              }`}
+              } transition-colors`}
             >
-              <span className="material-symbols-outlined text-[15px]">menu_book</span>
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">menu_book</span>
               <span>
                 {isEn
                   ? `Notebook (${savedReadings.length})`
@@ -420,18 +439,20 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
             <button
               type="button"
               onClick={handleCopyOracleContext}
+              aria-label={isEn ? 'Copy active oracle summary' : 'सक्रिय विद्या सारांश कॉपी करें'}
               title={isEn ? 'Copy active oracle summary' : 'सक्रिय विद्या सारांश कॉपी करें'}
-              className="h-8 px-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary inline-flex items-center justify-center"
+              className="h-8 px-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
             >
-              <span className="material-symbols-outlined text-[15px]">content_copy</span>
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">content_copy</span>
             </button>
             <button
               type="button"
               onClick={() => window.print()}
+              aria-label={isEn ? 'Print oracle sheet' : 'पृष्ठ प्रिंट करें'}
               title={isEn ? 'Print oracle sheet' : 'पृष्ठ प्रिंट करें'}
-              className="h-8 px-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary inline-flex items-center justify-center"
+              className="h-8 px-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary inline-flex items-center justify-center transition-colors"
             >
-              <span className="material-symbols-outlined text-[15px]">print</span>
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">print</span>
             </button>
           </div>
         </div>
@@ -440,7 +461,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
         {saveFormOpen && (
           <form
             onSubmit={handleSaveOracleNote}
-            className="rounded-lg border border-light-primary/40 bg-light-surface-container-low/70 dark:bg-dark-surface-container p-3 flex flex-col gap-2 text-xs"
+            className="print:hidden rounded-lg border border-light-primary/40 dark:border-dark-primary/40 bg-light-surface-container-low/70 dark:bg-dark-surface-container p-3 flex flex-col gap-2 text-xs"
           >
             <div className="font-semibold text-light-on-surface dark:text-dark-on-surface">
               {isEn
@@ -448,14 +469,14 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
                 : `पठन सहेजें · ${groupFilter === 'synthesis' ? 'महा-संश्लेषण' : activeTabMeta.hi}`}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input
+              <input aria-label="Input in Bhavishya Vidya Workspace"
                 type="text"
                 value={readingQuestion}
                 onChange={(e) => setReadingQuestion(e.target.value)}
                 placeholder={isEn ? 'Question asked (optional)...' : 'आपका प्रश्न (वैकल्पिक)...'}
                 className="h-8 px-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-xs"
               />
-              <input
+              <input aria-label="Enter note"
                 type="text"
                 value={readingNote}
                 onChange={(e) => setReadingNote(e.target.value)}
@@ -467,13 +488,13 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
               <button
                 type="button"
                 onClick={() => setSaveFormOpen(false)}
-                className="px-2.5 py-1 rounded border border-light-outline-variant text-[11px]"
+                className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[11px]"
               >
                 {isEn ? 'Cancel' : 'रद्द करें'}
               </button>
               <button
                 type="submit"
-                className="px-3 py-1 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[11px] font-semibold"
+                className="px-3 py-1 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 {isEn ? 'Save to Notebook' : 'नोटबुक में सहेजें'}
               </button>
@@ -492,7 +513,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
                 <button
                   type="button"
                   onClick={handleExportNotebookMd}
-                  className="px-2.5 py-1 rounded border border-light-outline-variant hover:border-light-primary text-[11px] font-semibold"
+                  className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 >
                   {isEn ? 'Export .MD' : '.MD निर्यात'}
                 </button>
@@ -505,7 +526,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
                   : 'अभी कोई पठन सहेजा नहीं गया है। किसी भी विद्या का निष्कर्ष सहेजने के लिए ऊपर "पठन सहेजें" चुनें।'}
               </p>
             ) : (
-              <div className="flex flex-col gap-1.5 max-h-48 overflow-y-auto pr-1">
+              <div className="flex flex-col gap-1.5 max-h-48 overflow-y-auto pr-1 overscroll-contain">
                 {savedReadings.map((r) => (
                   <div
                     key={r.id}
@@ -514,8 +535,8 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
                     <div className="min-w-0 flex flex-col gap-0.5">
                       <div className="font-semibold text-light-on-surface dark:text-dark-on-surface">
                         {isEn ? r.vidyaLabelEn : r.vidyaLabelHi} ·{' '}
-                        <span className="font-normal text-[11px] text-light-on-surface-variant">
-                          {r.profileName} · {new Date(r.createdAt).toLocaleDateString()}
+                        <span className="font-normal text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          {r.profileName} · {new Date(r.createdAt).toLocaleDateString(isEn ? 'en-IN' : 'hi-IN')}
                         </span>
                       </div>
                       <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant break-words">
@@ -526,9 +547,9 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
                       type="button"
                       onClick={() => setSavedReadings(deleteOracleReading(r.id))}
                       aria-label={isEn ? 'Delete saved reading' : 'सहेजा पठन हटाएँ'}
-                      className="text-light-on-surface-variant hover:text-rose-600 shrink-0"
+                      className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-rose-600 shrink-0 transition-colors"
                     >
-                      <span className="material-symbols-outlined text-[16px]">delete</span>
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
                     </button>
                   </div>
                 ))}
@@ -539,9 +560,9 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
 
         {/* Pinned Oracles Quick Strip */}
         {pinnedIds.length > 0 && !oracleSearch && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px]">
-            <span className="text-[10px] uppercase tracking-wide font-semibold text-light-on-surface-variant shrink-0 inline-flex items-center gap-1">
-              <span className="material-symbols-outlined text-[13px] text-light-primary">push_pin</span>
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] overscroll-x-contain">
+            <span className="text-[10px] uppercase tracking-wide font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 inline-flex items-center gap-1">
+              <span className="material-symbols-outlined text-[13px] text-light-primary dark:text-dark-primary" aria-hidden="true">push_pin</span>
               {isEn ? 'Pinned:' : 'पिन:'}
             </span>
             {pinnedIds.map((pid) => {
@@ -559,7 +580,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
                     groupFilter !== 'synthesis' && subView === tab.id
                       ? 'border-light-primary bg-light-primary text-light-on-primary'
                       : 'border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary'
-                  }`}
+                  } transition-colors`}
                 >
                   {isEn ? tab.en : tab.hi}
                 </button>
@@ -568,91 +589,58 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
           </div>
         )}
 
-        {/* Unified Tab Strip with Material Symbols Category Filters + Oracle Tabs */}
-        <div className="pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-          <nav
-            aria-label={isEn ? 'Future Prediction Sub-Tabs and Categories' : 'भविष्य विद्या श्रेणियाँ व उप-टैब'}
-            className="flex flex-wrap gap-1.5 items-center overflow-x-auto no-scrollbar py-1"
-          >
-            {(
-              [
-                { id: 'synthesis', icon: 'auto_awesome', hi: 'महा-संश्लेषण', en: 'Maha Synthesis' },
-                { id: 'all', icon: 'apps', hi: 'सभी १४ विद्याएँ', en: 'All 14' },
-                { id: 'vedic', icon: 'temple_hindu', hi: 'वैदिक, नाड़ी व अंक (६)', en: 'Vedic & Nadi (6)' },
-                { id: 'body', icon: 'back_hand', hi: 'हस्त, अंगूठा व सामुद्रिक (३)', en: 'Palm & Body (3)' },
-                { id: 'cards', icon: 'style', hi: 'चीनी व टैरो (२)', en: 'Chinese & Tarot (2)' },
-                { id: 'esoteric', icon: 'visibility', hi: 'गुह्य, प्राण व रमल (३)', en: 'Esoteric & Ramal (3)' },
-              ] as const
-            ).map((g) => {
-              const isGroupActive = groupFilter === g.id;
-              return (
+        {/* Dual-Tier Spring-Animated Category Filter + Oracle Sub-Tab Bars */}
+        <div className="pt-2.5 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col gap-2">
+          <MotionSubTabBar
+            layoutId="bhavishya-group-tabs"
+            ariaLabel={isEn ? 'Oracle Categories' : 'भविष्य विद्या श्रेणियाँ'}
+            accent="fuchsia"
+            size="sm"
+            activeId={groupFilter}
+            onSelect={setGroupFilter}
+            items={[
+              { id: 'synthesis', icon: 'auto_awesome', label: isEn ? 'Maha Synthesis' : 'महा-संश्लेषण' },
+              { id: 'all', icon: 'apps', label: isEn ? 'All 14' : 'सभी १४ विद्याएँ' },
+              { id: 'vedic', icon: 'temple_hindu', label: isEn ? 'Vedic & Nadi' : 'वैदिक, नाड़ी व अंक', badge: fmt(6) },
+              { id: 'body', icon: 'back_hand', label: isEn ? 'Palm & Body' : 'हस्त व सामुद्रिक', badge: fmt(3) },
+              { id: 'cards', icon: 'style', label: isEn ? 'Chinese & Tarot' : 'चीनी व टैरो', badge: fmt(2) },
+              { id: 'esoteric', icon: 'visibility', label: isEn ? 'Esoteric & Ramal' : 'गुह्य, प्राण व रमल', badge: fmt(3) },
+            ]}
+          />
+
+          {groupFilter !== 'synthesis' && (
+            visibleTabs.length === 0 ? (
+              <div className="flex items-center gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant px-2 py-1">
+                <span>{isEn ? 'No matching oracles.' : 'कोई विद्या नहीं मिली।'}</span>
                 <button
-                  key={g.id}
                   type="button"
-                  onClick={() => setGroupFilter(g.id)}
-                  title={isEn ? g.en : g.hi}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer select-none ${
-                    isGroupActive
-                      ? 'bg-amber-800 text-amber-50 dark:bg-amber-400 dark:text-amber-950 shadow-xs ring-1 ring-amber-500/50'
-                      : 'border border-amber-800/30 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 hover:border-amber-500'
-                  }`}
+                  onClick={() => setOracleSearch('')}
+                  className="text-fuchsia-600 dark:text-fuchsia-400 font-bold hover:underline cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                    {g.icon}
-                  </span>
-                  <span>{isEn ? g.en : g.hi}</span>
+                  {isEn ? 'Reset' : 'रीसेट'}
                 </button>
-              );
-            })}
-
-            {groupFilter !== 'synthesis' && (
-              <>
-                <span aria-hidden="true" className="text-light-outline mx-1">|</span>
-
-                {visibleTabs.length === 0 ? (
-                  <div className="flex items-center gap-2 text-xs text-light-on-surface-variant px-2">
-                    <span>{isEn ? 'No matching oracles.' : 'कोई विद्या नहीं मिली।'}</span>
-                    <button
-                      type="button"
-                      onClick={() => setOracleSearch('')}
-                      className="text-light-primary font-semibold hover:underline"
-                    >
-                      {isEn ? 'Reset' : 'रीसेट'}
-                    </button>
-                  </div>
-                ) : (
-                  visibleTabs.map((tab) => {
-                    const isActive = tab.id === subView;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => {
-                          onChangeSubView(tab.id);
-                          if (oracleSearch) setOracleSearch('');
-                        }}
-                        title={isEn ? tab.engineHintEn : tab.engineHintHi}
-                        aria-current={isActive ? 'page' : undefined}
-                        className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer select-none ${
-                          isActive
-                            ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs'
-                            : 'border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 text-light-on-surface dark:text-dark-on-surface hover:border-light-primary/60'
-                        }`}
-                      >
-                        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                          {tab.icon}
-                        </span>
-                        <span className="font-mono tabular-nums text-[10px] opacity-75">
-                          {fmt(tab.index)}.
-                        </span>
-                        <span>{isEn ? tab.en : tab.hi}</span>
-                      </button>
-                    );
-                  })
-                )}
-              </>
-            )}
-          </nav>
+              </div>
+            ) : (
+              <MotionSubTabBar
+                layoutId="bhavishya-oracle-subtabs"
+                ariaLabel={isEn ? 'Future Prediction Oracles' : 'भविष्य विद्या उप-टैब'}
+                accent="indigo"
+                size="sm"
+                activeId={subView}
+                onSelect={(id) => {
+                  onChangeSubView(id);
+                  if (oracleSearch) setOracleSearch('');
+                }}
+                items={visibleTabs.map((tab) => ({
+                  id: tab.id,
+                  label: isEn ? tab.en : tab.hi,
+                  icon: tab.icon,
+                  badge: fmt(tab.index),
+                  title: isEn ? tab.engineHintEn : tab.engineHintHi,
+                }))}
+              />
+            )
+          )}
         </div>
       </header>
 

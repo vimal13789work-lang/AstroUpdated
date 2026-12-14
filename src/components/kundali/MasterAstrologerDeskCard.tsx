@@ -221,7 +221,7 @@ export const MasterAstrologerDeskCard: React.FC = () => {
           <button
             type="button"
             onClick={handleCopyBrief}
-            className="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0 transition-colors"
+            className="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               {copiedId === 'brief' ? 'check' : 'content_copy'}
@@ -400,7 +400,7 @@ export const MasterAstrologerDeskCard: React.FC = () => {
                     <span className="font-title text-title-sm text-light-primary dark:text-dark-primary">
                       {p.symbol}
                     </span>
-                    <span className={`text-[11px] font-mono ${toneClass}`} aria-hidden="true">
+                    <span className={`text-[11px] font-mono tabular-nums ${toneClass}`} aria-hidden="true">
                       {toneGlyph}
                     </span>
                   </div>
@@ -441,7 +441,7 @@ export const MasterAstrologerDeskCard: React.FC = () => {
             </header>
 
             {/* Technical-to-Layman Strength Telemetry */}
-            <div className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-gutter-sm">
+            <div className="font-mono tabular-nums text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-gutter-sm">
               {isEn ? selectedPlanet.strengthSummaryEn : selectedPlanet.strengthSummaryHi}
             </div>
 

@@ -239,7 +239,7 @@ export const DashaTransitOverlay: React.FC<DashaTransitOverlayProps> = ({
                 setFocusedPlanetKey(null);
                 setFocusedHouseNum(null);
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface whitespace-nowrap shrink-0 transition-colors"
             >
               <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                 close
@@ -360,7 +360,7 @@ export const DashaTransitOverlay: React.FC<DashaTransitOverlayProps> = ({
                     y={houseLabelPos.y}
                     textAnchor="middle"
                     dominantBaseline="central"
-                    className={`font-mono text-[9.5px] font-semibold ${
+                    className={`font-mono tabular-nums text-[9.5px] font-semibold ${
                       h.isMahaNatalHouse
                         ? 'fill-light-primary dark:fill-dark-primary'
                         : h.isAntarNatalHouse
@@ -484,7 +484,7 @@ export const DashaTransitOverlay: React.FC<DashaTransitOverlayProps> = ({
                     y={pos.y + 0.5}
                     textAnchor="middle"
                     dominantBaseline="central"
-                    className={`font-mono text-[11px] font-bold ${
+                    className={`font-mono tabular-nums text-[11px] font-bold ${
                       isFocused || isDashaLord
                         ? 'fill-light-on-primary dark:fill-dark-on-primary'
                         : accent.fillClass
@@ -518,7 +518,7 @@ export const DashaTransitOverlay: React.FC<DashaTransitOverlayProps> = ({
               y={CY + 1}
               textAnchor="middle"
               dominantBaseline="central"
-              className="font-mono text-[10px] font-semibold fill-light-on-surface dark:fill-dark-on-surface"
+              className="font-mono tabular-nums text-[10px] font-semibold fill-light-on-surface dark:fill-dark-on-surface"
             >
               {visibleRays.length} {isEn ? 'rays' : 'दृष्टि'}
             </text>
@@ -527,7 +527,7 @@ export const DashaTransitOverlay: React.FC<DashaTransitOverlayProps> = ({
               y={CY + 14}
               textAnchor="middle"
               dominantBaseline="central"
-              className="font-mono text-[8.5px] fill-light-primary dark:fill-dark-primary"
+              className="font-mono tabular-nums text-[8.5px] fill-light-primary dark:fill-dark-primary"
             >
               {overlay.mahaNatalHouse ? `M:H${overlay.mahaNatalHouse}` : 'M:—'} ·{' '}
               {overlay.antarNatalHouse ? `A:H${overlay.antarNatalHouse}` : 'A:—'}
@@ -620,7 +620,7 @@ export const DashaTransitOverlay: React.FC<DashaTransitOverlayProps> = ({
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                       <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 min-w-0">
                         <span
-                          className={`font-mono text-title-sm font-bold ${accent.textClass}`}
+                          className={`font-mono tabular-nums text-title-sm font-bold ${accent.textClass}`}
                           aria-hidden="true"
                         >
                           {tp.symbol}

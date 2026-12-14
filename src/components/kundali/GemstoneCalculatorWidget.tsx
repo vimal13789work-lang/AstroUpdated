@@ -5,12 +5,14 @@ interface GemstoneCalculatorWidgetProps {
   languageMode: AppLanguageMode;
 }
 
+type GemPlanetKey = 'surya' | 'chandra' | 'mangal' | 'budha' | 'guru' | 'shukra' | 'shani';
+
 export const GemstoneCalculatorWidget: React.FC<GemstoneCalculatorWidgetProps> = ({ languageMode }) => {
   const isEn = languageMode === 'en';
   const [weightKg, setWeightKg] = React.useState(65);
-  const [selectedPlanet, setSelectedPlanet] = React.useState<'surya' | 'chandra' | 'mangal' | 'budha' | 'guru' | 'shukra' | 'shani'>('guru');
+  const [selectedPlanet, setSelectedPlanet] = React.useState<GemPlanetKey>('guru');
 
-  const gemData = {
+  const gemData: Record<GemPlanetKey, { nameHi: string; gemEn: string; metal: string; finger: string; day: string; ratchat: number }> = {
     guru: { nameHi: 'पुष्पराज (Yellow Sapphire)', gemEn: 'Yellow Sapphire', metal: 'स्वर्ण (Gold)', finger: 'तर्जनी (Index Finger)', day: 'गुरुवार (Thursday)', ratchat: Math.max(2.5, Number((weightKg / 10).toFixed(1))) },
     shani: { nameHi: 'नीलम (Blue Sapphire)', gemEn: 'Blue Sapphire', metal: 'अष्टधातु / चाँदी (Silver/Iron)', finger: 'मध्यमा (Middle Finger)', day: 'शनिवार (Saturday)', ratchat: Math.max(3.0, Number((weightKg / 12).toFixed(1))) },
     surya: { nameHi: 'माणिक्य (Ruby)', gemEn: 'Ruby', metal: 'स्वर्ण (Gold)', finger: 'अनामिका (Ring Finger)', day: 'रविवार (Sunday)', ratchat: Math.max(3.0, Number((weightKg / 12).toFixed(1))) },
@@ -27,7 +29,7 @@ export const GemstoneCalculatorWidget: React.FC<GemstoneCalculatorWidgetProps> =
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-            <span className="material-symbols-outlined text-[18px]">diamond</span>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">diamond</span>
           </span>
           <div>
             <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
@@ -43,13 +45,14 @@ export const GemstoneCalculatorWidget: React.FC<GemstoneCalculatorWidgetProps> =
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-3">
           <div>
-            <label className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface block mb-1">
+            <label htmlFor="gem-planet-select" className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface block mb-1">
               {isEn ? 'Select Planetary Gemstone' : 'ग्रह रत्न चुनें'}
             </label>
             <select
+              id="gem-planet-select"
               value={selectedPlanet}
-              onChange={(e) => setSelectedPlanet(e.target.value as any)}
-              className="w-full px-3 py-2 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-medium"
+              onChange={(e) => setSelectedPlanet(e.target.value as GemPlanetKey)}
+              className="w-full px-3 py-2 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface"
             >
               <option value="guru">गुरु · पुष्पराज (Yellow Sapphire)</option>
               <option value="shani">शनि · नीलम (Blue Sapphire)</option>
@@ -63,15 +66,17 @@ export const GemstoneCalculatorWidget: React.FC<GemstoneCalculatorWidgetProps> =
 
           <div>
             <div className="flex items-center justify-between text-xs font-medium mb-1">
-              <span className="text-light-on-surface dark:text-dark-on-surface">{isEn ? 'Body Weight (Kg)' : 'शरीर का वजन (किग्रा)'}</span>
-              <span className="font-mono font-bold text-amber-600 dark:text-amber-400">{weightKg} Kg</span>
+              <label htmlFor="gem-body-weight" className="text-light-on-surface dark:text-dark-on-surface">{isEn ? 'Body Weight (Kg)' : 'शरीर का वजन (किग्रा)'}</label>
+              <span className="font-mono font-bold text-amber-600 dark:text-amber-400 tabular-nums">{weightKg} Kg</span>
             </div>
             <input
+              id="gem-body-weight"
               type="range"
               min={40}
               max={120}
               value={weightKg}
               onChange={(e) => setWeightKg(Number(e.target.value))}
+              aria-label={isEn ? 'Body weight in kilograms' : 'शरीर का वजन किलोग्राम में'}
               className="w-full accent-amber-500"
             />
           </div>
@@ -87,21 +92,21 @@ export const GemstoneCalculatorWidget: React.FC<GemstoneCalculatorWidgetProps> =
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+          <div className="grid grid-cols-2 gap-2 text-xs font-mono tabular-nums">
             <div className="p-2 rounded-lg bg-black/5 dark:bg-white/10">
-              <span className="text-[10px] text-light-on-surface-variant block">{isEn ? 'Carat Weight' : 'रत्न वजन'}</span>
+              <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant block">{isEn ? 'Carat Weight' : 'रत्न वजन'}</span>
               <span className="font-bold text-amber-600 dark:text-amber-400">{current.ratchat} Rati / Carats</span>
             </div>
             <div className="p-2 rounded-lg bg-black/5 dark:bg-white/10">
-              <span className="text-[10px] text-light-on-surface-variant block">{isEn ? 'Metal' : 'धातु'}</span>
+              <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant block">{isEn ? 'Metal' : 'धातु'}</span>
               <span className="font-bold">{current.metal}</span>
             </div>
             <div className="p-2 rounded-lg bg-black/5 dark:bg-white/10">
-              <span className="text-[10px] text-light-on-surface-variant block">{isEn ? 'Finger' : 'धारण अंगुली'}</span>
+              <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant block">{isEn ? 'Finger' : 'धारण अंगुली'}</span>
               <span className="font-bold">{current.finger}</span>
             </div>
             <div className="p-2 rounded-lg bg-black/5 dark:bg-white/10">
-              <span className="text-[10px] text-light-on-surface-variant block">{isEn ? 'Auspicious Day' : 'वार'}</span>
+              <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant block">{isEn ? 'Auspicious Day' : 'वार'}</span>
               <span className="font-bold">{current.day}</span>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
 import React, { useMemo, useState } from 'react';
 import {
   VimshottariResult,
@@ -154,7 +155,7 @@ Sattvavajaya Grounding:
     <div
       role="region"
       aria-label={isEn ? 'Deep Vedic Dasha Psychology Analysis' : 'गहन वैदिक दशा मनोविज्ञान विश्लेषण'}
-      className={`rounded-2xl border border-indigo-300/80 dark:border-indigo-700/80 bg-gradient-to-br from-indigo-50/90 via-white to-amber-50/60 dark:from-indigo-950/70 dark:via-dark-surface-container-low dark:to-amber-950/30 p-5 md:p-6 shadow-md transition-all relative overflow-hidden flex flex-col gap-5 ${className}`}
+      className={`rounded-2xl border border-indigo-300/80 dark:border-indigo-700/80 bg-gradient-to-br from-indigo-50/90 via-white to-amber-50/60 dark:from-indigo-950/70 dark:via-dark-surface-container-low dark:to-amber-950/30 p-5 md:p-6 shadow-md transition-all relative overflow-hidden flex flex-col gap-5 ${className} motion-reduce:transition-none`}
     >
       {/* Decorative celestial background aura */}
       <div
@@ -173,7 +174,7 @@ Sattvavajaya Grounding:
             className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-700 to-purple-700 text-white flex items-center justify-center font-bold shadow-md shadow-indigo-600/25 shrink-0"
             aria-hidden="true"
           >
-            <span className="material-symbols-outlined text-[24px]">
+            <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
               cognition
             </span>
           </span>
@@ -221,7 +222,7 @@ Sattvavajaya Grounding:
               type="button"
               onClick={onOpenShareStudio}
               title={isEn ? 'Generate shareable image' : 'विजुअल शेयर कार्ड तैयार करें'}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200/90 dark:border-indigo-800/80 bg-white/90 dark:bg-dark-surface-container text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors shadow-2xs whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200/90 dark:border-indigo-800/80 bg-white/90 dark:bg-dark-surface-container text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors shadow-2xs whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                 auto_awesome_mosaic
@@ -234,7 +235,7 @@ Sattvavajaya Grounding:
             type="button"
             onClick={handleCopy}
             title={isEn ? 'Copy full psychological report' : 'संपूर्ण विश्लेषण कॉपी करें'}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200/90 dark:border-indigo-800/80 bg-white/90 dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200/90 dark:border-indigo-800/80 bg-white/90 dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
               {copied ? 'done' : 'content_copy'}
@@ -247,7 +248,7 @@ Sattvavajaya Grounding:
               type="button"
               onClick={onClose}
               title={isEn ? 'Collapse detailed view' : 'विस्तृत विवरण बंद करें'}
-              className="w-8 h-8 rounded-lg border border-indigo-200/90 dark:border-indigo-800/80 bg-white/90 dark:bg-dark-surface-container flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+              className="w-8 h-8 rounded-lg border border-indigo-200/90 dark:border-indigo-800/80 bg-white/90 dark:bg-dark-surface-container flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 close
@@ -335,7 +336,7 @@ Sattvavajaya Grounding:
                 isActive
                   ? 'bg-white dark:bg-dark-surface-container text-indigo-950 dark:text-indigo-100 shadow-xs'
                   : 'text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-white'
-              }`}
+              } motion-reduce:transition-none`}
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 {t.icon}
@@ -353,7 +354,7 @@ Sattvavajaya Grounding:
           <div className="p-4 rounded-xl border border-indigo-200/80 dark:border-indigo-800/70 bg-white/85 dark:bg-dark-surface-container/80 flex flex-col gap-2 shadow-2xs">
             <div className="flex items-center justify-between pb-1.5 border-b border-indigo-100 dark:border-indigo-900/60">
               <span className="font-bold text-indigo-900 dark:text-indigo-300 text-sm flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[18px] text-indigo-600 dark:text-indigo-400">
+                <span className="material-symbols-outlined text-[18px] text-indigo-600 dark:text-indigo-400" aria-hidden="true">
                   sensors
                 </span>
                 <span>{isEn ? mahaPlanet.antahkarana.manas.titleEn : mahaPlanet.antahkarana.manas.titleHi}</span>
@@ -377,7 +378,7 @@ Sattvavajaya Grounding:
           <div className="p-4 rounded-xl border border-indigo-200/80 dark:border-indigo-800/70 bg-white/85 dark:bg-dark-surface-container/80 flex flex-col gap-2 shadow-2xs">
             <div className="flex items-center justify-between pb-1.5 border-b border-indigo-100 dark:border-indigo-900/60">
               <span className="font-bold text-indigo-900 dark:text-indigo-300 text-sm flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[18px] text-indigo-600 dark:text-indigo-400">
+                <span className="material-symbols-outlined text-[18px] text-indigo-600 dark:text-indigo-400" aria-hidden="true">
                   insights
                 </span>
                 <span>{isEn ? mahaPlanet.antahkarana.buddhi.titleEn : mahaPlanet.antahkarana.buddhi.titleHi}</span>
@@ -401,7 +402,7 @@ Sattvavajaya Grounding:
           <div className="p-4 rounded-xl border border-indigo-200/80 dark:border-indigo-800/70 bg-white/85 dark:bg-dark-surface-container/80 flex flex-col gap-2 shadow-2xs">
             <div className="flex items-center justify-between pb-1.5 border-b border-indigo-100 dark:border-indigo-900/60">
               <span className="font-bold text-indigo-900 dark:text-indigo-300 text-sm flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[18px] text-purple-600 dark:text-purple-400">
+                <span className="material-symbols-outlined text-[18px] text-purple-600 dark:text-purple-400" aria-hidden="true">
                   shield_person
                 </span>
                 <span>{isEn ? mahaPlanet.antahkarana.ahamkara.titleEn : mahaPlanet.antahkarana.ahamkara.titleHi}</span>
@@ -424,7 +425,7 @@ Sattvavajaya Grounding:
           <div className="p-4 rounded-xl border border-indigo-200/80 dark:border-indigo-800/70 bg-white/85 dark:bg-dark-surface-container/80 flex flex-col gap-2 shadow-2xs">
             <div className="flex items-center justify-between pb-1.5 border-b border-indigo-100 dark:border-indigo-900/60">
               <span className="font-bold text-indigo-900 dark:text-indigo-300 text-sm flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[18px] text-amber-600 dark:text-amber-400">
+                <span className="material-symbols-outlined text-[18px] text-amber-600 dark:text-amber-400" aria-hidden="true">
                   memory
                 </span>
                 <span>{isEn ? mahaPlanet.antahkarana.chitta.titleEn : mahaPlanet.antahkarana.chitta.titleHi}</span>
@@ -523,7 +524,7 @@ Sattvavajaya Grounding:
           {/* Executive Synthesis Box */}
           <div className="p-4 rounded-xl border border-indigo-200/80 dark:border-indigo-800/70 bg-white/85 dark:bg-dark-surface-container/80 flex flex-col gap-2.5 shadow-2xs">
             <div className="flex items-center gap-2 text-sm font-bold text-indigo-950 dark:text-indigo-100">
-              <span className="material-symbols-outlined text-[20px] text-indigo-600 dark:text-indigo-400">
+              <span className="material-symbols-outlined text-[20px] text-indigo-600 dark:text-indigo-400" aria-hidden="true">
                 compare_arrows
               </span>
               <span>{isEn ? 'Macro-Micro Consciousness Synthesis' : 'दीर्घकालिक पृष्ठभूमि बनाम दैनिक चेतना'}</span>
@@ -538,7 +539,7 @@ Sattvavajaya Grounding:
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             <div className="p-4 rounded-xl border border-indigo-200/80 dark:border-indigo-800/70 bg-indigo-50/70 dark:bg-indigo-950/40 flex flex-col gap-2 shadow-2xs">
               <span className="font-bold text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px]">hourglass_top</span>
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">hourglass_top</span>
                 <span>{isEn ? `Macro Theme: ${mahaPlanet.nameEn}` : `महादशा पृष्ठभूमि: ${mahaPlanet.nameHi}`}</span>
               </span>
               <p className="text-light-on-surface/90 dark:text-dark-on-surface/90 leading-relaxed font-medium">
@@ -551,7 +552,7 @@ Sattvavajaya Grounding:
 
             <div className="p-4 rounded-xl border border-purple-200/80 dark:border-purple-800/70 bg-purple-50/70 dark:bg-purple-950/40 flex flex-col gap-2 shadow-2xs">
               <span className="font-bold text-purple-900 dark:text-purple-300 flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px]">touch_app</span>
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">touch_app</span>
                 <span>{isEn ? `Micro Trigger: ${antarPlanet.nameEn}` : `अन्तर्दशा प्रेरक: ${antarPlanet.nameHi}`}</span>
               </span>
               <p className="text-light-on-surface/90 dark:text-dark-on-surface/90 leading-relaxed font-medium">
@@ -572,7 +573,7 @@ Sattvavajaya Grounding:
           <div className="p-4 rounded-xl border border-rose-200/80 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/40 flex flex-col gap-2.5 shadow-2xs">
             <div className="flex items-center justify-between">
               <div className="font-bold text-rose-900 dark:text-rose-300 text-sm flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[18px] text-rose-600 dark:text-rose-400">
+                <span className="material-symbols-outlined text-[18px] text-rose-600 dark:text-rose-400" aria-hidden="true">
                   warning
                 </span>
                 <span>{isEn ? `Shadow Trap: ${mahaPlanet.shadow.archetypeEn}` : `छाया स्वरूप: ${mahaPlanet.shadow.archetypeHi}`}</span>
@@ -601,7 +602,7 @@ Sattvavajaya Grounding:
           {/* Pratipaksha Bhavana (The Golden Vedic Antidote) */}
           <div className="p-4 rounded-xl border border-emerald-200/80 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/40 flex flex-col gap-2 shadow-2xs">
             <div className="font-bold text-emerald-900 dark:text-emerald-300 text-sm flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[18px] text-emerald-600 dark:text-emerald-400">
+              <span className="material-symbols-outlined text-[18px] text-emerald-600 dark:text-emerald-400" aria-hidden="true">
                 published_with_changes
               </span>
               <span>{isEn ? 'Pratipaksha Bhavana (Cognitive Reframing)' : 'प्रतिपक्ष भावनम् (संज्ञानात्मक रूपांतरण)'}</span>
@@ -627,12 +628,12 @@ Sattvavajaya Grounding:
           <div className="p-4 rounded-xl border border-amber-200/80 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/40 flex flex-col gap-2 shadow-2xs">
             <div className="flex items-center justify-between">
               <span className="font-bold text-amber-900 dark:text-amber-300 text-sm flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[18px] text-amber-600 dark:text-amber-400">
+                <span className="material-symbols-outlined text-[18px] text-amber-600 dark:text-amber-400" aria-hidden="true">
                   air
                 </span>
                 <span>{isEn ? mahaPlanet.sattvavajaya.pranayamaNameEn : mahaPlanet.sattvavajaya.pranayamaNameHi}</span>
               </span>
-              <span className="px-2 py-0.5 rounded-full font-bold bg-amber-500/15 text-amber-900 dark:text-amber-200 border border-amber-300/50 dark:border-amber-700/50 font-mono">
+              <span className="px-2 py-0.5 rounded-full font-bold bg-amber-500/15 text-amber-900 dark:text-amber-200 border border-amber-300/50 dark:border-amber-700/50 font-mono tabular-nums">
                 {mahaPlanet.sattvavajaya.pranayamaRatio}
               </span>
             </div>
@@ -645,7 +646,7 @@ Sattvavajaya Grounding:
           {/* Atma-Vichara (Self-Inquiry) Journaling Prompt */}
           <div className="p-4 rounded-xl border border-indigo-200/80 dark:border-indigo-800/70 bg-white/85 dark:bg-dark-surface-container/80 flex flex-col gap-2 shadow-2xs">
             <div className="font-bold text-indigo-900 dark:text-indigo-300 text-sm flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[18px] text-indigo-600 dark:text-indigo-400">
+              <span className="material-symbols-outlined text-[18px] text-indigo-600 dark:text-indigo-400" aria-hidden="true">
                 edit_note
               </span>
               <span>{isEn ? 'Atma-Vichara (Contemplative Self-Inquiry Prompt)' : 'आत्म-विचार (दैनिक चिंतन प्रश्न)'}</span>
@@ -660,7 +661,7 @@ Sattvavajaya Grounding:
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             <div className="p-3.5 rounded-xl border border-indigo-200/70 dark:border-indigo-800/60 bg-white/80 dark:bg-dark-surface-container/80 flex flex-col gap-1.5 shadow-2xs">
               <span className="font-bold text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px] text-indigo-600 dark:text-indigo-400">
+                <span className="material-symbols-outlined text-[16px] text-indigo-600 dark:text-indigo-400" aria-hidden="true">
                   task_alt
                 </span>
                 <span>{isEn ? 'Daily Sattvic Habits' : 'दैनिक सात्विक आचरण'}</span>
@@ -675,7 +676,7 @@ Sattvavajaya Grounding:
             <div className="p-3.5 rounded-xl border border-purple-200/70 dark:border-purple-800/60 bg-purple-50/70 dark:bg-purple-950/40 flex flex-col justify-between gap-2 shadow-2xs">
               <div className="flex flex-col gap-1">
                 <span className="font-bold text-purple-900 dark:text-purple-300 flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-purple-600 dark:text-purple-400">
+                  <span className="material-symbols-outlined text-[16px] text-purple-600 dark:text-purple-400" aria-hidden="true">
                     healing
                   </span>
                   <span>{isEn ? 'Sattvavajaya Therapy Focus' : 'सत्त्वावजय चिकित्सा सूत्र'}</span>
@@ -695,7 +696,7 @@ Sattvavajaya Grounding:
                   onClick={() => {
                     document
                       .getElementById('dasha-mantra-recommendation')
-                      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                      ?.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'nearest' });
                   }}
                   className="font-bold text-indigo-700 dark:text-indigo-300 hover:underline min-h-[40px] px-2"
                 >
@@ -725,7 +726,7 @@ Sattvavajaya Grounding:
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 font-bold text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-indigo-100 transition-colors self-end sm:self-auto"
+            className="inline-flex items-center gap-1 font-bold text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-indigo-100 transition-colors self-end sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             <span>{isEn ? 'Collapse Analysis ↑' : 'विश्लेषण समेटें ↑'}</span>
           </button>

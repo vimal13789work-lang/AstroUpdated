@@ -454,6 +454,25 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
     totalFiles: SWISS_EPH_FILES.length,
   });
   const downloadAbortRef = useRef<AbortController | null>(null);
+  const homepageConfigRef = useRef<HomepageBlockConfigItem[]>(homepageConfig);
+  const homepageHistoryRef = useRef<HomepageBlockConfigItem[][]>(homepageHistory);
+
+  useEffect(() => {
+    homepageConfigRef.current = homepageConfig;
+  }, [homepageConfig]);
+
+  useEffect(() => {
+    homepageHistoryRef.current = homepageHistory;
+  }, [homepageHistory]);
+
+  useEffect(() => {
+    return () => {
+      if (downloadAbortRef.current) {
+        downloadAbortRef.current.abort();
+        downloadAbortRef.current = null;
+      }
+    };
+  }, []);
 
   const skipAutoSyncRef = useRef(true);
   const nativePageFsActiveRef = useRef(false);
@@ -679,7 +698,17 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       setThemeModeState(loadInitialTheme());
       setLanguageModeState(loadInitialLanguage());
       setTextScaleState(loadInitialTextScale());
+      setUiModeState(loadInitialUiMode());
+      setReducedMotion(loadBoolPref(STORAGE_REDUCED_MOTION_KEY));
+      setHighContrast(loadBoolPref(STORAGE_HIGH_CONTRAST_KEY));
+      setZenReading(loadBoolPref(STORAGE_ZEN_READING_KEY));
+      setNumeralStyle(loadInitialNumeralStyle());
+      setNarrationStyle(loadInitialNarrationStyle());
+      setAccentPaletteState(loadInitialAccentPalette());
+      setUiDensityState(loadInitialUiDensity());
+      setReadingComfortState(loadInitialReadingComfort());
       setHomepageConfig(loadHomepageConfig());
+      setWidgetSpans(loadWidgetSpans());
       window.setTimeout(() => {
         skipAutoSyncRef.current = false;
       }, 0);
@@ -708,13 +737,12 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
     } else {
       root.classList.remove('dark');
     }
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) {
-      themeMeta.setAttribute(
-        'content',
-        themeMode === 'dark' ? '#14110E' : '#FAF8F4'
-      );
-    }
+    const themeMetas = document.querySelectorAll('meta[name="theme-color"]');
+    themeMetas.forEach((meta) => {
+      if (!meta.hasAttribute('media')) {
+        meta.setAttribute('content', themeMode === 'dark' ? '#0B0D1C' : '#FFFBF4');
+      }
+    });
     try {
       localStorage.setItem(STORAGE_THEME_KEY, themeMode);
     } catch {
@@ -982,34 +1010,34 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
 
   const toggleHomepageBlock = useCallback(
     (id: HomepageBlockId) => {
-      setHomepageConfig((prev) => {
-        pushHistory(prev);
-        return prev.map((item) =>
+      const prev = homepageConfigRef.current;
+      pushHistory(prev);
+      setHomepageConfig(
+        prev.map((item) =>
           item.id === id ? { ...item, enabled: !item.enabled } : item
-        );
-      });
+        )
+      );
     },
     [pushHistory]
   );
 
   const reorderHomepageBlocks = useCallback(
     (fromIndex: number, toIndex: number) => {
-      setHomepageConfig((prev) => {
-        if (
-          fromIndex < 0 ||
-          toIndex < 0 ||
-          fromIndex >= prev.length ||
-          toIndex >= prev.length ||
-          fromIndex === toIndex
-        ) {
-          return prev;
-        }
-        pushHistory(prev);
-        const next = [...prev];
-        const [moved] = next.splice(fromIndex, 1);
-        next.splice(toIndex, 0, moved);
-        return next;
-      });
+      const prev = homepageConfigRef.current;
+      if (
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= prev.length ||
+        toIndex >= prev.length ||
+        fromIndex === toIndex
+      ) {
+        return;
+      }
+      pushHistory(prev);
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      setHomepageConfig(next);
     },
     [pushHistory]
   );
@@ -1017,35 +1045,33 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   const reorderHomepageBlockById = useCallback(
     (sourceId: HomepageBlockId, targetId: HomepageBlockId) => {
       if (sourceId === targetId) return;
-      setHomepageConfig((prev) => {
-        const fromIndex = prev.findIndex((item) => item.id === sourceId);
-        const toIndex = prev.findIndex((item) => item.id === targetId);
-        if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) {
-          return prev;
-        }
-        pushHistory(prev);
-        const next = [...prev];
-        const [moved] = next.splice(fromIndex, 1);
-        next.splice(toIndex, 0, moved);
-        return next;
-      });
+      const prev = homepageConfigRef.current;
+      const fromIndex = prev.findIndex((item) => item.id === sourceId);
+      const toIndex = prev.findIndex((item) => item.id === targetId);
+      if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) {
+        return;
+      }
+      pushHistory(prev);
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      setHomepageConfig(next);
     },
     [pushHistory]
   );
 
   const moveHomepageBlockByStep = useCallback(
     (id: HomepageBlockId, delta: -1 | 1) => {
-      setHomepageConfig((prev) => {
-        const index = prev.findIndex((item) => item.id === id);
-        if (index === -1) return prev;
-        const targetIndex = index + delta;
-        if (targetIndex < 0 || targetIndex >= prev.length) return prev;
-        pushHistory(prev);
-        const next = [...prev];
-        const [moved] = next.splice(index, 1);
-        next.splice(targetIndex, 0, moved);
-        return next;
-      });
+      const prev = homepageConfigRef.current;
+      const index = prev.findIndex((item) => item.id === id);
+      if (index === -1) return;
+      const targetIndex = index + delta;
+      if (targetIndex < 0 || targetIndex >= prev.length) return;
+      pushHistory(prev);
+      const next = [...prev];
+      const [moved] = next.splice(index, 1);
+      next.splice(targetIndex, 0, moved);
+      setHomepageConfig(next);
     },
     [pushHistory]
   );
@@ -1065,10 +1091,9 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
 
   const setAllHomepageBlocks = useCallback(
     (enabled: boolean) => {
-      setHomepageConfig((prev) => {
-        pushHistory(prev);
-        return prev.map((item) => ({ ...item, enabled }));
-      });
+      const prev = homepageConfigRef.current;
+      pushHistory(prev);
+      setHomepageConfig(prev.map((item) => ({ ...item, enabled })));
     },
     [pushHistory]
   );
@@ -1076,35 +1101,32 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   const applyHomepagePreset = useCallback(
     (enabledIdsInOrder: HomepageBlockId[]) => {
       const presetSet = new Set(enabledIdsInOrder);
-      setHomepageConfig((prev) => {
-        pushHistory(prev);
-        const prioritized = enabledIdsInOrder.map((id) => ({
-          id,
-          enabled: true,
-        }));
-        const remaining = prev
-          .filter((item) => !presetSet.has(item.id))
-          .map((item) => ({ id: item.id, enabled: false }));
-        return [...prioritized, ...remaining];
-      });
+      const prev = homepageConfigRef.current;
+      pushHistory(prev);
+      const prioritized = enabledIdsInOrder.map((id) => ({
+        id,
+        enabled: true,
+      }));
+      const remaining = prev
+        .filter((item) => !presetSet.has(item.id))
+        .map((item) => ({ id: item.id, enabled: false }));
+      setHomepageConfig([...prioritized, ...remaining]);
     },
     [pushHistory]
   );
 
   const undoHomepageLayout = useCallback(() => {
-    setHomepageHistory((h) => {
-      if (h.length === 0) return h;
-      const last = h[h.length - 1];
-      setHomepageConfig(last);
-      return h.slice(0, -1);
-    });
+    const history = homepageHistoryRef.current;
+    if (history.length === 0) return;
+    const last = history[history.length - 1];
+    setHomepageConfig(last);
+    setHomepageHistory(history.slice(0, -1));
   }, []);
 
   const resetHomepageConfig = useCallback(() => {
-    setHomepageConfig((prev) => {
-      pushHistory(prev);
-      return DEFAULT_HOMEPAGE_CONFIG.map((item) => ({ ...item }));
-    });
+    const prev = homepageConfigRef.current;
+    pushHistory(prev);
+    setHomepageConfig(DEFAULT_HOMEPAGE_CONFIG.map((item) => ({ ...item })));
     setWidgetSpans({});
   }, [pushHistory]);
 

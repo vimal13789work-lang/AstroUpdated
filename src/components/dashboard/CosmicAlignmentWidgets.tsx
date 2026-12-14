@@ -84,7 +84,7 @@ export const CosmicAlignmentWidgets: React.FC<CosmicAlignmentWidgetsProps> = ({
           <button
             type="button"
             onClick={handleCopySummary}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-200/90 dark:border-indigo-800/80 bg-white/90 dark:bg-dark-surface-container text-[11px] font-semibold text-indigo-800 dark:text-indigo-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-200/90 dark:border-indigo-800/80 bg-white/90 dark:bg-dark-surface-container text-[11px] font-semibold text-indigo-800 dark:text-indigo-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
               {copied ? 'done' : 'content_copy'}

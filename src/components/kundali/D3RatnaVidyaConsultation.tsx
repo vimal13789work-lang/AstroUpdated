@@ -16,17 +16,17 @@ export const D3RatnaVidyaConsultation: React.FC<D3RatnaVidyaConsultationProps> =
   ];
 
   return (
-    <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/[0.06] via-light-surface-container-lowest to-yellow-500/[0.04] p-5 shadow-sm space-y-4">
+    <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/[0.06] via-light-surface-container-lowest dark:via-dark-surface-container-low to-yellow-500/[0.04] p-5 shadow-sm space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-            <span className="material-symbols-outlined text-[18px]">verified_user</span>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">verified_user</span>
           </span>
           <div>
             <h3 className="font-headline font-bold text-base text-light-on-surface dark:text-dark-on-surface">
               {pickLang(languageMode, 'रत्न-विद्या ज्योतिषीय परामर्श कार्ड', 'Ratna-Vidya Gemstone Consultation')}
             </h3>
-            <p className="text-xs text-light-on-surface-variant dark:text-light-on-surface-variant">
+            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {pickLang(languageMode, 'लग्न व महादशा के आधार पर संस्तुत रत्न व अनुकूलता स्कोर', 'Gemstone recommendations with interactive suitability score')}
             </p>
           </div>
@@ -37,7 +37,7 @@ export const D3RatnaVidyaConsultation: React.FC<D3RatnaVidyaConsultationProps> =
         <div>
           <div className="flex items-center justify-between text-xs font-semibold mb-1">
             <span className="text-light-on-surface dark:text-dark-on-surface">{isEn ? 'Consultation Sensitivity Index' : 'परामर्श संवेदनशीलता सूचकांक'}</span>
-            <span className="font-mono font-bold text-amber-600 dark:text-amber-400">{sensitivitySlider}%</span>
+            <span className="font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400">{sensitivitySlider}%</span>
           </div>
           <input
             type="range"
@@ -45,6 +45,7 @@ export const D3RatnaVidyaConsultation: React.FC<D3RatnaVidyaConsultationProps> =
             max={100}
             value={sensitivitySlider}
             onChange={(e) => setSensitivitySlider(Number(e.target.value))}
+            aria-label={isEn ? 'Consultation Sensitivity Index' : 'परामर्श संवेदनशीलता सूचकांक'}
             className="w-full accent-amber-500"
           />
         </div>
@@ -55,10 +56,12 @@ export const D3RatnaVidyaConsultation: React.FC<D3RatnaVidyaConsultationProps> =
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-amber-800 dark:text-amber-300">{g.planet}</span>
-                  <span className="font-mono font-extrabold text-amber-600 dark:text-amber-400">{g.score}% Match</span>
+                  <span className="font-mono tabular-nums font-extrabold text-amber-600 dark:text-amber-400">
+                    {g.score}% {isEn ? 'Match' : 'अनुकूल'}
+                  </span>
                 </div>
                 <h4 className="font-headline font-bold text-sm text-light-on-surface dark:text-dark-on-surface">{g.nameHi}</h4>
-                <p className="text-[11px] text-light-on-surface-variant leading-relaxed">{g.descHi}</p>
+                <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">{g.descHi}</p>
               </div>
 
               <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">

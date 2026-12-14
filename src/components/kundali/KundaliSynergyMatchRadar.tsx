@@ -70,7 +70,7 @@ export const KundaliSynergyMatchRadar: React.FC<KundaliSynergyMatchRadarProps> =
             {isEn ? `${report.person1.name} & ${report.person2.name} — Compatibility` : `${report.person1.name} व ${report.person2.name} — ३६ गुण समन्वय`}
           </h2>
         </div>
-        <div className="font-mono text-base font-extrabold px-4 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow-md">
+        <div className="font-mono tabular-nums text-base font-extrabold px-4 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow-md">
           {totalScore} / {maxScore} ({matchPercentage}%)
         </div>
       </header>
@@ -78,13 +78,13 @@ export const KundaliSynergyMatchRadar: React.FC<KundaliSynergyMatchRadarProps> =
       {/* Partner Profiles summary */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl border border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-white/80 dark:bg-dark-surface-container text-xs">
         <div className="space-y-0.5">
-          <span className="text-light-on-surface-variant font-medium">{isEn ? 'Native:' : 'प्रथम जातक:'}</span>
+          <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium">{isEn ? 'Native:' : 'प्रथम जातक:'}</span>
           <div className="font-bold text-light-on-surface dark:text-dark-on-surface text-sm">
             {report.person1.name} ({rashi1} राशि · {nakshatra1} नक्षत्र)
           </div>
         </div>
         <div className="space-y-0.5">
-          <span className="text-light-on-surface-variant font-medium">{isEn ? 'Partner:' : 'द्वितीय जातक:'}</span>
+          <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant font-medium">{isEn ? 'Partner:' : 'द्वितीय जातक:'}</span>
           <div className="font-bold text-light-on-surface dark:text-dark-on-surface text-sm">
             {report.person2.name} ({rashi2} राशि · {nakshatra2} नक्षत्र)
           </div>
@@ -104,7 +104,7 @@ export const KundaliSynergyMatchRadar: React.FC<KundaliSynergyMatchRadarProps> =
                 <h3 className="font-headline text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
                   {item.nameHi}
                 </h3>
-                <span className="font-mono text-xs font-bold text-pink-600 dark:text-pink-400">
+                <span className="font-mono tabular-nums text-xs font-bold text-pink-600 dark:text-pink-400">
                   {item.score} / {item.max}
                 </span>
               </div>

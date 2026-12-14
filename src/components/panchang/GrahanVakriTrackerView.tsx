@@ -57,7 +57,7 @@ export const GrahanVakriTrackerView: React.FC<GrahanVakriTrackerViewProps> = ({
       {/* Header */}
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-light-outline-variant dark:border-dark-outline-variant pb-4">
         <div className="flex flex-col gap-1">
-          <div className="text-xs font-mono text-light-secondary dark:text-dark-secondary">
+          <div className="text-xs font-mono tabular-nums text-light-secondary dark:text-dark-secondary">
             {pickLang(
               languageMode,
               `स्थानीय सूतक व वक्री गोचर · ${city.nameHi} · जन्म राशि: ${RASHI_NAMES_HI[natalMoonRashi]}`,

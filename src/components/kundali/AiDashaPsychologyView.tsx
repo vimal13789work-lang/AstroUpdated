@@ -22,21 +22,27 @@ export const AiDashaPsychologyView: React.FC = () => {
 
   const handleGeneratePsychology = async () => {
     setLoading(true);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+    const weekdaysHi = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'];
+    const todayWeekdayHi = weekdaysHi[new Date().getDay()] ?? 'रविवार';
     try {
       const response = await fetch('/api/vedic-insights', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           focus: 'tithi',
           dateStrHi: new Date().toLocaleDateString('hi-IN'),
-          weekdayHi: 'बुधवार',
+          weekdayHi: todayWeekdayHi,
           tithiName: `महादशा: ${activeMahadasha.planet.nameHi}, अंतर्दशा: ${activeAntardasha.planet.nameHi}`,
           nakshatraName: `${kundali.lagnaRashiNameHi} लग्न`,
           refresh: true,
         }),
       });
+      window.clearTimeout(timeoutId);
       const data = await response.json();
-      if (data && data.insight) {
+      if (response.ok && data && data.insight) {
         setPsychologyReport({
           headlineHi: `${activeMahadasha.planet.nameHi} महादशा एवं ${activeAntardasha.planet.nameHi} अंतर्दशा का मनोवैज्ञानिक विश्लेषण`,
           mahaPsychologyHi: data.insight.significanceHi,
@@ -64,6 +70,7 @@ export const AiDashaPsychologyView: React.FC = () => {
         sadhanaRecommendationHi: `धैर्य और समता ही इस काल की सबसे बड़ी साधना है।`,
       });
     } finally {
+      window.clearTimeout(timeoutId);
       setLoading(false);
     }
   };
@@ -90,18 +97,26 @@ export const AiDashaPsychologyView: React.FC = () => {
           type="button"
           onClick={handleGeneratePsychology}
           disabled={loading}
-          className="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-medium text-label-lg hover:opacity-90 transition-opacity shadow-sm disabled:opacity-50"
+          className="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-medium text-label-lg hover:opacity-90 transition-opacity shadow-sm disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
         >
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
             psychology
           </span>
-          <span>{loading ? 'विश्लेषण हो रहा है...' : 'AI मनोवैज्ञानिक विश्लेषण करें'}</span>
+          <span>
+            {loading
+              ? isEn
+                ? 'Analyzing Dasha...'
+                : 'विश्लेषण हो रहा है...'
+              : isEn
+                ? 'Generate AI Psychology Insight'
+                : 'AI मनोवैज्ञानिक विश्लेषण करें'}
+          </span>
         </button>
       </section>
 
       {/* Onboarding Info Card */}
       <div className="p-4 rounded-xl border border-light-primary/30 dark:border-dark-primary/30 bg-light-primary/5 dark:bg-dark-primary/10 flex items-start gap-3">
-        <span className="material-symbols-outlined text-[24px] text-light-primary dark:text-dark-primary shrink-0 mt-0.5">
+        <span className="material-symbols-outlined text-[24px] text-light-primary dark:text-dark-primary shrink-0 mt-0.5" aria-hidden="true">
           psychology
         </span>
         <div className="flex flex-col gap-1 text-xs sm:text-sm text-light-on-surface dark:text-dark-on-surface">
@@ -192,7 +207,7 @@ export const AiDashaPsychologyView: React.FC = () => {
             </ul>
           </div>
 
-          <div className="p-gutter-md rounded-lg bg-light-primary/10 dark:bg-light-primary/15 border border-light-primary/20 dark:border-dark-primary/25 text-center font-headline text-title-md text-light-primary dark:text-dark-primary">
+          <div className="p-gutter-md rounded-lg bg-light-primary/10 dark:bg-dark-primary/15 border border-light-primary/20 dark:border-dark-primary/25 text-center font-headline text-title-md text-light-primary dark:text-dark-primary">
             "{psychologyReport.sadhanaRecommendationHi}"
           </div>
         </section>

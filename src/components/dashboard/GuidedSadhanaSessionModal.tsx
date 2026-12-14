@@ -390,7 +390,7 @@ export const GuidedSadhanaSessionModal: React.FC<GuidedSadhanaSessionModalProps>
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-3 sm:p-5 print:hidden"
       role="dialog"
       aria-modal="true"
       aria-label={isEn ? 'Guided Sadhana & Pranayama Session' : 'सजीव मंत्र एवं प्राणायाम साधना सत्र'}
@@ -400,7 +400,7 @@ export const GuidedSadhanaSessionModal: React.FC<GuidedSadhanaSessionModalProps>
       }}
     >
       <div
-        className="w-full max-w-2xl max-h-[92vh] rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-2xl max-h-[92dvh] rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Modal Header */}
@@ -430,14 +430,14 @@ export const GuidedSadhanaSessionModal: React.FC<GuidedSadhanaSessionModalProps>
               onClose();
             }}
             aria-label={isEn ? 'Close guided session' : 'सत्र बंद करें'}
-            className="min-w-[40px] min-h-[40px] rounded-lg flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container shrink-0"
+            className="min-w-[40px] min-h-[40px] rounded-lg flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container shrink-0 transition-colors"
           >
-            <span className="material-symbols-outlined text-[20px]">close</span>
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
           </button>
         </header>
 
         {/* Scrollable Sanctuary Stage */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-5 flex flex-col gap-5">
+        <div className="flex-1 min-h-0 overflow-y-auto p-5 flex flex-col gap-5 overscroll-contain">
           {/* Duration & Breath Ratio Configuration */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div
@@ -501,7 +501,7 @@ export const GuidedSadhanaSessionModal: React.FC<GuidedSadhanaSessionModalProps>
             <div className="relative w-44 h-44 flex items-center justify-center">
               {/* Outer ambient ring */}
               <div
-                className="absolute inset-0 rounded-full border-2 border-indigo-300/60 dark:border-indigo-700/60 transition-transform duration-1000 ease-in-out"
+                className="absolute inset-0 rounded-full border-2 border-indigo-300/60 dark:border-indigo-700/60 transition-transform duration-1000 ease-in-out motion-reduce:transition-none"
                 style={{
                   transform: `scale(${isSessionRunning ? breathPhaseState.circleScale : 0.85})`,
                   background:
@@ -559,7 +559,7 @@ export const GuidedSadhanaSessionModal: React.FC<GuidedSadhanaSessionModalProps>
               </div>
               <div className="h-1.5 w-full rounded-full bg-indigo-100 dark:bg-indigo-950 overflow-hidden">
                 <div
-                  className="h-full bg-indigo-600 dark:bg-indigo-400 transition-all duration-300"
+                  className="h-full bg-indigo-600 dark:bg-indigo-400 transition-all duration-300 motion-reduce:transition-none"
                   style={{ width: `${elapsedPct}%` }}
                 />
               </div>
@@ -581,7 +581,7 @@ export const GuidedSadhanaSessionModal: React.FC<GuidedSadhanaSessionModalProps>
                     mantraLoopEnabled
                       ? 'border-indigo-500/70 bg-indigo-500/12 text-indigo-800 dark:text-indigo-200'
                       : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
-                  }`}
+                  } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60`}
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     record_voice_over
@@ -622,7 +622,7 @@ export const GuidedSadhanaSessionModal: React.FC<GuidedSadhanaSessionModalProps>
                         japaTarget === tgt
                           ? 'bg-amber-600 text-white'
                           : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
-                      }`}
+                      } transition-colors`}
                     >
                       {tgt}×
                     </button>
@@ -679,7 +679,7 @@ export const GuidedSadhanaSessionModal: React.FC<GuidedSadhanaSessionModalProps>
             <button
               type="button"
               onClick={handleToggleSession}
-              className="min-h-[40px] inline-flex items-center gap-2 px-5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-bold hover:opacity-95 transition-opacity whitespace-nowrap"
+              className="min-h-[40px] inline-flex items-center gap-2 px-5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-bold hover:opacity-95 transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 {isSessionRunning ? 'pause' : 'play_arrow'}

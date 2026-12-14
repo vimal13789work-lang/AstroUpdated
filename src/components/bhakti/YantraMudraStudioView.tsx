@@ -9,6 +9,7 @@ import {
   YantraPlateFinish,
 } from '../../lib/yantraMudraData';
 import type { PlanetKey } from '../../lib/vedicKundali';
+import { getSharedAudioContext } from '../../lib/uxEnhancements';
 
 interface YantraMudraStudioViewProps {
   languageMode: AppLanguageMode;
@@ -52,12 +53,8 @@ function getPlateStyles(finish: YantraPlateFinish): {
 
 function playSoftStudioBell(): void {
   try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = getSharedAudioContext();
+    if (!ctx) return;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
@@ -67,11 +64,16 @@ function playSoftStudioBell(): void {
     gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.4);
     osc.connect(gain);
     gain.connect(ctx.destination);
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        gain.disconnect();
+      } catch {
+        // already disconnected
+      }
+    };
     osc.start();
     osc.stop(ctx.currentTime + 1.45);
-    window.setTimeout(() => {
-      void ctx.close().catch(() => undefined);
-    }, 1600);
   } catch {
     // ignore audio fallback error
   }
@@ -232,7 +234,7 @@ export const YantraMudraStudioView: React.FC<YantraMudraStudioViewProps> = ({
       {/* Studio Header */}
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-light-outline-variant dark:border-dark-outline-variant pb-4">
         <div className="flex flex-col gap-1">
-          <div className="text-xs font-mono text-light-secondary dark:text-dark-secondary">
+          <div className="text-xs font-mono tabular-nums text-light-secondary dark:text-dark-secondary">
             {pickLang(
               languageMode,
               `वैदिक ज्यामिति व मुद्रा साधना · सक्रिय महादशा: ${activeMahaHi}`,
@@ -249,7 +251,7 @@ export const YantraMudraStudioView: React.FC<YantraMudraStudioViewProps> = ({
         </div>
 
         {/* Plate Finish Selector */}
-        <div className="inline-flex items-center gap-1 p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container max-w-full overflow-x-auto no-scrollbar self-start md:self-auto shrink-0">
+        <div className="inline-flex items-center gap-1 p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container max-w-full overflow-x-auto no-scrollbar self-start md:self-auto shrink-0 overscroll-x-contain">
           {(
             [
               { id: 'copper', hi: 'ताम्र पत्र', en: 'Copper' },
@@ -307,13 +309,13 @@ export const YantraMudraStudioView: React.FC<YantraMudraStudioViewProps> = ({
           <div
             className={`rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant p-4 sm:p-6 flex flex-col items-center justify-center gap-4 transition-colors ${plate.bgClass}`}
           >
-            <div className="w-full flex items-center justify-between text-xs font-mono" style={{ color: plate.labelColor }}>
+            <div className="w-full flex items-center justify-between text-xs font-mono tabular-nums" style={{ color: plate.labelColor }}>
               <span>{isEn ? activeYantra.deityEn : activeYantra.deityHi}</span>
               <span className="tabular-nums">{mm}:{ss}</span>
             </div>
 
             <div
-              className="w-full max-w-[360px] aspect-square flex items-center justify-center transition-transform duration-1000 ease-out"
+              className="w-full max-w-[360px] aspect-square flex items-center justify-center transition-transform duration-1000 ease-out motion-reduce:transition-none"
               style={{ transform: `scale(${breathScale})` }}
             >
               {activeYantra.id === 'navagraha' && activeYantra.gridNumbers ? (
@@ -328,7 +330,7 @@ export const YantraMudraStudioView: React.FC<YantraMudraStudioViewProps> = ({
                       return (
                         <div
                           key={cell.num}
-                          className="rounded-md border flex flex-col items-center justify-center p-2 transition-all"
+                          className="rounded-md border flex flex-col items-center justify-center p-2 transition-all motion-reduce:transition-none"
                           style={{
                             borderColor: isDashaPlanet ? plate.binduFill : plate.strokeSoft,
                             backgroundColor: isDashaPlanet ? 'rgba(251, 191, 36, 0.14)' : 'transparent',

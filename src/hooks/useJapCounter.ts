@@ -44,21 +44,30 @@ export function useJapCounter() {
       const next = prev + amount;
       try {
         localStorage.setItem(STORAGE_JAP_COUNT_KEY, String(next));
-        const todayStr = new Date().toDateString();
-        const lastDate = localStorage.getItem(STORAGE_LAST_JAP_DATE_KEY);
-        if (lastDate !== todayStr) {
-          localStorage.setItem(STORAGE_LAST_JAP_DATE_KEY, todayStr);
-          setStreak((s) => s + 1);
-        }
       } catch {
-        // ignore
+        // ignore storage quota errors
       }
       return next;
     });
+    try {
+      const todayStr = new Date().toDateString();
+      const lastDate = localStorage.getItem(STORAGE_LAST_JAP_DATE_KEY);
+      if (lastDate !== todayStr) {
+        localStorage.setItem(STORAGE_LAST_JAP_DATE_KEY, todayStr);
+        setStreak((s) => s + 1);
+      }
+    } catch {
+      // ignore storage quota errors
+    }
   }, []);
 
   const resetJap = useCallback(() => {
     setJapCount(0);
+    try {
+      localStorage.setItem(STORAGE_JAP_COUNT_KEY, '0');
+    } catch {
+      // ignore storage quota errors
+    }
   }, []);
 
   return {

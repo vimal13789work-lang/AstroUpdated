@@ -186,7 +186,7 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
         {/* Interactive Slider + Stepper Buttons */}
         <div className="flex flex-col gap-3 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
           <div className="flex items-center gap-3">
-            <span className="font-mono text-xs tabular-nums text-light-on-surface-variant">
+            <span className="font-mono text-xs tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
               -30m
             </span>
             <input
@@ -202,7 +202,7 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
               aria-label={isEn ? 'Birth time offset minutes' : 'जन्म समय अंतर मिनट'}
               className="flex-1 accent-indigo-600 cursor-pointer"
             />
-            <span className="font-mono text-xs tabular-nums text-light-on-surface-variant">
+            <span className="font-mono text-xs tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
               +30m
             </span>
           </div>
@@ -219,7 +219,7 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
                       step === 0 ? 0 : Math.max(-30, Math.min(30, prev + step))
                     );
                   }}
-                  className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-mono font-bold tabular-nums hover:bg-indigo-500/10"
+                  className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-mono font-bold tabular-nums hover:bg-indigo-500/10 transition-colors"
                 >
                   {step === 0
                     ? isEn
@@ -236,7 +236,7 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
               <button
                 type="button"
                 onClick={handleApplyRectified}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-bold hover:opacity-95"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-bold hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   check
@@ -266,7 +266,7 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
               ? 'Ascendant (D1) & Navamsha (D9) Boundary Transitions Within ±30 Minutes'
               : '±३० मिनट के भीतर लग्न (D1) व नवांश (D9) परिवर्तन बिंदु'}
           </h3>
-          <span className="font-mono text-xs tabular-nums text-light-on-surface-variant">
+          <span className="font-mono text-xs tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {boundaryEvents.length} {isEn ? 'Shifts Detected' : 'संधि बिंदु'}
           </span>
         </div>
@@ -318,31 +318,31 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
 
           <dl className="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
             <div>
-              <dt className="text-light-on-surface-variant">D1 {isEn ? 'Lagna' : 'लग्न'}</dt>
+              <dt className="text-light-on-surface-variant dark:text-dark-on-surface-variant">D1 {isEn ? 'Lagna' : 'लग्न'}</dt>
               <dd className="font-bold text-sm text-light-on-surface dark:text-dark-on-surface font-mono tabular-nums mt-0.5">
                 {kundali.lagnaRashiNameHi} · {kundali.avakahada.lagnaDegreeFormatted}
               </dd>
             </div>
             <div>
-              <dt className="text-light-on-surface-variant">D9 {isEn ? 'Navamsha' : 'नवांश लग्न'}</dt>
+              <dt className="text-light-on-surface-variant dark:text-dark-on-surface-variant">D9 {isEn ? 'Navamsha' : 'नवांश लग्न'}</dt>
               <dd className="font-bold text-sm text-light-on-surface dark:text-dark-on-surface mt-0.5">
                 {kundali.navamshaLagnaRashiNameHi}
               </dd>
             </div>
             <div>
-              <dt className="text-light-on-surface-variant">{isEn ? 'Lagna Nakshatra' : 'लग्न नक्षत्र'}</dt>
+              <dt className="text-light-on-surface-variant dark:text-dark-on-surface-variant">{isEn ? 'Lagna Nakshatra' : 'लग्न नक्षत्र'}</dt>
               <dd className="font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
                 {kundali.lagnaNakshatraHi} · {isEn ? 'Pada' : 'पद'} {kundali.lagnaPada}
               </dd>
             </div>
             <div>
-              <dt className="text-light-on-surface-variant">{isEn ? 'Moon Nakshatra' : 'चन्द्र नक्षत्र'}</dt>
+              <dt className="text-light-on-surface-variant dark:text-dark-on-surface-variant">{isEn ? 'Moon Nakshatra' : 'चन्द्र नक्षत्र'}</dt>
               <dd className="font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
                 {kundali.avakahada.janmaNakshatraHi} · {isEn ? 'Pada' : 'पद'} {kundali.avakahada.janmaPada}
               </dd>
             </div>
             <div className="col-span-2">
-              <dt className="text-light-on-surface-variant">{isEn ? 'Active Dasha Axis' : 'सक्रिय दशा'}</dt>
+              <dt className="text-light-on-surface-variant dark:text-dark-on-surface-variant">{isEn ? 'Active Dasha Axis' : 'सक्रिय दशा'}</dt>
               <dd className="font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
                 {dasha.activeMahadasha.planet.nameHi} / {dasha.activeAntardasha.planet.nameHi} /{' '}
                 {dasha.activePratyantardasha.planet.nameHi}
@@ -362,7 +362,7 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
 
           <dl className="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-indigo-500/20">
             <div>
-              <dt className="text-light-on-surface-variant">D1 {isEn ? 'Lagna' : 'लग्न'}</dt>
+              <dt className="text-light-on-surface-variant dark:text-dark-on-surface-variant">D1 {isEn ? 'Lagna' : 'लग्न'}</dt>
               <dd
                 className={`font-bold text-sm font-mono tabular-nums mt-0.5 ${
                   d1Changed
@@ -375,7 +375,7 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
               </dd>
             </div>
             <div>
-              <dt className="text-light-on-surface-variant">D9 {isEn ? 'Navamsha' : 'नवांश लग्न'}</dt>
+              <dt className="text-light-on-surface-variant dark:text-dark-on-surface-variant">D9 {isEn ? 'Navamsha' : 'नवांश लग्न'}</dt>
               <dd
                 className={`font-bold text-sm mt-0.5 ${
                   d9Changed
@@ -388,13 +388,13 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
               </dd>
             </div>
             <div>
-              <dt className="text-light-on-surface-variant">{isEn ? 'Lagna Nakshatra' : 'लग्न नक्षत्र'}</dt>
+              <dt className="text-light-on-surface-variant dark:text-dark-on-surface-variant">{isEn ? 'Lagna Nakshatra' : 'लग्न नक्षत्र'}</dt>
               <dd className="font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
                 {candidateKundali.lagnaNakshatraHi} · {isEn ? 'Pada' : 'पद'} {candidateKundali.lagnaPada}
               </dd>
             </div>
             <div>
-              <dt className="text-light-on-surface-variant">{isEn ? 'Moon Nakshatra' : 'चन्द्र नक्षत्र'}</dt>
+              <dt className="text-light-on-surface-variant dark:text-dark-on-surface-variant">{isEn ? 'Moon Nakshatra' : 'चन्द्र नक्षत्र'}</dt>
               <dd
                 className={`font-semibold mt-0.5 ${
                   moonPadaChanged
@@ -407,7 +407,7 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
               </dd>
             </div>
             <div className="col-span-2">
-              <dt className="text-light-on-surface-variant">{isEn ? 'Active Dasha Axis' : 'सक्रिय दशा'}</dt>
+              <dt className="text-light-on-surface-variant dark:text-dark-on-surface-variant">{isEn ? 'Active Dasha Axis' : 'सक्रिय दशा'}</dt>
               <dd
                 className={`font-semibold mt-0.5 ${
                   dashaChanged

@@ -67,7 +67,7 @@ export const D3RashiTransitAlert: React.FC<D3RashiTransitAlertProps> = ({ langua
         .attr('x', cx)
         .attr('y', 18)
         .attr('text-anchor', 'middle')
-        .attr('class', 'text-[9px] font-mono fill-current text-light-on-surface-variant')
+        .attr('class', 'text-[10px] font-mono tabular-nums fill-current text-light-on-surface-variant dark:text-dark-on-surface-variant')
         .text(t.date);
     });
   }, [isEn]);
@@ -83,8 +83,13 @@ export const D3RashiTransitAlert: React.FC<D3RashiTransitAlertProps> = ({ langua
         </p>
       </div>
 
-      <div className="w-full overflow-x-auto no-scrollbar">
-        <svg ref={svgRef} className="w-full h-auto min-w-[340px] sm:min-w-0" />
+      <div className="w-full overflow-x-auto no-scrollbar overscroll-x-contain">
+        <svg
+          ref={svgRef}
+          className="w-full h-auto min-w-[340px] sm:min-w-0"
+          role="img"
+          aria-label={pickLang(languageMode, 'राशि गोचर प्रवेश अलर्ट समयरेखा', 'Rashi transit ingress alert timeline')}
+        />
       </div>
     </div>
   );

@@ -309,7 +309,7 @@ export const InstantActionAdvisorCard: React.FC<InstantActionAdvisorCardProps> =
             <button
               type="button"
               onClick={onExploreMuhurat}
-              className="text-xs font-semibold text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap"
+              className="text-xs font-semibold text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               {isEn ? 'Full Muhurat →' : 'संपूर्ण मुहूर्त →'}
             </button>

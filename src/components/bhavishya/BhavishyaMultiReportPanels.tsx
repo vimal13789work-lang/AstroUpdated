@@ -296,7 +296,7 @@ export const GrandConsensusDecisionPanel: React.FC<{
                       <span className="font-bold text-light-on-surface dark:text-dark-on-surface">
                         {isEn ? eng.engineNameEn : eng.engineNameHi}
                       </span>
-                      <span className="text-[11px] font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <span className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         · {voteText}
                       </span>
                       {onChangeSubView && ENGINE_TO_ORACLE_SUBVIEW[eng.engineId] && (
@@ -414,7 +414,7 @@ export const DiscrepancyResolverPanel: React.FC<{
               className="rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-3 flex flex-col justify-between gap-2 text-xs"
             >
               <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span className="text-[10px] font-mono tabular-nums uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {isEn ? layer.timeframeEn : layer.timeframeHi}
                 </span>
                 <h4 className="font-bold text-light-on-surface dark:text-dark-on-surface leading-snug">
@@ -827,7 +827,7 @@ export const KarmicDebtAuditorPanel: React.FC<{
         {/* Soul Coordinates Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           <div className="rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-3 flex flex-col gap-0.5">
-            <span className="text-[10px] font-mono uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span className="text-[10px] font-mono tabular-nums uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn ? 'Jaimini Atmakaraka (Soul)' : 'जैमिनी आत्मकारक (AK)'}
             </span>
             <span className="font-bold text-light-on-surface dark:text-dark-on-surface">
@@ -840,7 +840,7 @@ export const KarmicDebtAuditorPanel: React.FC<{
           </div>
 
           <div className="rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-3 flex flex-col gap-0.5">
-            <span className="text-[10px] font-mono uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span className="text-[10px] font-mono tabular-nums uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn ? 'Gnatikaraka & Darakaraka' : 'ज्ञातिकारक (GK) व दारकारक (DK)'}
             </span>
             <span className="font-bold text-light-on-surface dark:text-dark-on-surface">
@@ -852,7 +852,7 @@ export const KarmicDebtAuditorPanel: React.FC<{
           </div>
 
           <div className="rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-3 flex flex-col gap-0.5">
-            <span className="text-[10px] font-mono uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span className="text-[10px] font-mono tabular-nums uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn ? 'Nadi Rahu–Ketu Axis' : 'नंदी नाड़ी राहु-केतु अक्ष'}
             </span>
             <span className="font-bold font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface">
@@ -866,7 +866,7 @@ export const KarmicDebtAuditorPanel: React.FC<{
           </div>
 
           <div className="rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-3 flex flex-col gap-0.5">
-            <span className="text-[10px] font-mono uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span className="text-[10px] font-mono tabular-nums uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn ? 'Lal Kitab 9-Rin Status' : 'लाल किताब ९-ऋण स्थिति'}
             </span>
             <span className="font-bold font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface">
@@ -1050,10 +1050,10 @@ export const LiveTriClockPilotPanel: React.FC<{
         {/* Now vs Next Peak Quick Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
           <div className="rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-3 flex flex-col gap-1">
-            <span className="text-[10px] font-mono uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span className="text-[10px] font-mono tabular-nums uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn ? 'Active Window Right Now' : 'वर्तमान सक्रिय याम'}
             </span>
-            <span className="font-mono font-bold text-sm text-light-on-surface dark:text-dark-on-surface">
+            <span className="font-mono tabular-nums font-bold text-sm text-light-on-surface dark:text-dark-on-surface">
               {cur.slot.timeRangeLabel}
             </span>
             <span className="font-semibold text-light-primary dark:text-dark-primary">
@@ -1066,12 +1066,12 @@ export const LiveTriClockPilotPanel: React.FC<{
           </div>
 
           <div className="rounded border border-emerald-700/30 dark:border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 p-3 flex flex-col gap-1">
-            <span className="text-[10px] font-mono uppercase text-emerald-900 dark:text-emerald-300">
+            <span className="text-[10px] font-mono tabular-nums uppercase text-emerald-900 dark:text-emerald-300">
               {isEn ? 'Next Peak Triple-Green Window' : 'अगला श्रेष्ठ त्रि-घड़ी स्वर्ण याम'}
             </span>
             {pilot.nextPeakEntry ? (
               <>
-                <span className="font-mono font-bold text-sm text-emerald-900 dark:text-emerald-200">
+                <span className="font-mono tabular-nums font-bold text-sm text-emerald-900 dark:text-emerald-200">
                   {pilot.nextPeakEntry.slot.timeRangeLabel}
                 </span>
                 <span className="text-light-on-surface dark:text-dark-on-surface">
@@ -1094,7 +1094,7 @@ export const LiveTriClockPilotPanel: React.FC<{
           </div>
 
           <div className="rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-3 flex flex-col gap-1">
-            <span className="text-[10px] font-mono uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span className="text-[10px] font-mono tabular-nums uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn ? 'Immediate Action Guidance' : 'इस समय क्या करें / क्या टालें'}
             </span>
             <p className="text-emerald-900 dark:text-emerald-300">
@@ -1150,7 +1150,7 @@ export const LiveTriClockPilotPanel: React.FC<{
                     </span>
                     <span className={`font-bold ${toneClass}`}>{fmt(entry.triClockScore)}%</span>
                   </div>
-                  <span className="font-mono text-[11px] font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+                  <span className="font-mono tabular-nums text-[11px] font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
                     {entry.slot.timeRangeLabel}
                   </span>
                   <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">

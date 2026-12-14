@@ -134,7 +134,7 @@ export const D3NakshatraPhaseMap: React.FC<D3NakshatraPhaseMapProps> = ({ pancha
       .attr('transform', (d) => `translate(${outerArc.centroid(d)})`)
       .attr('text-anchor', 'middle')
       .attr('dominant-baseline', 'central')
-      .attr('class', 'text-[9px] font-mono font-bold fill-light-on-surface-variant dark:fill-dark-on-surface-variant')
+      .attr('class', 'text-[10px] font-mono tabular-nums font-bold fill-light-on-surface-variant dark:fill-dark-on-surface-variant')
       .text((d) => (d.data.index === currentNakIdx ? '🌙' : d.data.index + 1));
 
     // Center Moon Orb representing the active transit
@@ -174,21 +174,26 @@ export const D3NakshatraPhaseMap: React.FC<D3NakshatraPhaseMapProps> = ({ pancha
             {pickLang(languageMode, 'नक्षत्र फेज-मैप व चन्द्र स्थिति', 'Nakshatra Phase-Map & Moon Position')}
           </h2>
         </div>
-        <div className="text-xs font-mono px-3 py-1.5 rounded-lg bg-emerald-500/10 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 self-start sm:self-auto">
+        <div className="text-xs font-mono tabular-nums px-3 py-1.5 rounded-lg bg-emerald-500/10 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 self-start sm:self-auto">
           {pickLang(languageMode, 'सक्रिय चन्द्र नक्षत्र:', 'Active Moon Nakshatra:')} <strong className="font-bold">{activeNakshatraName}</strong>
         </div>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         <div className="lg:col-span-7 flex justify-center">
-          <svg ref={svgRef} className="w-full max-w-[420px] h-auto" />
+          <svg
+            ref={svgRef}
+            className="w-full max-w-[420px] h-auto"
+            role="img"
+            aria-label={pickLang(languageMode, `२७ नक्षत्र मण्डल — सक्रिय नक्षत्र ${activeNakshatraName}`, `27 Nakshatra phase mandala showing active Moon Nakshatra ${activeNakshatraName}`)}
+          />
         </div>
 
         <div className="lg:col-span-5 flex flex-col gap-4">
           <div className="p-5 rounded-xl border border-emerald-500/30 bg-white/80 dark:bg-dark-surface-container space-y-3 shadow-sm">
             <div className="flex items-center justify-between border-b border-emerald-500/25 pb-2">
               <div>
-                <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+                <span className="text-[11px] font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
                   {pickLang(languageMode, `नक्षत्र #${selectedNak.index + 1}`, `Nakshatra #${selectedNak.index + 1}`)}
                 </span>
                 <h3 className="font-headline text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
@@ -196,13 +201,13 @@ export const D3NakshatraPhaseMap: React.FC<D3NakshatraPhaseMapProps> = ({ pancha
                 </h3>
               </div>
               {selectedNak.index === currentNakIdx && (
-                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500 text-white animate-pulse">
+                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500 text-white">
                   {pickLang(languageMode, 'वर्तमान चन्द्र', 'Current Moon')}
                 </span>
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs font-mono">
+            <div className="grid grid-cols-2 gap-3 text-xs font-mono tabular-nums">
               <div className="p-2.5 rounded-lg bg-emerald-500/5 dark:bg-emerald-950/30">
                 <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant block text-[10px]">
                   {pickLang(languageMode, 'स्वामी ग्रह', 'Ruling Lord')}

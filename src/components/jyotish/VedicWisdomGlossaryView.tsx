@@ -320,6 +320,8 @@ export const VedicWisdomGlossaryView: React.FC<VedicWisdomGlossaryViewProps> = (
     if (wisdomLoading) return;
     setWisdomLoading(true);
     setWisdomNote(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 15000);
     try {
       const tithiLimb = panchang.limbs.find((l) => l.key === 'tithi');
       const nakshatraLimb = panchang.limbs.find((l) => l.key === 'nakshatra');
@@ -330,6 +332,7 @@ export const VedicWisdomGlossaryView: React.FC<VedicWisdomGlossaryViewProps> = (
         const res = await fetch('/api/panchang-wisdom', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             dateStrHi: panchang.dateStrHi,
             weekdayHi: panchang.weekdayHi,
@@ -346,6 +349,7 @@ export const VedicWisdomGlossaryView: React.FC<VedicWisdomGlossaryViewProps> = (
             refresh: true,
           }),
         });
+        window.clearTimeout(timeoutId);
         const data = (await res.json()) as {
           wisdom?: OfflinePanchangWisdomData;
           error?: string;
@@ -362,6 +366,7 @@ export const VedicWisdomGlossaryView: React.FC<VedicWisdomGlossaryViewProps> = (
         const res = await fetch('/api/vedic-insights', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             focus: wisdomMode,
             dateStrHi: panchang.dateStrHi,
@@ -378,6 +383,7 @@ export const VedicWisdomGlossaryView: React.FC<VedicWisdomGlossaryViewProps> = (
             refresh: true,
           }),
         });
+        window.clearTimeout(timeoutId);
         const data = (await res.json()) as {
           insight?: OfflineVedicInsightData;
           error?: string;
@@ -400,6 +406,7 @@ export const VedicWisdomGlossaryView: React.FC<VedicWisdomGlossaryViewProps> = (
         )
       );
     } finally {
+      window.clearTimeout(timeoutId);
       setWisdomLoading(false);
     }
   };
@@ -450,7 +457,7 @@ export const VedicWisdomGlossaryView: React.FC<VedicWisdomGlossaryViewProps> = (
               type="button"
               onClick={handleDeepenWisdom}
               disabled={wisdomLoading}
-              className="px-3.5 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary disabled:opacity-50 whitespace-nowrap"
+              className="px-3.5 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary disabled:opacity-50 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
             >
               {wisdomLoading
                 ? pickLang(languageMode, 'व्याख्या बन रही है...', 'Generating...')
@@ -561,9 +568,14 @@ export const VedicWisdomGlossaryView: React.FC<VedicWisdomGlossaryViewProps> = (
 
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <input
-              type="search"
+              type="text"
+              inputMode="search"
               value={glossarySearch}
               onChange={(e) => setGlossarySearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setGlossarySearch('');
+              }}
+              aria-label={pickLang(languageMode, 'वैदिक शब्दकोश में खोजें', 'Filter Vedic glossary terms')}
               placeholder={pickLang(
                 languageMode,
                 'शब्द खोजें (तिथि, अयनांश, नवांश, गण)...',
@@ -574,7 +586,7 @@ export const VedicWisdomGlossaryView: React.FC<VedicWisdomGlossaryViewProps> = (
           </div>
         </header>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 overscroll-x-contain">
           {CATEGORY_TABS.map((cat) => (
             <button
               key={cat.id}

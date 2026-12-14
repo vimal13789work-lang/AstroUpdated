@@ -116,7 +116,7 @@ export const DualTransitNatalChartCard: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
         <div className="flex items-center gap-2.5">
           <span className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500/20 to-indigo-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold">
-            <span className="material-symbols-outlined text-[22px]">layers</span>
+            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">layers</span>
           </span>
           <div>
             <div className="flex items-center gap-2">
@@ -232,28 +232,28 @@ export const DualTransitNatalChartCard: React.FC = () => {
       <div className="flex flex-wrap items-center gap-2 text-xs">
         {isSadeSati ? (
           <div className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-900 dark:text-amber-200 flex items-center gap-1.5 font-medium">
-            <span className="material-symbols-outlined text-[15px] text-amber-600">warning</span>
+            <span className="material-symbols-outlined text-[15px] text-amber-600" aria-hidden="true">warning</span>
             <span>
               <strong>साढ़े साती सक्रिय:</strong> गोचर शनि जन्म चन्द्र से {shaniFromMoon === 12 ? 'द्वादश (प्रथम चरण)' : shaniFromMoon === 1 ? 'प्रथम (द्वितीय चरण - शिखर)' : 'द्वितीय (तृतीय चरण)'} भाव में है।
             </span>
           </div>
         ) : isAshtamaShani ? (
           <div className="px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-900 dark:text-rose-200 flex items-center gap-1.5 font-medium">
-            <span className="material-symbols-outlined text-[15px] text-rose-600">report</span>
+            <span className="material-symbols-outlined text-[15px] text-rose-600" aria-hidden="true">report</span>
             <span>
               <strong>अष्टम शनि गोचर:</strong> शनि अष्टम भाव में संचरण कर रहे हैं — स्वास्थ्य व वाणी में संयम रखें।
             </span>
           </div>
         ) : (
           <div className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5 font-medium">
-            <span className="material-symbols-outlined text-[15px] text-emerald-600">check_circle</span>
+            <span className="material-symbols-outlined text-[15px] text-emerald-600" aria-hidden="true">check_circle</span>
             <span>शनि साढ़े साती मुक्त गोचर (चन्द्र से {shaniFromMoon}वें भाव में)</span>
           </div>
         )}
 
         {isGuruBenefic && (
           <div className="px-3 py-1 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-900 dark:text-sky-200 flex items-center gap-1.5 font-medium">
-            <span className="material-symbols-outlined text-[15px] text-sky-600">auto_awesome</span>
+            <span className="material-symbols-outlined text-[15px] text-sky-600" aria-hidden="true">auto_awesome</span>
             <span>
               <strong>शुभ गुरु गोचर:</strong> देवगुरु बृहस्पति जन्म चन्द्र से {guruFromMoon}वें भाव में शुभ फलदायक हैं।
             </span>
@@ -296,13 +296,13 @@ export const DualTransitNatalChartCard: React.FC = () => {
               <>
                 <span className="flex items-center gap-1 font-semibold text-light-on-surface dark:text-dark-on-surface">
                   <span>ग्रहⁿ</span>
-                  <span className="text-[10px] text-light-on-surface-variant font-normal">
+                  <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant font-normal">
                     = जन्म कुण्डली (Natal)
                   </span>
                 </span>
                 <span className="flex items-center gap-1 font-semibold text-light-primary dark:text-dark-primary">
                   <span>ग्रहᵗ</span>
-                  <span className="text-[10px] text-light-on-surface-variant font-normal">
+                  <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant font-normal">
                     = आज का लाइव गोचर (Transit)
                   </span>
                 </span>
@@ -316,7 +316,7 @@ export const DualTransitNatalChartCard: React.FC = () => {
         <div className="lg:col-span-5 rounded-xl border border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low dark:bg-dark-surface-container-low p-4 space-y-3">
           <div className="flex items-center justify-between border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-2">
             <h4 className="font-semibold text-sm text-light-on-surface dark:text-dark-on-surface flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[18px] text-light-primary">
+              <span className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary" aria-hidden="true">
                 travel_explore
               </span>
               <span>
@@ -325,7 +325,7 @@ export const DualTransitNatalChartCard: React.FC = () => {
                   : 'भाव विवरण (House Drilldown)'}
               </span>
             </h4>
-            <span className="text-[11px] text-light-on-surface-variant">
+            <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {selectedCell ? `${selectedCell.planets.length} ग्रह स्थित` : 'किसी भाव पर क्लिक करें'}
             </span>
           </div>
@@ -356,11 +356,11 @@ export const DualTransitNatalChartCard: React.FC = () => {
                             {p.nameHi}
                           </span>
                           {p.badge === 'ᵗ' ? (
-                            <span className="ml-1.5 px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-700 dark:text-sky-300 text-[10px] font-bold">
+                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-700 dark:text-sky-300 text-[10px] font-bold">
                               गोचर
                             </span>
                           ) : (
-                            <span className="ml-1.5 px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
+                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
                               जन्म
                             </span>
                           )}

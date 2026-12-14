@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
+import { formatDateParam } from '../../lib/appRouter';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { formatDigits } from '../../lib/numeralUtils';
 import { SmallResultPill } from '../common/SmallResultPill';
@@ -218,7 +219,7 @@ export const PrashnaQuestionPanel: React.FC<{
             <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Your Question (Sankalpa Prashna)' : 'आपका प्रश्न (संकल्प प्रश्न)'}
             </span>
-            <input
+            <input aria-label="Input in Bhavishya Advanced Panels"
               type="text"
               value={question}
               onChange={(e) => {
@@ -238,7 +239,7 @@ export const PrashnaQuestionPanel: React.FC<{
             <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'KP Seed (1–249)' : 'KP अंक (१–२४९)'}
             </span>
-            <input
+            <input aria-label="Enter numeric value"
               type="number"
               min={1}
               max={249}
@@ -258,7 +259,7 @@ export const PrashnaQuestionPanel: React.FC<{
             <button
               type="button"
               onClick={handleGenerateSeed}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-light-primary/60 dark:border-dark-primary/60 bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary font-semibold whitespace-nowrap hover:bg-light-primary/15 transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-light-primary/60 dark:border-dark-primary/60 bg-light-primary/10 dark:bg-dark-primary/15 text-light-primary dark:text-dark-primary font-semibold whitespace-nowrap hover:bg-light-primary/15 dark:hover:bg-dark-primary/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 casino
@@ -323,7 +324,7 @@ export const PrashnaQuestionPanel: React.FC<{
                     generalLifeImpact: isEn
                       ? result.generalLifeImpactEn
                       : result.generalLifeImpactHi,
-                    targetDateIso: refDate.toISOString().slice(0, 10),
+                    targetDateIso: formatDateParam(refDate),
                   });
                   setSavedNotice(true);
                 }}
@@ -563,7 +564,7 @@ export const HistoricalBacktesterPanel: React.FC<{
             <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Event Date' : 'घटना की तिथि'}
             </span>
-            <input
+            <input aria-label="Select date"
               type="date"
               value={newDateStr}
               onChange={(e) => setNewDateStr(e.target.value)}
@@ -576,7 +577,7 @@ export const HistoricalBacktesterPanel: React.FC<{
             <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Category' : 'श्रेणी'}
             </span>
-            <select
+            <select aria-label="Select filter mode"
               value={newCategory}
               onChange={(e) => setNewCategory(e.target.value as PastEventCategory)}
               className="px-2.5 py-2 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface"
@@ -593,7 +594,7 @@ export const HistoricalBacktesterPanel: React.FC<{
             <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'What Happened?' : 'क्या प्रमुख घटना घटी थी?'}
             </span>
-            <input
+            <input aria-label="Input in Bhavishya Advanced Panels"
               type="text"
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
@@ -607,7 +608,7 @@ export const HistoricalBacktesterPanel: React.FC<{
           <div className="sm:col-span-2">
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold whitespace-nowrap cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                 add
@@ -673,7 +674,7 @@ export const HistoricalBacktesterPanel: React.FC<{
                   type="button"
                   onClick={() => handleDelete(rep.milestone.id)}
                   aria-label={isEn ? 'Remove past event' : 'घटना हटाएँ'}
-                  className="p-1 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-rose-700 cursor-pointer"
+                  className="p-1 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-rose-700 cursor-pointer transition-colors"
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     delete_outline
@@ -847,7 +848,7 @@ export const TwoPersonCompatibilityPanel: React.FC<{
               <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
                 {isEn ? 'Saved Profile' : 'सहेजा परिवारजन'}
               </span>
-              <select
+              <select aria-label="Select option"
                 value={selectedFamilyId}
                 onChange={(e) => handleSelectSaved(e.target.value)}
                 className="px-2.5 py-2 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface"
@@ -866,7 +867,7 @@ export const TwoPersonCompatibilityPanel: React.FC<{
             <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Person 2 Name' : 'द्वितीय व्यक्ति का नाम'}
             </span>
-            <input
+            <input aria-label="Enter name"
               type="text"
               value={partnerName}
               onChange={(e) => {
@@ -881,7 +882,7 @@ export const TwoPersonCompatibilityPanel: React.FC<{
             <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Birth Date' : 'जन्म तिथि'}
             </span>
-            <input
+            <input aria-label="Select date"
               type="date"
               value={partnerDate}
               onChange={(e) => {
@@ -896,7 +897,7 @@ export const TwoPersonCompatibilityPanel: React.FC<{
             <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Birth Time' : 'जन्म समय'}
             </span>
-            <input
+            <input aria-label="Select time"
               type="time"
               value={partnerTime}
               onChange={(e) => {
@@ -911,7 +912,7 @@ export const TwoPersonCompatibilityPanel: React.FC<{
             <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Birth City' : 'जन्म स्थान'}
             </span>
-            <select
+            <select aria-label="Select city"
               value={partnerCityId}
               onChange={(e) => {
                 setSelectedFamilyId('custom');
@@ -1007,25 +1008,23 @@ export const Unified43DayRemedyTrackerPanel: React.FC<{
   );
 
   const [tracker, setTracker] = useState<RemedyTrackerState>(() => loadRemedyTrackerState());
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = formatDateParam(new Date());
 
   const handleCheckInToday = (id: string) => {
-    setTracker((prev) => {
-      const currentDays = prev.daysCompleted[id] ?? 0;
-      const alreadyToday = prev.lastCheckedDate[id] === todayIso;
-      const nextDays = alreadyToday
-        ? Math.max(0, currentDays - 1)
-        : Math.min(43, currentDays + 1);
-      const next: RemedyTrackerState = {
-        daysCompleted: { ...prev.daysCompleted, [id]: nextDays },
-        lastCheckedDate: {
-          ...prev.lastCheckedDate,
-          [id]: alreadyToday ? '' : todayIso,
-        },
-      };
-      saveRemedyTrackerState(next);
-      return next;
-    });
+    const currentDays = tracker.daysCompleted[id] ?? 0;
+    const alreadyToday = tracker.lastCheckedDate[id] === todayIso;
+    const nextDays = alreadyToday
+      ? Math.max(0, currentDays - 1)
+      : Math.min(43, currentDays + 1);
+    const next: RemedyTrackerState = {
+      daysCompleted: { ...tracker.daysCompleted, [id]: nextDays },
+      lastCheckedDate: {
+        ...tracker.lastCheckedDate,
+        [id]: alreadyToday ? '' : todayIso,
+      },
+    };
+    setTracker(next);
+    saveRemedyTrackerState(next);
   };
 
   const handleResetOne = (id: string) => {
@@ -1125,7 +1124,7 @@ export const Unified43DayRemedyTrackerPanel: React.FC<{
                 <div className="flex flex-col gap-2">
                   <div className="w-full h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
                     <div
-                      className="h-full bg-emerald-600 dark:bg-emerald-400 transition-all"
+                      className="h-full bg-emerald-600 dark:bg-emerald-400 transition-all motion-reduce:transition-none"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -1157,7 +1156,7 @@ export const Unified43DayRemedyTrackerPanel: React.FC<{
                       <button
                         type="button"
                         onClick={() => handleResetOne(item.id)}
-                        className="text-[11px] text-light-on-surface-variant hover:text-rose-700 cursor-pointer"
+                        className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-rose-700 cursor-pointer transition-colors"
                       >
                         {isEn ? 'Reset' : 'रीसेट'}
                       </button>
@@ -1290,7 +1289,7 @@ export const DecisionJournalPanel: React.FC<{
                       type="button"
                       onClick={() => onDeleteEntry(entry.id)}
                       aria-label={isEn ? 'Delete entry' : 'प्रविष्टि हटाएँ'}
-                      className="p-1 text-light-on-surface-variant hover:text-rose-700 cursor-pointer"
+                      className="p-1 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-rose-700 cursor-pointer transition-colors"
                     >
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                         delete_outline
@@ -1308,7 +1307,7 @@ export const DecisionJournalPanel: React.FC<{
                     <span className="text-[11px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
                       {isEn ? 'Outcome:' : 'परिणाम:'}
                     </span>
-                    <select
+                    <select aria-label="Select option"
                       value={entry.outcome}
                       onChange={(e) =>
                         onUpdateEntry(entry.id, {
@@ -1325,7 +1324,7 @@ export const DecisionJournalPanel: React.FC<{
                   </div>
 
                   <div className="sm:col-span-8">
-                    <input
+                    <input aria-label="Enter note"
                       type="text"
                       value={entry.notes}
                       onChange={(e) => onUpdateEntry(entry.id, { notes: e.target.value })}
@@ -1382,16 +1381,19 @@ export const BhavishyaForecastDossierModal: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain print:hidden"
       role="dialog"
       aria-modal="true"
       aria-label={isEn ? 'Printable Forecast Dossier' : 'प्रिंट योग्य भविष्य महा-दस्तावेज़'}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-2xl flex flex-col">
+      <div className="w-full max-w-4xl max-h-[90dvh] overflow-y-auto rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low shadow-2xl flex flex-col overscroll-contain">
         {/* Modal Action Bar (hidden on print) */}
         <div className="no-print sticky top-0 z-10 flex items-center justify-between gap-2 px-4 py-3 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary">
+            <span className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary" aria-hidden="true">
               description
             </span>
             <span className="font-headline text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
@@ -1415,7 +1417,7 @@ export const BhavishyaForecastDossierModal: React.FC<{
             <button
               type="button"
               onClick={onClose}
-              className="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-on-surface dark:text-dark-on-surface cursor-pointer"
+              className="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-on-surface dark:text-dark-on-surface cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
             >
               {isEn ? 'Close' : 'बंद करें'}
             </button>
@@ -1426,13 +1428,13 @@ export const BhavishyaForecastDossierModal: React.FC<{
         <div className="p-5 sm:p-7 flex flex-col gap-5 text-xs text-light-on-surface dark:text-dark-on-surface">
           <header className="pb-4 border-b border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap justify-between gap-3">
             <div className="flex flex-col gap-1">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-light-primary dark:text-dark-primary">
+              <span className="font-mono tabular-nums text-[11px] uppercase tracking-wider text-light-primary dark:text-dark-primary">
                 {isEn ? 'Vedic Multi-Oracle Life Forecast Dossier' : 'वैदिक बहु-शास्त्र जीवन पूर्वानुमान महा-पत्रिका'}
               </span>
               <h2 className="font-headline text-xl font-bold">
                 {seekerName || (isEn ? 'Seeker' : 'साधक')} · {targetDateIso}
               </h2>
-              <div className="font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <div className="font-mono tabular-nums text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {kundali.lagnaRashiNameHi} लग्न · {kundali.avakahada.janmaRashiHi} ·{' '}
                 {kundali.avakahada.janmaNakshatraHi} (चरण {fmt(kundali.avakahada.janmaPada)}) ·{' '}
                 {isEn ? unifiedForecast.activeDashaTriadEn : unifiedForecast.activeDashaTriadHi}
@@ -1493,15 +1495,15 @@ export const BhavishyaForecastDossierModal: React.FC<{
             <h3 className="font-headline text-sm font-bold text-light-primary dark:text-dark-primary">
               {isEn ? '3. 7-Planet Dasha × Gochar × Ashtakavarga Ledger' : '३. सप्तग्रह दशा × गोचर × अष्टकवर्ग संयुक्त फल'}
             </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-[11px]">
+            <div className="overflow-x-auto overscroll-x-contain">
+              <table aria-label="Bhavishya Advanced Panels data table" className="w-full text-left border-collapse text-[11px]">
                 <thead>
                   <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant">
-                    <th className="py-1.5 pr-2">{isEn ? 'Planet' : 'ग्रह'}</th>
-                    <th className="py-1.5 px-2">{isEn ? 'Gochar' : 'गोचर'}</th>
-                    <th className="py-1.5 px-2 text-right">BAV / SAV</th>
-                    <th className="py-1.5 px-2 text-right">{isEn ? 'Score' : 'बल'}</th>
-                    <th className="py-1.5 pl-2">{isEn ? 'General Life Impact' : 'संयुक्त फल'}</th>
+                    <th scope="col" className="py-1.5 pr-2">{isEn ? 'Planet' : 'ग्रह'}</th>
+                    <th scope="col" className="py-1.5 px-2">{isEn ? 'Gochar' : 'गोचर'}</th>
+                    <th scope="col" className="py-1.5 px-2 text-right">BAV / SAV</th>
+                    <th scope="col" className="py-1.5 px-2 text-right">{isEn ? 'Score' : 'बल'}</th>
+                    <th scope="col" className="py-1.5 pl-2">{isEn ? 'General Life Impact' : 'संयुक्त फल'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/40">
@@ -1510,7 +1512,7 @@ export const BhavishyaForecastDossierModal: React.FC<{
                       <td className="py-1.5 pr-2 font-bold whitespace-nowrap">
                         {row.symbol} {isEn ? row.nameEn : row.nameHi}
                       </td>
-                      <td className="py-1.5 px-2 font-mono whitespace-nowrap">
+                      <td className="py-1.5 px-2 font-mono tabular-nums whitespace-nowrap">
                         {isEn
                           ? `${row.transitRashiEn} (M-H${row.houseFromMoon})`
                           : `${row.transitRashiHi} (चन्द्र ${fmt(row.houseFromMoon)})`}

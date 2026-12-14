@@ -202,7 +202,8 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
   };
 
   const handleExportNote = () => {
-    const content = `KUNDALI CONSULTATION NOTES — ${kundali.name || 'Native'}\nSaved: ${new Date().toLocaleString()}\n\n${noteDraft}`;
+    const locale = isEn ? 'en-IN' : 'hi-IN';
+    const content = `KUNDALI CONSULTATION NOTES — ${kundali.name || 'Native'}\nSaved: ${new Date().toLocaleString(locale)}\n\n${noteDraft}`;
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -211,7 +212,7 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
 
   // Selected House Inspector Details
@@ -224,7 +225,7 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
   const incomingAspects = aspects.aspects.filter((a) => a.to.house === selectedHouse);
 
   const tabs: { id: ExplorerTabId; en: string; hi: string; icon: string }[] = [
-    { id: 'planets-d9', en: 'Planets & D1/D9', hi: 'ग्रह व D1/D9 तुलना', icon: 'planet' },
+    { id: 'planets-d9', en: 'Planets & D1/D9', hi: 'ग्रह व D1/D9 तुलना', icon: 'public' },
     { id: 'houses', en: '12-House Inspector', hi: '१२ भाव निरीक्षक', icon: 'grid_view' },
     { id: 'jaimini', en: 'Jaimini & Ishta Devata', hi: 'जैमिनी व इष्ट देव', icon: 'self_improvement' },
     { id: 'maitri-elements', en: 'Maitri & Elements', hi: 'पंचधा मैत्री व तत्व', icon: 'hub' },
@@ -251,7 +252,7 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
         <button
           type="button"
           onClick={handleCopyPassport}
-          className="px-3 py-1.5 rounded border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary hover:bg-light-primary/10 text-label-sm font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+          className="px-3 py-1.5 rounded border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/10 text-label-sm font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
         >
           <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
             content_copy
@@ -261,7 +262,7 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
       </div>
 
       {/* Sub-Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" role="tablist">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 overscroll-x-contain" role="tablist">
         {tabs.map((t) => {
           const active = activeTab === t.id;
           return (
@@ -317,7 +318,7 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
               <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isEn ? 'Sort:' : 'क्रम:'}
               </span>
-              <select
+              <select aria-label="Select planet"
                 value={planetSort}
                 onChange={(e) => setPlanetSort(e.target.value as PlanetSortId)}
                 className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-2 py-1 text-xs text-light-on-surface dark:text-dark-on-surface"
@@ -336,15 +337,15 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
                 : 'आपकी कुंडली में इस फ़िल्टर से कोई ग्रह मेल नहीं खाता।'}
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-body-xs">
+            <div className="overflow-x-auto overscroll-x-contain">
+              <table aria-label="Janam Kundali planetary positions table" className="w-full text-left border-collapse text-body-xs">
                 <thead>
                   <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    <th className="py-2 pr-3 font-semibold">{isEn ? 'Planet' : 'ग्रह'}</th>
-                    <th className="py-2 px-2 font-semibold">{isEn ? 'D1 Placement' : 'D1 स्थिति'}</th>
-                    <th className="py-2 px-2 font-semibold">{isEn ? 'D9 Navamsha' : 'D9 नवांश'}</th>
-                    <th className="py-2 px-2 font-semibold text-right">{isEn ? 'Shadbala' : 'षड्बल'}</th>
-                    <th className="py-2 pl-2 font-semibold">{isEn ? 'Special Signals' : 'विशेष स्थिति'}</th>
+                    <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Planet' : 'ग्रह'}</th>
+                    <th scope="col" className="py-2 px-2 font-semibold">{isEn ? 'D1 Placement' : 'D1 स्थिति'}</th>
+                    <th scope="col" className="py-2 px-2 font-semibold">{isEn ? 'D9 Navamsha' : 'D9 नवांश'}</th>
+                    <th scope="col" className="py-2 px-2 font-semibold text-right">{isEn ? 'Shadbala' : 'षड्बल'}</th>
+                    <th scope="col" className="py-2 pl-2 font-semibold">{isEn ? 'Special Signals' : 'विशेष स्थिति'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">
@@ -555,7 +556,7 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
                 className="rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 p-2.5 flex flex-col gap-0.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-bold text-light-primary dark:text-dark-primary">
+                  <span className="font-mono tabular-nums text-[11px] font-bold text-light-primary dark:text-dark-primary">
                     {k.code} · {isEn ? k.titleEn : k.titleHi}
                   </span>
                   <span className="font-mono tabular-nums text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -573,7 +574,7 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
 
             {/* Janma Nakshatra Pada Card */}
             <div className="rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 p-2.5 flex flex-col gap-0.5 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50">
-              <span className="font-mono text-[11px] font-bold text-light-primary dark:text-dark-primary">
+              <span className="font-mono tabular-nums text-[11px] font-bold text-light-primary dark:text-dark-primary">
                 {isEn ? 'JANMA NAKSHATRA PADA' : 'जन्म नक्षत्र व चरण'}
               </span>
               <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
@@ -649,7 +650,7 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
             </div>
 
             {/* Compact 9x9 Panchadha Maitri Matrix */}
-            <div className="rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 p-3 overflow-x-auto">
+            <div className="rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 p-3 overflow-x-auto overscroll-x-contain">
               <div className="flex items-center justify-between gap-2 mb-2">
                 <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
                   {isEn ? 'Panchadha Maitri (5-Fold)' : 'पंचधा मैत्री चक्र'}
@@ -658,12 +659,12 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
                   {isEn ? 'BF·F·N·E·BE' : 'अ.मि·मि·सम·शत्रु'}
                 </span>
               </div>
-              <table className="w-full text-center border-collapse text-[10px] font-mono">
+              <table aria-label="Janam Kundali planetary positions table" className="w-full text-center border-collapse text-[10px] font-mono tabular-nums">
                 <thead>
                   <tr className="border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-                    <th className="py-1 text-left">↓/→</th>
+                    <th scope="col" className="py-1 text-left">↓/→</th>
                     {maitriRows.map((r) => (
-                      <th key={r.planetKey} className="py-1 px-0.5">
+                      <th scope="col" key={r.planetKey} className="py-1 px-0.5">
                         {getPlanetNameEn(r.planetKey).slice(0, 2)}
                       </th>
                     ))}
@@ -716,20 +717,20 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
                   type="button"
                   onClick={handleExportNote}
                   disabled={!noteDraft.trim()}
-                  className="px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[11px] hover:border-light-primary disabled:opacity-40 whitespace-nowrap"
+                  className="px-2 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[11px] hover:border-light-primary disabled:opacity-40 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
                 >
                   {isEn ? 'Export .txt' : 'डाउनलोड'}
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveNote}
-                  className="px-2.5 py-1 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[11px] font-medium whitespace-nowrap"
+                  className="px-2.5 py-1 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[11px] font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                 >
                   {isEn ? 'Save Notes' : 'सुरक्षित करें'}
                 </button>
               </div>
             </div>
-            <textarea
+            <textarea aria-label="Text entry in Kundali Deep Explorer Suite"
               rows={5}
               value={noteDraft}
               onChange={(e) => setNoteDraft(e.target.value)}
@@ -749,7 +750,7 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
                 {isEn ? 'Family Chart Quick-Diff' : 'पारिवारिक कुंडली त्वरित तुलना'}
               </span>
               {savedProfiles.length > 1 && (
-                <select
+                <select aria-label="Select profile"
                   value={compareProfileId}
                   onChange={(e) => setCompareProfileId(e.target.value)}
                   className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container px-2 py-1 text-xs"

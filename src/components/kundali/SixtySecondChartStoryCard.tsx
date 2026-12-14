@@ -267,7 +267,7 @@ export const SixtySecondChartStoryCard: React.FC = () => {
           <button
             type="button"
             onClick={handleCopySlide}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0 transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
               {copied ? 'check' : 'content_copy'}
@@ -277,7 +277,7 @@ export const SixtySecondChartStoryCard: React.FC = () => {
           <button
             type="button"
             onClick={handleExportPng}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-primary/40 dark:border-dark-primary/40 text-label-sm text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/15 whitespace-nowrap shrink-0 transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-primary/40 dark:border-dark-primary/40 text-label-sm text-light-primary dark:text-dark-primary hover:bg-light-primary/10 dark:hover:bg-dark-primary/15 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
           >
             <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
               download

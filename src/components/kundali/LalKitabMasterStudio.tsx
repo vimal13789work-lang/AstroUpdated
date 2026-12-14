@@ -1,3 +1,4 @@
+import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useToast } from '../../context/ToastContext';
@@ -13,6 +14,7 @@ import {
   PLANET_NAMES_HI,
   type LalKitabProblemMatch,
 } from '../../lib/lalKitabDeepEngine';
+import { formatDateParam } from '../../lib/appRouter';
 import { formatDigits } from '../../lib/numeralUtils';
 import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
 
@@ -25,16 +27,18 @@ interface Tracker43State {
   startDateIso: string;
 }
 
-const DEFAULT_TRACKER_STATE: Tracker43State = {
-  activeUpaay: '',
-  completedDays: [],
-  startDateIso: new Date().toISOString().slice(0, 10),
-};
+function getDefaultTrackerState(): Tracker43State {
+  return {
+    activeUpaay: '',
+    completedDays: [],
+    startDateIso: formatDateParam(new Date()),
+  };
+}
 
 function loadTrackerState(profileId: string): Tracker43State {
   try {
     const raw = localStorage.getItem(`${STORAGE_43DAY_KEY}_${profileId}`);
-    if (!raw) return { ...DEFAULT_TRACKER_STATE };
+    if (!raw) return getDefaultTrackerState();
     const parsed = JSON.parse(raw) as Partial<Tracker43State>;
     return {
       activeUpaay: typeof parsed.activeUpaay === 'string' ? parsed.activeUpaay : '',
@@ -44,10 +48,10 @@ function loadTrackerState(profileId: string): Tracker43State {
       startDateIso:
         typeof parsed.startDateIso === 'string'
           ? parsed.startDateIso
-          : new Date().toISOString().slice(0, 10),
+          : formatDateParam(new Date()),
     };
   } catch {
-    return { ...DEFAULT_TRACKER_STATE };
+    return getDefaultTrackerState();
   }
 }
 
@@ -358,7 +362,7 @@ export const LalKitabMasterStudio: React.FC = () => {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
     showToast(isEn ? 'Downloaded Lal Kitab text report' : 'लाल किताब रिपोर्ट डाउनलोड हुई', {
       tone: 'success',
     });
@@ -366,7 +370,7 @@ export const LalKitabMasterStudio: React.FC = () => {
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (el) el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'start' });
   };
 
   const homeAuditDoneCount = deepSuite.homeAuditItems.filter((item) => homeAuditChecked[item.id]).length;
@@ -445,7 +449,7 @@ export const LalKitabMasterStudio: React.FC = () => {
             <button
               type="button"
               onClick={handleCopySummary}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                 content_copy
@@ -455,7 +459,7 @@ export const LalKitabMasterStudio: React.FC = () => {
             <button
               type="button"
               onClick={handleDownloadTxt}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-700/60 dark:border-rose-400/60 bg-rose-700/10 text-xs font-semibold text-rose-900 dark:text-rose-200 hover:bg-rose-700/15 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-700/60 dark:border-rose-400/60 bg-rose-700/10 text-xs font-semibold text-rose-900 dark:text-rose-200 hover:bg-rose-700/15 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                 download
@@ -533,13 +537,13 @@ export const LalKitabMasterStudio: React.FC = () => {
                 {isEn ? 'Close' : 'बंद करें'}
               </button>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
+            <div className="overflow-x-auto overscroll-x-contain">
+              <table aria-label="Lal Kitab Master Studio data table" className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-[11px] uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    <th className="py-1.5 pr-3">{isEn ? 'Aspect' : 'पहलू'}</th>
-                    <th className="py-1.5 pr-3">{isEn ? 'Vedic Parashari' : 'वैदिक पराशरी'}</th>
-                    <th className="py-1.5">{isEn ? 'Lal Kitab System' : 'लाल किताब प्रणाली'}</th>
+                    <th scope="col" className="py-1.5 pr-3">{isEn ? 'Aspect' : 'पहलू'}</th>
+                    <th scope="col" className="py-1.5 pr-3">{isEn ? 'Vedic Parashari' : 'वैदिक पराशरी'}</th>
+                    <th scope="col" className="py-1.5">{isEn ? 'Lal Kitab System' : 'लाल किताब प्रणाली'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">
@@ -615,7 +619,7 @@ export const LalKitabMasterStudio: React.FC = () => {
 
       {/* Sticky Section Anchor Bar + In-Studio Search Filter (#47, #48) */}
       <div className="sticky top-[56px] z-20 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest/95 dark:bg-dark-surface-container/95 backdrop-blur-md px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full flex-1">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full flex-1 overscroll-x-contain">
           {anchorNav.map((nav) => (
             <button
               key={nav.id}
@@ -635,13 +639,27 @@ export const LalKitabMasterStudio: React.FC = () => {
             search
           </span>
           <input
-            type="search"
+            type="text"
+            inputMode="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setSearchQuery('');
+            }}
             placeholder={isEn ? 'Filter planets, houses, upaay…' : 'ग्रह, भाव या उपाय खोजें…'}
             aria-label={isEn ? 'Filter Lal Kitab studio' : 'लाल किताब खोजें'}
-            className="w-full pl-8 pr-3 py-1 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-xs text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary/40"
+            className="w-full pl-8 pr-7 py-1 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-xs text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary/40"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label={isEn ? 'Clear filter' : 'खोज साफ़ करें'}
+              className="absolute right-2 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface text-xs transition-colors"
+            >
+              ✕
+            </button>
+          )}
         </div>
       </div>
 
@@ -702,7 +720,7 @@ export const LalKitabMasterStudio: React.FC = () => {
                   {h.titleHi} · {h.rashiNameHi}
                 </div>
                 <span
-                  className={`font-mono text-[11px] font-semibold ${
+                  className={`font-mono tabular-nums text-[11px] font-semibold ${
                     h.verdict === 'good'
                       ? 'text-emerald-800 dark:text-emerald-300'
                       : h.verdict === 'challenging'
@@ -756,7 +774,7 @@ export const LalKitabMasterStudio: React.FC = () => {
             <button
               type="button"
               onClick={() => setOverrideAge(Math.max(1, deepSuite.runningAge - 1))}
-              className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-mono font-bold hover:border-light-primary whitespace-nowrap shrink-0"
+              className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-mono tabular-nums font-bold hover:border-light-primary whitespace-nowrap shrink-0 transition-colors"
             >
               −1 {isEn ? 'Yr' : 'वर्ष'}
             </button>
@@ -766,7 +784,7 @@ export const LalKitabMasterStudio: React.FC = () => {
             <button
               type="button"
               onClick={() => setOverrideAge(Math.min(120, deepSuite.runningAge + 1))}
-              className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-mono font-bold hover:border-light-primary whitespace-nowrap shrink-0"
+              className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-mono tabular-nums font-bold hover:border-light-primary whitespace-nowrap shrink-0 transition-colors"
             >
               +1 {isEn ? 'Yr' : 'वर्ष'}
             </button>
@@ -1009,7 +1027,7 @@ export const LalKitabMasterStudio: React.FC = () => {
                   </span>
                   {activeH.titleHi} · {activeH.rashiNameHi}
                 </div>
-                <div className="text-xs font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <div className="text-xs font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {activeH.occupantsHi.length > 0
                     ? activeH.occupantsHi.join(', ')
                     : isEn
@@ -1080,7 +1098,7 @@ export const LalKitabMasterStudio: React.FC = () => {
                     {isEn ? t.nameEn : t.nameHi}
                   </span>
                   <span
-                    className={`font-mono text-[11px] font-bold ${
+                    className={`font-mono tabular-nums text-[11px] font-bold ${
                       t.active
                         ? t.severity === 'supportive'
                           ? 'text-emerald-800 dark:text-emerald-300'
@@ -1140,7 +1158,7 @@ export const LalKitabMasterStudio: React.FC = () => {
                     {isEn ? rin.nameEn : rin.nameHi}
                   </span>
                   <span
-                    className={`font-mono text-[10px] font-bold shrink-0 ${
+                    className={`font-mono tabular-nums text-[10px] font-bold shrink-0 ${
                       rin.present
                         ? 'text-rose-800 dark:text-rose-300'
                         : 'text-emerald-800 dark:text-emerald-300'
@@ -1188,7 +1206,7 @@ export const LalKitabMasterStudio: React.FC = () => {
                     {isEn ? PLANET_NAMES_EN[sp.planet.key] : sp.planet.nameHi} (H{fmt(sp.planet.house)})
                   </span>
                   <span
-                    className={`font-mono text-[10px] font-bold ${
+                    className={`font-mono tabular-nums text-[10px] font-bold ${
                       sp.isSleeping
                         ? 'text-amber-900 dark:text-amber-300'
                         : 'text-emerald-800 dark:text-emerald-300'
@@ -1229,7 +1247,7 @@ export const LalKitabMasterStudio: React.FC = () => {
                     H{fmt(d.fromHouse)} ({isEn ? d.fromPlanetsEn : d.fromPlanetsHi}) → H{fmt(d.toHouse)}
                   </span>
                   <span
-                    className={`font-mono text-[10px] font-bold uppercase ${
+                    className={`font-mono tabular-nums text-[10px] font-bold uppercase ${
                       d.relation === 'supportive'
                         ? 'text-emerald-800 dark:text-emerald-300'
                         : d.relation === 'friction'
@@ -1275,7 +1293,7 @@ export const LalKitabMasterStudio: React.FC = () => {
                     <span className="font-bold text-light-on-surface dark:text-dark-on-surface">
                       H{fmt(m.house)}: {isEn ? m.planetsEn : m.planetsHi}
                     </span>
-                    <span className="font-mono text-[10px] font-bold text-amber-900 dark:text-amber-300">
+                    <span className="font-mono tabular-nums text-[10px] font-bold text-amber-900 dark:text-amber-300">
                       {isEn ? m.createsEn : m.createsHi}
                     </span>
                   </div>
@@ -1343,7 +1361,7 @@ export const LalKitabMasterStudio: React.FC = () => {
               <div className="text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
                 {isEn ? activeProblem.labelEn : activeProblem.labelHi}
               </div>
-              <span className="font-mono text-xs font-semibold text-amber-900 dark:text-amber-300">
+              <span className="font-mono tabular-nums text-xs font-semibold text-amber-900 dark:text-amber-300">
                 {isEn ? `Key Planet: ${activeProblem.involvedPlanetsEn}` : `मुख्य ग्रह: ${activeProblem.involvedPlanetsHi}`}
               </span>
             </div>
@@ -1398,14 +1416,14 @@ export const LalKitabMasterStudio: React.FC = () => {
             : 'लाल किताब का महत्वपूर्ण सिद्धांत: जो ग्रह पहले से नेक है उसकी वस्तु दान करने से भाग्य घटता है।'}
         </p>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+        <div className="overflow-x-auto overscroll-x-contain">
+          <table aria-label="Lal Kitab Master Studio data table" className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-[11px] uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <th className="py-2 pr-3">{isEn ? 'Planet' : 'ग्रह'}</th>
-                <th className="py-2 pr-3">{isEn ? 'Safety Rule' : 'नियम'}</th>
-                <th className="py-2 pr-3">{isEn ? 'Planetary Items' : 'संबंधित वस्तुएँ'}</th>
-                <th className="py-2">{isEn ? 'Layman Explanation' : 'सरल कारण'}</th>
+                <th scope="col" className="py-2 pr-3">{isEn ? 'Planet' : 'ग्रह'}</th>
+                <th scope="col" className="py-2 pr-3">{isEn ? 'Safety Rule' : 'नियम'}</th>
+                <th scope="col" className="py-2 pr-3">{isEn ? 'Planetary Items' : 'संबंधित वस्तुएँ'}</th>
+                <th scope="col" className="py-2">{isEn ? 'Layman Explanation' : 'सरल कारण'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">
@@ -1413,7 +1431,7 @@ export const LalKitabMasterStudio: React.FC = () => {
                 <tr key={d.planetKey}>
                   <td className="py-2 pr-3 font-semibold whitespace-nowrap text-light-on-surface dark:text-dark-on-surface">
                     {isEn ? d.planetEn : d.planetHi}{' '}
-                    <span className="font-mono text-[10px] opacity-75">H{fmt(d.house)}</span>
+                    <span className="font-mono tabular-nums text-[10px] opacity-75">H{fmt(d.house)}</span>
                   </td>
                   <td
                     className={`py-2 pr-3 font-bold whitespace-nowrap ${
@@ -1468,10 +1486,10 @@ export const LalKitabMasterStudio: React.FC = () => {
                   setTracker({
                     activeUpaay: currentUpaayText,
                     completedDays: [],
-                    startDateIso: new Date().toISOString().slice(0, 10),
+                    startDateIso: formatDateParam(new Date()),
                   })
                 }
-                className="px-2 py-1 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-semibold hover:border-rose-600 text-rose-800 dark:text-rose-300 whitespace-nowrap shrink-0"
+                className="px-2 py-1 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-semibold hover:border-rose-600 text-rose-800 dark:text-rose-300 whitespace-nowrap shrink-0 transition-colors"
               >
                 {isEn ? 'Reset Cycle' : 'रीसेट'}
               </button>
@@ -1553,7 +1571,7 @@ export const LalKitabMasterStudio: React.FC = () => {
                 }`}
               >
                 <label className="flex items-start gap-2 cursor-pointer">
-                  <input
+                  <input aria-label="Toggle option in Lal Kitab Master Studio"
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleHomeAudit(item.id)}
@@ -1564,7 +1582,7 @@ export const LalKitabMasterStudio: React.FC = () => {
                       <span className="font-bold text-light-on-surface dark:text-dark-on-surface">
                         {isEn ? item.roomEn : item.roomHi}
                       </span>
-                      <span className="font-mono text-[10px] text-amber-900 dark:text-amber-300 shrink-0">
+                      <span className="font-mono tabular-nums text-[10px] text-amber-900 dark:text-amber-300 shrink-0">
                         {isEn ? item.planetEn : item.planetHi}
                       </span>
                     </div>
