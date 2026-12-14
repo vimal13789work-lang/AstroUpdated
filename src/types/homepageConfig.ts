@@ -243,7 +243,22 @@ export const HOMEPAGE_BLOCK_MAP: Record<HomepageBlockId, HomepageBlockMeta> =
     {} as Record<HomepageBlockId, HomepageBlockMeta>
   );
 
+/**
+ * Simple default for new visitors: only the everyday essentials (6 cards instead of 15),
+ * so the home screen is short and calm. Everything else can be switched on in
+ * Settings > Homepage or with a preset below.
+ */
 export const POPULAR_HOMEPAGE_PRESET_IDS: HomepageBlockId[] = [
+  'daily-summary',
+  'shubh-muhurat',
+  'graha-hora',
+  'daily-rashifal',
+  'daily-mantra',
+  'vedic-festivals',
+];
+
+/** The previous, very rich default (kept as the "सम्पूर्ण" preset). */
+const FULL_HOMEPAGE_PRESET_IDS: HomepageBlockId[] = [
   'daily-summary',
   'behaviour-pulse',
   'daily-mantra',
@@ -270,6 +285,18 @@ export interface HomepageRolePreset {
 }
 
 export const HOMEPAGE_ROLE_PRESETS: HomepageRolePreset[] = [
+  {
+    id: 'simple-essentials',
+    labelHi: 'सरल (ज़रूरी बातें)',
+    subtitleHi: 'आज का सार, शुभ मुहूर्त, होरा, राशिफल, मंत्र और आने वाले पर्व — छोटा व साफ़ होम',
+    blockIds: POPULAR_HOMEPAGE_PRESET_IDS,
+  },
+  {
+    id: 'full-everything',
+    labelHi: 'सम्पूर्ण (सब कुछ)',
+    subtitleHi: 'पहले वाला विस्तृत होम: दशा, गोचर मानचित्र, मासिक प्रवृत्ति, मनःस्थिति व सभी कार्ड',
+    blockIds: FULL_HOMEPAGE_PRESET_IDS,
+  },
   {
     id: 'daily-panchang',
     labelHi: 'दैनिक पंचांग',
