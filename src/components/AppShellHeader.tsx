@@ -1175,7 +1175,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
       <div className="md:hidden fixed bottom-0 inset-x-0 z-40 px-2.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] pt-1 pointer-events-none print:hidden">
         <nav
           aria-label="Mobile Bottom Navigation"
-          className="pointer-events-auto mx-auto max-w-md rounded-2xl border border-orange-200/80 dark:border-indigo-500/35 bg-white/90 dark:bg-[#0E122B]/92 backdrop-blur-2xl px-1.5 py-1.5 grid grid-cols-5 gap-1 items-center shadow-[0_12px_36px_-6px_rgba(15,23,42,0.22)] dark:shadow-[0_14px_40px_-6px_rgba(0,0,0,0.75)]"
+          className="pointer-events-auto mx-auto max-w-md rounded-2xl border border-orange-200/80 dark:border-indigo-500/35 bg-white dark:bg-[#0E122B] backdrop-blur-2xl px-1.5 py-1.5 grid grid-cols-5 gap-1 items-center shadow-[0_12px_36px_-6px_rgba(15,23,42,0.22)] dark:shadow-[0_14px_40px_-6px_rgba(0,0,0,0.75)]"
         >
           {MOBILE_PRIMARY_IDS.map((id) => {
             const item = WORKSPACE_NAV_ITEMS.find((n) => n.id === id)!;

@@ -7,24 +7,21 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  User,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-} from 'firebase/auth';
-import {
-  auth,
-  getFirestoreUpgradeUrl,
-  googleProvider,
-  isFirestoreQuotaError,
-} from '../lib/firebase';
-import {
-  CloudSyncSummary,
-  EVENT_LOCAL_MUTATED,
-  SyncDirectionMode,
-  runCloudSync,
-} from '../lib/cloudSyncService';
+import type { User } from 'firebase/auth';
+import type { CloudSyncSummary, SyncDirectionMode } from '../lib/cloudSyncService';
+import { EVENT_LOCAL_MUTATED } from '../lib/syncEvents';
+
+// Firebase SDK is loaded lazily (separate chunk) so the first screen opens faster.
+let firebaseClientPromise: Promise<typeof import('../lib/firebaseClient')> | null = null;
+function loadFirebase() {
+  if (!firebaseClientPromise) {
+    firebaseClientPromise = import('../lib/firebaseClient').catch((err) => {
+      firebaseClientPromise = null; // allow retry (e.g. offline at first load)
+      throw err;
+    });
+  }
+  return firebaseClientPromise;
+}
 
 export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
 export type SyncScheduleMode = 'manual' | 'interval_3m';
@@ -216,7 +213,8 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
       const sequenceAtStart = mutationSequenceRef.current;
 
       try {
-        const summary = await runCloudSync(targetUser, mode);
+        const fb = await loadFirebase();
+        const summary = await fb.runCloudSync(targetUser, mode);
         const nowIso = new Date().toISOString();
         setSyncSummary(summary);
         setLastSyncedAt(nowIso);
@@ -244,8 +242,9 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       } catch (error) {
         setSyncStatus('error');
-        if (isFirestoreQuotaError(error)) {
-          setQuotaUpgradeUrl(getFirestoreUpgradeUrl());
+        const fb = await loadFirebase().catch(() => null);
+        if (fb && fb.isFirestoreQuotaError(error)) {
+          setQuotaUpgradeUrl(fb.getFirestoreUpgradeUrl());
           setErrorMessage(
             'Firestore daily free-tier quota exceeded. Your data remains safely stored locally and quota resets tomorrow.'
           );
@@ -314,29 +313,42 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Listen to Firebase Auth state (only initial merge if in 3-minute auto mode; manual mode stays strictly manual)
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
-      setAuthReady(true);
-      if (!firebaseUser) {
-        initialUserSyncedRef.current = null;
-        setNextScheduledSyncAt(null);
-        setSyncStatus(
-          typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'idle'
-        );
-        return;
-      }
-      if (initialUserSyncedRef.current !== firebaseUser.uid) {
-        initialUserSyncedRef.current = firebaseUser.uid;
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          setSyncStatus('offline');
-        } else if (syncScheduleModeRef.current === 'interval_3m') {
-          void executeSync(firebaseUser, 'merge');
-        } else {
-          setSyncStatus('idle');
-        }
-      }
-    });
-    return () => unsub();
+    let cancelled = false;
+    let unsub: (() => void) | null = null;
+    loadFirebase()
+      .then((fb) => {
+        if (cancelled) return;
+        unsub = fb.onAuthStateChanged(fb.auth, (firebaseUser) => {
+          setUser(firebaseUser);
+          setAuthReady(true);
+          if (!firebaseUser) {
+            initialUserSyncedRef.current = null;
+            setNextScheduledSyncAt(null);
+            setSyncStatus(
+              typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'idle'
+            );
+            return;
+          }
+          if (initialUserSyncedRef.current !== firebaseUser.uid) {
+            initialUserSyncedRef.current = firebaseUser.uid;
+            if (typeof navigator !== 'undefined' && !navigator.onLine) {
+              setSyncStatus('offline');
+            } else if (syncScheduleModeRef.current === 'interval_3m') {
+              void executeSync(firebaseUser, 'merge');
+            } else {
+              setSyncStatus('idle');
+            }
+          }
+        });
+      })
+      .catch(() => {
+        // Firebase could not load (offline / blocked). App keeps working locally.
+        if (!cancelled) setAuthReady(true);
+      });
+    return () => {
+      cancelled = true;
+      unsub?.();
+    };
   }, [executeSync]);
 
   // Strict 3-minute background sync timer when enabled — ONLY runs when local changes are pending
@@ -363,14 +375,16 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
     scheduleTimerRef.current = window.setTimeout(() => {
       scheduleTimerRef.current = null;
       setNextScheduledSyncAt(null);
-      if (
-        auth.currentUser &&
-        navigator.onLine &&
-        syncScheduleModeRef.current === 'interval_3m' &&
-        pendingChangesRef.current > 0
-      ) {
-        void executeSync(auth.currentUser, 'push');
-      }
+      void loadFirebase().then((fb) => {
+        if (
+          fb.auth.currentUser &&
+          navigator.onLine &&
+          syncScheduleModeRef.current === 'interval_3m' &&
+          pendingChangesRef.current > 0
+        ) {
+          void executeSync(fb.auth.currentUser, 'push');
+        }
+      });
     }, AUTO_SYNC_INTERVAL_MS);
 
     return () => {
@@ -401,7 +415,8 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
     }
     try {
       setSyncStatus('syncing');
-      const cred = await signInWithPopup(auth, googleProvider);
+      const fb = await loadFirebase();
+      const cred = await fb.signInWithPopup(fb.auth, fb.googleProvider);
       if (cred.user) {
         initialUserSyncedRef.current = cred.user.uid;
         await executeSync(cred.user, 'merge');
@@ -439,7 +454,8 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const signOutGoogle = useCallback(async () => {
     try {
-      await signOut(auth);
+      const fb = await loadFirebase();
+      await fb.signOut(fb.auth);
       initialUserSyncedRef.current = null;
       setSyncSummary(null);
       setNextScheduledSyncAt(null);
@@ -454,15 +470,15 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const syncNow = useCallback(async () => {
-    await executeSync(auth.currentUser, 'merge');
+    await executeSync((await loadFirebase()).auth.currentUser, 'merge');
   }, [executeSync]);
 
   const pushLocalToCloud = useCallback(async () => {
-    await executeSync(auth.currentUser, 'push');
+    await executeSync((await loadFirebase()).auth.currentUser, 'push');
   }, [executeSync]);
 
   const pullCloudToLocal = useCallback(async () => {
-    await executeSync(auth.currentUser, 'pull');
+    await executeSync((await loadFirebase()).auth.currentUser, 'pull');
   }, [executeSync]);
 
   const isAutoSyncQueued = Boolean(

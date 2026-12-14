@@ -60,23 +60,13 @@ import { DayRibbonTimeline } from './panchang/DayRibbonTimeline';
 import { InstantActionAdvisorCard } from './panchang/InstantActionAdvisorCard';
 import { WeeklyPanchangStrip } from './panchang/WeeklyPanchangStrip';
 import { HorizonDaylightArcCard } from './panchang/HorizonDaylightArcCard';
-import { DailyShubhReadinessCard } from './panchang/DailyShubhReadinessCard';
 import { LunarPhasePakshaCard } from './panchang/LunarPhasePakshaCard';
 import { DailyVedicLuckStrip } from './panchang/DailyVedicLuckStrip';
 import { PersonalDailyVedicScorecard } from './common/PersonalDailyVedicScorecard';
-import { DashaPsychologyInsightCard } from './dashboard/DashaPsychologyInsightCard';
-import { DashaTimelineCard } from './dashboard/DashaTimelineCard';
-import { CosmicAlignmentWidgets } from './dashboard/CosmicAlignmentWidgets';
-import { MonthlyCosmicTrendCard } from './dashboard/MonthlyCosmicTrendCard';
-import { CosmicTransitMapCard } from './dashboard/CosmicTransitMapCard';
-import { MuhuratDecisionPlannerCard } from './dashboard/MuhuratDecisionPlannerCard';
-import { MoodDashaCorrelationCard } from './dashboard/MoodDashaCorrelationCard';
-import { GuidedSadhanaSessionModal } from './dashboard/GuidedSadhanaSessionModal';
 import { AntardashaTransitionAlertBanner } from './dashboard/AntardashaTransitionAlertBanner';
 import { evaluateAntardashaTransitionAlert } from '../lib/antardashaTransitionAlert';
 import { DEEP_DASHA_PLANET_PROFILES } from '../lib/vedicDashaPsychology';
 import { generateOfflineAcharyaQa } from '../lib/offlineClientEngine';
-import { WhatsAppMorningBulletinModal } from './share/WhatsAppMorningBulletinModal';
 import { MorningAudioBriefingBar } from './common/MorningAudioBriefingBar';
 import { StudioTemplateMode } from './share/VisualShareCardStudio';
 import {
@@ -97,6 +87,50 @@ import {
   playGentleBell,
   saveDailySankalp,
   triggerHaptic, getPreferredScrollBehavior } from '../lib/uxEnhancements';
+
+import { CardLoadingPlaceholder, lazyNamed } from './common/lazyNamed';
+
+// Heavy below-the-fold widgets load in their own chunks (faster first open).
+const DailyShubhReadinessCard = lazyNamed(
+  () => import('./panchang/DailyShubhReadinessCard').then((m) => m.DailyShubhReadinessCard),
+  <CardLoadingPlaceholder />
+);
+const DashaPsychologyInsightCard = lazyNamed(
+  () => import('./dashboard/DashaPsychologyInsightCard').then((m) => m.DashaPsychologyInsightCard),
+  <CardLoadingPlaceholder />
+);
+const DashaTimelineCard = lazyNamed(
+  () => import('./dashboard/DashaTimelineCard').then((m) => m.DashaTimelineCard),
+  <CardLoadingPlaceholder />
+);
+const CosmicAlignmentWidgets = lazyNamed(
+  () => import('./dashboard/CosmicAlignmentWidgets').then((m) => m.CosmicAlignmentWidgets),
+  <CardLoadingPlaceholder />
+);
+const MonthlyCosmicTrendCard = lazyNamed(
+  () => import('./dashboard/MonthlyCosmicTrendCard').then((m) => m.MonthlyCosmicTrendCard),
+  <CardLoadingPlaceholder />
+);
+const CosmicTransitMapCard = lazyNamed(
+  () => import('./dashboard/CosmicTransitMapCard').then((m) => m.CosmicTransitMapCard),
+  <CardLoadingPlaceholder />
+);
+const MuhuratDecisionPlannerCard = lazyNamed(
+  () => import('./dashboard/MuhuratDecisionPlannerCard').then((m) => m.MuhuratDecisionPlannerCard),
+  <CardLoadingPlaceholder />
+);
+const MoodDashaCorrelationCard = lazyNamed(
+  () => import('./dashboard/MoodDashaCorrelationCard').then((m) => m.MoodDashaCorrelationCard),
+  <CardLoadingPlaceholder />
+);
+const GuidedSadhanaSessionModal = lazyNamed(
+  () => import('./dashboard/GuidedSadhanaSessionModal').then((m) => m.GuidedSadhanaSessionModal),
+  null
+);
+const WhatsAppMorningBulletinModal = lazyNamed(
+  () => import('./share/WhatsAppMorningBulletinModal').then((m) => m.WhatsAppMorningBulletinModal),
+  null
+);
 
 interface HomeDashboardProps {
   panchang: PanchangData;

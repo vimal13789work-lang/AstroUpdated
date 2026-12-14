@@ -1,4 +1,4 @@
-import { emitLocalMutation } from './cloudSyncService';
+import { emitLocalMutation } from './syncEvents';
 import type { PanchangData } from './vedicPanchang';
 import { formatTimeShortHi } from './vedicPanchang';
 import type { KundaliData } from './vedicKundali';

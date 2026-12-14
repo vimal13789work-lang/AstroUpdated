@@ -1,3 +1,4 @@
+import { MessageCircle } from 'lucide-react';
 import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -1960,12 +1961,11 @@ export const FloatingAstrologerChatDrawer: React.FC<FloatingAstrologerChatDrawer
             isPlaying
               ? 'bottom-[calc(142px+env(safe-area-inset-bottom))] lg:bottom-5'
               : 'bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-5'
-          } right-3 sm:right-5 z-40 inline-flex items-center gap-2 px-4 h-11 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-lg hover:opacity-95 active:scale-95 transition-all whitespace-nowrap shrink-0 print:hidden motion-reduce:transition-none`}
+          } right-3 sm:right-5 z-40 inline-flex items-center justify-center gap-2 w-12 h-12 md:w-auto md:h-11 md:px-4 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-lg hover:opacity-95 active:scale-95 transition-all whitespace-nowrap shrink-0 print:hidden motion-reduce:transition-none`}
         >
-          <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
-            forum
-          </span>
-          <span className="font-body text-label-md font-semibold">
+          <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+          {/* On phones the label is hidden so the round button does not cover cards */}
+          <span className="hidden md:inline font-body text-label-md font-semibold">
             {isEn ? 'Ask Astrologer' : 'आचार्य चैट'}
           </span>
         </button>

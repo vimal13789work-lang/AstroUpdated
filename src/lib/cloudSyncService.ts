@@ -55,10 +55,10 @@ import {
 } from '../components/jyotish/sadhanaStorage';
 import { detectDeviceLabel } from './backupAndSync';
 import { OperationType, db, handleFirestoreError } from './firebase';
+import { EVENT_CLOUD_HYDRATED, EVENT_LOCAL_MUTATED, emitCloudHydrated, emitLocalMutation } from './syncEvents';
+export { EVENT_CLOUD_HYDRATED, EVENT_LOCAL_MUTATED, emitCloudHydrated, emitLocalMutation };
 
 // Custom browser events for seamless live React hydration & auto-sync without page reload
-export const EVENT_CLOUD_HYDRATED = 'astropi-cloud-hydrated';
-export const EVENT_LOCAL_MUTATED = 'astropi-local-mutated';
 
 // Blueprint-synchronized regex & constant guards (verbatim with firebase-blueprint.json & firestore.rules)
 const ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
@@ -121,15 +121,6 @@ export interface CloudSyncSummary {
   pushedToCloudCount: number;
 }
 
-export function emitLocalMutation(): void {
-  if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent(EVENT_LOCAL_MUTATED));
-}
-
-export function emitCloudHydrated(): void {
-  if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent(EVENT_CLOUD_HYDRATED));
-}
 
 // ============================================================================
 // DEFENSIVE PAYLOAD SANITIZERS (100% synchronized with firebase-blueprint.json)

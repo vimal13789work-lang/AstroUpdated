@@ -12,6 +12,9 @@
     // Only API calls wake the Worker; everything else is served as static files for free.
     "run_worker_first": ["/api/*"]
   },
+  // Shared cache for AI answers. No "id" needed: `wrangler deploy` creates it automatically
+  // (when deploying from the Cloudflare dashboard/GitHub, the ID is shown in the dashboard instead).
+  "kv_namespaces": [{ "binding": "AI_CACHE" }],
   "observability": { "enabled": true }
   // Secret (not in this file): run `npx wrangler secret put GEMINI_API_KEY`
 }

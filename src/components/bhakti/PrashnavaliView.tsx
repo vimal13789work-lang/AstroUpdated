@@ -9,7 +9,7 @@ import {
 } from '../../data/prashnavaliData';
 import { PanchangData, resolveActiveHora } from '../../lib/vedicPanchang';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
-import { emitLocalMutation } from '../../lib/cloudSyncService';
+import { emitLocalMutation } from '../../lib/syncEvents';
 
 const STORAGE_PRASHNA_LOG_KEY = 'astropi_prashna_history_v1';
 

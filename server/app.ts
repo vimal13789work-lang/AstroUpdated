@@ -46,6 +46,40 @@ interface KundaliAnalysisResponse {
 let diskCacheEnabled = false;
 const SERVER_CACHE_FILE = path.join(process.cwd(), '.cache', 'surya-panchang-cache.json');
 const MAX_TEXT_CACHE_ENTRIES = 250;
+/** Minimal key-value store shape (matches a Cloudflare KV namespace binding). */
+export interface KvLike {
+  get(key: string): Promise<string | null>;
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+}
+
+// Optional shared cache (Cloudflare KV). When set, AI answers survive Worker restarts
+// and are shared across all visitors, so the same question doesn't call Gemini again.
+let sharedKv: KvLike | null = null;
+const KV_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
+
+function kvKey(namespace: string, key: string): string {
+  return `v1:${namespace}:${createHash('sha256').update(key).digest('hex')}`;
+}
+
+async function kvLoad<T>(namespace: string, cache: Map<string, T>, key: string): Promise<void> {
+  if (!sharedKv || cache.has(key)) return;
+  try {
+    const raw = await sharedKv.get(kvKey(namespace, key));
+    if (raw) setBoundedCacheEntry(cache, key, JSON.parse(raw) as T);
+  } catch {
+    // KV unavailable: fall back to normal (uncached) behaviour
+  }
+}
+
+async function kvSave(namespace: string, key: string, value: unknown): Promise<void> {
+  if (!sharedKv) return;
+  try {
+    await sharedKv.put(kvKey(namespace, key), JSON.stringify(value), { expirationTtl: KV_TTL_SECONDS });
+  } catch {
+    // Ignore KV write errors (e.g. daily free-tier write limit); the answer was already sent
+  }
+}
+
 function setBoundedCacheEntry<T>(
   map: Map<string, T>,
   key: string,
@@ -745,10 +779,13 @@ function createApiRateLimiter(maxRequests: number, windowMs: number) {
 export interface CreateApiAppOptions {
   /** Persist AI response caches to .cache/ on disk (Node only). */
   diskCache?: boolean;
+  /** Shared KV store for AI answers (Cloudflare KV binding). */
+  kv?: KvLike | null;
 }
 
 /** Builds the Express app with all /api routes. Shared by Node (server.ts) and Cloudflare (worker/index.ts). */
 export function createApiApp(options: CreateApiAppOptions = {}): express.Express {
+  sharedKv = options.kv ?? null;
   if (options.diskCache) {
     diskCacheEnabled = true;
     hydrateServerDiskCache();
@@ -853,6 +890,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
       reqData.focus === 'tithi'
         ? `tithi|${reqData.tithiName}|${reqData.pakshaHi || ''}`
         : `nakshatra|${reqData.nakshatraName}`;
+    if (!reqData.refresh) await kvLoad('insights', insightCache, cacheKey);
     if (!reqData.refresh && insightCache.has(cacheKey)) {
       res.json({ insight: insightCache.get(cacheKey), cached: true });
       return;
@@ -874,6 +912,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
         if (firstKey) insightCache.delete(firstKey);
       }
       setBoundedCacheEntry(insightCache, cacheKey, insight);
+      await kvSave('insights', cacheKey, insight);
       persistServerDiskCache();
       res.json({ insight, cached: false });
     } catch (err: unknown) {
@@ -939,6 +978,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
     const resolvedTopic = resolveDailyAstronomyTopic(reqData);
     const cacheKey = `${resolvedTopic}|${reqData.ayanaHi}|${reqData.rituHi}`;
 
+    if (!reqData.refresh) await kvLoad('astronomy', astronomyFactCache, cacheKey);
     if (!reqData.refresh && astronomyFactCache.has(cacheKey)) {
       res.json({ fact: astronomyFactCache.get(cacheKey), cached: true });
       return;
@@ -959,6 +999,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
         if (firstKey) astronomyFactCache.delete(firstKey);
       }
       setBoundedCacheEntry(astronomyFactCache, cacheKey, fact);
+      await kvSave('astronomy', cacheKey, fact);
       persistServerDiskCache();
       res.json({ fact, cached: false });
     } catch (err: unknown) {
@@ -1019,6 +1060,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
       reqData.basis === 'vara'
         ? `vara|${reqData.weekdayHi}|${reqData.tithiName || ''}`
         : `nakshatra|${reqData.nakshatraName}|${reqData.tithiName || ''}`;
+    if (!reqData.refresh) await kvLoad('mantras', mantraCache, cacheKey);
     if (!reqData.refresh && mantraCache.has(cacheKey)) {
       res.json({ mantra: mantraCache.get(cacheKey), cached: true });
       return;
@@ -1039,6 +1081,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
         if (firstKey) mantraCache.delete(firstKey);
       }
       setBoundedCacheEntry(mantraCache, cacheKey, mantra);
+      await kvSave('mantras', cacheKey, mantra);
       persistServerDiskCache();
       res.json({ mantra, cached: false });
     } catch (err: unknown) {
@@ -1099,6 +1142,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
     };
 
     const cacheKey = `${reqData.yogaName}|${reqData.karanaName}|${reqData.karanaSecond || ''}`;
+    if (!reqData.refresh) await kvLoad('wisdom', wisdomCache, cacheKey);
     if (!reqData.refresh && wisdomCache.has(cacheKey)) {
       res.json({ wisdom: wisdomCache.get(cacheKey), cached: true });
       return;
@@ -1119,6 +1163,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
         if (firstKey) wisdomCache.delete(firstKey);
       }
       setBoundedCacheEntry(wisdomCache, cacheKey, wisdom);
+      await kvSave('wisdom', cacheKey, wisdom);
       persistServerDiskCache();
       res.json({ wisdom, cached: false });
     } catch (err: unknown) {
@@ -1215,6 +1260,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
       reqData.manglikStatus,
       reqData.sadeSatiStatus,
     ]);
+    if (!reqData.refresh) await kvLoad('kundali', kundaliAnalysisCache, cacheKey);
     if (!reqData.refresh && kundaliAnalysisCache.has(cacheKey)) {
       res.json({ analysis: kundaliAnalysisCache.get(cacheKey), cached: true });
       return;
@@ -1336,6 +1382,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
         if (firstKey) kundaliAnalysisCache.delete(firstKey);
       }
       setBoundedCacheEntry(kundaliAnalysisCache, cacheKey, analysis);
+      await kvSave('kundali', cacheKey, analysis);
       persistServerDiskCache();
       res.json({ analysis, cached: false });
     } catch (err: unknown) {
@@ -1417,6 +1464,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
         : TTS_MODE_STYLES[modeKey];
 
     const cacheKey = hashCacheKey([requestedVoice, modeKey, styleHint, scriptHi]);
+    await kvLoad('audio', dashaAudioCache, cacheKey);
     const cachedAudio = dashaAudioCache.get(cacheKey);
     if (cachedAudio) {
       res.json({
@@ -1499,6 +1547,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
         if (oldestKey) dashaAudioCache.delete(oldestKey);
       }
       dashaAudioCache.set(cacheKey, { base64: base64Audio, mimeType: audioMimeType });
+      await kvSave('audio', cacheKey, { base64: base64Audio, mimeType: audioMimeType });
 
       res.json({
         audioBase64: base64Audio,

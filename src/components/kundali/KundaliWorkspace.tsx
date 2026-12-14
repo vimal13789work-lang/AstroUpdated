@@ -69,6 +69,70 @@ const SUB_TABS: { id: KundaliSubViewId; shortEn: string; shortHi: string; icon: 
   { id: 'acharya-qa', shortEn: 'Acharya Q&A', shortHi: 'आचार्य Q&A', icon: 'support_agent' },
 ];
 
+type KundaliGroupId = 'core' | 'time' | 'remedies' | 'learn';
+
+/** 4 simple groups for the 20 Kundali tools (shown as group buttons, then tools inside). */
+const KUNDALI_GROUPS: {
+  id: KundaliGroupId;
+  titleHi: string;
+  titleEn: string;
+  icon: string;
+  tabs: KundaliSubViewId[];
+}[] = [
+  {
+    id: 'core',
+    titleHi: 'मेरी कुंडली',
+    titleEn: 'My Kundali',
+    icon: 'grid_view',
+    tabs: ['overview', 'charts', 'lal-kitab', 'yogas-doshas', 'family-pulse'],
+  },
+  {
+    id: 'time',
+    titleHi: 'दशा व समय',
+    titleEn: 'Dasha & Timing',
+    icon: 'timeline',
+    tabs: [
+      'gochar-dasha',
+      'timing-muhurat',
+      'varshaphal-prashna',
+      'dasha-calendar',
+      'life-events',
+      'dasha-tree',
+      'dasha-psychology',
+    ],
+  },
+  {
+    id: 'remedies',
+    titleHi: 'मिलान व उपाय',
+    titleEn: 'Matching & Remedies',
+    icon: 'verified',
+    tabs: ['compatibility', 'gemstones-remedies', 'baby-names'],
+  },
+  {
+    id: 'learn',
+    titleHi: 'पूछें व सीखें',
+    titleEn: 'Ask & Learn',
+    icon: 'school',
+    tabs: ['acharya-qa', 'learn-chart', 'rashi-psychology', 'orrery', 'rectification'],
+  },
+];
+
+/** Tools hidden in Simple mode (still reachable via search, "show more", Expert mode or direct link). */
+const KUNDALI_EXPERT_TOOLS = new Set<KundaliSubViewId>([
+  'family-pulse',
+  'dasha-calendar',
+  'life-events',
+  'dasha-tree',
+  'dasha-psychology',
+  'rashi-psychology',
+  'orrery',
+  'rectification',
+]);
+
+function findKundaliGroup(id: KundaliSubViewId) {
+  return KUNDALI_GROUPS.find((g) => g.tabs.includes(id)) ?? KUNDALI_GROUPS[0];
+}
+
 export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
   panchang,
   selectedDate,
@@ -121,7 +185,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
     setIsProfileEditorOpen,
     birthCity,
   } = useUserProfile();
-  const { isPageFullscreen } = useAppSettings();
+  const { isPageFullscreen, uiMode } = useAppSettings();
   const { user } = useCloudSync();
   const { showToast } = useToast();
   const isEn = languageMode === 'en';
@@ -301,97 +365,34 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
     }
   }, [isProfileEditorOpen, setIsProfileEditorOpen]);
 
-  const KUNDALI_CATEGORIES = useMemo(
-    () => [
-      {
-        id: 'core' as const,
-        titleHi: 'मुख्य व चक्र',
-        titleEn: 'Charts & 3D',
-        icon: 'grid_view',
-        tabs: ['overview', 'charts', 'orrery', 'family-pulse'] as KundaliSubViewId[],
-      },
-      {
-        id: 'time' as const,
-        titleHi: 'गोचर व दशा',
-        titleEn: 'Dasha & Gochar',
-        icon: 'timeline',
-        tabs: [
-          'timing-muhurat',
-          'gochar-dasha',
-          'dasha-calendar',
-          'dasha-tree',
-          'dasha-psychology',
-          'varshaphal-prashna',
-          'life-events',
-          'rectification',
-        ] as KundaliSubViewId[],
-      },
-      {
-        id: 'remedies' as const,
-        titleHi: 'योग, मिलान व उपाय',
-        titleEn: 'Milan & Remedies',
-        icon: 'verified',
-        tabs: [
-          'lal-kitab',
-          'yogas-doshas',
-          'compatibility',
-          'gemstones-remedies',
-          'rashi-psychology',
-          'baby-names',
-          'learn-chart',
-          'acharya-qa',
-        ] as KundaliSubViewId[],
-      },
-    ],
-    []
+  const KUNDALI_CATEGORIES = KUNDALI_GROUPS;
+
+  const [activeCategoryId, setActiveCategoryId] = useState<KundaliGroupId>(
+    () => findKundaliGroup(controlledSubView ?? 'overview').id
   );
 
-  const [activeCategoryId, setActiveCategoryId] = useState<'core' | 'time' | 'remedies'>(() => {
-    if (
-      [
-        'timing-muhurat',
-        'gochar-dasha',
-        'dasha-calendar',
-        'dasha-tree',
-        'dasha-psychology',
-        'varshaphal-prashna',
-        'life-events',
-        'rectification',
-      ].includes(controlledSubView ?? 'overview')
-    ) {
-      return 'time';
-    }
-    if (
-      [
-        'lal-kitab',
-        'yogas-doshas',
-        'compatibility',
-        'gemstones-remedies',
-        'rashi-psychology',
-        'baby-names',
-        'learn-chart',
-        'acharya-qa',
-      ].includes(controlledSubView ?? 'overview')
-    ) {
-      return 'remedies';
-    }
-    return 'core';
-  });
-
   useEffect(() => {
-    const match = KUNDALI_CATEGORIES.find((cat) => cat.tabs.includes(subView));
-    if (match) {
-      setActiveCategoryId(match.id);
-    }
-  }, [subView, KUNDALI_CATEGORIES]);
+    setActiveCategoryId(findKundaliGroup(subView).id);
+  }, [subView]);
 
   const [subViewQuery, setSubViewQuery] = useState('');
 
   const subTabMap = useMemo(() => new Map(SUB_TABS.map((t) => [t.id, t])), []);
+  // Simple mode: only everyday tools per group; Expert mode (or "show all") lists everything.
+  const [showAllTools, setShowAllTools] = useState(false);
+  const isSimpleList = uiMode === 'simple' && !showAllTools;
   const activeCategoryTabs = useMemo(() => {
     const cat = KUNDALI_CATEGORIES.find((c) => c.id === activeCategoryId) ?? KUNDALI_CATEGORIES[0];
-    return cat.tabs.map((id) => subTabMap.get(id)).filter((t): t is NonNullable<typeof t> => Boolean(t));
-  }, [KUNDALI_CATEGORIES, activeCategoryId, subTabMap]);
+    const ids = isSimpleList
+      ? cat.tabs.filter((id) => !KUNDALI_EXPERT_TOOLS.has(id) || id === subView)
+      : cat.tabs;
+    return ids.map((id) => subTabMap.get(id)).filter((t): t is NonNullable<typeof t> => Boolean(t));
+  }, [KUNDALI_CATEGORIES, activeCategoryId, subTabMap, isSimpleList, subView]);
+  const hiddenToolCount = useMemo(() => {
+    if (!isSimpleList) return 0;
+    const cat = KUNDALI_CATEGORIES.find((c) => c.id === activeCategoryId) ?? KUNDALI_CATEGORIES[0];
+    return cat.tabs.filter((id) => KUNDALI_EXPERT_TOOLS.has(id) && id !== subView).length;
+  }, [KUNDALI_CATEGORIES, activeCategoryId, isSimpleList, subView]);
 
   const normalizedSubQuery = subViewQuery.trim().toLowerCase();
   const displayedSubTabs = useMemo(() => {
@@ -722,7 +723,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-            {/* Cross-category quick search across all 18 Kundali tools */}
+            {/* Cross-category quick search across all Kundali tools (also finds tools hidden in Simple mode) */}
             <div className="relative flex items-center flex-1 min-w-[140px] sm:flex-initial">
               <span
                 className="material-symbols-outlined text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 pointer-events-none"
@@ -884,6 +885,22 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
               icon: tab.icon,
             }))}
           />
+        )}
+
+        {!normalizedSubQuery && uiMode === 'simple' && (hiddenToolCount > 0 || showAllTools) && (
+          <button
+            type="button"
+            onClick={() => setShowAllTools((v) => !v)}
+            className="self-start text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:underline px-1 py-1 min-h-[32px]"
+          >
+            {showAllTools
+              ? isEn
+                ? 'Show fewer tools'
+                : 'कम टूल दिखाएँ'
+              : isEn
+                ? `Show ${hiddenToolCount} more advanced tools`
+                : `${hiddenToolCount} और गहन टूल दिखाएँ`}
+          </button>
         )}
       </section>
 

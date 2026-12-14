@@ -1,4 +1,4 @@
-import { emitLocalMutation } from './cloudSyncService';
+import { emitLocalMutation } from './syncEvents';
 
 export type DreamPraharaId =
   | 'pradosh'

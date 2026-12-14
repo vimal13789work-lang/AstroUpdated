@@ -1,4 +1,4 @@
-import { emitLocalMutation } from './cloudSyncService';
+import { emitLocalMutation } from './syncEvents';
 
 export const STORAGE_ANUSHTHAN_PLANS_KEY = 'astropi_anushthan_plans_v1';
 

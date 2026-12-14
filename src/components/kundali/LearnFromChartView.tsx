@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import type { PanchangData } from '../../lib/vedicPanchang';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
 import { useUserProfile } from '../../context/UserProfileContext';
-import { emitLocalMutation } from '../../lib/cloudSyncService';
+import { emitLocalMutation } from '../../lib/syncEvents';
 
 interface LearnFromChartViewProps {
   panchang: PanchangData;
