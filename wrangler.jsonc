@@ -5,6 +5,9 @@
   "compatibility_date": "2026-12-01",
   // Needed so Express, crypto, process.env etc. work inside the Worker.
   "compatibility_flags": ["nodejs_compat"],
+  // Build the React app into dist/ before every deploy (local `wrangler deploy` and Cloudflare's
+  // GitHub builds), so the dashboard's "Build command" can stay empty.
+  "build": { "command": "npm run build" },
   "assets": {
     "directory": "./dist",
     // Any unknown page (e.g. /kundali) returns index.html, like the old Vercel rewrite.
