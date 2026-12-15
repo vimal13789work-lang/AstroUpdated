@@ -12,6 +12,8 @@
     "directory": "./dist",
     // Any unknown page (e.g. /kundali) returns index.html, like the old Vercel rewrite.
     "not_found_handling": "single-page-application",
+    // public/policy.html is served at /policy (no .html) — that is the Play Store privacy-policy link.
+    "html_handling": "auto-trailing-slash",
     // Only API calls wake the Worker; everything else is served as static files for free.
     "run_worker_first": ["/api/*"]
   },
