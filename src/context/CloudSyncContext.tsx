@@ -13,6 +13,8 @@ import { EVENT_LOCAL_MUTATED } from '../lib/syncEvents';
 
 // Firebase SDK is loaded lazily (separate chunk) so the first screen opens faster.
 let firebaseClientPromise: Promise<typeof import('../lib/firebaseClient')> | null = null;
+import { CLOUD_LOGIN_ENABLED } from '../lib/featureFlags';
+
 function loadFirebase() {
   if (!firebaseClientPromise) {
     firebaseClientPromise = import('../lib/firebaseClient').catch((err) => {
@@ -315,6 +317,11 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     let cancelled = false;
     let unsub: (() => void) | null = null;
+    if (!CLOUD_LOGIN_ENABLED) {
+      // Login अभी बंद है — Firebase auth लोड नहीं करना
+      setAuthReady(true);
+      return;
+    }
     loadFirebase()
       .then((fb) => {
         if (cancelled) return;
@@ -404,6 +411,7 @@ export const CloudSyncProvider: React.FC<{ children: React.ReactNode }> = ({
   ]);
 
   const signInWithGoogle = useCallback(async () => {
+    if (!CLOUD_LOGIN_ENABLED) return;
     setErrorMessage(null);
     setQuotaUpgradeUrl(null);
     if (typeof navigator !== 'undefined' && !navigator.onLine) {

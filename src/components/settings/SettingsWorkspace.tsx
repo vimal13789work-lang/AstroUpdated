@@ -38,6 +38,7 @@ import {
 import { AstroLeadDays } from '../../lib/astroAlerts';
 import { PWAInstallButton } from '../PWAInstallButton';
 import { useCloudSync } from '../../context/CloudSyncContext';
+import { CLOUD_LOGIN_ENABLED } from '../../lib/featureFlags';
 import { MotionSubTabBar } from '../ui';
 import { useToast } from '../../context/ToastContext';
 import { AstroEngineSettingsCard } from './AstroEngineSettingsCard';
@@ -1432,6 +1433,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
       {activeSubTab === 'data-pwa' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Google Cloud Sync (Firebase Firestore) Card */}
+          {CLOUD_LOGIN_ENABLED && (
           <article className="lg:col-span-12 rounded-xl border border-light-primary/35 dark:border-dark-primary/35 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col gap-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
@@ -1672,6 +1674,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
               </div>
             )}
           </article>
+          )}
 
           {/* PWA Install Card */}
           <div className="lg:col-span-12">

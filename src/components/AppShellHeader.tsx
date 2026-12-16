@@ -46,6 +46,7 @@ import { useCloudSync } from '../context/CloudSyncContext';
 import { useUserProfile } from '../context/UserProfileContext';
 import { PWAInstallButton } from './PWAInstallButton';
 import { CloudSyncPopover } from './CloudSyncPopover';
+import { CLOUD_LOGIN_ENABLED } from '../lib/featureFlags';
 import { useAmbientAudio } from '../context/AmbientAudioContext';
 import { useToast } from '../context/ToastContext';
 import {
@@ -756,10 +757,12 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
 
             <div className="hidden sm:flex items-center gap-1.5">
               <PWAInstallButton languageMode={languageMode} variant="header" />
-              <CloudSyncPopover
-                languageMode={languageMode}
-                onOpenCloudSettings={onOpenCloudSettings}
-              />
+              {CLOUD_LOGIN_ENABLED && (
+                <CloudSyncPopover
+                  languageMode={languageMode}
+                  onOpenCloudSettings={onOpenCloudSettings}
+                />
+              )}
             </div>
 
             {/* Profile & Preferences Slide-Over Trigger */}
@@ -809,6 +812,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
 
           <div className="flex flex-col gap-4 mt-4 pb-6">
             {/* Cloud Sync / Sign-in Banner */}
+            {CLOUD_LOGIN_ENABLED && (
             <div className="rounded-2xl p-3.5 bg-gradient-to-r from-indigo-500/10 via-violet-500/10 to-fuchsia-500/10 border border-indigo-300/60 dark:border-indigo-500/30 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-xs font-bold text-foreground">
@@ -858,6 +862,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                 </Button>
               )}
             </div>
+            )}
 
             {/* Quick Action Tiles */}
             <div className="grid grid-cols-2 gap-2">
