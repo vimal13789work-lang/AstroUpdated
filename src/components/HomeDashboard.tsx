@@ -62,6 +62,7 @@ import { WeeklyPanchangStrip } from './panchang/WeeklyPanchangStrip';
 import { HorizonDaylightArcCard } from './panchang/HorizonDaylightArcCard';
 import { LunarPhasePakshaCard } from './panchang/LunarPhasePakshaCard';
 import { DailyVedicLuckStrip } from './panchang/DailyVedicLuckStrip';
+import { VedicGhatiClockCard } from './panchang/VedicGhatiClockCard';
 import { PersonalDailyVedicScorecard } from './common/PersonalDailyVedicScorecard';
 import { AntardashaTransitionAlertBanner } from './dashboard/AntardashaTransitionAlertBanner';
 import { evaluateAntardashaTransitionAlert } from '../lib/antardashaTransitionAlert';
@@ -2729,6 +2730,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         languageMode={languageMode}
         onShiftDate={onShiftDate}
         onResetToday={onResetToday}
+      />
+
+      {/* Real-time Vedic Ghati-Pal Clock, Ishta Kaal & 30 Muhurats */}
+      <VedicGhatiClockCard
+        panchang={panchang}
+        nowMinutes={nowMinutes}
+        languageMode={languageMode}
       />
 
       {/* Apple-Weather-Inspired Horizon Daylight Solar Arc + Muhurat Overlay & Copilot Verdict */}

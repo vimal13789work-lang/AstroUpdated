@@ -32,6 +32,8 @@ import { HorizonDaylightArcCard } from './HorizonDaylightArcCard';
 import { DailyShubhReadinessCard } from './DailyShubhReadinessCard';
 import { LunarPhasePakshaCard } from './LunarPhasePakshaCard';
 import { DailyVedicLuckStrip } from './DailyVedicLuckStrip';
+import { VedicGhatiClockCard } from './VedicGhatiClockCard';
+import { buildDailyPanchangShareText } from '../../lib/panchangShareFormatter';
 import { MotionSubTabBar } from '../ui';
 
 
@@ -245,29 +247,11 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
   };
 
   const handleCopyFullPanchang = async () => {
-    const tithi = panchang.limbs.find((l) => l.key === 'tithi')?.nameHi ?? '';
-    const nak = panchang.limbs.find((l) => l.key === 'nakshatra')?.nameHi ?? '';
-    const yoga = panchang.limbs.find((l) => l.key === 'yoga')?.nameHi ?? '';
-    const karana = panchang.limbs.find((l) => l.key === 'karana')?.nameHi ?? '';
-    const summary = [
-      `AstroPI Panchang — ${isEn ? panchang.city.nameEn : panchang.city.nameHi} (${selectedDate.toLocaleDateString(isEn ? 'en-IN' : 'hi-IN')})`,
-      `Tithi: ${tithi} (${panchang.pakshaHi})`,
-      `Nakshatra: ${nak} · Chandra Rashi: ${panchang.chandraRashiHi}`,
-      `Yoga: ${yoga} · Karana: ${karana}`,
-      `Sunrise: ${formatTimeShortHi(panchang.sunriseMinutes)} · Sunset: ${formatTimeShortHi(panchang.sunsetMinutes)} (${daylightH}h ${daylightM}m)`,
-      abhijitWindow
-        ? `Abhijit Muhurat: ${formatTimeShortHi(abhijitWindow.startMinutes)} – ${formatTimeShortHi(abhijitWindow.endMinutes)}`
-        : '',
-      rahuWindow
-        ? `Rahu Kaal: ${formatTimeShortHi(rahuWindow.startMinutes)} – ${formatTimeShortHi(rahuWindow.endMinutes)}`
-        : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
+    const summary = buildDailyPanchangShareText(panchang, nowMinutes, languageMode);
     try {
       await navigator.clipboard.writeText(summary);
       triggerHaptic('success');
-      showToast(isEn ? 'Daily Panchang copied!' : 'दैनिक पंचांग कॉपी हो गया!', 'success');
+      showToast(isEn ? 'Daily Panchang copied to clipboard!' : 'संपूर्ण दैनिक पंचांग कॉपी हो गया!', 'success');
     } catch {
       showToast(isEn ? 'Copy failed' : 'कॉपी विफल रहा', 'error');
     }
@@ -630,6 +614,11 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
       {/* Active Sub-View Content */}
       {subView === 'summary' && (
         <div className="flex flex-col gap-4">
+          <VedicGhatiClockCard
+            panchang={panchang}
+            nowMinutes={nowMinutes}
+            languageMode={languageMode}
+          />
           <HorizonDaylightArcCard
             panchang={panchang}
             nowMinutes={nowMinutes}

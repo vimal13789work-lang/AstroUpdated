@@ -623,11 +623,105 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
       scrollByTabRef.current[routeState.activeTab] = window.scrollY;
       const patch: Partial<AppRouteState> = { activeTab: tab };
       if (subView) {
-        if (tab === 'panchang') patch.panchangSubView = subView as PanchangSubViewId;
-        else if (tab === 'kundali') patch.kundaliSubView = subView as KundaliSubViewId;
-        else if (tab === 'mann' || tab === 'jyotish') patch.jyotishSubView = subView as JyotishSubViewId;
-        else if (tab === 'bhavishya') patch.bhavishyaSubView = subView as BhavishyaSubViewId;
-        else if (tab === 'settings') patch.settingsSubView = subView as SettingsSubViewId;
+        if (tab === 'panchang') {
+          const panchangMap: Record<string, PanchangSubViewId> = {
+            ephemeris: 'table',
+            'ghati-clock': 'summary',
+            muhurat: 'muhurat',
+            hora: 'muhurat',
+            choghadiya: 'muhurat',
+            limbs: 'table',
+            ashubh: 'summary',
+            'muhurat-search': 'muhurat-calendar',
+            calendar: 'calendar',
+            festivals: 'calendar',
+            export: 'calendar',
+            share: 'summary',
+            print: 'table',
+            compare: 'compare-dates',
+            history: 'table',
+            cache: 'table',
+          };
+          patch.panchangSubView = panchangMap[subView] || (subView as PanchangSubViewId);
+        } else if (tab === 'kundali') {
+          const kundaliMap: Record<string, KundaliSubViewId> = {
+            'chart-style': 'charts',
+            'chart-view': 'charts',
+            vargas: 'charts',
+            shadbala: 'overview',
+            dasha: 'dasha-calendar',
+            jaimini: 'overview',
+            ashtakavarga: 'charts',
+            yogas: 'yogas-doshas',
+            doshas: 'yogas-doshas',
+            matching: 'compatibility',
+            btr: 'rectification',
+            'pdf-export': 'overview',
+            profiles: 'overview',
+            'birth-time': 'rectification',
+          };
+          patch.kundaliSubView = kundaliMap[subView] || (subView as KundaliSubViewId);
+        } else if (tab === 'mann' || tab === 'jyotish') {
+          const mannMap: Record<string, JyotishSubViewId> = {
+            'chandra-pulse': 'chandra-science',
+            'nakshatra-psyche': 'behaviour-hub',
+            swapna: 'swapna-shastra',
+            dinacharya: 'dinacharya',
+            ritucharya: 'dinacharya',
+            vastu: 'vastu-shastra',
+            pranayama: 'dinacharya',
+            habits: 'sadhana-journal',
+          };
+          patch.jyotishSubView = mannMap[subView] || (subView as JyotishSubViewId);
+        } else if (tab === 'bhavishya') {
+          const bhavishyaMap: Record<string, BhavishyaSubViewId> = {
+            'kundali-jyotish': 'kundali-jyotish',
+            'nandi-nadi': 'nandi-nadi',
+            'nakshatra-kp': 'nakshatra-kp',
+            'lal-kitab': 'lal-kitab',
+            'ganitiya-ank': 'ganitiya-ank',
+            hastarekha: 'hastarekha',
+            'panch-pakshi': 'panch-pakshi',
+          };
+          patch.bhavishyaSubView = bhavishyaMap[subView] || (subView as BhavishyaSubViewId);
+        } else if (tab === 'settings') {
+          const settingsMap: Record<string, SettingsSubViewId> = {
+            general: 'general',
+            pwa: 'data-pwa',
+            'cloud-sync': 'data-pwa',
+            backup: 'data-pwa',
+            calculation: 'general',
+            'audio-settings': 'general',
+            privacy: 'general',
+            performance: 'data-pwa',
+            diagnostics: 'data-pwa',
+            notifications: 'alerts',
+            shortcuts: 'general',
+          };
+          patch.settingsSubView = settingsMap[subView] || (subView as SettingsSubViewId);
+        } else if (tab === 'sadhana' || tab === 'pooja') {
+          const modeMap: Record<string, SadhanaModeId> = {
+            prashnavali: 'prashnavali',
+            anushthan: 'anushthan',
+            mala: 'mala',
+            soundscapes: 'library',
+            scriptures: 'library',
+            audio: 'library',
+            yantras: 'yantra',
+            yantra: 'yantra',
+            sankalpa: 'sankalp',
+            sankalp: 'sankalp',
+            vidhi: 'mantra-rituals',
+            aarti: 'library',
+            gita: 'shastra',
+            'vrat-katha': 'katha',
+            pilgrimage: 'library',
+            tracker: 'tracker',
+          };
+          if (modeMap[subView]) {
+            setSadhanaModeRequest(modeMap[subView]);
+          }
+        }
       }
       updateRoute(patch);
       const savedY = subView ? 0 : (scrollByTabRef.current[tab] ?? 0);
