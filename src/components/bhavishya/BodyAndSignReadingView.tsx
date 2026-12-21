@@ -18,6 +18,7 @@ import {
 } from '../../lib/bhavishyaVidyaEngine';
 import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
 import { SmallResultPill } from '../common/SmallResultPill';
+import { HandPhotoAnalyzerCard } from './HandPhotoAnalyzerCard';
 
 interface BodyAndSignProps {
   subView: 'hastarekha' | 'nakshatra-kp' | 'angootha' | 'samudrika';
@@ -47,6 +48,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
   // Hastarekha interactive state (initialized to user's natal Kundali planetary configuration)
   const [palmSel, setPalmSel] = useState<PalmSelection>(() => getRecommendedPalmSelection(kundali));
   const [highlightedLine, setHighlightedLine] = useState<'life' | 'head' | 'heart' | 'fate'>('life');
+  const [hastarekhaMode, setHastarekhaMode] = useState<'diagram' | 'photo'>('photo');
 
   // Angootha Shastra state (initialized to user's natal Lagna element class)
   const [thumbPattern, setThumbPattern] = useState<ThumbPatternId>(() => getRecommendedThumbPattern(kundali));
@@ -92,15 +94,59 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
                 {isEn ? 'Hastarekha Jyotish — Interactive Palm Analyzer' : 'हस्तरेखा ज्योतिष — इंटरैक्टिव हथेली विश्लेषण'}
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={() => setPalmSel(getRecommendedPalmSelection(kundali))}
-              className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
-            >
-              {isEn ? '✨ Sync with Natal Kundali' : '✨ कुंडली अनुसार रेखाएँ सिंक करें'}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="inline-flex items-center p-0.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container"
+                role="tablist"
+                aria-label={isEn ? 'Palmistry Mode' : 'हस्तरेखा मोड'}
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={hastarekhaMode === 'photo'}
+                  onClick={() => setHastarekhaMode('photo')}
+                  className={`px-3 py-1.5 rounded text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    hastarekhaMode === 'photo'
+                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  }`}
+                >
+                  {isEn ? 'Photo Scan (Offline)' : 'फ़ोटो स्कैन (ऑफ़लाइन)'}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={hastarekhaMode === 'diagram'}
+                  onClick={() => setHastarekhaMode('diagram')}
+                  className={`px-3 py-1.5 rounded text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    hastarekhaMode === 'diagram'
+                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  }`}
+                >
+                  {isEn ? 'Interactive Diagram' : 'रेखा मानचित्र'}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPalmSel(getRecommendedPalmSelection(kundali))}
+                className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
+              >
+                {isEn ? 'Sync with Natal Kundali' : 'कुंडली अनुसार सिंक करें'}
+              </button>
+            </div>
           </div>
 
+          {hastarekhaMode === 'photo' ? (
+            <HandPhotoAnalyzerCard
+              languageMode={languageMode}
+              kundali={kundali}
+              onApplyLineMappings={(mappings) => {
+                setPalmSel(mappings);
+                setHastarekhaMode('diagram');
+              }}
+            />
+          ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
             {/* Interactive Palm SVG Map */}
             <div className="lg:col-span-5 rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-[#FAF4E8] dark:bg-[#1E1A15] p-4 flex flex-col items-center justify-between gap-3">
@@ -369,6 +415,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
               </div>
             </div>
           </div>
+          )}
         </section>
 
         <LaymanAnalysisVerdictStrip

@@ -1,0 +1,2348 @@
+/**
+ * 100% Offline Client-Side Hand Geometry, Valley-Crease & Palmistry Engine
+ *
+ * Zero cloud APIs, zero third-party SaaS fees, zero external network calls required.
+ * Pipeline:
+ * 1. Local @mediapipe/tasks-vision (/mediapipe/*, cached by PWA) extracts 21 3D joints,
+ *    3-phalanx finger ratios, thumb willpower/logic ratio, and Vedic mount centroids.
+ * 2. Palm Orientation Normalization rotates the image & landmarks upright so line angles
+ *    stay accurate even when the hand is tilted in phone photos.
+ * 3. Pure-TypeScript CLAHE-style local normalization + Difference-of-Gaussians (DoG)
+ *    dark-valley filter suppresses hand curvature shadows and isolates true palmar creases.
+ * 4. Multi-zone scanner measures Life, Head, Heart, Fate, Sun, Mercury, Travel & Marriage
+ *    zones plus Money Triangle Yoga, Age-Timing milestones, and Left-vs-Right Karma comparison.
+ */
+
+import {
+  analyzeHastarekha,
+  getRecommendedPalmSelection,
+  type PalmSelection,
+} from './bhavishyaVidyaEngine';
+import type { KundaliData } from './vedicKundali';
+import type { AppLanguageMode } from './i18n';
+
+export interface NormalizedLandmark {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export type HandElementType = 'earth' | 'air' | 'fire' | 'water';
+
+export interface MountZone {
+  id: 'jupiter' | 'saturn' | 'sun' | 'mercury' | 'venus' | 'moon';
+  labelHi: string;
+  labelEn: string;
+  x: number; // normalized 0..1
+  y: number; // normalized 0..1
+}
+
+export interface FingerPhalanxBreakdown {
+  basePct: number;
+  midPct: number;
+  topPct: number;
+  dominant: 'top' | 'mid' | 'base';
+}
+
+export interface FingerRatioMetric {
+  id: 'thumb' | 'index' | 'middle' | 'ring' | 'pinky';
+  labelHi: string;
+  labelEn: string;
+  planetHi: string;
+  planetEn: string;
+  lengthNorm: number;
+  ratioToPalm: number;
+  phalanges?: FingerPhalanxBreakdown;
+}
+
+export interface HandGeometryResult {
+  engineStatus: 'ok' | 'no-hand' | 'unavailable';
+  engineNote?: string;
+  handedness: 'Left' | 'Right' | 'Unknown';
+  confidence: number;
+  landmarks: NormalizedLandmark[];
+  palmLengthNorm: number;
+  palmWidthNorm: number;
+  palmAspectRatio: number; // length / width
+  middleToPalmRatio: number;
+  digitRatio2D4D: number; // index / ring
+  thumbSpreadDeg: number;
+  palmTiltDeg: number;
+  thumbWillPct: number;
+  thumbLogicPct: number;
+  thumbSet: 'high' | 'medium' | 'low';
+  element: HandElementType;
+  elementLabelHi: string;
+  elementLabelEn: string;
+  elementTraitHi: string;
+  elementTraitEn: string;
+  dominantSideFinger: 'index' | 'ring';
+  fingers: FingerRatioMetric[];
+  mounts: MountZone[];
+}
+
+export interface HandLineReading {
+  key: 'life' | 'head' | 'heart' | 'fate' | 'sun';
+  nameHi: string;
+  nameEn: string;
+  appearance: string;
+  strength: number; // 0..100
+  interpretation: string;
+}
+
+export interface HandMountReading {
+  key: 'jupiter' | 'saturn' | 'sun' | 'mercury' | 'venus' | 'moon';
+  nameHi: string;
+  nameEn: string;
+  prominence: 'high' | 'balanced' | 'flat';
+  observation: string;
+}
+
+export interface HandSpecialMark {
+  name: string;
+  location: string;
+  meaning: string;
+}
+
+export interface SecondaryPalmistryInsight {
+  mercuryLineStrength: number;
+  travelLinesStrength: number;
+  relationshipLinesStrength: number;
+  moneyTriangle: {
+    present: boolean;
+    strength: number;
+    label: string;
+    detail: string;
+  };
+  secondaryNotes: Array<{
+    title: string;
+    detail: string;
+  }>;
+  phalanxSummary: string;
+  thumbSummary: string;
+}
+
+export interface HandPhotoAnalysisResponse {
+  isValidHand: boolean;
+  imageQualityScore: number; // 0..100
+  qualityNote: string;
+  detectedSide: 'left' | 'right' | 'unclear';
+  tiltCorrectedDeg: number;
+  handShapeSummary: string;
+  headline: string;
+  overallSummary: string;
+  majorLines: HandLineReading[];
+  mounts: HandMountReading[];
+  specialMarks: HandSpecialMark[];
+  secondaryInsights: SecondaryPalmistryInsight;
+  goodHighlights: string[];
+  watchOuts: string[];
+  practicalRemedies: string[];
+  kundaliCorrelation: string;
+  lineMappings: PalmSelection;
+  calibratedByUser?: boolean;
+  disclaimer: string;
+}
+
+export interface SavedHandPhotoReading {
+  id: string;
+  createdAt: string;
+  handNote: 'auto' | 'left' | 'right';
+  languageMode: AppLanguageMode;
+  thumbnailDataUrl: string;
+  geometrySummary?: {
+    element: HandElementType;
+    elementLabelHi: string;
+    elementLabelEn: string;
+    palmAspectRatio: number;
+    digitRatio2D4D: number;
+    thumbSpreadDeg: number;
+    handedness: 'Left' | 'Right' | 'Unknown';
+  };
+  analysis: HandPhotoAnalysisResponse;
+}
+
+export interface DualHandComparisonResult {
+  headline: string;
+  summary: string;
+  elementShift: string;
+  lineDeltas: Array<{
+    key: HandLineReading['key'];
+    label: string;
+    leftPct: number;
+    rightPct: number;
+    delta: number;
+    note: string;
+  }>;
+  karmaHighlights: string[];
+}
+
+export const HAND_SKELETON_CONNECTIONS: ReadonlyArray<[number, number]> = [
+  [0, 1], [1, 2], [2, 3], [3, 4], // Thumb
+  [0, 5], [5, 6], [6, 7], [7, 8], // Index
+  [0, 9], [9, 10], [10, 11], [11, 12], // Middle
+  [0, 13], [13, 14], [14, 15], [15, 16], // Ring
+  [0, 17], [17, 18], [18, 19], [19, 20], // Pinky
+  [5, 9], [9, 13], [13, 17], // Palm knuckle arch
+];
+
+export const OPEN_SOURCE_ENGINES = [
+  {
+    name: 'MediaPipe Hand Landmarker (Local WASM)',
+    license: 'Apache-2.0 · 100% Free & Offline',
+    roleHi: 'ब्राउज़र में ऑफ़लाइन सक्रिय',
+    roleEn: 'Active Offline in Browser',
+    strengthsHi:
+      'स्थानीय WASM व मॉडल फ़ाइल (/mediapipe/*) से बिना इंटरनेट के 21 3D जॉइंट्स, तीन-पोर (Phalanx) अनुपात, अंगूठे का इच्छा/तर्क संतुलन और 6 पर्वत निकालता है।',
+    strengthsEn:
+      'Loads locally from /mediapipe/* with zero network calls to extract 21 3D joints, 3-phalanx ratios, thumb will/logic ratio, and 6 Vedic mount zones.',
+    limitHi: 'रेखाओं के लिए नीचे दिए गए DoG वैली स्कैनर के साथ मिलकर काम करता है।',
+    limitEn: 'Pairs with the local DoG valley scanner below for crease clarity.',
+  },
+  {
+    name: 'DoG Valley + Auto-Tilt Crease Scanner',
+    license: 'In-House Built-in · 100% Free & Offline',
+    roleHi: 'डिवाइस पर सक्रिय',
+    roleEn: 'Active On-Device',
+    strengthsHi:
+      'हाथ के झुकाव को स्वतः सीधा कर Difference-of-Gaussians (DoG) वैली फ़िल्टर द्वारा छाया हटाता है और प्रमुख रेखाओं, धन-त्रिकोण व यात्रा/सूर्य क्षेत्रों को मापता है।',
+    strengthsEn:
+      'Auto-aligns hand tilt upright, suppresses shadows via Difference-of-Gaussians (DoG) valley filtering, and scans major lines + Money Triangle locally.',
+    limitHi: 'स्पष्ट प्राकृतिक रोशनी में खींची गई सीधी हथेली की फ़ोटो में सर्वोत्तम परिणाम देता है।',
+    limitEn: 'Gives sharpest results on crisp, evenly lit open-palm photos.',
+  },
+  {
+    name: 'In-House Vedic Hastarekha + Kundali Engine',
+    license: 'Built-in AstroPI · 100% Offline',
+    roleHi: 'सक्रिय संश्लेषण',
+    roleEn: 'Active Synthesis',
+    strengthsHi:
+      'हथेली के मापे गए लक्षणों को जन्म-कुंडली, बाएँ-दाएँ हाथ की कर्म तुलना और आयु-काल गणना से जोड़कर हिंदी, हिंग्लिश व अंग्रेज़ी में फलित देता है।',
+    strengthsEn:
+      'Connects palm traits with natal Kundali, Left-vs-Right Karma comparison, and classical age-timing in Hindi, Hinglish, and English offline.',
+    limitHi: 'कोई बाहरी सर्वर या पेड API उपयोग नहीं होती।',
+    limitEn: 'Zero external servers, subscriptions, or paid API keys required.',
+  },
+] as const;
+
+const LOCAL_MEDIAPIPE_WASM = '/mediapipe/wasm';
+const LOCAL_HAND_LANDMARKER_MODEL = '/mediapipe/hand_landmarker.task';
+
+type LandmarkerLike = {
+  detect: (image: HTMLImageElement | HTMLCanvasElement) => {
+    landmarks?: NormalizedLandmark[][];
+    handednesses?: Array<Array<{ categoryName?: string; score?: number }>>;
+  };
+};
+
+let landmarkerPromise: Promise<LandmarkerLike | null> | null = null;
+let lastEngineStatus: 'idle' | 'loading' | 'ready' | 'fallback' = 'idle';
+
+export function getOfflineEngineState(): 'idle' | 'loading' | 'ready' | 'fallback' {
+  return lastEngineStatus;
+}
+
+async function getHandLandmarker(): Promise<LandmarkerLike | null> {
+  if (landmarkerPromise) return landmarkerPromise;
+
+  lastEngineStatus = 'loading';
+  landmarkerPromise = (async () => {
+    try {
+      const vision = await import('@mediapipe/tasks-vision');
+      const fileset = await vision.FilesetResolver.forVisionTasks(LOCAL_MEDIAPIPE_WASM);
+
+      try {
+        const gpu = await vision.HandLandmarker.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath: LOCAL_HAND_LANDMARKER_MODEL,
+            delegate: 'GPU',
+          },
+          runningMode: 'IMAGE',
+          numHands: 1,
+          minHandDetectionConfidence: 0.35,
+          minHandPresenceConfidence: 0.35,
+        });
+        lastEngineStatus = 'ready';
+        return gpu as LandmarkerLike;
+      } catch {
+        const cpu = await vision.HandLandmarker.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath: LOCAL_HAND_LANDMARKER_MODEL,
+            delegate: 'CPU',
+          },
+          runningMode: 'IMAGE',
+          numHands: 1,
+          minHandDetectionConfidence: 0.35,
+          minHandPresenceConfidence: 0.35,
+        });
+        lastEngineStatus = 'ready';
+        return cpu as LandmarkerLike;
+      }
+    } catch (err) {
+      console.warn('[HandPhotoEngine] Local MediaPipe fallback to Canvas analyzer:', err);
+      lastEngineStatus = 'fallback';
+      landmarkerPromise = null;
+      return null;
+    }
+  })();
+
+  return landmarkerPromise;
+}
+
+export async function warmOfflineHandEngine(): Promise<boolean> {
+  const lm = await getHandLandmarker();
+  return lm !== null;
+}
+
+function dist2D(a: NormalizedLandmark, b: NormalizedLandmark): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+function polyLength(pts: NormalizedLandmark[]): number {
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) {
+    total += dist2D(pts[i - 1], pts[i]);
+  }
+  return total;
+}
+
+function angleBetweenDeg(
+  origin: NormalizedLandmark,
+  a: NormalizedLandmark,
+  b: NormalizedLandmark
+): number {
+  const ax = a.x - origin.x;
+  const ay = a.y - origin.y;
+  const bx = b.x - origin.x;
+  const by = b.y - origin.y;
+  const magA = Math.hypot(ax, ay);
+  const magB = Math.hypot(bx, by);
+  if (magA < 1e-6 || magB < 1e-6) return 0;
+  const cosTheta = Math.max(-1, Math.min(1, (ax * bx + ay * by) / (magA * magB)));
+  return Math.round((Math.acos(cosTheta) * 180) / Math.PI);
+}
+
+function computePhalanges(
+  mcp: NormalizedLandmark,
+  pip: NormalizedLandmark,
+  dip: NormalizedLandmark,
+  tip: NormalizedLandmark
+): FingerPhalanxBreakdown {
+  const base = dist2D(mcp, pip);
+  const mid = dist2D(pip, dip);
+  const top = dist2D(dip, tip);
+  const sum = Math.max(0.001, base + mid + top);
+  const basePct = Math.round((base / sum) * 100);
+  const midPct = Math.round((mid / sum) * 100);
+  const topPct = Math.max(1, 100 - basePct - midPct);
+  const dominant: FingerPhalanxBreakdown['dominant'] =
+    topPct >= midPct && topPct >= basePct
+      ? 'top'
+      : midPct >= basePct
+        ? 'mid'
+        : 'base';
+  return { basePct, midPct, topPct, dominant };
+}
+
+function classifyElement(
+  palmAspectRatio: number,
+  middleToPalmRatio: number
+): {
+  element: HandElementType;
+  labelHi: string;
+  labelEn: string;
+  traitHi: string;
+  traitEn: string;
+} {
+  const isRectangular = palmAspectRatio >= 1.08;
+  const isLongFingers = middleToPalmRatio >= 0.8;
+
+  if (!isRectangular && !isLongFingers) {
+    return {
+      element: 'earth',
+      labelHi: 'पृथ्वी तत्त्व हस्त (Earth Hand)',
+      labelEn: 'Earth Hand (Prithvi Tattva)',
+      traitHi: 'स्थिर, व्यावहारिक, भरोसेमंद और ठोस परिश्रम में विश्वास रखने वाला स्वभाव।',
+      traitEn: 'Grounded, practical, dependable, and action-oriented temperament.',
+    };
+  }
+  if (!isRectangular && isLongFingers) {
+    return {
+      element: 'air',
+      labelHi: 'वायु तत्त्व हस्त (Air Hand)',
+      labelEn: 'Air Hand (Vayu Tattva)',
+      traitHi: 'विश्लेषणात्मक, जिज्ञासु, स्पष्ट संवाद और बौद्धिक लचीलापन।',
+      traitEn: 'Analytical, curious, articulate communicator with intellectual agility.',
+    };
+  }
+  if (isRectangular && !isLongFingers) {
+    return {
+      element: 'fire',
+      labelHi: 'अग्नि तत्त्व हस्त (Fire Hand)',
+      labelEn: 'Fire Hand (Agni Tattva)',
+      traitHi: 'ऊर्जावान, निर्णायक, नेतृत्व-क्षम और स्वतः प्रेरणा से आगे बढ़ने वाला।',
+      traitEn: 'Energetic, bold, instinctive leader driven by initiative and passion.',
+    };
+  }
+  return {
+    element: 'water',
+    labelHi: 'जल तत्त्व हस्त (Water Hand)',
+    labelEn: 'Water Hand (Jal Tattva)',
+    traitHi: 'संवेदनशील, कल्पनाशील, अंतर्ज्ञानी और कलात्मक गहराई से परिपूर्ण।',
+    traitEn: 'Intuitive, empathetic, imaginative, and attuned to subtle emotions.',
+  };
+}
+
+function lerpPoint(
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  t: number
+): { x: number; y: number } {
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+}
+
+export function computeHandGeometry(
+  landmarks: NormalizedLandmark[],
+  handedness: 'Left' | 'Right' | 'Unknown',
+  confidence: number
+): HandGeometryResult {
+  const wrist = landmarks[0];
+  const thumbCmc = landmarks[1];
+  const thumbMcp = landmarks[2];
+  const thumbIp = landmarks[3];
+  const thumbTip = landmarks[4];
+  const indexMcp = landmarks[5];
+  const middleMcp = landmarks[9];
+  const ringMcp = landmarks[13];
+  const pinkyMcp = landmarks[17];
+
+  const palmLengthNorm = Math.max(0.001, dist2D(wrist, middleMcp));
+  const palmWidthNorm = Math.max(0.001, dist2D(indexMcp, pinkyMcp));
+  const palmAspectRatio = Number((palmLengthNorm / palmWidthNorm).toFixed(2));
+
+  // Palm tilt angle relative to straight up (0 deg = wrist directly below middleMcp)
+  const dx = middleMcp.x - wrist.x;
+  const dy = middleMcp.y - wrist.y;
+  const rawAngleRad = Math.atan2(dy, dx); // -PI/2 is vertical up
+  const tiltRad = rawAngleRad + Math.PI / 2;
+  const palmTiltDeg = Math.round((tiltRad * 180) / Math.PI);
+
+  const thumbLen = polyLength([thumbCmc, thumbMcp, thumbIp, thumbTip]);
+  const indexLen = polyLength([landmarks[5], landmarks[6], landmarks[7], landmarks[8]]);
+  const middleLen = polyLength([landmarks[9], landmarks[10], landmarks[11], landmarks[12]]);
+  const ringLen = polyLength([landmarks[13], landmarks[14], landmarks[15], landmarks[16]]);
+  const pinkyLen = polyLength([landmarks[17], landmarks[18], landmarks[19], landmarks[20]]);
+
+  // Thumb Will (Tip-IP) vs Logic (IP-MCP) phalanx balance
+  const willSeg = dist2D(thumbIp, thumbTip);
+  const logicSeg = dist2D(thumbMcp, thumbIp);
+  const thumbWlSum = Math.max(0.001, willSeg + logicSeg);
+  const thumbWillPct = Math.round((willSeg / thumbWlSum) * 100);
+  const thumbLogicPct = 100 - thumbWillPct;
+
+  // Thumb set height relative to palm height
+  const thumbSetRatio = dist2D(wrist, thumbMcp) / palmLengthNorm;
+  const thumbSet: HandGeometryResult['thumbSet'] =
+    thumbSetRatio >= 0.45 ? 'high' : thumbSetRatio <= 0.34 ? 'low' : 'medium';
+
+  const middleToPalmRatio = Number((middleLen / palmLengthNorm).toFixed(2));
+  const digitRatio2D4D = Number((indexLen / Math.max(0.001, ringLen)).toFixed(2));
+  const thumbSpreadDeg = angleBetweenDeg(wrist, thumbTip, indexMcp);
+
+  const elementMeta = classifyElement(palmAspectRatio, middleToPalmRatio);
+
+  const mounts: MountZone[] = [
+    {
+      id: 'jupiter',
+      labelHi: 'गुरु',
+      labelEn: 'Jupiter',
+      ...lerpPoint(indexMcp, wrist, 0.14),
+    },
+    {
+      id: 'saturn',
+      labelHi: 'शनि',
+      labelEn: 'Saturn',
+      ...lerpPoint(middleMcp, wrist, 0.14),
+    },
+    {
+      id: 'sun',
+      labelHi: 'सूर्य',
+      labelEn: 'Sun',
+      ...lerpPoint(ringMcp, wrist, 0.15),
+    },
+    {
+      id: 'mercury',
+      labelHi: 'बुध',
+      labelEn: 'Mercury',
+      ...lerpPoint(pinkyMcp, wrist, 0.16),
+    },
+    {
+      id: 'venus',
+      labelHi: 'शुक्र',
+      labelEn: 'Venus',
+      x: (wrist.x + thumbCmc.x + indexMcp.x) / 3,
+      y: wrist.y * 0.45 + thumbCmc.y * 0.4 + indexMcp.y * 0.15,
+    },
+    {
+      id: 'moon',
+      labelHi: 'चन्द्र',
+      labelEn: 'Moon',
+      x: wrist.x * 0.38 + pinkyMcp.x * 0.62,
+      y: wrist.y * 0.56 + pinkyMcp.y * 0.44,
+    },
+  ];
+
+  const fingers: FingerRatioMetric[] = [
+    {
+      id: 'thumb',
+      labelHi: 'अंगूठा',
+      labelEn: 'Thumb',
+      planetHi: 'शुक्र / संकल्प',
+      planetEn: 'Venus / Will',
+      lengthNorm: Number(thumbLen.toFixed(3)),
+      ratioToPalm: Number((thumbLen / palmLengthNorm).toFixed(2)),
+    },
+    {
+      id: 'index',
+      labelHi: 'तर्जनी',
+      labelEn: 'Index',
+      planetHi: 'गुरु',
+      planetEn: 'Jupiter',
+      lengthNorm: Number(indexLen.toFixed(3)),
+      ratioToPalm: Number((indexLen / palmLengthNorm).toFixed(2)),
+      phalanges: computePhalanges(landmarks[5], landmarks[6], landmarks[7], landmarks[8]),
+    },
+    {
+      id: 'middle',
+      labelHi: 'मध्यमा',
+      labelEn: 'Middle',
+      planetHi: 'शनि',
+      planetEn: 'Saturn',
+      lengthNorm: Number(middleLen.toFixed(3)),
+      ratioToPalm: Number((middleLen / palmLengthNorm).toFixed(2)),
+      phalanges: computePhalanges(landmarks[9], landmarks[10], landmarks[11], landmarks[12]),
+    },
+    {
+      id: 'ring',
+      labelHi: 'अनामिका',
+      labelEn: 'Ring',
+      planetHi: 'सूर्य',
+      planetEn: 'Sun',
+      lengthNorm: Number(ringLen.toFixed(3)),
+      ratioToPalm: Number((ringLen / palmLengthNorm).toFixed(2)),
+      phalanges: computePhalanges(landmarks[13], landmarks[14], landmarks[15], landmarks[16]),
+    },
+    {
+      id: 'pinky',
+      labelHi: 'कनिष्ठा',
+      labelEn: 'Pinky',
+      planetHi: 'बुध',
+      planetEn: 'Mercury',
+      lengthNorm: Number(pinkyLen.toFixed(3)),
+      ratioToPalm: Number((pinkyLen / palmLengthNorm).toFixed(2)),
+      phalanges: computePhalanges(landmarks[17], landmarks[18], landmarks[19], landmarks[20]),
+    },
+  ];
+
+  return {
+    engineStatus: 'ok',
+    handedness,
+    confidence: Math.round(confidence * 100),
+    landmarks,
+    palmLengthNorm: Number(palmLengthNorm.toFixed(3)),
+    palmWidthNorm: Number(palmWidthNorm.toFixed(3)),
+    palmAspectRatio,
+    middleToPalmRatio,
+    digitRatio2D4D,
+    thumbSpreadDeg,
+    palmTiltDeg,
+    thumbWillPct,
+    thumbLogicPct,
+    thumbSet,
+    element: elementMeta.element,
+    elementLabelHi: elementMeta.labelHi,
+    elementLabelEn: elementMeta.labelEn,
+    elementTraitHi: elementMeta.traitHi,
+    elementTraitEn: elementMeta.traitEn,
+    dominantSideFinger: indexLen >= ringLen ? 'index' : 'ring',
+    fingers,
+    mounts,
+  };
+}
+
+export async function runMediaPipeHandDetection(
+  image: HTMLImageElement
+): Promise<HandGeometryResult | null> {
+  const landmarker = await getHandLandmarker();
+  if (!landmarker) {
+    return null;
+  }
+
+  try {
+    const result = landmarker.detect(image);
+    const landmarks = result.landmarks?.[0];
+    if (!landmarks || landmarks.length < 21) {
+      return null;
+    }
+    const rawHand = result.handednesses?.[0]?.[0];
+    const handedness: 'Left' | 'Right' | 'Unknown' =
+      rawHand?.categoryName === 'Left'
+        ? 'Left'
+        : rawHand?.categoryName === 'Right'
+          ? 'Right'
+          : 'Unknown';
+    const confidence = typeof rawHand?.score === 'number' ? rawHand.score : 0.75;
+    return computeHandGeometry(landmarks, handedness, confidence);
+  } catch (err) {
+    console.warn('[HandPhotoEngine] Landmark detection error:', err);
+    return null;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Anatomical Palm Line & Age-Timing Path Builders
+ * ------------------------------------------------------------------------- */
+
+function quadPoint(
+  p0: { x: number; y: number },
+  p1: { x: number; y: number },
+  p2: { x: number; y: number },
+  t: number
+): { x: number; y: number } {
+  const inv = 1 - t;
+  return {
+    x: inv * inv * p0.x + 2 * inv * t * p1.x + t * t * p2.x,
+    y: inv * inv * p0.y + 2 * inv * t * p1.y + t * t * p2.y,
+  };
+}
+
+function buildLandmarkLineGuides(
+  landmarks: NormalizedLandmark[],
+  mappings?: PalmSelection
+) {
+  const wrist = landmarks[0];
+  const thumbCmc = landmarks[1];
+  const thumbMcp = landmarks[2];
+  const indexMcp = landmarks[5];
+  const middleMcp = landmarks[9];
+  const ringMcp = landmarks[13];
+  const pinkyMcp = landmarks[17];
+
+  const radialSide = lerpPoint(thumbMcp, indexMcp, 0.56);
+  const ulnarUpper = lerpPoint(pinkyMcp, wrist, 0.23);
+  const ulnarMid = lerpPoint(pinkyMcp, wrist, 0.42);
+  const ulnarLower = lerpPoint(pinkyMcp, wrist, 0.64);
+  const palmCenter = lerpPoint(middleMcp, wrist, 0.48);
+
+  const jupiterZone = lerpPoint(indexMcp, wrist, 0.16);
+  const saturnZone = lerpPoint(middleMcp, wrist, 0.17);
+  const sunZone = lerpPoint(ringMcp, wrist, 0.18);
+  const mercuryZone = lerpPoint(pinkyMcp, wrist, 0.18);
+
+  const heartEnd =
+    mappings?.heartLine === 'straight-deep'
+      ? lerpPoint(indexMcp, wrist, 0.26)
+      : jupiterZone;
+  const heartCtrl = lerpPoint(
+    lerpPoint(ulnarUpper, heartEnd, 0.5),
+    middleMcp,
+    0.12
+  );
+
+  const headEnd =
+    mappings?.headLine === 'sloping'
+      ? ulnarLower
+      : mappings?.headLine === 'short-sharp'
+        ? lerpPoint(radialSide, ulnarMid, 0.72)
+        : ulnarMid;
+  const headCtrl = lerpPoint(radialSide, headEnd, 0.5);
+
+  const lifeStart = lerpPoint(radialSide, thumbMcp, 0.18);
+  const lifeEnd = lerpPoint(wrist, thumbCmc, 0.25);
+  const lifeCtrl = lerpPoint(palmCenter, thumbMcp, 0.42);
+
+  const fateStart = lerpPoint(wrist, lifeEnd, 0.35);
+  const fateEnd =
+    mappings?.fateLine === 'subtle'
+      ? lerpPoint(palmCenter, saturnZone, 0.45)
+      : saturnZone;
+
+  const sunStart = lerpPoint(palmCenter, ulnarMid, 0.32);
+
+  // Secondary lines: Mercury (Health/Commerce) & Moon Travel edge
+  const mercuryStart = lerpPoint(lifeEnd, fateStart, 0.45);
+  const mercuryEnd = lerpPoint(mercuryZone, ulnarUpper, 0.45);
+
+  return {
+    heart: [ulnarUpper, heartCtrl, heartEnd] as const,
+    head: [radialSide, headCtrl, headEnd] as const,
+    life: [lifeStart, lifeCtrl, lifeEnd] as const,
+    fate: [fateStart, palmCenter, fateEnd] as const,
+    sun: [sunStart, sunZone] as const,
+    mercury: [mercuryStart, lerpPoint(palmCenter, ulnarMid, 0.4), mercuryEnd] as const,
+  };
+}
+
+/* ---------------------------------------------------------------------------
+ * Fast Pure-TypeScript CLAHE-like Normalization + DoG Dark-Valley Filter
+ * ------------------------------------------------------------------------- */
+
+function boxBlurSeparable(
+  src: Float32Array,
+  w: number,
+  h: number,
+  radius: number
+): Float32Array {
+  const tmp = new Float32Array(w * h);
+  const dst = new Float32Array(w * h);
+  const win = radius * 2 + 1;
+
+  // Horizontal pass
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    let sum = src[row] * (radius + 1);
+    for (let k = 1; k <= radius; k++) {
+      sum += src[row + Math.min(w - 1, k)];
+    }
+    for (let x = 0; x < w; x++) {
+      tmp[row + x] = sum / win;
+      const removeIdx = Math.max(0, x - radius);
+      const addIdx = Math.min(w - 1, x + radius + 1);
+      sum += src[row + addIdx] - src[row + removeIdx];
+    }
+  }
+
+  // Vertical pass
+  for (let x = 0; x < w; x++) {
+    let sum = tmp[x] * (radius + 1);
+    for (let k = 1; k <= radius; k++) {
+      sum += tmp[Math.min(h - 1, k) * w + x];
+    }
+    for (let y = 0; y < h; y++) {
+      dst[y * w + x] = sum / win;
+      const removeY = Math.max(0, y - radius);
+      const addY = Math.min(h - 1, y + radius + 1);
+      sum += tmp[addY * w + x] - tmp[removeY * w + x];
+    }
+  }
+
+  return dst;
+}
+
+/**
+ * Pure-TS CLAHE-inspired local contrast + DoG dark-valley crease enhancer.
+ * Isolates narrow dark palm creases while suppressing curved-hand lighting shadows.
+ */
+function applyCreaseEnhancer(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const src = ctx.getImageData(0, 0, w, h);
+  const data = src.data;
+  const n = w * h;
+  const gray = new Float32Array(n);
+
+  for (let i = 0; i < n; i++) {
+    const o = i * 4;
+    gray[i] = 0.299 * data[o] + 0.587 * data[o + 1] + 0.114 * data[o + 2];
+  }
+
+  // Multi-scale Difference-of-Gaussians approximation
+  const blurFine = boxBlurSeparable(gray, w, h, 1);
+  const blurBroad = boxBlurSeparable(gray, w, h, Math.max(5, Math.round(w / 72)));
+  const out = ctx.createImageData(w, h);
+  const dst = out.data;
+
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const idx = y * w + x;
+      // Dark palm creases sit BELOW local broad skin brightness (blurBroad > blurFine)
+      const valley = Math.max(0, blurBroad[idx] - blurFine[idx]);
+      const localContrast = Math.min(1, valley / Math.max(12, blurBroad[idx] * 0.16));
+      const valleyInk = Math.min(255, valley * 4.4 + localContrast * 65);
+
+      const gx =
+        -gray[idx - w - 1] +
+        gray[idx - w + 1] -
+        2 * gray[idx - 1] +
+        2 * gray[idx + 1] -
+        gray[idx + w - 1] +
+        gray[idx + w + 1];
+      const gy =
+        -gray[idx - w - 1] -
+        2 * gray[idx - w] -
+        gray[idx - w + 1] +
+        gray[idx + w - 1] +
+        2 * gray[idx + w] +
+        gray[idx + w + 1];
+      const sobel = Math.min(255, Math.hypot(gx, gy) * 0.85);
+      const ridge = Math.min(255, valleyInk * 0.78 + sobel * 0.34);
+
+      const o = idx * 4;
+      const shade = 0.16 * (gray[idx] / 255);
+      dst[o] = Math.round(Math.max(24, Math.min(252, 249 - ridge * 0.86 - shade * 14)));
+      dst[o + 1] = Math.round(Math.max(18, Math.min(242, 239 - ridge * 0.94 - shade * 18)));
+      dst[o + 2] = Math.round(Math.max(14, Math.min(222, 219 - ridge * 1.02 - shade * 22)));
+      dst[o + 3] = 255;
+    }
+  }
+
+  ctx.putImageData(out, 0, 0);
+}
+
+export interface OverlayRenderOptions {
+  showSkeleton: boolean;
+  showMounts: boolean;
+  showDetectedLines?: boolean;
+  showAgeMarkers?: boolean;
+  creaseFilter: boolean;
+  lineMappings?: PalmSelection;
+  isEn: boolean;
+}
+
+export function renderPalmOverlayCanvas(
+  canvas: HTMLCanvasElement,
+  img: HTMLImageElement,
+  geometry: HandGeometryResult | null,
+  options: OverlayRenderOptions
+): void {
+  const maxW = 720;
+  const scale = img.naturalWidth > maxW ? maxW / img.naturalWidth : 1;
+  const w = Math.max(1, Math.round(img.naturalWidth * scale));
+  const h = Math.max(1, Math.round(img.naturalHeight * scale));
+
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+
+  if (options.creaseFilter) {
+    applyCreaseEnhancer(ctx, w, h);
+  }
+
+  if (!geometry || geometry.landmarks.length < 21) return;
+
+  const guides = buildLandmarkLineGuides(geometry.landmarks, options.lineMappings);
+
+  if (options.showDetectedLines) {
+    const strokeWidth = Math.max(2.4, Math.round(w / 180));
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const drawQuad = (
+      pts: readonly [{ x: number; y: number }, { x: number; y: number }, { x: number; y: number }],
+      color: string,
+      dashed = false
+    ) => {
+      ctx.beginPath();
+      ctx.setLineDash(dashed ? [6, 5] : []);
+      ctx.moveTo(pts[0].x * w, pts[0].y * h);
+      ctx.quadraticCurveTo(pts[1].x * w, pts[1].y * h, pts[2].x * w, pts[2].y * h);
+      ctx.strokeStyle = 'rgba(15, 18, 38, 0.55)';
+      ctx.lineWidth = strokeWidth + 2;
+      ctx.stroke();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = strokeWidth;
+      ctx.stroke();
+    };
+
+    drawQuad(guides.heart, '#E11D48');
+    drawQuad(guides.head, '#2563EB');
+    drawQuad(guides.life, '#16A34A', options.lineMappings?.lifeLine === 'chained');
+    drawQuad(guides.fate, '#D97706', options.lineMappings?.fateLine === 'subtle');
+
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(guides.sun[0].x * w, guides.sun[0].y * h);
+    ctx.lineTo(guides.sun[1].x * w, guides.sun[1].y * h);
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = Math.max(1.8, strokeWidth - 0.6);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if (options.showAgeMarkers) {
+    ctx.save();
+    const fontSize = Math.max(9, Math.round(w / 52));
+    ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const lifeMilestones: Array<{ t: number; label: string }> = [
+      { t: 0.22, label: '20y' },
+      { t: 0.5, label: '40y' },
+      { t: 0.76, label: '60y' },
+      { t: 0.94, label: '75y' },
+    ];
+    for (const ms of lifeMilestones) {
+      const pt = quadPoint(guides.life[0], guides.life[1], guides.life[2], ms.t);
+      const cx = pt.x * w;
+      const cy = pt.y * h;
+      ctx.fillStyle = '#15803D';
+      ctx.beginPath();
+      ctx.arc(cx, cy, Math.max(9, fontSize * 0.95), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(ms.label, cx, cy);
+    }
+
+    const fateMilestones: Array<{ t: number; label: string }> = [
+      { t: 0.48, label: '35y' },
+      { t: 0.78, label: '52y' },
+    ];
+    for (const ms of fateMilestones) {
+      const pt = quadPoint(guides.fate[0], guides.fate[1], guides.fate[2], ms.t);
+      const cx = pt.x * w;
+      const cy = pt.y * h;
+      ctx.fillStyle = '#B45309';
+      ctx.beginPath();
+      ctx.arc(cx, cy, Math.max(9, fontSize * 0.95), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(ms.label, cx, cy);
+    }
+    ctx.restore();
+  }
+
+  if (options.showSkeleton) {
+    ctx.save();
+    ctx.strokeStyle = options.creaseFilter ? '#C81E3A' : 'rgba(255, 183, 3, 0.92)';
+    ctx.lineWidth = Math.max(2, Math.round(w / 240));
+    ctx.lineCap = 'round';
+
+    for (const [startIdx, endIdx] of HAND_SKELETON_CONNECTIONS) {
+      const a = geometry.landmarks[startIdx];
+      const b = geometry.landmarks[endIdx];
+      ctx.beginPath();
+      ctx.moveTo(a.x * w, a.y * h);
+      ctx.lineTo(b.x * w, b.y * h);
+      ctx.stroke();
+    }
+
+    const dotR = Math.max(3, Math.round(w / 145));
+    geometry.landmarks.forEach((pt, idx) => {
+      const isTip = idx === 4 || idx === 8 || idx === 12 || idx === 16 || idx === 20;
+      ctx.beginPath();
+      ctx.arc(pt.x * w, pt.y * h, isTip ? dotR + 1.5 : dotR, 0, Math.PI * 2);
+      ctx.fillStyle = isTip ? '#C81E3A' : '#FFFFFF';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#1A1423';
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  if (options.showMounts) {
+    ctx.save();
+    const fontSize = Math.max(11, Math.round(w / 38));
+    ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (const mount of geometry.mounts) {
+      const cx = mount.x * w;
+      const cy = mount.y * h;
+      const radius = Math.max(18, Math.round(w / 24));
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(200, 30, 58, 0.16)';
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.stroke();
+
+      const label = options.isEn ? mount.labelEn : mount.labelHi;
+      const metrics = ctx.measureText(label);
+      const padX = 5;
+      const boxW = metrics.width + padX * 2;
+      const boxH = fontSize + 6;
+      ctx.fillStyle = 'rgba(26, 20, 35, 0.82)';
+      ctx.fillRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
+      ctx.fillStyle = '#FFFBF4';
+      ctx.fillText(label, cx, cy);
+    }
+    ctx.restore();
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Orientation Alignment + DoG Valley Ridge Field
+ * ------------------------------------------------------------------------- */
+
+interface RidgeField {
+  w: number;
+  h: number;
+  gray: Float32Array;
+  valley: Float32Array;
+  mag: Float32Array;
+  gx: Float32Array;
+  gy: Float32Array;
+  meanLuma: number;
+  contrastStd: number;
+  sharpness: number;
+  skinRatio: number;
+}
+
+function alignPalmImageAndLandmarks(
+  img: HTMLImageElement,
+  geometry: HandGeometryResult | null
+): {
+  canvas: HTMLCanvasElement;
+  landmarks: NormalizedLandmark[];
+  tiltCorrectedDeg: number;
+} {
+  const maxDim = 380;
+  const largest = Math.max(img.naturalWidth, img.naturalHeight, 1);
+  const scale = largest > maxDim ? maxDim / largest : 1;
+  const w = Math.max(32, Math.round(img.naturalWidth * scale));
+  const h = Math.max(32, Math.round(img.naturalHeight * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+
+  if (!geometry || geometry.landmarks.length < 21) {
+    if (ctx) ctx.drawImage(img, 0, 0, w, h);
+    const fallback: NormalizedLandmark[] = [
+      { x: 0.48, y: 0.9, z: 0 },
+      { x: 0.25, y: 0.72, z: 0 },
+      { x: 0.18, y: 0.54, z: 0 },
+      { x: 0.12, y: 0.42, z: 0 },
+      { x: 0.08, y: 0.32, z: 0 },
+      { x: 0.32, y: 0.38, z: 0 },
+      { x: 0.3, y: 0.24, z: 0 },
+      { x: 0.29, y: 0.15, z: 0 },
+      { x: 0.29, y: 0.08, z: 0 },
+      { x: 0.46, y: 0.34, z: 0 },
+      { x: 0.46, y: 0.2, z: 0 },
+      { x: 0.46, y: 0.11, z: 0 },
+      { x: 0.46, y: 0.04, z: 0 },
+      { x: 0.6, y: 0.37, z: 0 },
+      { x: 0.62, y: 0.24, z: 0 },
+      { x: 0.63, y: 0.15, z: 0 },
+      { x: 0.64, y: 0.09, z: 0 },
+      { x: 0.74, y: 0.44, z: 0 },
+      { x: 0.78, y: 0.33, z: 0 },
+      { x: 0.8, y: 0.25, z: 0 },
+      { x: 0.82, y: 0.19, z: 0 },
+    ];
+    return { canvas, landmarks: fallback, tiltCorrectedDeg: 0 };
+  }
+
+  const wrist = geometry.landmarks[0];
+  const middleMcp = geometry.landmarks[9];
+  const vx = (middleMcp.x - wrist.x) * w;
+  const vy = (middleMcp.y - wrist.y) * h;
+  // Rotate so (vx, vy) points straight up (0, -1)
+  const rotRad = -(Math.atan2(vy, vx) + Math.PI / 2);
+  const tiltCorrectedDeg = Math.round((-rotRad * 180) / Math.PI);
+
+  if (ctx) {
+    if (Math.abs(tiltCorrectedDeg) >= 3) {
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate(rotRad);
+      ctx.translate(-w / 2, -h / 2);
+    }
+    ctx.drawImage(img, 0, 0, w, h);
+  }
+
+  if (Math.abs(tiltCorrectedDeg) < 3) {
+    return { canvas, landmarks: geometry.landmarks, tiltCorrectedDeg: 0 };
+  }
+
+  const cosR = Math.cos(rotRad);
+  const sinR = Math.sin(rotRad);
+  const rotatedLandmarks = geometry.landmarks.map((pt) => {
+    const px = pt.x * w - w / 2;
+    const py = pt.y * h - h / 2;
+    const rx = px * cosR - py * sinR + w / 2;
+    const ry = px * sinR + py * cosR + h / 2;
+    return {
+      x: Math.max(0.01, Math.min(0.99, rx / w)),
+      y: Math.max(0.01, Math.min(0.99, ry / h)),
+      z: pt.z,
+    };
+  });
+
+  return { canvas, landmarks: rotatedLandmarks, tiltCorrectedDeg };
+}
+
+function buildRidgeField(alignedCanvas: HTMLCanvasElement): RidgeField {
+  const w = alignedCanvas.width;
+  const h = alignedCanvas.height;
+  const n = w * h;
+  const ctx = alignedCanvas.getContext('2d');
+  if (!ctx) {
+    return {
+      w,
+      h,
+      gray: new Float32Array(n),
+      valley: new Float32Array(n),
+      mag: new Float32Array(n),
+      gx: new Float32Array(n),
+      gy: new Float32Array(n),
+      meanLuma: 128,
+      contrastStd: 35,
+      sharpness: 25,
+      skinRatio: 0.5,
+    };
+  }
+
+  const { data } = ctx.getImageData(0, 0, w, h);
+  const gray = new Float32Array(n);
+
+  let sumLuma = 0;
+  let skinCount = 0;
+  for (let i = 0; i < n; i++) {
+    const o = i * 4;
+    const r = data[o];
+    const g = data[o + 1];
+    const b = data[o + 2];
+    const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+    gray[i] = luma;
+    sumLuma += luma;
+
+    const maxC = Math.max(r, g, b);
+    const minC = Math.min(r, g, b);
+    if (r > 65 && g > 40 && b > 25 && r > g && r > b && maxC - minC > 10 && Math.abs(r - g) > 8) {
+      skinCount++;
+    }
+  }
+
+  const meanLuma = sumLuma / n;
+  let varSum = 0;
+  for (let i = 0; i < n; i++) {
+    const d = gray[i] - meanLuma;
+    varSum += d * d;
+  }
+  const contrastStd = Math.sqrt(varSum / n);
+
+  // Difference-of-Gaussians dark-valley map (suppresses broad shadow gradients)
+  const blurFine = boxBlurSeparable(gray, w, h, 1);
+  const blurBroad = boxBlurSeparable(gray, w, h, Math.max(5, Math.round(w / 68)));
+  const valley = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const diff = Math.max(0, blurBroad[i] - blurFine[i]);
+    valley[i] = Math.min(255, diff * 4.2);
+  }
+
+  const mag = new Float32Array(n);
+  const gxArr = new Float32Array(n);
+  const gyArr = new Float32Array(n);
+  let edgeSum = 0;
+
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const idx = y * w + x;
+      const gx =
+        -gray[idx - w - 1] +
+        gray[idx - w + 1] -
+        2 * gray[idx - 1] +
+        2 * gray[idx + 1] -
+        gray[idx + w - 1] +
+        gray[idx + w + 1];
+      const gy =
+        -gray[idx - w - 1] -
+        2 * gray[idx - w] -
+        gray[idx - w + 1] +
+        gray[idx + w - 1] +
+        2 * gray[idx + w] +
+        gray[idx + w + 1];
+      const m = Math.hypot(gx, gy) * 0.42 + valley[idx] * 0.72;
+      gxArr[idx] = Math.abs(gx);
+      gyArr[idx] = Math.abs(gy);
+      mag[idx] = m;
+      edgeSum += m;
+    }
+  }
+
+  return {
+    w,
+    h,
+    gray,
+    valley,
+    mag,
+    gx: gxArr,
+    gy: gyArr,
+    meanLuma,
+    contrastStd,
+    sharpness: edgeSum / n,
+    skinRatio: skinCount / n,
+  };
+}
+
+function sampleBandStats(
+  field: RidgeField,
+  p0: { x: number; y: number },
+  p1: { x: number; y: number },
+  p2: { x: number; y: number },
+  radiusPx = 4
+): { meanMag: number; horizontalBias: number; verticalBias: number; consistency: number } {
+  const steps = 28;
+  const segMags: number[] = [];
+  let horizTotal = 0;
+  let vertTotal = 0;
+
+  for (let s = 0; s <= steps; s++) {
+    const t = s / steps;
+    const pt = quadPoint(p0, p1, p2, t);
+    const cx = Math.max(2, Math.min(field.w - 3, Math.round(pt.x * field.w)));
+    const cy = Math.max(2, Math.min(field.h - 3, Math.round(pt.y * field.h)));
+
+    let localMax = 0;
+    let localGx = 0;
+    let localGy = 0;
+    for (let dy = -radiusPx; dy <= radiusPx; dy++) {
+      const py = cy + dy;
+      if (py < 1 || py >= field.h - 1) continue;
+      for (let dx = -radiusPx; dx <= radiusPx; dx++) {
+        const px = cx + dx;
+        if (px < 1 || px >= field.w - 1) continue;
+        const idx = py * field.w + px;
+        if (field.mag[idx] > localMax) {
+          localMax = field.mag[idx];
+          localGx = field.gx[idx];
+          localGy = field.gy[idx];
+        }
+      }
+    }
+    segMags.push(localMax);
+    horizTotal += localGy;
+    vertTotal += localGx;
+  }
+
+  const meanMag = segMags.reduce((a, b) => a + b, 0) / Math.max(1, segMags.length);
+  const variance =
+    segMags.reduce((acc, v) => acc + (v - meanMag) ** 2, 0) / Math.max(1, segMags.length);
+  const std = Math.sqrt(variance);
+  const consistency = meanMag > 1 ? Math.max(0, Math.min(1, 1 - std / (meanMag * 1.35))) : 0.5;
+  const totalDir = horizTotal + vertTotal + 1e-4;
+
+  return {
+    meanMag,
+    horizontalBias: horizTotal / totalDir,
+    verticalBias: vertTotal / totalDir,
+    consistency,
+  };
+}
+
+function sampleCircleStats(
+  field: RidgeField,
+  cxNorm: number,
+  cyNorm: number,
+  radiusNorm = 0.055
+): { meanLuma: number; meanRidge: number; intersectionRatio: number } {
+  const cx = Math.round(cxNorm * field.w);
+  const cy = Math.round(cyNorm * field.h);
+  const r = Math.max(6, Math.round(radiusNorm * Math.min(field.w, field.h)));
+
+  let lumaSum = 0;
+  let ridgeSum = 0;
+  let crossCount = 0;
+  let count = 0;
+
+  for (let dy = -r; dy <= r; dy++) {
+    const py = cy + dy;
+    if (py < 1 || py >= field.h - 1) continue;
+    for (let dx = -r; dx <= r; dx++) {
+      if (dx * dx + dy * dy > r * r) continue;
+      const px = cx + dx;
+      if (px < 1 || px >= field.w - 1) continue;
+      const idx = py * field.w + px;
+      lumaSum += field.gray[idx];
+      ridgeSum += field.mag[idx];
+      if (field.gx[idx] > 24 && field.gy[idx] > 24 && field.valley[idx] > 14) {
+        crossCount++;
+      }
+      count++;
+    }
+  }
+
+  if (count === 0) return { meanLuma: field.meanLuma, meanRidge: 20, intersectionRatio: 0 };
+  return {
+    meanLuma: lumaSum / count,
+    meanRidge: ridgeSum / count,
+    intersectionRatio: crossCount / count,
+  };
+}
+
+function pick<T>(mode: AppLanguageMode, hi: T, en: T, hinglish?: T): T {
+  if (mode === 'en') return en;
+  if (mode === 'hinglish' && hinglish !== undefined) return hinglish;
+  return hi;
+}
+
+function buildLineReadingsFromMappings(
+  lineMappings: PalmSelection,
+  rawScores: { life: number; head: number; heart: number; fate: number; sun: number },
+  languageMode: AppLanguageMode
+): {
+  majorLines: HandLineReading[];
+  hastarekha: ReturnType<typeof analyzeHastarekha>;
+} {
+  const hastarekha = analyzeHastarekha(lineMappings);
+  const { lifeLine, headLine, heartLine, fateLine } = lineMappings;
+
+  const scoreByIndex = (idx: number, rawMag: number) => {
+    const base = hastarekha.scores[idx]?.pct ?? 75;
+    const boost = Math.round(Math.max(-5, Math.min(8, (rawMag - 28) * 0.25)));
+    return Math.max(52, Math.min(96, base + boost));
+  };
+
+  const lifeStrength = scoreByIndex(0, rawScores.life);
+  const headStrength = scoreByIndex(1, rawScores.head);
+  const heartStrength = scoreByIndex(2, rawScores.heart);
+  const fateStrength = scoreByIndex(3, rawScores.fate);
+  const sunStrength = Math.max(50, Math.min(94, Math.round(60 + rawScores.sun * 0.65)));
+
+  const majorLines: HandLineReading[] = [
+    {
+      key: 'life',
+      nameHi: 'जीवन रेखा (Jeevan Rekha)',
+      nameEn: 'Life Line',
+      appearance:
+        lifeLine === 'deep-long'
+          ? pick(languageMode, 'गहरी, स्पष्ट व संतुलित चाप', 'Deep, clear & continuous arc')
+          : lifeLine === 'forked'
+            ? pick(languageMode, 'नीचे की ओर द्विशाखित चाप', 'Wide arc with lower travel fork')
+            : pick(languageMode, 'हल्की / संवेदनशील श्रृंखलाबद्ध रेखा', 'Fine / delicate segmented arc'),
+      strength: lifeStrength,
+      interpretation: pick(
+        languageMode,
+        lifeLine === 'deep-long'
+          ? 'मजबूत प्राण-शक्ति, स्थिर शारीरिक सहनशक्ति और कठिन परिस्थितियों से उबरने की क्षमता।'
+          : lifeLine === 'forked'
+            ? 'स्वस्थ ऊर्जा के साथ स्थान-परिवर्तन, यात्रा व नए वातावरण से प्रगति का संकेत।'
+            : 'संवेदनशील जीवन-ऊर्जा—नियमित दिनचर्या, प्राणायाम और पर्याप्त विश्राम अत्यंत लाभकारी रहेगा।',
+        lifeLine === 'deep-long'
+          ? 'Resilient vitality, steady physical endurance, and strong recovery capacity.'
+          : lifeLine === 'forked'
+            ? 'Active life force drawn toward travel, relocation, or expanding horizons.'
+            : 'Sensitive constitution—consistent sleep, hydration, and pranayama significantly boost stamina.'
+      ),
+    },
+    {
+      key: 'head',
+      nameHi: 'मस्तिष्क रेखा (Mastishk Rekha)',
+      nameEn: 'Head Line',
+      appearance:
+        headLine === 'straight'
+          ? pick(languageMode, 'सीधी व सुस्पष्ट क्षैतिज रेखा', 'Straight & steady horizontal path')
+          : headLine === 'sloping'
+            ? pick(languageMode, 'चन्द्र पर्वत की ओर झुकी वक्र रेखा', 'Gracefully sloping toward Moon mount')
+            : pick(languageMode, 'संक्षिप्त पर तीक्ष्ण व स्पष्ट', 'Compact, crisp & fast-decisive'),
+      strength: headStrength,
+      interpretation: pick(
+        languageMode,
+        headLine === 'straight'
+          ? 'तार्किक, व्यावहारिक और योजनाबद्ध बुद्धि—वित्त, प्रबंधन व तकनीक में उत्कृष्ट पकड़।'
+          : headLine === 'sloping'
+            ? 'कल्पनाशीलता, लेखन, डिज़ाइन और अंतर्ज्ञान से समस्याएँ सुलझाने की अद्भुत प्रतिभा।'
+            : 'त्वरित निर्णय लेने की शक्ति—अधिक सोचने के बजाय ठोस क्रियान्वयन पर बल।',
+        headLine === 'straight'
+          ? 'Logical, grounded reasoning suited for finance, systems, and practical execution.'
+          : headLine === 'sloping'
+            ? 'Imaginative, intuitive thinker gifted in creative problem-solving, writing, or design.'
+            : 'Crisp, fast decision-maker who favors direct action over overthinking.'
+      ),
+    },
+    {
+      key: 'heart',
+      nameHi: 'हृदय रेखा (Hriday Rekha)',
+      nameEn: 'Heart Line',
+      appearance:
+        heartLine === 'curved-up'
+          ? pick(languageMode, 'गुरु पर्वत की ओर ऊपर उठती हुई', 'Curving upward toward Jupiter')
+          : heartLine === 'branched'
+            ? pick(languageMode, 'ऊपरी सिरों पर शाखाओं युक्त', 'Warm curve with upward branches')
+            : pick(languageMode, 'सीधी, शांत व गहरी रेखा', 'Straight, composed & steady'),
+      strength: heartStrength,
+      interpretation: pick(
+        languageMode,
+        heartLine === 'curved-up'
+          ? 'स्नेहिल, आदर्शवादी और संबंधों में निष्ठावान—भावनात्मक गर्मजोशी आपकी शक्ति है।'
+          : heartLine === 'branched'
+            ? 'हृदय व बुद्धि का संतुलित संगम—मैत्री, करुणा और व्यावहारिक समझ दोनों प्रबल हैं।'
+            : 'भावुकता पर संयम रखने वाला परिपक्व हृदय—रिश्तों में स्थिरता व विश्वास।',
+        heartLine === 'curved-up'
+          ? 'Warm, idealistic, and deeply loyal in relationships; expresses care openly.'
+          : heartLine === 'branched'
+            ? 'Balances empathy with discernment, nurturing supportive long-term bonds.'
+            : 'Calm, composed emotional depth; values steadiness and quiet loyalty over drama.'
+      ),
+    },
+    {
+      key: 'fate',
+      nameHi: 'भाग्य रेखा (Bhagya Rekha)',
+      nameEn: 'Fate Line',
+      appearance:
+        fateLine === 'clear-saturn'
+          ? pick(languageMode, 'शनि पर्वत की ओर स्पष्ट ऊर्ध्व रेखा', 'Clear vertical rise toward Saturn')
+          : fateLine === 'broken-shift'
+            ? pick(languageMode, 'मध्य में दिशा बदलती हुई रेखा', 'Shifting / multi-phase career line')
+            : pick(languageMode, 'सूक्ष्म व स्व-निर्मित रेखा', 'Subtle / self-directed path'),
+      strength: fateStrength,
+      interpretation: pick(
+        languageMode,
+        fateLine === 'clear-saturn'
+          ? 'कर्म-क्षेत्र में स्पष्ट दिशा और परिश्रम से उच्च पद व स्थायी आर्थिक उन्नति।'
+          : fateLine === 'broken-shift'
+            ? 'जीवन में एक से अधिक करियर मोड़ या कौशल-परिवर्तन के माध्यम से प्रगति।'
+            : 'लकीरों से बंधे बिना अपनी स्वतंत्र इच्छाशक्ति से भाग्य गढ़ने वाला कर्मयोगी स्वभाव।',
+        fateLine === 'clear-saturn'
+          ? 'Defined sense of vocation; sustained discipline yields steady professional authority.'
+          : fateLine === 'broken-shift'
+            ? 'Dynamic career evolution through intentional pivots and expanding skills.'
+            : 'Self-made freedom—shapes destiny through personal choice rather than rigid scripts.'
+      ),
+    },
+    {
+      key: 'sun',
+      nameHi: 'सूर्य रेखा (Surya Rekha)',
+      nameEn: 'Sun Line',
+      appearance:
+        sunStrength >= 72
+          ? pick(languageMode, 'अनामिका के नीचे स्पष्ट तेज-रेखा', 'Visible vertical ridge under Ring finger')
+          : pick(languageMode, 'सूक्ष्म व शांत प्रतिष्ठा रेखा', 'Subtle / emerging ridge under Ring finger'),
+      strength: sunStrength,
+      interpretation: pick(
+        languageMode,
+        sunStrength >= 72
+          ? 'स्व-अर्जित मान-सम्मान, रचनात्मक प्रभाव और कार्य की गुणवत्ता से पहचान।'
+          : 'शांत, विनम्र कार्यशैली—निरंतर निपुणता से मध्य आयु के बाद विशेष यश मिलता है।',
+        sunStrength >= 72
+          ? 'Supports creative distinction, earned credibility, and public appreciation.'
+          : 'Quiet craftsman energy—recognition builds steadily through consistent quality.'
+      ),
+    },
+  ];
+
+  return { majorLines, hastarekha };
+}
+
+export interface OfflineAnalysisInput {
+  img: HTMLImageElement;
+  geometry: HandGeometryResult | null;
+  handNote: 'auto' | 'left' | 'right';
+  languageMode: AppLanguageMode;
+  kundali: KundaliData;
+}
+
+export function analyzeHandPhotoOffline({
+  img,
+  geometry,
+  handNote,
+  languageMode,
+  kundali,
+}: OfflineAnalysisInput): HandPhotoAnalysisResponse {
+  // Step 1: Auto-rotate palm upright into canonical frame before measuring directional creases
+  const { canvas: alignedCanvas, landmarks: activeLm, tiltCorrectedDeg } =
+    alignPalmImageAndLandmarks(img, geometry);
+  const field = buildRidgeField(alignedCanvas);
+  const hasLandmarks = Boolean(geometry && geometry.landmarks.length >= 21);
+
+  // Real photo quality assessment
+  let qualityScore = 72;
+  const issuesHi: string[] = [];
+  const issuesEn: string[] = [];
+
+  if (field.meanLuma < 65) {
+    qualityScore -= 22;
+    issuesHi.push('रोशनी कम है');
+    issuesEn.push('lighting is low');
+  } else if (field.meanLuma > 225) {
+    qualityScore -= 18;
+    issuesHi.push('तेज़ चमक / ओवरएक्सपोज़र');
+    issuesEn.push('photo is overexposed');
+  } else {
+    qualityScore += 8;
+  }
+
+  if (field.contrastStd < 22) {
+    qualityScore -= 15;
+    issuesHi.push('हल्का कंट्रास्ट');
+    issuesEn.push('low contrast');
+  } else if (field.contrastStd >= 35) {
+    qualityScore += 7;
+  }
+
+  if (field.sharpness < 14) {
+    qualityScore -= 18;
+    issuesHi.push('फ़ोटो हल्का धुंधला है');
+    issuesEn.push('slight motion blur');
+  } else if (field.sharpness > 24) {
+    qualityScore += 8;
+  }
+
+  if (hasLandmarks && geometry) {
+    qualityScore += Math.min(10, Math.round(geometry.confidence / 12));
+  }
+
+  const imageQualityScore = Math.max(25, Math.min(98, Math.round(qualityScore)));
+  const isValidHand = hasLandmarks || field.skinRatio >= 0.18;
+
+  const tiltNote =
+    Math.abs(tiltCorrectedDeg) >= 3
+      ? pick(
+          languageMode,
+          ` · ${Math.abs(tiltCorrectedDeg)}° झुकाव स्वतः सीधा किया गया`,
+          ` · auto-aligned ${Math.abs(tiltCorrectedDeg)}° tilt`
+        )
+      : '';
+
+  const qualityNote =
+    issuesEn.length === 0
+      ? pick(
+          languageMode,
+          `उत्तम स्पष्टता (${imageQualityScore}%)${tiltNote}`,
+          `Crisp lighting & sharpness (${imageQualityScore}%)${tiltNote}`,
+          `Badhiya clarity (${imageQualityScore}%)${tiltNote}`
+        )
+      : pick(
+          languageMode,
+          `गुणवत्ता ${imageQualityScore}% (${issuesHi.join(', ')})${tiltNote}`,
+          `Quality ${imageQualityScore}% (${issuesEn.join(', ')})${tiltNote}`,
+          `Quality ${imageQualityScore}% (${issuesEn.join(', ')})${tiltNote}`
+        );
+
+  let detectedSide: 'left' | 'right' | 'unclear' = 'unclear';
+  if (handNote !== 'auto') {
+    detectedSide = handNote;
+  } else if (geometry?.handedness === 'Left') {
+    detectedSide = 'left';
+  } else if (geometry?.handedness === 'Right') {
+    detectedSide = 'right';
+  }
+
+  const guides = buildLandmarkLineGuides(activeLm);
+
+  // Measure palmar crease bands in the upright-aligned DoG valley field
+  const heartCurvedStats = sampleBandStats(
+    field,
+    guides.heart[0],
+    guides.heart[1],
+    lerpPoint(activeLm[5], activeLm[0], 0.15)
+  );
+  const heartStraightStats = sampleBandStats(
+    field,
+    guides.heart[0],
+    lerpPoint(guides.heart[0], lerpPoint(activeLm[5], activeLm[0], 0.27), 0.5),
+    lerpPoint(activeLm[5], activeLm[0], 0.27)
+  );
+  const headStraightStats = sampleBandStats(
+    field,
+    guides.head[0],
+    guides.head[1],
+    lerpPoint(activeLm[17], activeLm[0], 0.42)
+  );
+  const headSlopingStats = sampleBandStats(
+    field,
+    guides.head[0],
+    lerpPoint(guides.head[0], lerpPoint(activeLm[17], activeLm[0], 0.64), 0.52),
+    lerpPoint(activeLm[17], activeLm[0], 0.64)
+  );
+  const lifeStats = sampleBandStats(field, guides.life[0], guides.life[1], guides.life[2]);
+  const fateStats = sampleBandStats(field, guides.fate[0], guides.fate[1], guides.fate[2]);
+  const sunStats = sampleBandStats(
+    field,
+    guides.sun[0],
+    lerpPoint(guides.sun[0], guides.sun[1], 0.5),
+    guides.sun[1]
+  );
+  const mercuryStats = sampleBandStats(field, guides.mercury[0], guides.mercury[1], guides.mercury[2]);
+
+  // Secondary edges: outer Moon travel edge & outer Mercury relationship edge
+  const travelEdgeStats = sampleBandStats(
+    field,
+    lerpPoint(activeLm[17], activeLm[0], 0.58),
+    lerpPoint(activeLm[17], activeLm[0], 0.72),
+    lerpPoint(activeLm[17], activeLm[0], 0.86)
+  );
+  const relationEdgeStats = sampleBandStats(
+    field,
+    lerpPoint(activeLm[17], activeLm[0], 0.08),
+    lerpPoint(activeLm[17], activeLm[0], 0.14),
+    lerpPoint(activeLm[17], activeLm[0], 0.2)
+  );
+
+  // Classify each major line based on upright-aligned DoG valley energy
+  const heartLine: PalmSelection['heartLine'] =
+    heartCurvedStats.meanMag > heartStraightStats.meanMag * 1.06
+      ? 'curved-up'
+      : Math.abs(heartCurvedStats.meanMag - heartStraightStats.meanMag) < 4 &&
+          heartCurvedStats.meanMag > 30
+        ? 'branched'
+        : 'straight-deep';
+
+  const headLine: PalmSelection['headLine'] =
+    headSlopingStats.meanMag > headStraightStats.meanMag * 1.05 ||
+    geometry?.element === 'water'
+      ? 'sloping'
+      : headStraightStats.consistency < 0.45
+        ? 'short-sharp'
+        : 'straight';
+
+  const lifeLine: PalmSelection['lifeLine'] =
+    lifeStats.consistency < 0.42
+      ? 'chained'
+      : lifeStats.meanMag > 38 && geometry && geometry.thumbSpreadDeg >= 44
+        ? 'forked'
+        : 'deep-long';
+
+  const fateLine: PalmSelection['fateLine'] =
+    fateStats.verticalBias > 0.45 && fateStats.meanMag > 26
+      ? 'clear-saturn'
+      : fateStats.meanMag > 18
+        ? 'broken-shift'
+        : 'subtle';
+
+  // Mount prominence scan (using upright-aligned landmarks & field)
+  const mountZones = computeHandGeometry(activeLm, 'Unknown', 0.7).mounts;
+  const mountMetrics = mountZones.map((m) => ({
+    zone: m,
+    stats: sampleCircleStats(field, m.x, m.y),
+  }));
+  const avgMountLuma =
+    mountMetrics.reduce((s, item) => s + item.stats.meanLuma, 0) /
+    Math.max(1, mountMetrics.length);
+
+  const mounts: HandMountReading[] = mountMetrics.map(({ zone, stats }) => {
+    const relLuma = stats.meanLuma - avgMountLuma;
+    const prominence: HandMountReading['prominence'] =
+      relLuma > 5.5 || (zone.id === 'jupiter' && geometry?.dominantSideFinger === 'index')
+        ? 'high'
+        : relLuma < -7.5
+          ? 'flat'
+          : 'balanced';
+
+    const obsMap: Record<
+      MountZone['id'],
+      Record<HandMountReading['prominence'], { hi: string; en: string }>
+    > = {
+      jupiter: {
+        high: {
+          hi: 'तर्जनी मूल पर उभार व स्पष्ट आभा—स्वाभिमान, नैतिक नेतृत्व और शिक्षण/मार्गदर्शन क्षमता।',
+          en: 'Elevated glow below index finger—signals self-respect, leadership poise, and moral guidance.',
+        },
+        balanced: {
+          hi: 'संतुलित गुरु पर्वत—व्यावहारिक महत्वाकांक्षा और परिवार-समाज में सम्मान।',
+          en: 'Balanced Jupiter zone—steady ambition paired with grounded family/social respect.',
+        },
+        flat: {
+          hi: 'शांत गुरु क्षेत्र—कम अहंकार, सहयोगी कार्यशैली व धैर्यपूर्ण उन्नति।',
+          en: 'Quiet Jupiter mount—modest, collaborative temperament thriving without ego.',
+        },
+      },
+      saturn: {
+        high: {
+          hi: 'मध्यमा के नीचे सक्रिय क्षेत्र—गहन एकाग्रता, अनुशासन व गंभीर कर्मठता।',
+          en: 'Marked Saturn zone—deep focus, endurance, and long-horizon responsibility.',
+        },
+        balanced: {
+          hi: 'सम शनि पर्वत—नियमित दिनचर्या और परिश्रम से स्थायी सफलता।',
+          en: 'Balanced Saturn mount—consistent discipline turns steady effort into durable gains.',
+        },
+        flat: {
+          hi: 'हल्का शनि पर्वत—लचीला स्वभाव; स्पष्ट समय-सारणी अपनाने से लाभ होगा।',
+          en: 'Light Saturn mount—adaptable spirit; structured weekly routines boost execution.',
+        },
+      },
+      sun: {
+        high: {
+          hi: 'अनामिका के नीचे उज्ज्वल क्षेत्र—कला, अभिव्यक्ति और सामाजिक यश का प्रबल योग।',
+          en: 'Bright Sun mount—artistic flair, visibility, and earned recognition.',
+        },
+        balanced: {
+          hi: 'संतुलित सूर्य पर्वत—सृजनात्मक रुचि और शांत आत्मविश्वास।',
+          en: 'Balanced Sun mount—healthy self-expression and quiet confidence.',
+        },
+        flat: {
+          hi: 'शांत सूर्य क्षेत्र—पर्दे के पीछे ठोस कार्य में निपुणता।',
+          en: 'Subtle Sun mount—prefers tangible behind-the-scenes mastery over spotlight.',
+        },
+      },
+      mercury: {
+        high: {
+          hi: 'कनिष्ठा के नीचे सक्रिय बुध पर्वत—संवाद, व्यापार, गणना व त्वरित सूझबूझ।',
+          en: 'Prominent Mercury mount—articulate speech, commerce instinct, and quick wit.',
+        },
+        balanced: {
+          hi: 'संतुलित बुध पर्वत—व्यावहारिक संवाद और कुशल प्रबंधन।',
+          en: 'Balanced Mercury mount—clear communication and reliable organization.',
+        },
+        flat: {
+          hi: 'शांत बुध क्षेत्र—कम बोलकर सटीक कार्य करने की शैली।',
+          en: 'Calm Mercury mount—concise speech; writing ideas down clarifies decisions.',
+        },
+      },
+      venus: {
+        high: {
+          hi: 'अंगूठे के मूल में पुष्ट शुक्र पर्वत—उच्च जीवन-ऊर्जा, कला-प्रेम व स्नेहशीलता।',
+          en: 'Full Venus mount—warm vitality, appreciation for beauty, and generous affection.',
+        },
+        balanced: {
+          hi: 'संतुलित शुक्र पर्वत—गृहस्थी में सुख, संयम और सौंदर्यबोध।',
+          en: 'Balanced Venus mount—harmonious domestic comfort and steady stamina.',
+        },
+        flat: {
+          hi: 'हल्का शुक्र क्षेत्र—सादा, वैराग्यपूर्ण या मितव्ययी जीवनशैली; नियमित विश्राम आवश्यक।',
+          en: 'Restrained Venus mount—minimalist temperament; prioritize rest and nourishing warmth.',
+        },
+      },
+      moon: {
+        high: {
+          hi: 'हथेली के बाहरी निचले भाग में उभार—कल्पनाशीलता, अंतर्ज्ञान व यात्रा-प्रेम।',
+          en: 'Developed Moon mount—vivid imagination, intuition, and love for travel/change.',
+        },
+        balanced: {
+          hi: 'संतुलित चन्द्र पर्वत—भावनात्मक स्थिरता और मधुर कल्पनाशक्ति।',
+          en: 'Balanced Moon mount—calm emotional rhythm and practical creativity.',
+        },
+        flat: {
+          hi: 'हल्का चन्द्र क्षेत्र—तथ्यात्मक व यथार्थवादी दृष्टि।',
+          en: 'Flat Moon mount—pragmatic, fact-first mindset grounded in tangible reality.',
+        },
+      },
+    };
+
+    const label =
+      zone.id === 'jupiter'
+        ? { hi: 'गुरु पर्वत', en: 'Mount of Jupiter' }
+        : zone.id === 'saturn'
+          ? { hi: 'शनि पर्वत', en: 'Mount of Saturn' }
+          : zone.id === 'sun'
+            ? { hi: 'सूर्य पर्वत', en: 'Mount of Sun' }
+            : zone.id === 'mercury'
+              ? { hi: 'बुध पर्वत', en: 'Mount of Mercury' }
+              : zone.id === 'venus'
+                ? { hi: 'शुक्र पर्वत', en: 'Mount of Venus' }
+                : { hi: 'चन्द्र पर्वत', en: 'Mount of Moon' };
+
+    return {
+      key: zone.id,
+      nameHi: label.hi,
+      nameEn: label.en,
+      prominence,
+      observation: pick(
+        languageMode,
+        obsMap[zone.id][prominence].hi,
+        obsMap[zone.id][prominence].en
+      ),
+    };
+  });
+
+  // Secondary Palmistry: Mercury/Health line, Moon Travel edge, Relationship edge, Money Triangle, Phalanges & Thumb
+  const mercuryLineStrength = Math.max(40, Math.min(95, Math.round(52 + mercuryStats.meanMag * 0.72)));
+  const travelLinesStrength = Math.max(38, Math.min(94, Math.round(48 + travelEdgeStats.meanMag * 0.75)));
+  const relationshipLinesStrength = Math.max(
+    42,
+    Math.min(94, Math.round(50 + relationEdgeStats.meanMag * 0.74))
+  );
+
+  const headAvg = Math.max(headStraightStats.meanMag, headSlopingStats.meanMag);
+  const moneyTriangleScore = Math.max(
+    42,
+    Math.min(
+      96,
+      Math.round(
+        (Math.min(100, headAvg * 1.9) +
+          Math.min(100, fateStats.meanMag * 2.0) +
+          mercuryLineStrength) /
+          3
+      )
+    )
+  );
+  const moneyTrianglePresent =
+    fateLine !== 'subtle' && mercuryLineStrength >= 64 && moneyTriangleScore >= 68;
+
+  // Phalanges summary
+  const fingerPhalanges = (geometry?.fingers ?? []).filter((f) => f.phalanges);
+  const domCounts = { top: 0, mid: 0, base: 0 };
+  for (const f of fingerPhalanges) {
+    if (f.phalanges) domCounts[f.phalanges.dominant]++;
+  }
+  const overallPhalanxMode =
+    domCounts.top >= domCounts.mid && domCounts.top >= domCounts.base
+      ? 'top'
+      : domCounts.mid >= domCounts.base
+        ? 'mid'
+        : 'base';
+
+  const phalanxSummary =
+    fingerPhalanges.length === 0
+      ? pick(
+          languageMode,
+          'पोर अनुपात के लिए पाँचों उंगलियों सहित फ़ोटो लें।',
+          'Frame all 5 fingers clearly to measure 3-phalanx proportions.'
+        )
+      : overallPhalanxMode === 'top'
+        ? pick(
+            languageMode,
+            'ऊपरी पोर (Mental/Sattva Phalanx) प्रधान हैं—गहन विचार, आदर्शवाद व आध्यात्मिक/बौद्धिक रुचि प्रबल।',
+            'Top phalanges lead—reflective, idealistic, and drawn to knowledge, strategy, or spiritual insight.'
+          )
+        : overallPhalanxMode === 'mid'
+          ? pick(
+              languageMode,
+              'मध्य पोर (Practical/Rajas Phalanx) प्रधान हैं—व्यवसाय, प्रबंधन और व्यावहारिक योजना में दक्षता।',
+              'Middle phalanges lead—practical executive drive, organization, and steady execution.'
+            )
+          : pick(
+              languageMode,
+              'निचले पोर (Material/Tamas Phalanx) पुष्ट हैं—भौतिक सुख, कला-शिल्प व ज़मीनी सहनशक्ति प्रबल।',
+              'Base phalanges lead—grounded vitality, craftsmanship, and appreciation for tangible comfort.'
+            );
+
+  const thumbSummary = !geometry
+    ? pick(
+        languageMode,
+        'अंगूठे के इच्छाशक्ति व तर्क पोर मापने हेतु पूरा अंगूठा फ़्रेम में रखें।',
+        'Include full thumb in frame to measure Will vs. Logic phalanges.'
+      )
+    : pick(
+        languageMode,
+        `अंगूठा विन्यास: इच्छाशक्ति ${geometry.thumbWillPct}% बनाम तर्क ${geometry.thumbLogicPct}% · ${
+          geometry.thumbSet === 'high'
+            ? 'उच्च-स्थापित अंगूठा (सतर्क व संयमित)'
+            : geometry.thumbSet === 'low'
+              ? 'निम्न-स्थापित विस्तृत अंगूठा (उदार, लचीला व साहसी)'
+              : 'मध्य-स्थापित संतुलित अंगूठा (विवेक व संकल्प का मेल)'
+        }।`,
+        `Thumb profile: Willpower ${geometry.thumbWillPct}% vs Logic ${geometry.thumbLogicPct}% · ${
+          geometry.thumbSet === 'high'
+            ? 'High-set thumb (cautious, structured)'
+            : geometry.thumbSet === 'low'
+              ? 'Low-set wide thumb (generous, adaptable, bold)'
+              : 'Balanced mid-set thumb (harmony of resolve and reasoning)'
+        }.`
+      );
+
+  const secondaryInsights: SecondaryPalmistryInsight = {
+    mercuryLineStrength,
+    travelLinesStrength,
+    relationshipLinesStrength,
+    moneyTriangle: {
+      present: moneyTrianglePresent,
+      strength: moneyTriangleScore,
+      label: moneyTrianglePresent
+        ? pick(languageMode, 'धन-त्रिकोण (Money Triangle) सक्रिय', 'Money Triangle Present')
+        : pick(languageMode, 'निर्माणशील धन-त्रिकोण योग', 'Developing Wealth Triangle'),
+      detail: moneyTrianglePresent
+        ? pick(
+            languageMode,
+            `मस्तिष्क, भाग्य और बुध रेखा के संगम से स्पष्ट धन-त्रिकोण (${moneyTriangleScore}%) बन रहा है—बचत व निवेश क्षमता का शुभ संकेत।`,
+            `Head, Fate, and Mercury lines converge into a clear Money Triangle (${moneyTriangleScore}%), supporting savings retention and wealth discipline.`
+          )
+        : pick(
+            languageMode,
+            `धन-त्रिकोण आंशिक (${moneyTriangleScore}%) है—नियमित बजट व बुध-संबंधी कौशल बढ़ाने से संचय योग मजबूत होगा।`,
+            `Partial triangle formation (${moneyTriangleScore}%)—automated savings and Mercury-ruled skills strengthen asset retention.`
+          ),
+    },
+    secondaryNotes: [
+      {
+        title: pick(languageMode, 'बुध / स्वास्थ्य एवं व्यापार रेखा', 'Mercury / Commerce & Health Line'),
+        detail: pick(
+          languageMode,
+          `सक्रियता ${mercuryLineStrength}% — पाचन-नियमितता, व्यापारिक सूझबूझ व स्पष्ट संवाद की क्षमता।`,
+          `Clarity ${mercuryLineStrength}% — reflects metabolic rhythm, analytical commerce instinct, and clear speech.`
+        ),
+      },
+      {
+        title: pick(languageMode, 'चन्द्र यात्रा रेखाएँ (Travel Edge)', 'Moon-Edge Travel Lines'),
+        detail: pick(
+          languageMode,
+          `संकेत बल ${travelLinesStrength}% — ${
+            travelLinesStrength >= 70
+              ? 'विदेश/दूरस्थ यात्राओं, नए सांस्कृतिक अनुभवों व परिवर्तन से लाभ।'
+              : 'स्थानीय स्थिरता व सुविचारित छोटी यात्राएँ अधिक अनुकूल।'
+          }`,
+          `Activity ${travelLinesStrength}% — ${
+            travelLinesStrength >= 70
+              ? 'indicates rewarding long-distance journeys and cross-cultural growth.'
+              : 'favors grounded local roots with purposeful short trips.'
+          }`
+        ),
+      },
+      {
+        title: pick(languageMode, 'कनिष्ठा बाह्य संबंध रेखा (Relationship Edge)', 'Mercury-Edge Bond Lines'),
+        detail: pick(
+          languageMode,
+          `स्पष्टता ${relationshipLinesStrength}% — भावनात्मक निष्ठा, पारिवारिक समन्वय व दीर्घकालिक साझेदारी का सूचक।`,
+          `Clarity ${relationshipLinesStrength}% — points to relational warmth, loyalty, and partnership maturity.`
+        ),
+      },
+    ],
+    phalanxSummary,
+    thumbSummary,
+  };
+
+  // Special marks
+  const signs: PalmSelection['signs'] = [];
+  const specialMarks: HandSpecialMark[] = [];
+
+  const jupiterStats = mountMetrics.find((m) => m.zone.id === 'jupiter')?.stats;
+  const sunMountStats = mountMetrics.find((m) => m.zone.id === 'sun')?.stats;
+  const moonMountStats = mountMetrics.find((m) => m.zone.id === 'moon')?.stats;
+
+  if (heartLine === 'branched' || (sunMountStats && sunMountStats.intersectionRatio > 0.13)) {
+    signs.push('trishul');
+    specialMarks.push({
+      name: pick(languageMode, 'शाखा / त्रिशूल आभास', 'Branched / Trishul Pattern'),
+      location: pick(languageMode, 'हृदय रेखा / सूर्य क्षेत्र', 'Upper Heart / Sun Zone'),
+      meaning: pick(
+        languageMode,
+        'ऊपरी हथेली में बहुमुखी शाखाएँ—ज्ञान, कला और सेवा से त्रिकालिक सम्मान का सूचक।',
+        'Upward-branching ridge energy near upper mounts—denotes multifaceted talent and protection.'
+      ),
+    });
+  }
+  if (jupiterStats && jupiterStats.intersectionRatio > 0.15 && geometry?.dominantSideFinger === 'index') {
+    signs.push('star');
+    specialMarks.push({
+      name: pick(languageMode, 'उर्ध्व तारा / क्रॉस संयोग', 'Jupiter Intersection Mark'),
+      location: pick(languageMode, 'गुरु पर्वत (तर्जनी मूल)', 'Mount of Jupiter'),
+      meaning: pick(
+        languageMode,
+        'गुरु क्षेत्र में सक्रिय रेखा-संयोग—नेतृत्व, मार्गदर्शन व सौभाग्यपूर्ण सहयोग दर्शाता है।',
+        'Active ridge convergence beneath index finger—classical indicator of mentorship and honor.'
+      ),
+    });
+  }
+  if (moonMountStats && lifeLine === 'forked') {
+    signs.push('fish');
+    specialMarks.push({
+      name: pick(languageMode, 'यात्रा / मत्स्य मुखी शाखा', 'Lower Life Bifurcation'),
+      location: pick(languageMode, 'निचली जीवन व चन्द्र सीमा', 'Lower Life / Moon Border'),
+      meaning: pick(
+        languageMode,
+        'निचले भाग में द्विशाखित गति—यात्रा, नए स्थान व आकस्मिक उत्थान से लाभ।',
+        'Lower fork toward Moon zone—signals rewarding journeys and resilience during shifts.'
+      ),
+    });
+  }
+  if (lifeLine === 'chained') {
+    signs.push('island');
+    specialMarks.push({
+      name: pick(languageMode, 'सूक्ष्म द्वीप / श्रृंखला संकेत', 'Chained / Pocket Texture'),
+      location: pick(languageMode, 'जीवन रेखा मध्य खंड', 'Mid Life Line Arc'),
+      meaning: pick(
+        languageMode,
+        'हल्की टूटी या श्रृंखलाबद्ध बनावट—नियमित नींद, जलयोजन और तनाव-प्रबंधन की सलाह देती है।',
+        'Delicate segmented ridge pattern—advises steady sleep rhythm and calm stress hygiene.'
+      ),
+    });
+  }
+  if (moneyTrianglePresent) {
+    signs.push('chakra');
+  }
+
+  const lineMappings: PalmSelection = {
+    lifeLine,
+    headLine,
+    heartLine,
+    fateLine,
+    signs,
+  };
+
+  const rawScores = {
+    life: lifeStats.meanMag,
+    head: headAvg,
+    heart: Math.max(heartCurvedStats.meanMag, heartStraightStats.meanMag),
+    fate: fateStats.meanMag,
+    sun: sunStats.meanMag,
+  };
+
+  const { majorLines, hastarekha } = buildLineReadingsFromMappings(
+    lineMappings,
+    rawScores,
+    languageMode
+  );
+
+  const kundaliPalm = getRecommendedPalmSelection(kundali);
+  const lagnaName = kundali.avakahada.lagnaRashiHi;
+  const moonNakshatra = kundali.avakahada.janmaNakshatraHi;
+  const matchesCount =
+    (kundaliPalm.lifeLine === lifeLine ? 1 : 0) +
+    (kundaliPalm.headLine === headLine ? 1 : 0) +
+    (kundaliPalm.heartLine === heartLine ? 1 : 0) +
+    (kundaliPalm.fateLine === fateLine ? 1 : 0);
+
+  const kundaliCorrelation = pick(
+    languageMode,
+    `आपकी कुंडली (${lagnaName} लग्न · ${moonNakshatra} नक्षत्र) के साथ 4 प्रमुख रेखाओं में से ${matchesCount} में सीधा सामंजस्य है। ${
+      geometry
+        ? `हथेली का ${geometry.elementLabelHi} और ${
+            geometry.dominantSideFinger === 'index' ? 'तर्जनी (गुरु)' : 'अनामिका (सूर्य)'
+          } की प्रधानता आपकी कुंडली के आत्मबल व कर्म-भाव का समर्थन करती है।`
+        : 'कुंडली के भाव और हथेली के पर्वत एक-दूसरे के पूरक हैं।'
+    }`,
+    `Your natal chart (${lagnaName} Lagna · ${moonNakshatra} Nakshatra) aligns directly on ${matchesCount} of 4 major palm lines. ${
+      geometry
+        ? `Your ${geometry.elementLabelEn} with ${
+            geometry.dominantSideFinger === 'index' ? 'Index (Jupiter)' : 'Ring (Sun)'
+          } finger emphasis reinforces your chart's core leadership and creative dharma.`
+        : 'Your palm mounts mirror your active planetary houses.'
+    }`,
+    `Aapki Kundali (${lagnaName} Lagna · ${moonNakshatra} Nakshatra) ke saath 4 mein se ${matchesCount} major lines seedhe match hoti hain.`
+  );
+
+  const shapeSummary = geometry
+    ? pick(
+        languageMode,
+        `${geometry.elementLabelHi} · हथेली अनुपात ${geometry.palmAspectRatio} · 2D:4D ${geometry.digitRatio2D4D} · अंगूठा विस्तार ${geometry.thumbSpreadDeg}°`,
+        `${geometry.elementLabelEn} · Palm Aspect ${geometry.palmAspectRatio} · 2D:4D ${geometry.digitRatio2D4D} · Thumb Spread ${geometry.thumbSpreadDeg}°`
+      )
+    : pick(
+        languageMode,
+        'DoG वैली क्रीज़-स्कैन द्वारा हथेली विश्लेषण (फ़ोटो पर उंगलियाँ स्पष्ट न होने से पूर्ण ज्यामिति सीमित)',
+        'On-device DoG valley ridge analysis (full fingertips not framed for MediaPipe joint ratios)'
+      );
+
+  const headline = isValidHand
+    ? pick(
+        languageMode,
+        geometry
+          ? `${geometry.elementLabelHi.split(' (')[0]} · संतुलित हस्तरेखा व पर्वत संश्लेषण`
+          : 'ऑफ़लाइन हस्तरेखा एवं पर्वत विश्लेषण',
+        geometry
+          ? `${geometry.elementLabelEn.split(' (')[0]} · Palmistry & Mount Synthesis`
+          : 'Offline Palmistry & Mount Synthesis'
+      )
+    : pick(
+        languageMode,
+        'हथेली स्पष्ट रूप से पहचानी नहीं जा सकी — कृपया उजाले में सीधी हथेली की फ़ोटो अपलोड करें',
+        'Palm not clearly detected — please upload a well-lit flat open palm photo'
+      );
+
+  const overallSummary = isValidHand
+    ? pick(languageMode, hastarekha.verdict.lifeStoryHi, hastarekha.verdict.lifeStoryEn)
+    : pick(
+        languageMode,
+        'इस चित्र में स्पष्ट हथेली और उंगलियों की आकृति नहीं मिली। कृपया सादे बैकग्राउंड पर खुली हथेली की सीधी फ़ोटो लें।',
+        'No clear open palm silhouette was found in this image. Try capturing an open palm against a plain background in good daylight.'
+      );
+
+  const goodHighlights = [
+    pick(languageMode, hastarekha.verdict.goodHi, hastarekha.verdict.goodEn),
+    geometry
+      ? pick(languageMode, geometry.elementTraitHi, geometry.elementTraitEn)
+      : pick(
+          languageMode,
+          'हथेली की प्रमुख रेखाओं में स्वाभाविक संतुलन व कर्म-प्रेरणा दिखती है।',
+          'Major palm zones show balanced rhythm and self-directed momentum.'
+        ),
+  ];
+
+  const watchOuts = [
+    pick(languageMode, hastarekha.verdict.badHi, hastarekha.verdict.badEn),
+  ];
+
+  const practicalRemedies = [
+    pick(languageMode, hastarekha.verdict.laymanRemedyHi, hastarekha.verdict.laymanRemedyEn),
+    pick(languageMode, hastarekha.verdict.lalKitabRemedyHi, hastarekha.verdict.lalKitabRemedyEn),
+  ];
+
+  return {
+    isValidHand,
+    imageQualityScore,
+    qualityNote,
+    detectedSide,
+    tiltCorrectedDeg,
+    handShapeSummary: shapeSummary,
+    headline,
+    overallSummary,
+    majorLines,
+    mounts,
+    specialMarks,
+    secondaryInsights,
+    goodHighlights,
+    watchOuts,
+    practicalRemedies,
+    kundaliCorrelation,
+    lineMappings,
+    disclaimer: pick(
+      languageMode,
+      'यह विश्लेषण 100% आपके डिवाइस पर ऑफ़लाइन चलता है (MediaPipe + DoG वैली स्कैनर)। हस्तरेखा आत्म-चिंतन व मार्गदर्शन का साधन है, चिकित्सा या अंतिम भविष्यवाणी नहीं।',
+      'Runs 100% offline on your device (MediaPipe + DoG valley scanner). Palmistry is a reflective traditional art, not medical or deterministic advice.'
+    ),
+  };
+}
+
+/**
+ * Instant 1-tap calibration recalculator when the user confirms or adjusts
+ * any detected line (Life, Head, Heart, Fate) directly on the result.
+ */
+export function recalculateAnalysisWithCalibration(
+  prev: HandPhotoAnalysisResponse,
+  nextMappings: PalmSelection,
+  languageMode: AppLanguageMode
+): HandPhotoAnalysisResponse {
+  const prevMap = new Map(prev.majorLines.map((l) => [l.key, l.strength]));
+  const rawScores = {
+    life: Math.max(24, ((prevMap.get('life') ?? 78) - 55) * 1.1),
+    head: Math.max(24, ((prevMap.get('head') ?? 78) - 55) * 1.1),
+    heart: Math.max(24, ((prevMap.get('heart') ?? 78) - 55) * 1.1),
+    fate: Math.max(22, ((prevMap.get('fate') ?? 74) - 55) * 1.1),
+    sun: Math.max(22, ((prevMap.get('sun') ?? 70) - 58) * 1.2),
+  };
+
+  const { majorLines, hastarekha } = buildLineReadingsFromMappings(
+    nextMappings,
+    rawScores,
+    languageMode
+  );
+
+  return {
+    ...prev,
+    calibratedByUser: true,
+    lineMappings: nextMappings,
+    majorLines,
+    overallSummary: pick(languageMode, hastarekha.verdict.lifeStoryHi, hastarekha.verdict.lifeStoryEn),
+    goodHighlights: [
+      pick(languageMode, hastarekha.verdict.goodHi, hastarekha.verdict.goodEn),
+      ...prev.goodHighlights.slice(1),
+    ],
+    watchOuts: [pick(languageMode, hastarekha.verdict.badHi, hastarekha.verdict.badEn)],
+    practicalRemedies: [
+      pick(languageMode, hastarekha.verdict.laymanRemedyHi, hastarekha.verdict.laymanRemedyEn),
+      pick(languageMode, hastarekha.verdict.lalKitabRemedyHi, hastarekha.verdict.lalKitabRemedyEn),
+    ],
+  };
+}
+
+/**
+ * Compares Left Hand (Innate / Janma potential) vs Right Hand (Karma / active effort)
+ * completely offline.
+ */
+export function compareHandsOffline(
+  left: HandPhotoAnalysisResponse,
+  right: HandPhotoAnalysisResponse,
+  languageMode: AppLanguageMode
+): DualHandComparisonResult {
+  const rightMap = new Map(right.majorLines.map((l) => [l.key, l]));
+  const lineDeltas = left.majorLines.map((lLine) => {
+    const rLine = rightMap.get(lLine.key);
+    const leftPct = lLine.strength;
+    const rightPct = rLine?.strength ?? leftPct;
+    const delta = rightPct - leftPct;
+    const note =
+      delta >= 5
+        ? pick(
+            languageMode,
+            'कर्म व प्रयास से इस क्षेत्र में उल्लेखनीय सुदृढ़ता आई है।',
+            'Active Karma and discipline have noticeably strengthened this line over birth potential.'
+          )
+        : delta <= -5
+          ? pick(
+              languageMode,
+              'जन्मजात क्षमता उच्च है—सचेत अभ्यास से इसे पुनः उभारा जा सकता है।',
+              'Innate reserve is higher than current expression—mindful routine unlocks this potential.'
+            )
+          : pick(
+              languageMode,
+              'जन्मजात स्वभाव और वर्तमान कर्म में संतुलित निरंतरता है।',
+              'Strong continuity between innate tendencies and current life direction.'
+            );
+
+    return {
+      key: lLine.key,
+      label: pick(languageMode, lLine.nameHi, lLine.nameEn),
+      leftPct,
+      rightPct,
+      delta,
+      note,
+    };
+  });
+
+  const avgDelta =
+    lineDeltas.reduce((acc, item) => acc + item.delta, 0) / Math.max(1, lineDeltas.length);
+  const strongestGain = [...lineDeltas].sort((a, b) => b.delta - a.delta)[0];
+
+  const headline =
+    avgDelta >= 3
+      ? pick(
+          languageMode,
+          'कर्म-प्रधान उत्थान: दायाँ हाथ जन्मजात संभावनाओं से अधिक सशक्त है',
+          'Karma Elevation: Active Right Hand Exceeds Innate Potential'
+        )
+      : avgDelta <= -3
+        ? pick(
+            languageMode,
+            'अंतर्निहित क्षमता जागरण: बायाँ हाथ गहन गुप्त सामर्थ्य दर्शाता है',
+            'Latent Reserve: Left Hand Shows Untapped Natural Gifts'
+          )
+        : pick(
+            languageMode,
+            'संतुलित जन्म-कर्म समन्वय: दोनों हाथों में अद्भुत समरसता',
+            'Balanced Alignment: Innate Nature & Active Karma Move in Harmony'
+          );
+
+  const summary = pick(
+    languageMode,
+    `बाएँ (जन्मजात) और दाएँ (कर्मशील) हाथ की तुलना में औसत परिवर्तन ${avgDelta >= 0 ? '+' : ''}${Math.round(avgDelta)}% है। सबसे सकारात्मक प्रगति "${strongestGain.label}" (${strongestGain.delta >= 0 ? '+' : ''}${strongestGain.delta}%) में दिखती है।`,
+    `Comparing Left (innate) vs Right (karma) hands shows a ${avgDelta >= 0 ? '+' : ''}${Math.round(avgDelta)}% average shift, with strongest growth in ${strongestGain.label} (${strongestGain.delta >= 0 ? '+' : ''}${strongestGain.delta}%).`
+  );
+
+  const karmaHighlights = [
+    left.secondaryInsights.moneyTriangle.present || right.secondaryInsights.moneyTriangle.present
+      ? pick(
+          languageMode,
+          `धन-त्रिकोण स्थिति: बायाँ ${left.secondaryInsights.moneyTriangle.strength}% → दायाँ ${right.secondaryInsights.moneyTriangle.strength}%`,
+          `Money Triangle progression: Left ${left.secondaryInsights.moneyTriangle.strength}% → Right ${right.secondaryInsights.moneyTriangle.strength}%`
+        )
+      : pick(
+          languageMode,
+          'दोनों हाथों में कर्म-अनुशासन से वित्तीय स्थिरता निरंतर विकसित हो रही है।',
+          'Financial stability develops steadily across both palms through disciplined effort.'
+        ),
+    pick(
+      languageMode,
+      `यात्रा व बाह्य संपर्क ऊर्जा: बायाँ ${left.secondaryInsights.travelLinesStrength}% · दायाँ ${right.secondaryInsights.travelLinesStrength}%`,
+      `Travel & horizon expansion: Left ${left.secondaryInsights.travelLinesStrength}% · Right ${right.secondaryInsights.travelLinesStrength}%`
+    ),
+  ];
+
+  return {
+    headline,
+    summary,
+    elementShift: `${left.handShapeSummary.split(' · ')[0]} → ${right.handShapeSummary.split(' · ')[0]}`,
+    lineDeltas,
+    karmaHighlights,
+  };
+}
+
+export interface CompressedImagePayload {
+  mimeType: 'image/jpeg';
+  base64Data: string;
+  dataUrl: string;
+  thumbnailDataUrl: string;
+  width: number;
+  height: number;
+}
+
+export function compressHandImage(
+  fileOrBlob: Blob,
+  maxDim = 1024,
+  quality = 0.82
+): Promise<CompressedImagePayload> {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(fileOrBlob);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const largest = Math.max(img.naturalWidth, img.naturalHeight, 1);
+        const scale = largest > maxDim ? maxDim / largest : 1;
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas unavailable');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        const base64Data = dataUrl.split(',')[1] ?? '';
+
+        const thumbMax = 200;
+        const tScale = largest > thumbMax ? thumbMax / largest : 1;
+        const tw = Math.max(1, Math.round(img.naturalWidth * tScale));
+        const th = Math.max(1, Math.round(img.naturalHeight * tScale));
+        const tCanvas = document.createElement('canvas');
+        tCanvas.width = tw;
+        tCanvas.height = th;
+        const tCtx = tCanvas.getContext('2d');
+        let thumbnailDataUrl = '';
+        if (tCtx) {
+          tCtx.drawImage(img, 0, 0, tw, th);
+          thumbnailDataUrl = tCanvas.toDataURL('image/jpeg', 0.62);
+        }
+
+        URL.revokeObjectURL(objectUrl);
+        resolve({
+          mimeType: 'image/jpeg',
+          base64Data,
+          dataUrl,
+          thumbnailDataUrl,
+          width: w,
+          height: h,
+        });
+      } catch (err) {
+        URL.revokeObjectURL(objectUrl);
+        reject(err);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(
+        new Error(
+          'Could not decode selected image. Please upload a valid JPG, PNG, or WebP hand photo.'
+        )
+      );
+    };
+    img.src = objectUrl;
+  });
+}
+
+export function loadImageElement(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Image load failed'));
+    img.src = src;
+  });
+}
+
+const HISTORY_STORAGE_KEY = 'astropi_hand_photo_readings_v1';
+const MAX_HISTORY_ITEMS = 8;
+
+export function loadHandPhotoReadings(): SavedHandPhotoReading[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, MAX_HISTORY_ITEMS) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveHandPhotoReading(entry: SavedHandPhotoReading): SavedHandPhotoReading[] {
+  const existing = loadHandPhotoReadings().filter((item) => item.id !== entry.id);
+  const next = [entry, ...existing].slice(0, MAX_HISTORY_ITEMS);
+  try {
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    const slim = next.map((item) => ({ ...item, thumbnailDataUrl: '' }));
+    try {
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(slim));
+    } catch {
+      // ignore quota failures silently
+    }
+  }
+  return next;
+}
+
+export function deleteHandPhotoReading(id: string): SavedHandPhotoReading[] {
+  const next = loadHandPhotoReadings().filter((item) => item.id !== id);
+  try {
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  return next;
+}

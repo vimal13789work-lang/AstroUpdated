@@ -57,11 +57,25 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['**/assets/aistudio/**', '**/ephemeris/**'],
+          globIgnores: ['**/assets/aistudio/**', '**/ephemeris/**', '**/mediapipe/**'],
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//, /^\/ephemeris\//, /^\/policy/],
+          navigateFallbackDenylist: [/^\/api\//, /^\/ephemeris\//, /^\/mediapipe\//, /^\/policy/],
           maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
           runtimeCaching: [
+            {
+              urlPattern: /^\/mediapipe\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'mediapipe-offline-cache',
+                expiration: {
+                  maxEntries: 16,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'StaleWhileRevalidate',
@@ -107,6 +121,28 @@ export default defineConfig(() => {
           if (!fs.existsSync(srcDir)) return;
           fs.mkdirSync(destDir, { recursive: true });
           for (const file of ['swisseph.js', 'swisseph.wasm', 'swisseph.data']) {
+            const from = path.join(srcDir, file);
+            const to = path.join(destDir, file);
+            if (fs.existsSync(from) && !fs.existsSync(to)) {
+              fs.copyFileSync(from, to);
+            }
+          }
+        },
+      },
+      // Syncs local MediaPipe vision WASM runtime into public/mediapipe/wasm for 100% offline palm analysis
+      {
+        name: 'sync-local-mediapipe-wasm',
+        buildStart(): void {
+          const srcDir = path.resolve(__dirname, 'node_modules/@mediapipe/tasks-vision/wasm');
+          const destDir = path.resolve(__dirname, 'public/mediapipe/wasm');
+          if (!fs.existsSync(srcDir)) return;
+          fs.mkdirSync(destDir, { recursive: true });
+          for (const file of [
+            'vision_wasm_internal.js',
+            'vision_wasm_internal.wasm',
+            'vision_wasm_module_internal.js',
+            'vision_wasm_module_internal.wasm',
+          ]) {
             const from = path.join(srcDir, file);
             const to = path.join(destDir, file);
             if (fs.existsSync(from) && !fs.existsSync(to)) {
