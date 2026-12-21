@@ -639,8 +639,8 @@ export function getWorkspacePageTitle(
       };
     case 'observatory':
       return {
-        title: `${isEn ? '3D Celestial Observatory' : '३D खगोल वेधशाला'} · ${brand}`,
-        sectionLabel: isEn ? '3D Sky' : '३D खगोल',
+        title: `${isEn ? '3D Vedshala · Celestial Observatory' : '३D वेधशाला · खगोल दर्शक'} · ${brand}`,
+        sectionLabel: isEn ? '3D Vedshala' : '३D वेधशाला',
         subLabel: isEn ? 'Live Sidereal Orrery & Transits' : 'लाइव ग्रह गोचर एवं नक्षत्र मंडल',
       };
     case 'sadhana':

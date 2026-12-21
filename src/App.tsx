@@ -426,6 +426,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
       'home',
       'panchang',
       'kundali',
+      'observatory',
       'sadhana',
       'mann',
       'bhavishya',

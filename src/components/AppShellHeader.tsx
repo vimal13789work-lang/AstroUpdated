@@ -154,6 +154,19 @@ export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
     glowClass: 'shadow-indigo-500/30',
   },
   {
+    id: 'observatory',
+    group: 'primary',
+    Icon: Globe2,
+    hi: '३D वेधशाला',
+    en: '3D Vedshala',
+    descHi: 'सौरमंडल, नक्षत्र व ग्रह गोचर',
+    descEn: '3D Celestial Orrery & Sphere',
+    activeGradient: 'from-cyan-500 via-blue-600 to-indigo-600',
+    iconBg: 'bg-cyan-100 dark:bg-cyan-500/20',
+    iconText: 'text-cyan-600 dark:text-cyan-300',
+    glowClass: 'shadow-cyan-500/30',
+  },
+  {
     id: 'sadhana',
     group: 'primary',
     Icon: Flame,
@@ -207,7 +220,7 @@ export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
   },
 ];
 
-const MOBILE_PRIMARY_IDS: WorkspaceTabId[] = ['home', 'panchang', 'kundali', 'sadhana'];
+const MOBILE_PRIMARY_IDS: WorkspaceTabId[] = ['home', 'panchang', 'kundali', 'observatory', 'sadhana'];
 
 function formatCompactDate(date: Date, lang: AppLanguageMode): string {
   const day = date.getDate();
@@ -221,8 +234,6 @@ function isTabActive(activeTab: WorkspaceTabId, itemId: WorkspaceTabId): boolean
   if (itemId === 'sadhana' && activeTab === 'pooja') return true;
   if (itemId === 'mann' && activeTab === 'jyotish') return true;
   if (itemId === 'panchang' && activeTab === 'transits') return true;
-  // 3D sky is reached from कुंडली (and home/kundali shortcuts), so highlight कुंडली there.
-  if (itemId === 'kundali' && activeTab === 'observatory') return true;
   return false;
 }
 
@@ -1169,7 +1180,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
       <div className="md:hidden fixed bottom-0 inset-x-0 z-40 px-2.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] pt-1 pointer-events-none print:hidden">
         <nav
           aria-label="Mobile Bottom Navigation"
-          className="pointer-events-auto mx-auto max-w-md rounded-2xl border border-orange-200/80 dark:border-indigo-500/35 bg-white dark:bg-[#0E122B] backdrop-blur-2xl px-1.5 py-1.5 grid grid-cols-5 gap-1 items-center shadow-[0_12px_36px_-6px_rgba(15,23,42,0.22)] dark:shadow-[0_14px_40px_-6px_rgba(0,0,0,0.75)]"
+          className="pointer-events-auto mx-auto max-w-lg rounded-2xl border border-orange-200/80 dark:border-indigo-500/35 bg-white dark:bg-[#0E122B] backdrop-blur-2xl px-1 py-1.5 grid grid-cols-6 gap-0.5 items-center shadow-[0_12px_36px_-6px_rgba(15,23,42,0.22)] dark:shadow-[0_14px_40px_-6px_rgba(0,0,0,0.75)]"
         >
           {MOBILE_PRIMARY_IDS.map((id) => {
             const item = WORKSPACE_NAV_ITEMS.find((n) => n.id === id)!;
@@ -1185,7 +1196,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                 }}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex flex-col items-center justify-center min-h-[48px] py-1 px-1 rounded-xl transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60',
+                  'relative flex flex-col items-center justify-center min-h-[46px] py-1 px-0.5 rounded-xl transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60',
                   active
                     ? 'text-white'
                     : 'text-muted-foreground hover:text-foreground'
@@ -1207,9 +1218,15 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                     )}
                   />
                 )}
-                <Icon className="relative z-10 h-5 w-5" />
-                <span className="relative z-10 text-[10px] font-bold leading-none mt-1 truncate max-w-full">
-                  {isEn ? item.en : item.hi}
+                <Icon className="relative z-10 h-[18px] w-[18px]" />
+                <span className="relative z-10 text-[9px] sm:text-[10px] font-bold leading-none mt-1 truncate max-w-full">
+                  {isEn
+                    ? item.id === 'observatory'
+                      ? '3D Sky'
+                      : item.en
+                    : item.id === 'observatory'
+                      ? 'वेधशाला'
+                      : item.hi}
                 </span>
               </button>
             );
@@ -1224,7 +1241,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
             aria-current={mobileIsMoreActive ? 'page' : undefined}
             aria-expanded={mobileMoreOpen}
             className={cn(
-              'relative flex flex-col items-center justify-center min-h-[48px] py-1 px-1 rounded-xl transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60',
+              'relative flex flex-col items-center justify-center min-h-[46px] py-1 px-0.5 rounded-xl transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60',
               mobileIsMoreActive
                 ? 'text-white'
                 : 'text-muted-foreground hover:text-foreground'

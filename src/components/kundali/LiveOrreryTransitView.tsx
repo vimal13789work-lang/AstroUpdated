@@ -751,7 +751,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
               3d_rotation
             </span>
             <span>
-              {isEn ? '3D Khagol Interactive Engine' : '३D खगोल एकीकृत दर्शक'}
+              {isEn ? '3D Vedshala · Celestial Engine' : '३D वेधशाला (खगोलीय सौरमंडल)'}
             </span>
             <span className="hidden sm:inline text-light-on-surface-variant dark:text-dark-on-surface-variant font-normal">
               · {isEn ? activeCity.nameEn?.split(' ')[0] || activeCity.nameHi : activeCity.nameHi}
