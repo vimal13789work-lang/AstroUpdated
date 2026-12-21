@@ -2580,7 +2580,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               className="border-sky-200 dark:border-sky-500/30 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition-colors"
             >
               <Globe2 className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
-              <span>{isEn ? '3D Sky Observatory' : '3D आकाश वेधशाला'}</span>
+              <span>{isEn ? '3D Vedshala' : '३D वेधशाला'}</span>
             </Button>
             <Button
               size="xs"
@@ -2594,7 +2594,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             {onOpenUpgrades && (
               <Button size="xs" variant="amber" onClick={onOpenUpgrades}>
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>{isEn ? '264 Upgrades' : '२६४ उन्नयन'}</span>
+                <span>{isEn ? '1,000 Upgrades' : '१,००० उन्नयन'}</span>
               </Button>
             )}
           </div>

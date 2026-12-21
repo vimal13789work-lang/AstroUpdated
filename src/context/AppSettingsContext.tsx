@@ -57,6 +57,7 @@ import type {
 
 export type AppConnectionMode = 'offline' | 'online';
 export type AppThemeMode = 'light' | 'dark';
+export type AppMode = 'simple' | 'advanced';
 
 export interface AppConnectionSettings {
   mode: AppConnectionMode;
@@ -67,6 +68,7 @@ export interface AppConnectionSettings {
   onlineManualOnly: boolean;
 }
 
+const STORAGE_APP_MODE_KEY = 'astropi_app_mode_v1';
 const STORAGE_APP_SETTINGS_KEY = 'surya_panchang_app_settings_v1';
 const STORAGE_HOMEPAGE_CONFIG_KEY = 'surya_panchang_homepage_config_v2';
 const STORAGE_LEGACY_HOMEPAGE_KEY = 'surya_panchang_homepage_config_v1';
@@ -130,6 +132,16 @@ function loadInitialUiMode(): UiModeOption {
   try {
     const raw = localStorage.getItem(STORAGE_UI_MODE_KEY);
     if (raw === 'simple' || raw === 'expert') return raw;
+  } catch {
+    // ignore
+  }
+  return 'simple';
+}
+
+function loadInitialAppMode(): AppMode {
+  try {
+    const raw = localStorage.getItem(STORAGE_APP_MODE_KEY);
+    if (raw === 'simple' || raw === 'advanced') return raw;
   } catch {
     // ignore
   }
@@ -290,6 +302,9 @@ interface AppSettingsContextValue {
   languageMode: AppLanguageMode;
   setLanguageMode: (lang: AppLanguageMode) => void;
   cycleLanguageMode: () => void;
+  appMode: AppMode;
+  setAppMode: (mode: AppMode) => void;
+  toggleAppMode: () => void;
   textScale: TextScaleOption;
   setTextScale: (scale: TextScaleOption) => void;
   uiMode: UiModeOption;
@@ -375,6 +390,9 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   );
   const [languageMode, setLanguageModeState] = useState<AppLanguageMode>(() =>
     loadInitialLanguage()
+  );
+  const [appMode, setAppModeState] = useState<AppMode>(() =>
+    loadInitialAppMode()
   );
   const [textScale, setTextScaleState] = useState<TextScaleOption>(() =>
     loadInitialTextScale()
@@ -697,6 +715,7 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       setSettings(loadAppSettings());
       setThemeModeState(loadInitialTheme());
       setLanguageModeState(loadInitialLanguage());
+      setAppModeState(loadInitialAppMode());
       setTextScaleState(loadInitialTextScale());
       setUiModeState(loadInitialUiMode());
       setReducedMotion(loadBoolPref(STORAGE_REDUCED_MOTION_KEY));
@@ -766,6 +785,35 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   const setTextScale = useCallback((scale: TextScaleOption) => {
     setTextScaleState(scale);
   }, []);
+
+  const setAppMode = useCallback((mode: AppMode) => {
+    setAppModeState(mode);
+    try {
+      localStorage.setItem(STORAGE_APP_MODE_KEY, mode);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleAppMode = useCallback(() => {
+    setAppModeState((prev) => {
+      const next = prev === 'advanced' ? 'simple' : 'advanced';
+      try {
+        localStorage.setItem(STORAGE_APP_MODE_KEY, next);
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_APP_MODE_KEY, appMode);
+    } catch {
+      // ignore
+    }
+  }, [appMode]);
 
   const setUiMode = useCallback((mode: UiModeOption) => {
     setUiModeState(mode);
@@ -1267,6 +1315,9 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       languageMode,
       setLanguageMode,
       cycleLanguageMode,
+      appMode,
+      setAppMode,
+      toggleAppMode,
       textScale,
       setTextScale,
       uiMode,
@@ -1334,6 +1385,9 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       languageMode,
       setLanguageMode,
       cycleLanguageMode,
+      appMode,
+      setAppMode,
+      toggleAppMode,
       textScale,
       setTextScale,
       uiMode,

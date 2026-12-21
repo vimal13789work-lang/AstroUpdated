@@ -54,6 +54,8 @@ import {
   triggerHaptic, getPreferredScrollBehavior } from './lib/uxEnhancements';
 import type { UpgradeCatalogItem } from './data/upgradesCatalog250';
 
+const SimpleHome = lazy(() => import('./components/simple/SimpleHome'));
+
 // Route-level code splitting so Home loads fast without downloading Three.js, D3, or secondary workspaces upfront
 const PanchangWorkspace = lazy(() =>
   import('./components/panchang/PanchangWorkspace').then((m) => ({ default: m.PanchangWorkspace }))
@@ -1267,8 +1269,86 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
   );
 };
 
+function isDeepLinkPath(): boolean {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname.replace(/\/+$/, '');
+  return path !== '' && path !== '/' && path !== '/index.html';
+}
+
+interface AppModeRouterProps {
+  routeState: AppRouteState;
+  updateRoute: (patch: Partial<AppRouteState>) => void;
+  selectedDate: Date;
+  setSelectedDate: React.Dispatch<React.SetStateAction<Date>>;
+  selectedCity: CityLocation;
+  handleSelectCity: (city: CityLocation) => void;
+  customTimeMinutes: number | null;
+  setCustomTimeMinutes: (minutes: number | null) => void;
+  handleOpenCloudSettings: () => void;
+  initialWasDeepLink: boolean;
+}
+
+const AppModeRouter: React.FC<AppModeRouterProps> = ({
+  routeState,
+  updateRoute,
+  selectedDate,
+  setSelectedDate,
+  selectedCity,
+  handleSelectCity,
+  customTimeMinutes,
+  setCustomTimeMinutes,
+  handleOpenCloudSettings,
+  initialWasDeepLink,
+}) => {
+  const { appMode, setAppMode } = useAppSettings();
+  const [deepLinkOverride, setDeepLinkOverride] = useState<boolean>(initialWasDeepLink);
+
+  useEffect(() => {
+    if (appMode === 'simple') {
+      setDeepLinkOverride(false);
+      if (routeState.activeTab !== 'home') {
+        updateRoute({ activeTab: 'home' });
+      }
+    }
+  }, [appMode, routeState.activeTab, updateRoute]);
+
+  const effectiveMode = deepLinkOverride ? 'advanced' : appMode;
+
+  const handleSwitchToAdvanced = useCallback(() => {
+    setDeepLinkOverride(false);
+    setAppMode('advanced');
+  }, [setAppMode]);
+
+  if (effectiveMode === 'simple') {
+    return (
+      <Suspense fallback={<WorkspaceLoadingFallback />}>
+        <SimpleHome
+          currentCity={selectedCity}
+          onSelectCity={handleSelectCity}
+          onSwitchToAdvanced={handleSwitchToAdvanced}
+        />
+      </Suspense>
+    );
+  }
+
+  return (
+    <AstroPiShell
+      routeState={routeState}
+      updateRoute={updateRoute}
+      selectedDate={selectedDate}
+      setSelectedDate={setSelectedDate}
+      selectedCity={selectedCity}
+      setSelectedCity={handleSelectCity}
+      customTimeMinutes={customTimeMinutes}
+      setCustomTimeMinutes={setCustomTimeMinutes}
+      onOpenCloudSettings={handleOpenCloudSettings}
+    />
+  );
+};
+
 export default function App() {
   const initialRoute = useMemo(() => readInitialRoute(), []);
+  const initialWasDeepLink = useMemo(() => isDeepLinkPath(), []);
   const [routeState, setRouteState] = useState<AppRouteState>(initialRoute);
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
     const parsed = parseDateParam(initialRoute.dateParam);
@@ -1371,16 +1451,17 @@ export default function App() {
             }}
           >
             <UserProfileProvider selectedDate={selectedDate} fallbackCity={selectedCity}>
-              <AstroPiShell
+              <AppModeRouter
                 routeState={routeState}
                 updateRoute={updateRoute}
                 selectedDate={selectedDate}
                 setSelectedDate={setSelectedDate}
                 selectedCity={selectedCity}
-                setSelectedCity={handleSelectCity}
+                handleSelectCity={handleSelectCity}
                 customTimeMinutes={customTimeMinutes}
                 setCustomTimeMinutes={setCustomTimeMinutes}
-                onOpenCloudSettings={handleOpenCloudSettings}
+                handleOpenCloudSettings={handleOpenCloudSettings}
+                initialWasDeepLink={initialWasDeepLink}
               />
             </UserProfileProvider>
           </AppSettingsProvider>

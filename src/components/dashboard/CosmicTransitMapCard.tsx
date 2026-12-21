@@ -1253,13 +1253,23 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
                   : '३०-दिवसीय प्रमुख भाव परिवर्तन'}
               </span>
               {onNavigate && (
-                <button
-                  type="button"
-                  onClick={() => onNavigate('transits')}
-                  className="text-xs font-semibold text-sky-700 dark:text-sky-300 hover:underline"
-                >
-                  {isEn ? 'Full Transits →' : 'पूर्ण गोचर →'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('observatory')}
+                    className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:underline"
+                  >
+                    {isEn ? '3D Vedshala →' : '३D वेधशाला →'}
+                  </button>
+                  <span className="text-muted-foreground/60">·</span>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('transits')}
+                    className="text-xs font-semibold text-sky-700 dark:text-sky-300 hover:underline"
+                  >
+                    {isEn ? 'Full Transits →' : 'पूर्ण गोचर →'}
+                  </button>
+                </div>
               )}
             </div>
 

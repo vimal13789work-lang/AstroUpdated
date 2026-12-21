@@ -499,6 +499,8 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
     setAccentPalette,
     isPageFullscreen,
     togglePageFullscreen,
+    appMode,
+    setAppMode,
   } = useAppSettings();
   const { user, isSignedIn, syncStatus, signInWithGoogle, syncNow } = useCloudSync();
   const {
@@ -717,6 +719,36 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
 
           {/* Right Zone: Search Command, Theme, Language, Fullscreen, Sync, Profile Drawer */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Clear Mode Switcher: "सरल | एडवांस" */}
+            <div className="flex items-center rounded-full p-0.5 bg-muted/80 border border-border shadow-2xs shrink-0">
+              <button
+                type="button"
+                onClick={() => setAppMode('simple')}
+                className={cn(
+                  'px-2.5 py-1 rounded-full text-xs font-bold transition-colors min-h-[32px]',
+                  appMode === 'simple'
+                    ? 'bg-amber-500 text-white shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+                title={isEn ? 'Switch to Simple Mode' : 'सरल मोड (सरल १-पेज)'}
+              >
+                सरल
+              </button>
+              <button
+                type="button"
+                onClick={() => setAppMode('advanced')}
+                className={cn(
+                  'px-2.5 py-1 rounded-full text-xs font-bold transition-colors min-h-[32px]',
+                  appMode === 'advanced'
+                    ? 'bg-amber-500 text-white shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+                title={isEn ? 'Advanced Mode Active' : 'एडवांस मोड सक्रिय'}
+              >
+                एडवांस
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={onOpenQuickJump}
@@ -965,6 +997,56 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
               </div>
             )}
 
+            {/* Mode Switcher inside Menu: "सरल | एडवांस" */}
+            <div className="flex items-center justify-between p-3 rounded-2xl border border-amber-300/60 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/20">
+              <div className="flex flex-col">
+                <span className="text-xs font-bold text-foreground">
+                  {isEn ? 'App Mode' : 'ऐप मोड'}
+                </span>
+                <span className="text-[11px] text-muted-foreground">
+                  {appMode === 'simple'
+                    ? isEn
+                      ? 'Simple 1-Page View'
+                      : 'सरल १-पेज मोड'
+                    : isEn
+                      ? 'Full Advanced Workspace'
+                      : 'एडवांस संपूर्ण वर्कस्पेस'}
+                </span>
+              </div>
+              <div className="flex items-center rounded-full p-0.5 bg-background border border-border shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAppMode('simple');
+                    setProfileSheetOpen(false);
+                  }}
+                  className={cn(
+                    'px-2.5 py-1 rounded-full text-xs font-bold transition-colors min-h-[32px]',
+                    appMode === 'simple'
+                      ? 'bg-amber-500 text-white shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  सरल
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAppMode('advanced');
+                    setProfileSheetOpen(false);
+                  }}
+                  className={cn(
+                    'px-2.5 py-1 rounded-full text-xs font-bold transition-colors min-h-[32px]',
+                    appMode === 'advanced'
+                      ? 'bg-amber-500 text-white shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  एडवांस
+                </button>
+              </div>
+            </div>
+
             <Separator />
 
             {/* Appearance Controls */}
@@ -1125,7 +1207,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                 >
                   <span className="flex items-center gap-2.5">
                     <Sparkles className="h-4 w-4 text-amber-500" />
-                    <span>{isEn ? '264 Upgrades Explorer' : '२६४ लागू सुधार'}</span>
+                    <span>{isEn ? '1,000 Upgrades Explorer' : '१,००० लागू सुधार'}</span>
                   </span>
                   <kbd className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-muted">Alt+U</kbd>
                 </button>

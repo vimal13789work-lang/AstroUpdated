@@ -6,12 +6,14 @@ import {
 } from '../../lib/skyDomeAstronomy';
 import { PanchangData, formatTimeShortHi } from '../../lib/vedicPanchang';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
+import { WorkspaceTabId } from '../../types/navigation';
 
 interface LocalSkyDomeViewProps {
   panchang: PanchangData;
   selectedDate: Date;
   nowMinutes: number;
   languageMode: AppLanguageMode;
+  onNavigate?: (tab: WorkspaceTabId) => void;
 }
 
 const PLANET_COLORS: Record<string, string> = {
@@ -54,6 +56,7 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
   selectedDate,
   nowMinutes,
   languageMode,
+  onNavigate,
 }) => {
   const isEn = languageMode === 'en';
   const [scrubMinutes, setScrubMinutes] = useState<number>(nowMinutes);
@@ -189,10 +192,22 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
             <button
               type="button"
               onClick={() => setScrubMinutes(nowMinutes)}
-              className="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold"
+              className="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold cursor-pointer"
             >
               {isEn ? 'Now' : 'अभी'}
             </button>
+            {onNavigate && (
+              <button
+                type="button"
+                onClick={() => onNavigate('observatory')}
+                className="px-2.5 py-1.5 rounded-lg border border-cyan-500/50 dark:border-cyan-400/50 bg-cyan-50 dark:bg-cyan-950/40 text-cyan-800 dark:text-cyan-200 font-bold hover:bg-cyan-100 transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              >
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                  3d_rotation
+                </span>
+                <span>{isEn ? '3D Vedshala View →' : '३D वेधशाला दृश्य →'}</span>
+              </button>
+            )}
           </div>
         </div>
 

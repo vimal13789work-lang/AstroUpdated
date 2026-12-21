@@ -790,6 +790,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
           selectedDate={selectedDate}
           nowMinutes={nowMinutes}
           languageMode={languageMode}
+          onNavigate={onNavigate}
         />
       )}
 

@@ -84,16 +84,16 @@ export const WorkspaceBreadcrumbsBar: React.FC<WorkspaceBreadcrumbsBarProps> = (
             ))}
           </div>
         )}
-        {/* "264 upgrades" developer changelog badge hidden from everyday users (still opens with Alt+U / search). */}
+        {/* "1,000 upgrades" catalog badge (opens with Alt+U / search). */}
         <button
           type="button"
           hidden
           onClick={onOpenUpgrades}
           className="text-[11px] font-bold text-primary hover:underline whitespace-nowrap shrink-0 inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
-          title={isEn ? 'Browse all 264 implemented upgrades (Alt+U)' : 'सभी २६४ लागू सुधार देखें (Alt+U)'}
+          title={isEn ? 'Browse all 1,000 implemented upgrades (Alt+U)' : 'सभी १,००० लागू सुधार देखें (Alt+U)'}
         >
           <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-          <span>{isEn ? '264 Upgrades' : '२६४ सुधार'}</span>
+          <span>{isEn ? '1,000 Upgrades' : '१,००० सुधार'}</span>
         </button>
       </div>
     </div>

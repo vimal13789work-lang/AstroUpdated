@@ -482,7 +482,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
               <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                 auto_awesome
               </span>
-              <span>{isEn ? '264 Upgrades (Alt+U)' : '२६४ उन्नयन (Alt+U)'}</span>
+              <span>{isEn ? '1,000 Upgrades (Alt+U)' : '१,००० उन्नयन (Alt+U)'}</span>
             </button>
           )}
           {onOpenShortcuts && (
