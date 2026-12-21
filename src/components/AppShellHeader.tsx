@@ -96,6 +96,8 @@ export interface AppShellHeaderProps {
   onResetToday?: () => void;
   sidebarCollapsed?: boolean;
   onToggleSidebarCollapsed?: () => void;
+  effectiveMode?: 'simple' | 'advanced';
+  onSwitchToSimple?: () => void;
 }
 
 export interface NavItemConfig {
@@ -468,6 +470,8 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
   panchang,
   onShiftDate,
   onResetToday,
+  effectiveMode,
+  onSwitchToSimple,
 }) => {
   const isEn = languageMode === 'en';
   const prefersReducedMotion = useReducedMotion();
@@ -502,6 +506,11 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
     appMode,
     setAppMode,
   } = useAppSettings();
+  const displayAppMode = effectiveMode ?? appMode;
+  const handleSelectSimpleMode = () => {
+    if (onSwitchToSimple) onSwitchToSimple();
+    else setAppMode('simple');
+  };
   const { user, isSignedIn, syncStatus, signInWithGoogle, syncNow } = useCloudSync();
   const {
     profile,
@@ -723,29 +732,29 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
             <div className="flex items-center rounded-full p-0.5 bg-muted/80 border border-border shadow-2xs shrink-0">
               <button
                 type="button"
-                onClick={() => setAppMode('simple')}
+                onClick={handleSelectSimpleMode}
                 className={cn(
                   'px-2.5 py-1 rounded-full text-xs font-bold transition-colors min-h-[32px]',
-                  appMode === 'simple'
+                  displayAppMode === 'simple'
                     ? 'bg-amber-500 text-white shadow-xs'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
                 title={isEn ? 'Switch to Simple Mode' : 'सरल मोड (सरल १-पेज)'}
               >
-                सरल
+                {isEn ? 'Simple' : 'सरल'}
               </button>
               <button
                 type="button"
                 onClick={() => setAppMode('advanced')}
                 className={cn(
                   'px-2.5 py-1 rounded-full text-xs font-bold transition-colors min-h-[32px]',
-                  appMode === 'advanced'
+                  displayAppMode === 'advanced'
                     ? 'bg-amber-500 text-white shadow-xs'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
                 title={isEn ? 'Advanced Mode Active' : 'एडवांस मोड सक्रिय'}
               >
-                एडवांस
+                {isEn ? 'Advanced' : 'एडवांस'}
               </button>
             </div>
 
@@ -1004,7 +1013,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                   {isEn ? 'App Mode' : 'ऐप मोड'}
                 </span>
                 <span className="text-[11px] text-muted-foreground">
-                  {appMode === 'simple'
+                  {displayAppMode === 'simple'
                     ? isEn
                       ? 'Simple 1-Page View'
                       : 'सरल १-पेज मोड'
@@ -1017,17 +1026,17 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setAppMode('simple');
+                    handleSelectSimpleMode();
                     setProfileSheetOpen(false);
                   }}
                   className={cn(
                     'px-2.5 py-1 rounded-full text-xs font-bold transition-colors min-h-[32px]',
-                    appMode === 'simple'
+                    displayAppMode === 'simple'
                       ? 'bg-amber-500 text-white shadow-xs'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
-                  सरल
+                  {isEn ? 'Simple' : 'सरल'}
                 </button>
                 <button
                   type="button"
@@ -1037,12 +1046,12 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                   }}
                   className={cn(
                     'px-2.5 py-1 rounded-full text-xs font-bold transition-colors min-h-[32px]',
-                    appMode === 'advanced'
+                    displayAppMode === 'advanced'
                       ? 'bg-amber-500 text-white shadow-xs'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
-                  एडवांस
+                  {isEn ? 'Advanced' : 'एडवांस'}
                 </button>
               </div>
             </div>

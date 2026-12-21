@@ -281,6 +281,8 @@ interface InnerAppProps {
   customTimeMinutes: number | null;
   setCustomTimeMinutes: (minutes: number | null) => void;
   onOpenCloudSettings: () => void;
+  effectiveMode: 'simple' | 'advanced';
+  onSwitchToSimple: () => void;
 }
 
 const AstroPiShell: React.FC<InnerAppProps> = ({
@@ -293,6 +295,8 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
   customTimeMinutes,
   setCustomTimeMinutes,
   onOpenCloudSettings,
+  effectiveMode,
+  onSwitchToSimple,
 }) => {
   const {
     languageMode,
@@ -901,6 +905,8 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
             }}
             sidebarCollapsed={sidebarCollapsed}
             onToggleSidebarCollapsed={toggleSidebarCollapsed}
+            effectiveMode={effectiveMode}
+            onSwitchToSimple={onSwitchToSimple}
           />
 
           <main
@@ -1303,21 +1309,20 @@ const AppModeRouter: React.FC<AppModeRouterProps> = ({
   const { appMode, setAppMode } = useAppSettings();
   const [deepLinkOverride, setDeepLinkOverride] = useState<boolean>(initialWasDeepLink);
 
-  useEffect(() => {
-    if (appMode === 'simple') {
-      setDeepLinkOverride(false);
-      if (routeState.activeTab !== 'home') {
-        updateRoute({ activeTab: 'home' });
-      }
-    }
-  }, [appMode, routeState.activeTab, updateRoute]);
-
-  const effectiveMode = deepLinkOverride ? 'advanced' : appMode;
+  const effectiveMode: 'simple' | 'advanced' = deepLinkOverride ? 'advanced' : appMode;
 
   const handleSwitchToAdvanced = useCallback(() => {
     setDeepLinkOverride(false);
     setAppMode('advanced');
   }, [setAppMode]);
+
+  const handleSwitchToSimple = useCallback(() => {
+    setDeepLinkOverride(false);
+    setAppMode('simple');
+    if (routeState.activeTab !== 'home') {
+      updateRoute({ activeTab: 'home' });
+    }
+  }, [setAppMode, routeState.activeTab, updateRoute]);
 
   if (effectiveMode === 'simple') {
     return (
@@ -1342,6 +1347,8 @@ const AppModeRouter: React.FC<AppModeRouterProps> = ({
       customTimeMinutes={customTimeMinutes}
       setCustomTimeMinutes={setCustomTimeMinutes}
       onOpenCloudSettings={handleOpenCloudSettings}
+      effectiveMode={effectiveMode}
+      onSwitchToSimple={handleSwitchToSimple}
     />
   );
 };
