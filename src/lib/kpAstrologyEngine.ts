@@ -12,6 +12,19 @@
  * - 1–249 KP Horary Seed Evaluator for custom Prashna questions
  */
 
+import {
+  calculatePlacidusSiderealCusps,
+  getTrueLahiriAyanamsa,
+} from './highPrecisionEphemeris';
+import {
+  NAKSHATRA_NAMES_HI,
+  PLANET_NAMES_EN,
+  PLANET_NAMES_HI,
+  RASHI_LORD_KEY,
+  RASHI_NAMES_EN,
+  RASHI_NAMES_HI,
+  toJulianDayUTC,
+} from './jyotishCore';
 import { KundaliData, PlanetKey } from './vedicKundali';
 
 export interface KPCuspalDetail {
@@ -82,26 +95,8 @@ export interface KPHorarySeedResult {
   reasonEn: string;
 }
 
-const NAKSHATRA_NAMES_HI = [
-  'अश्विनी', 'भरणी', 'कृत्तिका', 'रोहिणी', 'मृगशिरा', 'आर्द्रा', 'पुनर्वसु', 'पुष्य', 'आश्लेषा',
-  'मघा', 'पूर्वा फाल्गुनी', 'उत्तरा फाल्गुनी', 'हस्त', 'चित्रा', 'स्वाति', 'विशाखा', 'अनुराधा', 'ज्येष्ठा',
-  'मूल', 'पूर्वाषाढ़ा', 'उत्तराषाढ़ा', 'श्रवण', 'धनिष्ठा', 'शतभिषा', 'पूर्वाभाद्रपद', 'उत्तराभाद्रपद', 'रेवती',
-];
-
-const RASHI_NAMES_HI = [
-  'मेष', 'वृषभ', 'मिथुन', 'कर्क', 'सिंह', 'कन्या',
-  'तुला', 'वृश्चिक', 'धनु', 'मकर', 'कुंभ', 'मीन',
-];
-
-const RASHI_NAMES_EN = [
-  'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
-  'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces',
-];
-
-const RASHI_LORD_KEY: PlanetKey[] = [
-  'mars', 'venus', 'mercury', 'moon', 'sun', 'mercury',
-  'venus', 'mars', 'jupiter', 'saturn', 'saturn', 'jupiter',
-];
+const PLANET_NAME_HI = PLANET_NAMES_HI;
+const PLANET_NAME_EN = PLANET_NAMES_EN;
 
 const PLANET_ORDER: PlanetKey[] = [
   'ketu', 'venus', 'sun', 'moon', 'mars', 'rahu', 'jupiter', 'saturn', 'mercury',
@@ -118,30 +113,6 @@ const VIMSHOTTARI_YEARS: Record<PlanetKey, number> = {
   jupiter: 16,
   saturn: 19,
   mercury: 17,
-};
-
-const PLANET_NAME_HI: Record<PlanetKey, string> = {
-  sun: 'सूर्य',
-  moon: 'चन्द्र',
-  mars: 'मंगल',
-  mercury: 'बुध',
-  jupiter: 'बृहस्पति',
-  venus: 'शुक्र',
-  saturn: 'शनि',
-  rahu: 'राहु',
-  ketu: 'केतु',
-};
-
-const PLANET_NAME_EN: Record<PlanetKey, string> = {
-  sun: 'Sun',
-  moon: 'Moon',
-  mars: 'Mars',
-  mercury: 'Mercury',
-  jupiter: 'Jupiter',
-  venus: 'Venus',
-  saturn: 'Saturn',
-  rahu: 'Rahu',
-  ketu: 'Ketu',
 };
 
 const NAK_SPAN_DEG = 40 / 3; // 13°20' exact
@@ -227,33 +198,59 @@ function formatDegInSign(lon: number): string {
   return `${d}° ${String(m).padStart(2, '0')}'`;
 }
 
+/** Determine exact KP Bhava (1..12) by checking Placidus cuspal intervals */
+function resolveKPCuspalHouse(lonDeg: number, cuspsDeg: number[]): number {
+  const lon = norm360(lonDeg);
+  for (let i = 0; i < 12; i++) {
+    const start = norm360(cuspsDeg[i]);
+    const end = norm360(cuspsDeg[(i + 1) % 12]);
+    const span = (end - start + 360) % 360;
+    const dist = (lon - start + 360) % 360;
+    if (dist < span) return i + 1;
+  }
+  return 1;
+}
+
 export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new Date()): KPAnalysisReport {
   const baseLagnaLon =
     typeof kundali.lagnaLon === 'number' && !Number.isNaN(kundali.lagnaLon)
       ? norm360(kundali.lagnaLon)
       : norm360(kundali.lagnaRashiIndex * 30 + (kundali.lagnaDegreeInRashi || 15));
 
-  // Latitude-aware slight Placidus cusp curvature for intermediate cusps (2,3,5,6,8,9,11,12)
-  const latRad = ((kundali.city?.lat ?? 23) * Math.PI) / 180;
-  const obliquityCurve = Math.min(3.5, Math.abs(Math.sin(latRad)) * 2.8);
-  const cuspOffsets = [
-    0,
-    30 - obliquityCurve * 0.4,
-    60 - obliquityCurve * 0.8,
-    90,
-    120 + obliquityCurve * 0.8,
-    150 + obliquityCurve * 0.4,
-    180,
-    210 - obliquityCurve * 0.4,
-    240 - obliquityCurve * 0.8,
-    270,
-    300 + obliquityCurve * 0.8,
-    330 + obliquityCurve * 0.4,
-  ];
+  // Compute authentic Placidus house cusps when birth date/time/city are present
+  let placidusCuspsDeg: number[] | null = null;
+  if (kundali.birthDateStr && kundali.birthTimeStr && kundali.city) {
+    const [yStr, mStr, dStr] = kundali.birthDateStr.split('-');
+    const [hhStr, mmStr, ssStr] = kundali.birthTimeStr.split(':');
+    const y = Number(yStr);
+    const m = Number(mStr);
+    const d = Number(dStr);
+    const hh = Number(hhStr) || 0;
+    const mm = Number(mmStr) || 0;
+    const ss = Number(ssStr) || 0;
+    if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)) {
+      const utcHours = hh + mm / 60 + ss / 3600 - kundali.city.tzOffset;
+      const jd = toJulianDayUTC(y, m, d, utcHours);
+      // KP traditionally uses KP Krishnamurti Ayanamsa or chart ayanamsa
+      const kpAyan =
+        typeof kundali.ayanamsa === 'number' && Number.isFinite(kundali.ayanamsa)
+          ? kundali.ayanamsa
+          : getTrueLahiriAyanamsa(jd, 'kp');
+      placidusCuspsDeg = calculatePlacidusSiderealCusps(
+        jd,
+        kundali.city.lat,
+        kundali.city.lon,
+        kpAyan
+      ).cusps;
+    }
+  }
 
-  // Build 12 exact Cuspal Sub-Lords
-  const cusps: KPCuspalDetail[] = Array.from({ length: 12 }, (_, idx) => {
-    const cuspDeg = norm360(baseLagnaLon + cuspOffsets[idx]);
+  const finalCuspsDeg =
+    placidusCuspsDeg ??
+    Array.from({ length: 12 }, (_, idx) => norm360(baseLagnaLon + idx * 30));
+
+  // Build 12 exact Placidus Cuspal Sub-Lords
+  const cusps: KPCuspalDetail[] = finalCuspsDeg.map((cuspDeg, idx) => {
     const subInfo = getExactKPSubLords(cuspDeg);
     const houseNumber = idx + 1;
 
@@ -279,7 +276,7 @@ export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new D
     };
   });
 
-  // Map house ownership (cuspal sign lords) & house occupancy (exact planet placements)
+  // Map house ownership (cuspal sign lords) & house occupancy (true KP cuspal Bhava placements)
   const ownedHousesByPlanet: Record<PlanetKey, number[]> = {
     sun: [], moon: [], mars: [], mercury: [], jupiter: [], venus: [], saturn: [], rahu: [], ketu: [],
   };
@@ -297,7 +294,7 @@ export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new D
   };
 
   kundali.planets.forEach((p) => {
-    planetHouseMap[p.key] = p.house;
+    planetHouseMap[p.key] = resolveKPCuspalHouse(p.siderealLon, finalCuspsDeg);
     const pSub = getExactKPSubLords(p.siderealLon);
     planetStarLordMap[p.key] = pSub.nakshatraLord;
   });

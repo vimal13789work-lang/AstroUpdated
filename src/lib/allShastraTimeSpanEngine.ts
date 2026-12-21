@@ -66,6 +66,7 @@ import {
   inspectMomentOfDay,
 } from './vedicPanchang';
 import type { CityLocation } from '../data/indianCities';
+import { clampScore, computeUnifiedShastraConsensus } from './jyotishCore';
 import { calculateVimshottariDasha } from './vimshottariDasha';
 
 export type ShastraCategoryGroup = 'vedic' | 'timing' | 'body' | 'remedy';
@@ -153,7 +154,7 @@ export interface AllShastraTimeSpanReport {
 }
 
 function clamp(v: number, min = 24, max = 96): number {
-  return Math.max(min, Math.min(max, Math.round(v)));
+  return clampScore(v, min, max);
 }
 
 function toStatus(score: number): ShastraSpanReading['status'] {
@@ -845,10 +846,16 @@ export function evaluateAllShastrasForTimeSpan(
     },
   ];
 
-  // Overall weighted score across all 14 Shastras
-  const totalWeight = shastras.reduce((s, x) => s + x.weightPct, 0);
-  const weightedTotal = shastras.reduce((s, x) => s + x.score * x.weightPct, 0);
-  const overallScore = clamp(Math.round(weightedTotal / Math.max(1, totalWeight)));
+  // Overall weighted consensus across all 14 Shastras (including cross-discipline spread)
+  const shastraConsensus = computeUnifiedShastraConsensus(
+    shastras.map((x) => ({
+      id: x.id,
+      label: x.nameEn,
+      score: x.score,
+      weight: x.weightPct,
+    }))
+  );
+  const overallScore = clamp(shastraConsensus.score);
 
   const favorableCount = shastras.filter((s) => s.status === 'favorable').length;
   const balancedCount = shastras.filter((s) => s.status === 'balanced').length;
@@ -1046,7 +1053,7 @@ export function evaluateAllShastrasForTimeSpan(
 
   const finalVerdictStoryEn = `Across your chosen ${spanMeta.en}, combining Parashari Kundali, ${uniqueDashasEn.join(' -> ')} Dasha, Gochar × Ashtakavarga, Panchang, KP, Lal Kitab Varshaphal, Jaimini, Nandi Nadi, Numerology, Panch Pakshi/Swara, Palmistry, Angootha, Ayur-Jyotish, and Vastu yields an overall ${overallScore}% (${verdictLabelEn}). Top tailwinds come from ${topShastras[0].nameEn} (${topShastras[0].score}%), peaking around ${peakWindow.labelEn} (${peakWindow.score}%).`;
 
-  const formulaStr = `Avg(14-Shastras Weighted: Vedic 50% · Timing 22% · Body/Scan 12% · Global/Health 16%) = ${overallScore}%`;
+  const formulaStr = `Avg(14-Shastras Weighted · Agreement ${shastraConsensus.agreementPct}% · σ=${shastraConsensus.spreadStdDev}) = ${overallScore}%`;
 
   return {
     startDateIso: start.toISOString(),

@@ -97,6 +97,70 @@ function setBoundedCacheEntry<T>(
   map.set(key, value);
 }
 
+async function storeCachedResult<T>(
+  cache: Map<string, T>,
+  kvNamespace: string,
+  cacheKey: string,
+  value: T,
+  maxEntries = 120
+): Promise<void> {
+  setBoundedCacheEntry(cache, cacheKey, value, maxEntries);
+  await kvSave(kvNamespace, cacheKey, value);
+  persistServerDiskCache();
+}
+
+function handleGeminiRouteError(
+  res: express.Response,
+  err: unknown,
+  fallbackErrorHi: string
+): void {
+  const status =
+    typeof err === 'object' && err !== null && 'status' in err
+      ? Number((err as { status?: number }).status)
+      : 500;
+  const errMessage = err instanceof Error ? err.message : '';
+
+  if (
+    status === 403 ||
+    errMessage.includes('API_KEY_INVALID') ||
+    errMessage.includes('PERMISSION_DENIED')
+  ) {
+    res.status(403).json({
+      error: 'API कुंजी मान्य नहीं है। कृपया Settings > Secrets में जाकर कुंजी की जांच करें।',
+    });
+    return;
+  }
+
+  if (status === 429 || errMessage.includes('RESOURCE_EXHAUSTED')) {
+    res.status(429).json({
+      error: 'अनुरोध सीमा पूर्ण हो गई है। कृपया कुछ क्षणों बाद पुनः प्रयास करें।',
+    });
+    return;
+  }
+
+  res.status(500).json({ error: fallbackErrorHi });
+}
+
+function buildCompactChartBlock(lines: string[], maxTotalChars: number): string {
+  const cleanLines = lines.map((l) => l.trim()).filter(Boolean);
+  const selected: string[] = [];
+  let used = 0;
+  for (const line of cleanLines) {
+    const extra = line.length + (selected.length > 0 ? 1 : 0);
+    if (used + extra <= maxTotalChars) {
+      selected.push(line);
+      used += extra;
+    } else {
+      const remainingBudget = maxTotalChars - used - 4;
+      if (remainingBudget >= 48) {
+        selected.push(`${line.slice(0, remainingBudget)}...`);
+      }
+      break;
+    }
+  }
+  return selected.join('\n');
+}
+
 const insightCache = new Map<string, VedicInsightResponse>();
 const kundaliAnalysisCache = new Map<string, KundaliAnalysisResponse>();
 
@@ -735,7 +799,7 @@ function persistServerDiskCache(): void {
   }, 250);
 }
 
-// Lightweight per-IP sliding-window rate limiter for API routes
+// Lightweight per-IP sliding-window rate limiter with standard X-RateLimit-* headers
 function createApiRateLimiter(maxRequests: number, windowMs: number) {
   const hits = new Map<string, number[]>();
   return (req: express.Request, res: express.Response, next: express.NextFunction) => {
@@ -749,8 +813,15 @@ function createApiRateLimiter(maxRequests: number, windowMs: number) {
       req.ip ||
       'unknown';
     const recent = (hits.get(rawIp) ?? []).filter((ts) => now - ts < windowMs);
+    const oldestTs = recent.length > 0 ? recent[0] : now;
+    const resetEpochSec = Math.ceil((oldestTs + windowMs) / 1000);
+
+    res.setHeader('X-RateLimit-Limit', String(maxRequests));
+    res.setHeader('X-RateLimit-Reset', String(resetEpochSec));
+
     if (recent.length >= maxRequests) {
-      res.setHeader('Retry-After', String(Math.max(1, Math.ceil(windowMs / 1000))));
+      res.setHeader('X-RateLimit-Remaining', '0');
+      res.setHeader('Retry-After', String(Math.max(1, Math.ceil((oldestTs + windowMs - now) / 1000))));
       res.status(429).json({
         error: 'अनुरोध सीमा पूर्ण हो गई है। कृपया एक मिनट बाद पुनः प्रयास करें।',
       });
@@ -758,6 +829,7 @@ function createApiRateLimiter(maxRequests: number, windowMs: number) {
     }
     recent.push(now);
     hits.set(rawIp, recent);
+    res.setHeader('X-RateLimit-Remaining', String(Math.max(0, maxRequests - recent.length)));
 
     if (hits.size > 500) {
       for (const [k, list] of hits.entries()) {
@@ -906,39 +978,14 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
 
     try {
       const insight = await generateInsightWithRetry(ai, reqData);
-      // Keep cache bounded
-      if (insightCache.size > 120) {
-        const firstKey = insightCache.keys().next().value;
-        if (firstKey) insightCache.delete(firstKey);
-      }
-      setBoundedCacheEntry(insightCache, cacheKey, insight);
-      await kvSave('insights', cacheKey, insight);
-      persistServerDiskCache();
+      await storeCachedResult(insightCache, 'insights', cacheKey, insight, 120);
       res.json({ insight, cached: false });
     } catch (err: unknown) {
-      const status =
-        typeof err === 'object' && err !== null && 'status' in err
-          ? Number((err as { status?: number }).status)
-          : 500;
-      const errMessage = err instanceof Error ? err.message : '';
-
-      if (status === 403 || errMessage.includes('API_KEY_INVALID') || errMessage.includes('PERMISSION_DENIED')) {
-        res.status(403).json({
-          error: 'API कुंजी मान्य नहीं है। कृपया Settings > Secrets में जाकर कुंजी की जांच करें।',
-        });
-        return;
-      }
-
-      if (status === 429 || errMessage.includes('RESOURCE_EXHAUSTED')) {
-        res.status(429).json({
-          error: 'अनुरोध सीमा पूर्ण हो गई है। कृपया कुछ क्षणों बाद पुनः प्रयास करें।',
-        });
-        return;
-      }
-
-      res.status(500).json({
-        error: 'वैदिक अंतर्दृष्टि प्राप्त करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।',
-      });
+      handleGeminiRouteError(
+        res,
+        err,
+        'वैदिक अंतर्दृष्टि प्राप्त करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।'
+      );
     }
   });
 
@@ -994,38 +1041,14 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
 
     try {
       const fact = await generateAstronomyFactWithRetry(ai, reqData);
-      if (astronomyFactCache.size > 120) {
-        const firstKey = astronomyFactCache.keys().next().value;
-        if (firstKey) astronomyFactCache.delete(firstKey);
-      }
-      setBoundedCacheEntry(astronomyFactCache, cacheKey, fact);
-      await kvSave('astronomy', cacheKey, fact);
-      persistServerDiskCache();
+      await storeCachedResult(astronomyFactCache, 'astronomy', cacheKey, fact, 120);
       res.json({ fact, cached: false });
     } catch (err: unknown) {
-      const status =
-        typeof err === 'object' && err !== null && 'status' in err
-          ? Number((err as { status?: number }).status)
-          : 500;
-      const errMessage = err instanceof Error ? err.message : '';
-
-      if (status === 403 || errMessage.includes('API_KEY_INVALID') || errMessage.includes('PERMISSION_DENIED')) {
-        res.status(403).json({
-          error: 'API कुंजी मान्य नहीं है। कृपया Settings > Secrets में जाकर कुंजी की जांच करें।',
-        });
-        return;
-      }
-
-      if (status === 429 || errMessage.includes('RESOURCE_EXHAUSTED')) {
-        res.status(429).json({
-          error: 'अनुरोध सीमा पूर्ण हो गई है। कृपया कुछ क्षणों बाद पुनः प्रयास करें।',
-        });
-        return;
-      }
-
-      res.status(500).json({
-        error: 'दैनिक खगोल तथ्य प्राप्त करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।',
-      });
+      handleGeminiRouteError(
+        res,
+        err,
+        'दैनिक खगोल तथ्य प्राप्त करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।'
+      );
     }
   });
 
@@ -1076,38 +1099,14 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
 
     try {
       const mantra = await generateMantraWithRetry(ai, reqData);
-      if (mantraCache.size > 120) {
-        const firstKey = mantraCache.keys().next().value;
-        if (firstKey) mantraCache.delete(firstKey);
-      }
-      setBoundedCacheEntry(mantraCache, cacheKey, mantra);
-      await kvSave('mantras', cacheKey, mantra);
-      persistServerDiskCache();
+      await storeCachedResult(mantraCache, 'mantras', cacheKey, mantra, 120);
       res.json({ mantra, cached: false });
     } catch (err: unknown) {
-      const status =
-        typeof err === 'object' && err !== null && 'status' in err
-          ? Number((err as { status?: number }).status)
-          : 500;
-      const errMessage = err instanceof Error ? err.message : '';
-
-      if (status === 403 || errMessage.includes('API_KEY_INVALID') || errMessage.includes('PERMISSION_DENIED')) {
-        res.status(403).json({
-          error: 'API कुंजी मान्य नहीं है। कृपया Settings > Secrets में जाकर कुंजी की जांच करें।',
-        });
-        return;
-      }
-
-      if (status === 429 || errMessage.includes('RESOURCE_EXHAUSTED')) {
-        res.status(429).json({
-          error: 'अनुरोध सीमा पूर्ण हो गई है। कृपया कुछ क्षणों बाद पुनः प्रयास करें।',
-        });
-        return;
-      }
-
-      res.status(500).json({
-        error: 'दैनिक वैदिक मंत्र प्राप्त करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।',
-      });
+      handleGeminiRouteError(
+        res,
+        err,
+        'दैनिक वैदिक मंत्र प्राप्त करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।'
+      );
     }
   });
 
@@ -1158,38 +1157,14 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
 
     try {
       const wisdom = await generatePanchangWisdomWithRetry(ai, reqData);
-      if (wisdomCache.size > 120) {
-        const firstKey = wisdomCache.keys().next().value;
-        if (firstKey) wisdomCache.delete(firstKey);
-      }
-      setBoundedCacheEntry(wisdomCache, cacheKey, wisdom);
-      await kvSave('wisdom', cacheKey, wisdom);
-      persistServerDiskCache();
+      await storeCachedResult(wisdomCache, 'wisdom', cacheKey, wisdom, 120);
       res.json({ wisdom, cached: false });
     } catch (err: unknown) {
-      const status =
-        typeof err === 'object' && err !== null && 'status' in err
-          ? Number((err as { status?: number }).status)
-          : 500;
-      const errMessage = err instanceof Error ? err.message : '';
-
-      if (status === 403 || errMessage.includes('API_KEY_INVALID') || errMessage.includes('PERMISSION_DENIED')) {
-        res.status(403).json({
-          error: 'API कुंजी मान्य नहीं है। कृपया Settings > Secrets में जाकर कुंजी की जांच करें।',
-        });
-        return;
-      }
-
-      if (status === 429 || errMessage.includes('RESOURCE_EXHAUSTED')) {
-        res.status(429).json({
-          error: 'अनुरोध सीमा पूर्ण हो गई है। कृपया कुछ क्षणों बाद पुनः प्रयास करें।',
-        });
-        return;
-      }
-
-      res.status(500).json({
-        error: 'पंचांग बोध मार्गदर्शन प्राप्त करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।',
-      });
+      handleGeminiRouteError(
+        res,
+        err,
+        'पंचांग बोध मार्गदर्शन प्राप्त करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।'
+      );
     }
   });
 
@@ -1377,38 +1352,14 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
 
       if (!analysis) throw lastError;
 
-      if (kundaliAnalysisCache.size > 80) {
-        const firstKey = kundaliAnalysisCache.keys().next().value;
-        if (firstKey) kundaliAnalysisCache.delete(firstKey);
-      }
-      setBoundedCacheEntry(kundaliAnalysisCache, cacheKey, analysis);
-      await kvSave('kundali', cacheKey, analysis);
-      persistServerDiskCache();
+      await storeCachedResult(kundaliAnalysisCache, 'kundali', cacheKey, analysis, 80);
       res.json({ analysis, cached: false });
     } catch (err: unknown) {
-      const status =
-        typeof err === 'object' && err !== null && 'status' in err
-          ? Number((err as { status?: number }).status)
-          : 500;
-      const errMessage = err instanceof Error ? err.message : '';
-
-      if (status === 403 || errMessage.includes('API_KEY_INVALID') || errMessage.includes('PERMISSION_DENIED')) {
-        res.status(403).json({
-          error: 'API कुंजी मान्य नहीं है। कृपया Settings > Secrets में जाकर कुंजी की जांच करें।',
-        });
-        return;
-      }
-
-      if (status === 429 || errMessage.includes('RESOURCE_EXHAUSTED')) {
-        res.status(429).json({
-          error: 'अनुरोध सीमा पूर्ण हो गई है। कृपया कुछ क्षणों बाद पुनः प्रयास करें।',
-        });
-        return;
-      }
-
-      res.status(500).json({
-        error: 'जन्म कुंडली विश्लेषण तैयार करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।',
-      });
+      handleGeminiRouteError(
+        res,
+        err,
+        'जन्म कुंडली विश्लेषण तैयार करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।'
+      );
     }
   });
 
@@ -1707,34 +1658,35 @@ Rules:
    - practicalUpayaHi: 1 से 2 सरल, सात्त्विक और निःशुल्क व्यावहारिक सुझाव या वैदिक उपाय।
    - followUpSuggestionsHi: ठीक 3 छोटे, प्रासंगिक अगले प्रश्न जो पाठक एक क्लिक में पूछ सकें।`;
 
-    const chartBlock = [
-      sanitizeShortText(ctx.name, 60)
-        ? `जातक का नाम: ${sanitizeShortText(ctx.name, 60)}`
-        : '',
-      `D1 लग्न: ${lagnaRashiHi} (लग्नेश: ${sanitizeShortText(ctx.lagnaLordHi, 30)})`,
-      `जन्म राशि: ${janmaRashiHi} | जन्म नक्षत्र: ${sanitizeShortText(ctx.janmaNakshatraHi, 50)}`,
-      `D1 नवग्रह स्थिति: ${sanitizeShortText(ctx.planetSummary, 720)}`,
-      sanitizeShortText(ctx.navamshaSummary, 680)
-        ? `D9 नवांश कुंडली व वर्गोत्तम: ${sanitizeShortText(ctx.navamshaSummary, 680)}`
-        : '',
-      sanitizeShortText(ctx.dashamshaSummary, 320)
-        ? `D10 दशमांश (कर्म/व्यापार): ${sanitizeShortText(ctx.dashamshaSummary, 320)}`
-        : '',
-      `सक्रिय विंशोत्तरी दशा: ${sanitizeShortText(ctx.dashaSummary, 280)}`,
-      `वर्तमान गोचर सारांश: ${sanitizeShortText(ctx.gocharSummary, 260)}`,
-      sanitizeShortText(ctx.liveTransitSummary, 520)
-        ? `सजीव ग्रह गोचर स्थिति: ${sanitizeShortText(ctx.liveTransitSummary, 520)}`
-        : '',
-      `प्रमुख योग: ${sanitizeShortText(ctx.yogasSummary, 260)}`,
-      `दोष स्थिति: ${sanitizeShortText(ctx.doshaSummary, 240)}`,
-      `अष्टकवर्ग बल: ${sanitizeShortText(ctx.ashtakavargaSummary, 220)}`,
-      sanitizeShortText(ctx.fullAshtakavargaSummary, 320)
-        ? `१२-भाव सर्वाष्टकवर्ग बिंदु: ${sanitizeShortText(ctx.fullAshtakavargaSummary, 320)}`
-        : '',
-      `आज का पंचांग: ${sanitizeShortText(ctx.panchangSummary, 240)}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
+    const chartBlock = buildCompactChartBlock(
+      [
+        sanitizeShortText(ctx.name, 60)
+          ? `जातक का नाम: ${sanitizeShortText(ctx.name, 60)}`
+          : '',
+        `D1 लग्न: ${lagnaRashiHi} (लग्नेश: ${sanitizeShortText(ctx.lagnaLordHi, 30)})`,
+        `जन्म राशि: ${janmaRashiHi} | जन्म नक्षत्र: ${sanitizeShortText(ctx.janmaNakshatraHi, 50)}`,
+        `D1 नवग्रह स्थिति: ${sanitizeShortText(ctx.planetSummary, 720)}`,
+        sanitizeShortText(ctx.navamshaSummary, 680)
+          ? `D9 नवांश कुंडली व वर्गोत्तम: ${sanitizeShortText(ctx.navamshaSummary, 680)}`
+          : '',
+        sanitizeShortText(ctx.dashamshaSummary, 320)
+          ? `D10 दशमांश (कर्म/व्यापार): ${sanitizeShortText(ctx.dashamshaSummary, 320)}`
+          : '',
+        `सक्रिय विंशोत्तरी दशा: ${sanitizeShortText(ctx.dashaSummary, 280)}`,
+        `वर्तमान गोचर सारांश: ${sanitizeShortText(ctx.gocharSummary, 260)}`,
+        sanitizeShortText(ctx.liveTransitSummary, 520)
+          ? `सजीव ग्रह गोचर स्थिति: ${sanitizeShortText(ctx.liveTransitSummary, 520)}`
+          : '',
+        `प्रमुख योग: ${sanitizeShortText(ctx.yogasSummary, 260)}`,
+        `दोष स्थिति: ${sanitizeShortText(ctx.doshaSummary, 240)}`,
+        `अष्टकवर्ग बल: ${sanitizeShortText(ctx.ashtakavargaSummary, 220)}`,
+        sanitizeShortText(ctx.fullAshtakavargaSummary, 320)
+          ? `१२-भाव सर्वाष्टकवर्ग बिंदु: ${sanitizeShortText(ctx.fullAshtakavargaSummary, 320)}`
+          : '',
+        `आज का पंचांग: ${sanitizeShortText(ctx.panchangSummary, 240)}`,
+      ],
+      2800
+    );
 
     const historyText =
       cleanHistory.length > 0
@@ -1838,35 +1790,11 @@ Rules:
       if (!parsedAnswer) throw lastError;
       res.json({ answer: parsedAnswer });
     } catch (err: unknown) {
-      const status =
-        typeof err === 'object' && err !== null && 'status' in err
-          ? Number((err as { status?: number }).status)
-          : 500;
-      const errMessage = err instanceof Error ? err.message : '';
-
-      if (
-        status === 403 ||
-        errMessage.includes('API_KEY_INVALID') ||
-        errMessage.includes('PERMISSION_DENIED')
-      ) {
-        res.status(403).json({
-          error:
-            'API कुंजी मान्य नहीं है। कृपया Settings > Secrets में जाकर कुंजी की जांच करें।',
-        });
-        return;
-      }
-
-      if (status === 429 || errMessage.includes('RESOURCE_EXHAUSTED')) {
-        res.status(429).json({
-          error: 'अनुरोध सीमा पूर्ण हो गई है। कृपया कुछ क्षणों बाद पुनः प्रयास करें।',
-        });
-        return;
-      }
-
-      res.status(500).json({
-        error:
-          'आचार्य उत्तर तैयार करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।',
-      });
+      handleGeminiRouteError(
+        res,
+        err,
+        'आचार्य उत्तर तैयार करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।'
+      );
     }
   });
 
@@ -1959,32 +1887,11 @@ Respond in ${languageMode === 'en' ? 'clear, warm English with key Sanskrit/Vedi
       if (!parsed) throw lastError ?? new Error('Behaviour insight generation failed');
       res.json(parsed);
     } catch (err: unknown) {
-      const status =
-        typeof err === 'object' && err !== null && 'status' in err
-          ? Number((err as { status?: number }).status)
-          : 500;
-      const errMessage = err instanceof Error ? err.message : '';
-      if (
-        status === 403 ||
-        errMessage.includes('API_KEY_INVALID') ||
-        errMessage.includes('PERMISSION_DENIED')
-      ) {
-        res.status(403).json({
-          error:
-            'API कुंजी मान्य नहीं है। कृपया Settings > Secrets में जाकर कुंजी की जांच करें।',
-        });
-        return;
-      }
-      if (status === 429 || errMessage.includes('RESOURCE_EXHAUSTED')) {
-        res.status(429).json({
-          error: 'अनुरोध सीमा पूर्ण हो गई है। कृपया कुछ क्षणों बाद पुनः प्रयास करें।',
-        });
-        return;
-      }
-      res.status(500).json({
-        error:
-          'व्यवहारिक मार्गदर्शन तैयार करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।',
-      });
+      handleGeminiRouteError(
+        res,
+        err,
+        'व्यवहारिक मार्गदर्शन तैयार करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।'
+      );
     }
   });
 
@@ -2089,32 +1996,11 @@ Respond in ${languageMode === 'en' ? 'clear, calm English incorporating authenti
       if (!parsed) throw lastError ?? new Error('Swapna Shastra interpretation failed');
       res.json({ interpretation: parsed });
     } catch (err: unknown) {
-      const status =
-        typeof err === 'object' && err !== null && 'status' in err
-          ? Number((err as { status?: number }).status)
-          : 500;
-      const errMessage = err instanceof Error ? err.message : '';
-      if (
-        status === 403 ||
-        errMessage.includes('API_KEY_INVALID') ||
-        errMessage.includes('PERMISSION_DENIED')
-      ) {
-        res.status(403).json({
-          error:
-            'API कुंजी मान्य नहीं है। कृपया Settings > Secrets में जाकर कुंजी की जांच करें।',
-        });
-        return;
-      }
-      if (status === 429 || errMessage.includes('RESOURCE_EXHAUSTED')) {
-        res.status(429).json({
-          error: 'अनुरोध सीमा पूर्ण हो गई है। कृपया कुछ क्षणों बाद पुनः प्रयास करें।',
-        });
-        return;
-      }
-      res.status(500).json({
-        error:
-          'स्वप्न विवेचन तैयार करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।',
-      });
+      handleGeminiRouteError(
+        res,
+        err,
+        'स्वप्न विवेचन तैयार करने में अस्थायी त्रुटि आई। कृपया पुनः प्रयास करें।'
+      );
     }
   });
 
@@ -2163,27 +2049,30 @@ Respond in ${languageMode === 'en' ? 'clear, calm English incorporating authenti
         ? (body.chartContext as Record<string, unknown>)
         : {};
 
-    const chartLines = [
-      `Native Name: ${sanitizeShortText(ctxObj.name, 80) || 'Native'}`,
-      `Birth Details: ${sanitizeShortText(ctxObj.birthSummary, 140)}`,
-      `Lagna & Moon: ${sanitizeShortText(ctxObj.lagnaMoonSummary, 180)}`,
-      `Navagraha Placements (D1): ${sanitizeShortText(ctxObj.planetsSummary, 950)}`,
-      `12 Houses & Bhavesh Lords + SAV: ${sanitizeShortText(ctxObj.housesBhaveshSummary, 850)}`,
-      `Major Planetary Aspects (Drishti): ${sanitizeShortText(ctxObj.drishtiSummary, 500)}`,
-      `D9 Navamsha & D10 Dashamsha: ${sanitizeShortText(ctxObj.vargaSummary, 550)}`,
-      `Shadbala & Functional Roles: ${sanitizeShortText(ctxObj.strengthSummary, 400)}`,
-      `Active Vimshottari Dasha: ${sanitizeShortText(ctxObj.dashaSummary, 420)}`,
-      `Upcoming Dasha Sandhi Transitions: ${sanitizeShortText(ctxObj.nextTransitionSummary, 520)}`,
-      `Next 12-Month Peak vs Caution Windows: ${sanitizeShortText(ctxObj.roadmapSummary, 240)}`,
-      `Active Yogas: ${sanitizeShortText(ctxObj.yogasSummary, 360)}`,
-      `Dosha & Precautions: ${sanitizeShortText(ctxObj.doshaSummary, 360)}`,
-      `Sarvashtakavarga Highlights: ${sanitizeShortText(ctxObj.savSummary, 260)}`,
-      `Current Gochar Transits: ${sanitizeShortText(ctxObj.gocharSummary, 420)}`,
-      `Today's Panchang: ${sanitizeShortText(ctxObj.panchangSummary, 220)}`,
-      `Lal Kitab Nek/Bad & Safety Cautions: ${sanitizeShortText(ctxObj.lalKitabSummary, 480)}`,
-      `Lal Kitab Running-Age Varshaphal Shifts: ${sanitizeShortText(ctxObj.lalKitabVarshaphalSummary, 460)}`,
-      `Lal Kitab Teva & Karmic Rins: ${sanitizeShortText(ctxObj.lalKitabRinsSummary, 460)}`,
-    ].join('\n');
+    const chartLines = buildCompactChartBlock(
+      [
+        `Native Name: ${sanitizeShortText(ctxObj.name, 80) || 'Native'}`,
+        `Birth Details: ${sanitizeShortText(ctxObj.birthSummary, 140)}`,
+        `Lagna & Moon: ${sanitizeShortText(ctxObj.lagnaMoonSummary, 180)}`,
+        `Navagraha Placements (D1): ${sanitizeShortText(ctxObj.planetsSummary, 820)}`,
+        `12 Houses & Bhavesh Lords + SAV: ${sanitizeShortText(ctxObj.housesBhaveshSummary, 720)}`,
+        `Major Planetary Aspects (Drishti): ${sanitizeShortText(ctxObj.drishtiSummary, 420)}`,
+        `D9 Navamsha & D10 Dashamsha: ${sanitizeShortText(ctxObj.vargaSummary, 460)}`,
+        `Shadbala & Functional Roles: ${sanitizeShortText(ctxObj.strengthSummary, 360)}`,
+        `Active Vimshottari Dasha: ${sanitizeShortText(ctxObj.dashaSummary, 380)}`,
+        `Upcoming Dasha Sandhi Transitions: ${sanitizeShortText(ctxObj.nextTransitionSummary, 420)}`,
+        `Next 12-Month Peak vs Caution Windows: ${sanitizeShortText(ctxObj.roadmapSummary, 220)}`,
+        `Active Yogas: ${sanitizeShortText(ctxObj.yogasSummary, 300)}`,
+        `Dosha & Precautions: ${sanitizeShortText(ctxObj.doshaSummary, 300)}`,
+        `Sarvashtakavarga Highlights: ${sanitizeShortText(ctxObj.savSummary, 240)}`,
+        `Current Gochar Transits: ${sanitizeShortText(ctxObj.gocharSummary, 360)}`,
+        `Today's Panchang: ${sanitizeShortText(ctxObj.panchangSummary, 200)}`,
+        `Lal Kitab Nek/Bad & Safety Cautions: ${sanitizeShortText(ctxObj.lalKitabSummary, 420)}`,
+        `Lal Kitab Running-Age Varshaphal Shifts: ${sanitizeShortText(ctxObj.lalKitabVarshaphalSummary, 400)}`,
+        `Lal Kitab Teva & Karmic Rins: ${sanitizeShortText(ctxObj.lalKitabRinsSummary, 380)}`,
+      ],
+      4200
+    );
 
     const rawHistory = Array.isArray(body.history) ? body.history : [];
     const sanitizedHistory = rawHistory

@@ -3,6 +3,7 @@ import {
   KundaliData,
   RASHI_NAMES_HI,
   calculateVedicKundali,
+  evaluateManglikExceptions,
 } from './vedicKundali';
 
 export interface MilanPersonInput {
@@ -45,8 +46,25 @@ export interface ManglikComparisonResult {
   person1StatusHi: string;
   person2StatusHi: string;
   compatible: boolean;
+  mitigatedByBhanga?: boolean;
   verdictTitleHi: string;
   explanationHi: string;
+}
+
+export interface ExtendedKootaCheck {
+  id: 'rajju' | 'vedha' | 'mahendra' | 'stree-deergha';
+  nameHi: string;
+  compatible: boolean;
+  statusHi: string;
+  detailHi: string;
+}
+
+export interface D9SynastrySummary {
+  scorePct: number;
+  person1D9LagnaHi: string;
+  person2D9LagnaHi: string;
+  relationLabelHi: string;
+  summaryHi: string;
 }
 
 export interface AshtakootaMilanReport {
@@ -61,6 +79,8 @@ export interface AshtakootaMilanReport {
   verdictSummaryHi: string;
   guidanceHi: string;
   manglikComparison: ManglikComparisonResult;
+  extendedChecks?: ExtendedKootaCheck[];
+  d9SynastrySummary?: D9SynastrySummary;
   strengthsHi: string[];
   watchPointsHi: string[];
   person1Meta: {
@@ -662,7 +682,9 @@ export function calculateAshtakootaMilan(
     Math.round(kootas.reduce((sum, item) => sum + item.obtained, 0) * 10) / 10;
   const percentage = Math.round((totalObtained / 36) * 100);
 
-  // Manglik comparison
+  // Manglik comparison (with BPHS Bhava-Rashi / Jupiter Bhanga evaluation)
+  const p1ManglikEval = evaluateManglikExceptions(person1);
+  const p2ManglikEval = evaluateManglikExceptions(person2);
   const p1Manglik = person1.manglik.present;
   const p2Manglik = person2.manglik.present;
 
@@ -674,6 +696,7 @@ export function calculateAshtakootaMilan(
       person1StatusHi: person1.manglik.statusLabelHi,
       person2StatusHi: person2.manglik.statusLabelHi,
       compatible: true,
+      mitigatedByBhanga: false,
       verdictTitleHi: 'दोनों मंगल दोष से मुक्त (उत्तम)',
       explanationHi:
         'दोनों जन्म कुंडलियों में मंगल दोष उपस्थित नहीं है, अतः मंगल स्थिति दांपत्य शांति के लिए पूर्णतः अनुकूल है।',
@@ -685,22 +708,140 @@ export function calculateAshtakootaMilan(
       person1StatusHi: person1.manglik.statusLabelHi,
       person2StatusHi: person2.manglik.statusLabelHi,
       compatible: true,
+      mitigatedByBhanga: p1ManglikEval.isCancelled || p2ManglikEval.isCancelled,
       verdictTitleHi: 'दोनों मांगलिक — परस्पर दोष संतुलन',
       explanationHi:
         'दोनों कुंडलियों में मंगल योग उपस्थित होने से शास्त्रीय मान्यता के अनुसार परस्पर मंगल दोष का संतुलन एवं परिहार हो जाता है।',
     };
   } else {
+    const activeEval = p1Manglik ? p1ManglikEval : p2ManglikEval;
     const whoName = p1Manglik ? person1.name : person2.name;
-    manglikComparison = {
-      person1Manglik: p1Manglik,
-      person2Manglik: p2Manglik,
-      person1StatusHi: person1.manglik.statusLabelHi,
-      person2StatusHi: person2.manglik.statusLabelHi,
-      compatible: false,
-      verdictTitleHi: 'एक पक्ष मांगलिक — विस्तृत जाँच आवश्यक',
-      explanationHi: `${whoName} की कुंडली में मंगल प्रभाव पाया गया है जबकि दूसरे पक्ष की कुंडली मंगल दोष से मुक्त है। विवाह निर्णय से पूर्व सप्तम भाव, बृहस्पति दृष्टि और मंगल परिहार की विस्तृत जाँच कराएँ।`,
-    };
+    if (activeEval.isCancelled) {
+      manglikComparison = {
+        person1Manglik: p1Manglik,
+        person2Manglik: p2Manglik,
+        person1StatusHi: person1.manglik.statusLabelHi,
+        person2StatusHi: person2.manglik.statusLabelHi,
+        compatible: true,
+        mitigatedByBhanga: true,
+        verdictTitleHi: 'एक पक्ष आंशिक मांगलिक (शास्त्रीय भंग — स्वीकार्य)',
+        explanationHi: `${whoName} की कुंडली में मंगल प्रभाव है, किंतु ${activeEval.cancellationReasonsHi.join(' एवं ')} के कारण शास्त्रीय मंगल भंग बनता है — अतः विवाह मिलान स्वीकार्य है।`,
+      };
+    } else {
+      manglikComparison = {
+        person1Manglik: p1Manglik,
+        person2Manglik: p2Manglik,
+        person1StatusHi: person1.manglik.statusLabelHi,
+        person2StatusHi: person2.manglik.statusLabelHi,
+        compatible: false,
+        mitigatedByBhanga: false,
+        verdictTitleHi: 'एक पक्ष मांगलिक — विस्तृत जाँच आवश्यक',
+        explanationHi: `${whoName} की कुंडली में मंगल प्रभाव पाया गया है जबकि दूसरे पक्ष की कुंडली मंगल दोष से मुक्त है। विवाह निर्णय से पूर्व सप्तम भाव, बृहस्पति दृष्टि और मंगल परिहार की विस्तृत जाँच कराएँ।`,
+      };
+    }
   }
+
+  // Extended Classical Kootas (Rajju, Vedha, Mahendra, Stree-Deergha) & D9 Cross-Synastry
+  const rajjuInfo = (nakIdx: number): { partHi: string; dir: 'aroha' | 'avaroha' | 'peak' } => {
+    const m = nakIdx % 9;
+    if (m === 0) return { partHi: 'पाद रज्जु', dir: 'aroha' };
+    if (m === 1) return { partHi: 'कटि रज्जु', dir: 'aroha' };
+    if (m === 2) return { partHi: 'उदर रज्जु', dir: 'aroha' };
+    if (m === 3) return { partHi: 'कंठ रज्जु', dir: 'aroha' };
+    if (m === 4) return { partHi: 'शिरो रज्जु', dir: 'peak' };
+    if (m === 5) return { partHi: 'कंठ रज्जु', dir: 'avaroha' };
+    if (m === 6) return { partHi: 'उदर रज्जु', dir: 'avaroha' };
+    if (m === 7) return { partHi: 'कटि रज्जु', dir: 'avaroha' };
+    return { partHi: 'पाद रज्जु', dir: 'avaroha' };
+  };
+  const rj1 = rajjuInfo(n1);
+  const rj2 = rajjuInfo(n2);
+  const sameRajjuPart = rj1.partHi === rj2.partHi;
+  const rajjuCompatible = !sameRajjuPart;
+
+  const VEDHA_PAIRS: [number, number][] = [
+    [0, 17], [1, 16], [2, 15], [3, 14], [4, 22], [4, 13], [13, 22],
+    [5, 21], [6, 20], [7, 19], [8, 18], [9, 26], [10, 25], [11, 24], [12, 23],
+  ];
+  const hasVedha = VEDHA_PAIRS.some(
+    ([a, b]) => (a === n1 && b === n2) || (a === n2 && b === n1)
+  );
+
+  // Distance from Bride (n2) to Groom (n1), 1..27
+  const distBrideToGroom = ((n1 - n2 + 27) % 27) + 1;
+  const MAHENDRA_SET = new Set([4, 7, 10, 13, 16, 19, 22, 25]);
+  const mahendraGood = MAHENDRA_SET.has(distBrideToGroom);
+  const streeDeerghaGood = distBrideToGroom >= 13;
+
+  const extendedChecks: ExtendedKootaCheck[] = [
+    {
+      id: 'rajju',
+      nameHi: 'रज्जु कूट (दीर्घायु व सुरक्षा)',
+      compatible: rajjuCompatible,
+      statusHi: rajjuCompatible
+        ? 'उत्तम (रज्जु दोष नहीं)'
+        : rj1.dir !== rj2.dir
+        ? 'मध्यम (विपरीत आरोह-अवरोह)'
+        : 'विचारणीय (समान रज्जु)',
+      detailHi: rajjuCompatible
+        ? `${person1.name} (${rj1.partHi}) एवं ${person2.name} (${rj2.partHi}) भिन्न रज्जु में हैं — आरोग्य व जीवन-सुरक्षा शुभ है।`
+        : `दोनों ${rj1.partHi} में हैं; भिन्न दिशा/दशा व कुंडली के अष्टम-नवमांश बल से इसकी पुष्टि करें।`,
+    },
+    {
+      id: 'vedha',
+      nameHi: 'वेध कूट (बाधा परीक्षण)',
+      compatible: !hasVedha,
+      statusHi: !hasVedha ? 'शुभ (वेध रहित)' : 'नक्षत्र वेध उपस्थित',
+      detailHi: !hasVedha
+        ? `${moon1.nakshatraNameHi} व ${moon2.nakshatraNameHi} के मध्य कोई शास्त्रीय नक्षत्र वेध नहीं है।`
+        : `${moon1.nakshatraNameHi} एवं ${moon2.nakshatraNameHi} परस्पर वेध युग्म बनाते हैं — ग्रह मैत्री व D9 बल देखना उपयोगी है।`,
+    },
+    {
+      id: 'mahendra',
+      nameHi: 'महेन्द्र कूट (वंश व समृद्धि)',
+      compatible: mahendraGood,
+      statusHi: mahendraGood ? 'शुभ महेन्द्र योग' : 'सामान्य',
+      detailHi: mahendraGood
+        ? `वधू से वर नक्षत्र अंतर ${distBrideToGroom} (शुभ महेन्द्र क्रम) संतति व पारिवारिक उन्नति को पुष्ट करता है।`
+        : `नक्षत्र क्रम अंतर ${distBrideToGroom} है; अन्य कूटों व पंचम भाव से संतुलन देखा जाता है।`,
+    },
+    {
+      id: 'stree-deergha',
+      nameHi: 'स्त्री-दीर्घ कूट (सौहार्द व स्थायित्व)',
+      compatible: streeDeerghaGood,
+      statusHi: streeDeerghaGood ? 'उत्तम (१३+ अंतर)' : 'मध्यम',
+      detailHi: streeDeerghaGood
+        ? `वधू से वर का नक्षत्र अंतर ${distBrideToGroom} है, जो दीर्घकालिक पारिवारिक सुख व समृद्धि के लिए अनुकूल है।`
+        : `नक्षत्र अंतर ${distBrideToGroom} (< १३) है; भकूट व ग्रह मैत्री अनुकूल होने पर यह सामान्य माना जाता है।`,
+    },
+  ];
+
+  // D9 Navamsha Cross-Synastry
+  const d9Lagna1 = person1.navamshaLagnaRashiIndex;
+  const d9Lagna2 = person2.navamshaLagnaRashiIndex;
+  const d9Lord1 = RASHI_TO_LORD_IDX[d9Lagna1];
+  const d9Lord2 = RASHI_TO_LORD_IDX[d9Lagna2];
+  const d9LordMaitri = computeGrahaMaitriScore(d9Lord1, d9Lord2);
+  const d9RelPos = ((d9Lagna2 - d9Lagna1 + 12) % 12) + 1;
+  const d9Venus1 = person1.planets.find((p) => p.key === 'venus');
+  const d9Venus2 = person2.planets.find((p) => p.key === 'venus');
+  const d9CrossMatch =
+    (d9Venus1 && d9Venus1.navamshaRashiIndex === d9Lagna2) ||
+    (d9Venus2 && d9Venus2.navamshaRashiIndex === d9Lagna1);
+
+  let d9ScorePct = 62 + Math.round(d9LordMaitri.score * 4.5);
+  if ([1, 5, 7, 9, 3, 11].includes(d9RelPos)) d9ScorePct += 8;
+  else if ([6, 8, 12].includes(d9RelPos)) d9ScorePct -= 8;
+  if (d9CrossMatch) d9ScorePct += 8;
+  d9ScorePct = Math.max(42, Math.min(98, d9ScorePct));
+
+  const d9SynastrySummary: D9SynastrySummary = {
+    scorePct: d9ScorePct,
+    person1D9LagnaHi: person1.navamshaLagnaRashiNameHi,
+    person2D9LagnaHi: person2.navamshaLagnaRashiNameHi,
+    relationLabelHi: d9LordMaitri.relLabelHi,
+    summaryHi: `दोनों के नवांश (D9) लग्न (${person1.navamshaLagnaRashiNameHi} व ${person2.navamshaLagnaRashiNameHi}) स्वामियों में ${d9LordMaitri.relLabelHi} है (${d9RelPos}वाँ भाव संबंध)${d9CrossMatch ? ' तथा शुक्र-नवांश का पारस्परिक आत्मीय संयोग भी उपस्थित है।' : '।'}`,
+  };
 
   // Overall verdict
   let verdictLevel: MilanVerdictLevel;
@@ -766,6 +907,8 @@ export function calculateAshtakootaMilan(
     verdictSummaryHi,
     guidanceHi,
     manglikComparison,
+    extendedChecks,
+    d9SynastrySummary,
     strengthsHi,
     watchPointsHi,
     person1Meta: {

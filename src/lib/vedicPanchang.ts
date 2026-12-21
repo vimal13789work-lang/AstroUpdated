@@ -704,20 +704,106 @@ function getTithiDisplay(tithiIdx0: number): {
   };
 }
 
-function computeHinduMonths(jd: number, isShukla: boolean): { purnimanta: string; amanta: string } {
-  // Find the most recent Amavasya (New Moon) by stepping backwards in time
+/**
+ * Finds the exact Julian Day of Amavasya (Moon - Sun tropical elongation = 0°)
+ * near an initial JD estimate using Newton/angular-velocity iterations.
+ */
+function findExactAmavasyaJD(initialGuessJd: number): number {
+  let jd = initialGuessJd;
+  const synodicSpeedDegPerDay = 360 / 29.530588853; // ~12.19075 deg/day
+  for (let i = 0; i < 6; i++) {
+    const { sunTrop, moonTrop } = getSiderealLongitudes(jd);
+    let diff = mod360(moonTrop - sunTrop);
+    if (diff > 180) diff -= 360;
+    if (Math.abs(diff) < 0.002) break;
+    jd -= diff / synodicSpeedDegPerDay;
+  }
+  return jd;
+}
+
+function findPrevTransitionMinutes(
+  year: number,
+  month: number,
+  day: number,
+  tzOffset: number,
+  startMinutes: number,
+  getIndex: (jd: number) => number,
+  maxBackMinutes = 2400
+): number | null {
+  const startJd = localMinutesToJD(year, month, day, startMinutes, tzOffset);
+  const startIdx = getIndex(startJd);
+  const step = 30;
+
+  for (let offset = step; offset <= maxBackMinutes; offset += step) {
+    const m = startMinutes - offset;
+    const idx = getIndex(localMinutesToJD(year, month, day, m, tzOffset));
+    if (idx !== startIdx) {
+      let lo = m;
+      let hi = m + step;
+      for (let i = 0; i < 10; i++) {
+        const mid = (lo + hi) / 2;
+        const midIdx = getIndex(localMinutesToJD(year, month, day, mid, tzOffset));
+        if (midIdx !== startIdx) lo = mid;
+        else hi = mid;
+      }
+      return Math.round((lo + hi) / 2);
+    }
+  }
+  return null;
+}
+
+function computeHinduMonths(
+  jd: number,
+  isShukla: boolean
+): {
+  purnimanta: string;
+  amanta: string;
+  amantaBaseIdx: number;
+  isAdhikMaas: boolean;
+} {
+  // Find exact preceding Amavasya & upcoming Amavasya
   const { sunTrop, moonTrop } = getSiderealLongitudes(jd);
   const elongation = mod360(moonTrop - sunTrop);
-  const approxDaysSinceAmavasya = (elongation / 360) * 29.53059;
-  const jdPrevAmavasya = jd - approxDaysSinceAmavasya;
-  const { sunSid: sunAtNewMoon } = getSiderealLongitudes(jdPrevAmavasya);
-  // Solar rashi of new moon: 11 (Meena) -> Chaitra (0), 0 (Mesha) -> Vaishakha (1), etc.
-  const sunRashiAtNewMoon = Math.floor(sunAtNewMoon / 30);
-  const amantaIdx = (sunRashiAtNewMoon + 1) % 12;
-  const purnimantaIdx = isShukla ? amantaIdx : (amantaIdx + 1) % 12;
+  const approxDaysSinceAmavasya = (elongation / 360) * 29.530588853;
+  let jdPrevAmavasya = findExactAmavasyaJD(jd - approxDaysSinceAmavasya);
+  if (jdPrevAmavasya > jd + 0.01) {
+    jdPrevAmavasya = findExactAmavasyaJD(jdPrevAmavasya - 29.530588853);
+  }
+  const jdNextAmavasya = findExactAmavasyaJD(jdPrevAmavasya + 29.530588853);
+  const jdFollowingAmavasya = findExactAmavasyaJD(jdNextAmavasya + 29.530588853);
+
+  const sunAtPrevNewMoon = getSiderealLongitudes(jdPrevAmavasya).sunSid;
+  const sunAtNextNewMoon = getSiderealLongitudes(jdNextAmavasya).sunSid;
+  const sunAtFollowingNewMoon = getSiderealLongitudes(jdFollowingAmavasya).sunSid;
+
+  const rashiPrev = Math.floor(sunAtPrevNewMoon / 30) % 12;
+  const rashiNext = Math.floor(sunAtNextNewMoon / 30) % 12;
+  const rashiFollowing = Math.floor(sunAtFollowingNewMoon / 30) % 12;
+
+  // Adhik Maas occurs when zero solar Sankrantis fall between two New Moons
+  const amantaIsAdhik = rashiPrev === rashiNext;
+  const amantaBaseIdx = (rashiPrev + 1) % 12;
+  const amantaName = amantaIsAdhik
+    ? `अधिक ${HINDU_MONTH_NAMES[amantaBaseIdx]}`
+    : HINDU_MONTH_NAMES[amantaBaseIdx];
+
+  let purnimantaName: string;
+  if (isShukla) {
+    purnimantaName = amantaName;
+  } else {
+    // Purnimanta Krishna paksha adopts the name of the upcoming Shukla paksha's month
+    const nextIsAdhik = rashiNext === rashiFollowing;
+    const purnimantaIdx = nextIsAdhik ? (rashiNext + 1) % 12 : (amantaBaseIdx + 1) % 12;
+    purnimantaName = nextIsAdhik
+      ? `अधिक ${HINDU_MONTH_NAMES[purnimantaIdx]}`
+      : HINDU_MONTH_NAMES[purnimantaIdx];
+  }
+
   return {
-    amanta: HINDU_MONTH_NAMES[amantaIdx],
-    purnimanta: HINDU_MONTH_NAMES[purnimantaIdx],
+    amanta: amantaName,
+    purnimanta: purnimantaName,
+    amantaBaseIdx,
+    isAdhikMaas: amantaIsAdhik,
   };
 }
 
@@ -907,14 +993,16 @@ export function calculateVedicPanchang(inputDate: Date, city: CityLocation): Pan
       : { endMinutes: null, nextIndex: karanaTrans1.nextIndex };
 
   // Hindu Calendar Samvat, Month, Ritu, Ayana, Rashi
-  const { purnimanta: purnimantaMonthHi, amanta: amantaMonthHi } = computeHinduMonths(
-    sunriseJd,
-    tithiDisp.isShukla
-  );
-  // Vikram Samvat starts in Chaitra Shukla Pratipada (approx March-April)
-  const isBeforeChaitra = month < 3 || (month === 3 && day < 22);
-  const vikramSamvat = year + (isBeforeChaitra ? 56 : 57);
-  const shakaSamvat = year - (isBeforeChaitra ? 79 : 78);
+  const {
+    purnimanta: purnimantaMonthHi,
+    amanta: amantaMonthHi,
+    amantaBaseIdx,
+    isAdhikMaas,
+  } = computeHinduMonths(sunriseJd, tithiDisp.isShukla);
+  // Vikram & Shaka Samvat increment strictly on Amanta Chaitra Shukla Pratipada (amantaBaseIdx === 0)
+  const isBeforeChaitraShukla = month <= 4 && amantaBaseIdx >= 9;
+  const vikramSamvat = year + (isBeforeChaitraShukla ? 56 : 57);
+  const shakaSamvat = year - (isBeforeChaitraShukla ? 79 : 78);
 
   const ayanaHi = sunTrop >= 270 || sunTrop < 90 ? 'उत्तरायण' : 'दक्षिणायन';
   // Traditional Vedic Ritu from Sun's tropical longitude (330..30=Vasant, 30..90=Grishma, etc.)
@@ -948,6 +1036,11 @@ export function calculateVedicPanchang(inputDate: Date, city: CityLocation): Pan
   else if (tithiIdx === 3) specialNoteHi = 'विनायक चतुर्थी व्रत';
   else if (tithiIdx === 18) specialNoteHi = 'संकष्टी श्री गणेश चतुर्थी';
   else if (tithiIdx === 28) specialNoteHi = 'मासिक शिवरात्रि';
+  if (isAdhikMaas) {
+    specialNoteHi = specialNoteHi
+      ? `${specialNoteHi} · पुरुषोत्तम (अधिक) मास पुण्यकाल`
+      : 'पावन पुरुषोत्तम (अधिक) मास — दान, जप व हरि स्मरण हेतु विशेष फलदायी';
+  }
 
   const limbs: PanchangLimbDetail[] = [
     {
@@ -1054,15 +1147,43 @@ export function calculateVedicPanchang(inputDate: Date, city: CityLocation): Pan
   const nishitaStart = midnightMid - 24;
   const nishitaEnd = midnightMid + 24;
 
-  // Amrit Kaal approximation based on current Nakshatra's Amrit Ghati position
-  const nakDurationEst = 1440; // ~24h average
-  const nakEnd = nakTrans.endMinutes ?? sunriseMin + 720;
-  const nakStartEst = nakEnd - nakDurationEst;
-  let amritStart = Math.round(nakStartEst + (nakMeta.amritGhatiStart / 60) * nakDurationEst);
-  // Keep Amrit Kaal within visible 24h Vedic day window
-  if (amritStart < sunriseMin) amritStart += 720;
-  if (amritStart > nextSunriseMinutes - 100) amritStart = Math.round(sunriseMin + dayDurationMinutes * 0.35);
-  const amritEnd = amritStart + 96; // 4 Ghatis = 96 minutes
+  // Amrit Kaal from exact Nakshatra entry/exit timestamps (using actual variable lunar motion)
+  const nakPrevStart = findPrevTransitionMinutes(
+    year,
+    month,
+    day,
+    city.tzOffset,
+    sunriseMin,
+    getNakshatraIndex
+  );
+  const nakEnd = nakTrans.endMinutes ?? (nakPrevStart !== null ? nakPrevStart + 1440 : sunriseMin + 720);
+  const nakStart = nakPrevStart ?? nakEnd - 1440;
+  const nakActualSpan = Math.max(900, Math.min(1800, nakEnd - nakStart));
+  let amritStart = Math.round(nakStart + (nakMeta.amritGhatiStart / 60) * nakActualSpan);
+  let amritNakName = nakMeta.name;
+  // If current Nakshatra's Amrit Kaal already elapsed before day start, inspect next Nakshatra within this Vedic day
+  if (amritStart + 96 < sunriseMin - 120 && nakTrans.endMinutes !== null) {
+    const nextNakTrans = findTransitionMinutes(
+      year,
+      month,
+      day,
+      city.tzOffset,
+      nakTrans.endMinutes + 5,
+      getNakshatraIndex
+    );
+    const nextSpan = Math.max(
+      900,
+      Math.min(1800, (nextNakTrans.endMinutes ?? nakTrans.endMinutes + 1440) - nakTrans.endMinutes)
+    );
+    const nextAmrit = Math.round(
+      nakTrans.endMinutes + (nextNakMeta.amritGhatiStart / 60) * nextSpan
+    );
+    if (nextAmrit < nextSunriseMinutes) {
+      amritStart = nextAmrit;
+      amritNakName = nextNakMeta.name;
+    }
+  }
+  const amritEnd = amritStart + Math.round((4 / 60) * nakActualSpan); // Classical 4 Ghatis of exact Nakshatra span
 
   const shubhMuhurats: TimeWindow[] = [
     {
@@ -1122,7 +1243,7 @@ export function calculateVedicPanchang(inputDate: Date, city: CityLocation): Pan
     {
       id: 'amrit-kaal',
       nameHi: 'अमृत काल',
-      subtitleHi: `${nakMeta.name} नक्षत्र विशेष योग`,
+      subtitleHi: `${amritNakName} नक्षत्र विशेष योग`,
       startMinutes: amritStart,
       endMinutes: amritEnd,
       quality: 'ati-shubh',

@@ -9,6 +9,7 @@ import {
   NAKSHATRA_NAMES_HI,
   PlanetKey,
   RASHI_NAMES_HI,
+  calculateFastPlanetPositions,
   calculateVedicKundali,
   getHeliocentricSnapshotAtTimestamp,
   getPlanetDignityInRashi,
@@ -925,6 +926,15 @@ function toObservatoryNode(
   };
 }
 
+const orbitalTrajectoryCache = new Map<
+  string,
+  {
+    points: { dayOffset: number; siderealLon: number }[];
+    totalAngularSpan: number;
+    hasRetrogradeLoop: boolean;
+  }
+>();
+
 export function buildObservatorySceneData(options: {
   natalKundali: KundaliData;
   transitDate: Date;
@@ -959,7 +969,7 @@ export function buildObservatorySceneData(options: {
   const hh = String(transitDate.getHours()).padStart(2, '0');
   const mm = String(transitDate.getMinutes()).padStart(2, '0');
 
-  const transitKundali = calculateVedicKundali({
+  const transitKundali = calculateFastPlanetPositions({
     name: 'Gochar',
     birthDateStr: `${y}-${m}-${d}`,
     birthTimeStr: `${hh}:${mm}`,
@@ -1036,34 +1046,46 @@ export function buildObservatorySceneData(options: {
           ? 0.5
           : 1;
     const steps = Math.round(30 / stepDays);
-    const points: { dayOffset: number; siderealLon: number }[] = [];
-    let totalAngularSpan = 0;
-    let prevLon: number | null = null;
+    // Cache raw ephemeris trajectory curves at 10-minute resolution (192-entry LRU)
+    const arcCacheBucket = Math.round(transitAnchorMs / 600000);
+    const arcTrajectoryKey = `${node.key}:${arcCacheBucket}:${stepDays}`;
+    let cachedTraj = orbitalTrajectoryCache.get(arcTrajectoryKey);
+    if (!cachedTraj) {
+      const points: { dayOffset: number; siderealLon: number }[] = [];
+      let totalAngularSpan = 0;
+      let prevLon: number | null = null;
+      let prevSignedDir = 0;
+      let hasRetrogradeLoop = false;
 
-    let prevSignedDir = 0;
-    let hasRetrogradeLoop = false;
-
-    for (let i = 0; i <= steps; i++) {
-      const dayOffset = i * stepDays;
-      const sampleMs = transitAnchorMs + dayOffset * 86400000;
-      const lon = getSinglePlanetSiderealLonAtTimestamp(node.key, sampleMs);
-      if (prevLon !== null) {
-        totalAngularSpan += shortestAngleDiff(prevLon, lon);
-        const signed = ((lon - prevLon + 540) % 360) - 180;
-        if (Math.abs(signed) > 0.0005) {
-          const dir = Math.sign(signed);
-          if (prevSignedDir !== 0 && dir !== prevSignedDir) {
-            hasRetrogradeLoop = true;
+      for (let i = 0; i <= steps; i++) {
+        const dayOffset = i * stepDays;
+        const sampleMs = transitAnchorMs + dayOffset * 86400000;
+        const lon = getSinglePlanetSiderealLonAtTimestamp(node.key, sampleMs);
+        if (prevLon !== null) {
+          totalAngularSpan += shortestAngleDiff(prevLon, lon);
+          const signed = ((lon - prevLon + 540) % 360) - 180;
+          if (Math.abs(signed) > 0.0005) {
+            const dir = Math.sign(signed);
+            if (prevSignedDir !== 0 && dir !== prevSignedDir) {
+              hasRetrogradeLoop = true;
+            }
+            prevSignedDir = dir;
           }
-          prevSignedDir = dir;
         }
+        prevLon = lon;
+        points.push({
+          dayOffset,
+          siderealLon: lon,
+        });
       }
-      prevLon = lon;
-      points.push({
-        dayOffset,
-        siderealLon: lon,
-      });
+      cachedTraj = { points, totalAngularSpan, hasRetrogradeLoop };
+      if (orbitalTrajectoryCache.size >= 192) {
+        const oldestKey = orbitalTrajectoryCache.keys().next().value;
+        if (oldestKey) orbitalTrajectoryCache.delete(oldestKey);
+      }
+      orbitalTrajectoryCache.set(arcTrajectoryKey, cachedTraj);
     }
+    const { points, totalAngularSpan, hasRetrogradeLoop } = cachedTraj;
 
     const endSiderealLon = points[points.length - 1]?.siderealLon ?? node.siderealLon;
     const normEndLon = ((endSiderealLon % 360) + 360) % 360;

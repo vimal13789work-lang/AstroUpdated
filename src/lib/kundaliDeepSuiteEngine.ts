@@ -12,19 +12,16 @@ import {
 } from './advancedParashariEngine';
 import type { AshtakavargaReport } from './ashtakavarga';
 import { getPlanetNameEn } from './dashaTransitionEngine';
+import {
+  RASHI_NAMES_EN as CORE_RASHI_NAMES_EN,
+  RASHI_NAMES_HI as CORE_RASHI_NAMES_HI,
+} from './jyotishCore';
 import type { KundaliYogasReport } from './kundaliYogas';
 import type { KundaliData, PlanetKey } from './vedicKundali';
 import type { VimshottariResult } from './vimshottariDasha';
 
-export const RASHI_NAMES_EN = [
-  'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
-  'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces',
-];
-
-export const RASHI_NAMES_HI = [
-  'मेष', 'वृषभ', 'मिथुन', 'कर्क', 'सिंह', 'कन्या',
-  'तुला', 'वृश्चिक', 'धनु', 'मकर', 'कुंभ', 'मीन',
-];
+export const RASHI_NAMES_EN: string[] = [...CORE_RASHI_NAMES_EN];
+export const RASHI_NAMES_HI: string[] = [...CORE_RASHI_NAMES_HI];
 
 export type MaitriLevel = 'adhi-mitra' | 'mitra' | 'sama' | 'shatru' | 'adhi-shatru';
 

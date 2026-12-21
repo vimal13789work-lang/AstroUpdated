@@ -25,6 +25,61 @@ export const DEVOTIONAL_VOICE_OPTIONS: {
 
 // Client-side session cache of generated WAV Object URLs (avoids redundant TTS requests)
 const clientAudioUrlCache = new Map<string, string>();
+const PERSISTENT_AUDIO_CACHE_NAME = 'astropi-bhakti-audio-v1';
+
+function hashAudioKey(input: string): string {
+  // Simple FNV-1a 64-bit style hex tag for valid CacheStorage URL keys
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= ch;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+async function readPersistentAudioBlob(cacheKey: string): Promise<Blob | null> {
+  if (typeof window === 'undefined' || !('caches' in window)) return null;
+  try {
+    const cache = await window.caches.open(PERSISTENT_AUDIO_CACHE_NAME);
+    const req = new Request(`https://astropi.local/audio-cache/${hashAudioKey(cacheKey)}`);
+    const hit = await cache.match(req);
+    if (!hit) return null;
+    const blob = await hit.blob();
+    return blob.size > 0 ? blob : null;
+  } catch {
+    return null;
+  }
+}
+
+async function writePersistentAudioBlob(cacheKey: string, blob: Blob): Promise<void> {
+  if (typeof window === 'undefined' || !('caches' in window)) return;
+  try {
+    const cache = await window.caches.open(PERSISTENT_AUDIO_CACHE_NAME);
+    const req = new Request(`https://astropi.local/audio-cache/${hashAudioKey(cacheKey)}`);
+    const res = new Response(blob, {
+      headers: {
+        'Content-Type': blob.type || 'audio/wav',
+        'X-Cached-At': String(Date.now()),
+      },
+    });
+    await cache.put(req, res);
+  } catch {
+    // Quota or private browsing restrictions — safely ignore
+  }
+}
+
+export async function clearPersistentBhaktiAudioCache(): Promise<void> {
+  if (typeof window === 'undefined' || !('caches' in window)) return;
+  try {
+    await window.caches.delete(PERSISTENT_AUDIO_CACHE_NAME);
+  } catch {
+    // ignore
+  }
+}
 
 export function formatAudioTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
@@ -34,15 +89,14 @@ export function formatAudioTime(seconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-function base64WavToObjectUrl(base64: string, mimeType = 'audio/wav'): string {
+function base64WavToBlob(base64: string, mimeType = 'audio/wav'): Blob {
   const binaryStr = window.atob(base64);
   const len = binaryStr.length;
   const bytes = new Uint8Array(len);
   for (let i = 0; i < len; i++) {
     bytes[i] = binaryStr.charCodeAt(i);
   }
-  const blob = new Blob([bytes], { type: mimeType });
-  return URL.createObjectURL(blob);
+  return new Blob([bytes], { type: mimeType });
 }
 
 /**
@@ -71,6 +125,70 @@ export function buildWeightedTimeline(lines: string[]): WeightedTimelineSegment[
     const endRatio = idx === weights.length - 1 ? 1 : cursor / total;
     return { index: idx, startRatio, endRatio };
   });
+}
+
+/**
+ * Refines line timeline ratios using actual decoded audio RMS pause detection:
+ * searches within +/- 18% around each weighted prior boundary for the deepest RMS energy valley.
+ */
+export function refineTimelineWithAudioBuffer(
+  audioBuffer: { duration: number; sampleRate: number; getChannelData: (ch: number) => Float32Array },
+  lines: string[]
+): WeightedTimelineSegment[] {
+  const prior = buildWeightedTimeline(lines);
+  if (prior.length <= 1 || !audioBuffer || audioBuffer.duration <= 0) return prior;
+
+  const pcm = audioBuffer.getChannelData(0);
+  const frameLen = Math.max(1, Math.floor(audioBuffer.sampleRate * 0.04)); // 40ms frames
+  const frameCount = Math.floor(pcm.length / frameLen);
+  if (frameCount < prior.length * 2) return prior;
+
+  const rms = new Float32Array(frameCount);
+  let maxRms = 0;
+  for (let f = 0; f < frameCount; f++) {
+    const offset = f * frameLen;
+    let sumSq = 0;
+    for (let i = 0; i < frameLen; i++) {
+      const s = pcm[offset + i];
+      sumSq += s * s;
+    }
+    const r = Math.sqrt(sumSq / frameLen);
+    rms[f] = r;
+    if (r > maxRms) maxRms = r;
+  }
+  if (maxRms <= 1e-5) return prior;
+
+  const refined: WeightedTimelineSegment[] = prior.map((s) => ({ ...s }));
+  const silenceCutoff = maxRms * 0.14;
+
+  for (let i = 0; i < prior.length - 1; i++) {
+    const targetRatio = prior[i].endRatio;
+    const prevGuard = i === 0 ? 0.02 : refined[i - 1].endRatio + 0.015;
+    const nextGuard = (i + 1 < prior.length ? prior[i + 1].endRatio : 1) - 0.015;
+    const loRatio = Math.max(prevGuard, targetRatio - 0.16);
+    const hiRatio = Math.min(nextGuard, targetRatio + 0.16);
+    const loFrame = Math.max(0, Math.floor(loRatio * frameCount));
+    const hiFrame = Math.min(frameCount - 1, Math.floor(hiRatio * frameCount));
+
+    let bestFrame = Math.round(targetRatio * frameCount);
+    let bestScore = Infinity;
+
+    for (let f = loFrame; f <= hiFrame; f++) {
+      const r = rms[f];
+      const distPenalty = Math.abs(f / frameCount - targetRatio) * maxRms * 0.45;
+      const effectiveEnergy = (r <= silenceCutoff ? r * 0.4 : r) + distPenalty;
+      if (effectiveEnergy < bestScore) {
+        bestScore = effectiveEnergy;
+        bestFrame = f;
+      }
+    }
+
+    const snappedRatio = bestFrame / frameCount;
+    refined[i].endRatio = snappedRatio;
+    refined[i + 1].startRatio = snappedRatio;
+  }
+  refined[refined.length - 1].endRatio = 1;
+  return refined;
 }
 
 /**
@@ -133,6 +251,14 @@ export async function fetchGeminiTtsAudioUrl(params: {
     return { objectUrl: existing, cached: true };
   }
 
+  // Check persistent Cache API before hitting network (supports offline replay across reloads)
+  const persistentBlob = await readPersistentAudioBlob(cacheKey);
+  if (persistentBlob) {
+    const restoredUrl = URL.createObjectURL(persistentBlob);
+    clientAudioUrlCache.set(cacheKey, restoredUrl);
+    return { objectUrl: restoredUrl, cached: true };
+  }
+
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     throw new Error('OFFLINE_MODE');
   }
@@ -189,10 +315,12 @@ export async function fetchGeminiTtsAudioUrl(params: {
     );
   }
 
-  const objectUrl = base64WavToObjectUrl(
+  const audioBlob = base64WavToBlob(
     data.audioBase64,
     data.mimeType || 'audio/wav'
   );
+  await writePersistentAudioBlob(cacheKey, audioBlob);
+  const objectUrl = URL.createObjectURL(audioBlob);
 
   // Bound client session cache
   if (clientAudioUrlCache.size >= 24) {

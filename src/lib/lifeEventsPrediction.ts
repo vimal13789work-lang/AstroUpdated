@@ -47,6 +47,9 @@ export interface MarriagePartnerProfile {
   careerBackgroundHi: string;
   meetingAndDynamicHi: string;
   marriageTimingWindowsHi: string[];
+  upapadaRashiHi?: string;
+  upapadaNoteHi?: string;
+  d9SeventhLordHi?: string;
 }
 
 export type SensitiveYogaLevel = 'clear' | 'mild' | 'moderate' | 'strong';
@@ -163,7 +166,38 @@ function getHouseStatus(
 
 function parseBirthYear(birthDateStr: string): number {
   const y = parseInt(birthDateStr.split('-')[0] ?? '1995', 10);
-  return Number.isFinite(y) && y > 1900 && y < 2100 ? y : 1995;
+  return Number.isFinite(y) && y >= 1700 && y <= 2300 ? y : 1995;
+}
+
+/**
+ * Compute Jaimini Upapada Lagna (UL = Arudha Pada of 12th house, with 1st/7th exception)
+ */
+function computeUpapadaLagnaRashi(kundali: KundaliData): {
+  rashiIndex: number;
+  rashiNameHi: string;
+  lordKey: PlanetKey;
+} {
+  const twelfthSign = (kundali.lagnaRashiIndex + 11) % 12;
+  const twelfthLordKey = RASHI_LORD_KEY[twelfthSign] ?? 'jupiter';
+  const lordPlanet = getPlanet(kundali, twelfthLordKey);
+  if (!lordPlanet) {
+    return {
+      rashiIndex: twelfthSign,
+      rashiNameHi: RASHI_NAMES_HI[twelfthSign] ?? 'मीन',
+      lordKey: twelfthLordKey,
+    };
+  }
+  const distFrom12th = (lordPlanet.rashiIndex - twelfthSign + 12) % 12;
+  let ulSign = (lordPlanet.rashiIndex + distFrom12th) % 12;
+  // Jaimini 1st/7th exception relative to the 12th house
+  if (distFrom12th === 0 || distFrom12th === 6) {
+    ulSign = (ulSign + 9) % 12;
+  }
+  return {
+    rashiIndex: ulSign,
+    rashiNameHi: RASHI_NAMES_HI[ulSign] ?? 'मीन',
+    lordKey: twelfthLordKey,
+  };
 }
 
 /**
@@ -404,17 +438,17 @@ export function generateLifeEventsPrediction(
   const mEarly = getMahaAtAge(20);
   turningPoints.push({
     id: 'early-direction',
-    ageRangeHi: 'आयु 18–23 वर्ष',
-    yearRangeHi: `${birthYear + 18} – ${birthYear + 23}`,
+    ageRangeHi: 'आयु 18–24 वर्ष',
+    yearRangeHi: `${birthYear + 18} – ${birthYear + 24}`,
     startAge: 18,
-    endAge: 23,
+    endAge: 24,
     category: 'turning-point',
     categoryLabelHi: 'प्रारंभिक दिशा व शिक्षा मोड़',
-    titleHi: 'प्रथम राहु चक्र एवं स्वतंत्र पहचान का निर्माण',
-    triggerLabelHi: `राहु-केतु प्रथम वापसी (18.5 वर्ष) · सूर्य परिपक्वता (22 वर्ष) · ${mEarly.planet.nameHi} महादशा`,
+    titleHi: 'प्रथम राहु चक्र व द्वितीय गुरु चक्र — स्वतंत्र पहचान निर्माण',
+    triggerLabelHi: `राहु-केतु प्रथम वापसी (18.5 वर्ष) · सूर्य (22) व गुरु द्वितीय वापसी (~24 वर्ष) · ${mEarly.planet.nameHi} महादशा`,
     intensity: 'moderate',
-    status: getHouseStatus(18, 23, currentAge),
-    predictionHi: `शिक्षा, कौशल चयन और आत्मनिर्भरता की नींव इस काल में पड़ती है। ${mEarly.planet.nameHi} महादशा के प्रभाव से सोच में परिपक्वता और भविष्य के कार्यक्षेत्र की स्पष्ट रूपरेखा बनती है।`,
+    status: getHouseStatus(18, 24, currentAge),
+    predictionHi: `शिक्षा, कौशल चयन और आत्मनिर्भरता की नींव इस काल में पड़ती है। ${mEarly.planet.nameHi} महादशा और गुरु के द्वितीय चक्र (~24 वर्ष) के प्रभाव से सोच में परिपक्वता और भविष्य के कार्यक्षेत्र की स्पष्ट रूपरेखा बनती है।`,
     actionAdviceHi: 'इस चरण में उच्च कौशल सीखने, अनुशासित दिनचर्या और गुरुजनों के मार्गदर्शन को प्राथमिकता दें।',
   });
 
@@ -465,7 +499,7 @@ export function generateLifeEventsPrediction(
     endAge: 31,
     category: 'career',
     categoryLabelHi: 'निर्णायक करियर मोड़ (शनि वापसी)',
-    titleHi: 'प्रथम शनि वापसी — कर्मक्षेत्र में बड़ा बदलाव व दायित्व वृद्धि',
+    titleHi: 'प्रथम शनि वापसी (~29.5 वर्ष) — कर्मक्षेत्र में बड़ा बदलाव व दायित्व वृद्धि',
     triggerLabelHi: `शनि प्रथम वापसी (~29.5 वर्ष) · मंगल परिपक्वता (28) · दशमेश ${PLANET_NAME_HI[tenthLordKey]}`,
     intensity: 'high',
     status: getHouseStatus(28, 31, currentAge),
@@ -473,7 +507,7 @@ export function generateLifeEventsPrediction(
     actionAdviceHi: 'शॉर्टकट से बचें; इस समय किया गया ठोस परिश्रम अगले १२–१५ वर्षों की प्रतिष्ठा की आधारशिला बनता है।',
   });
 
-  // Milestone 4: Saturn Maturity & Wealth Consolidation (Age 35–39)
+  // Milestone 4: Saturn Maturity, Jupiter Return (36y) & Wealth Consolidation (Age 35–39)
   const mSaturnMature = getMahaAtAge(36);
   turningPoints.push({
     id: 'wealth-consolidation',
@@ -483,11 +517,11 @@ export function generateLifeEventsPrediction(
     endAge: 39,
     category: 'wealth',
     categoryLabelHi: 'धन, संपत्ति व स्थायित्व',
-    titleHi: 'शनि परिपक्वता (36 वर्ष) व द्वितीय राहु चक्र — संपत्ति व प्रतिष्ठा विस्तार',
-    triggerLabelHi: `शनि परिपक्वता (36) · राहु द्वितीय वापसी (37) · एकादशेश ${PLANET_NAME_HI[eleventhLordKey]} · ${mSaturnMature.planet.nameHi} दशा`,
+    titleHi: 'शनि परिपक्वता व तृतीय गुरु वापसी (36 वर्ष) — संपत्ति व प्रतिष्ठा विस्तार',
+    triggerLabelHi: `शनि परिपक्वता (36) · गुरु तृतीय वापसी (36) · राहु द्वितीय वापसी (37) · एकादशेश ${PLANET_NAME_HI[eleventhLordKey]} · ${mSaturnMature.planet.nameHi} दशा`,
     intensity: 'high',
     status: getHouseStatus(35, 39, currentAge),
-    predictionHi: `आयु ३६ के बाद शनि के परिपक्व होने से करियर के संघर्ष स्थिर लाभ, स्थायी संपत्ति (भूमि/भवन) और सामाजिक प्रतिष्ठा में रूपांतरित होते हैं। ${mSaturnMature.planet.nameHi} महादशा नए आय-स्रोतों का विस्तार करती है।`,
+    predictionHi: `आयु ३६ के बाद शनि के परिपक्व होने व तृतीय गुरु चक्र के संयोग से करियर के संघर्ष स्थिर लाभ, स्थायी संपत्ति (भूमि/भवन) और सामाजिक प्रतिष्ठा में रूपांतरित होते हैं। ${mSaturnMature.planet.nameHi} महादशा नए आय-स्रोतों का विस्तार करती है।`,
     actionAdviceHi: 'दीर्घकालिक निवेश, पारिवारिक सुरक्षा योजना और व्यर्थ जोखिम से बचाव इस चरण को अत्यंत समृद्ध बनाएगा।',
   });
 
@@ -607,16 +641,35 @@ export function generateLifeEventsPrediction(
     extraTraits.push('सप्तम में सूर्य: स्वाभिमानी, प्रतिष्ठित और मजबूत आत्मसम्मान वाला');
   }
 
+  // Upapada Lagna (UL) & Navamsha (D9) 7th-Lord Strength
+  const upapada = computeUpapadaLagnaRashi(kundali);
+  const upapadaLordKey = RASHI_LORD_KEY[upapada.rashiIndex] ?? 'jupiter';
+  const upapadaLordPlanet = getPlanet(kundali, upapadaLordKey);
+  const planetsInUL = kundali.planets.filter((p) => p.rashiIndex === upapada.rashiIndex);
+  const ulBeneficSupported =
+    isStrongDignity(upapadaLordPlanet) ||
+    planetsInUL.some((p) => BENEFIC_KEYS.includes(p.key));
+  const ulMaleficStressed = planetsInUL.filter((p) => MALEFIC_KEYS.includes(p.key)).length >= 2;
+
+  const d9SeventhRashiIdx = (kundali.navamshaLagnaRashiIndex + 6) % 12;
+  const d9SeventhLordKey = RASHI_LORD_KEY[d9SeventhRashiIdx] ?? 'venus';
+  const d9SeventhLordPlanet = getPlanet(kundali, d9SeventhLordKey);
+  const d9SeventhLordStrong = isStrongDignity(d9SeventhLordPlanet);
+
   const navamshaStrong =
     isStrongDignity(seventhLord) ||
+    d9SeventhLordStrong ||
     (venus && isStrongDignity(venus)) ||
     (jupiter && isStrongDignity(jupiter));
 
   let harmonyIndex = 72;
-  if (isStrongDignity(seventhLord)) harmonyIndex += 10;
-  if (isAfflictedDignity(seventhLord)) harmonyIndex -= 12;
-  if (seventhLord && [6, 8, 12].includes(seventhLord.house)) harmonyIndex -= 10;
-  if (jupiterProtects7th) harmonyIndex += 10;
+  if (isStrongDignity(seventhLord)) harmonyIndex += 8;
+  if (d9SeventhLordStrong) harmonyIndex += 6;
+  if (ulBeneficSupported) harmonyIndex += 5;
+  if (ulMaleficStressed) harmonyIndex -= 5;
+  if (isAfflictedDignity(seventhLord)) harmonyIndex -= 10;
+  if (seventhLord && [6, 8, 12].includes(seventhLord.house)) harmonyIndex -= 9;
+  if (jupiterProtects7th) harmonyIndex += 9;
   if (planetsIn7th.some((p) => BENEFIC_KEYS.includes(p.key))) harmonyIndex += 6;
   if (planetsIn7th.filter((p) => MALEFIC_KEYS.includes(p.key)).length >= 2) {
     harmonyIndex -= 14;
@@ -654,6 +707,10 @@ export function generateLifeEventsPrediction(
     );
   }
 
+  const upapadaNoteHi = ulBeneficSupported
+    ? `उपपद लग्न (UL: ${upapada.rashiNameHi}) के स्वामी ${PLANET_NAME_HI[upapadaLordKey]} शुभ बल में हैं, जो वैवाहिक बंधन व पारिवारिक स्थायित्व को सशक्त आधार देते हैं।`
+    : `उपपद लग्न (UL) ${upapada.rashiNameHi} राशि में स्थित है (स्वामी ${PLANET_NAME_HI[upapadaLordKey]}, भाव ${upapadaLordPlanet?.house ?? 1}) — सप्तम व नवमांश के साथ इसका मिलान रिश्ते की गहराई दर्शाता है।`;
+
   const spouseProfile: MarriagePartnerProfile = {
     seventhRashiHi,
     seventhLordHi: PLANET_NAME_HI[seventhLordKey],
@@ -666,14 +723,17 @@ export function generateLifeEventsPrediction(
     darakarakaHi: `${darakaraka.nameHi} (${darakaraka.degreeFormatted}, ${darakaraka.rashiNameHi})`,
     darakarakaDetailHi: `जैमिनी ज्योतिष में सबसे कम अंश वाला ग्रह दारकारक होता है — ${darakaraka.nameHi} आपके जीवनसाथी के मूल स्वभाव, आत्मिक लक्ष्य और संबंध की धुरी को दर्शाता है।`,
     navamshaSupportHi: navamshaStrong
-      ? `नवमांश (D9) एवं सप्तमेश (${seventhLord?.navamshaRashiNameHi ?? seventhRashiHi} नवमांश) दीर्घकालिक वैवाहिक स्थिरता को बल दे रहा है।`
-      : `नवमांश (D9: ${seventhLord?.navamshaRashiNameHi ?? seventhRashiHi}) मध्यम है — विवाह के प्रारंभिक वर्षों में धैर्य और संवाद से संबंध निरंतर मजबूत होता है।`,
+      ? `नवमांश (D9) सप्तमेश ${PLANET_NAME_HI[d9SeventhLordKey]} एवं D1 सप्तमेश (${seventhLord?.navamshaRashiNameHi ?? seventhRashiHi} नवमांश) दीर्घकालिक वैवाहिक स्थिरता को बल दे रहे हैं।`
+      : `नवमांश (D9: ${RASHI_NAMES_HI[d9SeventhRashiIdx]} सप्तम भाव, स्वामी ${PLANET_NAME_HI[d9SeventhLordKey]}) मध्यम है — विवाह के प्रारंभिक वर्षों में धैर्य और संवाद से संबंध निरंतर मजबूत होता है।`,
     harmonyIndexPct: harmonyIndex,
     appearanceAndAuraHi: baseSpouseMeta.aura,
     personalityTraitsHi: extraTraits.slice(0, 6),
     careerBackgroundHi: baseSpouseMeta.career,
     meetingAndDynamicHi: baseSpouseMeta.meeting,
     marriageTimingWindowsHi: marriageTimingWindowsHi.slice(0, 3),
+    upapadaRashiHi: upapada.rashiNameHi,
+    upapadaNoteHi,
+    d9SeventhLordHi: `${PLANET_NAME_HI[d9SeventhLordKey]} (${RASHI_NAMES_HI[d9SeventhRashiIdx]})`,
   };
 
   // ============================================================================
@@ -739,6 +799,23 @@ export function generateLifeEventsPrediction(
     );
   } else {
     divProtections.push('कुंडली मंगल दोष से मुक्त है।');
+  }
+
+  if (ulBeneficSupported) {
+    divProtections.push(
+      `उपपद लग्न (UL: ${upapada.rashiNameHi}) व उसका स्वामी ${PLANET_NAME_HI[upapadaLordKey]} विवाह-बंधन को स्थिरता प्रदान कर रहा है।`
+    );
+  } else if (ulMaleficStressed) {
+    divPoints += 1;
+    divFactors.push(
+      `उपपद लग्न (${upapada.rashiNameHi}) में एकाधिक क्रूर ग्रह प्रभाव — अपेक्षाओं में लचीलापन आवश्यक।`
+    );
+  }
+
+  if (d9SeventhLordStrong) {
+    divProtections.push(
+      `नवमांश (D9) सप्तमेश ${PLANET_NAME_HI[d9SeventhLordKey]} मजबूत स्थिति में होने से वैवाहिक बंधन की रक्षा होती है।`
+    );
   }
 
   if (jupiterProtects7th) {

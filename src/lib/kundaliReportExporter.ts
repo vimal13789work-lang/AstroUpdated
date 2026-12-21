@@ -757,13 +757,53 @@ export function base64ToBytes(base64: string): Uint8Array {
   return bytes;
 }
 
+export type PdfExportQuality = 'print' | 'compact';
+
 export interface PdfJpegPageInput {
   jpegBytes: Uint8Array;
   width: number;
   height: number;
 }
 
-export function buildMultiPageA4Pdf(pages: PdfJpegPageInput[]): Blob {
+export interface PdfBuildOptions {
+  title?: string;
+  author?: string;
+  subject?: string;
+  creator?: string;
+  producer?: string;
+}
+
+function toPdfAsciiLiteral(value: string): string {
+  // Encode ASCII-safe literal string with proper escaping for parentheses and backslashes
+  const ascii = value
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return `(${ascii || 'Surya Panchang Vedic Report'})`;
+}
+
+function formatPdfCreationDate(d: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const yr = d.getUTCFullYear();
+  const mo = pad(d.getUTCMonth() + 1);
+  const dy = pad(d.getUTCDate());
+  const hh = pad(d.getUTCHours());
+  const mm = pad(d.getUTCMinutes());
+  const ss = pad(d.getUTCSeconds());
+  return `(D:${yr}${mo}${dy}${hh}${mm}${ss}Z)`;
+}
+
+export function resolvePdfJpegQuality(quality: PdfExportQuality = 'print'): number {
+  return quality === 'compact' ? 0.78 : 0.94;
+}
+
+export function buildMultiPageA4Pdf(
+  pages: PdfJpegPageInput[],
+  options: PdfBuildOptions = {}
+): Blob {
   if (pages.length === 0) {
     throw new Error('PDF निर्माण हेतु कम से कम एक पृष्ठ आवश्यक है।');
   }
@@ -829,6 +869,21 @@ export function buildMultiPageA4Pdf(pages: PdfJpegPageInput[]): Blob {
     pushStr('\nendstream\nendobj\n');
   });
 
+  // Final Object: ISO 32000-1 Document Information Dictionary (/Info)
+  const infoObjId = 3 + pages.length * 3;
+  offsets.push(byteOffset);
+  const titleLiteral = toPdfAsciiLiteral(options.title ?? 'Vedic Janam Kundali & Panchang Report');
+  const authorLiteral = toPdfAsciiLiteral(options.author ?? 'Surya Panchang Jyotish Engine');
+  const subjectLiteral = toPdfAsciiLiteral(
+    options.subject ?? 'Lahiri Chitrapaksha Sidereal Ephemeris & Astrological Dossier'
+  );
+  const creatorLiteral = toPdfAsciiLiteral(options.creator ?? 'Surya Panchang High-Precision Ephemeris');
+  const producerLiteral = toPdfAsciiLiteral(options.producer ?? 'Surya Panchang ISO-32000 PDF Writer v2');
+  const creationDateLiteral = formatPdfCreationDate();
+  pushStr(
+    `${infoObjId} 0 obj\n<< /Title ${titleLiteral} /Author ${authorLiteral} /Subject ${subjectLiteral} /Creator ${creatorLiteral} /Producer ${producerLiteral} /CreationDate ${creationDateLiteral} >>\nendobj\n`
+  );
+
   // Cross-reference table
   const xrefOffset = byteOffset;
   pushStr(`xref\n0 ${offsets.length}\n`);
@@ -837,13 +892,20 @@ export function buildMultiPageA4Pdf(pages: PdfJpegPageInput[]): Blob {
     pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
   }
 
-  pushStr(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
+  pushStr(
+    `trailer\n<< /Size ${offsets.length} /Root 1 0 R /Info ${infoObjId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`
+  );
 
   return new Blob(chunks, { type: 'application/pdf' });
 }
 
-function buildSinglePageA4Pdf(jpegBytes: Uint8Array, imgWidth: number, imgHeight: number): Blob {
-  return buildMultiPageA4Pdf([{ jpegBytes, width: imgWidth, height: imgHeight }]);
+function buildSinglePageA4Pdf(
+  jpegBytes: Uint8Array,
+  imgWidth: number,
+  imgHeight: number,
+  options?: PdfBuildOptions
+): Blob {
+  return buildMultiPageA4Pdf([{ jpegBytes, width: imgWidth, height: imgHeight }], options);
 }
 
 export function triggerFileDownload(blob: Blob, filename: string) {
@@ -871,7 +933,8 @@ function buildSafeFilename(kundali: KundaliData, ext: KundaliExportFormat): stri
 export async function downloadKundaliReport(
   kundali: KundaliData,
   format: KundaliExportFormat,
-  chartStyle: KundaliExportChartStyle
+  chartStyle: KundaliExportChartStyle,
+  quality: PdfExportQuality = 'print'
 ): Promise<void> {
   const canvas = await renderKundaliReportCanvas(kundali, chartStyle);
   const filename = buildSafeFilename(kundali, format);
@@ -887,13 +950,16 @@ export async function downloadKundaliReport(
     return;
   }
 
-  // High-quality JPEG embedded into clean A4 PDF
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+  // Quality-controlled JPEG embedded into ISO-32000 A4 PDF with metadata catalog
+  const dataUrl = canvas.toDataURL('image/jpeg', resolvePdfJpegQuality(quality));
   const base64 = dataUrl.split(',')[1];
   if (!base64) {
     throw new Error('PDF डेटा तैयार करने में त्रुटि आई।');
   }
   const jpegBytes = base64ToBytes(base64);
-  const pdfBlob = buildSinglePageA4Pdf(jpegBytes, canvas.width, canvas.height);
+  const pdfBlob = buildSinglePageA4Pdf(jpegBytes, canvas.width, canvas.height, {
+    title: `Janam Kundali - ${kundali.birthDateStr}`,
+    subject: `Sidereal Natal Chart (${kundali.city.nameEn || kundali.city.id})`,
+  });
   triggerFileDownload(pdfBlob, filename);
 }

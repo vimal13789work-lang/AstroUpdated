@@ -12,7 +12,15 @@
  * - 50-Feature Master Synthesis Exporter
  */
 
-import type { KundaliData, PlanetKey } from './vedicKundali';
+import {
+  PLANET_NAMES_EN,
+  PLANET_NAMES_HI,
+  RASHI_LORD_KEY,
+  RASHI_NAMES_EN,
+  RASHI_NAMES_HI,
+  clampScore,
+} from './jyotishCore';
+import type { KundaliData, KundaliPlanetPosition, PlanetKey } from './vedicKundali';
 import type { PanchangData } from './vedicPanchang';
 import { formatDigits } from './numeralUtils';
 
@@ -48,21 +56,59 @@ export interface ChouganDestinyCrossResult {
   synthesisEn: string;
 }
 
+const CHOUGAN_DIGNITY_POINTS: Record<KundaliPlanetPosition['dignity'], number> = {
+  exalted: 18,
+  own: 15,
+  friend: 9,
+  neutral: 4,
+  enemy: -4,
+  debilitated: -10,
+};
+
+function scoreChouganCorner(
+  kundali: KundaliData,
+  rulerKey: PlanetKey,
+  trikonaHouses: number[],
+  baseScore = 64
+): number {
+  const ruler = kundali.planets.find((p) => p.key === rulerKey);
+  let score = baseScore;
+  if (ruler) {
+    score += CHOUGAN_DIGNITY_POINTS[ruler.dignity];
+    if (ruler.hasNeechaBhanga) score += 8;
+    if ([1, 4, 5, 7, 9, 10, 11].includes(ruler.house)) score += 7;
+    else if ([6, 8, 12].includes(ruler.house)) score -= 6;
+    if (ruler.isCombust) score -= 6;
+    if (ruler.isVargottama) score += 5;
+  }
+
+  // Evaluate natural benefics vs malefics influencing this corner's houses
+  for (const p of kundali.planets) {
+    if (!trikonaHouses.includes(p.house)) continue;
+    const isNaturalBenefic = ['jupiter', 'venus', 'mercury', 'moon'].includes(p.key);
+    if (isNaturalBenefic) score += 4;
+    else score += p.dignity === 'exalted' || p.dignity === 'own' ? 3 : -3;
+  }
+
+  return clampScore(score, 38, 96);
+}
+
 export function computeChouganDestinyCross(kundali: KundaliData): ChouganDestinyCrossResult {
-  const lagnaRuler = kundali.planets.find((p) => p.house === 1)?.key || 'sun';
-  const karmaRuler = kundali.planets.find((p) => p.house === 10)?.key || 'saturn';
-  const bhagyaRuler = kundali.planets.find((p) => p.house === 9)?.key || 'jupiter';
-  const mokshaRuler = kundali.planets.find((p) => p.house === 12)?.key || 'ketu';
+  const lagnaIdx = kundali.lagnaRashiIndex;
+  const h1Rashi = lagnaIdx;
+  const h10Rashi = (lagnaIdx + 9) % 12;
+  const h9Rashi = (lagnaIdx + 8) % 12;
+  const h12Rashi = (lagnaIdx + 11) % 12;
 
-  const lagnaCount = kundali.planets.filter((p) => [1, 5, 9].includes(p.house)).length;
-  const karmaCount = kundali.planets.filter((p) => [10, 6, 2].includes(p.house)).length;
-  const bhagyaCount = kundali.planets.filter((p) => [9, 3, 11].includes(p.house)).length;
-  const mokshaCount = kundali.planets.filter((p) => [12, 4, 8].includes(p.house)).length;
+  const lagnaRuler = RASHI_LORD_KEY[h1Rashi];
+  const karmaRuler = RASHI_LORD_KEY[h10Rashi];
+  const bhagyaRuler = RASHI_LORD_KEY[h9Rashi];
+  const mokshaRuler = RASHI_LORD_KEY[h12Rashi];
 
-  const eastScore = Math.min(96, Math.max(55, 68 + lagnaCount * 8));
-  const southScore = Math.min(96, Math.max(55, 66 + karmaCount * 9));
-  const westScore = Math.min(96, Math.max(55, 70 + bhagyaCount * 7));
-  const northScore = Math.min(96, Math.max(55, 64 + mokshaCount * 8));
+  const eastScore = scoreChouganCorner(kundali, lagnaRuler, [1, 5, 9], 65);
+  const southScore = scoreChouganCorner(kundali, karmaRuler, [10, 6, 2], 64);
+  const westScore = scoreChouganCorner(kundali, bhagyaRuler, [9, 3, 11], 65);
+  const northScore = scoreChouganCorner(kundali, mokshaRuler, [12, 4, 8], 62);
 
   const corners: ChouganCorner[] = [
     {
@@ -72,9 +118,9 @@ export function computeChouganDestinyCross(kundali: KundaliData): ChouganDestiny
       domainHi: 'स्वास्थ्य, आत्मबल, निर्णय क्षमता व व्यक्तित्व',
       domainEn: 'Vitality, Self-Respect, Willpower & Presence',
       house: 1,
-      rashiHi: kundali.lagnaRashiNameHi,
-      rulerHi: lagnaRuler.toUpperCase(),
-      rulerEn: lagnaRuler.toUpperCase(),
+      rashiHi: RASHI_NAMES_HI[h1Rashi],
+      rulerHi: PLANET_NAMES_HI[lagnaRuler],
+      rulerEn: PLANET_NAMES_EN[lagnaRuler],
       score: eastScore,
       dayToDayImpactHi: 'दैनिक दिनचर्या की शुरुआत, आत्मविश्वास और कठिन परिस्थितियों में तुरंत निर्णय लेने की शक्ति पूर्व कोण से संचालित होती है।',
       dayToDayImpactEn: 'Drives morning confidence, proactive initiation, leadership presence, and decisiveness in unpredictable moments.',
@@ -98,9 +144,9 @@ export function computeChouganDestinyCross(kundali: KundaliData): ChouganDestiny
       domainHi: 'कार्यक्षेत्र, पद-प्रतिष्ठा, व्यापारिक साहस व धनोपार्जन',
       domainEn: 'Career Authority, Status, Courage & Execution',
       house: 10,
-      rashiHi: 'दशम भाव',
-      rulerHi: karmaRuler.toUpperCase(),
-      rulerEn: karmaRuler.toUpperCase(),
+      rashiHi: `${RASHI_NAMES_HI[h10Rashi]} (दशम)`,
+      rulerHi: PLANET_NAMES_HI[karmaRuler],
+      rulerEn: PLANET_NAMES_EN[karmaRuler],
       score: southScore,
       dayToDayImpactHi: 'कार्यालय में कार्य निपटाने की गति, व्यावसायिक डील्स को क्लोज करना और वरिष्ठों से सहयोग प्राप्त करने की क्षमता दक्षिण कोण तय करता है।',
       dayToDayImpactEn: 'Directs workflow speed, deadline adherence, negotiation leverage, and securing credit for professional accomplishments.',
@@ -124,9 +170,9 @@ export function computeChouganDestinyCross(kundali: KundaliData): ChouganDestiny
       domainHi: 'सौभाग्य, गुरु-आशीर्वाद, दीर्घकालिक निवेश व संबंध',
       domainEn: 'Fortune, Partnerships, High Learning & Mentorship',
       house: 9,
-      rashiHi: 'नवम भाव',
-      rulerHi: bhagyaRuler.toUpperCase(),
-      rulerEn: bhagyaRuler.toUpperCase(),
+      rashiHi: `${RASHI_NAMES_HI[h9Rashi]} (नवम)`,
+      rulerHi: PLANET_NAMES_HI[bhagyaRuler],
+      rulerEn: PLANET_NAMES_EN[bhagyaRuler],
       score: westScore,
       dayToDayImpactHi: 'अनुकूल अवसर अपने आप सामने आना, सही समय पर सही व्यक्ति का मिलना और संकट के समय अंतिम क्षण में बचाव होना पश्चिम कोण की देन है।',
       dayToDayImpactEn: 'Synchronicity, fortunate coincidences, meeting mentors at opportune moments, and eleventh-hour breakthroughs.',
@@ -150,9 +196,9 @@ export function computeChouganDestinyCross(kundali: KundaliData): ChouganDestiny
       domainHi: 'मानसिक सुकून, गहरी निद्रा, ध्यान व पारिवारिक सौहार्द',
       domainEn: 'Mental Sanctuary, Deep Sleep, Meditation & Solace',
       house: 12,
-      rashiHi: 'द्वादश भाव',
-      rulerHi: mokshaRuler.toUpperCase(),
-      rulerEn: mokshaRuler.toUpperCase(),
+      rashiHi: `${RASHI_NAMES_HI[h12Rashi]} (${RASHI_NAMES_EN[h12Rashi]})`,
+      rulerHi: PLANET_NAMES_HI[mokshaRuler],
+      rulerEn: PLANET_NAMES_EN[mokshaRuler],
       score: northScore,
       dayToDayImpactHi: 'दिनभर की भागदौड़ के बाद शाम को घर लौटने पर मन को मिलने वाली शांति, पारिवारिक सौहार्द और रात में गहरी निद्रा उत्तर कोण से आती है।',
       dayToDayImpactEn: 'Dictates evening mental unwinding, peaceful family dinner atmosphere, and deep, restorative dreamless sleep.',

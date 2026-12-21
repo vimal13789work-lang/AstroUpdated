@@ -13,6 +13,28 @@ export type ContributorKey = AshtakavargaPlanetKey | 'lagna';
 
 export type HouseStrengthTier = 'strong' | 'balanced' | 'effort';
 
+export const KAKSHA_LORD_ORDER: readonly ContributorKey[] = [
+  'saturn',
+  'jupiter',
+  'mars',
+  'sun',
+  'venus',
+  'mercury',
+  'moon',
+  'lagna',
+] as const;
+
+export const KAKSHA_LORD_NAMES_HI: Record<ContributorKey, string> = {
+  saturn: 'शनि',
+  jupiter: 'बृहस्पति',
+  mars: 'मंगल',
+  sun: 'सूर्य',
+  venus: 'शुक्र',
+  mercury: 'बुध',
+  moon: 'चन्द्र',
+  lagna: 'लग्न',
+};
+
 export interface PlanetBavRow {
   key: AshtakavargaPlanetKey;
   nameHi: string;
@@ -20,6 +42,18 @@ export interface PlanetBavRow {
   totalBindus: number;
   /** Bindus indexed by house 0..11 (House 1 = index 0 ... House 12 = index 11) */
   bindusByHouse: number[];
+  /** Raw bindus indexed by Rashi 0..11 (Mesha=0 .. Meena=11) */
+  bindusByRashi: number[];
+  /** Bindus per Rashi 0..11 after Trikona Shodhana */
+  afterTrikonaByRashi: number[];
+  /** Bindus per Rashi 0..11 after Ekadhipatya Shodhana */
+  afterEkadhipatyaByRashi: number[];
+  /** BPHS Rashi Pinda + Graha Pinda = Shodhya Pinda */
+  rashiPinda: number;
+  grahaPinda: number;
+  shodhyaPinda: number;
+  /** 12 signs x 8 Kakshas (each 3°45': Saturn..Lagna) -> true if Bindu contributed */
+  kakshaPrastarakaByRashi: boolean[][];
   /** Highest scoring house numbers (1..12) for this planet */
   strongestHouses: number[];
 }
@@ -49,6 +83,7 @@ export interface AshtakavargaReport {
   planetRows: PlanetBavRow[];
   houses: HouseSavSummary[];
   totalSavBindus: number; // Always 337 in Parashari Ashtakavarga
+  totalShodhyaPinda: number;
   strongHouses: HouseSavSummary[]; // >= 30
   balancedHouses: HouseSavSummary[]; // 25..29
   effortHouses: HouseSavSummary[]; // <= 24
@@ -56,6 +91,18 @@ export interface AshtakavargaReport {
   incomeVsExpenseHi: string;
   kendraAvg: number;
   trikonaAvg: number;
+}
+
+export interface KakshaTransitStatus {
+  rashiIndex: number;
+  rashiNameHi: string;
+  degreeInSign: number;
+  kakshaIndex: number; // 0..7
+  kakshaLord: ContributorKey;
+  kakshaLordHi: string;
+  hasBindu: boolean;
+  bavInSign: number;
+  summaryHi: string;
 }
 
 const AV_PLANETS: {
@@ -274,6 +321,71 @@ function getPlanetSupportLabel(bindus: number): string {
   return 'न्यून बल';
 }
 
+// BPHS Rashi Mula Guna (Mesha=0 .. Meena=11) & Graha Guna multipliers for Shodhya Pinda
+const RASHI_MULA_GUNA: readonly number[] = [7, 10, 8, 4, 10, 6, 7, 8, 9, 5, 11, 12];
+const GRAHA_GUNA_MULTIPLIER: Record<AshtakavargaPlanetKey, number> = {
+  sun: 5,
+  moon: 5,
+  mars: 8,
+  mercury: 5,
+  jupiter: 10,
+  venus: 7,
+  saturn: 5,
+};
+const TRIKONA_GROUPS: readonly [number, number, number][] = [
+  [0, 4, 8],
+  [1, 5, 9],
+  [2, 6, 10],
+  [3, 7, 11],
+];
+const DUAL_LORD_SIGN_PAIRS: readonly [number, number][] = [
+  [0, 7],  // Mars: Aries & Scorpio
+  [1, 6],  // Venus: Taurus & Libra
+  [2, 5],  // Mercury: Gemini & Virgo
+  [8, 11], // Jupiter: Sagittarius & Pisces
+  [9, 10], // Saturn: Capricorn & Aquarius
+];
+
+function applyTrikonaShodhana(raw: number[]): number[] {
+  const reduced = [...raw];
+  for (const [a, b, c] of TRIKONA_GROUPS) {
+    const va = reduced[a];
+    const vb = reduced[b];
+    const vc = reduced[c];
+    if (va === 0 || vb === 0 || vc === 0) continue;
+    const minVal = Math.min(va, vb, vc);
+    reduced[a] = va - minVal;
+    reduced[b] = vb - minVal;
+    reduced[c] = vc - minVal;
+  }
+  return reduced;
+}
+
+function applyEkadhipatyaShodhana(
+  afterTrikona: number[],
+  planetsInSign: boolean[]
+): number[] {
+  const reduced = [...afterTrikona];
+  for (const [s1, s2] of DUAL_LORD_SIGN_PAIRS) {
+    const occ1 = planetsInSign[s1];
+    const occ2 = planetsInSign[s2];
+    const v1 = reduced[s1];
+    const v2 = reduced[s2];
+    if (v1 === 0 && v2 === 0) continue;
+
+    if (!occ1 && !occ2) {
+      const m = Math.min(v1, v2);
+      reduced[s1] = v1 - m;
+      reduced[s2] = v2 - m;
+    } else if (occ1 && !occ2) {
+      reduced[s2] = v2 < v1 ? 0 : v2 - v1;
+    } else if (!occ1 && occ2) {
+      reduced[s1] = v1 < v2 ? 0 : v1 - v2;
+    }
+  }
+  return reduced;
+}
+
 export function calculateAshtakavarga(kundali: KundaliData): AshtakavargaReport {
   // Map contributor Rashi indices (0..11)
   const contributorRashi: Record<ContributorKey, number> = {
@@ -287,27 +399,56 @@ export function calculateAshtakavarga(kundali: KundaliData): AshtakavargaReport 
     lagna: kundali.lagnaRashiIndex,
   };
 
+  const occupiedByGraha: boolean[] = new Array<boolean>(12).fill(false);
+  const planetRashiLists: Partial<Record<AshtakavargaPlanetKey, number>> = {};
+
   for (const p of kundali.planets) {
     if (p.key !== 'rahu' && p.key !== 'ketu') {
-      contributorRashi[p.key as PlanetKey & AshtakavargaPlanetKey] = p.rashiIndex;
+      const k = p.key as AshtakavargaPlanetKey;
+      contributorRashi[k] = p.rashiIndex;
+      occupiedByGraha[p.rashiIndex] = true;
+      planetRashiLists[k] = p.rashiIndex;
     }
   }
 
   const lagnaIdx = kundali.lagnaRashiIndex;
 
-  // Compute Bhinnashtakavarga (BAV) for each of the 7 Grahas
+  // Compute Bhinnashtakavarga (BAV), 8-Kaksha Prastaraka, Trikona/Ekadhipatya Shodhana & Shodhya Pinda
   const planetRows: PlanetBavRow[] = AV_PLANETS.map((planet) => {
     const bindusByRashi = new Array<number>(12).fill(0);
+    const kakshaPrastarakaByRashi: boolean[][] = Array.from({ length: 12 }, () =>
+      new Array<boolean>(8).fill(false)
+    );
     const rules = PARASHARA_BAV_OFFSETS[planet.key];
 
-    (Object.keys(rules) as ContributorKey[]).forEach((contribKey) => {
+    KAKSHA_LORD_ORDER.forEach((contribKey, kakshaIdx) => {
       const baseRashi = contributorRashi[contribKey];
       const offsets = rules[contribKey];
       for (const offset of offsets) {
         const targetRashi = (baseRashi + offset - 1) % 12;
         bindusByRashi[targetRashi] += 1;
+        kakshaPrastarakaByRashi[targetRashi][kakshaIdx] = true;
       }
     });
+
+    const afterTrikonaByRashi = applyTrikonaShodhana(bindusByRashi);
+    const afterEkadhipatyaByRashi = applyEkadhipatyaShodhana(
+      afterTrikonaByRashi,
+      occupiedByGraha
+    );
+
+    let rashiPinda = 0;
+    for (let r = 0; r < 12; r++) {
+      rashiPinda += afterEkadhipatyaByRashi[r] * RASHI_MULA_GUNA[r];
+    }
+    let grahaPinda = 0;
+    for (const avP of AV_PLANETS) {
+      const occRashi = planetRashiLists[avP.key];
+      if (occRashi !== undefined) {
+        grahaPinda += afterEkadhipatyaByRashi[occRashi] * GRAHA_GUNA_MULTIPLIER[avP.key];
+      }
+    }
+    const shodhyaPinda = rashiPinda + grahaPinda;
 
     // Reorder by House 1..12 relative to Lagna
     const bindusByHouse: number[] = [];
@@ -329,6 +470,13 @@ export function calculateAshtakavarga(kundali: KundaliData): AshtakavargaReport 
       symbol: planet.symbol,
       totalBindus,
       bindusByHouse,
+      bindusByRashi,
+      afterTrikonaByRashi,
+      afterEkadhipatyaByRashi,
+      rashiPinda,
+      grahaPinda,
+      shodhyaPinda,
+      kakshaPrastarakaByRashi,
       strongestHouses,
     };
   });
@@ -381,6 +529,7 @@ export function calculateAshtakavarga(kundali: KundaliData): AshtakavargaReport 
   });
 
   const totalSavBindus = houses.reduce((sum, h) => sum + h.savBindus, 0);
+  const totalShodhyaPinda = planetRows.reduce((sum, row) => sum + row.shodhyaPinda, 0);
   const strongHouses = houses.filter((h) => h.tier === 'strong');
   const balancedHouses = houses.filter((h) => h.tier === 'balanced');
   const effortHouses = houses.filter((h) => h.tier === 'effort');
@@ -420,6 +569,7 @@ export function calculateAshtakavarga(kundali: KundaliData): AshtakavargaReport 
     planetRows,
     houses,
     totalSavBindus,
+    totalShodhyaPinda,
     strongHouses,
     balancedHouses,
     effortHouses,
@@ -427,6 +577,39 @@ export function calculateAshtakavarga(kundali: KundaliData): AshtakavargaReport 
     incomeVsExpenseHi,
     kendraAvg,
     trikonaAvg,
+  };
+}
+
+/**
+ * Resolve BPHS 3°45' Kaksha Prastaraka Transit Strength for any transiting planet longitude.
+ */
+export function getKakshaTransitStatus(
+  report: AshtakavargaReport,
+  planetKey: AshtakavargaPlanetKey,
+  transitSiderealLon: number
+): KakshaTransitStatus {
+  const norm = ((transitSiderealLon % 360) + 360) % 360;
+  const rashiIndex = Math.floor(norm / 30) % 12;
+  const degreeInSign = norm - rashiIndex * 30;
+  const kakshaIndex = Math.min(7, Math.floor(degreeInSign / 3.75));
+  const kakshaLord = KAKSHA_LORD_ORDER[kakshaIndex];
+  const kakshaLordHi = KAKSHA_LORD_NAMES_HI[kakshaLord];
+  const row = report.planetRows.find((r) => r.key === planetKey) ?? report.planetRows[0];
+  const bavInSign = row.bindusByRashi[rashiIndex] ?? 4;
+  const hasBindu = Boolean(row.kakshaPrastarakaByRashi[rashiIndex]?.[kakshaIndex]);
+
+  return {
+    rashiIndex,
+    rashiNameHi: RASHI_NAMES_HI[rashiIndex],
+    degreeInSign: Number(degreeInSign.toFixed(2)),
+    kakshaIndex,
+    kakshaLord,
+    kakshaLordHi,
+    hasBindu,
+    bavInSign,
+    summaryHi: hasBindu
+      ? `${row.nameHi} का ${RASHI_NAMES_HI[rashiIndex]} में ${kakshaLordHi} कक्षा (${kakshaIndex + 1}/8) गोचर बिंदु-संपन्न व शुभ फलदायी है (BAV ${bavInSign}/8)।`
+      : `${row.nameHi} का ${RASHI_NAMES_HI[rashiIndex]} में ${kakshaLordHi} कक्षा (${kakshaIndex + 1}/8) गोचर शून्य-कक्षा में है — इस चरण में धैर्य व मध्यम गति उत्तम रहेगी (BAV ${bavInSign}/8)।`,
   };
 }
 

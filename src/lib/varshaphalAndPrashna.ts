@@ -1,38 +1,17 @@
 import { CityLocation } from '../data/indianCities';
 import {
+  PLANET_NAMES_HI,
+  RASHI_LORD_KEY,
+  RASHI_NAMES_HI,
+  signedAngleDiff,
+  utcMsToCityDateParts,
+} from './jyotishCore';
+import {
   KundaliData,
   KundaliPlanetPosition,
   PlanetKey,
-  RASHI_NAMES_HI,
   calculateVedicKundali,
 } from './vedicKundali';
-
-const RASHI_LORD_KEYS: PlanetKey[] = [
-  'mars',
-  'venus',
-  'mercury',
-  'moon',
-  'sun',
-  'mercury',
-  'venus',
-  'mars',
-  'jupiter',
-  'saturn',
-  'saturn',
-  'jupiter',
-];
-
-const PLANET_NAME_HI: Record<PlanetKey, string> = {
-  sun: 'सूर्य',
-  moon: 'चन्द्र',
-  mars: 'मंगल',
-  mercury: 'बुध',
-  jupiter: 'बृहस्पति',
-  venus: 'शुक्र',
-  saturn: 'शनि',
-  rahu: 'राहु',
-  ketu: 'केतु',
-};
 
 // Average daily speed order (fastest to slowest) for Tajika Itthasala / Ishrafa
 const PLANET_SPEED_RANK: Record<PlanetKey, number> = {
@@ -81,15 +60,24 @@ const MUDDA_ORDER: { key: PlanetKey; days: number; themeHi: string }[] = [
   { key: 'venus', days: 61, themeHi: 'सुख-साधन, कला, दांपत्य सौहार्द व आर्थिक लाभ' },
 ];
 
-function mod360(deg: number): number {
-  const m = deg % 360;
-  return m < 0 ? m + 360 : m;
-}
+const HI_MONTHS_SHORT = [
+  'जन',
+  'फ़र',
+  'मार्च',
+  'अप्रै',
+  'मई',
+  'जून',
+  'जुला',
+  'अग',
+  'सित',
+  'अक्टू',
+  'नव',
+  'दिस',
+];
 
-function signedAngleDiff(target: number, current: number): number {
-  let d = mod360(target - current);
-  if (d > 180) d -= 360;
-  return d;
+function formatCityDateHi(utcMs: number, tzOffsetHours: number): string {
+  const parts = utcMsToCityDateParts(utcMs, tzOffsetHours);
+  return `${parts.day} ${HI_MONTHS_SHORT[parts.month - 1] ?? ''} ${parts.year}`;
 }
 
 function formatDateHi(d: Date): string {
@@ -98,23 +86,6 @@ function formatDateHi(d: Date): string {
     month: 'short',
     year: 'numeric',
   });
-}
-
-function toLocalDateStr(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-function toLocalTimeStr(d: Date): string {
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${hh}:${mm}`;
-}
-
-function getDateFromCityLocalMs(ms: number): Date {
-  return new Date(ms);
 }
 
 // ============================================================================
@@ -180,56 +151,73 @@ export interface VarshaphalReport {
 }
 
 /**
- * Finds the exact local timestamp (within ~1 minute) when Sidereal Sun returns
- * to the exact Natal Sun longitude in `targetYear`.
+ * Finds the exact UTC timestamp and city-local wall-clock time (within < 0.0005°,
+ * i.e. ~45 seconds precision) when Sidereal Sun returns to the exact Natal Sun
+ * longitude in `targetYear`, completely independent of the user's browser timezone.
  */
 function findSolarReturnLocalDate(
   natalKundali: KundaliData,
   targetYear: number,
   city: CityLocation
-): { returnDate: Date; varshaKundali: KundaliData } {
+): {
+  returnDate: Date;
+  returnCityParts: ReturnType<typeof utcMsToCityDateParts>;
+  varshaKundali: KundaliData;
+} {
   const natalSun = natalKundali.planets.find((p) => p.key === 'sun');
   const targetSunLon = natalSun?.siderealLon ?? 0;
 
   const [, birthMonthStr, birthDayStr] = natalKundali.birthDateStr.split('-');
-  const [birthHhStr, birthMmStr] = natalKundali.birthTimeStr.split(':');
+  const [birthHhStr, birthMmStr, birthSsStr] = natalKundali.birthTimeStr.split(':');
   const bMonth = (Number(birthMonthStr) || 1) - 1;
   const bDay = Number(birthDayStr) || 1;
   const bHh = Number(birthHhStr) || 12;
   const bMm = Number(birthMmStr) || 0;
+  const bSs = Number(birthSsStr) || 0;
 
-  // Initial estimate in local time
-  let guessMs = new Date(targetYear, bMonth, bDay, bHh, bMm, 0).getTime();
+  // Initial estimate in true UTC epoch ms anchored directly to target city offset
+  let guessUtcMs =
+    Date.UTC(targetYear, bMonth, bDay, bHh, bMm, bSs) - city.tzOffset * 3600000;
 
-  // Newton / fixed-rate iterations (Sun moves ~0.985647° per day)
-  for (let i = 0; i < 6; i++) {
-    const probeDate = getDateFromCityLocalMs(guessMs);
+  // Secant / Tropical-Solar-Motion iterations (Sun moves ~0.985647° per day)
+  for (let i = 0; i < 8; i++) {
+    const parts = utcMsToCityDateParts(guessUtcMs, city.tzOffset);
+    const probeDate = new Date(guessUtcMs);
     const probeKundali = calculateVedicKundali({
       name: natalKundali.name,
-      birthDateStr: toLocalDateStr(probeDate),
-      birthTimeStr: toLocalTimeStr(probeDate),
+      birthDateStr: parts.dateStr,
+      birthTimeStr: parts.timeWithSecStr,
       city,
       referenceDate: probeDate,
     });
     const curSunLon =
       probeKundali.planets.find((p) => p.key === 'sun')?.siderealLon ?? 0;
     const diffDeg = signedAngleDiff(targetSunLon, curSunLon);
-    if (Math.abs(diffDeg) < 0.002) {
-      return { returnDate: probeDate, varshaKundali: probeKundali };
+    if (Math.abs(diffDeg) < 0.0005) {
+      return {
+        returnDate: probeDate,
+        returnCityParts: parts,
+        varshaKundali: probeKundali,
+      };
     }
-    const deltaDays = diffDeg / 0.985647;
-    guessMs += deltaDays * 86400000;
+    const deltaDays = Math.max(-5, Math.min(5, diffDeg / 0.985647));
+    guessUtcMs += deltaDays * 86400000;
   }
 
-  const finalDate = getDateFromCityLocalMs(guessMs);
+  const finalParts = utcMsToCityDateParts(guessUtcMs, city.tzOffset);
+  const finalDate = new Date(guessUtcMs);
   const finalKundali = calculateVedicKundali({
     name: natalKundali.name,
-    birthDateStr: toLocalDateStr(finalDate),
-    birthTimeStr: toLocalTimeStr(finalDate),
+    birthDateStr: finalParts.dateStr,
+    birthTimeStr: finalParts.timeWithSecStr,
     city,
     referenceDate: finalDate,
   });
-  return { returnDate: finalDate, varshaKundali: finalKundali };
+  return {
+    returnDate: finalDate,
+    returnCityParts: finalParts,
+    varshaKundali: finalKundali,
+  };
 }
 
 function getMunthaGuidance(house: number): {
@@ -321,7 +309,7 @@ export function calculateVarshaphal(
   const birthYear = Number(natalKundali.birthDateStr.split('-')[0]) || 1995;
   const completedAge = Math.max(0, targetYear - birthYear);
 
-  const { returnDate, varshaKundali } = findSolarReturnLocalDate(
+  const { returnDate, returnCityParts, varshaKundali } = findSolarReturnLocalDate(
     natalKundali,
     targetYear,
     city
@@ -331,13 +319,13 @@ export function calculateVarshaphal(
   const munthaRashiIndex = (natalKundali.lagnaRashiIndex + completedAge) % 12;
   const munthaHouseInVarsha =
     ((munthaRashiIndex - varshaKundali.lagnaRashiIndex + 12) % 12) + 1;
-  const munthaLordKey = RASHI_LORD_KEYS[munthaRashiIndex];
+  const munthaLordKey = RASHI_LORD_KEY[munthaRashiIndex];
   const munthaGuidance = getMunthaGuidance(munthaHouseInVarsha);
 
   // 2. Varshesh (Year Lord) selection among Pancha-Adhikaris
-  const natalLagneshKey = RASHI_LORD_KEYS[natalKundali.lagnaRashiIndex];
-  const varshaLagneshKey = RASHI_LORD_KEYS[varshaKundali.lagnaRashiIndex];
-  const isDayBirth = returnDate.getHours() >= 6 && returnDate.getHours() < 18;
+  const natalLagneshKey = RASHI_LORD_KEY[natalKundali.lagnaRashiIndex];
+  const varshaLagneshKey = RASHI_LORD_KEY[varshaKundali.lagnaRashiIndex];
+  const isDayBirth = returnCityParts.hours >= 6 && returnCityParts.hours < 18;
   const dinRatriKey: PlanetKey = isDayBirth ? 'sun' : 'moon';
 
   const candidates: { key: PlanetKey; roleHi: string; bonus: number }[] = [
@@ -388,7 +376,7 @@ export function calculateVarshaphal(
   const tajikaYogas: TajikaYogaFinding[] = [];
   const moonPos = varshaKundali.planets.find((p) => p.key === 'moon')!;
   const tenthRashi = (varshaKundali.lagnaRashiIndex + 9) % 12;
-  const tenthLordKey = RASHI_LORD_KEYS[tenthRashi];
+  const tenthLordKey = RASHI_LORD_KEY[tenthRashi];
   const tenthLordPos = varshaKundali.planets.find((p) => p.key === tenthLordKey)!;
 
   const lagnaCareerAspect = detectTajikaAspect(varshaLagneshPos, tenthLordPos);
@@ -471,11 +459,11 @@ export function calculateVarshaphal(
     const isCurrent = todayMs >= start.getTime() && todayMs < end.getTime();
     return {
       planetKey: entry.key,
-      planetNameHi: PLANET_NAME_HI[entry.key],
+      planetNameHi: PLANET_NAMES_HI[entry.key],
       startDate: start,
       endDate: end,
-      startLabelHi: formatDateHi(start),
-      endLabelHi: formatDateHi(end),
+      startLabelHi: formatCityDateHi(start.getTime(), city.tzOffset),
+      endLabelHi: formatCityDateHi(end.getTime(), city.tzOffset),
       days: entry.days,
       themeHi: entry.themeHi,
       isCurrent,
@@ -526,15 +514,15 @@ export function calculateVarshaphal(
     targetYear,
     completedAge,
     solarReturnDate: returnDate,
-    solarReturnDateStrHi: formatDateHi(returnDate),
-    solarReturnTimeStr: toLocalTimeStr(returnDate),
+    solarReturnDateStrHi: formatCityDateHi(returnDate.getTime(), city.tzOffset),
+    solarReturnTimeStr: returnCityParts.timeStr,
     varshaKundali,
     muntha: {
       rashiIndex: munthaRashiIndex,
       rashiNameHi: RASHI_NAMES_HI[munthaRashiIndex],
       houseInVarsha: munthaHouseInVarsha,
       lordKey: munthaLordKey,
-      lordNameHi: PLANET_NAME_HI[munthaLordKey],
+      lordNameHi: PLANET_NAMES_HI[munthaLordKey],
       ...munthaGuidance,
     },
     varshesh: {
@@ -658,10 +646,11 @@ export function calculatePrashnaKundali(params: {
   const topic =
     PRASHNA_TOPICS.find((t) => t.id === topicId) ?? PRASHNA_TOPICS[0];
 
+  const castCityParts = utcMsToCityDateParts(moment.getTime(), city.tzOffset);
   const baseKundali = calculateVedicKundali({
     name: 'प्रश्न कुंडली',
-    birthDateStr: toLocalDateStr(moment),
-    birthTimeStr: toLocalTimeStr(moment),
+    birthDateStr: castCityParts.dateStr,
+    birthTimeStr: castCityParts.timeWithSecStr,
     city,
     referenceDate: moment,
   });
@@ -702,9 +691,9 @@ export function calculatePrashnaKundali(params: {
   }
 
   const lagnaIdx = prashnaKundali.lagnaRashiIndex;
-  const lagneshKey = RASHI_LORD_KEYS[lagnaIdx];
+  const lagneshKey = RASHI_LORD_KEY[lagnaIdx];
   const targetRashiIdx = (lagnaIdx + topic.targetHouse - 1) % 12;
-  const karyeshKey = RASHI_LORD_KEYS[targetRashiIdx];
+  const karyeshKey = RASHI_LORD_KEY[targetRashiIdx];
 
   const lagnesh = prashnaKundali.planets.find((p) => p.key === lagneshKey)!;
   const karyesh = prashnaKundali.planets.find((p) => p.key === karyeshKey)!;
@@ -839,8 +828,8 @@ export function calculatePrashnaKundali(params: {
 
   return {
     castAt: moment,
-    castDateStrHi: formatDateHi(moment),
-    castTimeStr: toLocalTimeStr(moment),
+    castDateStrHi: formatCityDateHi(moment.getTime(), city.tzOffset) || formatDateHi(moment),
+    castTimeStr: castCityParts.timeStr,
     prashnaNumber: cleanNum,
     topic,
     questionText: questionText.trim() || topic.sampleQuestionHi,

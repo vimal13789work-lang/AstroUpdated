@@ -222,6 +222,14 @@ export interface DashaElapsedMetrics {
 export interface VimshottariResult {
   birthMoon: BirthMoonPosition;
   birthBalanceLabelHi: string;
+  birthBalanceBreakdown?: {
+    nakshatraNameHi: string;
+    nakshatraPada: number;
+    degRemainingInNakshatra: number;
+    years: number;
+    months: number;
+    days: number;
+  };
   referenceDateStrHi: string;
   mahadashas: MahadashaPeriod[];
   activeMahadasha: MahadashaPeriod;
@@ -234,11 +242,20 @@ export interface VimshottariResult {
     endStrHi: string;
   };
   activePratyantardashas: AntardashaPeriod[];
+  activeSookshmaDasha?: {
+    planet: DashaPlanetMeta;
+    startDate: Date;
+    endDate: Date;
+    startStrHi: string;
+    endStrHi: string;
+  };
+  activeSookshmaDashas?: AntardashaPeriod[];
   remainingMahaHi: string;
   remainingAntarHi: string;
   mahaElapsed: DashaElapsedMetrics;
   antarElapsed: DashaElapsedMetrics;
   pratyantarElapsed: DashaElapsedMetrics;
+  sookshmaElapsed?: DashaElapsedMetrics;
   spiritualSynthesisHi: string;
 }
 
@@ -279,19 +296,30 @@ export function calculateVimshottariDasha(
   referenceDate: Date
 ): VimshottariResult {
   const [yStr, mStr, dStr] = profile.birthDateStr.split('-');
-  const [hhStr, mmStr] = profile.birthTimeStr.split(':');
+  const [hhStr, mmStr, ssStr] = profile.birthTimeStr.split(':');
 
-  const bYear = Math.max(1900, Math.min(2100, Number(yStr) || 1995));
-  const bMonth = Math.max(1, Math.min(12, Number(mStr) || 8));
-  const bDay = Math.max(1, Math.min(31, Number(dStr) || 15));
-  const bHour = Math.max(0, Math.min(23, Number(hhStr) || 8));
-  const bMin = Math.max(0, Math.min(59, Number(mmStr) || 30));
-  const localMinutes = bHour * 60 + bMin;
+  const parsedY = Number(yStr);
+  const bYear =
+    Number.isFinite(parsedY) && parsedY >= 1700 && parsedY <= 2300
+      ? Math.trunc(parsedY)
+      : 1995;
+  const parsedM = Number(mStr);
+  const bMonth = Number.isFinite(parsedM) ? Math.max(1, Math.min(12, Math.trunc(parsedM))) : 8;
+  const parsedD = Number(dStr);
+  const bDay = Number.isFinite(parsedD) ? Math.max(1, Math.min(31, Math.trunc(parsedD))) : 15;
+  const parsedH = hhStr !== undefined && hhStr !== '' ? Number(hhStr) : NaN;
+  const bHour = Number.isFinite(parsedH) ? Math.max(0, Math.min(23, Math.trunc(parsedH))) : 8;
+  const parsedMin = mmStr !== undefined && mmStr !== '' ? Number(mmStr) : NaN;
+  const bMin = Number.isFinite(parsedMin) ? Math.max(0, Math.min(59, Math.trunc(parsedMin))) : 30;
+  const parsedSec = ssStr !== undefined && ssStr !== '' ? Number(ssStr) : NaN;
+  const bSec = Number.isFinite(parsedSec) ? Math.max(0, Math.min(59, Math.trunc(parsedSec))) : 0;
+  const localMinutes = bHour * 60 + bMin + bSec / 60;
 
   const birthMoon = getBirthMoonPosition(bYear, bMonth, bDay, localMinutes, profile.tzOffset);
 
-  // Convert local birth date/time to UTC timestamp
-  const birthMs = Date.UTC(bYear, bMonth - 1, bDay, bHour, bMin) - profile.tzOffset * 3600000;
+  // Convert local birth date/time (to second precision) to UTC timestamp
+  const birthMs =
+    Date.UTC(bYear, bMonth - 1, bDay, bHour, bMin, bSec) - profile.tzOffset * 3600000;
   // Reference evaluation timestamp at noon of selected date
   const refMs = Date.UTC(
     referenceDate.getFullYear(),
@@ -468,8 +496,93 @@ export function calculateVimshottariDasha(
     }
   }
 
-  const buildElapsedMetrics = (startMs: number, endMs: number): DashaElapsedMetrics => {
-    const spanMs = Math.max(MS_PER_DAY, endMs - startMs);
+  // Compute active Sookshma Dasha (Level 4) inside activePratyantardasha
+  const pratPlanetIdx = VIMSHOTTARI_PLANETS.findIndex(
+    (p) => p.key === activePratyantardasha.planet.key
+  );
+  const fullPratMs = (fullAntarMs * activePratyantardasha.planet.years) / 120;
+  const pratVirtualStartMs = activePratyantardasha.endDate.getTime() - fullPratMs;
+
+  let sookCursorMs = pratVirtualStartMs;
+  const activeSookshmaDashas: AntardashaPeriod[] = [];
+  let activeSookshmaDasha = {
+    planet: activePratyantardasha.planet,
+    startDate: activePratyantardasha.startDate,
+    endDate: activePratyantardasha.endDate,
+    startStrHi: activePratyantardasha.startStrHi,
+    endStrHi: activePratyantardasha.endStrHi,
+  };
+
+  for (let s = 0; s < 9; s++) {
+    const sIdx = (pratPlanetIdx + s) % 9;
+    const sPlanet = VIMSHOTTARI_PLANETS[sIdx];
+    const sookMs = (fullPratMs * sPlanet.years) / 120;
+    const sStart = sookCursorMs;
+    const sEnd = sookCursorMs + sookMs;
+    sookCursorMs = sEnd;
+
+    if (sEnd <= activePratyantardasha.startDate.getTime()) {
+      continue;
+    }
+
+    const sDisplayStart = Math.max(sStart, activePratyantardasha.startDate.getTime());
+    const sDisplayEnd = Math.min(sEnd, activePratyantardasha.endDate.getTime());
+    const isSookActive = refMs >= sDisplayStart && refMs < sDisplayEnd;
+    const sSpan = Math.max(1, sDisplayEnd - sDisplayStart);
+    const sProgressPct = isSookActive
+      ? Math.max(0, Math.min(100, Math.round(((refMs - sDisplayStart) / sSpan) * 100)))
+      : refMs >= sDisplayEnd
+      ? 100
+      : 0;
+
+    const clampedStart = new Date(sDisplayStart);
+    const clampedEnd = new Date(sDisplayEnd);
+    const startStrHi = formatShortHindiDate(clampedStart);
+    const endStrHi = formatShortHindiDate(clampedEnd);
+
+    activeSookshmaDashas.push({
+      planet: sPlanet,
+      startDate: clampedStart,
+      endDate: clampedEnd,
+      startStrHi,
+      endStrHi,
+      isActive: isSookActive,
+      progressPct: sProgressPct,
+    });
+
+    if (isSookActive) {
+      activeSookshmaDasha = {
+        planet: sPlanet,
+        startDate: clampedStart,
+        endDate: clampedEnd,
+        startStrHi,
+        endStrHi,
+      };
+    }
+  }
+  if (
+    activeSookshmaDashas.length > 0 &&
+    !activeSookshmaDashas.some((sd) => sd.isActive)
+  ) {
+    const fallbackSook =
+      refMs < activePratyantardasha.startDate.getTime()
+        ? activeSookshmaDashas[0]
+        : activeSookshmaDashas[activeSookshmaDashas.length - 1];
+    activeSookshmaDasha = {
+      planet: fallbackSook.planet,
+      startDate: fallbackSook.startDate,
+      endDate: fallbackSook.endDate,
+      startStrHi: fallbackSook.startStrHi,
+      endStrHi: fallbackSook.endStrHi,
+    };
+  }
+
+  const buildElapsedMetrics = (
+    startMs: number,
+    endMs: number,
+    allowSubDay = false
+  ): DashaElapsedMetrics => {
+    const spanMs = Math.max(allowSubDay ? 60000 : MS_PER_DAY, endMs - startMs);
     const clampedElapsedMs = Math.max(0, Math.min(spanMs, refMs - startMs));
     const remainingMs = Math.max(0, spanMs - clampedElapsedMs);
     const elapsedPctExact = Math.round((clampedElapsedMs / spanMs) * 1000) / 10;
@@ -500,25 +613,50 @@ export function calculateVimshottariDasha(
     activePratyantardasha.startDate.getTime(),
     activePratyantardasha.endDate.getTime()
   );
+  const sookshmaElapsed = buildElapsedMetrics(
+    activeSookshmaDasha.startDate.getTime(),
+    activeSookshmaDasha.endDate.getTime(),
+    true
+  );
 
   const remainingMahaHi = mahaElapsed.remainingDurationHi;
   const remainingAntarHi = antarElapsed.remainingDurationHi;
   const birthBalanceLabelHi = `${startPlanet.nameHi} — ${formatDurationYMD(birthBalanceMs)}`;
 
+  const totalBalDays = Math.max(0, Math.round(birthBalanceMs / MS_PER_DAY));
+  const balYears = Math.floor(totalBalDays / 365.2425);
+  const balRemAfterY = Math.max(0, Math.round(totalBalDays - balYears * 365.2425));
+  const balMonths = Math.floor(balRemAfterY / 30.437);
+  const balDays = Math.max(0, Math.round(balRemAfterY - balMonths * 30.437));
+  const degRemainingInNakshatra = Number(
+    ((1 - birthMoon.elapsedFractionInNakshatra) * (360 / 27)).toFixed(3)
+  );
+
   return {
     birthMoon,
     birthBalanceLabelHi,
+    birthBalanceBreakdown: {
+      nakshatraNameHi: birthMoon.nakshatraNameHi,
+      nakshatraPada: birthMoon.nakshatraPada,
+      degRemainingInNakshatra,
+      years: balYears,
+      months: balMonths,
+      days: balDays,
+    },
     referenceDateStrHi: formatShortHindiDate(referenceDate),
     mahadashas,
     activeMahadasha,
     activeAntardasha,
     activePratyantardasha,
     activePratyantardashas,
+    activeSookshmaDasha,
+    activeSookshmaDashas,
     remainingMahaHi,
     remainingAntarHi,
     mahaElapsed,
     antarElapsed,
     pratyantarElapsed,
+    sookshmaElapsed,
     spiritualSynthesisHi: buildPhaseSynthesisHi(
       activeMahadasha.planet,
       activeAntardasha.planet

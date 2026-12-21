@@ -1,3 +1,5 @@
+import { calculatePlacidusSiderealCusps } from './highPrecisionEphemeris';
+import { toJulianDayUTC } from './jyotishCore';
 import {
   DignityLevel,
   KundaliData,
@@ -6,7 +8,20 @@ import {
   RASHI_NAMES_HI,
 } from './vedicKundali';
 
-export type VargaChartId = 'D1' | 'D2' | 'D7' | 'D9' | 'D10' | 'chalit';
+export type VargaChartId =
+  | 'D1'
+  | 'D2'
+  | 'D3'
+  | 'D4'
+  | 'D7'
+  | 'D9'
+  | 'D10'
+  | 'D12'
+  | 'D16'
+  | 'D24'
+  | 'D30'
+  | 'D60'
+  | 'chalit';
 
 export interface VargaChartMeta {
   id: VargaChartId;
@@ -22,57 +37,128 @@ export const VARGA_CHART_LIST: VargaChartMeta[] = [
     id: 'D1',
     shortLabelHi: 'D1 लग्न',
     titleHi: 'लग्न कुंडली (D1 — राशि चक्र)',
-    subtitleEn: 'Rashi / Natal Chart',
+    subtitleEn: 'D1 · Rashi Natal',
     domainHi: 'समग्र व्यक्तित्व, शरीर व जीवन का मूल आधार',
     descriptionHi:
       'जन्म के समय ग्रहों की वास्तविक राशि स्थिति। सभी वर्ग कुंडलियों और दशा फलादेश का मुख्य आधार।',
   },
   {
-    id: 'D10',
-    shortLabelHi: 'D10 दशमांश',
-    titleHi: 'दशमांश कुंडली (D10 — कर्म व करियर)',
-    subtitleEn: 'Dashamsha · Career & Status',
-    domainHi: 'व्यवसाय, पदोन्नति, सामाजिक प्रतिष्ठा व कर्मक्षेत्र',
-    descriptionHi:
-      'प्रत्येक राशि के १० भाग (३° प्रति भाग) से निर्मित। नौकरी, व्यवसाय, नेतृत्व और कार्यक्षेत्र की सफलता का सूक्ष्म दर्पण।',
-  },
-  {
     id: 'D9',
     shortLabelHi: 'D9 नवांश',
     titleHi: 'नवांश कुंडली (D9 — विवाह व ग्रह बल)',
-    subtitleEn: 'Navamsha · Marriage & Dharma',
+    subtitleEn: 'D9 · Navamsha (Marriage)',
     domainHi: 'दांपत्य सुख, जीवनसाथी, भाग्य व ग्रहों का वास्तविक बल',
     descriptionHi:
       'प्रत्येक राशि के ९ भाग (३°२०′ प्रति भाग)। विवाह अनुकूलता, उत्तरार्ध जीवन तथा ग्रहों के वर्गोत्तम बल का निर्णायक चक्र।',
   },
   {
-    id: 'D7',
-    shortLabelHi: 'D7 सप्तांश',
-    titleHi: 'सप्तांश कुंडली (D7 — संतान व सृजन)',
-    subtitleEn: 'Saptamsha · Progeny & Creativity',
-    domainHi: 'संतान सुख, रचनात्मकता, शिष्य परंपरा व वंश वृद्धि',
+    id: 'D10',
+    shortLabelHi: 'D10 दशमांश',
+    titleHi: 'दशमांश कुंडली (D10 — कर्म व करियर)',
+    subtitleEn: 'D10 · Dashamsha (Career)',
+    domainHi: 'व्यवसाय, पदोन्नति, सामाजिक प्रतिष्ठा व कर्मक्षेत्र',
     descriptionHi:
-      'प्रत्येक राशि के ७ भाग (४°१७′ प्रति भाग) से निर्मित। संतान प्राप्ति, उनका स्वभाव एवं सृजनात्मक उपलब्धियों का सूचक।',
+      'प्रत्येक राशि के १० भाग (३° प्रति भाग) से निर्मित। नौकरी, व्यवसाय, नेतृत्व और कार्यक्षेत्र की सफलता का सूक्ष्म दर्पण।',
+  },
+  {
+    id: 'chalit',
+    shortLabelHi: 'श्रीपति भाव चलित',
+    titleHi: 'श्रीपति भाव चलित चक्र (Sripati Bhava Chalit)',
+    subtitleEn: 'Sripati Bhava Chalit',
+    domainHi: 'लग्न व दशम मध्य (MC) आधारित वास्तविक भाव-संधि प्रभाव',
+    descriptionHi:
+      'जन्म अक्षांश व दशम मध्य (MC) से त्रिसंयोजित श्रीपति भाव मध्य एवं भाव संधि के अनुसार ग्रहों का वास्तविक भाव प्रभाव।',
   },
   {
     id: 'D2',
     shortLabelHi: 'D2 होरा',
     titleHi: 'होरा कुंडली (D2 — धन व समृद्धि)',
-    subtitleEn: 'Hora · Wealth & Resources',
+    subtitleEn: 'D2 · Hora (Wealth)',
     domainHi: 'संचित संपत्ति, आर्थिक क्षमता व श्रम बनाम सहज धन',
     descriptionHi:
       'प्रत्येक राशि के २ भाग (१५° सूर्य होरा / १५° चन्द्र होरा)। स्वप्रयास (सिंह) तथा परिवार-सहयोग (कर्क) से धन संचय दर्शाती है।',
   },
   {
-    id: 'chalit',
-    shortLabelHi: 'भाव चलित',
-    titleHi: 'भाव चलित चक्र (Bhava Chalit)',
-    subtitleEn: 'Cuspal Midpoint Shift Chart',
-    domainHi: 'भाव संधि के अनुसार ग्रहों का वास्तविक भाव-प्रभाव',
+    id: 'D3',
+    shortLabelHi: 'D3 द्रेष्काण',
+    titleHi: 'द्रेष्काण कुंडली (D3 — पराक्रम व सहोदर)',
+    subtitleEn: 'D3 · Drekkana (Courage)',
+    domainHi: 'साहस, भाई-बहन, लेखन-कौशल व पहल क्षमता',
     descriptionHi:
-      'लग्न अंश को प्रथम भाव का मध्य मानकर (±१५° सीमा) गणना। जो ग्रह राशि संधि के पास हों वे अगले या पिछले भाव का फल देते हैं।',
+      'प्रत्येक राशि के ३ भाग (१०° प्रति भाग)। भाई-बहन से संबंध, आंतरिक साहस और संकल्प-सिद्धि का सूचक।',
+  },
+  {
+    id: 'D4',
+    shortLabelHi: 'D4 चतुर्थांश',
+    titleHi: 'चतुर्थांश कुंडली (D4 — भूमि व स्थायी सुख)',
+    subtitleEn: 'D4 · Chaturthamsha (Assets)',
+    domainHi: 'अचल संपत्ति, भवन, निवास-स्थान एवं भाग्योदय',
+    descriptionHi:
+      'प्रत्येक राशि के ४ भाग (७°३०′ प्रति भाग)। भूमि-भवन, स्थायी निवास और पारिवारिक सुख-संतोष का विश्लेषण।',
+  },
+  {
+    id: 'D7',
+    shortLabelHi: 'D7 सप्तांश',
+    titleHi: 'सप्तांश कुंडली (D7 — संतान व सृजन)',
+    subtitleEn: 'D7 · Saptamsha (Progeny)',
+    domainHi: 'संतान सुख, रचनात्मकता, शिष्य परंपरा व वंश वृद्धि',
+    descriptionHi:
+      'प्रत्येक राशि के ७ भाग (४°१७′ प्रति भाग) से निर्मित। संतान प्राप्ति, उनका स्वभाव एवं सृजनात्मक उपलब्धियों का सूचक।',
+  },
+  {
+    id: 'D12',
+    shortLabelHi: 'D12 द्वादशांश',
+    titleHi: 'द्वादशांश कुंडली (D12 — माता-पिता व वंश)',
+    subtitleEn: 'D12 · Dwadashamsha (Lineage)',
+    domainHi: 'माता-पिता, पैतृक विरासत एवं कुल परंपरा',
+    descriptionHi:
+      'प्रत्येक राशि के १२ भाग (२°३०′ प्रति भाग)। माता-पिता के सुख, पितृ-आशीर्वाद व वंशानुगत संस्कारों का दर्पण।',
+  },
+  {
+    id: 'D16',
+    shortLabelHi: 'D16 षोडशांश',
+    titleHi: 'षोडशांश कुंडली (D16 — वाहन व ऐश्वर्य)',
+    subtitleEn: 'D16 · Shodashamsha (Vehicles)',
+    domainHi: 'वाहन सुख, मानसिक प्रसन्नता व भौतिक सुविधाएँ',
+    descriptionHi:
+      'प्रत्येक राशि के १६ भाग (१°५२′३०″)। वाहन, सुख-साधन और जीवन के भावनात्मक सुख-आनंद का सूक्ष्म मापक।',
+  },
+  {
+    id: 'D24',
+    shortLabelHi: 'D24 चतुर्विंशांश',
+    titleHi: 'चतुर्विंशांश कुंडली (D24 — उच्च विद्या व ज्ञान)',
+    subtitleEn: 'D24 · Chaturvimshamsha (Learning)',
+    domainHi: 'उच्च शिक्षा, उपाधि, शोध एवं आध्यात्मिक बोध',
+    descriptionHi:
+      'प्रत्येक राशि के २४ भाग (१°१५′ प्रति भाग)। विद्या, अकादमिक सिद्धि, शास्त्र-ज्ञान व बुद्धि की गहराई।',
+  },
+  {
+    id: 'D30',
+    shortLabelHi: 'D30 त्रिशांश',
+    titleHi: 'त्रिशांश कुंडली (D30 — अरिष्ट व सुरक्षा)',
+    subtitleEn: 'D30 · Trimshamsha (Resilience)',
+    domainHi: 'जीवन संकटों से रक्षा, स्वास्थ्य सतर्कता एवं चारित्रिक दृढ़ता',
+    descriptionHi:
+      'सम-विषम राशि अंश नियम से पंचतत्त्व ग्रहों द्वारा निर्मित। जीवन की चुनौतियों, स्वास्थ्य और आंतरिक संयम का विश्लेषण।',
+  },
+  {
+    id: 'D60',
+    shortLabelHi: 'D60 षष्ट्यंश',
+    titleHi: 'षष्ट्यंश कुंडली (D60 — सूक्ष्म पूर्वकर्म)',
+    subtitleEn: 'D60 · Shashtiamsha (Past Karma)',
+    domainHi: 'सूक्ष्मतम समय-विवेचन, पूर्वजन्म संस्कार एवं फल-निर्णय',
+    descriptionHi:
+      'प्रत्येक राशि के ६० सूक्ष्म भाग (०°३०′ प्रति भाग)। बृहत् पाराशर होरा शास्त्र का सर्वोच्च फलित बल चक्र।',
   },
 ];
+
+export interface SripatiBhavaCuspInfo {
+  houseNumber: number; // 1..12
+  bhavaMadhyaLon: number; // sidereal 0..360
+  sandhiStartLon: number; // sidereal 0..360
+  sandhiEndLon: number; // sidereal 0..360
+  spanDeg: number;
+}
 
 export interface VargaPlanetPlacement {
   planet: KundaliPlanetPosition;
@@ -83,6 +169,8 @@ export interface VargaPlanetPlacement {
   dignityLabelHi: string;
   isVargottama: boolean; // same sign in D1 and D9
   shiftedFromD1House: number | null; // non-null if Bhava Chalit house != D1 house
+  shashtiamshaNameHi?: string;
+  shashtiamshaBenefic?: boolean;
 }
 
 export interface VargaHouseCell {
@@ -111,6 +199,7 @@ export interface ComputedVargaChart {
     moonHoraPlanets: KundaliPlanetPosition[];
     summaryHi: string;
   };
+  sripatiCusps?: SripatiBhavaCuspInfo[];
   insightHeadlineHi: string;
   insightBodyHi: string;
 }
@@ -145,9 +234,84 @@ const DIGNITY_LABELS_HI: Record<DignityLevel, string> = {
   debilitated: 'नीच (सावधानी)',
 };
 
+// 60 Classical BPHS Shashtiamsha Names & Benefic Flag (indices 0..59 for odd signs)
+const D60_DEVATAS: ReadonlyArray<{ nameHi: string; isBenefic: boolean }> = [
+  { nameHi: 'घोर', isBenefic: false },
+  { nameHi: 'राक्षस', isBenefic: false },
+  { nameHi: 'देव', isBenefic: true },
+  { nameHi: 'कुबेर', isBenefic: true },
+  { nameHi: 'यक्ष', isBenefic: true },
+  { nameHi: 'किन्नर', isBenefic: true },
+  { nameHi: 'भ्रष्ट', isBenefic: false },
+  { nameHi: 'कुलघ्न', isBenefic: false },
+  { nameHi: 'गरल', isBenefic: false },
+  { nameHi: 'वह्नि', isBenefic: false },
+  { nameHi: 'माया', isBenefic: false },
+  { nameHi: 'पुरीषक', isBenefic: false },
+  { nameHi: 'अपांपति', isBenefic: true },
+  { nameHi: 'मरुत्वान्', isBenefic: true },
+  { nameHi: 'काल', isBenefic: false },
+  { nameHi: 'सर्प', isBenefic: false },
+  { nameHi: 'अमृत', isBenefic: true },
+  { nameHi: 'इन्दु', isBenefic: true },
+  { nameHi: 'मृदु', isBenefic: true },
+  { nameHi: 'कोमल', isBenefic: true },
+  { nameHi: 'हेरम्ब', isBenefic: true },
+  { nameHi: 'ब्रह्मा', isBenefic: true },
+  { nameHi: 'विष्णु', isBenefic: true },
+  { nameHi: 'महेश्वर', isBenefic: true },
+  { nameHi: 'देव', isBenefic: true },
+  { nameHi: 'आर्द्रा', isBenefic: true },
+  { nameHi: 'कलिनाश', isBenefic: true },
+  { nameHi: 'क्षितीश्वर', isBenefic: true },
+  { nameHi: 'कमलाकर', isBenefic: true },
+  { nameHi: 'गुलिक', isBenefic: false },
+  { nameHi: 'मृत्यु', isBenefic: false },
+  { nameHi: 'काल', isBenefic: false },
+  { nameHi: 'दावाग्नि', isBenefic: false },
+  { nameHi: 'घोर', isBenefic: false },
+  { nameHi: 'यम', isBenefic: false },
+  { nameHi: 'कण्टक', isBenefic: false },
+  { nameHi: 'सुधा', isBenefic: true },
+  { nameHi: 'अमृत', isBenefic: true },
+  { nameHi: 'पूर्णचन्द्र', isBenefic: true },
+  { nameHi: 'विषदग्ध', isBenefic: false },
+  { nameHi: 'कुलनाश', isBenefic: false },
+  { nameHi: 'वंशक्षय', isBenefic: false },
+  { nameHi: 'उत्पात', isBenefic: false },
+  { nameHi: 'काल', isBenefic: false },
+  { nameHi: 'सौम्य', isBenefic: true },
+  { nameHi: 'कोमल', isBenefic: true },
+  { nameHi: 'शीतल', isBenefic: true },
+  { nameHi: 'करालदंष्ट्र', isBenefic: false },
+  { nameHi: 'चन्द्रमुखी', isBenefic: true },
+  { nameHi: 'प्रवीण', isBenefic: true },
+  { nameHi: 'कालपावक', isBenefic: false },
+  { nameHi: 'दण्डायुध', isBenefic: false },
+  { nameHi: 'निर्मल', isBenefic: true },
+  { nameHi: 'सौम्य', isBenefic: true },
+  { nameHi: 'क्रूर', isBenefic: false },
+  { nameHi: 'अतिशीतल', isBenefic: true },
+  { nameHi: 'अमृत', isBenefic: true },
+  { nameHi: 'पयोधि', isBenefic: true },
+  { nameHi: 'भ्रमण', isBenefic: false },
+  { nameHi: 'चन्द्ररेखा', isBenefic: true },
+];
+
 function mod360(deg: number): number {
   const m = deg % 360;
   return m < 0 ? m + 360 : m;
+}
+
+function circularMidpoint(aDeg: number, bDeg: number): number {
+  const span = mod360(bDeg - aDeg);
+  return mod360(aDeg + span / 2);
+}
+
+function isAngleBetween(angle: number, start: number, end: number): boolean {
+  const a = mod360(angle - start);
+  const span = mod360(end - start);
+  return a < span;
 }
 
 function evaluateVargaDignity(key: PlanetKey, rashiIndex: number): DignityLevel {
@@ -165,11 +329,29 @@ export function getHoraRashiIndex(siderealLon: number): number {
   const lon = mod360(siderealLon);
   const rashiIndex = Math.floor(lon / 30) % 12;
   const degInSign = lon - rashiIndex * 30;
-  const isOddSign = rashiIndex % 2 === 0; // Mesha=0 (1st, odd), Vrishabha=1 (2nd, even)
+  const isOddSign = rashiIndex % 2 === 0;
   if (isOddSign) {
-    return degInSign < 15 ? 4 : 3; // 0-15° Leo (Sun), 15-30° Cancer (Moon)
+    return degInSign < 15 ? 4 : 3;
   }
-  return degInSign < 15 ? 3 : 4; // 0-15° Cancer (Moon), 15-30° Leo (Sun)
+  return degInSign < 15 ? 3 : 4;
+}
+
+/** Classical Parashari D3 Drekkana sign (1st, 5th, 9th from sign) */
+export function getDrekkanaRashiIndex(siderealLon: number): number {
+  const lon = mod360(siderealLon);
+  const rashiIndex = Math.floor(lon / 30) % 12;
+  const degInSign = lon - rashiIndex * 30;
+  const part = Math.min(2, Math.floor(degInSign / 10));
+  return (rashiIndex + part * 4) % 12;
+}
+
+/** Classical Parashari D4 Chaturthamsha sign (1st, 4th, 7th, 10th from sign) */
+export function getChaturthamshaRashiIndex(siderealLon: number): number {
+  const lon = mod360(siderealLon);
+  const rashiIndex = Math.floor(lon / 30) % 12;
+  const degInSign = lon - rashiIndex * 30;
+  const part = Math.min(3, Math.floor(degInSign / 7.5));
+  return (rashiIndex + part * 3) % 12;
 }
 
 /** Classical Parashari D7 Saptamsha sign */
@@ -199,8 +381,170 @@ export function getDashamshaRashiIndex(siderealLon: number): number {
   return (startSign + part) % 12;
 }
 
-/** Bhava Chalit house (1..12) using Equal-Midpoint Cuspal Sandhi (±15° around Lagna degree) */
-export function getBhavaChalitHouse(planetLon: number, lagnaLon: number): number {
+/** Classical Parashari D12 Dwadashamsha sign */
+export function getDwadashamshaRashiIndex(siderealLon: number): number {
+  const lon = mod360(siderealLon);
+  const rashiIndex = Math.floor(lon / 30) % 12;
+  const degInSign = lon - rashiIndex * 30;
+  const part = Math.min(11, Math.floor(degInSign / 2.5));
+  return (rashiIndex + part) % 12;
+}
+
+/** Classical Parashari D16 Shodashamsha sign */
+export function getShodashamshaRashiIndex(siderealLon: number): number {
+  const lon = mod360(siderealLon);
+  const rashiIndex = Math.floor(lon / 30) % 12;
+  const degInSign = lon - rashiIndex * 30;
+  const part = Math.min(15, Math.floor(degInSign / (30 / 16)));
+  const mod3 = rashiIndex % 3;
+  // Moveable -> Aries(0), Fixed -> Leo(4), Dual -> Sagittarius(8)
+  const startSign = mod3 === 0 ? 0 : mod3 === 1 ? 4 : 8;
+  return (startSign + part) % 12;
+}
+
+/** Classical Parashari D24 Chaturvimshamsha sign */
+export function getChaturvimshamshaRashiIndex(siderealLon: number): number {
+  const lon = mod360(siderealLon);
+  const rashiIndex = Math.floor(lon / 30) % 12;
+  const degInSign = lon - rashiIndex * 30;
+  const part = Math.min(23, Math.floor(degInSign / 1.25));
+  const isOddSign = rashiIndex % 2 === 0;
+  const startSign = isOddSign ? 4 : 3; // Odd -> Leo(4), Even -> Cancer(3)
+  return (startSign + part) % 12;
+}
+
+/** Classical Parashari D30 Trimshamsha sign */
+export function getTrimshamshaRashiIndex(siderealLon: number): number {
+  const lon = mod360(siderealLon);
+  const rashiIndex = Math.floor(lon / 30) % 12;
+  const degInSign = lon - rashiIndex * 30;
+  const isOddSign = rashiIndex % 2 === 0;
+  if (isOddSign) {
+    if (degInSign < 5) return 0; // Mars (Aries)
+    if (degInSign < 10) return 10; // Saturn (Aquarius)
+    if (degInSign < 18) return 8; // Jupiter (Sagittarius)
+    if (degInSign < 25) return 2; // Mercury (Gemini)
+    return 6; // Venus (Libra)
+  }
+  if (degInSign < 5) return 1; // Venus (Taurus)
+  if (degInSign < 12) return 5; // Mercury (Virgo)
+  if (degInSign < 20) return 11; // Jupiter (Pisces)
+  if (degInSign < 25) return 9; // Saturn (Capricorn)
+  return 7; // Mars (Scorpio)
+}
+
+/** Classical Parashari D60 Shashtiamsha sign & Devata */
+export function getShashtiamshaInfo(siderealLon: number): {
+  rashiIndex: number;
+  amshaIndex: number; // 0..59
+  nameHi: string;
+  isBenefic: boolean;
+} {
+  const lon = mod360(siderealLon);
+  const rashiIndex = Math.floor(lon / 30) % 12;
+  const degInSign = lon - rashiIndex * 30;
+  const amshaIndex = Math.min(59, Math.floor(degInSign * 2));
+  const outSign = (rashiIndex + amshaIndex) % 12;
+  const isEvenSign = rashiIndex % 2 === 1;
+  const tableIdx = isEvenSign ? 59 - amshaIndex : amshaIndex;
+  const meta = D60_DEVATAS[tableIdx] ?? D60_DEVATAS[0];
+  return {
+    rashiIndex: outSign,
+    amshaIndex,
+    nameHi: meta.nameHi,
+    isBenefic: meta.isBenefic,
+  };
+}
+
+/**
+ * Compute True Sripati (Porphyry) 12 Bhava Madhyas & Sandhis
+ * Uses exact sidereal Ascendant (1st cusp) & MC (10th cusp) from birth date, time & location.
+ */
+export function computeSripatiBhavaCusps(kundali: KundaliData): SripatiBhavaCuspInfo[] {
+  const asc = mod360(kundali.lagnaLon);
+  let mc: number | null =
+    typeof kundali.mcLon === 'number' && Number.isFinite(kundali.mcLon)
+      ? mod360(kundali.mcLon)
+      : null;
+
+  if (mc === null && kundali.birthDateStr && kundali.birthTimeStr && kundali.city) {
+    try {
+      const [yStr, mStr, dStr] = kundali.birthDateStr.split('-');
+      const [hhStr, mmStr, ssStr] = kundali.birthTimeStr.split(':');
+      const bYear = Number(yStr) || 1995;
+      const bMonth = Number(mStr) || 8;
+      const bDay = Number(dStr) || 15;
+      const bHour = Number(hhStr) || 0;
+      const bMin = Number(mmStr) || 0;
+      const bSec = Number(ssStr) || 0;
+      const utcHours = bHour + bMin / 60 + bSec / 3600 - kundali.city.tzOffset;
+      const jd =
+        typeof kundali.julianDayUTC === 'number' && Number.isFinite(kundali.julianDayUTC)
+          ? kundali.julianDayUTC
+          : toJulianDayUTC(bYear, bMonth, bDay, utcHours);
+      const cusps = calculatePlacidusSiderealCusps(
+        jd,
+        kundali.city.lat,
+        kundali.city.lon,
+        kundali.ayanamsa
+      );
+      mc = mod360(cusps.mc);
+    } catch {
+      mc = null;
+    }
+  }
+
+  // Safe fallback if MC could not be resolved
+  const mcResolved = mc ?? mod360(asc - 90);
+  const ic = mod360(mcResolved + 180); // 4th Bhava Madhya
+  const dsc = mod360(asc + 180); // 7th Bhava Madhya
+
+  const q1Span = mod360(ic - asc);
+  const q2Span = mod360(dsc - ic);
+
+  const madhyas: number[] = new Array<number>(12);
+  madhyas[0] = asc;
+  madhyas[1] = mod360(asc + q1Span / 3);
+  madhyas[2] = mod360(asc + (2 * q1Span) / 3);
+  madhyas[3] = ic;
+  madhyas[4] = mod360(ic + q2Span / 3);
+  madhyas[5] = mod360(ic + (2 * q2Span) / 3);
+  for (let i = 0; i < 6; i++) {
+    madhyas[i + 6] = mod360(madhyas[i] + 180);
+  }
+
+  return madhyas.map((bhavaMadhyaLon, idx) => {
+    const prevMadhya = madhyas[(idx + 11) % 12];
+    const nextMadhya = madhyas[(idx + 1) % 12];
+    const sandhiStartLon = circularMidpoint(prevMadhya, bhavaMadhyaLon);
+    const sandhiEndLon = circularMidpoint(bhavaMadhyaLon, nextMadhya);
+    return {
+      houseNumber: idx + 1,
+      bhavaMadhyaLon,
+      sandhiStartLon,
+      sandhiEndLon,
+      spanDeg: Number(mod360(sandhiEndLon - sandhiStartLon).toFixed(2)),
+    };
+  });
+}
+
+/**
+ * Resolve Bhava Chalit house (1..12).
+ * Uses Sripati Sandhis when provided; otherwise Equal-Midpoint (±15° around Lagna).
+ */
+export function getBhavaChalitHouse(
+  planetLon: number,
+  lagnaLon: number,
+  sripatiCusps?: SripatiBhavaCuspInfo[]
+): number {
+  if (sripatiCusps && sripatiCusps.length === 12) {
+    const lon = mod360(planetLon);
+    for (const c of sripatiCusps) {
+      if (isAngleBetween(lon, c.sandhiStartLon, c.sandhiEndLon)) {
+        return c.houseNumber;
+      }
+    }
+  }
   const rel = mod360(planetLon - lagnaLon + 15);
   return (Math.floor(rel / 30) % 12) + 1;
 }
@@ -212,12 +556,26 @@ function getVargaRashiForLon(vargaId: VargaChartId, siderealLon: number): number
       return Math.floor(mod360(siderealLon) / 30) % 12;
     case 'D2':
       return getHoraRashiIndex(siderealLon);
+    case 'D3':
+      return getDrekkanaRashiIndex(siderealLon);
+    case 'D4':
+      return getChaturthamshaRashiIndex(siderealLon);
     case 'D7':
       return getSaptamshaRashiIndex(siderealLon);
     case 'D9':
       return getNavamshaSignIndex(siderealLon);
     case 'D10':
       return getDashamshaRashiIndex(siderealLon);
+    case 'D12':
+      return getDwadashamshaRashiIndex(siderealLon);
+    case 'D16':
+      return getShodashamshaRashiIndex(siderealLon);
+    case 'D24':
+      return getChaturvimshamshaRashiIndex(siderealLon);
+    case 'D30':
+      return getTrimshamshaRashiIndex(siderealLon);
+    case 'D60':
+      return getShashtiamshaInfo(siderealLon).rashiIndex;
   }
 }
 
@@ -228,6 +586,7 @@ export function computeVargaChart(
   const meta =
     VARGA_CHART_LIST.find((v) => v.id === vargaId) ?? VARGA_CHART_LIST[0];
 
+  const sripatiCusps = vargaId === 'chalit' ? computeSripatiBhavaCusps(kundali) : undefined;
   const lagnaRashiIndex = getVargaRashiForLon(vargaId, kundali.lagnaLon);
   const lagnaRashiNameHi = RASHI_NAMES_HI[lagnaRashiIndex];
 
@@ -235,7 +594,7 @@ export function computeVargaChart(
     const isVargottama = planet.rashiIndex === planet.navamshaRashiIndex;
 
     if (vargaId === 'chalit') {
-      const chalitHouse = getBhavaChalitHouse(planet.siderealLon, kundali.lagnaLon);
+      const chalitHouse = getBhavaChalitHouse(planet.siderealLon, kundali.lagnaLon, sripatiCusps);
       const chalitHouseRashi = (kundali.lagnaRashiIndex + chalitHouse - 1) % 12;
       const shiftedFromD1House = chalitHouse !== planet.house ? planet.house : null;
       return {
@@ -253,6 +612,7 @@ export function computeVargaChart(
     const rashiIndex = getVargaRashiForLon(vargaId, planet.siderealLon);
     const house = ((rashiIndex - lagnaRashiIndex + 12) % 12) + 1;
     const dignity = evaluateVargaDignity(planet.key, rashiIndex);
+    const d60Info = vargaId === 'D60' ? getShashtiamshaInfo(planet.siderealLon) : undefined;
 
     return {
       planet,
@@ -263,6 +623,8 @@ export function computeVargaChart(
       dignityLabelHi: DIGNITY_LABELS_HI[dignity],
       isVargottama,
       shiftedFromD1House: null,
+      shashtiamshaNameHi: d60Info?.nameHi,
+      shashtiamshaBenefic: d60Info?.isBenefic,
     };
   });
 
@@ -300,7 +662,6 @@ export function computeVargaChart(
     (p) => p.rashiIndex === p.navamshaRashiIndex
   );
 
-  // Domain-specific Hindi insights
   const strongInVarga = placements.filter(
     (p) => p.dignity === 'exalted' || p.dignity === 'own'
   );
@@ -328,6 +689,20 @@ export function computeVargaChart(
     horaBalance = { sunHoraPlanets, moonHoraPlanets, summaryHi };
     insightHeadlineHi = `D2 होरा लग्न: ${lagnaRashiNameHi} (${lagnaRashiIndex === 4 ? 'सूर्य होरा' : 'चन्द्र होरा'})`;
     insightBodyHi = summaryHi;
+  } else if (vargaId === 'D3') {
+    const thirdPlanets = houses[2]?.planets ?? [];
+    insightHeadlineHi = `D3 द्रेष्काण लग्न: ${lagnaRashiNameHi} · पराक्रम भाव में ${thirdPlanets.length} ग्रह`;
+    insightBodyHi =
+      strongInVarga.length > 0
+        ? `द्रेष्काण कुंडली में ${strongInVarga.map((p) => p.planet.nameHi).join(', ')} उच्च/स्वराशि में होकर अदम्य साहस, सहोदर सहयोग और संकल्प-सिद्धि प्रदान कर रहे हैं।`
+        : `द्रेष्काण लग्न ${lagnaRashiNameHi} व केंद्र-त्रिकोण में ${kendraTrikona.length} ग्रह निरंतर प्रयास, कौशल विकास और सहोदर सौहार्द का संकेत देते हैं।`;
+  } else if (vargaId === 'D4') {
+    const fourthPlanets = houses[3]?.planets ?? [];
+    insightHeadlineHi = `D4 चतुर्थांश लग्न: ${lagnaRashiNameHi} · सुख भाव में ${fourthPlanets.length} ग्रह`;
+    insightBodyHi =
+      strongInVarga.length > 0
+        ? `चतुर्थांश में ${strongInVarga.map((p) => p.planet.nameHi).join(', ')} प्रबल होने से स्थायी भूमि-भवन, गृह शांति और उत्तरोत्तर संपत्ति-वृद्धि के उत्तम योग बनते हैं।`
+        : `चतुर्थांश लग्न ${lagnaRashiNameHi} के अनुसार सुविचारित अचल निवेश और पारिवारिक स्थिरता दीर्घकाल में सुखद परिणाम देगी।`;
   } else if (vargaId === 'D10') {
     const tenthPlanets = houses[9]?.planets ?? [];
     insightHeadlineHi = `D10 दशमांश लग्न: ${lagnaRashiNameHi} · कर्म भाव में ${tenthPlanets.length} ग्रह`;
@@ -366,20 +741,45 @@ export function computeVargaChart(
             .map((p) => p.nameHi)
             .join(', ')} वर्गोत्तम हैं (D1 और D9 दोनों में समान राशि) — ऐसे ग्रह अपनी महादशा व अन्तर्दशा में अत्यंत स्पष्ट और शुभ फल प्रदान करते हैं।`
         : `नवांश कुंडली में ${strongInVarga.length} ग्रह उच्च या स्वराशि बल प्राप्त कर रहे हैं, जो विवाह, धर्म और जीवन के उत्तरार्ध में स्थिरता दर्शाते हैं।`;
+  } else if (vargaId === 'D12') {
+    insightHeadlineHi = `D12 द्वादशांश लग्न: ${lagnaRashiNameHi} · पैतृक संस्कार चक्र`;
+    insightBodyHi = `द्वादशांश में ${strongInVarga.length} ग्रह उच्च/स्वराशि में स्थित हैं तथा नवम-चतुर्थ संबंध माता-पिता के आशीर्वाद, कुल-मर्यादा और पैतृक विरासत से सहयोग दर्शाते हैं।`;
+  } else if (vargaId === 'D16') {
+    insightHeadlineHi = `D16 षोडशांश लग्न: ${lagnaRashiNameHi} · वाहन एवं सुख विश्लेषण`;
+    insightBodyHi = `षोडशांश के केंद्र-त्रिकोण में ${kendraTrikona.length} ग्रह जीवन में वाहन, भौतिक सुविधा और मानसिक आनंद की स्वाभाविक सहजता को पुष्ट करते हैं।`;
+  } else if (vargaId === 'D24') {
+    insightHeadlineHi = `D24 चतुर्विंशांश लग्न: ${lagnaRashiNameHi} · विद्या एवं सिद्धि`;
+    insightBodyHi = `चतुर्विंशांश में ${kendraTrikona.length} ग्रह केंद्र-त्रिकोण में सक्रिय हैं${
+      strongInVarga.length > 0
+        ? ` और ${strongInVarga.map((p) => p.planet.nameHi).join(', ')} प्रबल होकर उच्च विद्या व बौद्धिक नेतृत्व प्रदान कर रहे हैं।`
+        : ' — निरंतर स्वाध्याय व एकाग्रता से विशेष शैक्षणिक उपलब्धि प्राप्त होगी।'
+    }`;
+  } else if (vargaId === 'D30') {
+    insightHeadlineHi = `D30 त्रिशांश लग्न: ${lagnaRashiNameHi} · अरिष्ट सुरक्षा मापक`;
+    insightBodyHi = `त्रिशांश के अनुसार केंद्र व त्रिकोण में ${kendraTrikona.length} ग्रह और ${strongInVarga.length} उच्च/स्वराशि ग्रह आपकी रोग-प्रतिरोधक क्षमता और संयमित चारित्रिक बल की रक्षा करते हैं।`;
+  } else if (vargaId === 'D60') {
+    const beneficD60 = placements.filter((pl) => pl.shashtiamshaBenefic);
+    const devataNames = placements
+      .slice(0, 4)
+      .map((pl) => `${pl.planet.nameHi} (${pl.shashtiamshaNameHi ?? ''})`)
+      .join(', ');
+    insightHeadlineHi = `D60 षष्ट्यंश लग्न: ${lagnaRashiNameHi} · ${beneficD60.length}/9 शुभ षष्ट्यंश`;
+    insightBodyHi = `बृहत् पाराशर होरा शास्त्रानुसार आपके ${beneficD60.length} ग्रह शुभ षष्ट्यंश अंश में स्थित हैं (${devataNames}), जो दशा फल की वास्तविक शुद्धि व पूर्व-पुण्य बल दर्शाते हैं।`;
   } else if (vargaId === 'chalit') {
+    const spanSample = sripatiCusps?.[0]?.spanDeg ?? 30;
     insightHeadlineHi =
       shiftedPlanets.length > 0
-        ? `भाव चलित में ${shiftedPlanets.length} ग्रहों का भाव परिवर्तन`
-        : 'सभी ग्रह लग्न और भाव चलित में समान भाव में स्थिर';
+        ? `श्रीपति भाव चलित में ${shiftedPlanets.length} ग्रहों का भाव परिवर्तन`
+        : `श्रीपति चलित में सभी ग्रह मूल भाव में स्थिर (लग्न विस्तार ${spanSample}°)`;
     insightBodyHi =
       shiftedPlanets.length > 0
         ? `${shiftedPlanets
             .map((s) => `${s.planet.nameHi} (भाव ${s.fromHouse} → ${s.toHouse})`)
-            .join(', ')} संधि के निकट होने से चलित में भाव बदल रहे हैं। दशा काल में इन ग्रहों के फल में नए भाव का प्रभाव भी सम्मिलित समझें।`
-        : 'आपकी कुंडली में सभी नौ ग्रह अपने-अपने भाव मध्य के समीप स्थित हैं, इसलिए लग्न चक्र के फल सीधे और स्पष्ट रूप से घटित होते हैं।';
+            .join(', ')} श्रीपति भाव-संधि पार कर रहे हैं। दशा व गोचर काल में इन ग्रहों का फल परिवर्तित भाव से भी अनुभव होगा।`
+        : `श्रीपति पद्धति (लग्न एवं दशम मध्य आधारित भाव-संधि) में भी सभी नौ ग्रह अपने मूल भाव में ही स्थित हैं, अतः लग्न चक्र के फल प्रत्यक्ष रूप से घटित होते हैं।`;
   } else {
     insightHeadlineHi = `D1 लग्न: ${lagnaRashiNameHi} · ${strongInVarga.length} ग्रह उच्च/स्वराशि में`;
-    insightBodyHi = `मूल जन्म कुंडली में ${kendraTrikona.length} ग्रह केंद्र व त्रिकोण भावों में स्थित हैं। बाईं और दाईं ओर किसी भी वर्ग (D10, D9, D7, D2 या भाव चलित) से इसकी सीधी तुलना करें।`;
+    insightBodyHi = `मूल जन्म कुंडली में ${kendraTrikona.length} ग्रह केंद्र व त्रिकोण भावों में स्थित हैं। बाईं और दाईं ओर किसी भी वर्ग (D9, D10, D60 या श्रीपति भाव चलित) से इसकी सीधी तुलना करें।`;
   }
 
   return {
@@ -391,6 +791,7 @@ export function computeVargaChart(
     shiftedPlanets,
     vargottamaPlanets,
     horaBalance,
+    sripatiCusps,
     insightHeadlineHi,
     insightBodyHi,
   };

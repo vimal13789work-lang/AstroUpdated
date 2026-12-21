@@ -20,6 +20,15 @@ import {
 } from './bhavishyaVidyaEngine';
 import type { KundaliData } from './vedicKundali';
 import type { AppLanguageMode } from './i18n';
+import {
+  buildPalmRidgeFieldFromRgba,
+  sampleMountCircleStats,
+  tracePalmarCreasePath,
+  type CreasePathTraceStats,
+  type MountCircleStats,
+  type NormalizedPt,
+} from './cvCalibration';
+import { runPalmRidgeAnalysisInWorker, type PalmWorkerResult } from './cvWorkerClient';
 
 export interface NormalizedLandmark {
   x: number;
@@ -1077,203 +1086,64 @@ function alignPalmImageAndLandmarks(
   return { canvas, landmarks: rotatedLandmarks, tiltCorrectedDeg };
 }
 
-function buildRidgeField(alignedCanvas: HTMLCanvasElement): RidgeField {
+function extractAlignedRgbaAndSetup(
+  img: HTMLImageElement,
+  geometry: HandGeometryResult | null,
+  activeLm: NormalizedLandmark[],
+  alignedCanvas: HTMLCanvasElement
+): {
+  rgba: Uint8ClampedArray;
+  w: number;
+  h: number;
+  seedCoordsNorm: NormalizedPt[];
+  bands: Array<[NormalizedPt, NormalizedPt, NormalizedPt]>;
+  mountZones: MountZone[];
+} {
   const w = alignedCanvas.width;
   const h = alignedCanvas.height;
-  const n = w * h;
   const ctx = alignedCanvas.getContext('2d');
-  if (!ctx) {
-    return {
-      w,
-      h,
-      gray: new Float32Array(n),
-      valley: new Float32Array(n),
-      mag: new Float32Array(n),
-      gx: new Float32Array(n),
-      gy: new Float32Array(n),
-      meanLuma: 128,
-      contrastStd: 35,
-      sharpness: 25,
-      skinRatio: 0.5,
-    };
-  }
+  const rgba = ctx ? ctx.getImageData(0, 0, w, h).data : new Uint8ClampedArray(w * h * 4);
 
-  const { data } = ctx.getImageData(0, 0, w, h);
-  const gray = new Float32Array(n);
+  const seedCoordsNorm: NormalizedPt[] = [
+    activeLm[0],
+    activeLm[5],
+    activeLm[9],
+    activeLm[17],
+    { x: (activeLm[0].x + activeLm[9].x) * 0.5, y: (activeLm[0].y + activeLm[9].y) * 0.5 },
+  ];
 
-  let sumLuma = 0;
-  let skinCount = 0;
-  for (let i = 0; i < n; i++) {
-    const o = i * 4;
-    const r = data[o];
-    const g = data[o + 1];
-    const b = data[o + 2];
-    const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-    gray[i] = luma;
-    sumLuma += luma;
+  const guides = buildLandmarkLineGuides(activeLm);
+  const bands: Array<[NormalizedPt, NormalizedPt, NormalizedPt]> = [
+    [guides.heart[0], guides.heart[1], lerpPoint(activeLm[5], activeLm[0], 0.15)], // 0 heartCurved
+    [
+      guides.heart[0],
+      lerpPoint(guides.heart[0], lerpPoint(activeLm[5], activeLm[0], 0.27), 0.5),
+      lerpPoint(activeLm[5], activeLm[0], 0.27),
+    ], // 1 heartStraight
+    [guides.head[0], guides.head[1], lerpPoint(activeLm[17], activeLm[0], 0.42)], // 2 headStraight
+    [
+      guides.head[0],
+      lerpPoint(guides.head[0], lerpPoint(activeLm[17], activeLm[0], 0.64), 0.52),
+      lerpPoint(activeLm[17], activeLm[0], 0.64),
+    ], // 3 headSloping
+    [guides.life[0], guides.life[1], guides.life[2]], // 4 life
+    [guides.fate[0], guides.fate[1], guides.fate[2]], // 5 fate
+    [guides.sun[0], lerpPoint(guides.sun[0], guides.sun[1], 0.5), guides.sun[1]], // 6 sun
+    [guides.mercury[0], guides.mercury[1], guides.mercury[2]], // 7 mercury
+    [
+      lerpPoint(activeLm[17], activeLm[0], 0.58),
+      lerpPoint(activeLm[17], activeLm[0], 0.72),
+      lerpPoint(activeLm[17], activeLm[0], 0.86),
+    ], // 8 travelEdge
+    [
+      lerpPoint(activeLm[17], activeLm[0], 0.08),
+      lerpPoint(activeLm[17], activeLm[0], 0.14),
+      lerpPoint(activeLm[17], activeLm[0], 0.2),
+    ], // 9 relationEdge
+  ];
 
-    const maxC = Math.max(r, g, b);
-    const minC = Math.min(r, g, b);
-    if (r > 65 && g > 40 && b > 25 && r > g && r > b && maxC - minC > 10 && Math.abs(r - g) > 8) {
-      skinCount++;
-    }
-  }
-
-  const meanLuma = sumLuma / n;
-  let varSum = 0;
-  for (let i = 0; i < n; i++) {
-    const d = gray[i] - meanLuma;
-    varSum += d * d;
-  }
-  const contrastStd = Math.sqrt(varSum / n);
-
-  // Difference-of-Gaussians dark-valley map (suppresses broad shadow gradients)
-  const blurFine = boxBlurSeparable(gray, w, h, 1);
-  const blurBroad = boxBlurSeparable(gray, w, h, Math.max(5, Math.round(w / 68)));
-  const valley = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const diff = Math.max(0, blurBroad[i] - blurFine[i]);
-    valley[i] = Math.min(255, diff * 4.2);
-  }
-
-  const mag = new Float32Array(n);
-  const gxArr = new Float32Array(n);
-  const gyArr = new Float32Array(n);
-  let edgeSum = 0;
-
-  for (let y = 1; y < h - 1; y++) {
-    for (let x = 1; x < w - 1; x++) {
-      const idx = y * w + x;
-      const gx =
-        -gray[idx - w - 1] +
-        gray[idx - w + 1] -
-        2 * gray[idx - 1] +
-        2 * gray[idx + 1] -
-        gray[idx + w - 1] +
-        gray[idx + w + 1];
-      const gy =
-        -gray[idx - w - 1] -
-        2 * gray[idx - w] -
-        gray[idx - w + 1] +
-        gray[idx + w - 1] +
-        2 * gray[idx + w] +
-        gray[idx + w + 1];
-      const m = Math.hypot(gx, gy) * 0.42 + valley[idx] * 0.72;
-      gxArr[idx] = Math.abs(gx);
-      gyArr[idx] = Math.abs(gy);
-      mag[idx] = m;
-      edgeSum += m;
-    }
-  }
-
-  return {
-    w,
-    h,
-    gray,
-    valley,
-    mag,
-    gx: gxArr,
-    gy: gyArr,
-    meanLuma,
-    contrastStd,
-    sharpness: edgeSum / n,
-    skinRatio: skinCount / n,
-  };
-}
-
-function sampleBandStats(
-  field: RidgeField,
-  p0: { x: number; y: number },
-  p1: { x: number; y: number },
-  p2: { x: number; y: number },
-  radiusPx = 4
-): { meanMag: number; horizontalBias: number; verticalBias: number; consistency: number } {
-  const steps = 28;
-  const segMags: number[] = [];
-  let horizTotal = 0;
-  let vertTotal = 0;
-
-  for (let s = 0; s <= steps; s++) {
-    const t = s / steps;
-    const pt = quadPoint(p0, p1, p2, t);
-    const cx = Math.max(2, Math.min(field.w - 3, Math.round(pt.x * field.w)));
-    const cy = Math.max(2, Math.min(field.h - 3, Math.round(pt.y * field.h)));
-
-    let localMax = 0;
-    let localGx = 0;
-    let localGy = 0;
-    for (let dy = -radiusPx; dy <= radiusPx; dy++) {
-      const py = cy + dy;
-      if (py < 1 || py >= field.h - 1) continue;
-      for (let dx = -radiusPx; dx <= radiusPx; dx++) {
-        const px = cx + dx;
-        if (px < 1 || px >= field.w - 1) continue;
-        const idx = py * field.w + px;
-        if (field.mag[idx] > localMax) {
-          localMax = field.mag[idx];
-          localGx = field.gx[idx];
-          localGy = field.gy[idx];
-        }
-      }
-    }
-    segMags.push(localMax);
-    horizTotal += localGy;
-    vertTotal += localGx;
-  }
-
-  const meanMag = segMags.reduce((a, b) => a + b, 0) / Math.max(1, segMags.length);
-  const variance =
-    segMags.reduce((acc, v) => acc + (v - meanMag) ** 2, 0) / Math.max(1, segMags.length);
-  const std = Math.sqrt(variance);
-  const consistency = meanMag > 1 ? Math.max(0, Math.min(1, 1 - std / (meanMag * 1.35))) : 0.5;
-  const totalDir = horizTotal + vertTotal + 1e-4;
-
-  return {
-    meanMag,
-    horizontalBias: horizTotal / totalDir,
-    verticalBias: vertTotal / totalDir,
-    consistency,
-  };
-}
-
-function sampleCircleStats(
-  field: RidgeField,
-  cxNorm: number,
-  cyNorm: number,
-  radiusNorm = 0.055
-): { meanLuma: number; meanRidge: number; intersectionRatio: number } {
-  const cx = Math.round(cxNorm * field.w);
-  const cy = Math.round(cyNorm * field.h);
-  const r = Math.max(6, Math.round(radiusNorm * Math.min(field.w, field.h)));
-
-  let lumaSum = 0;
-  let ridgeSum = 0;
-  let crossCount = 0;
-  let count = 0;
-
-  for (let dy = -r; dy <= r; dy++) {
-    const py = cy + dy;
-    if (py < 1 || py >= field.h - 1) continue;
-    for (let dx = -r; dx <= r; dx++) {
-      if (dx * dx + dy * dy > r * r) continue;
-      const px = cx + dx;
-      if (px < 1 || px >= field.w - 1) continue;
-      const idx = py * field.w + px;
-      lumaSum += field.gray[idx];
-      ridgeSum += field.mag[idx];
-      if (field.gx[idx] > 24 && field.gy[idx] > 24 && field.valley[idx] > 14) {
-        crossCount++;
-      }
-      count++;
-    }
-  }
-
-  if (count === 0) return { meanLuma: field.meanLuma, meanRidge: 20, intersectionRatio: 0 };
-  return {
-    meanLuma: lumaSum / count,
-    meanRidge: ridgeSum / count,
-    intersectionRatio: crossCount / count,
-  };
+  const mountZones = computeHandGeometry(activeLm, geometry?.handedness ?? 'Unknown', 0.7).mounts;
+  return { rgba, w, h, seedCoordsNorm, bands, mountZones };
 }
 
 function pick<T>(mode: AppLanguageMode, hi: T, en: T, hinglish?: T): T {
@@ -1438,17 +1308,89 @@ export interface OfflineAnalysisInput {
   kundali: KundaliData;
 }
 
-export function analyzeHandPhotoOffline({
-  img,
-  geometry,
-  handNote,
-  languageMode,
-  kundali,
-}: OfflineAnalysisInput): HandPhotoAnalysisResponse {
-  // Step 1: Auto-rotate palm upright into canonical frame before measuring directional creases
+export function analyzeHandPhotoOffline(input: OfflineAnalysisInput): HandPhotoAnalysisResponse {
+  const { img, geometry, handNote, languageMode, kundali } = input;
   const { canvas: alignedCanvas, landmarks: activeLm, tiltCorrectedDeg } =
     alignPalmImageAndLandmarks(img, geometry);
-  const field = buildRidgeField(alignedCanvas);
+  const setup = extractAlignedRgbaAndSetup(img, geometry, activeLm, alignedCanvas);
+  const field = buildPalmRidgeFieldFromRgba(
+    setup.rgba,
+    setup.w,
+    setup.h,
+    setup.seedCoordsNorm
+  );
+  const workerRes: PalmWorkerResult = {
+    summary: {
+      meanLuma: field.meanLuma,
+      contrastStd: field.contrastStd,
+      sharpness: field.sharpness,
+      skinRatio: field.skinRatio,
+    },
+    bandStats: setup.bands.map(([p0, p1, p2]) => tracePalmarCreasePath(field, p0, p1, p2)),
+    mountStats: setup.mountZones.map((m) => ({
+      id: m.id,
+      stats: sampleMountCircleStats(field, m.x, m.y),
+    })),
+  };
+  return synthesizeHandPhotoResponse({
+    geometry,
+    handNote,
+    languageMode,
+    kundali,
+    tiltCorrectedDeg,
+    mountZones: setup.mountZones,
+    workerRes,
+  });
+}
+
+/**
+ * Worker-offloaded Async Hand Analyzer (prevents main-thread UI freeze during DoG & crease tracing)
+ */
+export async function analyzeHandPhotoOfflineAsync(
+  input: OfflineAnalysisInput
+): Promise<HandPhotoAnalysisResponse> {
+  const { img, geometry, handNote, languageMode, kundali } = input;
+  const { canvas: alignedCanvas, landmarks: activeLm, tiltCorrectedDeg } =
+    alignPalmImageAndLandmarks(img, geometry);
+  const setup = extractAlignedRgbaAndSetup(img, geometry, activeLm, alignedCanvas);
+  const workerRes = await runPalmRidgeAnalysisInWorker({
+    rgba: setup.rgba,
+    w: setup.w,
+    h: setup.h,
+    seedCoordsNorm: setup.seedCoordsNorm,
+    bands: setup.bands,
+    mounts: setup.mountZones.map((m) => ({ id: m.id, x: m.x, y: m.y })),
+  });
+  return synthesizeHandPhotoResponse({
+    geometry,
+    handNote,
+    languageMode,
+    kundali,
+    tiltCorrectedDeg,
+    mountZones: setup.mountZones,
+    workerRes,
+  });
+}
+
+function synthesizeHandPhotoResponse(params: {
+  geometry: HandGeometryResult | null;
+  handNote: 'auto' | 'left' | 'right';
+  languageMode: AppLanguageMode;
+  kundali: KundaliData;
+  tiltCorrectedDeg: number;
+  mountZones: MountZone[];
+  workerRes: PalmWorkerResult;
+}): HandPhotoAnalysisResponse {
+  const {
+    geometry,
+    handNote,
+    languageMode,
+    kundali,
+    tiltCorrectedDeg,
+    mountZones,
+    workerRes,
+  } = params;
+  const field = workerRes.summary;
   const hasLandmarks = Boolean(geometry && geometry.landmarks.length >= 21);
 
   // Real photo quality assessment
@@ -1456,11 +1398,11 @@ export function analyzeHandPhotoOffline({
   const issuesHi: string[] = [];
   const issuesEn: string[] = [];
 
-  if (field.meanLuma < 65) {
-    qualityScore -= 22;
+  if (field.meanLuma < 56) {
+    qualityScore -= 20;
     issuesHi.push('रोशनी कम है');
     issuesEn.push('lighting is low');
-  } else if (field.meanLuma > 225) {
+  } else if (field.meanLuma > 228) {
     qualityScore -= 18;
     issuesHi.push('तेज़ चमक / ओवरएक्सपोज़र');
     issuesEn.push('photo is overexposed');
@@ -1489,7 +1431,7 @@ export function analyzeHandPhotoOffline({
   }
 
   const imageQualityScore = Math.max(25, Math.min(98, Math.round(qualityScore)));
-  const isValidHand = hasLandmarks || field.skinRatio >= 0.18;
+  const isValidHand = hasLandmarks || field.skinRatio >= 0.16;
 
   const tiltNote =
     Math.abs(tiltCorrectedDeg) >= 3
@@ -1524,93 +1466,67 @@ export function analyzeHandPhotoOffline({
     detectedSide = 'right';
   }
 
-  const guides = buildLandmarkLineGuides(activeLm);
+  const [
+    heartCurvedStats,
+    heartStraightStats,
+    headStraightStats,
+    headSlopingStats,
+    lifeStats,
+    fateStats,
+    sunStats,
+    mercuryStats,
+    travelEdgeStats,
+    relationEdgeStats,
+  ] = workerRes.bandStats;
 
-  // Measure palmar crease bands in the upright-aligned DoG valley field
-  const heartCurvedStats = sampleBandStats(
-    field,
-    guides.heart[0],
-    guides.heart[1],
-    lerpPoint(activeLm[5], activeLm[0], 0.15)
-  );
-  const heartStraightStats = sampleBandStats(
-    field,
-    guides.heart[0],
-    lerpPoint(guides.heart[0], lerpPoint(activeLm[5], activeLm[0], 0.27), 0.5),
-    lerpPoint(activeLm[5], activeLm[0], 0.27)
-  );
-  const headStraightStats = sampleBandStats(
-    field,
-    guides.head[0],
-    guides.head[1],
-    lerpPoint(activeLm[17], activeLm[0], 0.42)
-  );
-  const headSlopingStats = sampleBandStats(
-    field,
-    guides.head[0],
-    lerpPoint(guides.head[0], lerpPoint(activeLm[17], activeLm[0], 0.64), 0.52),
-    lerpPoint(activeLm[17], activeLm[0], 0.64)
-  );
-  const lifeStats = sampleBandStats(field, guides.life[0], guides.life[1], guides.life[2]);
-  const fateStats = sampleBandStats(field, guides.fate[0], guides.fate[1], guides.fate[2]);
-  const sunStats = sampleBandStats(
-    field,
-    guides.sun[0],
-    lerpPoint(guides.sun[0], guides.sun[1], 0.5),
-    guides.sun[1]
-  );
-  const mercuryStats = sampleBandStats(field, guides.mercury[0], guides.mercury[1], guides.mercury[2]);
-
-  // Secondary edges: outer Moon travel edge & outer Mercury relationship edge
-  const travelEdgeStats = sampleBandStats(
-    field,
-    lerpPoint(activeLm[17], activeLm[0], 0.58),
-    lerpPoint(activeLm[17], activeLm[0], 0.72),
-    lerpPoint(activeLm[17], activeLm[0], 0.86)
-  );
-  const relationEdgeStats = sampleBandStats(
-    field,
-    lerpPoint(activeLm[17], activeLm[0], 0.08),
-    lerpPoint(activeLm[17], activeLm[0], 0.14),
-    lerpPoint(activeLm[17], activeLm[0], 0.2)
-  );
-
-  // Classify each major line based on upright-aligned DoG valley energy
+  // Classify each major line using traced polyline curvature, fork ratio & continuity
   const heartLine: PalmSelection['heartLine'] =
-    heartCurvedStats.meanMag > heartStraightStats.meanMag * 1.06
-      ? 'curved-up'
-      : Math.abs(heartCurvedStats.meanMag - heartStraightStats.meanMag) < 4 &&
-          heartCurvedStats.meanMag > 30
-        ? 'branched'
-        : 'straight-deep';
+    heartCurvedStats.forkRatio >= 0.18 && heartCurvedStats.meanMag > 26
+      ? 'branched'
+      : heartCurvedStats.meanMag > heartStraightStats.meanMag * 1.05 ||
+          heartCurvedStats.curvatureRatio > heartStraightStats.curvatureRatio + 0.03
+        ? 'curved-up'
+        : Math.abs(heartCurvedStats.meanMag - heartStraightStats.meanMag) < 4 &&
+            heartCurvedStats.meanMag > 30
+          ? 'branched'
+          : 'straight-deep';
 
   const headLine: PalmSelection['headLine'] =
-    headSlopingStats.meanMag > headStraightStats.meanMag * 1.05 ||
+    headSlopingStats.meanMag > headStraightStats.meanMag * 1.04 ||
     geometry?.element === 'water'
       ? 'sloping'
-      : headStraightStats.consistency < 0.45
+      : headStraightStats.continuityScore < 0.62 || headStraightStats.consistency < 0.45
         ? 'short-sharp'
         : 'straight';
 
   const lifeLine: PalmSelection['lifeLine'] =
-    lifeStats.consistency < 0.42
+    lifeStats.breakCount >= 2 || lifeStats.continuityScore < 0.58 || lifeStats.consistency < 0.42
       ? 'chained'
-      : lifeStats.meanMag > 38 && geometry && geometry.thumbSpreadDeg >= 44
+      : (lifeStats.forkRatio >= 0.16 && lifeStats.meanMag > 30) ||
+          (lifeStats.meanMag > 36 && geometry && geometry.thumbSpreadDeg >= 44)
         ? 'forked'
         : 'deep-long';
 
   const fateLine: PalmSelection['fateLine'] =
-    fateStats.verticalBias > 0.45 && fateStats.meanMag > 26
+    fateStats.verticalBias > 0.44 &&
+    fateStats.meanMag > 25 &&
+    fateStats.continuityScore >= 0.65
       ? 'clear-saturn'
       : fateStats.meanMag > 18
         ? 'broken-shift'
         : 'subtle';
 
-  // Mount prominence scan (using upright-aligned landmarks & field)
-  const mountZones = computeHandGeometry(activeLm, 'Unknown', 0.7).mounts;
+  // Mount prominence scan (from worker mount circle stats)
+  const mountStatsMap = new Map<string, MountCircleStats>(
+    workerRes.mountStats.map((m) => [m.id, m.stats])
+  );
   const mountMetrics = mountZones.map((m) => ({
     zone: m,
-    stats: sampleCircleStats(field, m.x, m.y),
+    stats: mountStatsMap.get(m.id) ?? {
+      meanLuma: field.meanLuma,
+      meanRidge: 20,
+      intersectionRatio: 0,
+    },
   }));
   const avgMountLuma =
     mountMetrics.reduce((s, item) => s + item.stats.meanLuma, 0) /

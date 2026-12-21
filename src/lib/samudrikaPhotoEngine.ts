@@ -27,6 +27,12 @@
 import type { Classifications, Matrix, NormalizedLandmark } from '@mediapipe/tasks-vision';
 import type { AppLanguageMode } from './i18n';
 import type { SamudrikaSelection } from './bhavishyaVidyaEngine';
+import {
+  applyGrayWorldWhiteBalance,
+  calibrateSkinChromaModel,
+  isAdaptiveSkinPixel,
+  rgbToYCbCr as coreRgbToYCbCr,
+} from './cvCalibration';
 import type { KundaliData } from './vedicKundali';
 
 export type SamudrikaScanMode = 'auto' | 'face' | 'body';
@@ -297,10 +303,7 @@ function distLm(a: NormalizedLandmark, b: NormalizedLandmark, w: number, h: numb
 }
 
 function rgbToYCbCr(r: number, g: number, b: number): { y: number; cb: number; cr: number } {
-  const y = 0.299 * r + 0.587 * g + 0.114 * b;
-  const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
-  const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
-  return { y, cb, cr };
+  return coreRgbToYCbCr(r, g, b);
 }
 
 /**
@@ -531,6 +534,19 @@ function detectHairlineAndTriBhag(
     const colWidth = Math.min(w - colStart, 20);
     let nonSkinStreak = 0;
 
+    // Adaptive elliptical tolerance derived from subject forehead patch + Gray-World compensation
+    const balancedPatch = applyGrayWorldWhiteBalance(patch, 16, 12);
+    const patchCbs: number[] = [];
+    const patchCrs: number[] = [];
+    for (let i = 0; i < balancedPatch.length; i += 4) {
+      const ycc = rgbToYCbCr(balancedPatch[i], balancedPatch[i + 1], balancedPatch[i + 2]);
+      patchCbs.push(ycc.cb);
+      patchCrs.push(ycc.cr);
+    }
+    const cbVar = patchCbs.reduce((a, v) => a + (v - refCb) ** 2, 0) / Math.max(1, patchCbs.length);
+    const crVar = patchCrs.reduce((a, v) => a + (v - refCr) ** 2, 0) / Math.max(1, patchCrs.length);
+    const chromaRad = Math.max(18, Math.min(34, Math.hypot(Math.sqrt(cbVar), Math.sqrt(crVar)) * 2.5 + 14));
+
     for (let y = startScanY; y >= topLimitY; y--) {
       const rowData = ctx.getImageData(colStart, y, colWidth, 1).data;
       let skinPixels = 0;
@@ -539,11 +555,11 @@ function detectHairlineAndTriBhag(
         const ycc = rgbToYCbCr(rowData[idx], rowData[idx + 1], rowData[idx + 2]);
         const chromaDist = Math.hypot(ycc.cb - refCb, ycc.cr - refCr);
         const lumDiff = Math.abs(ycc.y - refYlum);
-        if (chromaDist < 16 && lumDiff < 48) {
+        if (chromaDist < chromaRad && lumDiff < 54) {
           skinPixels++;
         }
       }
-      if (skinPixels < colWidth * 0.45) {
+      if (skinPixels < colWidth * 0.42) {
         nonSkinStreak++;
         if (nonSkinStreak >= 3) {
           hairlineYNorm = clamp((y + 3) / h, 0.02, foreRef.y);
@@ -930,20 +946,25 @@ function scanFacialMolesSafe(
     const bh = Math.min(h - y0, rad * 2);
     if (bw < 6 || bh < 6) continue;
 
-    const data = ctx.getImageData(x0, y0, bw, bh).data;
+    const rawPatch = ctx.getImageData(x0, y0, bw, bh).data;
+    const balancedPatch = applyGrayWorldWhiteBalance(rawPatch, bw, bh);
+    const skinModel = calibrateSkinChromaModel(balancedPatch, bw, bh);
     const lums: number[] = [];
     let skinPxCount = 0;
 
-    for (let i = 0; i < data.length; i += 4) {
-      const ycc = rgbToYCbCr(data[i], data[i + 1], data[i + 2]);
+    for (let i = 0; i < balancedPatch.length; i += 4) {
+      const r = balancedPatch[i];
+      const g = balancedPatch[i + 1];
+      const b = balancedPatch[i + 2];
+      const ycc = rgbToYCbCr(r, g, b);
       lums.push(ycc.y);
-      if (ycc.cb >= 75 && ycc.cb <= 132 && ycc.cr >= 130 && ycc.cr <= 178) {
+      if (isAdaptiveSkinPixel(r, g, b, skinModel)) {
         skinPxCount++;
       }
     }
 
     // Reject regions dominated by hair/beard rather than smooth skin
-    if (skinPxCount < (bw * bh) * 0.55) continue;
+    if (skinPxCount < bw * bh * 0.48) continue;
 
     const sorted = [...lums].sort((a, b) => a - b);
     const medianSkinLum = sorted[Math.floor(sorted.length * 0.65)] ?? 128;

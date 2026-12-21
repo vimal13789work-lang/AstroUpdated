@@ -19,7 +19,7 @@ import { useAppSettings } from '../../context/AppSettingsContext';
 import { formatDigits } from '../../lib/numeralUtils';
 import { compressHandImage, loadImageElement } from '../../lib/handPhotoEngine';
 import {
-  analyzeThumbprintOffline,
+  analyzeThumbprintOfflineAsync,
   ANGOOTHA_ENGINE_INFO,
   compareThumbsOffline,
   deleteAngoothaReading,
@@ -127,7 +127,7 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
   );
 
   const runAnalysis = useCallback(
-    (
+    async (
       img: HTMLImageElement,
       thumbnailDataUrl: string,
       nextSource: ThumbCaptureSource,
@@ -140,7 +140,7 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
       setIsAnalyzing(true);
       setErrorMsg(null);
       try {
-        const analyzed = analyzeThumbprintOffline({
+        const analyzed = await analyzeThumbprintOfflineAsync({
           img,
           sourceMode: nextSource,
           thumbSide: nextSide,
@@ -232,7 +232,7 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
     try {
       const payload = await compressHandImage(file, 900, 0.88);
       const img = await loadImageElement(payload.dataUrl);
-      const analyzed = analyzeThumbprintOffline({
+      const analyzed = await analyzeThumbprintOfflineAsync({
         img,
         sourceMode,
         thumbSide: side,

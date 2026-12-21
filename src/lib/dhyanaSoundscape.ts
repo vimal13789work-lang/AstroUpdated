@@ -238,27 +238,63 @@ export class DhyanaSoundscapeEngine {
     }
   }
 
+  private createSanctumReverbImpulse(
+    ctx: AudioContext,
+    durationSec = 2.6,
+    decayRate = 2.4
+  ): AudioBuffer {
+    const length = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
+    const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      for (let i = 0; i < length; i++) {
+        const t = i / length;
+        const env = Math.pow(1 - t, decayRate);
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+    }
+    return impulse;
+  }
+
   private buildTempleBellAmbience(ctx: AudioContext, destination: AudioNode): void {
-    // Subtle sanctum low shimmer
+    // Procedural Sanctum Convolver Reverb Bus (wet + dry)
+    const dryGain = ctx.createGain();
+    dryGain.gain.setValueAtTime(0.74, ctx.currentTime);
+    dryGain.connect(destination);
+
+    const wetGain = ctx.createGain();
+    wetGain.gain.setValueAtTime(0.38, ctx.currentTime);
+
+    const convolver = ctx.createConvolver();
+    convolver.buffer = this.createSanctumReverbImpulse(ctx, 2.6, 2.4);
+    convolver.connect(wetGain);
+    wetGain.connect(destination);
+    this.activeNodes.push(dryGain, wetGain, convolver);
+
+    // Subtle sanctum low bronze shimmer drone
     const droneOsc = ctx.createOscillator();
     const droneGain = ctx.createGain();
     droneOsc.type = 'sine';
     droneOsc.frequency.setValueAtTime(216, ctx.currentTime);
-    droneGain.gain.setValueAtTime(0.055, ctx.currentTime);
+    droneGain.gain.setValueAtTime(0.052, ctx.currentTime);
     droneOsc.connect(droneGain);
-    droneGain.connect(destination);
+    droneGain.connect(dryGain);
+    droneGain.connect(convolver);
     droneOsc.start();
     this.stoppables.push(droneOsc);
     this.activeNodes.push(droneOsc, droneGain);
 
+    // Authentic bronze temple bell inharmonic ratios (Chladni/Risset bell ratios)
     const triggerSoftBell = () => {
       if (!this.ctx || !this.masterGain || this.activeMode !== 'temple-bell') return;
       const now = ctx.currentTime;
+      const f0 = 432;
       const partials = [
-        { freq: 432, gain: 0.26, decay: 4.8 },
-        { freq: 864, gain: 0.1, decay: 3.4 },
-        { freq: 1298, gain: 0.045, decay: 2.3 },
-        { freq: 1732, gain: 0.02, decay: 1.5 },
+        { freq: f0 * 1.0, gain: 0.25, decay: 5.2 },      // Hum/Prime
+        { freq: f0 * 1.005, gain: 0.09, decay: 4.9 },    // Warm organic bronze beating
+        { freq: f0 * 2.0, gain: 0.13, decay: 3.8 },      // Nominal octave
+        { freq: f0 * 2.756, gain: 0.068, decay: 2.6 },   // Tierce-quint inharmonic bronze overtone
+        { freq: f0 * 5.404, gain: 0.024, decay: 1.5 },   // High shimmer strike
       ];
       for (const p of partials) {
         const osc = ctx.createOscillator();
@@ -266,12 +302,13 @@ export class DhyanaSoundscapeEngine {
         osc.type = 'sine';
         osc.frequency.setValueAtTime(p.freq, now);
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(p.gain, now + 0.035);
+        gain.gain.linearRampToValueAtTime(p.gain, now + 0.018);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
         osc.connect(gain);
-        gain.connect(destination);
+        gain.connect(dryGain);
+        gain.connect(convolver);
         osc.start(now);
-        osc.stop(now + p.decay + 0.08);
+        osc.stop(now + p.decay + 0.1);
       }
     };
 

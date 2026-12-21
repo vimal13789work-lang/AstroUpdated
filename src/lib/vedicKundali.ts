@@ -1,5 +1,6 @@
 import { CityLocation } from '../data/indianCities';
 import {
+  calculatePlacidusSiderealCusps,
   getHeliocentricEclipticPosition,
   getHighPrecisionAscendantTropicalLon,
   getMoonApparentTropical,
@@ -9,16 +10,14 @@ import {
   getTrueLahiriAyanamsa,
 } from './highPrecisionEphemeris';
 
-export type PlanetKey =
-  | 'sun'
-  | 'moon'
-  | 'mars'
-  | 'mercury'
-  | 'jupiter'
-  | 'venus'
-  | 'saturn'
-  | 'rahu'
-  | 'ketu';
+import {
+  type PlanetKey,
+  angularDistance,
+  mod360,
+  toJulianDayUTC,
+} from './jyotishCore';
+
+export type { PlanetKey };
 
 export type DignityLevel =
   | 'exalted'
@@ -120,6 +119,8 @@ export interface KundaliData {
   birthDateStr: string; // YYYY-MM-DD
   birthTimeStr: string; // HH:MM
   city: CityLocation;
+  julianDayUTC?: number;
+  mcLon?: number;
   ayanamsa: number;
   ayanamsaFormatted: string;
   lagnaLon: number;
@@ -143,6 +144,21 @@ export interface KundaliData {
   yogasAndChecks: KundaliYogaCheck[];
   manglik: KundaliYogaCheck;
   sadeSati: KundaliYogaCheck;
+}
+
+export interface ManglikExceptionReport {
+  isLagnaManglik: boolean;
+  isMoonManglik: boolean;
+  isVenusManglik: boolean;
+  isManglik: boolean;
+  isCancelled: boolean;
+  effectiveLevel: 'none' | 'cancelled' | 'mild' | 'moderate' | 'high';
+  marsHouseFromLagna: number;
+  marsHouseFromMoon: number;
+  marsHouseFromVenus: number;
+  cancellationReasonsHi: string[];
+  cancellationReasonsEn: string[];
+  summaryHi: string;
 }
 
 // ============================================================================
@@ -438,29 +454,7 @@ const DIGNITY_LABELS_HI: Record<DignityLevel, string> = {
 // Powered offline by astronomy-engine via highPrecisionEphemeris.ts
 // ============================================================================
 
-function mod360(deg: number): number {
-  const r = deg % 360;
-  return r < 0 ? r + 360 : r;
-}
-
-function toJulianDayUTC(year: number, month: number, day: number, utcHours: number): number {
-  let y = year;
-  let m = month;
-  if (m <= 2) {
-    y -= 1;
-    m += 12;
-  }
-  const A = Math.floor(y / 100);
-  const B = 2 - A + Math.floor(A / 4);
-  return (
-    Math.floor(365.25 * (y + 4716)) +
-    Math.floor(30.6001 * (m + 1)) +
-    day +
-    utcHours / 24 +
-    B -
-    1524.5
-  );
-}
+// Shared angular & JD helpers imported from jyotishCore.ts
 
 function getLahiriAyanamsa(jd: number): number {
   return getTrueLahiriAyanamsa(jd);
@@ -506,10 +500,7 @@ function evaluateDignity(key: PlanetKey, rashiIndex: number): DignityLevel {
   return 'neutral';
 }
 
-function angularDistance(a: number, b: number): number {
-  const diff = Math.abs(mod360(a - b));
-  return diff > 180 ? 360 - diff : diff;
-}
+// angularDistance imported cleanly from jyotishCore.ts
 
 function getNavamshaRashiIndex(siderealLon: number): number {
   // Continuous Navamsha count from 0° Aries: every 3°20' advances 1 sign
@@ -547,6 +538,124 @@ function buildHouseSummaryHi(
   return `इस भाव में ${names} विराजमान हैं। ${rashiNameHi} राशि के स्वामी ${lordHi} के समन्वय से यह भाव जीवन के इस पक्ष को सक्रिय बनाता है।`;
 }
 
+const MANGLIK_HOUSES = [1, 2, 4, 7, 8, 12];
+
+export function evaluateManglikFromPlanets(
+  planets: KundaliPlanetPosition[]
+): ManglikExceptionReport {
+  const mars = planets.find((p) => p.key === 'mars')!;
+  const moon = planets.find((p) => p.key === 'moon')!;
+  const jupiter = planets.find((p) => p.key === 'jupiter')!;
+  const venus = planets.find((p) => p.key === 'venus')!;
+
+  const marsHouseFromLagna = mars.house;
+  const marsHouseFromMoon = getHouseFromSign(mars.rashiIndex, moon.rashiIndex);
+  const marsHouseFromVenus = getHouseFromSign(mars.rashiIndex, venus.rashiIndex);
+
+  const isLagnaManglik = MANGLIK_HOUSES.includes(marsHouseFromLagna);
+  const isMoonManglik = MANGLIK_HOUSES.includes(marsHouseFromMoon);
+  const isVenusManglik = MANGLIK_HOUSES.includes(marsHouseFromVenus);
+  const isManglik = isLagnaManglik || isMoonManglik || isVenusManglik;
+
+  const reasonsHi: string[] = [];
+  const reasonsEn: string[] = [];
+
+  if (isManglik) {
+    // 1. Mars in Own (Aries/Scorpio) or Exalted (Capricorn) sign
+    if (mars.dignity === 'own' || mars.dignity === 'exalted') {
+      reasonsHi.push(
+        mars.dignity === 'exalted'
+          ? `मंगल उच्च राशि (${mars.rashiNameHi}) में स्थित`
+          : `मंगल स्वराशि (${mars.rashiNameHi}) में स्थित`
+      );
+      reasonsEn.push(
+        mars.dignity === 'exalted'
+          ? 'Mars placed in exaltation sign (Capricorn)'
+          : 'Mars placed in own sign (Aries/Scorpio)'
+      );
+    }
+
+    // 2. Leo (4) or Aquarius (10) universal exemption
+    if (mars.rashiIndex === 4 || mars.rashiIndex === 10) {
+      reasonsHi.push(`मंगल ${mars.rashiNameHi} राशि में होने से मंगल भंग`);
+      reasonsEn.push(`Mars in ${mars.rashiIndex === 4 ? 'Leo' : 'Aquarius'} cancels Manglik Dosha`);
+    }
+
+    // 3. Classical Bhava-Rashi specific exemptions (from Lagna)
+    const bhavaSignExemption =
+      (marsHouseFromLagna === 2 && (mars.rashiIndex === 2 || mars.rashiIndex === 5)) || // Gemini/Virgo
+      (marsHouseFromLagna === 4 && (mars.rashiIndex === 0 || mars.rashiIndex === 7)) || // Aries/Scorpio
+      (marsHouseFromLagna === 7 && (mars.rashiIndex === 3 || mars.rashiIndex === 9)) || // Cancer/Capricorn
+      (marsHouseFromLagna === 8 && (mars.rashiIndex === 8 || mars.rashiIndex === 11)) || // Sagittarius/Pisces
+      (marsHouseFromLagna === 12 && (mars.rashiIndex === 1 || mars.rashiIndex === 6)); // Taurus/Libra
+    if (bhavaSignExemption) {
+      reasonsHi.push(`${marsHouseFromLagna}वें भाव में ${mars.rashiNameHi} राशिगत विशिष्ट मंगल भंग`);
+      reasonsEn.push(`Classical house-sign exemption (House ${marsHouseFromLagna} in sign ${mars.rashiIndex + 1})`);
+    }
+
+    // 4. Jupiter conjunction or 5th/7th/9th Drishti on Mars
+    const jupRelToMars = getHouseFromSign(mars.rashiIndex, jupiter.rashiIndex);
+    if (jupiter.rashiIndex === mars.rashiIndex || [5, 7, 9].includes(jupRelToMars)) {
+      reasonsHi.push('बृहस्पति की मंगल पर शुभ युति/दृष्टि');
+      reasonsEn.push('Jupiter aspects or conjoins Mars');
+    }
+
+    // 5. Benefic Jupiter or Venus strongly placed in 1st or 7th Kendra
+    if ([1, 7].includes(jupiter.house) || [1, 7].includes(venus.house)) {
+      reasonsHi.push('लग्न या सप्तम केंद्र में शुभ गुरु/शुक्र की उपस्थिति');
+      reasonsEn.push('Benefic Jupiter or Venus occupying 1st or 7th Kendra');
+    }
+  }
+
+  const isCancelled = isManglik && reasonsHi.length > 0;
+  let effectiveLevel: ManglikExceptionReport['effectiveLevel'] = 'none';
+  if (isManglik) {
+    if (isCancelled) {
+      effectiveLevel = 'cancelled';
+    } else if (isLagnaManglik && (marsHouseFromLagna === 7 || marsHouseFromLagna === 8)) {
+      effectiveLevel = 'high';
+    } else if (isLagnaManglik) {
+      effectiveLevel = 'moderate';
+    } else {
+      effectiveLevel = 'mild';
+    }
+  }
+
+  let summaryHi = `मंगल आपकी कुंडली के ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में हैं और चन्द्र से ${marsHouseFromMoon}वें भाव में हैं। आपकी कुंडली मंगल दोष से पूर्णतः मुक्त है।`;
+  if (isManglik) {
+    if (isCancelled) {
+      summaryHi = isLagnaManglik
+        ? `मंगल लग्न से ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में हैं, किंतु ${reasonsHi.join(' एवं ')} के कारण इसका उग्र प्रभाव शास्त्रीय मंगल भंग से शांत हो जाता है।`
+        : `लग्न से मंगल दोष नहीं है; चन्द्र/शुक्र से मंगल (${marsHouseFromMoon}वाँ/${marsHouseFromVenus}वाँ भाव) स्थित होने पर भी ${reasonsHi.join(' एवं ')} से संतुलित है।`;
+    } else if (isLagnaManglik) {
+      summaryHi = `मंगल लग्न से ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में हैं, जो उच्च सक्रियता व कर्मठता देता है; विवाह मिलान व संवाद-संतुलन उपयोगी है।`;
+    } else {
+      summaryHi = `लग्न से मंगल दोष नहीं है, केवल ${isMoonManglik ? `चन्द्र से ${marsHouseFromMoon}वें` : `शुक्र से ${marsHouseFromVenus}वें`} भाव में होने से हल्का आंशिक प्रभाव है।`;
+    }
+  }
+
+  return {
+    isLagnaManglik,
+    isMoonManglik,
+    isVenusManglik,
+    isManglik,
+    isCancelled,
+    effectiveLevel,
+    marsHouseFromLagna,
+    marsHouseFromMoon,
+    marsHouseFromVenus,
+    cancellationReasonsHi: reasonsHi,
+    cancellationReasonsEn: reasonsEn,
+    summaryHi,
+  };
+}
+
+export function evaluateManglikExceptions(
+  kundali: KundaliData
+): ManglikExceptionReport {
+  return evaluateManglikFromPlanets(kundali.planets);
+}
+
 // ============================================================================
 // MAIN KUNDALI ENGINE
 // ============================================================================
@@ -557,24 +666,29 @@ export function calculateVedicKundali(params: {
   birthTimeStr: string; // HH:MM
   city: CityLocation;
   referenceDate?: Date;
+  fastMode?: boolean;
 }): KundaliData {
-  const { name, birthDateStr, birthTimeStr, city, referenceDate = new Date() } = params;
+  const { name, birthDateStr, birthTimeStr, city, referenceDate = new Date(), fastMode = false } = params;
 
   const [yStr, mStr, dStr] = birthDateStr.split('-');
-  const [hhStr, mmStr] = birthTimeStr.split(':');
-  const year = Math.max(1900, Math.min(2099, Number(yStr) || 1995));
+  const [hhStr, mmStr, ssStr] = birthTimeStr.split(':');
+  const parsedY = Number(yStr);
+  const year =
+    Number.isFinite(parsedY) && parsedY >= 1 && parsedY <= 3000 ? Math.trunc(parsedY) : 1995;
   const month = Math.max(1, Math.min(12, Number(mStr) || 1));
   const day = Math.max(1, Math.min(31, Number(dStr) || 1));
-  const hours = Math.max(0, Math.min(23, Number(hhStr) || 6));
+  const hours = Math.max(0, Math.min(23, Number(hhStr) || 0));
   const minutes = Math.max(0, Math.min(59, Number(mmStr) || 0));
+  const seconds = Math.max(0, Math.min(59, Number(ssStr) || 0));
 
-  const utcHours = hours + minutes / 60 - city.tzOffset;
+  const utcHours = hours + minutes / 60 + seconds / 3600 - city.tzOffset;
   const jd = toJulianDayUTC(year, month, day, utcHours);
   const ayanamsa = getLahiriAyanamsa(jd);
 
-  // Lagna (Ascendant)
+  // Lagna (Ascendant) & Sidereal MC (for Sripati Bhava Chalit)
   const lagnaTrop = getAscendantTropicalLon(jd, city.lat, city.lon);
   const lagnaLon = mod360(lagnaTrop - ayanamsa);
+  const mcLon = mod360(calculatePlacidusSiderealCusps(jd, city.lat, city.lon, ayanamsa).mc);
   const lagnaRashiIndex = Math.floor(lagnaLon / 30) % 12;
   const lagnaDegreeInRashi = lagnaLon - lagnaRashiIndex * 30;
   const nakSpan = 360 / 27;
@@ -604,6 +718,7 @@ export function calculateVedicKundali(params: {
   const saturnSpeed = computeDailyDelta((j) => getGeocentricPlanetTropicalLon('saturn', j), jd);
   const sunSpeed = computeDailyDelta(getSunTropicalLon, jd);
   const moonSpeed = computeDailyDelta(getMoonTropicalLon, jd);
+  const rahuSpeed = computeDailyDelta(getRahuTropicalLon, jd);
 
   const MEAN_SPEED: Record<PlanetKey, number> = {
     sun: 0.9856,
@@ -645,8 +760,8 @@ export function calculateVedicKundali(params: {
       isRetro: saturnSpeed < 0,
       speed: saturnSpeed,
     },
-    rahu: { trop: rahuTrop, isRetro: true, speed: -0.05295 },
-    ketu: { trop: ketuTrop, isRetro: true, speed: -0.05295 },
+    rahu: { trop: rahuTrop, isRetro: rahuSpeed <= 0, speed: rahuSpeed },
+    ketu: { trop: ketuTrop, isRetro: rahuSpeed <= 0, speed: rahuSpeed },
   };
 
   const isPushkaraNavamshaPada = (rashiIdx: number, degInSign: number): boolean => {
@@ -778,6 +893,83 @@ export function calculateVedicKundali(params: {
       baladiDeliveryPct: avMeta.pct,
     };
   });
+
+  if (fastMode) {
+    // Fast snapshot path for 3D scrubbing & transit sweeps: return minimal stubs for prose/heavy transit checks
+    const minimalHouseStub: KundaliHouseInfo[] = Array.from({ length: 12 }, (_, idx) => {
+      const houseNumber = idx + 1;
+      const rashiIndex = (lagnaRashiIndex + idx) % 12;
+      const meta = HOUSE_META[idx];
+      const rashiNameHi = RASHI_NAMES_HI[rashiIndex];
+      const lordHi = RASHI_LORDS_HI[rashiIndex];
+      return {
+        houseNumber,
+        titleHi: meta.titleHi,
+        domainHi: meta.domainHi,
+        beginnerDescHi: '',
+        rashiIndex,
+        rashiNumber: rashiIndex + 1,
+        rashiNameHi,
+        lordHi,
+        planets: planets.filter((p) => p.house === houseNumber),
+        houseSummaryHi: '',
+      };
+    });
+
+    const emptyCheck: KundaliYogaCheck = {
+      id: 'fast-skip',
+      nameHi: '',
+      present: false,
+      category: 'transit',
+      statusLabelHi: '',
+      explanationHi: '',
+      adviceHi: '',
+    };
+
+    const moonFast = planets.find((p) => p.key === 'moon')!;
+    const avakahadaFast: AvakahadaDetails = {
+      lagnaRashiHi: RASHI_NAMES_HI[lagnaRashiIndex],
+      lagnaLordHi: RASHI_LORDS_HI[lagnaRashiIndex],
+      lagnaDegreeFormatted: formatDegreeMin(lagnaDegreeInRashi),
+      janmaRashiHi: moonFast.rashiNameHi,
+      janmaRashiLordHi: RASHI_LORDS_HI[moonFast.rashiIndex],
+      janmaNakshatraHi: moonFast.nakshatraNameHi,
+      janmaPada: moonFast.nakshatraPada,
+      nameSyllableHi: '',
+      ganaHi: '',
+      nadiHi: '',
+      varnaHi: '',
+      tattvaHi: '',
+      payaHi: '',
+      yoniHi: '',
+    };
+
+    return {
+      name: name.trim(),
+      birthDateStr,
+      birthTimeStr,
+      city,
+      julianDayUTC: jd,
+      mcLon,
+      ayanamsa,
+      ayanamsaFormatted: formatDegreeMin(ayanamsa),
+      lagnaLon,
+      lagnaRashiIndex,
+      lagnaRashiNameHi: RASHI_NAMES_HI[lagnaRashiIndex],
+      lagnaDegreeInRashi,
+      lagnaNakshatraHi: NAKSHATRA_NAMES_HI[lagnaNakIdx],
+      lagnaPada,
+      navamshaLagnaRashiIndex,
+      navamshaLagnaRashiNameHi: RASHI_NAMES_HI[navamshaLagnaRashiIndex],
+      planets,
+      houses: minimalHouseStub,
+      navamshaHouses: [],
+      avakahada: avakahadaFast,
+      yogasAndChecks: [],
+      manglik: emptyCheck,
+      sadeSati: emptyCheck,
+    };
+  }
 
   // Post-pass 1: Classical Neecha Bhanga (5 Parashari Debilitation Cancellation rules)
   const SIGN_LORD_KEY_LOCAL: PlanetKey[] = [
@@ -1025,14 +1217,10 @@ export function calculateVedicKundali(params: {
       : 'धैर्यपूर्ण आर्थिक बचत और शांत निर्णय शैली सर्वोत्तम परिणाम देती है।',
   });
 
-  // Manglik Check (Mars in 1, 2, 4, 7, 8, 12 from Lagna)
-  const manglikHouses = [1, 2, 4, 7, 8, 12];
-  const isManglik = manglikHouses.includes(mars.house);
-  const hasManglikMitigation =
-    mars.dignity === 'own' ||
-    mars.dignity === 'exalted' ||
-    jupiter.house === mars.house ||
-    [5, 7, 9].includes(getHouseFromSign(mars.rashiIndex, jupiter.rashiIndex));
+  // Manglik Check (Lagna/Moon/Venus + Classical Bhava-Rashi & Benefic Bhanga Rules)
+  const manglikEval = evaluateManglikFromPlanets(planets);
+  const isManglik = manglikEval.isLagnaManglik;
+  const hasManglikMitigation = manglikEval.isCancelled;
 
   const manglik: KundaliYogaCheck = {
     id: 'manglik',
@@ -1042,12 +1230,12 @@ export function calculateVedicKundali(params: {
     statusLabelHi: !isManglik
       ? 'मांगलिक दोष नहीं'
       : hasManglikMitigation
-      ? 'आंशिक मंगल योग (सौम्य प्रभाव)'
+      ? 'आंशिक मंगल योग (शास्त्रीय भंग)'
       : 'मांगलिक योग उपस्थित',
     explanationHi: !isManglik
       ? `मंगल आपकी कुंडली के ${mars.house}वें भाव (${mars.rashiNameHi}) में हैं। लग्न से 1, 2, 4, 7, 8 या 12वें भाव में न होने के कारण कुंडली मांगलिक दोष से मुक्त है।`
       : hasManglikMitigation
-      ? `मंगल ${mars.house}वें भाव (${mars.rashiNameHi}) में हैं, किंतु स्वराशि/उच्च या बृहस्पति के शुभ प्रभाव के कारण इसका उग्र प्रभाव स्वतः शांत हो जाता है।`
+      ? `मंगल ${mars.house}वें भाव (${mars.rashiNameHi}) में हैं, किंतु ${manglikEval.cancellationReasonsHi.join(' एवं ')} के कारण शास्त्रीय मांगलिक भंग (परिहार) बनता है और उग्र प्रभाव स्वतः शांत हो जाता है।`
       : `मंगल लग्न से ${mars.house}वें भाव (${mars.rashiNameHi}) में स्थित हैं। शास्त्रों में इसे मांगलिक योग कहा जाता है, जो उच्च ऊर्जा, स्पष्टवादिता और दृढ़ निश्चय दर्शाता है — भय की कोई आवश्यकता नहीं है।`,
     adviceHi: isManglik
       ? 'संबंधों में धैर्य व मधुर संवाद रखें; मंगलवार को हनुमान चालीसा पाठ या नियमित प्राणायाम मंगल ऊर्जा को संतुलित करता है।'
@@ -1104,6 +1292,8 @@ export function calculateVedicKundali(params: {
     birthDateStr,
     birthTimeStr,
     city,
+    julianDayUTC: jd,
+    mcLon,
     ayanamsa,
     ayanamsaFormatted: formatDegreeMin(ayanamsa),
     lagnaLon,
@@ -1122,6 +1312,21 @@ export function calculateVedicKundali(params: {
     manglik,
     sadeSati,
   };
+}
+
+export function calculateFastPlanetPositions(params: {
+  name?: string;
+  birthDateStr: string;
+  birthTimeStr: string;
+  city: CityLocation;
+}): KundaliData {
+  return calculateVedicKundali({
+    name: params.name ?? 'Gochar',
+    birthDateStr: params.birthDateStr,
+    birthTimeStr: params.birthTimeStr,
+    city: params.city,
+    fastMode: true,
+  });
 }
 
 // ============================================================================
@@ -1462,44 +1667,34 @@ export function calculateKundaliDoshas(kundali: KundaliData): KundaliDoshReport 
   const items: KundaliDoshItem[] = [];
 
   // --------------------------------------------------------------------------
-  // 1. MANGAL DOSHA (लग्न व चन्द्र दोनों से जाँच + सौम्य भंग नियम)
+  // 1. MANGAL DOSHA (लग्न, चन्द्र व शुक्र से जाँच + संपूर्ण शास्त्रीय भंग नियम)
   // --------------------------------------------------------------------------
-  const manglikHouses = [1, 2, 4, 7, 8, 12];
-  const marsHouseFromLagna = mars.house;
-  const marsHouseFromMoon = getHouseFromSign(mars.rashiIndex, moon.rashiIndex);
-  const isLagnaManglik = manglikHouses.includes(marsHouseFromLagna);
-  const isChandraManglik = manglikHouses.includes(marsHouseFromMoon);
-
-  const jupAspectsMars =
-    jupiter.rashiIndex === mars.rashiIndex ||
-    [5, 7, 9].includes(getHouseFromSign(mars.rashiIndex, jupiter.rashiIndex));
-  const marsOwnOrExalted = mars.dignity === 'own' || mars.dignity === 'exalted';
-  const hasMangalMitigation = marsOwnOrExalted || jupAspectsMars;
+  const manglikEval = evaluateManglikExceptions(kundali);
+  const marsHouseFromLagna = manglikEval.marsHouseFromLagna;
+  const marsHouseFromMoon = manglikEval.marsHouseFromMoon;
+  const isLagnaManglik = manglikEval.isLagnaManglik;
+  const isChandraManglik = manglikEval.isMoonManglik;
 
   let mangalSeverity: DoshSeverity = 'none';
   let mangalSubtype: string | null = null;
   let mangalExplanation = `मंगल आपकी कुंडली के ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में हैं और चन्द्र से ${marsHouseFromMoon}वें भाव में हैं। आपकी कुंडली मंगल दोष से पूर्णतः मुक्त है।`;
   let mangalRemedy = 'मंगल स्थिति संतुलित है; नियमित व्यायाम व सकारात्मक ऊर्जा का सदुपयोग लाभकारी रहेगा।';
 
-  if (isLagnaManglik || isChandraManglik) {
-    if (isLagnaManglik && !hasMangalMitigation && (marsHouseFromLagna === 7 || marsHouseFromLagna === 8)) {
+  if (manglikEval.isManglik) {
+    if (manglikEval.effectiveLevel === 'high') {
       mangalSeverity = 'high';
       mangalSubtype = isChandraManglik ? 'द्वि-मांगलिक (लग्न व चन्द्र)' : 'प्रबल लग्न मांगलिक';
       mangalExplanation = `मंगल लग्न से ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में स्थित हैं। यह उच्च ऊर्जा, स्पष्टवादिता और दांपत्य व साझेदारी में धैर्य की विशेष आवश्यकता दर्शाता है।`;
-    } else if (isLagnaManglik && !hasMangalMitigation) {
+    } else if (manglikEval.effectiveLevel === 'moderate') {
       mangalSeverity = 'moderate';
       mangalSubtype = isChandraManglik ? 'लग्न व चन्द्र मांगलिक' : 'लग्न मांगलिक योग';
       mangalExplanation = `मंगल लग्न से ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में हैं। यह मध्यम मंगल प्रभाव बनाता है, जो साहस व कर्मठता देता है किंतु पारिवारिक संवाद में कोमलता अपेक्षित है।`;
     } else {
       mangalSeverity = 'mild';
       mangalSubtype = isLagnaManglik
-        ? 'आंशिक मांगलिक (सौम्य भंग)'
-        : 'केवल चन्द्र मांगलिक (सौम्य)';
-      mangalExplanation = isLagnaManglik
-        ? `मंगल ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में हैं, किंतु ${
-            marsOwnOrExalted ? 'स्वराशि/उच्च स्थिति' : 'बृहस्पति की शुभ दृष्टि'
-          } के कारण इसका तीव्र प्रभाव स्वतः सौम्य हो जाता है।`
-        : `लग्न से मंगल दोष नहीं है, केवल चन्द्र राशि से मंगल ${marsHouseFromMoon}वें भाव में होने से हल्का भावनात्मक आवेग रह सकता है।`;
+        ? 'आंशिक मांगलिक (शास्त्रीय भंग)'
+        : 'केवल चन्द्र/शुक्र मांगलिक (सौम्य)';
+      mangalExplanation = manglikEval.summaryHi;
     }
     mangalRemedy =
       'विवाह पूर्व कुंडली मिलान करें, संवाद में धैर्य रखें तथा मंगलवार को हनुमान चालीसा पाठ या मसूर दाल/गुड़ का दान करना शुभ माना जाता है।';
@@ -1513,7 +1708,7 @@ export function calculateKundaliDoshas(kundali: KundaliData): KundaliDoshReport 
     severity: mangalSeverity,
     severityScore: SEVERITY_SCORE_MAP[mangalSeverity],
     severityLabelHi: SEVERITY_LABEL_MAP[mangalSeverity],
-    triggerDetailHi: `मंगल: लग्न से भाव ${marsHouseFromLagna} (${mars.rashiNameHi}, ${mars.degreeFormatted}) · चन्द्र से भाव ${marsHouseFromMoon}`,
+    triggerDetailHi: `मंगल: लग्न से भाव ${marsHouseFromLagna} (${mars.rashiNameHi}, ${mars.degreeFormatted}) · चन्द्र से भाव ${marsHouseFromMoon} · शुक्र से भाव ${manglikEval.marsHouseFromVenus}`,
     explanationHi: mangalExplanation,
     remedyHi: mangalRemedy,
   });

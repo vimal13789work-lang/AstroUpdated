@@ -12,6 +12,14 @@
 
 import * as Astronomy from 'astronomy-engine';
 import {
+  type AyanamsaSystem,
+  type LunarNodeMode,
+  getSelectedAyanamsaSystem,
+  getSelectedNodeMode,
+  jdToDate,
+  mod360,
+} from './jyotishCore';
+import {
   isHighPrecisionEngineActive,
   sweCalculateMoonRiseSet,
   sweCalculateSunTimes,
@@ -20,10 +28,14 @@ import {
   sweGetLahiriAyanamsa,
   sweGetMoonTropical,
   sweGetNutation,
+  sweGetPlacidusCuspsTropical,
+  sweGetPlanetTropicalCoords,
   sweGetPlanetTropicalLon,
   sweGetRahuTropicalLon,
   sweGetSunTropical,
 } from './swissEphManager';
+
+export { jdToDate };
 
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
@@ -42,19 +54,6 @@ const BODY_MAP: Record<OuterOrInnerPlanet, Astronomy.Body> = {
   jupiter: Astronomy.Body.Jupiter,
   saturn: Astronomy.Body.Saturn,
 };
-
-function mod360(deg: number): number {
-  const r = deg % 360;
-  return r < 0 ? r + 360 : r;
-}
-
-/**
- * Convert Julian Day (UTC) to JS Date object.
- * Unix Epoch (1970-01-01T00:00:00Z) = JD 2440587.5
- */
-export function jdToDate(jd: number): Date {
-  return new Date((jd - 2440587.5) * 86400000);
-}
 
 /**
  * Full 77-term IAU 2000B Nutation & True Obliquity of the Ecliptic.
@@ -84,27 +83,41 @@ export function getIAU2000BNutation(jd: number): {
 }
 
 /**
- * Official True Lahiri (Chitrapaksha) Ayanamsa.
- * - High Size Engine: Native Swiss Ephemeris `SE_SIDM_LAHIRI`
- * - Low Size Engine: J2000 (23°51'11.5") cubic precession + 77-term IAU 2000B Δψ
+ * Compute sidereal Ayanamsa for the configured or specified system.
+ * J2000 reference offsets relative to Mean True Lahiri (Chitrapaksha):
+ *  - lahiri: 23°51'11.5"
+ *  - kp (Krishnamurti): ~23°45'08" (-0°06'03" from Lahiri)
+ *  - raman: ~22°24'38" (-1°26'33" from Lahiri)
+ *  - fagan_bradley: ~24°44'15" (+0°53'04" from Lahiri)
  */
-export function getTrueLahiriAyanamsa(jd: number): number {
+export function getTrueLahiriAyanamsa(
+  jd: number,
+  system: AyanamsaSystem = getSelectedAyanamsaSystem()
+): number {
   if (isHighPrecisionEngineActive()) {
     try {
-      const ayan = sweGetLahiriAyanamsa(jd);
+      const ayan = sweGetLahiriAyanamsa(jd, system);
       if (ayan !== null) return ayan;
     } catch {
       // Fall back to Low Size Engine
     }
   }
   const T = (jd - 2451545.0) / 36525.0;
-  const meanAyanamsa =
+  const meanLahiri =
     23.8531944 +
     1.39697128 * T +
     0.0003086 * T * T -
     0.00000002 * T * T * T;
+  const systemOffsetDeg =
+    system === 'kp'
+      ? -6.05 / 60
+      : system === 'raman'
+        ? -(1 + 26.55 / 60)
+        : system === 'fagan_bradley'
+          ? 53.06 / 60
+          : 0;
   const { dPsiDeg } = getIAU2000BNutation(jd);
-  return meanAyanamsa + dPsiDeg;
+  return meanLahiri + systemOffsetDeg + dPsiDeg;
 }
 
 /**
@@ -158,6 +171,27 @@ export function getMoonApparentTropical(jd: number): {
   };
 }
 
+export function getPlanetApparentTropicalCoords(
+  planet: OuterOrInnerPlanet,
+  jd: number
+): { lon: number; lat: number } {
+  if (isHighPrecisionEngineActive()) {
+    try {
+      const coords = sweGetPlanetTropicalCoords(planet, jd);
+      if (coords) return coords;
+    } catch {
+      // Fall back to Low Size Engine
+    }
+  }
+  const time = Astronomy.MakeTime(jdToDate(jd));
+  const body = BODY_MAP[planet];
+  const geoEqj = Astronomy.GeoVector(body, time, true);
+  const rot = Astronomy.Rotation_EQJ_ECT(time);
+  const geoEct = Astronomy.RotateVector(rot, geoEqj);
+  const sphere = Astronomy.SphereFromVector(geoEct);
+  return { lon: mod360(sphere.lon), lat: sphere.lat };
+}
+
 /**
  * Geocentric apparent tropical ecliptic longitude of date (ECT) for Mercury, Venus,
  * Mars, Jupiter, and Saturn.
@@ -174,13 +208,7 @@ export function getPlanetApparentTropicalLon(
       // Fall back to Low Size Engine
     }
   }
-  const time = Astronomy.MakeTime(jdToDate(jd));
-  const body = BODY_MAP[planet];
-  const geoEqj = Astronomy.GeoVector(body, time, true);
-  const rot = Astronomy.Rotation_EQJ_ECT(time);
-  const geoEct = Astronomy.RotateVector(rot, geoEqj);
-  const sphere = Astronomy.SphereFromVector(geoEct);
-  return mod360(sphere.lon);
+  return getPlanetApparentTropicalCoords(planet, jd).lon;
 }
 
 /**
@@ -214,12 +242,15 @@ export function getHeliocentricEclipticPosition(
 }
 
 /**
- * Mean Lunar Ascending Node (Rahu) apparent tropical longitude.
+ * Lunar Ascending Node (Rahu) apparent tropical longitude (supports Mean or True osculating node).
  */
-export function getRahuApparentTropicalLon(jd: number): number {
+export function getRahuApparentTropicalLon(
+  jd: number,
+  nodeMode: LunarNodeMode = getSelectedNodeMode()
+): number {
   if (isHighPrecisionEngineActive()) {
     try {
-      const lon = sweGetRahuTropicalLon(jd);
+      const lon = sweGetRahuTropicalLon(jd, nodeMode);
       if (lon !== null) return lon;
     } catch {
       // Fall back to Low Size Engine
@@ -232,7 +263,23 @@ export function getRahuApparentTropicalLon(jd: number): number {
     0.0020762 * T * T +
     (T * T * T) / 467410;
   const { dPsiDeg } = getIAU2000BNutation(jd);
-  return mod360(meanNode + dPsiDeg);
+
+  if (nodeMode === 'mean') {
+    return mod360(meanNode + dPsiDeg);
+  }
+
+  // True osculating ascending node perturbation series (Meeus Ch. 47)
+  const D = (297.8501921 + 445267.1114034 * T - 0.0018819 * T * T) * DEG2RAD;
+  const M = (357.5291092 + 35999.0502909 * T - 0.0001536 * T * T) * DEG2RAD;
+  const Mp = (134.9633964 + 477198.8675055 * T + 0.0087414 * T * T) * DEG2RAD;
+  const F = (93.2720950 + 483202.0175233 * T - 0.0036539 * T * T) * DEG2RAD;
+  const trueOffset =
+    -1.4979 * Math.sin(2 * (D - F)) -
+    0.1500 * Math.sin(M) -
+    0.1226 * Math.sin(2 * D) +
+    0.1176 * Math.sin(2 * F) -
+    0.0801 * Math.sin(2 * (Mp - F));
+  return mod360(meanNode + trueOffset + dPsiDeg);
 }
 
 /**
@@ -266,6 +313,106 @@ export function getHighPrecisionAscendantTropicalLon(
     Math.tan(latRad) * Math.sin(epsRad)
   );
   return mod360(Math.atan2(y, x) * RAD2DEG);
+}
+
+/**
+ * Authentic 12-house Placidus Cusps (Sidereal degrees 0..360) for KP & Bhava Chalit.
+ * Uses Swiss Ephemeris `swe_houses('P')` when active, and iterative Placidus
+ * semi-arc spherical trigonometry on RAMC/True Obliquity in Low-Size mode.
+ */
+export function calculatePlacidusSiderealCusps(
+  jd: number,
+  lat: number,
+  lon: number,
+  ayanamsaDeg: number
+): { cusps: number[]; ascendant: number; mc: number } {
+  if (isHighPrecisionEngineActive()) {
+    try {
+      const sweCusps = sweGetPlacidusCuspsTropical(jd, lat, lon);
+      if (sweCusps && sweCusps.cusps.length === 12) {
+        return {
+          cusps: sweCusps.cusps.map((c) => mod360(c - ayanamsaDeg)),
+          ascendant: mod360(sweCusps.ascendant - ayanamsaDeg),
+          mc: mod360(sweCusps.mc - ayanamsaDeg),
+        };
+      }
+    } catch {
+      // Fall back to trigonometric solver below
+    }
+  }
+
+  const time = Astronomy.MakeTime(jdToDate(jd));
+  const gastDeg = Astronomy.SiderealTime(time) * 15;
+  const ramcDeg = mod360(gastDeg + lon);
+  const ramcRad = ramcDeg * DEG2RAD;
+  const { trueObliquityDeg } = getIAU2000BNutation(jd);
+  const epsRad = trueObliquityDeg * DEG2RAD;
+  const safeLat = Math.max(-65.5, Math.min(65.5, lat));
+  const latRad = safeLat * DEG2RAD;
+
+  // Tropical MC (House 10 cusp) & Ascendant (House 1 cusp)
+  const mcTrop = mod360(
+    Math.atan2(Math.sin(ramcRad), Math.cos(ramcRad) * Math.cos(epsRad)) * RAD2DEG
+  );
+  const ascTrop = mod360(
+    Math.atan2(
+      Math.cos(ramcRad),
+      -(Math.sin(ramcRad) * Math.cos(epsRad) + Math.tan(latRad) * Math.sin(epsRad))
+    ) * RAD2DEG
+  );
+
+  // Iterative Placidus semi-arc solver:
+  // Diurnal East (H11 = 1/3 DSA, H12 = 2/3 DSA): RA = RAMC + f * (90 + AD)
+  // Nocturnal East (H2 = 2/3 NSA from IC, H3 = 1/3 NSA from IC): RA = RAMC + 180 - f * (90 - AD)
+  const iterateCusp = (isDiurnalEast: boolean, mcFraction: number): number => {
+    let raDeg = isDiurnalEast
+      ? mod360(ramcDeg + mcFraction * 90)
+      : mod360(ramcDeg + 180 - mcFraction * 90);
+    for (let i = 0; i < 16; i++) {
+      const raR = raDeg * DEG2RAD;
+      const lamR = Math.atan2(Math.sin(raR), Math.cos(raR) * Math.cos(epsRad));
+      const sinDecl = Math.sin(epsRad) * Math.sin(lamR);
+      const decl = Math.asin(Math.max(-0.9999, Math.min(0.9999, sinDecl)));
+      const adArg = Math.max(-0.9999, Math.min(0.9999, Math.tan(latRad) * Math.tan(decl)));
+      const adDeg = Math.asin(adArg) * RAD2DEG;
+      const nextRa = isDiurnalEast
+        ? mod360(ramcDeg + mcFraction * (90 + adDeg))
+        : mod360(ramcDeg + 180 - mcFraction * (90 - adDeg));
+      const diff = ((nextRa - raDeg + 540) % 360) - 180;
+      raDeg = mod360(raDeg + diff);
+      if (Math.abs(diff) < 1e-5) break;
+    }
+    const finalR = raDeg * DEG2RAD;
+    return mod360(Math.atan2(Math.sin(finalR), Math.cos(finalR) * Math.cos(epsRad)) * RAD2DEG);
+  };
+
+  const c10 = mcTrop;
+  const c11 = iterateCusp(true, 1 / 3);
+  const c12 = iterateCusp(true, 2 / 3);
+  const c1 = ascTrop;
+  const c2 = iterateCusp(false, 2 / 3);
+  const c3 = iterateCusp(false, 1 / 3);
+
+  const tropCusps = [
+    c1,
+    c2,
+    c3,
+    mod360(c10 + 180), // H4 (IC)
+    mod360(c11 + 180), // H5
+    mod360(c12 + 180), // H6
+    mod360(c1 + 180), // H7 (DSC)
+    mod360(c2 + 180), // H8
+    mod360(c3 + 180), // H9
+    c10, // H10 (MC)
+    c11, // H11
+    c12, // H12
+  ];
+
+  return {
+    cusps: tropCusps.map((c) => mod360(c - ayanamsaDeg)),
+    ascendant: mod360(ascTrop - ayanamsaDeg),
+    mc: mod360(mcTrop - ayanamsaDeg),
+  };
 }
 
 /**

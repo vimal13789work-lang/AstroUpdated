@@ -35,33 +35,15 @@ import type { LalKitabDeepSuiteReport } from './lalKitabDeepEngine';
 import type { PakshiYamaSlot, PanchapakshiSchedule } from './panchapakshi';
 import type { KundaliData, KundaliPlanetPosition, PlanetKey } from './vedicKundali';
 import type { VimshottariResult } from './vimshottariDasha';
-
-const PLANET_HI: Record<PlanetKey, string> = {
-  sun: 'सूर्य',
-  moon: 'चन्द्र',
-  mars: 'मंगल',
-  mercury: 'बुध',
-  jupiter: 'बृहस्पति',
-  venus: 'शुक्र',
-  saturn: 'शनि',
-  rahu: 'राहु',
-  ketu: 'केतु',
-};
-
-const PLANET_EN: Record<PlanetKey, string> = {
-  sun: 'Sun',
-  moon: 'Moon',
-  mars: 'Mars',
-  mercury: 'Mercury',
-  jupiter: 'Jupiter',
-  venus: 'Venus',
-  saturn: 'Saturn',
-  rahu: 'Rahu',
-  ketu: 'Ketu',
-};
+import {
+  PLANET_NAMES_EN as PLANET_EN,
+  PLANET_NAMES_HI as PLANET_HI,
+  clampScore,
+  computeUnifiedShastraConsensus,
+} from './jyotishCore';
 
 function clamp(v: number, min = 18, max = 96): number {
-  return Math.max(min, Math.min(max, Math.round(v)));
+  return clampScore(v, min, max);
 }
 
 function reduceToSingleDigit(n: number): number {
@@ -415,8 +397,15 @@ export function evaluateGrandConsensusDecisions(params: {
     ];
 
     const weights = [0.2, 0.2, 0.16, 0.14, 0.12, 0.1, 0.08];
-    const weightedSum = engineBreakdowns.reduce((acc, e, i) => acc + e.score * weights[i], 0);
-    const consensusScore = clamp(Math.round(weightedSum), 30, 95);
+    const consensusMeta = computeUnifiedShastraConsensus(
+      engineBreakdowns.map((e, i) => ({
+        id: e.engineId,
+        label: e.engineNameEn,
+        score: e.score,
+        weight: weights[i],
+      }))
+    );
+    const consensusScore = clamp(consensusMeta.score, 30, 95);
     const agreeCount = engineBreakdowns.filter((e) => e.vote === 'favorable').length;
     const mixedCount = engineBreakdowns.filter((e) => e.vote === 'mixed').length;
     const cautionCount = engineBreakdowns.filter((e) => e.vote === 'caution').length;
@@ -445,7 +434,7 @@ export function evaluateGrandConsensusDecisions(params: {
     const strongest = [...engineBreakdowns].sort((a, b) => b.score - a.score)[0];
     const weakest = [...engineBreakdowns].sort((a, b) => a.score - b.score)[0];
 
-    const formulaStr = `Weighted(KP ${kpScore}×.20 + Para ${paraScore}×.20 + LK ${lkScore}×.16 + Nadi ${nadiScore}×.14 + Num ${numScore}×.12 + Pakshi ${pakshiScore}×.10 + Swara ${swaraScore}×.08) = ${consensusScore}%`;
+    const formulaStr = `Weighted(KP ${kpScore}×.20 + Para ${paraScore}×.20 + LK ${lkScore}×.16 + Nadi ${nadiScore}×.14 + Num ${numScore}×.12 + Pakshi ${pakshiScore}×.10 + Swara ${swaraScore}×.08 · Agree ${consensusMeta.agreementPct}%) = ${consensusScore}%`;
 
     const masterReasoningHi = `७ स्वतंत्र शास्त्रों में से ${agreeCount} प्रणालियाँ इस निर्णय के स्पष्ट पक्ष में हैं, ${mixedCount} संतुलित हैं और ${cautionCount} सावधानी दर्शाती हैं। सबसे प्रबल समर्थन "${strongest.engineNameHi}" (${strongest.score}%) से मिल रहा है, जबकि "${weakest.engineNameHi}" (${weakest.score}%) सबसे कमजोर कड़ी है जिसे साधकर सफलता सुनिश्चित की जा सकती है।`;
     const masterReasoningEn = `${agreeCount} of 7 independent engines explicitly back this decision, ${mixedCount} are neutral, and ${cautionCount} advise caution. Strongest backing comes from ${strongest.engineNameEn} (${strongest.score}%), while ${weakest.engineNameEn} (${weakest.score}%) is the bottleneck to harmonize before finalizing.`;

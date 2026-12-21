@@ -19,7 +19,7 @@ import type { KundaliData } from '../../lib/vedicKundali';
 import { formatDigits } from '../../lib/numeralUtils';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import {
-  analyzeHandPhotoOffline,
+  analyzeHandPhotoOfflineAsync,
   compareHandsOffline,
   compressHandImage,
   deleteHandPhotoReading,
@@ -159,7 +159,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
         setSavedGeoSummary(null);
         setModelState(detectedGeo ? 'ready' : (prev) => (prev === 'idle' ? 'fallback' : prev));
 
-        const result = analyzeHandPhotoOffline({
+        const result = await analyzeHandPhotoOfflineAsync({
           img,
           geometry: detectedGeo,
           handNote: sideNote,
@@ -249,7 +249,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
       const payload = await compressHandImage(file, 1024, 0.85);
       const img = await loadImageElement(payload.dataUrl);
       const detectedGeo = await runMediaPipeHandDetection(img);
-      const result = analyzeHandPhotoOffline({
+      const result = await analyzeHandPhotoOfflineAsync({
         img,
         geometry: detectedGeo,
         handNote: side,

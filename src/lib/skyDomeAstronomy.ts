@@ -1,18 +1,30 @@
+import * as Astronomy from 'astronomy-engine';
 import { CityLocation } from '../data/indianCities';
 import {
+  type OuterOrInnerPlanet,
+  getHighPrecisionAscendantTropicalLon,
+  getIAU2000BNutation,
+  getMoonApparentTropical,
+  getPlanetApparentTropicalCoords,
+  getRahuApparentTropicalLon,
+  getSunApparentTropical,
+  getTrueLahiriAyanamsa,
+} from './highPrecisionEphemeris';
+import {
   NAKSHATRA_NAMES_HI,
-  PlanetKey,
+  NINE_GRAHAS,
+  PLANET_NAMES_HI,
+  PLANET_SYMBOLS,
+  type PlanetKey,
   RASHI_NAMES_HI,
-  calculateVedicKundali,
-} from './vedicKundali';
+  jdToDate,
+  mod360,
+  signedAngleDiff,
+  toJulianDayUTC,
+} from './jyotishCore';
 
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
-
-function mod360(deg: number): number {
-  const r = deg % 360;
-  return r < 0 ? r + 360 : r;
-}
 
 function sinD(d: number): number {
   return Math.sin(d * DEG2RAD);
@@ -22,56 +34,33 @@ function cosD(d: number): number {
   return Math.cos(d * DEG2RAD);
 }
 
-function toJulianDayUTC(
-  year: number,
-  month: number,
-  day: number,
-  utcHours: number
-): number {
-  let y = year;
-  let m = month;
-  if (m <= 2) {
-    y -= 1;
-    m += 12;
-  }
-  const A = Math.floor(y / 100);
-  const B = 2 - A + Math.floor(A / 4);
-  return (
-    Math.floor(365.25 * (y + 4716)) +
-    Math.floor(30.6001 * (m + 1)) +
-    day +
-    utcHours / 24 +
-    B -
-    1524.5
-  );
-}
-
-function eclipticToHorizontal(
+/**
+ * Full ecliptic (lambda, beta) -> Equatorial (RA, Dec) -> Horizon (Alt, Az) with
+ * Bennett atmospheric refraction via Astronomy.Horizon.
+ */
+function eclipticBetaToHorizontal(
   lambdaTropDeg: number,
-  obliquityDeg: number,
-  lstDeg: number,
-  latDeg: number
+  betaDeg: number,
+  trueObliquityDeg: number,
+  time: Astronomy.AstroTime,
+  observer: Astronomy.Observer
 ): { altitudeDeg: number; azimuthDeg: number } {
-  const sinDec = sinD(obliquityDeg) * sinD(lambdaTropDeg);
-  const decRad = Math.asin(Math.max(-1, Math.min(1, sinDec)));
+  const sinLambda = sinD(lambdaTropDeg);
+  const cosLambda = cosD(lambdaTropDeg);
+  const sinBeta = sinD(betaDeg);
+  const cosBeta = cosD(betaDeg);
+  const sinEps = sinD(trueObliquityDeg);
+  const cosEps = cosD(trueObliquityDeg);
 
-  const yEq = cosD(obliquityDeg) * sinD(lambdaTropDeg);
-  const xEq = cosD(lambdaTropDeg);
-  const raDeg = mod360(Math.atan2(yEq, xEq) * RAD2DEG);
+  const sinDec = sinBeta * cosEps + cosBeta * sinEps * sinLambda;
+  const decDeg = Math.asin(Math.max(-1, Math.min(1, sinDec))) * RAD2DEG;
 
-  const haDeg = lstDeg - raDeg;
-  const sinAlt =
-    sinD(latDeg) * Math.sin(decRad) +
-    cosD(latDeg) * Math.cos(decRad) * cosD(haDeg);
-  const altitudeDeg = Math.asin(Math.max(-1, Math.min(1, sinAlt))) * RAD2DEG;
+  const yEq = sinLambda * cosEps - Math.tan(betaDeg * DEG2RAD) * sinEps;
+  const raDeg = mod360(Math.atan2(yEq, cosLambda) * RAD2DEG);
+  const raHours = raDeg / 15;
 
-  const yAz = -sinD(haDeg) * Math.cos(decRad);
-  const xAz =
-    cosD(latDeg) * Math.sin(decRad) -
-    sinD(latDeg) * Math.cos(decRad) * cosD(haDeg);
-  const azimuthDeg = mod360(Math.atan2(yAz, xAz) * RAD2DEG);
-
-  return { altitudeDeg, azimuthDeg };
+  const hor = Astronomy.Horizon(time, observer, raHours, decDeg, 'normal');
+  return { altitudeDeg: hor.altitude, azimuthDeg: hor.azimuth };
 }
 
 export function getCompassDirectionLabel(
@@ -124,20 +113,6 @@ export function calculateLocalSkyDome(
   const safeMin = Math.max(0, Math.min(1439, Math.round(minuteOfDay)));
   const hh = Math.floor(safeMin / 60);
   const mm = safeMin % 60;
-  const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
-    2,
-    '0'
-  )}-${String(date.getDate()).padStart(2, '0')}`;
-  const timeStr = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-
-  const instantKundali = calculateVedicKundali({
-    name: 'Sky',
-    birthDateStr: dateStr,
-    birthTimeStr: timeStr,
-    city,
-    referenceDate: date,
-  });
-
   const utcHours = hh + mm / 60 - city.tzOffset;
   const jd = toJulianDayUTC(
     date.getFullYear(),
@@ -145,39 +120,84 @@ export function calculateLocalSkyDome(
     date.getDate(),
     utcHours
   );
-  const T = (jd - 2451545.0) / 36525.0;
-  const obliquity = 23.439291 - 0.0130042 * T;
-  const gmst = mod360(
-    280.46061837 +
-      360.98564736629 * (jd - 2451545.0) +
-      0.000387933 * T * T -
-      (T * T * T) / 38710000
-  );
-  const lstDeg = mod360(gmst + city.lon);
 
-  const lstHoursTotal = (lstDeg / 15 + 24) % 24;
+  const astroDate = jdToDate(jd);
+  const astroTime = Astronomy.MakeTime(astroDate);
+  const observer = new Astronomy.Observer(city.lat, city.lon, 0);
+
+  const ayanamsa = getTrueLahiriAyanamsa(jd);
+  const { trueObliquityDeg } = getIAU2000BNutation(jd);
+
+  // Accurate Greenwich Apparent Sidereal Time -> Local Sidereal Time
+  const gmstHours = Astronomy.SiderealTime(astroTime);
+  const lstHoursTotal = ((gmstHours + city.lon / 15) % 24 + 24) % 24;
   const lstH = Math.floor(lstHoursTotal);
   const lstM = Math.floor((lstHoursTotal - lstH) * 60);
   const localSiderealTimeFormatted = `${String(lstH).padStart(2, '0')}h ${String(
     lstM
   ).padStart(2, '0')}m`;
 
-  const ayanamsa = instantKundali.ayanamsa;
+  const ascTrop = getHighPrecisionAscendantTropicalLon(jd, city.lat, city.lon);
+  const ascSid = mod360(ascTrop - ayanamsa);
+  const lagnaRashiIdx = Math.floor(ascSid / 30) % 12;
+  const lagnaNakIdx = Math.floor(ascSid / (360 / 27)) % 27;
 
-  const bodies: SkyDomeBody[] = instantKundali.planets.map((p) => {
-    const trop = mod360(p.siderealLon + ayanamsa);
-    const hz = eclipticToHorizontal(trop, obliquity, lstDeg, city.lat);
+  const dt = 0.05; // ~1.2 hour central finite difference for motion check
+  const sunNow = getSunApparentTropical(jd);
+  const moonNow = getMoonApparentTropical(jd);
+  const rahuLonNow = getRahuApparentTropicalLon(jd);
+  const ketuLonNow = mod360(rahuLonNow + 180);
+
+  const bodies: SkyDomeBody[] = NINE_GRAHAS.map((key) => {
+    let tropLon = 0;
+    let betaDeg = 0;
+    let isRetrograde = false;
+
+    if (key === 'sun') {
+      tropLon = sunNow.lon;
+      betaDeg = sunNow.lat;
+    } else if (key === 'moon') {
+      tropLon = moonNow.lon;
+      betaDeg = moonNow.lat;
+    } else if (key === 'rahu') {
+      tropLon = rahuLonNow;
+      betaDeg = 0;
+      const rPlus = getRahuApparentTropicalLon(jd + dt);
+      const rMinus = getRahuApparentTropicalLon(jd - dt);
+      isRetrograde = signedAngleDiff(rPlus, rMinus) < 0;
+    } else if (key === 'ketu') {
+      tropLon = ketuLonNow;
+      betaDeg = 0;
+      isRetrograde = true;
+    } else {
+      const pKey = key as OuterOrInnerPlanet;
+      const coords = getPlanetApparentTropicalCoords(pKey, jd);
+      tropLon = coords.lon;
+      betaDeg = coords.lat;
+      const lonNext = getPlanetApparentTropicalCoords(pKey, jd + dt).lon;
+      const lonPrev = getPlanetApparentTropicalCoords(pKey, jd - dt).lon;
+      let delta = lonNext - lonPrev;
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+      isRetrograde = delta < 0;
+    }
+
+    const siderealLon = mod360(tropLon - ayanamsa);
+    const rashiIdx = Math.floor(siderealLon / 30) % 12;
+    const nakIdx = Math.floor(siderealLon / (360 / 27)) % 27;
+    const hz = eclipticBetaToHorizontal(tropLon, betaDeg, trueObliquityDeg, astroTime, observer);
+
     return {
-      key: p.key,
-      nameHi: p.nameHi,
-      symbol: p.symbol,
-      rashiNameHi: p.rashiNameHi,
-      nakshatraNameHi: p.nakshatraNameHi,
-      siderealLon: p.siderealLon,
+      key,
+      nameHi: PLANET_NAMES_HI[key],
+      symbol: PLANET_SYMBOLS[key],
+      rashiNameHi: RASHI_NAMES_HI[rashiIdx],
+      nakshatraNameHi: NAKSHATRA_NAMES_HI[nakIdx],
+      siderealLon,
       altitudeDeg: hz.altitudeDeg,
       azimuthDeg: hz.azimuthDeg,
       isAboveHorizon: hz.altitudeDeg >= 0,
-      isRetrograde: p.isRetrograde,
+      isRetrograde,
     };
   });
 
@@ -185,7 +205,7 @@ export function calculateLocalSkyDome(
   const nakshatras: SkyDomeNakshatraMarker[] = NAKSHATRA_NAMES_HI.map((nameHi, i) => {
     const sidMid = (i + 0.5) * nakSpan;
     const tropMid = mod360(sidMid + ayanamsa);
-    const hz = eclipticToHorizontal(tropMid, obliquity, lstDeg, city.lat);
+    const hz = eclipticBetaToHorizontal(tropMid, 0, trueObliquityDeg, astroTime, observer);
     return {
       index: i,
       nameHi,
@@ -195,13 +215,11 @@ export function calculateLocalSkyDome(
     };
   });
 
-  const culminating = [...nakshatras].sort(
-    (a, b) => b.altitudeDeg - a.altitudeDeg
-  )[0];
+  const culminating = [...nakshatras].sort((a, b) => b.altitudeDeg - a.altitudeDeg)[0];
 
   const eclipticAboveHorizonArc: { altitudeDeg: number; azimuthDeg: number }[] = [];
   for (let lon = 0; lon < 360; lon += 5) {
-    const hz = eclipticToHorizontal(lon, obliquity, lstDeg, city.lat);
+    const hz = eclipticBetaToHorizontal(lon, 0, trueObliquityDeg, astroTime, observer);
     if (hz.altitudeDeg >= 0) {
       eclipticAboveHorizonArc.push(hz);
     }
@@ -211,9 +229,8 @@ export function calculateLocalSkyDome(
 
   return {
     localSiderealTimeFormatted,
-    risingLagnaRashiHi:
-      RASHI_NAMES_HI[instantKundali.lagnaRashiIndex] ?? instantKundali.lagnaRashiNameHi,
-    risingNakshatraHi: instantKundali.lagnaNakshatraHi,
+    risingLagnaRashiHi: RASHI_NAMES_HI[lagnaRashiIdx] ?? 'मेष',
+    risingNakshatraHi: NAKSHATRA_NAMES_HI[lagnaNakIdx] ?? 'अश्विनी',
     culminatingNakshatraHi: culminating?.nameHi ?? 'अश्विनी',
     bodies,
     nakshatras,

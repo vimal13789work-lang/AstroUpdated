@@ -170,6 +170,41 @@ const SHUKLA_NIGHT_CYCLE: PakshiActivityId[] = ['walk', 'rule', 'die', 'eat', 's
 const KRISHNA_DAY_CYCLE: PakshiActivityId[] = ['eat', 'die', 'sleep', 'rule', 'walk'];
 const KRISHNA_NIGHT_CYCLE: PakshiActivityId[] = ['sleep', 'eat', 'walk', 'die', 'rule'];
 
+export type PakshiBirdRelation = 'mitra' | 'sama' | 'shatru';
+
+export interface PakshiSubSlot {
+  id: string;
+  subIndex: number; // 1..5 (~28 min Apahara)
+  startMinutes: number;
+  endMinutes: number;
+  timeRangeLabel: string;
+  subBird: PakshiBirdMeta;
+  subActivity: PakshiActivityMeta;
+  isCurrent: boolean;
+}
+
+const BIRD_DIRECTION_HI: Record<PakshiBirdId, string> = {
+  vulture: 'उत्तर दिशा (North)',
+  owl: 'पूर्व दिशा (East)',
+  crow: 'दक्षिण दिशा (South)',
+  cock: 'पश्चिम दिशा (West)',
+  peacock: 'ईशान / ऊर्ध्व (Northeast)',
+};
+
+const BIRD_FRIENDSHIP: Record<PakshiBirdId, Record<PakshiBirdId, PakshiBirdRelation>> = {
+  vulture: { vulture: 'mitra', owl: 'shatru', crow: 'shatru', cock: 'mitra', peacock: 'mitra' },
+  owl: { vulture: 'shatru', owl: 'mitra', crow: 'mitra', cock: 'mitra', peacock: 'shatru' },
+  crow: { vulture: 'shatru', owl: 'mitra', crow: 'mitra', cock: 'shatru', peacock: 'mitra' },
+  cock: { vulture: 'mitra', owl: 'mitra', crow: 'shatru', cock: 'mitra', peacock: 'shatru' },
+  peacock: { vulture: 'mitra', owl: 'shatru', crow: 'mitra', cock: 'shatru', peacock: 'mitra' },
+};
+
+const BIRD_RELATION_LABEL_HI: Record<PakshiBirdRelation, string> = {
+  mitra: 'मित्र पक्षी (सहयोगी ऊर्जा)',
+  sama: 'सम पक्षी (संतुलित)',
+  shatru: 'शत्रु पक्षी (सावधानी व संयम)',
+};
+
 export interface PakshiYamaSlot {
   id: string;
   period: 'day' | 'night';
@@ -181,6 +216,10 @@ export interface PakshiYamaSlot {
   rulingBird: PakshiBirdMeta;
   horaPlanetHi: string;
   isCurrent: boolean;
+  birdRelation?: PakshiBirdRelation;
+  birdRelationLabelHi?: string;
+  directionHi?: string;
+  subSlots?: PakshiSubSlot[];
 }
 
 export interface PanchapakshiSchedule {
@@ -188,6 +227,7 @@ export interface PanchapakshiSchedule {
   isTodayShukla: boolean;
   slots: PakshiYamaSlot[];
   currentSlot: PakshiYamaSlot;
+  currentSubSlot?: PakshiSubSlot;
 }
 
 export function buildPanchapakshiSchedule(params: {
@@ -224,16 +264,52 @@ export function buildPanchapakshiSchedule(params: {
   const dayCycle = isTodayShukla ? SHUKLA_DAY_CYCLE : KRISHNA_DAY_CYCLE;
   const nightCycle = isTodayShukla ? SHUKLA_NIGHT_CYCLE : KRISHNA_NIGHT_CYCLE;
 
+  const buildSubSlots = (
+    prefix: string,
+    yamaStartM: number,
+    yamaEndM: number,
+    rulingIdx: number,
+    stateOffset: number,
+    cycle: PakshiActivityId[],
+    wrapModDay: boolean
+  ): PakshiSubSlot[] => {
+    const subLen = (yamaEndM - yamaStartM) / 5;
+    const out: PakshiSubSlot[] = [];
+    for (let j = 0; j < 5; j++) {
+      const sStart = j === 0 ? yamaStartM : yamaStartM + j * subLen;
+      const sEnd = j === 4 ? yamaEndM : yamaStartM + (j + 1) * subLen;
+      const subRulingIdx = (rulingIdx + j) % 5;
+      const subActIdx = (stateOffset + j) % 5;
+      const subBird = PAKSHI_BIRDS[BIRD_ORDER[subRulingIdx]];
+      const subActivity = PAKSHI_ACTIVITIES[cycle[subActIdx]];
+      const lblStart = wrapModDay ? formatTimeShortHi(sStart % 1440) : formatTimeShortHi(sStart);
+      const lblEnd = wrapModDay ? formatTimeShortHi(sEnd % 1440) : formatTimeShortHi(sEnd);
+      out.push({
+        id: `${prefix}-sub-${j + 1}`,
+        subIndex: j + 1,
+        startMinutes: sStart,
+        endMinutes: sEnd,
+        timeRangeLabel: `${lblStart} – ${lblEnd}`,
+        subBird,
+        subActivity,
+        isCurrent: normNow >= sStart && normNow < sEnd,
+      });
+    }
+    return out;
+  };
+
   const slots: PakshiYamaSlot[] = [];
 
   for (let i = 0; i < 5; i++) {
     const startM = sunrise + i * dayYamaLen;
     const endM = sunrise + (i + 1) * dayYamaLen;
     const rulingIdx = (dayStartIdx + i) % 5;
+    const rulingBirdId = BIRD_ORDER[rulingIdx];
     const stateOffset = (i - userBirdIdx + 5) % 5;
     const activity = PAKSHI_ACTIVITIES[dayCycle[stateOffset]];
     const midMin = ((startM + endM) / 2) % 1440;
     const hora = resolveActiveHora(panchang, midMin);
+    const relation = BIRD_FRIENDSHIP[userBirdId][rulingBirdId];
 
     slots.push({
       id: `day-${i + 1}`,
@@ -243,9 +319,13 @@ export function buildPanchapakshiSchedule(params: {
       endMinutes: endM,
       timeRangeLabel: `${formatTimeShortHi(startM)} – ${formatTimeShortHi(endM)}`,
       activity,
-      rulingBird: PAKSHI_BIRDS[BIRD_ORDER[rulingIdx]],
+      rulingBird: PAKSHI_BIRDS[rulingBirdId],
       horaPlanetHi: hora.activeHora.rulingPlanetHi ?? hora.activeHora.nameHi,
       isCurrent: normNow >= startM && normNow < endM,
+      birdRelation: relation,
+      birdRelationLabelHi: BIRD_RELATION_LABEL_HI[relation],
+      directionHi: BIRD_DIRECTION_HI[rulingBirdId],
+      subSlots: buildSubSlots(`day-${i + 1}`, startM, endM, rulingIdx, stateOffset, dayCycle, false),
     });
   }
 
@@ -253,10 +333,12 @@ export function buildPanchapakshiSchedule(params: {
     const startM = sunset + i * nightYamaLen;
     const endM = sunset + (i + 1) * nightYamaLen;
     const rulingIdx = (dayStartIdx + i + 2) % 5;
+    const rulingBirdId = BIRD_ORDER[rulingIdx];
     const stateOffset = (i - userBirdIdx + 5) % 5;
     const activity = PAKSHI_ACTIVITIES[nightCycle[stateOffset]];
     const midMin = ((startM + endM) / 2) % 1440;
     const hora = resolveActiveHora(panchang, midMin);
+    const relation = BIRD_FRIENDSHIP[userBirdId][rulingBirdId];
 
     slots.push({
       id: `night-${i + 1}`,
@@ -266,18 +348,25 @@ export function buildPanchapakshiSchedule(params: {
       endMinutes: endM,
       timeRangeLabel: `${formatTimeShortHi(startM % 1440)} – ${formatTimeShortHi(endM % 1440)}`,
       activity,
-      rulingBird: PAKSHI_BIRDS[BIRD_ORDER[rulingIdx]],
+      rulingBird: PAKSHI_BIRDS[rulingBirdId],
       horaPlanetHi: hora.activeHora.rulingPlanetHi ?? hora.activeHora.nameHi,
       isCurrent: normNow >= startM && normNow < endM,
+      birdRelation: relation,
+      birdRelationLabelHi: BIRD_RELATION_LABEL_HI[relation],
+      directionHi: BIRD_DIRECTION_HI[rulingBirdId],
+      subSlots: buildSubSlots(`night-${i + 1}`, startM, endM, rulingIdx, stateOffset, nightCycle, true),
     });
   }
 
   const currentSlot = slots.find((s) => s.isCurrent) ?? slots[0];
+  const currentSubSlot =
+    currentSlot.subSlots?.find((ss) => ss.isCurrent) ?? currentSlot.subSlots?.[0];
 
   return {
     userBird,
     isTodayShukla,
     slots,
     currentSlot,
+    currentSubSlot,
   };
 }

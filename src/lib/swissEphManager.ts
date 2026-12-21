@@ -11,6 +11,8 @@
  * Swiss Ephemeris 100% OFFLINE directly from local browser storage with zero network calls.
  */
 
+import type { AyanamsaSystem, LunarNodeMode } from './jyotishCore';
+
 export type AstroEngineTier = 'low' | 'high';
 
 export interface SwissEphPackFileSpec {
@@ -129,14 +131,25 @@ const SE_MARS = 4;
 const SE_JUPITER = 5;
 const SE_SATURN = 6;
 const SE_MEAN_NODE = 10;
+const SE_TRUE_NODE = 11;
 const SE_EARTH = 14;
 
 const SEFLG_SWIEPH = 2;
 const SEFLG_HELCTR = 8;
+const SE_SIDM_FAGAN_BRADLEY = 0;
 const SE_SIDM_LAHIRI = 1;
+const SE_SIDM_RAMAN = 3;
+const SE_SIDM_KRISHNAMURTI = 5;
 const SE_CALC_RISE = 1;
 const SE_CALC_SET = 2;
 const SE_CALC_MTRANSIT = 4;
+
+const AYANAMSA_SIDM_MAP: Record<AyanamsaSystem, number> = {
+  lahiri: SE_SIDM_LAHIRI,
+  kp: SE_SIDM_KRISHNAMURTI,
+  raman: SE_SIDM_RAMAN,
+  fagan_bradley: SE_SIDM_FAGAN_BRADLEY,
+};
 
 const PLANET_ID_MAP: Record<
   'mercury' | 'venus' | 'mars' | 'jupiter' | 'saturn',
@@ -787,8 +800,13 @@ export function sweGetNutation(jd: number): {
   };
 }
 
-export function sweGetLahiriAyanamsa(jd: number): number | null {
+export function sweGetLahiriAyanamsa(
+  jd: number,
+  system: AyanamsaSystem = 'lahiri'
+): number | null {
   if (!sweModule) return null;
+  const sidm = AYANAMSA_SIDM_MAP[system] ?? SE_SIDM_LAHIRI;
+  sweModule.ccall('swe_set_sid_mode', 'void', ['number', 'number', 'number'], [sidm, 0, 0]);
   const val = sweModule.ccall(
     'swe_get_ayanamsa_ut',
     'number',
@@ -835,8 +853,20 @@ export function sweGetPlanetTropicalLon(
   return arr ? mod360(arr[0]) : null;
 }
 
-export function sweGetRahuTropicalLon(jd: number): number | null {
-  const arr = sweCalcUtArray(jd, SE_MEAN_NODE, SEFLG_SWIEPH);
+export function sweGetPlanetTropicalCoords(
+  planet: 'mercury' | 'venus' | 'mars' | 'jupiter' | 'saturn',
+  jd: number
+): { lon: number; lat: number } | null {
+  const arr = sweCalcUtArray(jd, PLANET_ID_MAP[planet], SEFLG_SWIEPH);
+  return arr ? { lon: mod360(arr[0]), lat: arr[1] } : null;
+}
+
+export function sweGetRahuTropicalLon(
+  jd: number,
+  nodeMode: LunarNodeMode = 'mean'
+): number | null {
+  const body = nodeMode === 'true' ? SE_TRUE_NODE : SE_MEAN_NODE;
+  const arr = sweCalcUtArray(jd, body, SEFLG_SWIEPH);
   return arr ? mod360(arr[0]) : null;
 }
 
@@ -870,11 +900,37 @@ export function sweGetAscendantTropicalLon(
     'swe_houses',
     'number',
     ['number', 'number', 'number', 'number', 'pointer', 'pointer'],
-    [jd, lat, lon, 'W'.charCodeAt(0), scratch.cuspsPtr, scratch.ascmcPtr]
+    [jd, lat, lon, 'P'.charCodeAt(0), scratch.cuspsPtr, scratch.ascmcPtr]
   ) as number;
   if (typeof ret !== 'number' || ret < 0) return null;
   const asc = sweModule.HEAPF64[scratch.ascmcPtr >> 3];
   return Number.isFinite(asc) ? mod360(asc) : null;
+}
+
+export function sweGetPlacidusCuspsTropical(
+  jd: number,
+  lat: number,
+  lon: number
+): { cusps: number[]; ascendant: number; mc: number } | null {
+  if (!sweModule || !scratch) return null;
+  const ret = sweModule.ccall(
+    'swe_houses',
+    'number',
+    ['number', 'number', 'number', 'number', 'pointer', 'pointer'],
+    [jd, lat, lon, 'P'.charCodeAt(0), scratch.cuspsPtr, scratch.ascmcPtr]
+  ) as number;
+  if (typeof ret !== 'number' || ret < 0) return null;
+  const cBase = scratch.cuspsPtr >> 3;
+  const aBase = scratch.ascmcPtr >> 3;
+  const cusps: number[] = [];
+  for (let i = 1; i <= 12; i++) {
+    cusps.push(mod360(sweModule.HEAPF64[cBase + i]));
+  }
+  return {
+    cusps,
+    ascendant: mod360(sweModule.HEAPF64[aBase]),
+    mc: mod360(sweModule.HEAPF64[aBase + 1]),
+  };
 }
 
 function sweRiseTransJd(

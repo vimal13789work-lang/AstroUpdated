@@ -7,6 +7,7 @@ import {
   formatDateFullHi,
   formatTimeShortHi,
 } from './vedicPanchang';
+import { runPanchangBatchOffThread } from './ephemerisWorkerClient';
 
 export type MuhuratEventCategoryId =
   | 'vivah'
@@ -819,6 +820,109 @@ export function buildTwelveMonthMuhuratCalendar(
   return result;
 }
 
+export async function buildTwelveMonthMuhuratCalendarAsync(
+  startDateInput: Date,
+  city: CityLocation
+): Promise<TwelveMonthMuhuratCalendar> {
+  const startDate = new Date(
+    startDateInput.getFullYear(),
+    startDateInput.getMonth(),
+    startDateInput.getDate()
+  );
+  const startKey = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(
+    2,
+    '0'
+  )}-${String(startDate.getDate()).padStart(2, '0')}`;
+  const cacheKey = `${startKey}::${city.id}`;
+  const cached = calendarCache.get(cacheKey);
+  if (cached) return cached;
+
+  const tradition = getRegionalPanchangTradition(city);
+  const byCategory: Record<MuhuratEventCategoryId, MuhuratDateEntry[]> = {
+    vivah: [],
+    'griha-pravesh': [],
+    'vahan-sampatti': [],
+    'vyapar-arambh': [],
+    'namakaran-mundan': [],
+    'bhoomi-pujan': [],
+  };
+
+  const monthsList: TwelveMonthMuhuratCalendar['monthsList'] = [];
+  for (let mOff = 0; mOff < 12; mOff++) {
+    const d = new Date(startDate.getFullYear(), startDate.getMonth() + mOff, 1);
+    const y = d.getFullYear();
+    const mIdx = d.getMonth();
+    const monthKey = `${y}-${String(mIdx + 1).padStart(2, '0')}`;
+    const shortMonthHi = HINDI_MONTHS_GREGORIAN[mIdx];
+    monthsList.push({
+      monthKey,
+      year: y,
+      monthIndex: mIdx,
+      monthLabelHi: `${shortMonthHi} ${y}`,
+      shortMonthHi,
+    });
+  }
+
+  const allowedMonthKeys = new Set(monthsList.map((m) => m.monthKey));
+  const endDate = new Date(startDate.getFullYear(), startDate.getMonth() + 12, 0);
+  const categoryIds = MUHURAT_EVENT_CATEGORIES.map((c) => c.id);
+
+  const dayMetaList: { date: Date; dateKey: string; monthKey: string }[] = [];
+  const cursor = new Date(startDate.getTime());
+  while (cursor <= endDate) {
+    const y = cursor.getFullYear();
+    const mIdx = cursor.getMonth();
+    const day = cursor.getDate();
+    const monthKey = `${y}-${String(mIdx + 1).padStart(2, '0')}`;
+    if (allowedMonthKeys.has(monthKey)) {
+      dayMetaList.push({
+        date: new Date(cursor.getTime()),
+        dateKey: `${monthKey}-${String(day).padStart(2, '0')}`,
+        monthKey,
+      });
+    }
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  const panchangs = await runPanchangBatchOffThread(
+    dayMetaList.map((d) => d.date),
+    city
+  );
+
+  for (let i = 0; i < dayMetaList.length; i++) {
+    const panchang = panchangs[i];
+    const meta = dayMetaList[i];
+    for (const catId of categoryIds) {
+      const entry = evaluateCategoryForDay(
+        panchang,
+        catId,
+        tradition,
+        meta.dateKey,
+        meta.monthKey
+      );
+      if (entry) {
+        byCategory[catId].push(entry);
+      }
+    }
+  }
+
+  const result: TwelveMonthMuhuratCalendar = {
+    city,
+    tradition,
+    startDate,
+    endDate,
+    byCategory,
+    monthsList,
+  };
+
+  if (calendarCache.size >= 8) {
+    const oldestKey = calendarCache.keys().next().value;
+    if (oldestKey) calendarCache.delete(oldestKey);
+  }
+  calendarCache.set(cacheKey, result);
+  return result;
+}
+
 export function groupMuhuratsByMonth(
   calendar: TwelveMonthMuhuratCalendar,
   category: MuhuratEventCategoryId,
@@ -922,6 +1026,75 @@ export function buildMonthlyMuhuratSearchData(
     const dateKey = `${monthKey}-${String(day).padStart(2, '0')}`;
     const panchang = calculateVedicPanchang(cursor, city);
 
+    for (const catId of categoryIds) {
+      const entry = evaluateCategoryForDay(
+        panchang,
+        catId,
+        tradition,
+        dateKey,
+        monthKey
+      );
+      if (entry) {
+        byCategory[catId].push(entry);
+        allEntries.push(entry);
+      }
+    }
+  }
+
+  const shortMonthHi = HINDI_MONTHS_GREGORIAN[monthIndex] ?? '';
+  const result: MonthlyMuhuratSearchData = {
+    year,
+    monthIndex,
+    monthKey,
+    monthLabelHi: `${shortMonthHi} ${year}`,
+    shortMonthHi,
+    city,
+    tradition,
+    byCategory,
+    allEntries,
+  };
+
+  if (singleMonthCache.size >= 16) {
+    const oldestKey = singleMonthCache.keys().next().value;
+    if (oldestKey) singleMonthCache.delete(oldestKey);
+  }
+  singleMonthCache.set(cacheKey, result);
+  return result;
+}
+
+export async function buildMonthlyMuhuratSearchDataAsync(
+  year: number,
+  monthIndex: number,
+  city: CityLocation
+): Promise<MonthlyMuhuratSearchData> {
+  const monthKey = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+  const cacheKey = `${monthKey}::${city.id}`;
+  const cached = singleMonthCache.get(cacheKey);
+  if (cached) return cached;
+
+  const tradition = getRegionalPanchangTradition(city);
+  const byCategory: Record<MuhuratEventCategoryId, MuhuratDateEntry[]> = {
+    vivah: [],
+    'griha-pravesh': [],
+    'vahan-sampatti': [],
+    'vyapar-arambh': [],
+    'namakaran-mundan': [],
+    'bhoomi-pujan': [],
+  };
+
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const categoryIds = MUHURAT_EVENT_CATEGORIES.map((c) => c.id);
+  const allEntries: MuhuratDateEntry[] = [];
+  const dates: Date[] = [];
+  for (let day = 1; day <= daysInMonth; day++) {
+    dates.push(new Date(year, monthIndex, day));
+  }
+
+  const panchangs = await runPanchangBatchOffThread(dates, city);
+  for (let dayIdx = 0; dayIdx < dates.length; dayIdx++) {
+    const day = dayIdx + 1;
+    const dateKey = `${monthKey}-${String(day).padStart(2, '0')}`;
+    const panchang = panchangs[dayIdx];
     for (const catId of categoryIds) {
       const entry = evaluateCategoryForDay(
         panchang,

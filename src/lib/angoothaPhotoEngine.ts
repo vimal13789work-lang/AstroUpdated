@@ -23,6 +23,14 @@ import {
 } from './bhavishyaVidyaEngine';
 import type { KundaliData } from './vedicKundali';
 import type { AppLanguageMode } from './i18n';
+import {
+  applyGrayWorldWhiteBalance,
+  calibrateSkinChromaModel,
+  computeThumbPixelMetricsFromRgba,
+  isAdaptiveSkinPixel,
+  type PureThumbPixelMetrics,
+} from './cvCalibration';
+import { runThumbPixelAnalysisInWorker } from './cvWorkerClient';
 
 export type ThumbCaptureSource = 'auto' | 'photo' | 'ink-print';
 export type ThumbHandSide = 'auto' | 'left' | 'right';
@@ -214,21 +222,23 @@ function prepareAlignedThumbCanvas(
   const sh = cropBox ? Math.max(10, Math.min(nh - sy, cropBox.size * nh)) : nh;
 
   pCtx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
-  const { data } = pCtx.getImageData(0, 0, w, h);
+  const rawImageData = pCtx.getImageData(0, 0, w, h);
+  const balancedData = applyGrayWorldWhiteBalance(rawImageData.data, w, h);
+  const skinModel = calibrateSkinChromaModel(balancedData, w, h, [{ x: 0.5, y: 0.44 }]);
 
   let highLumaNeutral = 0;
   let skinPixels = 0;
 
   for (let i = 0; i < n; i++) {
     const o = i * 4;
-    const r = data[o];
-    const g = data[o + 1];
-    const b = data[o + 2];
+    const r = balancedData[o];
+    const g = balancedData[o + 1];
+    const b = balancedData[o + 2];
     const luma = 0.299 * r + 0.587 * g + 0.114 * b;
     if (luma > 185 && Math.abs(r - g) < 16 && Math.abs(g - b) < 16) {
       highLumaNeutral++;
     }
-    if (r > 60 && g > 38 && b > 24 && r > g && r > b && r - g > 7) {
+    if (isAdaptiveSkinPixel(r, g, b, skinModel)) {
       skinPixels++;
     }
   }
@@ -242,7 +252,7 @@ function prepareAlignedThumbCanvas(
           ? 'ink-print'
           : 'photo';
 
-  // Stage B: Foreground mask (skin pixels for photo, dark ink pixels for paper print)
+  // Stage B: Foreground mask (adaptive skin pixels for photo, dark ink pixels for paper print)
   let minX = w;
   let maxX = 0;
   let minY = h;
@@ -256,15 +266,15 @@ function prepareAlignedThumbCanvas(
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
       const o = i * 4;
-      const r = data[o];
-      const g = data[o + 1];
-      const b = data[o + 2];
+      const r = balancedData[o];
+      const g = balancedData[o + 1];
+      const b = balancedData[o + 2];
       const luma = 0.299 * r + 0.587 * g + 0.114 * b;
 
       const isFg =
         detectedSource === 'ink-print'
           ? luma < 172
-          : r > 58 && g > 36 && b > 22 && r > g && r > b && r - g > 7;
+          : isAdaptiveSkinPixel(r, g, b, skinModel);
 
       if (isFg) {
         mask[i] = 1;
@@ -873,7 +883,6 @@ export function analyzeThumbprintOffline(options: AnalyzeThumbOptions): Angootha
   const { img, sourceMode, thumbSide, flexibility, languageMode, kundali, cropBox } = options;
   const w = 192;
   const h = 240;
-  const n = w * h;
 
   const aligned = prepareAlignedThumbCanvas(img, sourceMode, cropBox);
   const aCtx = aligned.canvas.getContext('2d');
@@ -883,107 +892,122 @@ export function analyzeThumbprintOffline(options: AnalyzeThumbOptions): Angootha
   const alignedDataUrl = aligned.canvas.toDataURL('image/jpeg', 0.9);
   const { data } = aCtx.getImageData(0, 0, w, h);
 
-  const gray = new Float32Array(n);
-  let sumLuma = 0;
-  for (let i = 0; i < n; i++) {
-    const o = i * 4;
-    const luma = 0.299 * data[o] + 0.587 * data[o + 1] + 0.114 * data[o + 2];
-    gray[i] = luma;
-    sumLuma += luma;
-  }
-  const meanLuma = sumLuma / n;
-
-  // Local contrast normalization + raw valley energy check
-  const localNorm = applyLocalContrastNormalization(gray, w, h);
-  const blurFine = boxBlurSeparable(gray, w, h, 1);
-  const blurBroad = boxBlurSeparable(gray, w, h, 5);
-  let valleyEnergySum = 0;
-  for (let i = 0; i < n; i++) {
-    valleyEnergySum += Math.abs(blurBroad[i] - blurFine[i]);
-  }
-  const ridgeContrastAvg = valleyEnergySum / n;
-
-  // Pass 1: initial smoothed orientation field
-  const pass1 = computeOrientationAndSingularPoints(localNorm, w, h);
-
-  // Pass 2: Directional Gabor enhancement along pass-1 ridge angle
-  const gaborField = applyDirectionalGaborPass(
-    localNorm,
+  const metrics = computeThumbPixelMetricsFromRgba(
+    data,
     w,
     h,
-    pass1.smoothTheta,
-    pass1.block,
-    pass1.cols,
-    pass1.rows
+    aligned.detectedSource,
+    thumbSide
   );
-  const gaborDataUrl = buildGaborVisualDataUrl(gaborField, w, h);
-
-  // Pass 3: Final Poincaré Index & gradients on Gabor-enhanced ridges
-  const { gx, gy, orientationGrid, singularPoints } = computeOrientationAndSingularPoints(
-    gaborField,
+  return synthesizeThumbAnalysisResult({
+    metrics,
+    aligned,
+    alignedDataUrl,
     w,
-    h
-  );
+    h,
+    thumbSide,
+    flexibility,
+    languageMode,
+    kundali,
+  });
+}
+
+/**
+ * Web Worker offloaded Async Thumbprint Analyzer (smooth non-blocking UI during Gabor passes)
+ */
+export async function analyzeThumbprintOfflineAsync(
+  options: AnalyzeThumbOptions
+): Promise<AngoothaAnalysisResult> {
+  const { img, sourceMode, thumbSide, flexibility, languageMode, kundali, cropBox } = options;
+  const w = 192;
+  const h = 240;
+
+  const aligned = prepareAlignedThumbCanvas(img, sourceMode, cropBox);
+  const aCtx = aligned.canvas.getContext('2d');
+  if (!aCtx) {
+    throw new Error('Aligned thumb canvas unavailable');
+  }
+  const alignedDataUrl = aligned.canvas.toDataURL('image/jpeg', 0.9);
+  const { data } = aCtx.getImageData(0, 0, w, h);
+
+  const metrics = await runThumbPixelAnalysisInWorker({
+    rgba: data,
+    w,
+    h,
+    detectedSource: aligned.detectedSource,
+    thumbSide,
+  });
+  return synthesizeThumbAnalysisResult({
+    metrics,
+    aligned,
+    alignedDataUrl,
+    w,
+    h,
+    thumbSide,
+    flexibility,
+    languageMode,
+    kundali,
+  });
+}
+
+function synthesizeThumbAnalysisResult(params: {
+  metrics: Omit<PureThumbPixelMetrics, 'gx' | 'gy'>;
+  aligned: ReturnType<typeof prepareAlignedThumbCanvas>;
+  alignedDataUrl: string;
+  w: number;
+  h: number;
+  thumbSide: ThumbHandSide;
+  flexibility: ThumbFlexibility;
+  languageMode: AppLanguageMode;
+  kundali: KundaliData;
+}): AngoothaAnalysisResult {
+  const {
+    metrics,
+    aligned,
+    alignedDataUrl,
+    w,
+    h,
+    thumbSide,
+    flexibility,
+    languageMode,
+    kundali,
+  } = params;
+  const {
+    meanLuma,
+    ridgeContrastAvg,
+    gaborField,
+    orientationGrid,
+    singularPoints,
+    coreDeltaRidgeCount,
+    concentricIdx,
+    spireIdx,
+    leftSlopeScore,
+    rightSlopeScore,
+    inferredSide,
+    yavaInfo,
+    structure,
+  } = metrics;
+  const gaborDataUrl = buildGaborVisualDataUrl(gaborField, w, h);
 
   const cores = singularPoints.filter((p) => p.type === 'core');
   const deltas = singularPoints.filter((p) => p.type === 'delta');
-  const coreDeltaRidgeCount = countCoreToDeltaRidges(gaborField, w, h, cores, deltas);
 
-  // Concentricity, Spire & Left/Right Slope
-  let tangentialScore = 0;
-  let tangentialCount = 0;
-  let steepSpireScore = 0;
-  let steepCount = 0;
-  let leftSlopeScore = 0;
-  let rightSlopeScore = 0;
-
-  for (const blk of orientationGrid) {
-    const dx = blk.cx - 0.5;
-    const dy = blk.cy - 0.44;
-    const dist = Math.hypot(dx, dy);
-    if (dist > 0.08 && dist < 0.34) {
-      let tangentAngle = Math.atan2(dy, dx) + Math.PI / 2;
-      tangentAngle = ((tangentAngle % Math.PI) + Math.PI) % Math.PI;
-      let diff = Math.abs(blk.theta - tangentAngle);
-      if (diff > Math.PI / 2) diff = Math.PI - diff;
-      tangentialScore += Math.cos(2 * diff) * blk.coherence;
-      tangentialCount++;
-    }
-
-    if (Math.abs(blk.cx - 0.5) < 0.14 && blk.cy >= 0.28 && blk.cy <= 0.62) {
-      if (Math.abs(blk.theta - Math.PI / 2) < 0.35) steepSpireScore += blk.coherence;
-      steepCount++;
-    }
-
-    if (blk.cy >= 0.3 && blk.cy <= 0.62) {
-      if (blk.cx < 0.45 && blk.theta < Math.PI / 2) leftSlopeScore += blk.coherence;
-      if (blk.cx > 0.55 && blk.theta > Math.PI / 2) rightSlopeScore += blk.coherence;
-    }
-  }
-
-  const concentricIdx = tangentialCount > 0 ? tangentialScore / tangentialCount : 0;
-  const spireIdx = steepCount > 0 ? steepSpireScore / steepCount : 0;
-
-  // Determine Loop opening direction (Radial / Ulnar relative to left or right hand)
-  const effectiveSide: 'left' | 'right' | 'unknown' = thumbSide === 'auto' ? 'right' : thumbSide;
+  // Chirality-aware Radial/Ulnar Loop classification (uses inferredSide when thumbSide === 'auto')
+  const effectiveSide: 'left' | 'right' | 'unknown' =
+    thumbSide === 'auto' ? inferredSide : thumbSide;
+  const sideForLoop: 'left' | 'right' = effectiveSide === 'left' ? 'left' : 'right';
   const opensLeft = leftSlopeScore > rightSlopeScore + 0.45;
   const opensRight = rightSlopeScore > leftSlopeScore + 0.45;
   const loopDirection: AngoothaAnalysisResult['loopDirection'] =
     !opensLeft && !opensRight
       ? 'balanced'
-      : effectiveSide === 'left'
+      : sideForLoop === 'left'
         ? opensRight
           ? 'radial'
           : 'ulnar'
         : opensLeft
           ? 'radial'
           : 'ulnar';
-
-  // Dual-arc Yava contour tracer
-  const yavaInfo = traceYavaJointContour(gy, w, h);
-
-  // Structural tip, waist & lower phalanx lines
-  const structure = analyzeThumbStructure(data, aligned.detectedSource, gx, gy, w, h);
 
   // Willpower vs Logic ratio
   const rawWillPct = Math.round(((yavaInfo.jointCenterY - h * 0.12) / (h * 0.82)) * 100);

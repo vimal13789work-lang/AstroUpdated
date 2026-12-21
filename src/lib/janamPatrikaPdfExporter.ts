@@ -21,6 +21,7 @@ import {
   MARGIN_X,
   PAGE_H,
   PAGE_W,
+  PdfExportQuality,
   base64ToBytes,
   buildMultiPageA4Pdf,
   drawNorthIndianChart,
@@ -29,6 +30,7 @@ import {
   drawWrappedText,
   getDignityColorHex,
   getSeverityColorHex,
+  resolvePdfJpegQuality,
   triggerFileDownload,
 } from './kundaliReportExporter';
 import {
@@ -2628,9 +2630,14 @@ export async function renderJanamPatrikaPages(
   return rendered;
 }
 
-export function buildJanamPatrikaPdfBlob(pages: RenderedPatrikaPage[]): Blob {
+export function buildJanamPatrikaPdfBlob(
+  pages: RenderedPatrikaPage[],
+  quality: PdfExportQuality = 'print',
+  title?: string
+): Blob {
+  const jpegQuality = resolvePdfJpegQuality(quality);
   const jpegPages = pages.map((page) => {
-    const dataUrl = page.canvas.toDataURL('image/jpeg', 0.92);
+    const dataUrl = page.canvas.toDataURL('image/jpeg', jpegQuality);
     const base64 = dataUrl.split(',')[1];
     if (!base64) {
       throw new Error(`पृष्ठ ${page.pageNumber} का PDF डेटा तैयार करने में त्रुटि आई।`);
@@ -2642,14 +2649,21 @@ export function buildJanamPatrikaPdfBlob(pages: RenderedPatrikaPage[]): Blob {
     };
   });
 
-  return buildMultiPageA4Pdf(jpegPages);
+  return buildMultiPageA4Pdf(jpegPages, {
+    title: title ?? 'Complete Janam Patrika Dossier',
+    subject: 'Multi-Page Vedic Horoscope, Divisional Charts & Dashas',
+  });
 }
 
 export async function downloadCompleteJanamPatrikaPdf(
-  options: JanamPatrikaExportOptions
+  options: JanamPatrikaExportOptions & { quality?: PdfExportQuality }
 ): Promise<{ pageCount: number; filename: string }> {
   const pages = await renderJanamPatrikaPages(options);
-  const blob = buildJanamPatrikaPdfBlob(pages);
+  const blob = buildJanamPatrikaPdfBlob(
+    pages,
+    options.quality ?? 'print',
+    `Janam Patrika - ${options.kundali.birthDateStr}`
+  );
   const filename = buildJanamPatrikaFilename(options.kundali);
   triggerFileDownload(blob, filename);
   return { pageCount: pages.length, filename };

@@ -124,6 +124,18 @@ export function createNakshatraBeltTexture(
   return tex;
 }
 
+const MAX_LABEL_TEXTURE_CACHE = 160;
+const labelTextureCache = new Map<string, THREE.CanvasTexture>();
+
+export function getObservatoryLabelCacheSize(): number {
+  return labelTextureCache.size;
+}
+
+export function clearObservatoryLabelTextureCache(): void {
+  labelTextureCache.forEach((tex) => tex.dispose());
+  labelTextureCache.clear();
+}
+
 function makeSmallLabelTexture(
   text: string,
   textColor: string,
@@ -132,6 +144,15 @@ function makeSmallLabelTexture(
   fontSize: number,
   maxAniso: number
 ): THREE.CanvasTexture {
+  const key = `${text}|${textColor}|${bgColor ?? ''}|${borderColor ?? ''}|${fontSize}|${maxAniso}`;
+  const hit = labelTextureCache.get(key);
+  if (hit) {
+    // Refresh LRU recency
+    labelTextureCache.delete(key);
+    labelTextureCache.set(key, hit);
+    return hit;
+  }
+
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 64;
@@ -164,6 +185,16 @@ function makeSmallLabelTexture(
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = maxAniso;
   tex.needsUpdate = true;
+
+  if (labelTextureCache.size >= MAX_LABEL_TEXTURE_CACHE) {
+    const oldestKey = labelTextureCache.keys().next().value;
+    if (oldestKey) {
+      const evicted = labelTextureCache.get(oldestKey);
+      labelTextureCache.delete(oldestKey);
+      evicted?.dispose();
+    }
+  }
+  labelTextureCache.set(key, tex);
   return tex;
 }
 

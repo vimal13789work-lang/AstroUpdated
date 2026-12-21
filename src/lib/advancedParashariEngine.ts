@@ -19,7 +19,15 @@ import {
   ContributorKey,
 } from './ashtakavarga';
 import { PanchangData } from './vedicPanchang';
-import { calculateHighPrecisionSunTimes } from './highPrecisionEphemeris';
+import {
+  calculateHighPrecisionSunTimes,
+  getIAU2000BNutation,
+  getMoonApparentTropical,
+  getPlanetApparentTropicalCoords,
+  getSunApparentTropical,
+  getTrueLahiriAyanamsa,
+} from './highPrecisionEphemeris';
+import { toJulianDayUTC } from './jyotishCore';
 
 export type SevenGrahaKey =
   | 'sun'
@@ -408,9 +416,17 @@ export function calculateFullShadbala(kundali: KundaliData): ShadbalaReport {
   const dayDurationMin = Math.max(240, sunsetMin - sunriseMin);
   const nightDurationMin = Math.max(240, 1440 - dayDurationMin);
 
+  const birthJd = toJulianDayUTC(
+    bYear,
+    bMonth,
+    bDay,
+    birthHour + birthMin / 60 - kundali.city.tzOffset
+  );
+  const { trueObliquityDeg } = getIAU2000BNutation(birthJd);
+  const epsRad = (trueObliquityDeg * Math.PI) / 180;
+
   // In Vedic Jyotish, the day (Vara) begins at local Sunrise (before sunrise -> previous civil weekday)
-  const birthDateObj = new Date(bYear, bMonth - 1, bDay);
-  const civilWeekday = birthDateObj.getDay(); // 0=Sun..6=Sat
+  const civilWeekday = new Date(Date.UTC(bYear, bMonth - 1, bDay)).getUTCDay(); // 0=Sun..6=Sat
   const vedicWeekday = localMinutes < sunriseMin ? (civilWeekday + 6) % 7 : civilWeekday;
   const WEEKDAY_LORDS: SevenGrahaKey[] = [
     'sun',
@@ -423,11 +439,32 @@ export function calculateFullShadbala(kundali: KundaliData): ShadbalaReport {
   ];
   const varaLord = WEEKDAY_LORDS[vedicWeekday] || 'sun';
 
-  // Classical Abda (Year) & Masa (Month) Lords (15 & 30 Virupas in BPHS Kala Bala)
-  const yearStartWeekday = new Date(bYear, 0, 1).getDay();
-  const monthStartWeekday = new Date(bYear, bMonth - 1, 1).getDay();
-  const abdaLord = WEEKDAY_LORDS[yearStartWeekday] || 'sun';
-  const masaLord = WEEKDAY_LORDS[monthStartWeekday] || 'moon';
+  // Classical BPHS Abda (Solar Year Sankranti) & Masa (Solar Month Sankranti) Lords
+  // Find exact JD when Sidereal Sun entered 0° Aries (year start) & current 30° Rashi (month start)
+  const findPriorSankrantiJd = (targetSidLonDeg: number, approxDaysBack: number): number => {
+    let jdProbe = birthJd - Math.max(0, approxDaysBack);
+    for (let iter = 0; iter < 5; iter++) {
+      const sTrop = getSunApparentTropical(jdProbe).lon;
+      const ayan = getTrueLahiriAyanamsa(jdProbe);
+      const sSid = norm360(sTrop - ayan);
+      let diff = ((targetSidLonDeg - sSid + 540) % 360) - 180;
+      if (Math.abs(diff) < 0.002) break;
+      jdProbe += diff / 0.985647;
+    }
+    return jdProbe;
+  };
+  const sunSignDeg = Math.floor(sunLon / 30) * 30;
+  const daysIntoSolarMonth = (sunLon - sunSignDeg) / 0.985647;
+  const daysIntoSolarYear = sunLon / 0.985647;
+  const abdaStartJd = findPriorSankrantiJd(0, daysIntoSolarYear);
+  const masaStartJd = findPriorSankrantiJd(sunSignDeg, daysIntoSolarMonth);
+  const jdWeekday = (jdVal: number): number => {
+    // Convert JD to local civil weekday at city timezone
+    const localMs = (jdVal - 2440587.5) * 86400000 + kundali.city.tzOffset * 3600000;
+    return new Date(localMs).getUTCDay();
+  };
+  const abdaLord = WEEKDAY_LORDS[jdWeekday(abdaStartJd)] || 'sun';
+  const masaLord = WEEKDAY_LORDS[jdWeekday(masaStartJd)] || 'moon';
 
   // Chaldean Hora sequence using exact uneven Vedic day/night Horas from astronomical Sunrise/Sunset
   const CHALDEAN_ORDER: SevenGrahaKey[] = [
@@ -453,12 +490,15 @@ export function calculateFullShadbala(kundali: KundaliData): ShadbalaReport {
   const startChaldeanIdx = CHALDEAN_ORDER.indexOf(varaLord);
   const horaLord = CHALDEAN_ORDER[(startChaldeanIdx + horaIndex) % 7];
 
-  // Natural benefic/malefic classification for Drik Bala & Paksha Bala
+  // Natural benefic/malefic classification for Drik Bala & Paksha Bala (BPHS waxing bright Moon rule)
   const isNaturalBenefic = (k: SevenGrahaKey): boolean => {
     if (k === 'jupiter' || k === 'venus') return true;
-    if (k === 'moon') return pakshaAngle >= 72; // Waxing/bright Moon
+    if (k === 'moon') {
+      // Bright Moon (Shukla Ashtami to Krishna Saptami, or Paksha angle >= 84° / waxing >= 72°)
+      return isWaxingMoon ? pakshaAngle >= 72 : pakshaAngle >= 108;
+    }
     if (k === 'mercury') {
-      // Mercury is benefic unless tightly conjunct Sun/Mars/Saturn
+      // Mercury is benefic unless conjunct Mars/Saturn (or deeply eclipsed by Saturn/Mars)
       const mRashi = rashiMap.mercury;
       const withMalefic =
         rashiMap.mars === mRashi || rashiMap.saturn === mRashi;
@@ -589,17 +629,37 @@ export function calculateFullShadbala(kundali: KundaliData): ShadbalaReport {
       (key === varaLord ? 45 : 0) +
       (key === horaLord ? 60 : 0);
 
-    // (e) Ayana Bala (continuous tropical declination)
-    const tropicalLon = norm360(p.siderealLon + kundali.ayanamsa);
-    const sinDecl = Math.sin((tropicalLon * Math.PI) / 180) * Math.sin((23.439 * Math.PI) / 180);
-    const declNorm = sinDecl / Math.sin((23.439 * Math.PI) / 180); // -1..+1
+    // (e) Ayana Bala (continuous true obliquity + true planetary ecliptic latitude beta)
+    let tropLon = norm360(p.siderealLon + kundali.ayanamsa);
+    let eclLatDeg = 0;
+    if (key === 'sun') {
+      const sCoords = getSunApparentTropical(birthJd);
+      tropLon = sCoords.lon;
+      eclLatDeg = sCoords.lat;
+    } else if (key === 'moon') {
+      const mCoords = getMoonApparentTropical(birthJd);
+      tropLon = mCoords.lon;
+      eclLatDeg = mCoords.lat;
+    } else {
+      const pCoords = getPlanetApparentTropicalCoords(key, birthJd);
+      tropLon = pCoords.lon;
+      eclLatDeg = pCoords.lat;
+    }
+    const lamRad = (tropLon * Math.PI) / 180;
+    const betaRad = (eclLatDeg * Math.PI) / 180;
+    const sinDecl =
+      Math.sin(betaRad) * Math.cos(epsRad) +
+      Math.cos(betaRad) * Math.sin(epsRad) * Math.sin(lamRad);
+    const declDeg = (Math.asin(Math.max(-1, Math.min(1, sinDecl))) * 180) / Math.PI;
+    // BPHS Ch. 27: Kranti normalized by max solar declination (~trueObliquityDeg / 24°)
+    const declNorm = Math.max(-1, Math.min(1, declDeg / trueObliquityDeg));
     let ayanaRaw = 30;
     if (['sun', 'mars', 'jupiter', 'venus'].includes(key)) {
       ayanaRaw = 30 * (1 + declNorm); // Strong in Northern declination
     } else if (['moon', 'saturn'].includes(key)) {
       ayanaRaw = 30 * (1 - declNorm); // Strong in Southern declination
     } else {
-      // Mercury benefits from absolute declination
+      // Mercury benefits from magnitude of declination
       ayanaRaw = 30 * (1 + Math.abs(declNorm));
     }
     const ayanaBala = key === 'sun' ? ayanaRaw * 2 : ayanaRaw;
@@ -607,25 +667,32 @@ export function calculateFullShadbala(kundali: KundaliData): ShadbalaReport {
     const kalaBala =
       nathonnathaBala + pakshaBala + tribhagaBala + varaHoraBala + ayanaBala;
 
-    // --- 4. CHESHTA BALA (0..60) ---
+    // --- 4. CHESHTA BALA (Continuous BPHS Chesta Kendra / Solar Elongation Curve, 0..60) ---
     let cheshtaBala = 30;
     if (key === 'sun') {
       cheshtaBala = Math.min(60, ayanaRaw);
     } else if (key === 'moon') {
       cheshtaBala = Math.min(60, rawPaksha);
+    } else if (key === 'mars' || key === 'jupiter' || key === 'saturn') {
+      // Outer planets: Cheshta Kendra = angular separation from Sun (0° = combust/Maudhya low, 180° = opposition Vakra peak 60)
+      let solarSep = Math.abs(norm360(p.siderealLon - sunLon));
+      if (solarSep > 180) solarSep = 360 - solarSep; // 0..180°
+      const kendraBala = (solarSep / 180) * 60;
+      const speedRatioBonus = p.isRetrograde ? 6 : 0;
+      cheshtaBala = Math.min(60, Math.max(5, kendraBala + speedRatioBonus));
     } else {
-      const dm = p.dailyMotionDeg ?? 0.3;
-      const state = p.motionState ?? (p.isRetrograde ? 'retrograde' : 'direct');
-      if (state === 'retrograde' || dm < -0.02) {
-        cheshtaBala = 60; // Vakra (Retrograde) maximum motional brilliance
-      } else if (state === 'stationary') {
-        cheshtaBala = 45; // Anuvakra / Vikala
-      } else if (state === 'fast') {
-        cheshtaBala = 45; // Sheeghra
-      } else if (state === 'slow') {
-        cheshtaBala = 22.5; // Manda
+      // Inner planets (Mercury, Venus): combine solar elongation + retrograde motional brilliance
+      const MEAN_SPD: Record<'mercury' | 'venus', number> = { mercury: 1.383, venus: 1.2 };
+      const dm = p.dailyMotionDeg ?? MEAN_SPD[key];
+      let solarElong = Math.abs(norm360(p.siderealLon - sunLon));
+      if (solarElong > 180) solarElong = 360 - solarElong;
+      const maxElong = key === 'mercury' ? 28 : 47;
+      const elongNorm = Math.min(1, solarElong / maxElong); // 0..1
+      if (p.isRetrograde || dm < -0.02) {
+        cheshtaBala = 56 + 4 * Math.min(1, Math.abs(dm) / MEAN_SPD[key]);
       } else {
-        cheshtaBala = 32; // Sama (Direct average)
+        const relSpd = Math.max(0, Math.min(1.5, dm / MEAN_SPD[key]));
+        cheshtaBala = Math.min(60, Math.max(12, 18 + elongNorm * 26 + relSpd * 10));
       }
     }
 
@@ -721,9 +788,6 @@ export function calculateFullShadbala(kundali: KundaliData): ShadbalaReport {
     rankedList.reduce((acc, x) => acc + x.strengthRatio, 0) /
       Math.max(1, rankedList.length)
   );
-
-  // Use waxing moon variable cleanly (kept for reference in moon natural benefic logic)
-  void isWaxingMoon;
 
   return {
     planets: detailsMap,
