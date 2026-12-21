@@ -22,6 +22,7 @@ import type { DashaPlanetKey } from '../../lib/vimshottariDasha';
 import { DualTransitNatalChartCard } from './DualTransitNatalChartCard';
 import { AntardashaPratyantardashaTimelineCard } from './AntardashaPratyantardashaTimelineCard';
 import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
+import { getDashaDailyAdvice, getPlanetPlainGuide } from '../../lib/plainLanguageGuidance';
 import {
   LAL_KITAB_PLANET_SHORT,
   PLANET_NAMES_EN,
@@ -664,6 +665,19 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                 <p className="font-headline text-body-md text-light-secondary dark:text-dark-secondary">
                   {selectedMaha.planet.mantraHi}
                 </p>
+                {(() => {
+                  const mahaGuide = getDashaDailyAdvice(selectedMaha.planet.key);
+                  return (
+                    <div className="mt-1 rounded border border-light-tertiary/30 dark:border-dark-tertiary/30 bg-light-tertiary/6 dark:bg-dark-tertiary/10 p-2.5 text-xs leading-snug flex flex-col gap-1">
+                      <span className="text-light-on-surface dark:text-dark-on-surface">
+                        {isEn ? mahaGuide.plainMeaningEn : mahaGuide.plainMeaningHi}
+                      </span>
+                      <span className="text-light-tertiary dark:text-dark-tertiary font-medium">
+                        {isEn ? mahaGuide.dailyLifeStepEn : mahaGuide.dailyLifeStepHi}
+                      </span>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="lg:col-span-7 overflow-x-auto overscroll-x-contain">
@@ -790,6 +804,14 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                     {row.planet.degreeFormatted} · {row.planet.nakshatraNameHi} →{' '}
                     {isEn ? RASHI_SHORT_EN[row.nextSignIdx] : RASHI_NAMES_HI[row.nextSignIdx]}
                   </span>
+                  <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug">
+                    <strong className="text-light-tertiary dark:text-dark-tertiary">
+                      {isEn ? 'Daily Practice: ' : 'दैनिक उपयोग: '}
+                    </strong>
+                    {isEn
+                      ? getPlanetPlainGuide(row.planet.key).dailyLifeStepEn
+                      : getPlanetPlainGuide(row.planet.key).dailyLifeStepHi}
+                  </p>
                 </div>
               ))}
             </div>

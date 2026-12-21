@@ -381,6 +381,43 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
             {rashifal.forecast.summaryHi}
           </p>
 
+          <div className="rounded-lg border border-light-tertiary/30 dark:border-dark-tertiary/30 bg-light-tertiary/6 dark:bg-dark-tertiary/10 p-3 text-xs leading-relaxed flex flex-col gap-1">
+            <span className="font-bold text-light-tertiary dark:text-dark-tertiary">
+              {pickLang(
+                languageMode,
+                'आम बोलचाल में अर्थ · आज दैनिक जीवन में कैसे अपनाएँ',
+                'In Plain Words & How to Apply Today'
+              )}
+            </span>
+            <p className="text-light-on-surface dark:text-dark-on-surface">
+              {rashifal.forecast.toneLevel === 'sanyam'
+                ? pickLang(
+                    languageMode,
+                    `आज चन्द्रमा आपकी राशि से ${rashifal.gocharHouse}वें भाव में है—यानी दिन जल्दबाज़ी की जगह शांत व सोच-समझकर चलने का है। अनावश्यक बहस व जोखिम टालने से दिन सुरक्षित निकलेगा।`,
+                    `Transit Moon is in House ${rashifal.gocharHouse} today—pace important commitments calmly, double-check details, and avoid reactive arguments.`
+                  )
+                : pickLang(
+                    languageMode,
+                    `आज चन्द्रमा आपकी राशि से ${rashifal.gocharHouse}वें भाव में सहयोगी है—लोगों से बातचीत, अधूरे काम निपटाने और स्पष्ट निर्णय लेने में मन साथ देगा।`,
+                    `Transit Moon in House ${rashifal.gocharHouse} supports steady momentum—a helpful day for clear conversations, clearing backlog, and practical progress.`
+                  )}
+            </p>
+            <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <strong>{pickLang(languageMode, 'दैनिक कदम: ', 'Today’s Action: ')}</strong>
+              {abhijit
+                ? pickLang(
+                    languageMode,
+                    `मुख्य कार्य ${formatTimeShortHi(abhijit.startMinutes)}–${formatTimeShortHi(abhijit.endMinutes)} (अभिजीत) के आसपास रखें; राहुकाल में नियमित कार्य करें और ${rashifal.rashiMeta.luckyColorHi} रंग अपनाएँ।`,
+                    `Anchor key talks near Abhijit (${formatTimeShortHi(abhijit.startMinutes)}–${formatTimeShortHi(abhijit.endMinutes)}), stay steady in Rahu Kaal, and favor ${rashifal.rashiMeta.luckyColorHi}.`
+                  )
+                : pickLang(
+                    languageMode,
+                    `सुबह दिन का सबसे ज़रूरी १ काम निपटाएँ और ${rashifal.rashiMeta.luckyColorHi} रंग के प्रयोग से मन संतुलित रखें।`,
+                    `Finish your top priority in the clean morning hours and favor ${rashifal.rashiMeta.luckyColorHi} for mental calm.`
+                  )}
+            </p>
+          </div>
+
           <footer className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-light-outline-variant dark:border-dark-outline-variant">
             <div className="flex flex-col gap-0.5">
               <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -490,6 +527,8 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
             icon: 'work_outline',
             tone: 'text-light-primary dark:text-dark-primary',
             body: rashifal.forecast.careerHi,
+            actionHi: 'सुबह १ मुख्य लक्ष्य लिखकर बिना भटके पूरा करें।',
+            actionEn: 'Write one clear work goal this morning and complete it first.',
           },
           {
             titleHi: 'धन व वित्तीय स्थिति',
@@ -497,6 +536,8 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
             icon: 'account_balance_wallet',
             tone: 'text-light-secondary dark:text-dark-secondary',
             body: rashifal.forecast.financeHi,
+            actionHi: 'बजट व बिल जाँचें; आवेगी ख़र्च २४ घंटे टालें।',
+            actionEn: 'Review bills calmly and wait 24h before unplanned purchases.',
           },
           {
             titleHi: 'परिवार व संबंध',
@@ -504,6 +545,8 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
             icon: 'diversity_1',
             tone: 'text-light-tertiary dark:text-dark-tertiary',
             body: rashifal.forecast.familyHi,
+            actionHi: 'परिवार संग १५ मिनट बिना फोन शांत संवाद रखें।',
+            actionEn: 'Share 15 minutes of screen-free listening at home today.',
           },
           {
             titleHi: 'स्वास्थ्य व प्राण',
@@ -511,22 +554,30 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
             icon: 'self_improvement',
             tone: 'text-light-tertiary dark:text-dark-tertiary',
             body: rashifal.forecast.healthHi,
+            actionHi: 'गुनगुना पानी, २० मिनट टहलना और समय पर हल्का भोजन।',
+            actionEn: 'Keep warm hydration, a 20-minute walk, and an early light dinner.',
           },
         ].map((card) => (
           <article
             key={card.titleEn}
-            className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col gap-2.5"
+            className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col justify-between gap-2.5"
           >
-            <header className="flex items-center justify-between gap-2">
-              <h3 className="font-title text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
-                {isEn ? card.titleEn : card.titleHi}
-              </h3>
-              <span className={`material-symbols-outlined text-[20px] ${card.tone}`} aria-hidden="true">
-                {card.icon}
-              </span>
-            </header>
-            <p className="text-xs sm:text-sm leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {card.body}
+            <div className="flex flex-col gap-2">
+              <header className="flex items-center justify-between gap-2">
+                <h3 className="font-title text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? card.titleEn : card.titleHi}
+                </h3>
+                <span className={`material-symbols-outlined text-[20px] ${card.tone}`} aria-hidden="true">
+                  {card.icon}
+                </span>
+              </header>
+              <p className="text-xs sm:text-sm leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {card.body}
+              </p>
+            </div>
+            <p className="pt-2 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 text-[11px] font-medium text-light-tertiary dark:text-dark-tertiary leading-snug">
+              <strong>{isEn ? 'Do today: ' : 'आज का कदम: '}</strong>
+              {isEn ? card.actionEn : card.actionHi}
             </p>
           </article>
         ))}

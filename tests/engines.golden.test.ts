@@ -48,6 +48,14 @@ import {
 } from '../src/lib/cvCalibration';
 import { buildMultiPageA4Pdf } from '../src/lib/kundaliReportExporter';
 import { refineTimelineWithAudioBuffer } from '../src/lib/bhaktiAudioEngine';
+import { evaluateAllShastrasForTimeSpan } from '../src/lib/allShastraTimeSpanEngine';
+import {
+  getPlanetPlainGuide,
+  getAshtakavargaHouseGuide,
+  getDashaDailyAdvice,
+  getYogaOrDoshaDailyNote,
+  getGunaMilanDailyGuide,
+} from '../src/lib/plainLanguageGuidance';
 import { createApiApp } from '../server/app';
 
 const DELHI = INDIAN_CITIES.find((c) => c.id === 'delhi')!;
@@ -625,3 +633,92 @@ test('12. Vimshottari Level-4 Sookshma, Historical Year Range, Upapada Marriage,
     assert.ok(Math.abs(slot.subSlots![4].endMinutes - slot.endMinutes) < 1e-6);
   }
 });
+
+test('13. All-Shastra Time-Span plain-language verdict fields & plainLanguageGuidance helpers', () => {
+  const kundali = calculateVedicKundali({
+    name: 'Plain Guide Test',
+    birthDateStr: '1991-07-19',
+    birthTimeStr: '11:20:00',
+    city: DELHI,
+  });
+  const av = calculateAshtakavarga(kundali);
+
+  const report = evaluateAllShastrasForTimeSpan({
+    startDateTime: new Date('2026-06-15T06:00:00Z'),
+    endDateTime: new Date('2026-06-22T18:00:00Z'),
+    kundali,
+    ashtakavargaReport: av,
+    profile: {
+      name: kundali.name,
+      birthDateStr: kundali.birthDateStr,
+      birthTimeStr: kundali.birthTimeStr,
+    },
+    birthCity: DELHI,
+    currentCity: DELHI,
+    languageMode: 'en',
+  });
+
+  assert.ok(report.laymanVerdictSummaryHi.trim().length > 10);
+  assert.ok(report.laymanVerdictSummaryEn.trim().length > 10);
+  assert.ok(report.dailyRoutineStepsHi.length >= 3);
+  assert.ok(report.dailyRoutineStepsEn.length >= 3);
+  assert.equal(report.shastras.length, 14);
+
+  for (const s of report.shastras) {
+    assert.ok(s.plainLanguageHi.trim().length > 5, `Missing plainLanguageHi on ${s.id}`);
+    assert.ok(s.plainLanguageEn.trim().length > 5, `Missing plainLanguageEn on ${s.id}`);
+    assert.ok(s.dailyLifeActionHi.trim().length > 5, `Missing dailyLifeActionHi on ${s.id}`);
+    assert.ok(s.dailyLifeActionEn.trim().length > 5, `Missing dailyLifeActionEn on ${s.id}`);
+  }
+
+  for (const cp of report.checkpoints) {
+    assert.ok(cp.plainLanguageNoteHi.trim().length > 5);
+    assert.ok(cp.plainLanguageNoteEn.trim().length > 5);
+    assert.ok(cp.practicalStepHi.trim().length > 5);
+    assert.ok(cp.practicalStepEn.trim().length > 5);
+  }
+
+  for (const dom of report.domains) {
+    assert.ok(dom.plainMeaningHi.trim().length > 5, `Missing plainMeaningHi on ${dom.id}`);
+    assert.ok(dom.plainMeaningEn.trim().length > 5, `Missing plainMeaningEn on ${dom.id}`);
+    assert.ok(dom.practicalStepHi.trim().length > 5, `Missing practicalStepHi on ${dom.id}`);
+    assert.ok(dom.practicalStepEn.trim().length > 5, `Missing practicalStepEn on ${dom.id}`);
+  }
+
+  const planets = ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn', 'rahu', 'ketu'] as const;
+  for (const pk of planets) {
+    const pGuide = getPlanetPlainGuide(pk);
+    const dGuide = getDashaDailyAdvice(pk);
+    assert.ok(pGuide.plainMeaningHi.length > 10 && pGuide.plainMeaningEn.length > 10);
+    assert.ok(pGuide.dailyLifeStepHi.length > 10 && pGuide.dailyLifeStepEn.length > 10);
+    assert.ok(dGuide.plainMeaningHi.length > 10 && dGuide.dailyLifeStepEn.length > 10);
+  }
+
+  for (const [house, sav, bavMode, bav] of [
+    [1, 34, false, 4],
+    [7, 27, false, 4],
+    [12, 22, false, 4],
+    [10, 29, true, 6],
+    [8, 25, true, 2],
+  ] as const) {
+    const hGuide = getAshtakavargaHouseGuide(house, sav, bavMode, bav);
+    assert.ok(hGuide.plainMeaningHi.length > 10 && hGuide.plainMeaningEn.length > 10);
+    assert.ok(hGuide.dailyLifeStepHi.length > 10 && hGuide.dailyLifeStepEn.length > 10);
+  }
+
+  const yogaGuide = getYogaOrDoshaDailyNote(false, 'गजकेसरी योग');
+  const doshaGuide = getYogaOrDoshaDailyNote(true, 'मंगल दोष');
+  assert.ok(yogaGuide.plainMeaningHi.includes('गजकेसरी') && yogaGuide.dailyLifeStepEn.length > 10);
+  assert.ok(doshaGuide.plainMeaningHi.includes('मंगल') && doshaGuide.dailyLifeStepHi.length > 10);
+
+  for (const [pts, compat] of [
+    [29, true],
+    [21, true],
+    [14, false],
+  ] as const) {
+    const milanGuide = getGunaMilanDailyGuide(pts, compat);
+    assert.ok(milanGuide.plainMeaningHi.length > 10 && milanGuide.plainMeaningEn.length > 10);
+    assert.ok(milanGuide.dailyLifeStepHi.length > 10 && milanGuide.dailyLifeStepEn.length > 10);
+  }
+});
+

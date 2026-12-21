@@ -523,6 +523,26 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
             ))}
           </div>
 
+          {/* Plain-Language Numerology Takeaway & Daily Action */}
+          <div className="rounded-md border border-light-tertiary/30 dark:border-dark-tertiary/30 bg-light-tertiary/6 dark:bg-dark-tertiary/10 p-3.5 flex flex-col gap-1 text-xs leading-relaxed">
+            <span className="font-bold text-light-tertiary dark:text-dark-tertiary">
+              {isEn
+                ? 'In Everyday Words & How to Apply Numerology Today'
+                : 'सरल अर्थ · आज अंक विद्या को दैनिक जीवन में कैसे अपनाएँ'}
+            </span>
+            <p className="text-light-on-surface dark:text-dark-on-surface">
+              {isEn
+                ? `Your Driver (${numerologyReport.mulank}) shapes daily instinct while Destiny (${numerologyReport.bhagyank}) shapes long-term outcomes; Personal Year ${numerologyReport.personalYear} colors this year’s main opportunities.`
+                : `मूलांक (${fmt(numerologyReport.mulank)}) आपका रोज़ का स्वभाव बताता है और भाग्यांक (${fmt(numerologyReport.bhagyank)}) दीर्घकालीन लक्ष्य; व्यक्तिगत वर्ष ${fmt(numerologyReport.personalYear)} इस वर्ष की मुख्य दिशा तय करता है।`}
+            </p>
+            <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <strong>{isEn ? 'Daily Practice: ' : 'दैनिक उपयोग: '}</strong>
+              {isEn
+                ? `Schedule important launches on dates matching ${numerologyReport.mulank} or ${numerologyReport.bhagyank}, and keep your workspace accent aligned with ${numerologyReport.mulankProfile.luckyColorsEn}.`
+                : `जरूरी मीटिंग, आवेदन या शुरुआत अपने मूलांक (${fmt(numerologyReport.mulank)}) / भाग्यांक (${fmt(numerologyReport.bhagyank)}) से जुड़ी तिथियों पर रखें और ${numerologyReport.mulankProfile.luckyDaysHi} व ${numerologyReport.mulankProfile.luckyColorsHi} का प्रयोग करें।`}
+            </p>
+          </div>
+
           {/* 1-9 Planet-Rashi-Nakshatra Reference Table */}
           <div className="overflow-x-auto overscroll-x-contain">
             <table aria-label="Vedic And Nadi Oracles View data table" className="w-full text-left text-xs border-collapse">
@@ -681,6 +701,16 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
               <p className="text-xs sm:text-sm text-[#2F1B10] dark:text-amber-50/90 leading-relaxed">
                 {isEn ? activeKandam.predictionEn : activeKandam.predictionHi}
               </p>
+              <div className="rounded border border-amber-800/25 dark:border-amber-500/25 bg-white/60 dark:bg-black/25 p-2.5 text-xs leading-snug flex flex-col gap-1">
+                <span className="font-bold text-[#4A2511] dark:text-amber-200">
+                  {isEn ? 'Practical Daily-Life Implementation' : 'दैनिक जीवन में व्यावहारिक उपयोग'}
+                </span>
+                <p className="text-[#2F1B10] dark:text-amber-50/90">
+                  {isEn
+                    ? `Treat this Kandam (${activeKandam.focusEn}) as your action anchor—align daily habits with ${activeKandam.karakaEn} discipline instead of waiting passively.`
+                    : `इस कांडम (${activeKandam.focusHi}) को व्यावहारिक बनाने के लिए ${activeKandam.karakaHi} से जुड़े अपने दैनिक कर्तव्यों को नियमित व ईमानदारी से निभाएँ।`}
+                </p>
+              </div>
               <p className="text-xs text-[#5E2E14] dark:text-amber-200 pt-2 border-t border-amber-800/20 dark:border-amber-500/20">
                 <strong>{isEn ? 'Nadi Shanti Remedy: ' : 'नाड़ी शांति उपाय: '}</strong>
                 {isEn ? activeKandam.remedyEn : activeKandam.remedyHi}
@@ -767,6 +797,20 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Plain-Language Current Yama Action Guide */}
+        <div className="rounded-md border border-light-tertiary/30 dark:border-dark-tertiary/30 bg-light-tertiary/6 dark:bg-dark-tertiary/10 p-3 text-xs leading-relaxed flex flex-col gap-1">
+          <span className="font-bold text-light-tertiary dark:text-dark-tertiary">
+            {isEn
+              ? `Right Now (${pakshiSchedule.currentSlot.activity.nameEn} Yama · ${pakshiSchedule.currentSlot.timeRangeLabel}) — Everyday Guide`
+              : `इस समय (${pakshiSchedule.currentSlot.activity.nameHi} याम · ${pakshiSchedule.currentSlot.timeRangeLabel}) — सरल दैनिक मार्गदर्शिका`}
+          </span>
+          <p className="text-light-on-surface dark:text-dark-on-surface">
+            {isEn
+              ? `Your Birth Bird ${pakshiSchedule.userBird.nameEn} operates at ${pakshiSchedule.currentSlot.activity.strengthPct}% vitality right now. Best for: ${pakshiSchedule.currentSlot.activity.bestForEn}.`
+              : `आपका जन्म पक्षी ${pakshiSchedule.userBird.nameHi} अभी ${fmt(pakshiSchedule.currentSlot.activity.strengthPct)}% ऊर्जा स्तर पर है। सर्वोत्तम कार्य: ${pakshiSchedule.currentSlot.activity.bestForHi}`}
+          </p>
         </div>
 
         {/* 5 Birds Strip */}

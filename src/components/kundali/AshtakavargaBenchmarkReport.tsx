@@ -18,6 +18,7 @@ import {
   type HouseStrengthTier,
 } from '../../lib/ashtakavarga';
 import { VedicDeepAnalysisPanel } from './VedicDeepAnalysisPanel';
+import { getAshtakavargaHouseGuide } from '../../lib/plainLanguageGuidance';
 
 export const STORAGE_ASHTAKAVARGA_CHECKINS_KEY =
   'surya_panchang_ashtakavarga_checkins_v1';
@@ -617,6 +618,41 @@ export const AshtakavargaBenchmarkReport: React.FC = () => {
               </div>
             </>
           )}
+
+          {/* Plain-Language Meaning & Daily-Life Implementation for Selected House */}
+          {(() => {
+            const activeHouseNumber =
+              perspective === 'moon'
+                ? selectedChandraHouse.chandraHouseNumber
+                : selectedLagnaHouse.houseNumber;
+            const activeSavVal =
+              perspective === 'moon'
+                ? selectedChandraHouse.savBindus
+                : selectedLagnaHouse.savBindus;
+            const activeBavVal = activeBavRow
+              ? activeBavRow.bindusByHouse[selectedLagnaHouse.houseNumber - 1]
+              : 4;
+            const houseGuide = getAshtakavargaHouseGuide(
+              activeHouseNumber,
+              activeSavVal,
+              isBavMode,
+              activeBavVal
+            );
+            return (
+              <div className="rounded border border-light-tertiary/30 dark:border-dark-tertiary/30 bg-light-tertiary/6 dark:bg-dark-tertiary/10 p-3 flex flex-col gap-1 text-body-sm">
+                <span className="font-title text-title-sm text-light-tertiary dark:text-dark-tertiary">
+                  आम बोलचाल में अर्थ · दैनिक जीवन में उपयोग
+                </span>
+                <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                  {houseGuide.plainMeaningHi}
+                </p>
+                <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+                  <strong>दैनिक कदम: </strong>
+                  {houseGuide.dailyLifeStepHi}
+                </p>
+              </div>
+            );
+          })()}
 
           {/* Classical Wealth Balance (11th vs 12th) */}
           <p className="font-body text-body-sm text-light-tertiary dark:text-dark-tertiary pt-gutter-xs border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">

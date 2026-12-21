@@ -200,6 +200,24 @@ export const UnifiedTriSynthesisForecastView: React.FC<UnifiedTriSynthesisForeca
                 <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                   {isEn ? pillar.reasoningEn : pillar.reasoningHi}
                 </p>
+                <div className="mt-1 rounded border border-light-outline-variant/50 dark:border-dark-outline-variant/50 bg-light-surface dark:bg-dark-surface px-2.5 py-1.5 text-[11px] leading-snug">
+                  <span className="font-bold text-emerald-800 dark:text-emerald-300">
+                    {isEn ? 'Daily Practice: ' : 'दैनिक उपयोग: '}
+                  </span>
+                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {pillar.id === 'dasha'
+                      ? isEn
+                        ? 'Align your key morning goal with the ruling Dasha planet’s strength and stay steady.'
+                        : 'अपनी चलती महादशा/अन्तर्दशा ग्रह के अनुसार सुबह का मुख्य कार्य तय कर नियमित मेहनत करें।'
+                      : pillar.id === 'gochar'
+                        ? isEn
+                          ? 'Notice where outer timing flows easily vs slows down—use favorable transits for outreach.'
+                          : 'जहाँ गोचर सहज है वहाँ पहल करें और वेध/सावधानी वाले दिन शांत व दोहरी जाँच के साथ चलें।'
+                        : isEn
+                          ? 'High SAV/BAV houses reward bold effort; low bindu houses thrive on structured checklists.'
+                          : 'अधिक बिंदु वाले भावों में खुलकर अवसर लें और कम बिंदु वाले क्षेत्र में लिखित योजना से काम करें।'}
+                  </span>
+                </div>
               </div>
 
               <div className="pt-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 flex flex-col gap-0.5 text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -438,14 +456,22 @@ export const UnifiedTriSynthesisForecastView: React.FC<UnifiedTriSynthesisForeca
               </div>
             </div>
 
-            {/* Synthesized Conclusion + General Life Impact + Action + Guardrail */}
-            <div className="rounded border border-light-primary/25 dark:border-dark-primary/25 bg-light-primary/5 dark:bg-dark-primary/10 px-3 py-2 text-xs">
-              <span className="font-bold text-light-primary dark:text-dark-primary">
-                {isEn ? 'General Life Impact (संयुक्त फल): ' : 'संयुक्त फल · सामान्य जीवन प्रभाव: '}
-              </span>
-              <span className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-                {isEn ? activeDomain.generalLifeImpactEn : activeDomain.generalLifeImpactHi}
-              </span>
+            {/* Synthesized Conclusion + General Life Impact + Plain-Language Daily Guide */}
+            <div className="rounded border border-light-primary/25 dark:border-dark-primary/25 bg-light-primary/5 dark:bg-dark-primary/10 px-3 py-2.5 text-xs flex flex-col gap-1.5">
+              <div>
+                <span className="font-bold text-light-primary dark:text-dark-primary">
+                  {isEn ? 'Plain-Language Meaning (आम बोलचाल में): ' : 'सरल अर्थ · सामान्य जीवन प्रभाव: '}
+                </span>
+                <span className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                  {isEn ? activeDomain.generalLifeImpactEn : activeDomain.generalLifeImpactHi}
+                </span>
+              </div>
+              <div className="pt-1 border-t border-light-primary/15 dark:border-dark-primary/20 text-[11px] text-emerald-900 dark:text-emerald-200 leading-snug">
+                <strong>{isEn ? 'How to Apply Today: ' : 'आज दैनिक जीवन में कैसे लागू करें: '}</strong>
+                {isEn
+                  ? `${activeDomain.actionPlanEn} Keep in mind: ${activeDomain.guardrailEn}`
+                  : `${activeDomain.actionPlanHi} साथ ही ध्यान रखें: ${activeDomain.guardrailHi}`}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

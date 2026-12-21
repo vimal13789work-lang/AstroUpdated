@@ -323,6 +323,10 @@ export const TransitIngress3DWebGL = React.forwardRef<
       controls.target.set(0, 0, 0);
       controls.enableDamping = !glCheck.isSoftware;
       controls.dampingFactor = 0.06;
+      controls.touches = {
+        ONE: THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_PAN,
+      };
       controls.minDistance = 2.0;
       controls.maxDistance = 10.5;
       controls.maxPolarAngle = Math.PI * 0.78;
@@ -614,8 +618,8 @@ export const TransitIngress3DWebGL = React.forwardRef<
         }
         group.add(haloMesh);
 
-        // Invisible Layer-1 Raycast Hit Sphere
-        const hitGeo = trackDisposable(new THREE.SphereGeometry(0.13, 12, 12));
+        // Invisible Layer-1 Raycast Hit Sphere (generous radius for mobile finger taps)
+        const hitGeo = trackDisposable(new THREE.SphereGeometry(0.195, 12, 12));
         const hitMat = trackDisposable(new THREE.MeshBasicMaterial({ visible: false }));
         const hitMesh = new THREE.Mesh(hitGeo, hitMat);
         hitMesh.layers.set(1);
@@ -780,10 +784,19 @@ export const TransitIngress3DWebGL = React.forwardRef<
         }
       };
 
+      const activePointers = new Set<number>();
+      let wasMultiTouch = false;
+
       const onPointerDown = (e: PointerEvent) => {
-        downPos = { x: e.clientX, y: e.clientY };
+        activePointers.add(e.pointerId);
+        if (activePointers.size > 1) {
+          wasMultiTouch = true;
+        } else {
+          downPos = { x: e.clientX, y: e.clientY };
+        }
       };
       const onPointerMove = (e: PointerEvent) => {
+        if (e.pointerType === 'touch' || activePointers.size > 0) return;
         updateHover(e.clientX, e.clientY);
       };
       const onPointerLeave = () => {
@@ -795,10 +808,19 @@ export const TransitIngress3DWebGL = React.forwardRef<
         }
         renderer.domElement.style.cursor = 'grab';
       };
+      const onPointerCancel = (e: PointerEvent) => {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size === 0) wasMultiTouch = false;
+      };
       const onPointerUp = (e: PointerEvent) => {
+        activePointers.delete(e.pointerId);
+        const hadMultiTouch = wasMultiTouch;
+        if (activePointers.size === 0) wasMultiTouch = false;
+        if (hadMultiTouch) return;
         const dx = e.clientX - downPos.x;
         const dy = e.clientY - downPos.y;
-        if (dx * dx + dy * dy > 36) return;
+        const maxDistSq = e.pointerType === 'touch' ? 18 * 18 : 8 * 8;
+        if (dx * dx + dy * dy > maxDistSq) return;
         const rect = renderer.domElement.getBoundingClientRect();
         _mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         _mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -815,6 +837,7 @@ export const TransitIngress3DWebGL = React.forwardRef<
       renderer.domElement.addEventListener('pointerdown', onPointerDown);
       renderer.domElement.addEventListener('pointermove', onPointerMove);
       renderer.domElement.addEventListener('pointerleave', onPointerLeave);
+      renderer.domElement.addEventListener('pointercancel', onPointerCancel);
       renderer.domElement.addEventListener('pointerup', onPointerUp);
 
       const resizeObs = new ResizeObserver((entries) => {
@@ -884,6 +907,7 @@ export const TransitIngress3DWebGL = React.forwardRef<
         renderer.domElement.removeEventListener('pointerdown', onPointerDown);
         renderer.domElement.removeEventListener('pointermove', onPointerMove);
         renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
+        renderer.domElement.removeEventListener('pointercancel', onPointerCancel);
         renderer.domElement.removeEventListener('pointerup', onPointerUp);
         controls.dispose();
         disposables.forEach((d) => {
@@ -932,7 +956,7 @@ export const TransitIngress3DWebGL = React.forwardRef<
     return (
       <div
         ref={mountRef}
-        className="w-full h-full relative select-none"
+        className="w-full h-full relative touch-none select-none"
         aria-label={
           isEn
             ? '3D Planetary Ingress (Graha Gochar) Timeline Model'

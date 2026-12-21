@@ -615,6 +615,21 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
                 </tbody>
               </table>
             </div>
+
+            <div className="rounded-lg border border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/25 px-3 py-2 text-xs leading-snug text-foreground space-y-1">
+              <div className="font-bold text-emerald-800 dark:text-emerald-300">
+                आम बोलचाल में अर्थ · आज दैनिक जीवन में कैसे अपनाएँ
+              </div>
+              <p>
+                {dailyRashifal.forecast.toneLevel === 'sanyam'
+                  ? 'सरल बात: आज धीमे व सोच-समझकर चलना लाभ देगा—बड़े फैसले या बहस टालें और नियमित कार्य निपटाएँ।'
+                  : 'सरल बात: आज परिस्थितियाँ सहयोगी हैं—सुबह अपना सबसे ज़रूरी काम और ज़रूरी बातचीत आगे बढ़ाएँ।'}
+                {' '}
+                {abhijitMuhurat
+                  ? `मुख्य काम ${formatTimeShortHi(abhijitMuhurat.startMinutes)}–${formatTimeShortHi(abhijitMuhurat.endMinutes)} (अभिजीत) में करें; ${dailyRashifal.rashiMeta.dailyUpayaHi}`
+                  : dailyRashifal.rashiMeta.dailyUpayaHi}
+              </p>
+            </div>
           </section>
         )}
 

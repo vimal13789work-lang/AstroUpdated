@@ -89,6 +89,10 @@ export interface ShastraSpanReading {
   detailEn: string;
   keyFactorHi: string;
   keyFactorEn: string;
+  plainLanguageHi: string;
+  plainLanguageEn: string;
+  dailyLifeActionHi: string;
+  dailyLifeActionEn: string;
 }
 
 export interface TimeSpanCheckpoint {
@@ -104,6 +108,10 @@ export interface TimeSpanCheckpoint {
   pakshiEn: string;
   highlightHi: string;
   highlightEn: string;
+  plainLanguageNoteHi: string;
+  plainLanguageNoteEn: string;
+  practicalStepHi: string;
+  practicalStepEn: string;
 }
 
 export interface TimeSpanDomainVerdict {
@@ -113,6 +121,10 @@ export interface TimeSpanDomainVerdict {
   score: number;
   summaryHi: string;
   summaryEn: string;
+  plainMeaningHi: string;
+  plainMeaningEn: string;
+  practicalStepHi: string;
+  practicalStepEn: string;
 }
 
 export interface AllShastraTimeSpanReport {
@@ -133,6 +145,10 @@ export interface AllShastraTimeSpanReport {
   finalHeadlineEn: string;
   finalVerdictStoryHi: string;
   finalVerdictStoryEn: string;
+  laymanVerdictSummaryHi: string;
+  laymanVerdictSummaryEn: string;
+  dailyRoutineStepsHi: string[];
+  dailyRoutineStepsEn: string[];
   peakWindow: TimeSpanCheckpoint;
   cautionWindow: TimeSpanCheckpoint;
   dashaRangeSummaryHi: string;
@@ -578,6 +594,22 @@ export function evaluateAllShastrasForTimeSpan(
       detailEn: midCalc.triReport.pillars[0].reasoningEn,
       keyFactorHi: `${kundali.avakahada.lagnaRashiHi} लग्न · षड्बल समन्वय`,
       keyFactorEn: `Lagna ${kundali.lagnaRashiIndex + 1} · Shadbala active`,
+      plainLanguageHi:
+        avgDashaScore >= 68
+          ? `सरल शब्दों में: आपकी जीवन-दशा (${uniqueDashas[0]}) इस समय मुख्य इंजन की तरह काम पूरा करवाने के पक्ष में है—मेहनत का फल अपेक्षाकृत जल्दी दिखेगा।`
+          : `सरल शब्दों में: आपकी दशा धीमे और संभलकर आगे बढ़ने का संकेत दे रही है—इस अवधि में शॉर्टकट की बजाय नियमित अभ्यास फल देगा।`,
+      plainLanguageEn:
+        avgDashaScore >= 68
+          ? `In plain words: your active life period (${uniqueDashasEn[0]}) acts like a strong tailwind—consistent effort brings faster visible recognition.`
+          : `In plain words: your active life period asks for steady pacing rather than shortcuts—preparation and patience pay off best.`,
+      dailyLifeActionHi:
+        avgDashaScore >= 68
+          ? 'सुबह अपने दिन के सबसे महत्वपूर्ण १–२ लक्ष्य तय करें और लंबित प्रस्ताव, इंटरव्यू या बड़े काम बिना टाले आगे बढ़ाएँ।'
+          : 'रोज़ केवल १ मुख्य काम चुनकर पूरा करें, ज़रूरी कागज़ात की दो बार जाँच करें और कार्यभार संतुलित रखें।',
+      dailyLifeActionEn:
+        avgDashaScore >= 68
+          ? 'Pick your top 1–2 priorities every morning and push important proposals, applications, or leadership talks forward without delay.'
+          : 'Focus on finishing one key priority daily, double-check paperwork, and avoid overloading your weekly calendar.',
     },
     {
       id: 'gochar-sav',
@@ -596,6 +628,22 @@ export function evaluateAllShastrasForTimeSpan(
       detailEn: midCalc.triReport.pillars[1].reasoningEn,
       keyFactorHi: midCalc.triReport.pillars[2].headlineHi,
       keyFactorEn: midCalc.triReport.pillars[2].headlineEn,
+      plainLanguageHi:
+        avgGocharSavScore >= 68
+          ? 'सरल भाषा में: वर्तमान आसमानी ग्रह (गोचर) आपकी जन्म कुंडली के मजबूत घरों को छू रहे हैं, इसलिए बाहरी परिस्थितियाँ और लोग सहयोगी रहेंगे।'
+          : 'सरल भाषा में: बाहरी माहौल में थोड़ा खिंचाव या देरी संभव है—किसी काम का तुरंत परिणाम न मिले तो धैर्य बनाए रखें।',
+      plainLanguageEn:
+        avgGocharSavScore >= 68
+          ? 'In plain words: today’s sky transits pass through your chart’s well-supported houses, so external timing and people tend to cooperate.'
+          : 'In plain words: outer circumstances may feel slightly slower or tighter—treat minor delays as cues to refine details, not failure.',
+      dailyLifeActionHi:
+        avgGocharSavScore >= 68
+          ? 'नेटवर्किंग, ग्राहकों से बातचीत और रुकी हुई सरकारी/व्यावसायिक फाइलों को आगे बढ़ाने के लिए यह अच्छा समय है।'
+          : 'बड़े बदलाव या नौकरी/पैसे से जुड़े अचानक जोखिम टालें और हर मीटिंग से पहले बैकअप समय रखकर निकलें।',
+      dailyLifeActionEn:
+        avgGocharSavScore >= 68
+          ? 'Use this window for client outreach, follow-ups on pending approvals, and collaborative meetings.'
+          : 'Avoid sudden high-risk pivots; keep buffer time before travel or meetings and confirm commitments in writing.',
     },
     {
       id: 'panchang-muhurat',
@@ -616,6 +664,14 @@ export function evaluateAllShastrasForTimeSpan(
         ? `अभिजीत: ${formatTimeShortHi(midCalc.rashifal.abhijit.startMinutes)}–${formatTimeShortHi(midCalc.rashifal.abhijit.endMinutes)}`
         : midCalc.moment.overallLabelHi,
       keyFactorEn: midCalc.moment.overallLabelHi,
+      plainLanguageHi: `सरल अर्थ: पंचांग दिन के 'ट्रैफ़िक सिग्नल' जैसा है—${midCalc.panchang.limbs[0].nameHi} और चन्द्रमा की स्थिति मन के मूड व कार्य की सहजता तय करती है।`,
+      plainLanguageEn: `In plain words: Panchang acts like daily weather & traffic lights—today’s Moon in House ${midCalc.rashifal.gocharHouse} shapes emotional ease and timing flow.`,
+      dailyLifeActionHi: midCalc.rashifal.abhijit
+        ? `ज़रूरी कॉल, खरीदारी या नई शुरुआत दोपहर अभिजीत मुहूर्त (${formatTimeShortHi(midCalc.rashifal.abhijit.startMinutes)}–${formatTimeShortHi(midCalc.rashifal.abhijit.endMinutes)}) में रखें और राहुकाल में नियमित काम ही करें।`
+        : 'नया काम सुबह के शांत व शुभ चौघड़िया में शुरू करें और राहुकाल के दौरान केवल रूटीन काम निपटाएँ।',
+      dailyLifeActionEn: midCalc.rashifal.abhijit
+        ? `Schedule key calls, purchases, or starts around Abhijit (${formatTimeShortHi(midCalc.rashifal.abhijit.startMinutes)}–${formatTimeShortHi(midCalc.rashifal.abhijit.endMinutes)}) and stick to routine tasks during Rahu Kaal.`
+        : 'Launch important calls in the clean morning window and keep Rahu Kaal reserved for routine admin work.',
     },
     {
       id: 'kp-system',
@@ -638,6 +694,18 @@ export function evaluateAllShastrasForTimeSpan(
       detailEn: `Across this window, KP cuspal sub-lord links for Houses 2, 10 & 11 evaluate to ${kpScore}% overall promise.`,
       keyFactorHi: `KP समग्र फल-बल: ${kpMid.confidenceScore}%`,
       keyFactorEn: `KP Overall Promise: ${kpMid.confidenceScore}%`,
+      plainLanguageHi: kpMid.favorableYesNoVerdict
+        ? 'आम भाषा में: KP पद्धति सीधे "हाँ या ना" के करीब परिणाम दिखाती है—इस अवधि में आपके ठोस काम, आवेदन या सौदे परिणाम देने के मूड में हैं।'
+        : 'आम भाषा में: परिणाम मिलने में एक अतिरिक्त चरण या शर्त जुड़ सकती है—पहली बार में स्पष्ट नियम लिखकर काम करना सुरक्षित रहेगा।',
+      plainLanguageEn: kpMid.favorableYesNoVerdict
+        ? 'In plain words: KP checks crisp yes/no outcome odds—your practical efforts, negotiations, and filings lean toward measurable delivery.'
+        : 'In plain words: outcomes may require one extra verification loop—clear terms and written follow-ups prevent last-minute rework.',
+      dailyLifeActionHi: kpMid.favorableYesNoVerdict
+        ? 'दस्तावेज़ जमा करने, वेतन/फीस वार्ता करने या किसी स्पष्ट निर्णय पर अंतिम मोहर लगाने के लिए कदम बढ़ाएँ।'
+        : 'ईमेल, एग्रीमेंट और बिल के बारीक नियम पढ़कर ही हामी भरें; मौखिक वादे पर निर्भर न रहें।',
+      dailyLifeActionEn: kpMid.favorableYesNoVerdict
+        ? 'Move ahead with submitting applications, pricing discussions, or finalizing clear decisions.'
+        : 'Read contract fine print, invoice terms, and deadlines twice before signing off.',
     },
     {
       id: 'lal-kitab',
@@ -662,6 +730,13 @@ export function evaluateAllShastrasForTimeSpan(
       detailEn: `${lkNekStart} natal Nek planets; ${activeTevaIssues > 0 ? `${activeTevaIssues} active Teva pattern(s) mitigated via simple home upaay.` : 'clean Teva chart alignment.'}`,
       keyFactorHi: `ऋण जाँच व सुप्त ग्रह स्थिति सक्रिय`,
       keyFactorEn: `Karmic Rin & Sleeping-Planet audit included`,
+      plainLanguageHi: `सरल अर्थ: लाल किताब आपके घर-परिवार के व्यवहार, आदतों और वार्षिक भाव-बदलाव (आयु ${lalKitabStart.runningAge}) को देखती है—छोटे अच्छे कर्म सीधे भाग्य बदलते हैं।`,
+      plainLanguageEn: `In plain words: Lal Kitab links your yearly house shifts (Age ${lalKitabStart.runningAge}) with everyday household habits—simple ethical acts keep luck flowing.`,
+      dailyLifeActionHi:
+        lalKitabStart.baseReport.challengingPlanets[0]?.lalKitabHomeRemediesHi[0] ??
+        'घर में अनुपयोगी कबाड़ या टूटी चीज़ें हटाएँ, माता-पिता/बड़ों का सम्मान करें और चिड़ियों को दाना डालें।',
+      dailyLifeActionEn:
+        'Keep your entryway and workspace clutter-free, respect elders/mentors daily, and practice simple charity such as feeding birds.',
     },
     {
       id: 'jaimini',
@@ -680,6 +755,10 @@ export function evaluateAllShastrasForTimeSpan(
       detailEn: 'Atmakaraka & Amatyakaraka dignity steer inner purpose and career authority across this timeframe.',
       keyFactorHi: `कारकांश व ${jaimini.arudhaPadas.length} आरूढ़ पद सक्रिय`,
       keyFactorEn: `Karakamsa & ${jaimini.arudhaPadas.length} Arudha Padas active`,
+      plainLanguageHi: `सरल भाषा में: आत्मकारक (${atmakaraka?.planetHi ?? 'सूर्य'}) बताता है कि आपका मन अंदर से क्या चाहता है और समाज में आपकी छवि (आरूढ़ पद) कैसे बनेगी।`,
+      plainLanguageEn: `In plain words: your Atmakaraka (${atmakaraka?.planetKey ?? 'sun'}) reflects your core life drive and how your public reputation is perceived.`,
+      dailyLifeActionHi: 'ऐसे काम को प्राथमिकता दें जिसमें आपकी असली रुचि व सम्मान जुड़ा हो; दूसरों की नकल करने से बचें।',
+      dailyLifeActionEn: 'Choose work aligned with your authentic strengths and long-term reputation rather than chasing short-lived trends.',
     },
     {
       id: 'nandi-nadi',
@@ -698,6 +777,10 @@ export function evaluateAllShastrasForTimeSpan(
       detailEn: nandiNadi.verdict.lifeStoryEn,
       keyFactorHi: 'गुरु (जीव) × शनि (कर्म) नाड़ी योग',
       keyFactorEn: 'Jupiter (Jeeva) x Saturn (Karma) Nadi axis',
+      plainLanguageHi: 'आम बोलचाल में: नाड़ी ज्योतिष बताता है कि आपका विवेक/ज्ञान (गुरु) और आपका असली परिश्रम/पेशा (शनि) आपस में कितना तालमेल बिठा रहे हैं।',
+      plainLanguageEn: 'In plain words: Nandi Nadi tracks how well your wisdom/luck (Jupiter) cooperates with your daily hard work and profession (Saturn).',
+      dailyLifeActionHi: 'अपने कौशल को निखारने में रोज़ ३० मिनट लगाएँ और अनुभवी गुरु या सीनियर से सलाह लेकर बड़ा कदम उठाएँ।',
+      dailyLifeActionEn: 'Invest 30 minutes daily in upskilling and consult an experienced mentor before major career moves.',
     },
     {
       id: 'numerology',
@@ -716,6 +799,10 @@ export function evaluateAllShastrasForTimeSpan(
       detailEn: `${midCalc.personalCycle.personalYearThemeEn} ${midCalc.personalCycle.personalMonthThemeEn}`,
       keyFactorHi: `भाग्यांक ${numerology.bhagyank} · सामंजस्य ${numerology.harmonyScore}%`,
       keyFactorEn: `Destiny ${numerology.bhagyank} · Harmony ${numerology.harmonyScore}%`,
+      plainLanguageHi: `सरल अर्थ: आपकी जन्मतिथि के अंक (मूलांक ${numerology.mulank} व भाग्यांक ${numerology.bhagyank}) आज के वर्ष व महीने के अंकों के साथ ऊर्जा मिला रहे हैं—ये आपके लिए अनुकूल तारीखें तय करते हैं।`,
+      plainLanguageEn: `In plain words: your core birth numbers (Driver ${numerology.mulank} & Destiny ${numerology.bhagyank}) interact with the current Personal Year/Month rhythm to spotlight favorable dates.`,
+      dailyLifeActionHi: `ज़रूरी अपॉइंटमेंट, आवेदन या मीटिंग तय करते समय अपने मूलांक (${numerology.mulank}) व भाग्यांक (${numerology.bhagyank}) से जुड़ी तारीखों को प्राथमिकता दें।`,
+      dailyLifeActionEn: `When scheduling key appointments or launches, favor calendar dates matching your Driver (${numerology.mulank}) or Destiny (${numerology.bhagyank}) numbers.`,
     },
     {
       id: 'micro-timing',
@@ -734,6 +821,16 @@ export function evaluateAllShastrasForTimeSpan(
       detailEn: `Bird Yama drive is ${midCalc.pakshi.currentSlot.activity.strengthPct}% with ${realTimeMid.resonancePct}% Swara breath alignment.`,
       keyFactorHi: `${midCalc.pakshi.currentSlot.timeRangeLabel}`,
       keyFactorEn: `${midCalc.pakshi.currentSlot.timeRangeLabel}`,
+      plainLanguageHi: `सरल भाषा में: दिन के अलग-अलग घंटे हमारी ऊर्जा के पीक और लो टाइम होते हैं—इस समय आपका पक्षी "${midCalc.pakshi.currentSlot.activity.nameHi}" अवस्था में है।`,
+      plainLanguageEn: `In plain words: your focus and energy rise and fall across 2.5-hour day windows—your birth bird is currently in "${midCalc.pakshi.currentSlot.activity.nameEn}" mode.`,
+      dailyLifeActionHi:
+        microTimingScore >= 68
+          ? 'जब आपका पक्षी राज्य/भोजन याम में हो तब कठिन मीटिंग, बिक्री या क्रिएटिव काम करें और निकलते समय सक्रिय नासिका वाला पैर पहले बढ़ाएँ।'
+          : 'कमज़ोर या विश्राम याम में बहस व थकाऊ काम टालें; ईमेल उत्तर, पढ़ाई व योजना बनाना बेहतर रहेगा।',
+      dailyLifeActionEn:
+        microTimingScore >= 68
+          ? 'Tackle high-focus negotiations or creative execution during Rule/Eat Yamas, and check your active nostril breath before stepping out.'
+          : 'Avoid tough confrontations during Sleep/Weak Yamas; use them for reading, planning, or light admin tasks.',
     },
     {
       id: 'hastarekha',
@@ -753,6 +850,14 @@ export function evaluateAllShastrasForTimeSpan(
       detailEn: palmUsedReal ? latestPalm.analysis.overallSummary : fallbackPalm.summaryEn,
       keyFactorHi: palmUsedReal ? 'डिवाइस पर सहेजे गए हस्त स्कैन से लिया गया' : 'कुंडली पर्वत समन्वय आधारित',
       keyFactorEn: palmUsedReal ? 'Using your saved on-device palm scan' : 'Synced to natal palm mounts',
+      plainLanguageHi: palmUsedReal
+        ? 'आम शब्दों में: आपके हाथ की रेखाएँ आपकी मेहनत की दिशा, स्वास्थ्य क्षमता और मानसिक स्थिरता का जीवंत नक्शा दिखाती हैं।'
+        : 'आम शब्दों में: आपकी कुंडली के अनुसार हाथ के मुख्य पर्वत आपकी कार्यशैली, निर्णय गति और भावुक संतुलन को दर्शाते हैं।',
+      plainLanguageEn: palmUsedReal
+        ? 'In plain words: your saved palm lines map your natural work stamina, decision clarity, and resilience pattern.'
+        : 'In plain words: your natal-synced palm mounts highlight how you naturally balance focus, emotion, and career drive.',
+      dailyLifeActionHi: 'नियमित हस्ताक्षर, लेखन व अपने मुख्य कौशल का दैनिक अभ्यास आपकी मस्तिष्क व भाग्य रेखा की सकारात्मक ऊर्जा बढ़ाता है।',
+      dailyLifeActionEn: 'Daily deliberate writing, planning by hand, and consistent skill practice reinforce the discipline shown in your palm mounts.',
     },
     {
       id: 'angootha',
@@ -780,6 +885,10 @@ export function evaluateAllShastrasForTimeSpan(
       keyFactorEn: thumbUsedReal
         ? `Yava ${latestThumb.result.yavaScore}% · Will ${latestThumb.result.willpowerPct}%`
         : effectiveThumbMeta.nadiGroupEn,
+      plainLanguageHi: 'सरल अर्थ: अंगूठे की बनावट आपकी इच्छाशक्ति (पहला पोर) और तर्कशक्ति (दूसरा पोर) के संतुलन को बताती है—यानी आप सोचने के बाद कितना ठोस अमल करते हैं।',
+      plainLanguageEn: 'In plain words: thumb analysis reflects the balance between willpower (action) and logic (planning) in everyday decisions.',
+      dailyLifeActionHi: 'जो भी काम हाथ में लें, पहले २ मिनट तर्क से रूपरेखा लिखें और फिर अडिग इच्छाशक्ति से उसे पूरा करके ही उठें।',
+      dailyLifeActionEn: 'Before starting a task, spend 2 minutes outlining the logic, then commit cleanly until completion without second-guessing.',
     },
     {
       id: 'samudrika-forehead',
@@ -807,6 +916,10 @@ export function evaluateAllShastrasForTimeSpan(
       keyFactorEn: samudrikaUsedReal
         ? `Symmetry ${latestSamudrika.result.facial.symmetryScore}% · Tri-Bhag ${latestSamudrika.result.facial.triBhag?.balanceScore ?? latestSamudrika.result.facial.goldenRatioScore}%`
         : `${foreheadLines[0]?.nameEn ?? 'Forehead Line'} active`,
+      plainLanguageHi: 'आम भाषा में: सामुद्रिक शास्त्र चेहरे के भाव, मुस्कान और शारीरिक मुद्रा से दिखने वाले आत्मविश्वास व जनसंपर्क प्रभाव को पढ़ता है।',
+      plainLanguageEn: 'In plain words: Samudrika reads how your facial poise, posture, and expression project calm confidence to people you meet.',
+      dailyLifeActionHi: 'मीटिंग या पारिवारिक बातचीत में चेहरा शांत व प्रसन्न रखें, कंधे सीधे रखें और जल्दीबाज़ी में तीखी प्रतिक्रिया न दें।',
+      dailyLifeActionEn: 'Bring calm posture, steady eye contact, and an unhurried smile to key conversations—your demeanor sets the room’s tone.',
     },
     {
       id: 'ayur-jyotish',
@@ -825,6 +938,10 @@ export function evaluateAllShastrasForTimeSpan(
       detailEn: ayurJyotish.summaryEn,
       keyFactorHi: 'दैनिक ऋतुचर्या व आहार संतुलन',
       keyFactorEn: 'Seasonal Dinacharya aligned',
+      plainLanguageHi: `सरल अर्थ: आपकी शरीर प्रकृति (${ayurJyotish.dominantDoshaHi}) के हिसाब से आपकी ऊर्जा, पाचन और नींद इस समय कैसा व्यवहार करेगी—ताकि थकान से बचा जा सके।`,
+      plainLanguageEn: `In plain words: shows how your body constitution and seasonal rhythm affect daily stamina, digestion, and mental freshness.`,
+      dailyLifeActionHi: 'सुबह गुनगुना पानी पिएँ, समय पर हल्का ताज़ा भोजन लें, और रात को सोने से ३० मिनट पहले मोबाइल स्क्रीन बंद कर दें।',
+      dailyLifeActionEn: 'Start with warm hydration, eat fresh meals on time, and step away from screens 30 minutes before sleep.',
     },
     {
       id: 'global-vastu',
@@ -843,6 +960,10 @@ export function evaluateAllShastrasForTimeSpan(
       detailEn: `${chougan.synthesisEn} (Disha-Shool overlap points in span: ${dishaShoolMatches})`,
       keyFactorHi: `दिशा: ${personalDirObj?.nameHi ?? 'पूर्व/उत्तर'}`,
       keyFactorEn: `Focus Dir: ${personalDirObj?.nameEn ?? 'East/North'}`,
+      plainLanguageHi: `सरल शब्दों में: आपके बैठने-काम करने की दिशा (${personalDirObj?.nameHi ?? 'उत्तर-पूर्व'}) और आसपास के वातावरण की व्यवस्था मन की एकाग्रता बढ़ाती है।`,
+      plainLanguageEn: `In plain words: aligns your seating direction (${personalDirObj?.nameEn ?? 'North-East'}) and room setup so focus flows with minimal mental friction.`,
+      dailyLifeActionHi: `अपनी कार्य-मेज़ पर ${personalDirObj?.nameHi ?? 'उत्तर-पूर्व'} दिशा की ओर मुँह रखकर बैठें, मेज़ साफ रखें और उस कोने में अच्छी रोशनी रखें।`,
+      dailyLifeActionEn: `Face ${personalDirObj?.nameEn ?? 'North-East'} while studying or working, keep your desk tidy, and maintain bright natural lighting there.`,
     },
   ];
 
@@ -891,6 +1012,8 @@ export function evaluateAllShastrasForTimeSpan(
   // Build Timeline Checkpoints + identify Peak & Caution windows
   const checkpoints: TimeSpanCheckpoint[] = cpCalcs.map((cp) => {
     const lbl = formatLocalLabel(cp.date, isIntraday);
+    const isStrongCp = cp.compositePointScore >= 68;
+    const isCautionCp = cp.compositePointScore < 56;
     return {
       isoDateTime: cp.date.toISOString(),
       labelHi: lbl.hi,
@@ -904,6 +1027,26 @@ export function evaluateAllShastrasForTimeSpan(
       pakshiEn: cp.pakshi.currentSlot.activity.nameEn,
       highlightHi: `${cp.panchang.limbs[0].nameHi} · चन्द्र भाव ${cp.rashifal.gocharHouse} · ${cp.moment.overallLabelHi}`,
       highlightEn: `Moon H${cp.rashifal.gocharHouse} · ${cp.pakshi.currentSlot.activity.nameEn} Yama · ${cp.moment.overallLabelHi}`,
+      plainLanguageNoteHi: isStrongCp
+        ? `इस बिंदु पर चन्द्र गोचर (भाव ${cp.rashifal.gocharHouse}) और ${cp.pakshi.currentSlot.activity.nameHi} याम दोनों सहयोगी हैं—दिमाग़ साफ़ रहेगा और बातचीत आसानी से बनेगी।`
+        : isCautionCp
+          ? `इस समय चन्द्रमा या पक्षी याम की ऊर्जा थोड़ी धीमी है—महत्वपूर्ण बात टालना या बहुत सावधानी से बोलना हितकर है।`
+          : `यह एक स्थिर व सामान्य समय बिंदु है—रोज़मर्रा के कार्य बिना किसी विशेष अड़चन के पूरे होंगे।`,
+      plainLanguageNoteEn: isStrongCp
+        ? `Moon House ${cp.rashifal.gocharHouse} and your ${cp.pakshi.currentSlot.activity.nameEn} bird state work in sync here—clarity and persuasion come easily.`
+        : isCautionCp
+          ? `Energy dips slightly at this window—pause before reacting and keep major decisions for your stronger window.`
+          : `Steady, neutral momentum—well suited for regular execution and clearing routine tasks.`,
+      practicalStepHi: isStrongCp
+        ? 'जरूरी फ़ोन कॉल, मीटिंग, आवेदन या निर्णय इसी समय के आसपास रखें।'
+        : isCautionCp
+          ? 'जल्दबाज़ी में वादा न करें; दस्तावेज़ की जाँच, पढ़ाई या हल्का विश्राम चुनें।'
+          : 'ईमेल, योजना, फ़ॉलो-अप और टीम समन्वय आराम से पूरा करें।',
+      practicalStepEn: isStrongCp
+        ? 'Anchor high-priority calls, interviews, signing, or launches around this slot.'
+        : isCautionCp
+          ? 'Avoid rushed commitments; use this slot for double-checking details or light prep.'
+          : 'Handle scheduled work, follow-ups, and steady routines smoothly.',
     };
   });
 
@@ -929,70 +1072,138 @@ export function evaluateAllShastrasForTimeSpan(
     return clamp(Math.round((triAvg * 0.55 + ayurScore * 0.3 + microTimingScore * 0.15)));
   };
 
+  const careerScore = avgDomain('career');
+  const wealthScore = avgDomain('wealth');
+  const relScore = avgDomain('relationships');
+  const healthScore = avgDomain('health');
+  const spiritScore = avgDomain('spiritual');
+
   const domains: TimeSpanDomainVerdict[] = [
     {
       id: 'career',
       nameHi: 'आजीविका, पद व कार्य-सिद्धि',
       nameEn: 'Career, Authority & Execution',
-      score: avgDomain('career'),
+      score: careerScore,
       summaryHi:
-        avgDomain('career') >= 68
+        careerScore >= 68
           ? 'दशा, KP कार्येश और अष्टकवर्ग कर्म क्षेत्र में ठोस उन्नति व निर्णय-शक्ति दे रहे हैं।'
           : 'नियमित योजना और महत्वपूर्ण कार्य पीक विंडो में करने से अवरोध टलेंगे।',
       summaryEn:
-        avgDomain('career') >= 68
+        careerScore >= 68
           ? 'Dasha, KP significators, and Ashtakavarga actively reinforce career initiatives.'
           : 'Anchor major meetings during the peak sub-window and confirm details carefully.',
+      plainMeaningHi:
+        careerScore >= 68
+          ? 'आम भाषा में: कामकाज में आपकी बात का वज़न बढ़ेगा और मेहनत साफ दिखाई देगी।'
+          : 'आम भाषा में: काम में अतिरिक्त एकाग्रता चाहिए—बड़े बदलाव की जगह वर्तमान काम पक्का करें।',
+      plainMeaningEn:
+        careerScore >= 68
+          ? 'Plain view: your credibility is high and steady effort translates smoothly into results.'
+          : 'Plain view: steady execution beats risky leaps—lock down details before presenting.',
+      practicalStepHi:
+        careerScore >= 68
+          ? `मुख्य मीटिंग या प्रोजेक्ट डिलीवरी ${peakWindow.labelHi} के आसपास तय करें।`
+          : 'सुबह की पहली 90 मिनट की पक्की कार्य-सूची बनाकर बिना भटके निपटाएँ।',
+      practicalStepEn:
+        careerScore >= 68
+          ? `Schedule key presentations or pitches near ${peakWindow.labelEn}.`
+          : 'Block the first 90 minutes of your workday for single-task execution.',
     },
     {
       id: 'wealth',
       nameHi: 'धन-प्रवाह, निवेश व संचय',
       nameEn: 'Wealth Flow, Savings & Contracts',
-      score: avgDomain('wealth'),
+      score: wealthScore,
       summaryHi:
-        avgDomain('wealth') >= 68
+        wealthScore >= 68
           ? 'लाल किताब वर्षफल, अंक चक्र व धन भाव के बिंदु वित्तीय स्थिरता के पक्ष में हैं।'
           : 'अनावश्यक खर्च व जल्दबाजी भरे बड़े निवेश से बचकर बचत पर ध्यान दें।',
       summaryEn:
-        avgDomain('wealth') >= 68
+        wealthScore >= 68
           ? 'Lal Kitab Varshaphal, Personal cycle, and H2/H11 bindus favor structured gains.'
           : 'Guard against impulse outflows and verify written agreements twice.',
+      plainMeaningHi:
+        wealthScore >= 68
+          ? 'आम भाषा में: आमदनी, बकाया वसूली और समझदारी भरी बचत के मौके मजबूत हैं।'
+          : 'आम भाषा में: जेब से बेवजह खर्च या भावावेश में खरीदारी रोकने से ही मुनाफ़ा बचेगा।',
+      plainMeaningEn:
+        wealthScore >= 68
+          ? 'Plain view: receivables, structured savings, and steady income are well supported.'
+          : 'Plain view: protecting cash reserves and avoiding impulse buys creates your biggest win.',
+      practicalStepHi:
+        wealthScore >= 68
+          ? 'बकाया भुगतान याद दिलाएँ और अनुशासित बचत या SIP की समीक्षा करें।'
+          : 'किसी भी बड़े ख़र्च या उधार देने से पहले २४ घंटे रुककर बजट दोबारा देखें।',
+      practicalStepEn:
+        wealthScore >= 68
+          ? 'Follow up on overdue payments and allocate surplus cleanly into savings.'
+          : 'Apply a 24-hour cooling-off rule before unplanned purchases or lending.',
     },
     {
       id: 'relationships',
       nameHi: 'परिवार, दांपत्य व साझेदारी',
       nameEn: 'Relationships, Home & Partnerships',
-      score: avgDomain('relationships'),
+      score: relScore,
       summaryHi:
-        avgDomain('relationships') >= 68
+        relScore >= 68
           ? 'चन्द्र गोचर, सप्तम बल व सामुद्रिक सामंजस्य से मधुर संवाद व सहयोग बढ़ेगा।'
           : 'संवाद में कोमलता रखें और संवेदनशील चर्चा शांत स्वर (इड़ा) के समय करें।',
       summaryEn:
-        avgDomain('relationships') >= 68
+        relScore >= 68
           ? 'Lunar harmony and partnership indicators nurture warm understanding.'
           : 'Lead sensitive discussions gently and allow breathing room for mutual clarity.',
+      plainMeaningHi:
+        relScore >= 68
+          ? 'आम भाषा में: घर-परिवार और जीवनसाथी/सहयोगियों से अपनापन व सहयोग आसानी से मिलेगा।'
+          : 'आम भाषा में: छोटी बात का गलत मतलब न निकले इसलिए सुनने में धैर्य और बोलने में नरमी रखें।',
+      plainMeaningEn:
+        relScore >= 68
+          ? 'Plain view: warmth, mutual understanding, and family cooperation flow naturally.'
+          : 'Plain view: listen first and keep tone gentle so minor misunderstandings don’t grow.',
+      practicalStepHi:
+        relScore >= 68
+          ? 'परिवार या साथी के साथ बिना फोन के २० मिनट शांत बातचीत व साझा भोजन रखें।'
+          : 'संवेदनशील बात पर तुरंत जवाब देने के बजाय थोड़ा रुककर शांत मन से संवाद करें।',
+      practicalStepEn:
+        relScore >= 68
+          ? 'Share 20 screen-free minutes of relaxed conversation with loved ones.'
+          : 'Pause before replying in tense moments and ask clarifying questions calmly.',
     },
     {
       id: 'health',
       nameHi: 'आरोग्य, प्राण-शक्ति व स्फूर्ति',
       nameEn: 'Health, Stamina & Prana Vitality',
-      score: avgDomain('health'),
+      score: healthScore,
       summaryHi:
-        avgDomain('health') >= 68
+        healthScore >= 68
           ? 'आयुर्ज्योतिष व पंच पक्षी प्राण-बल इस अवधि में उत्तम ऊर्जा व रिकवरी दिखा रहे हैं।'
           : `${ayurJyotish.dominantDoshaHi} संतुलन हेतु पर्याप्त नींद, जल और हल्का सात्त्विक भोजन रखें।`,
       summaryEn:
-        avgDomain('health') >= 68
+        healthScore >= 68
           ? 'Ayur-Jyotish and Panch Pakshi vitality sustain crisp daily resilience.'
           : 'Honor Tridosha balance with steady hydration, light sattvic meals, and unhurried sleep.',
+      plainMeaningHi:
+        healthScore >= 68
+          ? 'आम भाषा में: शारीरिक ऊर्जा, पाचन और काम करने की ताज़गी अच्छी बनी रहेगी।'
+          : 'आम भाषा में: थकान व चिड़चिड़ेपन से बचने के लिए समय पर भोजन और गहरी नींद सबसे बड़ा सहारा है।',
+      plainMeaningEn:
+        healthScore >= 68
+          ? 'Plain view: physical stamina, recovery, and daily mental freshness hold steady.'
+          : 'Plain view: simple sleep discipline and warm light food guard against fatigue.',
+      practicalStepHi: 'रोज़ २० मिनट टहलें, धूप लें और रात का खाना सोने से कम से कम २ घंटे पहले कर लें।',
+      practicalStepEn: 'Walk 20 minutes outdoors in natural light and finish dinner 2 hours before sleep.',
     },
     {
       id: 'spiritual',
       nameHi: 'मानसिक शांति, साधना व अंतर्ज्ञान',
       nameEn: 'Peace of Mind, Sadhana & Intuition',
-      score: avgDomain('spiritual'),
+      score: spiritScore,
       summaryHi: 'नंदी नाड़ी, अंगूठा-यव और पंचांग योग ध्यान व सही अंतर्दृष्टि को बल प्रदान कर रहे हैं।',
       summaryEn: 'Nandi Nadi, Angootha intuition cues, and Panchang alignment deepen inner clarity.',
+      plainMeaningHi: 'आम भाषा में: आपका अंतर्मन सही-गलत का साफ़ संकेत देगा—शांत रहने से समाधान जल्दी दिखेगा।',
+      plainMeaningEn: 'Plain view: your gut instinct is clear—quiet reflection brings crisp answers faster than overthinking.',
+      practicalStepHi: 'दिन की शुरुआत ५ मिनट गहरी श्वास (अनुलोम-विलोम) और इष्ट स्मरण से करें।',
+      practicalStepEn: 'Begin the morning with 5 minutes of quiet breathing or gratitude meditation.',
     },
   ];
 
@@ -1053,6 +1264,32 @@ export function evaluateAllShastrasForTimeSpan(
 
   const finalVerdictStoryEn = `Across your chosen ${spanMeta.en}, combining Parashari Kundali, ${uniqueDashasEn.join(' -> ')} Dasha, Gochar × Ashtakavarga, Panchang, KP, Lal Kitab Varshaphal, Jaimini, Nandi Nadi, Numerology, Panch Pakshi/Swara, Palmistry, Angootha, Ayur-Jyotish, and Vastu yields an overall ${overallScore}% (${verdictLabelEn}). Top tailwinds come from ${topShastras[0].nameEn} (${topShastras[0].score}%), peaking around ${peakWindow.labelEn} (${peakWindow.score}%).`;
 
+  const laymanVerdictSummaryHi =
+    overallScore >= 72
+      ? `सीधी और सरल बात: यह पूरा कालखंड आपकी मेहनत को तेजी से परिणाम में बदलने वाला है। जहाँ ${topShastras[0].nameHi} और ${topShastras[1].nameHi} पूरा साथ दे रहे हैं, वहीं केवल ${cautionWindow.labelHi} के आसपास जल्दबाज़ी से बचना है। कामकाज व परिवार—दोनों में स्पष्ट पहल करें।`
+      : overallScore >= 58
+        ? `सीधी और सरल बात: यह कालखंड 'असफलता' का नहीं, बल्कि सही समय चुनकर चलने का है। रोज़मर्रा के काम आसानी से चलेंगे; बस बड़े और संवेदनशील फैसले ${peakWindow.labelHi} की शुभ विंडो में रखें और ${weakShastras[0].nameHi} क्षेत्र में दोहरी जाँच करें।`
+        : `सीधी और सरल बात: इस समय ऊर्जा थोड़ी संवेदनशील है, इसलिए तेज़ी से नया जोखिम उठाने के बजाय चल रहे काम को सँभालना, बजट सुरक्षित रखना और रिश्ते शांत रखना सबसे बड़ा लाभ देगा। सरल घरेलू उपाय व नियमित नींद तुरंत राहत देंगे।`;
+
+  const laymanVerdictSummaryEn =
+    overallScore >= 72
+      ? `In everyday terms: this timeframe converts focused effort into visible results smoothly. Your strongest tailwinds come from ${topShastras[0].nameEn} and ${topShastras[1].nameEn}—take confident initiative while pacing carefully near ${cautionWindow.labelEn}.`
+      : overallScore >= 58
+        ? `In everyday terms: this is a steady, workable period where timing makes the difference. Keep routine work moving calmly, place major calls around ${peakWindow.labelEn}, and double-check details in ${weakShastras[0].nameEn}.`
+        : `In everyday terms: treat this span as a protect-and-consolidate phase rather than a high-risk sprint. Guarding budgets, reading contracts twice, keeping sleep steady, and using simple grounding remedies will protect your momentum.`;
+
+  const dailyRoutineStepsHi = [
+    `सुबह (५ मिनट): ${personalDirObj?.nameHi ?? 'उत्तर-पूर्व'} दिशा में बैठकर गहरी श्वास लें और दिन के २ सबसे जरूरी काम लिखें।`,
+    `दोपहर (मुख्य कार्य): सबसे ज़रूरी फ़ोन, मीटिंग या लेन-देन ${peakWindow.labelHi} / अभिजीत मुहूर्त में रखें; ${cautionWindow.labelHi} के समय केवल सामान्य कार्य करें।`,
+    `शाम व रात्रि (संतुलन): अनावश्यक बहस या आवेगी ख़र्च से बचें, परिवार संग २० मिनट शांत समय बिताएँ और समय पर हल्का भोजन कर विश्राम करें।`,
+  ];
+
+  const dailyRoutineStepsEn = [
+    `Morning (5 min): Sit facing ${personalDirObj?.nameEn ?? 'North-East'}, take 5 calm breaths, and write down your top 2 priorities.`,
+    `Midday (Key Work): Place vital talks, decisions, or submissions near ${peakWindow.labelEn} / Abhijit; keep routine admin for ${cautionWindow.labelEn}.`,
+    `Evening (Reset): Pause before reactive replies or impulse buys, spend 20 screen-free minutes with family, and keep sleep regular.`,
+  ];
+
   const formulaStr = `Avg(14-Shastras Weighted · Agreement ${shastraConsensus.agreementPct}% · σ=${shastraConsensus.spreadStdDev}) = ${overallScore}%`;
 
   return {
@@ -1073,6 +1310,10 @@ export function evaluateAllShastrasForTimeSpan(
     finalHeadlineEn,
     finalVerdictStoryHi,
     finalVerdictStoryEn,
+    laymanVerdictSummaryHi,
+    laymanVerdictSummaryEn,
+    dailyRoutineStepsHi,
+    dailyRoutineStepsEn,
     peakWindow,
     cautionWindow,
     dashaRangeSummaryHi: uniqueDashas.join(' → '),

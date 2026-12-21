@@ -163,6 +163,36 @@ export const PanchapakshiSchedulerView: React.FC<PanchapakshiSchedulerViewProps>
             </span>
           </div>
         </div>
+
+        {/* Plain-Language & Daily Work Implementation for Current Bird Yama */}
+        <div className="rounded-lg border border-emerald-600/25 dark:border-emerald-400/25 bg-emerald-50/60 dark:bg-emerald-950/20 p-3.5 text-xs leading-relaxed flex flex-col gap-1">
+          <span className="font-bold text-emerald-800 dark:text-emerald-300">
+            {pickLang(
+              languageMode,
+              'आम बोलचाल में अर्थ · अभी काम व जीवन में कैसे उपयोग करें',
+              'In Plain Words · How to Use This Bird State Right Now'
+            )}
+          </span>
+          <p className="text-light-on-surface dark:text-dark-on-surface">
+            {schedule.currentSlot.activity.strengthPct >= 75
+              ? pickLang(
+                  languageMode,
+                  `इस समय आपका जन्म पक्षी (${schedule.userBird.nameHi}) उच्च ऊर्जा अवस्था (${schedule.currentSlot.activity.nameHi} · ${schedule.currentSlot.activity.strengthPct}%) में है—यानी निर्णय, फ़ोन कॉल, मीटिंग और महत्वपूर्ण पहल में सहज सफलता मिलेगी।`,
+                  `Your birth bird (${schedule.userBird.nameEn}) is in a high-energy state (${schedule.currentSlot.activity.nameEn} · ${schedule.currentSlot.activity.strengthPct}%)—handle key talks, launches, and hard focus tasks right now.`
+                )
+              : schedule.currentSlot.activity.strengthPct >= 50
+                ? pickLang(
+                    languageMode,
+                    `अभी ${schedule.currentSlot.activity.nameHi} याम (${schedule.currentSlot.activity.strengthPct}%) में मध्यम व स्थिर गति है—रोज़मर्रा के काम, यात्रा, फ़ॉलो-अप व टीम समन्वय के लिए श्रेष्ठ।`,
+                    `Your ${schedule.currentSlot.activity.nameEn} Yama (${schedule.currentSlot.activity.strengthPct}%) gives steady cruising speed—great for execution, errands, and teamwork.`
+                  )
+                : pickLang(
+                    languageMode,
+                    `अभी ${schedule.currentSlot.activity.nameHi} विश्राम याम (${schedule.currentSlot.activity.strengthPct}%) है—नए जोखिम या बहस टालकर पढ़ने, योजना बनाने व शांत आराम के लिए उपयोग करें।`,
+                    `Your ${schedule.currentSlot.activity.nameEn} Yama (${schedule.currentSlot.activity.strengthPct}%) is a low-tide recovery phase—defer tough debates and favor quiet planning or rest.`
+                  )}
+          </p>
+        </div>
       </section>
 
       {/* Filter & 10-Yama Timeline */}

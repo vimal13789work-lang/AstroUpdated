@@ -433,6 +433,35 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
             {isEn ? report.finalVerdictStoryEn : report.finalVerdictStoryHi}
           </p>
 
+          {/* Plain-Language Everyday Meaning & Daily Implementation Routine */}
+          <div className="rounded-lg border border-amber-700/25 dark:border-amber-500/30 bg-white/75 dark:bg-black/30 p-3 flex flex-col gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[#5A2D0C] dark:text-amber-200">
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                lightbulb
+              </span>
+              <span>
+                {isEn
+                  ? 'In Plain Language — What This Means for Daily Life'
+                  : 'आम बोलचाल में अर्थ · दैनिक जीवन में इसका सीधा मतलब'}
+              </span>
+            </div>
+            <p className="text-xs text-[#4A2D18] dark:text-amber-100/90 leading-relaxed">
+              {isEn ? report.laymanVerdictSummaryEn : report.laymanVerdictSummaryHi}
+            </p>
+            <div className="pt-1.5 border-t border-amber-700/15 dark:border-amber-500/20 flex flex-col gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                {isEn ? 'How to Apply This Today (3 Daily Steps)' : 'दैनिक दिनचर्या में कैसे लागू करें (३ सरल कदम)'}
+              </span>
+              <ul className="flex flex-col gap-1 text-xs text-[#4A2D18] dark:text-amber-100/90">
+                {(isEn ? report.dailyRoutineStepsEn : report.dailyRoutineStepsHi).map((step, i) => (
+                  <li key={i} className="leading-snug">
+                    • {step}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
           {/* Summary Telemetry Counts + Scan Indicator */}
           <div className="grid grid-cols-3 gap-2.5 pt-1">
             <div className="rounded-lg border border-emerald-700/25 dark:border-emerald-500/30 bg-white/65 dark:bg-black/25 px-3 py-2 flex flex-col">
@@ -506,6 +535,10 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
             <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
               {isEn ? report.peakWindow.highlightEn : report.peakWindow.highlightHi}
             </p>
+            <p className="text-[11px] text-emerald-900 dark:text-emerald-200 bg-white/60 dark:bg-black/25 rounded px-2 py-1.5 leading-snug">
+              <strong>{isEn ? 'Best use: ' : 'दैनिक उपयोग: '}</strong>
+              {isEn ? report.peakWindow.practicalStepEn : report.peakWindow.practicalStepHi}
+            </p>
           </div>
 
           <div className="flex-1 rounded-xl border border-rose-700/30 dark:border-rose-500/30 bg-rose-50/55 dark:bg-rose-950/20 p-4 flex flex-col justify-between gap-2">
@@ -522,6 +555,10 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
             </div>
             <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
               {isEn ? report.cautionWindow.highlightEn : report.cautionWindow.highlightHi}
+            </p>
+            <p className="text-[11px] text-rose-900 dark:text-rose-200 bg-white/60 dark:bg-black/25 rounded px-2 py-1.5 leading-snug">
+              <strong>{isEn ? 'How to handle: ' : 'सावधानी सूत्र: '}</strong>
+              {isEn ? report.cautionWindow.practicalStepEn : report.cautionWindow.practicalStepHi}
             </p>
           </div>
         </div>
@@ -701,6 +738,16 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
                   </span>
                 </div>
               </div>
+              <div className="pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col gap-1 text-[11px] leading-snug">
+                <p className="text-light-on-surface dark:text-dark-on-surface">
+                  <strong>{isEn ? 'Plain Meaning: ' : 'सरल अर्थ: '}</strong>
+                  {isEn ? activeCheckpoint.plainLanguageNoteEn : activeCheckpoint.plainLanguageNoteHi}
+                </p>
+                <p className="text-emerald-800 dark:text-emerald-300 font-medium">
+                  <strong>{isEn ? 'Daily Action: ' : 'व्यावहारिक कदम: '}</strong>
+                  {isEn ? activeCheckpoint.practicalStepEn : activeCheckpoint.practicalStepHi}
+                </p>
+              </div>
             </div>
           )}
         </div>
@@ -730,6 +777,15 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
             <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
               {isEn ? dom.summaryEn : dom.summaryHi}
             </p>
+            <div className="pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1 text-[11px] leading-snug mt-auto">
+              <p className="text-light-on-surface dark:text-dark-on-surface">
+                {isEn ? dom.plainMeaningEn : dom.plainMeaningHi}
+              </p>
+              <p className="text-emerald-800 dark:text-emerald-300 font-medium">
+                <strong>{isEn ? 'Do today: ' : 'दैनिक उपयोग: '}</strong>
+                {isEn ? dom.practicalStepEn : dom.practicalStepHi}
+              </p>
+            </div>
           </div>
         ))}
       </div>
@@ -825,6 +881,15 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
                 <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
                   {isEn ? item.detailEn : item.detailHi}
                 </p>
+                <div className="mt-1 rounded-md border border-light-outline-variant/55 dark:border-dark-outline-variant/55 bg-light-surface-container-low/75 dark:bg-dark-surface-container/65 p-2.5 flex flex-col gap-1 text-[11px] leading-snug">
+                  <p className="text-light-on-surface dark:text-dark-on-surface">
+                    {isEn ? item.plainLanguageEn : item.plainLanguageHi}
+                  </p>
+                  <p className="text-emerald-800 dark:text-emerald-300 font-medium">
+                    <strong>{isEn ? 'Daily-Life Action: ' : 'दैनिक जीवन में उपयोग: '}</strong>
+                    {isEn ? item.dailyLifeActionEn : item.dailyLifeActionHi}
+                  </p>
+                </div>
               </div>
 
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">

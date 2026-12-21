@@ -12,6 +12,7 @@ import {
 import { VedicDeepAnalysisPanel } from './VedicDeepAnalysisPanel';
 import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
 import { buildLalKitabDeepSuite } from '../../lib/lalKitabDeepEngine';
+import { getYogaOrDoshaDailyNote } from '../../lib/plainLanguageGuidance';
 
 interface YogasDoshasRemediesViewProps {
   initialMode?: 'yogas-doshas' | 'baby-names';
@@ -209,6 +210,19 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
                       <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
                         {yoga.significanceHi}
                       </p>
+                      <div className="mt-1 rounded border border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low/70 dark:bg-dark-surface-container/60 p-2.5 text-xs leading-snug flex flex-col gap-1">
+                        <span className="text-light-on-surface dark:text-dark-on-surface">
+                          {isEn
+                            ? getYogaOrDoshaDailyNote(false, yoga.nameHi).plainMeaningEn
+                            : getYogaOrDoshaDailyNote(false, yoga.nameHi).plainMeaningHi}
+                        </span>
+                        <span className="text-light-tertiary dark:text-dark-tertiary font-medium">
+                          <strong>{isEn ? 'Daily Habit: ' : 'दैनिक लाभ सूत्र: '}</strong>
+                          {isEn
+                            ? getYogaOrDoshaDailyNote(false, yoga.nameHi).dailyLifeStepEn
+                            : getYogaOrDoshaDailyNote(false, yoga.nameHi).dailyLifeStepHi}
+                        </span>
+                      </div>
                     </div>
                     <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant font-mono tabular-nums text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {yoga.formationDetailHi}
@@ -249,6 +263,17 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
                       </span>
                       <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         {item.explanationHi}
+                      </p>
+                      <p className="text-xs text-light-on-surface dark:text-dark-on-surface leading-snug bg-light-surface-container-lowest/70 dark:bg-dark-surface-container-low/70 rounded px-2.5 py-1.5 border border-light-outline-variant/50 dark:border-dark-outline-variant/50">
+                        <strong>{isEn ? 'In Everyday Life: ' : 'सरल व्यवहारिक अर्थ: '}</strong>
+                        {isEn
+                          ? getYogaOrDoshaDailyNote(item.present, item.nameHi).plainMeaningEn
+                          : getYogaOrDoshaDailyNote(item.present, item.nameHi).plainMeaningHi}{' '}
+                        <span className="text-light-tertiary dark:text-dark-tertiary">
+                          {isEn
+                            ? getYogaOrDoshaDailyNote(item.present, item.nameHi).dailyLifeStepEn
+                            : getYogaOrDoshaDailyNote(item.present, item.nameHi).dailyLifeStepHi}
+                        </span>
                       </p>
                       {item.present && (
                         <p className="font-body text-body-sm text-light-tertiary dark:text-dark-tertiary">

@@ -1205,7 +1205,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
         scene.add(softboxCool);
       }
 
-      // OrbitControls with smooth damping, pan, deep zoom & guarded idle rotation
+      // OrbitControls with smooth damping, pan, deep zoom & mobile touch gestures
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = !isSoftwareGl;
       controls.dampingFactor = 0.065;
@@ -1216,6 +1216,10 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       controls.enablePan = true;
       controls.screenSpacePanning = true;
       controls.panSpeed = 0.65;
+      controls.touches = {
+        ONE: THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_PAN,
+      };
       controls.minDistance = 0.65;
       controls.maxDistance = 9.8;
       controls.minPolarAngle = 0.06;
@@ -1961,36 +1965,54 @@ export const CelestialArmillaryWebGL = React.forwardRef<
             endHalo.renderOrder = 2;
             dynamicGroup.add(endHalo);
 
-            // Attach 4 invisible layer-1 hit proxy spheres along the 30-day orbital path for hover insights
-            const arcProxyFracs = [0.22, 0.46, 0.7, 0.92];
-            arcProxyFracs.forEach((frac) => {
-              const pIdx = Math.min(ptCount - 1, Math.max(1, Math.floor((ptCount - 1) * frac)));
-              const sOff = pIdx * 3;
-              const pVec = new THREE.Vector3(
-                spinePosArr[sOff],
-                spinePosArr[sOff + 1],
-                spinePosArr[sOff + 2]
+            // Continuous invisible layer-1 hit tube + end-beacon sphere along the 30-day orbital path for reliable touch/mouse selection
+            const arcCurvePts: THREE.Vector3[] = [];
+            for (let i = 0; i < ptCount; i++) {
+              const sOff = i * 3;
+              arcCurvePts.push(
+                new THREE.Vector3(
+                  spinePosArr[sOff],
+                  spinePosArr[sOff + 1],
+                  spinePosArr[sOff + 2]
+                )
               );
-              const arcProxy = new THREE.Mesh(
-                new THREE.SphereGeometry(0.052, 8, 8),
-                new THREE.MeshBasicMaterial({
-                  transparent: true,
-                  opacity: 0,
-                  depthWrite: false,
-                  colorWrite: false,
-                })
-              );
-              arcProxy.position.copy(pVec);
-              arcProxy.layers.set(1);
-              arcProxy.userData.planetKey = arc.planetKey;
-              arcProxy.userData.worldPos = pVec;
-              arcProxy.userData.hoverTarget = {
-                kind: 'orbital-arc',
-                arc,
-              };
-              dynamicGroup.add(arcProxy);
-              pickables.push(arcProxy);
-            });
+            }
+            const midIdx = Math.floor((ptCount - 1) * 0.5);
+            const midWorldPos = arcCurvePts[midIdx]?.clone() ?? endMarker.position.clone();
+            const arcHitTube = new THREE.Mesh(
+              new THREE.TubeGeometry(
+                new THREE.CatmullRomCurve3(arcCurvePts),
+                Math.max(18, ptCount),
+                0.072,
+                6,
+                false
+              ),
+              new THREE.MeshBasicMaterial({ visible: false })
+            );
+            arcHitTube.layers.set(1);
+            arcHitTube.userData.planetKey = arc.planetKey;
+            arcHitTube.userData.worldPos = midWorldPos;
+            arcHitTube.userData.hoverTarget = {
+              kind: 'orbital-arc',
+              arc,
+            };
+            dynamicGroup.add(arcHitTube);
+            pickables.push(arcHitTube);
+
+            const arcEndProxy = new THREE.Mesh(
+              new THREE.SphereGeometry(0.088, 8, 8),
+              new THREE.MeshBasicMaterial({ visible: false })
+            );
+            arcEndProxy.position.copy(endMarker.position);
+            arcEndProxy.layers.set(1);
+            arcEndProxy.userData.planetKey = arc.planetKey;
+            arcEndProxy.userData.worldPos = endMarker.position.clone();
+            arcEndProxy.userData.hoverTarget = {
+              kind: 'orbital-arc',
+              arc,
+            };
+            dynamicGroup.add(arcEndProxy);
+            pickables.push(arcEndProxy);
 
             orbitalArcRecords.push({
               planetKey: arc.planetKey,
@@ -2269,9 +2291,9 @@ export const CelestialArmillaryWebGL = React.forwardRef<
             dynamicGroup.add(tetherLine);
           }
 
-          // 4. Invisible Simplified Hit Proxy on Layer 1 for fast raycasting
+          // 4. Invisible Simplified Hit Proxy on Layer 1 for fast raycasting & generous mobile touch target
           const hitProxy = new THREE.Mesh(
-            new THREE.SphereGeometry(Math.max(0.11, orbRadius * 2.5), 10, 10),
+            new THREE.SphereGeometry(Math.max(0.165, orbRadius * 3.15), 12, 12),
             new THREE.MeshBasicMaterial({ visible: false })
           );
           hitProxy.layers.set(1);
@@ -2656,16 +2678,12 @@ export const CelestialArmillaryWebGL = React.forwardRef<
           const pBCloned = pB.clone();
           pBCloned.y += getLayerExplodeOffset(toLayer, currentExplode);
 
-          // 3 invisible layer-1 hit proxies along the dynamic Drishti beam for hover impact tooltips
-          const aspectHitProxies: THREE.Mesh[] = [0.28, 0.5, 0.72].map(() => {
+          // 7 invisible layer-1 hit proxies along the dynamic Drishti beam for reliable finger taps & hover tooltips
+          const aspectHitSteps = [0.16, 0.27, 0.38, 0.5, 0.62, 0.73, 0.84];
+          const aspectHitProxies: THREE.Mesh[] = aspectHitSteps.map(() => {
             const hp = new THREE.Mesh(
-              new THREE.SphereGeometry(0.056, 8, 8),
-              new THREE.MeshBasicMaterial({
-                transparent: true,
-                opacity: 0,
-                depthWrite: false,
-                colorWrite: false,
-              })
+              new THREE.SphereGeometry(0.095, 8, 8),
+              new THREE.MeshBasicMaterial({ visible: false })
             );
             hp.layers.set(1);
             hp.userData.hoverTarget = {
@@ -3165,10 +3183,11 @@ export const CelestialArmillaryWebGL = React.forwardRef<
             rec.dirMarkerMat.opacity = Math.min(1, rec.currentOpacity + 0.08) * dirReveal;
           }
 
-          // Sync 3 raycast hit proxies along the active Drishti arc (zero allocations)
+          // Sync raycast hit proxies along the active Drishti arc (zero allocations)
+          const aspectSteps = [0.16, 0.27, 0.38, 0.5, 0.62, 0.73, 0.84];
           for (let hpIdx = 0; hpIdx < rec.hitProxies.length; hpIdx++) {
             const hp = rec.hitProxies[hpIdx];
-            const ht = hpIdx === 0 ? 0.28 : hpIdx === 1 ? 0.5 : 0.72;
+            const ht = aspectSteps[hpIdx] ?? 0.5;
             const omt = 1 - ht;
             const w0 = omt * omt;
             const w1 = 2 * omt * ht;
@@ -3487,16 +3506,37 @@ export const CelestialArmillaryWebGL = React.forwardRef<
         onHoverTargetRef.current?.(null);
       };
 
+      const activePointerIds = new Set<number>();
+      let wasMultiTouch = false;
+
+      // Prioritize planet orbs when larger invisible line/arc proxies overlap nearby
+      const pickBestHit = (hits: THREE.Intersection[]) => {
+        if (hits.length === 0) return null;
+        const first = hits[0];
+        if (!first.object.userData.planetNode) {
+          const nearPlanet = hits.find(
+            (h) => Boolean(h.object.userData.planetNode) && h.distance <= first.distance + 0.28
+          );
+          if (nearPlanet) return nearPlanet;
+        }
+        return first;
+      };
+
       const onPointerDown = (e: PointerEvent) => {
-        downX = e.clientX;
-        downY = e.clientY;
+        activePointerIds.add(e.pointerId);
+        if (activePointerIds.size > 1) {
+          wasMultiTouch = true;
+        } else {
+          downX = e.clientX;
+          downY = e.clientY;
+        }
         isPointerDown = true;
         clearHoveredProxy();
         domEl.style.cursor = 'grabbing';
       };
 
       const onPointerMove = (e: PointerEvent) => {
-        if (isPointerDown) return;
+        if (isPointerDown || e.pointerType === 'touch' || activePointerIds.size > 1) return;
         const now = performance.now();
         if (now - lastHoverCheck < 45) return;
         lastHoverCheck = now;
@@ -3505,8 +3545,9 @@ export const CelestialArmillaryWebGL = React.forwardRef<
         _mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(_mouse, camera);
         const hits = raycaster.intersectObjects(pickables, false);
-        if (hits.length > 0) {
-          const hitObj = hits[0].object;
+        const bestHit = pickBestHit(hits);
+        if (bestHit) {
+          const hitObj = bestHit.object;
           const pNode = hitObj.userData.planetNode as ObservatoryPlanetNode | undefined;
           const hTarget = hitObj.userData.hoverTarget as Hovered3DTarget | undefined;
           const worldPos = hitObj.userData.worldPos as THREE.Vector3 | undefined;
@@ -3566,21 +3607,40 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       };
 
       const onPointerLeave = () => {
-        isPointerDown = false;
+        if (activePointerIds.size === 0) {
+          isPointerDown = false;
+        }
+        clearHoveredProxy();
+      };
+
+      const onPointerCancel = (e: PointerEvent) => {
+        activePointerIds.delete(e.pointerId);
+        if (activePointerIds.size === 0) {
+          isPointerDown = false;
+          wasMultiTouch = false;
+        }
         clearHoveredProxy();
       };
 
       const onPointerUp = (e: PointerEvent) => {
-        isPointerDown = false;
+        activePointerIds.delete(e.pointerId);
+        const hadMultiTouch = wasMultiTouch;
+        if (activePointerIds.size === 0) {
+          isPointerDown = false;
+          wasMultiTouch = false;
+        }
         domEl.style.cursor = 'grab';
-        if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) return;
+        if (hadMultiTouch) return;
+        const maxTapMove = e.pointerType === 'touch' ? 18 : 7;
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) > maxTapMove) return;
         const rect = domEl.getBoundingClientRect();
         _mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         _mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(_mouse, camera);
         const hits = raycaster.intersectObjects(pickables, false);
-        if (hits.length > 0) {
-          const hitObj = hits[0].object;
+        const bestHit = pickBestHit(hits);
+        if (bestHit) {
+          const hitObj = bestHit.object;
           const hTarget = hitObj.userData.hoverTarget as Hovered3DTarget | undefined;
           const pNode = hitObj.userData.planetNode as ObservatoryPlanetNode | undefined;
 
@@ -3613,6 +3673,10 @@ export const CelestialArmillaryWebGL = React.forwardRef<
             actionsRef.current.focusNakshatra(hTarget.nakIndex);
             return;
           }
+          if (hTarget?.kind === 'orbital-arc') {
+            onSelectRef.current(hTarget.arc.planetKey);
+            return;
+          }
           const pKey = hitObj.userData.planetKey as PlanetKey | undefined;
           if (pKey) {
             onSelectRef.current(pKey);
@@ -3626,12 +3690,18 @@ export const CelestialArmillaryWebGL = React.forwardRef<
         _mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(_mouse, camera);
         const hits = raycaster.intersectObjects(pickables, false);
-        if (hits.length > 0) {
-          const hitObj = hits[0].object;
+        const bestHit = pickBestHit(hits);
+        if (bestHit) {
+          const hitObj = bestHit.object;
           const hTarget = hitObj.userData.hoverTarget as Hovered3DTarget | undefined;
           if (hTarget?.kind === 'nakshatra') {
             onSelectNakRef.current?.(hTarget.nakIndex);
             actionsRef.current.focusNakshatra(hTarget.nakIndex);
+            return;
+          }
+          if (hTarget?.kind === 'aspect') {
+            onSelectAspectRef.current?.(hTarget.aspect);
+            actionsRef.current.focusAspect(hTarget.aspect.id);
             return;
           }
           const pKey = hitObj.userData.planetKey as PlanetKey | undefined;
@@ -3653,6 +3723,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       domEl.addEventListener('pointerdown', onPointerDown);
       domEl.addEventListener('pointermove', onPointerMove);
       domEl.addEventListener('pointerup', onPointerUp);
+      domEl.addEventListener('pointercancel', onPointerCancel);
       domEl.addEventListener('pointerleave', onPointerLeave);
       domEl.addEventListener('dblclick', onDoubleClick);
 
@@ -3924,6 +3995,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
         domEl.removeEventListener('pointerdown', onPointerDown);
         domEl.removeEventListener('pointermove', onPointerMove);
         domEl.removeEventListener('pointerup', onPointerUp);
+        domEl.removeEventListener('pointercancel', onPointerCancel);
         domEl.removeEventListener('pointerleave', onPointerLeave);
         domEl.removeEventListener('dblclick', onDoubleClick);
         controls.dispose();
@@ -4030,7 +4102,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       }
     }, [focusRequest]);
 
-    return <div ref={mountRef} className="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing" />;
+    return <div ref={mountRef} className="absolute inset-0 w-full h-full touch-none select-none cursor-grab active:cursor-grabbing" />;
   }
 );
 
