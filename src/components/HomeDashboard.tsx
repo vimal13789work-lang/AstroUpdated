@@ -80,6 +80,9 @@ import { formatDigits } from '../lib/numeralUtils';
 import { buildDailyLaymanAndLalKitabGuide } from '../lib/lalKitabDeepEngine';
 import { LaymanAnalysisVerdictStrip } from './common/LaymanAnalysisVerdictStrip';
 import { useToast } from '../context/ToastContext';
+import { AllShastraTimeSpanView } from './bhavishya/AllShastraTimeSpanView';
+import { loadDecisionJournal, saveDecisionJournal } from '../lib/bhavishyaAdvancedSuiteEngine';
+import type { JournalSavePayload } from './bhavishya/BhavishyaAdvancedPanels';
 import {
   RecentViewItem,
   UX_STORAGE_KEYS,
@@ -375,6 +378,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     kundali,
     dasha,
     ashtakavargaReport,
+    birthCity,
     doshReport,
     yogasReport,
   } = useUserProfile();
@@ -3145,6 +3149,43 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </button>
         </div>
       )}
+
+      {/* All-14-Shastra Time-Span Analyzer (सर्व-शास्त्र कालखंड निर्णय) */}
+      <section className="space-y-3 pt-2">
+        <AllShastraTimeSpanView
+          kundali={kundali}
+          ashtakavargaReport={ashtakavargaReport}
+          profile={profile}
+          birthCity={birthCity}
+          currentCity={panchang.city}
+          selectedDate={selectedDate}
+          languageMode={languageMode}
+          onSaveToJournal={(payload: JournalSavePayload) => {
+            const existing = loadDecisionJournal();
+            const createdAtIso = getDateKey(new Date());
+            const created = {
+              id: `journal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              createdAtIso,
+              targetDateIso: payload.targetDateIso || createdAtIso,
+              sourceLabelHi: payload.sourceLabelHi,
+              sourceLabelEn: payload.sourceLabelEn,
+              title: payload.title,
+              score: payload.score,
+              verdictLabel: payload.verdictLabel,
+              formulaStr: payload.formulaStr,
+              generalLifeImpact: payload.generalLifeImpact,
+              outcome: 'pending' as const,
+              notes: '',
+            };
+            saveDecisionJournal([created, ...existing].slice(0, 50));
+            showToast(
+              isEn ? 'Saved verdict to Decision Journal' : 'निर्णय डायरी में सहेजा गया',
+              'success'
+            );
+          }}
+          onChangeSubView={(sub) => onNavigate('bhavishya', sub)}
+        />
+      </section>
 
       {/* Progressive Disclosure: More Daily Insights & Astronomy Drawer */}
       <section className="border-t border-light-outline-variant dark:border-dark-outline-variant pt-3">

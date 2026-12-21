@@ -1,0 +1,896 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import type { AshtakavargaReport } from '../../lib/ashtakavarga';
+import {
+  evaluateAllShastrasForTimeSpan,
+  type AllShastraTimeSpanReport,
+  type ShastraCategoryGroup,
+} from '../../lib/allShastraTimeSpanEngine';
+import type { AppLanguageMode } from '../../lib/i18n';
+import { formatDigits } from '../../lib/numeralUtils';
+import { useAppSettings } from '../../context/AppSettingsContext';
+import type { KundaliData } from '../../lib/vedicKundali';
+import type { CityLocation } from '../../data/indianCities';
+import type { BhavishyaSubViewId } from '../../types/navigation';
+import { SmallResultPill } from '../common/SmallResultPill';
+import type { JournalSavePayload } from './BhavishyaAdvancedPanels';
+
+interface AllShastraTimeSpanViewProps {
+  kundali: KundaliData;
+  ashtakavargaReport: AshtakavargaReport;
+  profile: {
+    name: string;
+    birthDateStr: string;
+    birthTimeStr: string;
+    isDefault?: boolean;
+  };
+  birthCity: CityLocation;
+  currentCity: CityLocation;
+  selectedDate: Date;
+  languageMode: AppLanguageMode;
+  onSaveToJournal: (payload: JournalSavePayload) => void;
+  onChangeSubView: (sub: BhavishyaSubViewId) => void;
+}
+
+function toDateTimeLocalValue(d: Date): string {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
+}
+
+function parseDateTimeLocal(val: string, fallback: Date): Date {
+  if (!val) return fallback;
+  const parsed = new Date(val);
+  return Number.isNaN(parsed.getTime()) ? fallback : parsed;
+}
+
+function toIsoDateOnly(d: Date): string {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+type PresetId = '3h' | 'today' | '7d' | '30d' | '3m' | '1y';
+
+export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
+  kundali,
+  ashtakavargaReport,
+  profile,
+  birthCity,
+  currentCity,
+  selectedDate,
+  languageMode,
+  onSaveToJournal,
+  onChangeSubView,
+}) => {
+  const isEn = languageMode === 'en';
+  const { numeralStyle } = useAppSettings();
+  const fmt = (v: string | number) => formatDigits(v, numeralStyle);
+
+  // Default span: selectedDate start (06:00) to +7 days (21:00)
+  const initialSpan = useMemo(() => {
+    const start = new Date(
+      selectedDate.getFullYear(),
+      selectedDate.getMonth(),
+      selectedDate.getDate(),
+      Math.max(6, new Date().getHours()),
+      0,
+      0
+    );
+    const end = new Date(start.getTime() + 7 * 24 * 3_600_000);
+    return {
+      startStr: toDateTimeLocalValue(start),
+      endStr: toDateTimeLocalValue(end),
+    };
+  }, [selectedDate]);
+
+  const [draftStartStr, setDraftStartStr] = useState<string>(initialSpan.startStr);
+  const [draftEndStr, setDraftEndStr] = useState<string>(initialSpan.endStr);
+  const [appliedStartStr, setAppliedStartStr] = useState<string>(initialSpan.startStr);
+  const [appliedEndStr, setAppliedEndStr] = useState<string>(initialSpan.endStr);
+  const [activePreset, setActivePreset] = useState<PresetId | null>('7d');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | ShastraCategoryGroup>('all');
+  const [selectedCheckpointIdx, setSelectedCheckpointIdx] = useState<number>(0);
+  const [justSaved, setJustSaved] = useState<boolean>(false);
+
+  // Reset applied/draft defaults cleanly if user switches global selectedDate externally
+  useEffect(() => {
+    setDraftStartStr(initialSpan.startStr);
+    setDraftEndStr(initialSpan.endStr);
+    setAppliedStartStr(initialSpan.startStr);
+    setAppliedEndStr(initialSpan.endStr);
+    setActivePreset('7d');
+    setSelectedCheckpointIdx(0);
+  }, [initialSpan.startStr, initialSpan.endStr]);
+
+  const hasUnappliedChanges =
+    draftStartStr !== appliedStartStr || draftEndStr !== appliedEndStr;
+
+  const applyPreset = (preset: PresetId) => {
+    const baseNow = new Date();
+    const anchor = new Date(
+      selectedDate.getFullYear(),
+      selectedDate.getMonth(),
+      selectedDate.getDate(),
+      baseNow.getHours(),
+      baseNow.getMinutes(),
+      0
+    );
+    let start = new Date(anchor.getTime());
+    let end = new Date(anchor.getTime());
+
+    if (preset === '3h') {
+      end = new Date(start.getTime() + 3 * 3_600_000);
+    } else if (preset === 'today') {
+      start = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), 6, 0, 0);
+      end = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), 23, 30, 0);
+    } else if (preset === '7d') {
+      end = new Date(start.getTime() + 7 * 24 * 3_600_000);
+    } else if (preset === '30d') {
+      end = new Date(start.getTime() + 30 * 24 * 3_600_000);
+    } else if (preset === '3m') {
+      end.setMonth(end.getMonth() + 3);
+    } else {
+      end.setFullYear(end.getFullYear() + 1);
+    }
+
+    const sStr = toDateTimeLocalValue(start);
+    const eStr = toDateTimeLocalValue(end);
+    setDraftStartStr(sStr);
+    setDraftEndStr(eStr);
+    setAppliedStartStr(sStr);
+    setAppliedEndStr(eStr);
+    setActivePreset(preset);
+    setSelectedCheckpointIdx(0);
+    setJustSaved(false);
+  };
+
+  const handleAnalyzeClick = () => {
+    setAppliedStartStr(draftStartStr);
+    setAppliedEndStr(draftEndStr);
+    setActivePreset(null);
+    setSelectedCheckpointIdx(0);
+    setJustSaved(false);
+  };
+
+  const report: AllShastraTimeSpanReport = useMemo(() => {
+    const startDt = parseDateTimeLocal(appliedStartStr, selectedDate);
+    const endDt = parseDateTimeLocal(
+      appliedEndStr,
+      new Date(selectedDate.getTime() + 7 * 24 * 3_600_000)
+    );
+    return evaluateAllShastrasForTimeSpan({
+      startDateTime: startDt,
+      endDateTime: endDt,
+      kundali,
+      ashtakavargaReport,
+      profile,
+      birthCity,
+      currentCity,
+      languageMode,
+    });
+  }, [
+    appliedStartStr,
+    appliedEndStr,
+    selectedDate,
+    kundali,
+    ashtakavargaReport,
+    profile,
+    birthCity,
+    currentCity,
+    languageMode,
+  ]);
+
+  const activeCheckpoint =
+    report.checkpoints[selectedCheckpointIdx] ?? report.checkpoints[0];
+
+  const filteredShastras = useMemo(() => {
+    if (categoryFilter === 'all') return report.shastras;
+    return report.shastras.filter((s) => s.category === categoryFilter);
+  }, [report.shastras, categoryFilter]);
+
+  const handleSaveVerdict = () => {
+    onSaveToJournal({
+      targetDateIso: toIsoDateOnly(new Date(report.startDateIso)),
+      sourceLabelHi: 'सर्व-शास्त्र कालखंड निर्णय',
+      sourceLabelEn: 'All-Shastra Time-Span Verdict',
+      title: isEn
+        ? `${report.spanLabelEn}: ${report.verdictLabelEn}`
+        : `${report.spanLabelHi}: ${report.verdictLabelHi}`,
+      score: report.overallScore,
+      verdictLabel: isEn ? report.verdictLabelEn : report.verdictLabelHi,
+      formulaStr: report.formulaStr,
+      generalLifeImpact: isEn ? report.finalVerdictStoryEn : report.finalVerdictStoryHi,
+    });
+    setJustSaved(true);
+  };
+
+  // SVG trajectory chart coordinates
+  const chartW = 640;
+  const chartH = 144;
+  const padX = 28;
+  const padY = 20;
+  const plotW = chartW - padX * 2;
+  const plotH = chartH - padY * 2;
+  const cpCoords = report.checkpoints.map((cp, idx) => {
+    const x =
+      report.checkpoints.length === 1
+        ? padX + plotW / 2
+        : padX + (idx / (report.checkpoints.length - 1)) * plotW;
+    const clampedScore = Math.max(20, Math.min(100, cp.score));
+    const y = padY + (1 - (clampedScore - 20) / 80) * plotH;
+    return { x, y, cp, idx };
+  });
+  const polylinePoints = cpCoords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const areaPoints =
+    cpCoords.length > 0
+      ? `${cpCoords[0].x.toFixed(1)},${chartH - padY} ${polylinePoints} ${cpCoords[cpCoords.length - 1].x.toFixed(1)},${chartH - padY}`
+      : '';
+
+  const scoreToneClass = (score: number) =>
+    score >= 68
+      ? 'text-emerald-700 dark:text-emerald-300'
+      : score >= 54
+        ? 'text-amber-700 dark:text-amber-300'
+        : 'text-rose-700 dark:text-rose-300';
+
+  const scoreBarClass = (score: number) =>
+    score >= 68
+      ? 'bg-emerald-600 dark:bg-emerald-500'
+      : score >= 54
+        ? 'bg-amber-600 dark:bg-amber-500'
+        : 'bg-rose-600 dark:bg-rose-500';
+
+  const statusTextClass = (status: 'favorable' | 'balanced' | 'caution') =>
+    status === 'favorable'
+      ? 'text-emerald-700 dark:text-emerald-300 border-emerald-600/35 bg-emerald-50/70 dark:bg-emerald-950/30'
+      : status === 'balanced'
+        ? 'text-amber-700 dark:text-amber-300 border-amber-600/35 bg-amber-50/70 dark:bg-amber-950/30'
+        : 'text-rose-700 dark:text-rose-300 border-rose-600/35 bg-rose-50/70 dark:bg-rose-950/30';
+
+  return (
+    <section className="flex flex-col gap-5">
+      {/* 1. DATETIME SPAN PICKER & QUICK PRESETS */}
+      <div className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-4 sm:p-5 flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-light-primary dark:text-dark-primary">
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                date_range
+              </span>
+              <span>
+                {isEn
+                  ? 'Custom Time-Span Multi-Shastra Analyzer'
+                  : 'कस्टम तिथि-समय कालखंड · संपूर्ण १४ शास्त्र संयुक्त विश्लेषक'}
+              </span>
+            </div>
+            <h3 className="font-headline text-base sm:text-xl font-bold text-light-on-surface dark:text-dark-on-surface">
+              {isEn
+                ? 'Select Exact Date-Time Span for Complete All-Shastra Verdict'
+                : 'आरंभ से समाप्ति तिथि-समय चुनें — सभी १४ शास्त्रों का अंतिम संयुक्त निर्णय'}
+            </h3>
+            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-3xl">
+              {isEn
+                ? 'Combines Parashari Kundali, Vimshottari Dasha, Gochar × Ashtakavarga, Panchang/Tarabala, KP 249, Lal Kitab 1939 Varshaphal & Teva, Jaimini, Nandi Nadi, Numerology, Panch Pakshi/Swara, Hastarekha, Angootha, Samudrika, Ayur-Jyotish, and Vastu across every checkpoint in your chosen span.'
+                : 'आपकी चुनी गई सटीक तिथि व समय अवधि में कुंडली, विंशोत्तरी दशा, गोचर-अष्टकवर्ग, पंचांग-ताराबल, KP, लाल किताब १९३९ वर्षफल व तेवा, जैमिनी, नंदी नाड़ी, अंकशास्त्र, पंच पक्षी/स्वर, हस्तरेखा, अंगूठा, सामुद्रिक, आयुर्ज्योतिष और वास्तु का संयुक्त निर्णय।' }
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSaveVerdict}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          >
+            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+              {justSaved ? 'bookmark_added' : 'bookmark_add'}
+            </span>
+            <span>
+              {justSaved
+                ? isEn
+                  ? 'Saved to Journal'
+                  : 'डायरी में सहेजा गया'
+                : isEn
+                  ? 'Save Verdict to Journal'
+                  : 'निर्णय डायरी में सहेजें'}
+            </span>
+          </button>
+        </div>
+
+        {/* DateTime Inputs + Primary Trigger */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div className="md:col-span-5 flex flex-col gap-1">
+            <label
+              htmlFor="all-shastra-start-dt"
+              className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant"
+            >
+              {isEn ? 'From Date & Time (आरंभ)' : 'आरंभ तिथि व समय (From)'}
+            </label>
+            <input
+              id="all-shastra-start-dt"
+              type="datetime-local"
+              value={draftStartStr}
+              onChange={(e) => setDraftStartStr(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-sm font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary"
+            />
+          </div>
+
+          <div className="md:col-span-5 flex flex-col gap-1">
+            <label
+              htmlFor="all-shastra-end-dt"
+              className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant"
+            >
+              {isEn ? 'To Date & Time (समाप्ति)' : 'समाप्ति तिथि व समय (To)'}
+            </label>
+            <input
+              id="all-shastra-end-dt"
+              type="datetime-local"
+              value={draftEndStr}
+              onChange={(e) => setDraftEndStr(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-sm font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary"
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <button
+              type="button"
+              onClick={handleAnalyzeClick}
+              className={`w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                hasUnappliedChanges
+                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-sm'
+                  : 'bg-light-primary/90 dark:bg-dark-primary/90 text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary dark:hover:bg-dark-primary'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                auto_awesome
+              </span>
+              <span>
+                {hasUnappliedChanges
+                  ? isEn
+                    ? 'Apply & Analyze'
+                    : 'लागू कर विश्लेषण करें'
+                  : isEn
+                    ? 'Analyze All 14'
+                    : '१४ शास्त्र विश्लेषण'}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Quick Time-Span Presets */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant mr-1">
+            {isEn ? 'Quick Spans:' : 'त्वरित अवधि:'}
+          </span>
+          {(
+            [
+              { id: '3h', hi: 'अगले ३ घंटे', en: 'Next 3 Hours' },
+              { id: 'today', hi: 'आज का पूरा दिन', en: 'Full Today' },
+              { id: '7d', hi: '७ दिन (सप्ताह)', en: '7 Days' },
+              { id: '30d', hi: '३० दिन (मास)', en: '30 Days' },
+              { id: '3m', hi: '३ माह (त्रैमासिक)', en: '3 Months' },
+              { id: '1y', hi: '१ वर्ष (वार्षिक)', en: '1 Year' },
+            ] as { id: PresetId; hi: string; en: string }[]
+          ).map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => applyPreset(p.id)}
+              className={`px-2.5 py-1 rounded-md border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                activePreset === p.id
+                  ? 'border-light-primary dark:border-dark-primary bg-light-primary/15 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary'
+                  : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+              }`}
+            >
+              {isEn ? p.en : p.hi}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 2. MASTER COMBINED VERDICT & PEAK/CAUTION WINDOWS */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-8 rounded-xl border border-amber-700/35 dark:border-amber-500/35 bg-gradient-to-br from-[#FFFDF7] via-[#FAF2DF] to-[#F4E6C8] dark:from-[#211A11] dark:via-[#261E13] dark:to-[#1C160E] p-4 sm:p-5 flex flex-col gap-3.5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-col gap-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-mono tabular-nums text-amber-900 dark:text-amber-300">
+                <span>{isEn ? report.spanLabelEn : report.spanLabelHi}</span>
+                <span>·</span>
+                <span>
+                  {isEn
+                    ? `Dasha: ${report.dashaRangeSummaryEn}`
+                    : `सक्रिय दशा: ${report.dashaRangeSummaryHi}`}
+                </span>
+              </div>
+              <h4 className="font-headline text-lg sm:text-xl font-bold text-[#4A2511] dark:text-amber-100 leading-snug">
+                {isEn ? report.finalHeadlineEn : report.finalHeadlineHi}
+              </h4>
+            </div>
+
+            <div className="shrink-0">
+              <SmallResultPill
+                percentage={report.overallScore}
+                label={isEn ? report.verdictLabelEn : report.verdictLabelHi}
+                tone={
+                  report.overallScore >= 68
+                    ? 'good'
+                    : report.overallScore >= 54
+                      ? 'mixed'
+                      : 'caution'
+                }
+                calculationReasonHi={`१४ स्वतंत्र शास्त्रों (पाराशरी दशा, गोचर×अष्टकवर्ग, पंचांग-ताराबल, KP, लाल किताब, जैमिनी, नंदी नाड़ी, अंकशास्त्र, पंच पक्षी/स्वर, हस्तरेखा, अंगूठा, सामुद्रिक, आयुर्ज्योतिष व वास्तु) के भारित समन्वय से ${report.overallScore}% निर्णय प्राप्त हुआ।`}
+                calculationReasonEn={`Weighted combination across all 14 Shastras for your chosen time span equals ${report.overallScore}%.`}
+                calculationFormula={report.formulaStr}
+                contextTitleHi="सर्व-शास्त्र कालखंड अंतिम निर्णय"
+                contextTitleEn="All-Shastra Time-Span Verdict"
+              />
+            </div>
+          </div>
+
+          <p className="text-xs sm:text-sm text-[#4A2D18] dark:text-amber-100/90 leading-relaxed">
+            {isEn ? report.finalVerdictStoryEn : report.finalVerdictStoryHi}
+          </p>
+
+          {/* Summary Telemetry Counts + Scan Indicator */}
+          <div className="grid grid-cols-3 gap-2.5 pt-1">
+            <div className="rounded-lg border border-emerald-700/25 dark:border-emerald-500/30 bg-white/65 dark:bg-black/25 px-3 py-2 flex flex-col">
+              <span className="text-[11px] font-medium text-emerald-800 dark:text-emerald-300">
+                {isEn ? 'Favorable Shastras' : 'अनुकूल शास्त्र'}
+              </span>
+              <span className="text-lg font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                {fmt(report.favorableCount)}/{fmt(report.shastras.length)}
+              </span>
+            </div>
+            <div className="rounded-lg border border-amber-700/25 dark:border-amber-500/30 bg-white/65 dark:bg-black/25 px-3 py-2 flex flex-col">
+              <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                {isEn ? 'Balanced / Mixed' : 'संतुलित / मध्यम'}
+              </span>
+              <span className="text-lg font-mono font-bold tabular-nums text-amber-700 dark:text-amber-300">
+                {fmt(report.balancedCount)}/{fmt(report.shastras.length)}
+              </span>
+            </div>
+            <div className="rounded-lg border border-rose-700/25 dark:border-rose-500/30 bg-white/65 dark:bg-black/25 px-3 py-2 flex flex-col">
+              <span className="text-[11px] font-medium text-rose-800 dark:text-rose-300">
+                {isEn ? 'Caution Watch' : 'सावधानी संकेत'}
+              </span>
+              <span className="text-lg font-mono font-bold tabular-nums text-rose-700 dark:text-rose-300">
+                {fmt(report.cautionCount)}/{fmt(report.shastras.length)}
+              </span>
+            </div>
+          </div>
+
+          {(report.usedRealScans.palm ||
+            report.usedRealScans.thumb ||
+            report.usedRealScans.samudrika) && (
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#5C381E] dark:text-amber-200/90 pt-0.5">
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                verified_user
+              </span>
+              <span>
+                {isEn
+                  ? `Live on-device scans merged: ${[
+                      report.usedRealScans.palm ? 'Hastarekha Palm Photo' : '',
+                      report.usedRealScans.thumb ? 'Angootha Thumb Scan' : '',
+                      report.usedRealScans.samudrika ? 'Samudrika Face & Body Scan' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}`
+                  : `डिवाइस पर सहेजा वास्तविक स्कैन सम्मिलित: ${[
+                      report.usedRealScans.palm ? 'हस्तरेखा फ़ोटो' : '',
+                      report.usedRealScans.thumb ? 'अंगूठा छाप स्कैन' : '',
+                      report.usedRealScans.samudrika ? 'सामुद्रिक मुख/देह स्कैन' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}`}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Peak & Caution Sub-Window Cards */}
+        <div className="lg:col-span-4 flex flex-col gap-3">
+          <div className="flex-1 rounded-xl border border-emerald-700/35 dark:border-emerald-500/35 bg-emerald-50/60 dark:bg-emerald-950/25 p-4 flex flex-col justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                {isEn ? 'Peak Sub-Window' : 'सर्वोत्तम प्रबल उप-अवधि'}
+              </span>
+              <span className="text-base font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                {fmt(report.peakWindow.score)}%
+              </span>
+            </div>
+            <div className="text-sm font-bold font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface">
+              {isEn ? report.peakWindow.labelEn : report.peakWindow.labelHi}
+            </div>
+            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+              {isEn ? report.peakWindow.highlightEn : report.peakWindow.highlightHi}
+            </p>
+          </div>
+
+          <div className="flex-1 rounded-xl border border-rose-700/30 dark:border-rose-500/30 bg-rose-50/55 dark:bg-rose-950/20 p-4 flex flex-col justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300">
+                {isEn ? 'Caution Sub-Window' : 'सावधानी उप-अवधि'}
+              </span>
+              <span className="text-base font-mono font-bold tabular-nums text-rose-700 dark:text-rose-300">
+                {fmt(report.cautionWindow.score)}%
+              </span>
+            </div>
+            <div className="text-sm font-bold font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface">
+              {isEn ? report.cautionWindow.labelEn : report.cautionWindow.labelHi}
+            </div>
+            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+              {isEn ? report.cautionWindow.highlightEn : report.cautionWindow.highlightHi}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. TRAJECTORY CHART + INTERACTIVE CHECKPOINT INSPECTOR */}
+      <div className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-4 sm:p-5 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="font-headline text-sm sm:text-base font-bold text-light-on-surface dark:text-dark-on-surface">
+              {isEn
+                ? 'Combined Strength Trajectory Across Selected Span'
+                : 'चुने गए कालखंड में संयुक्त ग्रह-बल व मुहूर्त उतार-चढ़ाव ग्राफ़'}
+            </h4>
+            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {isEn
+                ? 'Click any checkpoint node to inspect Dasha, Moon transit, and Panch Pakshi activity at that moment.'
+                : 'किसी भी बिंदु पर क्लिक करके उस समय की सक्रिय दशा, चन्द्र गोचर और पंच पक्षी याम देखें।'}
+            </p>
+          </div>
+          <span className="text-xs font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {fmt(report.checkpoints.length)} {isEn ? 'checkpoints' : 'जाँच-बिंदु'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <div className="lg:col-span-7 overflow-x-auto">
+            <svg
+              viewBox={`0 0 ${chartW} ${chartH}`}
+              className="w-full h-36 min-w-[360px]"
+              role="img"
+              aria-label={isEn ? 'Time-span strength trajectory' : 'कालखंड बल ग्राफ़'}
+            >
+              {/* Horizontal reference lines (80%, 60%, 40%) */}
+              {[80, 60, 40].map((val) => {
+                const y = padY + (1 - (val - 20) / 80) * plotH;
+                return (
+                  <g key={val}>
+                    <line
+                      x1={padX}
+                      x2={chartW - padX}
+                      y1={y}
+                      y2={y}
+                      stroke="currentColor"
+                      strokeOpacity={0.14}
+                      strokeDasharray="3 4"
+                    />
+                    <text
+                      x={4}
+                      y={y + 3}
+                      fontSize="9"
+                      fill="currentColor"
+                      fillOpacity={0.55}
+                      className="font-mono"
+                    >
+                      {val}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {areaPoints && (
+                <polygon
+                  points={areaPoints}
+                  fill="currentColor"
+                  fillOpacity={0.08}
+                  className="text-amber-700 dark:text-amber-400"
+                />
+              )}
+
+              {polylinePoints && (
+                <polyline
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  points={polylinePoints}
+                  className="text-amber-700 dark:text-amber-400"
+                />
+              )}
+
+              {cpCoords.map((pt) => {
+                const isSelected = pt.idx === selectedCheckpointIdx;
+                return (
+                  <g
+                    key={pt.cp.isoDateTime}
+                    onClick={() => setSelectedCheckpointIdx(pt.idx)}
+                    className="cursor-pointer"
+                  >
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={isSelected ? 7 : 4.5}
+                      className={
+                        isSelected
+                          ? 'fill-light-primary dark:fill-dark-primary stroke-light-surface dark:stroke-dark-surface'
+                          : 'fill-amber-600 dark:fill-amber-400 stroke-light-surface dark:stroke-dark-surface'
+                      }
+                      strokeWidth={2}
+                    />
+                    <text
+                      x={pt.x}
+                      y={pt.y - 10}
+                      textAnchor="middle"
+                      fontSize="9.5"
+                      fontWeight="700"
+                      fill="currentColor"
+                      className="font-mono tabular-nums"
+                    >
+                      {pt.cp.score}%
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+
+            <div className="flex flex-wrap gap-1.5 mt-1">
+              {report.checkpoints.map((cp, idx) => (
+                <button
+                  key={cp.isoDateTime}
+                  type="button"
+                  onClick={() => setSelectedCheckpointIdx(idx)}
+                  className={`px-2 py-1 rounded text-[11px] font-mono tabular-nums whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+                    idx === selectedCheckpointIdx
+                      ? 'border-light-primary dark:border-dark-primary bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-bold'
+                      : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                  }`}
+                >
+                  {isEn ? cp.labelEn : cp.labelHi}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {activeCheckpoint && (
+            <div className="lg:col-span-5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-3.5 flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-mono font-bold tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? activeCheckpoint.labelEn : activeCheckpoint.labelHi}
+                </span>
+                <span className={`text-base font-mono font-bold tabular-nums ${scoreToneClass(activeCheckpoint.score)}`}>
+                  {fmt(activeCheckpoint.score)}%
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {isEn ? 'Active Dasha' : 'दशा'}
+                  </span>
+                  <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+                    {isEn ? activeCheckpoint.dashaLabelEn : activeCheckpoint.dashaLabelHi}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {isEn ? 'Moon / Nakshatra' : 'चन्द्र / नक्षत्र'}
+                  </span>
+                  <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+                    {activeCheckpoint.moonRashiHi} · {activeCheckpoint.nakshatraHi}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {isEn ? 'Panch Pakshi' : 'पंच पक्षी याम'}
+                  </span>
+                  <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+                    {isEn ? activeCheckpoint.pakshiEn : activeCheckpoint.pakshiHi}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {isEn ? 'Moment Snapshot' : 'योग सार'}
+                  </span>
+                  <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+                    {isEn ? activeCheckpoint.highlightEn : activeCheckpoint.highlightHi}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 4. FIVE LIFE-AREA VERDICTS */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        {report.domains.map((dom) => (
+          <div
+            key={dom.id}
+            className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-3.5 flex flex-col gap-2"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface leading-snug">
+                {isEn ? dom.nameEn : dom.nameHi}
+              </span>
+              <span className={`text-sm font-mono font-bold tabular-nums shrink-0 ${scoreToneClass(dom.score)}`}>
+                {fmt(dom.score)}%
+              </span>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-light-outline-variant/40 dark:bg-dark-outline-variant/40 overflow-hidden">
+              <div
+                className={`h-full rounded-full ${scoreBarClass(dom.score)}`}
+                style={{ width: `${dom.score}%` }}
+              />
+            </div>
+            <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+              {isEn ? dom.summaryEn : dom.summaryHi}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {/* 5. ALL 14 SHASTRAS COMBINED BREAKDOWN MATRIX */}
+      <div className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-4 sm:p-5 flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h4 className="font-headline text-sm sm:text-base font-bold text-light-on-surface dark:text-dark-on-surface">
+              {isEn
+                ? 'Individual Contribution of All 14 Shastras for This Span'
+                : 'इस कालखंड में सभी १४ शास्त्रों का पृथक् योगदान व विश्लेषण'}
+            </h4>
+            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {isEn
+                ? 'Inspect each discipline’s weight, score, and active reason, or jump straight into its dedicated tool.'
+                : 'प्रत्येक शास्त्र का भार, स्कोर और मुख्य कारण देखें—या सीधे उस शास्त्र के मुख्य सेक्शन में जाएँ।'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: 'all', hi: 'सभी १४', en: 'All 14' },
+                { id: 'vedic', hi: 'वैदिक व नाड़ी', en: 'Vedic & Nadi' },
+                { id: 'timing', hi: 'मुहूर्त व अंक', en: 'Timing & Num' },
+                { id: 'body', hi: 'हस्त व अंगूठा', en: 'Palm & Thumb' },
+                { id: 'remedy', hi: 'लाल किताब व आयु', en: 'Lal Kitab & Ayur' },
+              ] as { id: 'all' | ShastraCategoryGroup; hi: string; en: string }[]
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setCategoryFilter(f.id)}
+                className={`px-2.5 py-1 rounded-md border text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  categoryFilter === f.id
+                    ? 'border-light-primary dark:border-dark-primary bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary'
+                    : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                }`}
+              >
+                {isEn ? f.en : f.hi}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {filteredShastras.map((item) => (
+            <article
+              key={item.id}
+              className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-3.5 flex flex-col justify-between gap-2.5"
+            >
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h5 className="text-xs sm:text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
+                        {isEn ? item.nameEn : item.nameHi}
+                      </h5>
+                    </div>
+                    <span className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {isEn ? `Weight ${item.weightPct}%` : `भार ${fmt(item.weightPct)}%`}
+                      {item.usesRealScan
+                        ? isEn
+                          ? ' · Saved Photo Scan'
+                          : ' · सहेजा फ़ोटो स्कैन'
+                        : ''}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`px-2 py-0.5 rounded border text-[11px] font-semibold whitespace-nowrap shrink-0 ${statusTextClass(item.status)}`}
+                    >
+                      {isEn ? item.statusLabelEn : item.statusLabelHi}
+                    </span>
+                    <span className={`text-base font-mono font-bold tabular-nums ${scoreToneClass(item.score)}`}>
+                      {fmt(item.score)}%
+                    </span>
+                  </div>
+                </div>
+
+                <div className="h-1 w-full rounded-full bg-light-outline-variant/35 dark:bg-dark-outline-variant/35 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${scoreBarClass(item.score)}`}
+                    style={{ width: `${item.score}%` }}
+                  />
+                </div>
+
+                <p className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface leading-snug pt-0.5">
+                  {isEn ? item.headlineEn : item.headlineHi}
+                </p>
+                <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+                  {isEn ? item.detailEn : item.detailHi}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+                <span className="text-[11px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                  {isEn ? item.keyFactorEn : item.keyFactorHi}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onChangeSubView(item.targetSubView)}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span>{isEn ? 'Open Shastra' : 'शास्त्र खोलें'}</span>
+                  <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                    arrow_forward
+                  </span>
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+
+      {/* 6. CONSOLIDATED ACTION ROADMAP (DO / AVOID / REMEDIES) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div className="rounded-xl border border-emerald-700/30 dark:border-emerald-500/30 bg-emerald-50/45 dark:bg-emerald-950/20 p-4 flex flex-col gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              check_circle
+            </span>
+            <span>{isEn ? 'What To Do' : 'इस अवधि में क्या करें'}</span>
+          </div>
+          <ul className="flex flex-col gap-2 text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+            {(isEn ? report.dosEn : report.dosHi).map((line, i) => (
+              <li key={i}>{line}</li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="rounded-xl border border-rose-700/30 dark:border-rose-500/30 bg-rose-50/45 dark:bg-rose-950/20 p-4 flex flex-col gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300">
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              warning
+            </span>
+            <span>{isEn ? 'What To Avoid' : 'क्या टालें / सावधानियाँ'}</span>
+          </div>
+          <ul className="flex flex-col gap-2 text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+            {(isEn ? report.dontsEn : report.dontsHi).map((line, i) => (
+              <li key={i}>{line}</li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="rounded-xl border border-amber-700/30 dark:border-amber-500/30 bg-amber-50/45 dark:bg-amber-950/20 p-4 flex flex-col gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              spa
+            </span>
+            <span>{isEn ? 'Unified Shastra Remedies' : 'एकीकृत शास्त्र उपाय'}</span>
+          </div>
+          <ul className="flex flex-col gap-2 text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+            {(isEn ? report.remediesEn : report.remediesHi).map((line, i) => (
+              <li key={i}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+};

@@ -48,6 +48,7 @@ import {
 } from './BhavishyaMultiReportPanels';
 import { buildUnifiedLifeForecastReport } from '../../lib/dashaGocharAshtakavargaEngine';
 import { UnifiedTriSynthesisForecastView } from './UnifiedTriSynthesisForecastView';
+import { AllShastraTimeSpanView } from './AllShastraTimeSpanView';
 import {
   loadDecisionJournal,
   saveDecisionJournal,
@@ -75,6 +76,7 @@ interface BhavishyaMahaSynthesisViewProps {
 type SynthesisModeGroup = 'forecast' | 'timing' | 'diagnostics';
 
 type SynthesisSubTab =
+  | 'timespan'
   | 'triforecast'
   | 'consensus'
   | 'prashna'
@@ -145,7 +147,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
   } = useUserProfile();
 
   const [modeGroup, setModeGroup] = useState<SynthesisModeGroup>('forecast');
-  const [activeTab, setActiveTab] = useState<SynthesisSubTab>('triforecast');
+  const [activeTab, setActiveTab] = useState<SynthesisSubTab>('timespan');
   const [activeSphere, setActiveSphere] = useState<'all' | 'health' | 'career' | 'marriage' | 'mind'>('all');
 
   // Date / Future Time-Travel Simulator state
@@ -610,8 +612,16 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
       hi: 'पूर्वानुमान, निर्णय व प्रश्न',
       en: 'Forecast, Decisions & Prashna',
       icon: 'insights',
-      defaultTab: 'triforecast',
+      defaultTab: 'timespan',
       tabs: [
+        {
+          id: 'timespan',
+          hi: 'सर्व-शास्त्र कालखंड निर्णय',
+          en: 'All-Shastra Time-Span',
+          icon: 'date_range',
+          hintHi: 'इंजन: कस्टम तिथि-समय पर सभी १४ शास्त्रों (कुंडली, दशा, गोचर, लाल किताब, KP, नाड़ी, अंक, पंचांग, पक्षी, हस्तरेखा, अंगूठा, आयु, वास्तु) का संयुक्त निर्णय',
+          hintEn: 'Engine: Complete 14-Shastra combined analysis & final verdict across your chosen Start -> End DateTime span',
+        },
         {
           id: 'triforecast',
           hi: 'त्रिसूत्र जीवन पूर्वानुमान',
@@ -1009,6 +1019,21 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
           ))}
         </nav>
       </div>
+
+      {/* COMPLETE ALL-14-SHASTRA CUSTOM DATE-TIME SPAN ENGINE */}
+      {activeTab === 'timespan' && (
+        <AllShastraTimeSpanView
+          kundali={kundali}
+          ashtakavargaReport={ashtakavargaReport}
+          profile={profile}
+          birthCity={birthCity}
+          currentCity={panchang.city}
+          selectedDate={selectedDate}
+          languageMode={languageMode}
+          onSaveToJournal={handleSaveToJournal}
+          onChangeSubView={onChangeSubView}
+        />
+      )}
 
       {/* DEEP TRI-SYNTHESIS UNIFIED LIFE FORECAST (DASHA × GOCHAR × ASHTAKAVARGA) */}
       {activeTab === 'triforecast' && (

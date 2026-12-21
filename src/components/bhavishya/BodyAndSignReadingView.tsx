@@ -19,6 +19,8 @@ import {
 import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
 import { SmallResultPill } from '../common/SmallResultPill';
 import { HandPhotoAnalyzerCard } from './HandPhotoAnalyzerCard';
+import { AngoothaPhotoAnalyzerCard } from './AngoothaPhotoAnalyzerCard';
+import { SamudrikaPhotoAnalyzerCard } from './SamudrikaPhotoAnalyzerCard';
 
 interface BodyAndSignProps {
   subView: 'hastarekha' | 'nakshatra-kp' | 'angootha' | 'samudrika';
@@ -52,6 +54,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
 
   // Angootha Shastra state (initialized to user's natal Lagna element class)
   const [thumbPattern, setThumbPattern] = useState<ThumbPatternId>(() => getRecommendedThumbPattern(kundali));
+  const [angoothaMode, setAngoothaMode] = useState<'photo' | 'diagram'>('photo');
 
   // Samudrika Vidya state (initialized to user's natal Lagna rising traits)
   const [samudrikaSel, setSamudrikaSel] = useState<SamudrikaSelection>(() => getRecommendedSamudrika(kundali));
@@ -524,15 +527,61 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
                 {isEn ? 'Angootha Shastra — Thumb Ridge Pattern Decoder' : 'अंगूठा शास्त्र — अंगूठे की छाप व रेखाओं से भविष्य'}
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={() => setThumbPattern(getRecommendedThumbPattern(kundali))}
-              className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
-            >
-              {isEn ? '✨ Sync with Natal Lagna' : '✨ जन्म लग्न अनुसार सिंक करें'}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="inline-flex items-center p-0.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container"
+                role="tablist"
+                aria-label={isEn ? 'Angootha Shastra mode' : 'अंगूठा शास्त्र मोड'}
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={angoothaMode === 'photo'}
+                  onClick={() => setAngoothaMode('photo')}
+                  className={`px-3 py-1.5 rounded text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    angoothaMode === 'photo'
+                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  }`}
+                >
+                  {isEn ? 'Photo / Ink Scan (Offline)' : 'फ़ोटो / स्याही स्कैन (ऑफ़लाइन)'}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={angoothaMode === 'diagram'}
+                  onClick={() => setAngoothaMode('diagram')}
+                  className={`px-3 py-1.5 rounded text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    angoothaMode === 'diagram'
+                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                  }`}
+                >
+                  {isEn ? 'Pattern Guide' : 'छाप गाइड'}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setThumbPattern(getRecommendedThumbPattern(kundali))}
+                className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0 transition-colors"
+              >
+                {isEn ? 'Sync with Natal Lagna' : 'जन्म लग्न अनुसार सिंक करें'}
+              </button>
+            </div>
           </div>
 
+          {angoothaMode === 'photo' ? (
+            <AngoothaPhotoAnalyzerCard
+              languageMode={languageMode}
+              kundali={kundali}
+              activePattern={thumbPattern}
+              onDetectedPattern={(pat) => setThumbPattern(pat)}
+              onApplyThumbPattern={(pat) => {
+                setThumbPattern(pat);
+                setAngoothaMode('diagram');
+              }}
+            />
+          ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
             {/* Thumbprint SVG Visual */}
             <div className="lg:col-span-4 rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-[#FAF4E8] dark:bg-[#1E1A15] p-5 flex flex-col items-center justify-center gap-3">
@@ -629,6 +678,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
               </div>
             </div>
           </div>
+          )}
         </section>
 
         <LaymanAnalysisVerdictStrip
@@ -644,6 +694,12 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
    * ----------------------------------------------------------------------- */
   return (
     <div className="flex flex-col gap-5">
+      <SamudrikaPhotoAnalyzerCard
+        languageMode={languageMode}
+        kundali={kundali}
+        onApplySamudrikaSelection={(sel) => setSamudrikaSel(sel)}
+      />
+
       <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
           <div className="flex flex-col gap-1">
@@ -659,9 +715,9 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
           <button
             type="button"
             onClick={() => setSamudrikaSel(getRecommendedSamudrika(kundali))}
-            className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
+            className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0 transition-colors"
           >
-            {isEn ? '✨ Sync with Natal Lagna' : '✨ जन्म लग्न अनुसार सिंक करें'}
+            {isEn ? 'Sync with Natal Lagna' : 'जन्म लग्न अनुसार सिंक करें'}
           </button>
         </div>
 

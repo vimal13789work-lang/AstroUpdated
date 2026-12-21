@@ -1316,6 +1316,15 @@ const AppModeRouter: React.FC<AppModeRouterProps> = ({
     setAppMode('advanced');
   }, [setAppMode]);
 
+  const handleOpenBhavishyaSubViewFromHome = useCallback(
+    (subView: BhavishyaSubViewId) => {
+      setDeepLinkOverride(false);
+      setAppMode('advanced');
+      updateRoute({ activeTab: 'bhavishya', bhavishyaSubView: subView });
+    },
+    [setAppMode, updateRoute]
+  );
+
   const handleSwitchToSimple = useCallback(() => {
     setDeepLinkOverride(false);
     setAppMode('simple');
@@ -1331,6 +1340,7 @@ const AppModeRouter: React.FC<AppModeRouterProps> = ({
           currentCity={selectedCity}
           onSelectCity={handleSelectCity}
           onSwitchToAdvanced={handleSwitchToAdvanced}
+          onOpenBhavishyaSubView={handleOpenBhavishyaSubViewFromHome}
         />
       </Suspense>
     );

@@ -15,18 +15,12 @@ import {
 import { CityLocation, INDIAN_CITIES } from '../../data/indianCities';
 import { calculateVedicPanchang, formatTimeShortHi, PanchangData } from '../../lib/vedicPanchang';
 import { computeDailyRashifal } from '../../lib/dailyRashifal';
-import {
-  calculateGanitiyaNumerology,
-  buildNandiNadiReport,
-} from '../../lib/bhavishyaVidyaEngine';
-import { computeDailyRealTimeSync } from '../../lib/bhavishyaDeepEngines';
-import { calculateKPAstrology } from '../../lib/kpAstrologyEngine';
-import { buildLalKitabDeepSuite } from '../../lib/lalKitabDeepEngine';
-import { buildPanchapakshiSchedule } from '../../lib/panchapakshi';
-import { evaluateGrandConsensusDecisions } from '../../lib/bhavishyaMultiReportEngine';
-import { GrandConsensusDecisionPanel } from '../bhavishya/BhavishyaMultiReportPanels';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
+import { AllShastraTimeSpanView } from '../bhavishya/AllShastraTimeSpanView';
+import { loadDecisionJournal, saveDecisionJournal } from '../../lib/bhavishyaAdvancedSuiteEngine';
+import type { JournalSavePayload } from '../bhavishya/BhavishyaAdvancedPanels';
+import type { BhavishyaSubViewId } from '../../types/navigation';
 
 export const STORAGE_SIMPLE_RASHI_KEY = 'astropi_simple_rashi_v1';
 
@@ -78,12 +72,14 @@ export interface SimpleHomeProps {
   currentCity: CityLocation;
   onSelectCity: (city: CityLocation) => void;
   onSwitchToAdvanced: () => void;
+  onOpenBhavishyaSubView?: (subView: BhavishyaSubViewId) => void;
 }
 
 export const SimpleHome: React.FC<SimpleHomeProps> = ({
   currentCity,
   onSelectCity,
   onSwitchToAdvanced,
+  onOpenBhavishyaSubView,
 }) => {
   const { languageMode } = useAppSettings();
   const isEn = languageMode === 'en';
@@ -92,7 +88,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
     profile,
     kundali,
     ashtakavargaReport,
-    dasha,
+    birthCity,
     updateProfile,
   } = useUserProfile();
 
@@ -277,47 +273,26 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
     return 'अभी समय सामान्य है';
   }, [rahuKaal, abhijitMuhurat, nowMinutes]);
 
-  // Grand Consensus Matrix (7 Independent Shastras) — only computed when real birth details exist
-  const consensusDecisions = useMemo(() => {
-    if (!hasRealBirthDetails) return [];
-    const numerology = calculateGanitiyaNumerology(
-      kundali.birthDateStr,
-      profile.name,
-      todayDate.getFullYear()
-    );
-    const nandiNadi = buildNandiNadiReport(kundali);
-    const activeNostril = (Math.floor(nowMinutes / 60) % 2 === 0 ? 'left' : 'right') as
-      | 'left'
-      | 'right';
-    const swaraSync = computeDailyRealTimeSync(nowMinutes, panchang);
-    const kpReport = calculateKPAstrology(kundali, todayDate);
-    const lalKitabSuite = buildLalKitabDeepSuite(kundali, ashtakavargaReport, todayDate);
-    const natalMoon = kundali.planets.find((p) => p.key === 'moon');
-    const natalSun = kundali.planets.find((p) => p.key === 'sun');
-    const janmaNakshatraIndex = natalMoon?.nakshatraIndex ?? 0;
-    const birthIsShukla =
-      natalMoon && natalSun
-        ? ((natalMoon.siderealLon - natalSun.siderealLon + 360) % 360) < 180
-        : true;
-    const pakshiSchedule = buildPanchapakshiSchedule({
-      panchang,
-      janmaNakshatraIndex,
-      birthIsShukla,
-      nowMinutes,
-    });
-    return evaluateGrandConsensusDecisions({
-      kundali,
-      dasha,
-      ashtakavargaReport,
-      kpReport,
-      lalKitabSuite,
-      nandiNadi,
-      numerology,
-      pakshiSchedule,
-      activeNostril,
-      swaraSync,
-    });
-  }, [hasRealBirthDetails, kundali, profile.name, todayDate, nowMinutes, panchang, dasha, ashtakavargaReport]);
+  const handleSaveToJournalFromHome = (payload: JournalSavePayload) => {
+    const existing = loadDecisionJournal();
+    const d = todayDate;
+    const createdAtIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const created = {
+      id: `journal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      createdAtIso,
+      targetDateIso: payload.targetDateIso || createdAtIso,
+      sourceLabelHi: payload.sourceLabelHi,
+      sourceLabelEn: payload.sourceLabelEn,
+      title: payload.title,
+      score: payload.score,
+      verdictLabel: payload.verdictLabel,
+      formulaStr: payload.formulaStr,
+      generalLifeImpact: payload.generalLifeImpact,
+      outcome: 'pending' as const,
+      notes: '',
+    };
+    saveDecisionJournal([created, ...existing].slice(0, 50));
+  };
 
   // Filter cities for search
   const filteredCities = useMemo(() => {
@@ -818,50 +793,47 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           </div>
         </section>
 
-        {/* Section 3: महा-निर्णय सर्व-सम्मति मैट्रिक्स · ७ स्वतंत्र शास्त्रों का संयुक्त निर्णय */}
-        {!hasRealBirthDetails ? (
-          <section className="bg-card border border-border rounded-xl p-4 shadow-xs">
-            <div className="p-4 rounded-xl border-2 border-dashed border-indigo-300 dark:border-indigo-500/40 bg-indigo-50/50 dark:bg-indigo-950/20 text-center space-y-2.5">
-              <div className="space-y-1">
-                <h2 className="text-base font-bold text-foreground">
-                  महा-निर्णय सर्व-सम्मति मैट्रिक्स · ७ स्वतंत्र शास्त्रों का संयुक्त निर्णय
-                </h2>
-                <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
-                  सटीक संयुक्त निर्णय के लिए अपना जन्म विवरण (तिथि, समय और शहर) जोड़ें।
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={openBirthForm}
-                className="py-2 px-4 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow-sm hover:bg-indigo-700 transition-colors min-h-[44px] inline-flex items-center gap-1.5"
-              >
-                <span>जन्म विवरण जोड़ें</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
+        {/* Section 3: सर्व-शास्त्र कालखंड निर्णय (All-14-Shastra Time-Span Analyzer) */}
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-foreground">
+                {isEn
+                  ? 'All-Shastra Time-Span Verdict'
+                  : 'सर्व-शास्त्र कालखंड निर्णय'}
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {hasRealBirthDetails
+                  ? `${profile.name ? `${profile.name} · ` : ''}${isEn ? 'Synced with your birth chart & active Dasha' : 'आपकी जन्म कुंडली व सक्रिय दशा के अनुसार संयुक्त विश्लेषण'}`
+                  : isEn
+                    ? 'Add your birth details for fully personalized Dasha, Gochar & Shastra timing.'
+                    : 'सटीक व्यक्तिगत कुंडली, दशा व गोचर निर्णय के लिए अपना जन्म विवरण जोड़ें।'}
+              </p>
             </div>
-          </section>
-        ) : (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-semibold text-muted-foreground">
-                {profile.name ? `${profile.name} · ` : ''}जन्म विवरण के आधार पर संयुक्त निर्णय
-              </span>
-              <button
-                type="button"
-                onClick={openBirthForm}
-                className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1 min-h-[36px] px-1"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>विवरण बदलें</span>
-              </button>
-            </div>
-            <GrandConsensusDecisionPanel
-              decisions={consensusDecisions}
-              languageMode={languageMode}
-              targetDateIso={todayDate.toISOString().slice(0, 10)}
-            />
+            <button
+              type="button"
+              onClick={openBirthForm}
+              className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1 min-h-[36px] px-1 shrink-0 cursor-pointer"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>{hasRealBirthDetails ? 'विवरण बदलें' : 'जन्म विवरण जोड़ें'}</span>
+            </button>
           </div>
-        )}
+
+          <AllShastraTimeSpanView
+            kundali={kundali}
+            ashtakavargaReport={ashtakavargaReport}
+            profile={profile}
+            birthCity={birthCity}
+            currentCity={currentCity}
+            selectedDate={todayDate}
+            languageMode={languageMode}
+            onSaveToJournal={handleSaveToJournalFromHome}
+            onChangeSubView={(sub) =>
+              onOpenBhavishyaSubView ? onOpenBhavishyaSubView(sub) : onSwitchToAdvanced()
+            }
+          />
+        </section>
 
         {/* Small Bottom Disclaimer */}
         <footer className="text-center pt-2 pb-6">

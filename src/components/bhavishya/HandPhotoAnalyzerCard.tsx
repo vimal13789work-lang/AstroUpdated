@@ -74,6 +74,9 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
   const [handNote, setHandNote] = useState<'auto' | 'left' | 'right'>('auto');
   const [imageDataUrl, setImageDataUrl] = useState<string>('');
   const [geometry, setGeometry] = useState<HandGeometryResult | null>(null);
+  const [savedGeoSummary, setSavedGeoSummary] = useState<
+    SavedHandPhotoReading['geometrySummary'] | null
+  >(null);
   const [analysis, setAnalysis] = useState<HandPhotoAnalysisResponse | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -153,6 +156,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
       try {
         const detectedGeo = await runMediaPipeHandDetection(img);
         setGeometry(detectedGeo);
+        setSavedGeoSummary(null);
         setModelState(detectedGeo ? 'ready' : (prev) => (prev === 'idle' ? 'fallback' : prev));
 
         const result = analyzeHandPhotoOffline({
@@ -331,6 +335,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
     loadedImageRef.current = null;
     setImageDataUrl('');
     setGeometry(null);
+    setSavedGeoSummary(null);
     setAnalysis(null);
     setErrorMsg(null);
     setAppliedNotice(false);
@@ -344,6 +349,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
     setHandNote(item.handNote);
     setAnalysis(item.analysis);
     setGeometry(null);
+    setSavedGeoSummary(item.geometrySummary ?? null);
     if (item.thumbnailDataUrl) {
       loadImageElement(item.thumbnailDataUrl)
         .then((img) => {
@@ -1139,7 +1145,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
                 </div>
 
                 {/* Biometric Chirognomy Grid */}
-                {geometry && (
+                {geometry ? (
                   <div className="flex flex-col gap-2.5">
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                       <div className="p-2.5 rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/40">
@@ -1226,7 +1232,44 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
                       </table>
                     </div>
                   </div>
-                )}
+                ) : savedGeoSummary ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    <div className="p-2.5 rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/40">
+                      <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isEn ? 'Element' : 'हस्त तत्त्व'}
+                      </div>
+                      <div className="font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5 truncate">
+                        {isEn
+                          ? savedGeoSummary.elementLabelEn.split(' (')[0]
+                          : savedGeoSummary.elementLabelHi.split(' (')[0]}
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/40">
+                      <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isEn ? 'Palm Aspect' : 'हथेली अनुपात'}
+                      </div>
+                      <div className="font-mono tabular-nums font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                        {fmt(savedGeoSummary.palmAspectRatio.toFixed(2))}
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/40">
+                      <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isEn ? '2D:4D Ratio' : '2D:4D अनुपात'}
+                      </div>
+                      <div className="font-mono tabular-nums font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                        {fmt(savedGeoSummary.digitRatio2D4D)}
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/40">
+                      <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isEn ? 'Thumb Angle' : 'अंगूठा कोण'}
+                      </div>
+                      <div className="font-mono tabular-nums font-semibold text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                        {fmt(savedGeoSummary.thumbSpreadDeg)}°
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
 
                 {/* Kundali Correlation */}
                 <div className="rounded-md border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/40 p-3 text-xs leading-relaxed text-light-on-surface dark:text-dark-on-surface">

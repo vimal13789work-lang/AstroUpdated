@@ -1,0 +1,1552 @@
+/**
+ * 100% Offline Pure-TypeScript Angootha Shastra (Thumbprint Ridge & Yava) Engine
+ *
+ * Inspired by public-domain NIST PCASYS / Poincaré Index fingerprint topology
+ * and directional Gabor ridge enhancement, implemented natively in TypeScript on
+ * HTML5 Canvas with zero external WASM, zero third-party fees, and zero network calls.
+ *
+ * Capabilities:
+ * - Auto-crop & principal-axis auto-tilt alignment (skin chroma mask or ink-on-paper mask)
+ * - Optional interactive crop box (normalized 0..1)
+ * - Local CLAHE-style contrast normalization + directional Gabor ridge filtering
+ * - Poincaré Index Core & Delta detection + Core-to-Delta ridge count
+ * - Loop direction (Antarmukhi Radial vs Bahirmukhi Ulnar) & Double-Loop Twin Whorl
+ * - Dual-Arc Yava (Barley Eye) closed-contour verification (Purna / Yava-Mala / Open / Linear)
+ * - Thumb Tip Shape (Conic / Square / Spatulate), Waist Geometry & Base Phalanx lines
+ * - Left (Innate) vs. Right (Active Karma) thumb comparison
+ */
+
+import {
+  getRecommendedThumbPattern,
+  THUMB_PATTERNS,
+  type ThumbPatternId,
+} from './bhavishyaVidyaEngine';
+import type { KundaliData } from './vedicKundali';
+import type { AppLanguageMode } from './i18n';
+
+export type ThumbCaptureSource = 'auto' | 'photo' | 'ink-print';
+export type ThumbHandSide = 'auto' | 'left' | 'right';
+export type ThumbFlexibility = 'unspecified' | 'supple' | 'firm';
+
+export interface ThumbCropBox {
+  x: number; // normalized 0..1
+  y: number; // normalized 0..1
+  size: number; // normalized width/height fraction 0.35..1
+}
+
+export interface SingularPoint {
+  type: 'core' | 'delta';
+  x: number; // normalized 0..1 on aligned frame
+  y: number; // normalized 0..1 on aligned frame
+  poincareIndex: number;
+}
+
+export interface OrientationBlock {
+  cx: number; // normalized 0..1
+  cy: number; // normalized 0..1
+  theta: number; // ridge angle in radians [0, PI)
+  coherence: number; // 0..1
+}
+
+export interface NormalizedPoint {
+  x: number;
+  y: number;
+}
+
+export interface AngoothaAnalysisResult {
+  isValidThumb: boolean;
+  detectedSource: 'photo' | 'ink-print';
+  thumbSide: 'left' | 'right' | 'unknown';
+  flexibility: ThumbFlexibility;
+  tiltCorrectionDeg: number;
+  autoCropped: boolean;
+  imageQualityScore: number; // 0..100
+  qualityNote: string;
+  primaryPattern: ThumbPatternId;
+  patternConfidence: number; // 0..100
+  secondaryPattern: ThumbPatternId;
+  patternSubTypeHi: string;
+  patternSubTypeEn: string;
+  loopDirection: 'radial' | 'ulnar' | 'balanced';
+  coreDeltaRidgeCount: number;
+  yavaStatus: 'clear' | 'partial' | 'none';
+  yavaEyeShape: 'purna-yava' | 'yava-mala' | 'open-yava' | 'linear-joint';
+  yavaScore: number; // 0..100
+  yavaUpperArc: NormalizedPoint[];
+  yavaLowerArc: NormalizedPoint[];
+  tipShape: 'conic' | 'square' | 'spatulate';
+  waistType: 'waisted' | 'broad';
+  baseLinesType: 'vertical-support' | 'horizontal-cross' | 'calm-balanced';
+  willpowerPct: number; // Top phalanx proportion
+  logicPct: number; // Lower/middle phalanx proportion
+  ridgeDensityScore: number; // 0..100
+  coresCount: number;
+  deltasCount: number;
+  singularPoints: SingularPoint[];
+  orientationGrid: OrientationBlock[];
+  alignedDataUrl: string;
+  gaborDataUrl: string;
+  headline: string;
+  ridgeSummary: string;
+  yavaSummary: string;
+  phalanxSummary: string;
+  structureSummary: string;
+  kundaliCorrelation: string;
+  disclaimer: string;
+}
+
+export interface SavedAngoothaReading {
+  id: string;
+  createdAt: string;
+  sourceMode: ThumbCaptureSource;
+  thumbSide: ThumbHandSide;
+  languageMode: AppLanguageMode;
+  thumbnailDataUrl: string;
+  result: AngoothaAnalysisResult;
+}
+
+export interface DualThumbComparisonResult {
+  headline: string;
+  summary: string;
+  patternEvolution: string;
+  yavaComparison: string;
+  willpowerShiftNote: string;
+  karmaHighlights: string[];
+}
+
+export const ANGOOTHA_ENGINE_INFO = [
+  {
+    name: 'Auto-Crop, Tilt & Gabor Ridge Engine',
+    license: 'In-House Pure TS · Free & Offline',
+    detailHi:
+      'त्वचा/स्याही मास्क से अंगूठे को स्वतः क्रॉप व सीधा कर स्थानीय कंट्रास्ट व दिशात्मक Gabor फ़िल्टर से टूटी रिजों को जोड़ता है।',
+    detailEn:
+      'Auto-isolates and uprights the thumb pad, normalizes uneven lighting, and applies directional Gabor filtering to sharpen ridges.',
+  },
+  {
+    name: 'Poincaré Topology & Dual-Arc Yava Tracer',
+    license: 'NIST PCASYS Inspired · Free & Offline',
+    detailHi:
+      'कोर-डेल्टा रिज गणना, अंतर्मुखी/बहिर्मुखी शंख दिशा, द्वि-चक्र, पूर्ण यव बंध और शीर्ष/कमर संरचना का विश्लेषण करता है।',
+    detailEn:
+      'Extracts Core-to-Delta ridge count, Radial/Ulnar loop flow, Twin-Whorls, closed Yava joint arcs, and tip/waist proportions.',
+  },
+] as const;
+
+function pick<T>(mode: AppLanguageMode, hi: T, en: T, hinglish?: T): T {
+  if (mode === 'en') return en;
+  if (mode === 'hinglish' && hinglish !== undefined) return hinglish;
+  return hi;
+}
+
+function boxBlurSeparable(
+  src: Float32Array,
+  w: number,
+  h: number,
+  radius: number
+): Float32Array {
+  const tmp = new Float32Array(w * h);
+  const dst = new Float32Array(w * h);
+  const win = radius * 2 + 1;
+
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    let sum = src[row] * (radius + 1);
+    for (let k = 1; k <= radius; k++) {
+      sum += src[row + Math.min(w - 1, k)];
+    }
+    for (let x = 0; x < w; x++) {
+      tmp[row + x] = sum / win;
+      const removeIdx = Math.max(0, x - radius);
+      const addIdx = Math.min(w - 1, x + radius + 1);
+      sum += src[row + addIdx] - src[row + removeIdx];
+    }
+  }
+
+  for (let x = 0; x < w; x++) {
+    let sum = tmp[x] * (radius + 1);
+    for (let k = 1; k <= radius; k++) {
+      sum += tmp[Math.min(h - 1, k) * w + x];
+    }
+    for (let y = 0; y < h; y++) {
+      dst[y * w + x] = sum / win;
+      const removeY = Math.max(0, y - radius);
+      const addY = Math.min(h - 1, y + radius + 1);
+      sum += tmp[addY * w + x] - tmp[removeY * w + x];
+    }
+  }
+
+  return dst;
+}
+
+/**
+ * Step 1: Extract manual crop or auto-crop + principal-axis tilt alignment
+ */
+function prepareAlignedThumbCanvas(
+  img: HTMLImageElement,
+  sourceMode: ThumbCaptureSource,
+  cropBox?: ThumbCropBox
+): {
+  canvas: HTMLCanvasElement;
+  detectedSource: 'photo' | 'ink-print';
+  tiltCorrectionDeg: number;
+  autoCropped: boolean;
+  skinRatio: number;
+} {
+  const w = 192;
+  const h = 240;
+  const n = w * h;
+
+  // Stage A: Draw raw image (or user-defined cropBox) onto probe canvas
+  const probeCanvas = document.createElement('canvas');
+  probeCanvas.width = w;
+  probeCanvas.height = h;
+  const pCtx = probeCanvas.getContext('2d');
+  if (!pCtx) {
+    throw new Error('Canvas unavailable for thumb analysis');
+  }
+
+  const nw = img.naturalWidth || w;
+  const nh = img.naturalHeight || h;
+  const sx = cropBox ? Math.max(0, Math.min(nw - 10, cropBox.x * nw)) : 0;
+  const sy = cropBox ? Math.max(0, Math.min(nh - 10, cropBox.y * nh)) : 0;
+  const sw = cropBox ? Math.max(10, Math.min(nw - sx, cropBox.size * nw)) : nw;
+  const sh = cropBox ? Math.max(10, Math.min(nh - sy, cropBox.size * nh)) : nh;
+
+  pCtx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+  const { data } = pCtx.getImageData(0, 0, w, h);
+
+  let highLumaNeutral = 0;
+  let skinPixels = 0;
+
+  for (let i = 0; i < n; i++) {
+    const o = i * 4;
+    const r = data[o];
+    const g = data[o + 1];
+    const b = data[o + 2];
+    const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+    if (luma > 185 && Math.abs(r - g) < 16 && Math.abs(g - b) < 16) {
+      highLumaNeutral++;
+    }
+    if (r > 60 && g > 38 && b > 24 && r > g && r > b && r - g > 7) {
+      skinPixels++;
+    }
+  }
+
+  const detectedSource: 'photo' | 'ink-print' =
+    sourceMode === 'ink-print'
+      ? 'ink-print'
+      : sourceMode === 'photo'
+        ? 'photo'
+        : highLumaNeutral / n > 0.34
+          ? 'ink-print'
+          : 'photo';
+
+  // Stage B: Foreground mask (skin pixels for photo, dark ink pixels for paper print)
+  let minX = w;
+  let maxX = 0;
+  let minY = h;
+  let maxY = 0;
+  let fgCount = 0;
+  let sumX = 0;
+  let sumY = 0;
+  const mask = new Uint8Array(n);
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const o = i * 4;
+      const r = data[o];
+      const g = data[o + 1];
+      const b = data[o + 2];
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+
+      const isFg =
+        detectedSource === 'ink-print'
+          ? luma < 172
+          : r > 58 && g > 36 && b > 22 && r > g && r > b && r - g > 7;
+
+      if (isFg) {
+        mask[i] = 1;
+        fgCount++;
+        sumX += x;
+        sumY += y;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  const fgRatio = fgCount / n;
+  const bboxW = maxX - minX + 1;
+  const bboxH = maxY - minY + 1;
+  const canAutoCrop =
+    !cropBox && fgRatio > 0.1 && fgRatio < 0.78 && bboxW > w * 0.22 && bboxH > h * 0.26;
+
+  // Stage C: Principal-axis angle relative to vertical axis
+  let tiltDeg = 0;
+  if (fgCount > 250) {
+    const cx = sumX / fgCount;
+    const cy = sumY / fgCount;
+    let mu20 = 0;
+    let mu02 = 0;
+    let mu11 = 0;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (!mask[y * w + x]) continue;
+        const dx = x - cx;
+        const dy = y - cy;
+        mu20 += dx * dx;
+        mu02 += dy * dy;
+        mu11 += dx * dy;
+      }
+    }
+    // Angle of major axis from vertical (Y-axis)
+    const majorAngleRad = 0.5 * Math.atan2(2 * mu11, mu02 - mu20);
+    const deg = (majorAngleRad * 180) / Math.PI;
+    if (Math.abs(deg) > 2.5 && Math.abs(deg) <= 34) {
+      tiltDeg = Math.round(deg * 10) / 10;
+    }
+  }
+
+  // Stage D: Render upright & centered onto canonical output canvas
+  const alignedCanvas = document.createElement('canvas');
+  alignedCanvas.width = w;
+  alignedCanvas.height = h;
+  const aCtx = alignedCanvas.getContext('2d');
+  if (!aCtx) {
+    return {
+      canvas: probeCanvas,
+      detectedSource,
+      tiltCorrectionDeg: 0,
+      autoCropped: false,
+      skinRatio: skinPixels / n,
+    };
+  }
+
+  aCtx.fillStyle = detectedSource === 'ink-print' ? '#F8F7F4' : '#1A1614';
+  aCtx.fillRect(0, 0, w, h);
+
+  const srcBoxX = canAutoCrop ? Math.max(0, minX - bboxW * 0.12) : 0;
+  const srcBoxY = canAutoCrop ? Math.max(0, minY - bboxH * 0.08) : 0;
+  const srcBoxW = canAutoCrop ? Math.min(w - srcBoxX, bboxW * 1.24) : w;
+  const srcBoxH = canAutoCrop ? Math.min(h - srcBoxY, bboxH * 1.16) : h;
+
+  aCtx.save();
+  aCtx.translate(w / 2, h / 2);
+  aCtx.rotate((-tiltDeg * Math.PI) / 180);
+  aCtx.drawImage(probeCanvas, srcBoxX, srcBoxY, srcBoxW, srcBoxH, -w / 2, -h / 2, w, h);
+  aCtx.restore();
+
+  return {
+    canvas: alignedCanvas,
+    detectedSource,
+    tiltCorrectionDeg: tiltDeg,
+    autoCropped: canAutoCrop,
+    skinRatio: skinPixels / n,
+  };
+}
+
+/**
+ * Step 2: Local CLAHE-style contrast normalization
+ */
+function applyLocalContrastNormalization(gray: Float32Array, w: number, h: number): Float32Array {
+  const n = w * h;
+  const localMean = boxBlurSeparable(gray, w, h, 7);
+  const diffSq = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const d = gray[i] - localMean[i];
+    diffSq[i] = d * d;
+  }
+  const localVar = boxBlurSeparable(diffSq, w, h, 7);
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const std = Math.sqrt(Math.max(24, localVar[i]));
+    const norm = ((gray[i] - localMean[i]) / std) * 42 + 128;
+    out[i] = Math.max(0, Math.min(255, norm));
+  }
+  return out;
+}
+
+/**
+ * Step 3: Directional Gabor-Style Enhancement along local ridge tangent
+ * Connects broken skin ridges and cleans smudged ink prints.
+ */
+function applyDirectionalGaborPass(
+  normalized: Float32Array,
+  w: number,
+  h: number,
+  smoothTheta: Float32Array,
+  block: number,
+  cols: number,
+  rows: number
+): Float32Array {
+  const out = new Float32Array(w * h);
+  const freq = (2 * Math.PI) / 5.4;
+
+  for (let y = 0; y < h; y++) {
+    const br = Math.min(rows - 1, Math.floor(y / block));
+    for (let x = 0; x < w; x++) {
+      const bc = Math.min(cols - 1, Math.floor(x / block));
+      const theta = smoothTheta[br * cols + bc];
+      // Ridge direction (cosT, sinT) and normal across ridge (-sinT, cosT)
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+
+      let acc = 0;
+      let wSum = 0;
+
+      // 2D rotated Gabor stencil (-2..2 along ridge, -2..2 across ridge)
+      for (let u = -2; u <= 2; u++) {
+        for (let v = -2; v <= 2; v++) {
+          const sx = Math.max(0, Math.min(w - 1, Math.round(x + u * cosT - v * sinT)));
+          const sy = Math.max(0, Math.min(h - 1, Math.round(y + u * sinT + v * cosT)));
+          const gauss = Math.exp(-(u * u * 0.18 + v * v * 0.34));
+          const wave = Math.cos(freq * v);
+          const kernel = gauss * wave;
+          acc += normalized[sy * w + sx] * kernel;
+          wSum += Math.abs(kernel);
+        }
+      }
+
+      const val = 128 + (acc / Math.max(1, wSum)) * 2.1;
+      out[y * w + x] = Math.max(0, Math.min(255, val));
+    }
+  }
+
+  return out;
+}
+
+function buildGaborVisualDataUrl(gaborField: Float32Array, w: number, h: number): string {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  if (!ctx) return '';
+  const imgData = ctx.createImageData(w, h);
+  const dst = imgData.data;
+  for (let i = 0; i < w * h; i++) {
+    const v = gaborField[i];
+    const darkInk = Math.max(0, Math.min(255, 245 - (v - 75) * 1.45));
+    const o = i * 4;
+    // Warm parchment/sepia ink tone
+    dst[o] = Math.round(Math.max(24, Math.min(248, 250 - darkInk * 0.84)));
+    dst[o + 1] = Math.round(Math.max(20, Math.min(240, 242 - darkInk * 0.91)));
+    dst[o + 2] = Math.round(Math.max(16, Math.min(226, 226 - darkInk * 0.98)));
+    dst[o + 3] = 255;
+  }
+  ctx.putImageData(imgData, 0, 0);
+  return c.toDataURL('image/png');
+}
+
+function computeOrientationAndSingularPoints(
+  field: Float32Array,
+  w: number,
+  h: number
+): {
+  gx: Float32Array;
+  gy: Float32Array;
+  block: number;
+  cols: number;
+  rows: number;
+  smoothTheta: Float32Array;
+  blockCoherence: Float32Array;
+  orientationGrid: OrientationBlock[];
+  singularPoints: SingularPoint[];
+} {
+  const n = w * h;
+  const gx = new Float32Array(n);
+  const gy = new Float32Array(n);
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const idx = y * w + x;
+      gx[idx] =
+        -field[idx - w - 1] +
+        field[idx - w + 1] -
+        2 * field[idx - 1] +
+        2 * field[idx + 1] -
+        field[idx + w - 1] +
+        field[idx + w + 1];
+      gy[idx] =
+        -field[idx - w - 1] -
+        2 * field[idx - w] -
+        field[idx - w + 1] +
+        field[idx + w - 1] +
+        2 * field[idx + w] +
+        field[idx + w + 1];
+    }
+  }
+
+  const block = 12;
+  const cols = Math.floor(w / block); // 16
+  const rows = Math.floor(h / block); // 20
+  const rawCos = new Float32Array(cols * rows);
+  const rawSin = new Float32Array(cols * rows);
+  const blockCoherence = new Float32Array(cols * rows);
+
+  for (let br = 0; br < rows; br++) {
+    for (let bc = 0; bc < cols; bc++) {
+      let vx = 0;
+      let vy = 0;
+      let vEnergy = 0;
+
+      for (let dy = 0; dy < block; dy++) {
+        const py = br * block + dy;
+        for (let dx = 0; dx < block; dx++) {
+          const px = bc * block + dx;
+          const idx = py * w + px;
+          const ix = gx[idx];
+          const iy = gy[idx];
+          vx += 2 * ix * iy;
+          vy += ix * ix - iy * iy;
+          vEnergy += ix * ix + iy * iy;
+        }
+      }
+
+      const bIdx = br * cols + bc;
+      const mag = Math.hypot(vx, vy);
+      const coh = vEnergy > 1 ? Math.min(1, mag / vEnergy) : 0;
+      blockCoherence[bIdx] = coh;
+
+      const doubleAngle = Math.atan2(vx, vy);
+      const ridgeTheta = 0.5 * doubleAngle + Math.PI / 2;
+      rawCos[bIdx] = Math.cos(2 * ridgeTheta) * (0.2 + coh);
+      rawSin[bIdx] = Math.sin(2 * ridgeTheta) * (0.2 + coh);
+    }
+  }
+
+  const smoothTheta = new Float32Array(cols * rows);
+  const orientationGrid: OrientationBlock[] = [];
+  for (let br = 0; br < rows; br++) {
+    for (let bc = 0; bc < cols; bc++) {
+      let sumC = 0;
+      let sumS = 0;
+      for (let dr = -1; dr <= 1; dr++) {
+        const nr = Math.max(0, Math.min(rows - 1, br + dr));
+        for (let dc = -1; dc <= 1; dc++) {
+          const nc = Math.max(0, Math.min(cols - 1, bc + dc));
+          const weight = dr === 0 && dc === 0 ? 4 : dr === 0 || dc === 0 ? 2 : 1;
+          const nIdx = nr * cols + nc;
+          sumC += rawCos[nIdx] * weight;
+          sumS += rawSin[nIdx] * weight;
+        }
+      }
+      let theta = 0.5 * Math.atan2(sumS, sumC);
+      if (theta < 0) theta += Math.PI;
+      const bIdx = br * cols + bc;
+      smoothTheta[bIdx] = theta;
+
+      if (br >= 2 && br <= 15 && bc >= 2 && bc <= 13) {
+        orientationGrid.push({
+          cx: (bc + 0.5) / cols,
+          cy: (br + 0.5) / rows,
+          theta,
+          coherence: Number(blockCoherence[bIdx].toFixed(2)),
+        });
+      }
+    }
+  }
+
+  const loopOffsets: ReadonlyArray<[number, number]> = [
+    [-1, -1],
+    [-1, 0],
+    [-1, 1],
+    [0, 1],
+    [1, 1],
+    [1, 0],
+    [1, -1],
+    [0, -1],
+  ];
+
+  const singularPoints: SingularPoint[] = [];
+  for (let br = 3; br <= 13; br++) {
+    for (let bc = 3; bc <= 12; bc++) {
+      const bIdx = br * cols + bc;
+      if (blockCoherence[bIdx] < 0.14) continue;
+
+      let angleSum = 0;
+      for (let k = 0; k < 8; k++) {
+        const [r1, c1] = loopOffsets[k];
+        const [r2, c2] = loopOffsets[(k + 1) % 8];
+        const a1 = smoothTheta[(br + r1) * cols + (bc + c1)];
+        const a2 = smoothTheta[(br + r2) * cols + (bc + c2)];
+        let diff = a2 - a1;
+        if (diff > Math.PI / 2) diff -= Math.PI;
+        if (diff < -Math.PI / 2) diff += Math.PI;
+        angleSum += diff;
+      }
+
+      const poincare = angleSum / Math.PI;
+      const cx = (bc + 0.5) / cols;
+      const cy = (br + 0.5) / rows;
+      if (poincare >= 0.42 && poincare <= 1.25) {
+        const near = singularPoints.some(
+          (p) => p.type === 'core' && Math.hypot(p.x - cx, p.y - cy) < 0.14
+        );
+        if (!near) {
+          singularPoints.push({
+            type: 'core',
+            x: cx,
+            y: cy,
+            poincareIndex: Number(poincare.toFixed(2)),
+          });
+        }
+      } else if (poincare <= -0.42 && poincare >= -1.25) {
+        const near = singularPoints.some(
+          (p) => p.type === 'delta' && Math.hypot(p.x - cx, p.y - cy) < 0.15
+        );
+        if (!near) {
+          singularPoints.push({
+            type: 'delta',
+            x: cx,
+            y: cy,
+            poincareIndex: Number(poincare.toFixed(2)),
+          });
+        }
+      }
+    }
+  }
+
+  return {
+    gx,
+    gy,
+    block,
+    cols,
+    rows,
+    smoothTheta,
+    blockCoherence,
+    orientationGrid,
+    singularPoints,
+  };
+}
+
+/**
+ * Count ridge crest crossings along line between Core and Delta
+ */
+function countCoreToDeltaRidges(
+  gaborField: Float32Array,
+  w: number,
+  h: number,
+  cores: SingularPoint[],
+  deltas: SingularPoint[]
+): number {
+  if (cores.length === 0 || deltas.length === 0) return 0;
+  const c = cores[0];
+  const d = deltas[0];
+  const x1 = c.x * w;
+  const y1 = c.y * h;
+  const x2 = d.x * w;
+  const y2 = d.y * h;
+  const steps = Math.max(18, Math.round(Math.hypot(x2 - x1, y2 - y1)));
+  let crossings = 0;
+  let prevAbove = false;
+
+  for (let s = 0; s <= steps; s++) {
+    const t = s / steps;
+    const px = Math.max(0, Math.min(w - 1, Math.round(x1 + (x2 - x1) * t)));
+    const py = Math.max(0, Math.min(h - 1, Math.round(y1 + (y2 - y1) * t)));
+    const above = gaborField[py * w + px] > 128;
+    if (s > 0 && above && !prevAbove) crossings++;
+    prevAbove = above;
+  }
+
+  return Math.max(3, Math.min(26, crossings));
+}
+
+/**
+ * Dual-Arc Closed-Contour Yava Joint Tracer
+ * Separately locates upper & lower joint creases per column and verifies whether they bow open
+ * in the middle and rejoin cleanly at left & right wings (Purna Yava vs Open vs Linear).
+ */
+function traceYavaJointContour(
+  gy: Float32Array,
+  w: number,
+  h: number
+): {
+  yavaStatus: AngoothaAnalysisResult['yavaStatus'];
+  yavaEyeShape: AngoothaAnalysisResult['yavaEyeShape'];
+  yavaScore: number;
+  jointCenterY: number;
+  yavaUpperArc: NormalizedPoint[];
+  yavaLowerArc: NormalizedPoint[];
+} {
+  const yStart = Math.round(h * 0.63);
+  const yEnd = Math.round(h * 0.87);
+  const xStart = Math.round(w * 0.24);
+  const xEnd = Math.round(w * 0.76);
+
+  // Locate main horizontal joint row
+  let jointBestY = Math.round(h * 0.73);
+  let bestRowEnergy = 0;
+  for (let y = yStart; y < yEnd; y++) {
+    let rowSum = 0;
+    for (let x = xStart; x < xEnd; x++) {
+      rowSum += Math.abs(gy[y * w + x]);
+    }
+    if (rowSum > bestRowEnergy) {
+      bestRowEnergy = rowSum;
+      jointBestY = y;
+    }
+  }
+
+  const upperArc: NormalizedPoint[] = [];
+  const lowerArc: NormalizedPoint[] = [];
+  const gaps: number[] = [];
+
+  for (let x = xStart; x <= xEnd; x += 6) {
+    let bestU = jointBestY - 3;
+    let bestUEnergy = -1;
+    let bestL = jointBestY + 3;
+    let bestLEnergy = -1;
+
+    const uMin = Math.max(yStart, jointBestY - 14);
+    const uMax = Math.max(uMin + 1, jointBestY - 1);
+    for (let y = uMin; y <= uMax; y++) {
+      const e = Math.abs(gy[y * w + x]);
+      if (e > bestUEnergy) {
+        bestUEnergy = e;
+        bestU = y;
+      }
+    }
+
+    const lMin = Math.min(yEnd - 1, jointBestY + 1);
+    const lMax = Math.min(yEnd, jointBestY + 14);
+    for (let y = lMin; y <= lMax; y++) {
+      const e = Math.abs(gy[y * w + x]);
+      if (e > bestLEnergy) {
+        bestLEnergy = e;
+        bestL = y;
+      }
+    }
+
+    upperArc.push({ x: x / w, y: bestU / h });
+    lowerArc.push({ x: x / w, y: bestL / h });
+    gaps.push(Math.max(0, bestL - bestU));
+  }
+
+  const m = gaps.length;
+  const midStart = Math.floor(m * 0.35);
+  const midEnd = Math.ceil(m * 0.65);
+  const centerGap =
+    gaps.slice(midStart, midEnd).reduce((a, b) => a + b, 0) / Math.max(1, midEnd - midStart);
+  const leftWingGap = (gaps[0] + (gaps[1] ?? gaps[0])) / 2;
+  const rightWingGap = (gaps[m - 1] + (gaps[m - 2] ?? gaps[m - 1])) / 2;
+  const wingAvg = (leftWingGap + rightWingGap) / 2;
+
+  const bowedRatio = centerGap / Math.max(1.5, wingAvg);
+  const closedLeft = leftWingGap <= centerGap * 0.72;
+  const closedRight = rightWingGap <= centerGap * 0.72;
+
+  // Detect bimodal gap (Yava-Mala double barley chain)
+  let localMinima = 0;
+  for (let i = 2; i < m - 2; i++) {
+    if (gaps[i] < gaps[i - 1] && gaps[i] < gaps[i + 1] && gaps[i] < centerGap * 0.75) {
+      localMinima++;
+    }
+  }
+
+  const jointClarity = Math.min(40, Math.round((bestRowEnergy / Math.max(1, xEnd - xStart)) * 0.55));
+  let yavaScore = 32 + jointClarity;
+  let yavaEyeShape: AngoothaAnalysisResult['yavaEyeShape'] = 'linear-joint';
+
+  if (centerGap >= 4.2 && closedLeft && closedRight) {
+    yavaScore += 24;
+    yavaEyeShape = localMinima >= 1 ? 'yava-mala' : 'purna-yava';
+  } else if (centerGap >= 3.4 && (closedLeft || closedRight || bowedRatio >= 1.25)) {
+    yavaScore += 14;
+    yavaEyeShape = 'open-yava';
+  } else {
+    yavaScore += Math.min(8, Math.round(bowedRatio * 4));
+    yavaEyeShape = 'linear-joint';
+  }
+
+  yavaScore = Math.max(28, Math.min(96, yavaScore));
+  const yavaStatus: AngoothaAnalysisResult['yavaStatus'] =
+    yavaEyeShape === 'purna-yava' || yavaEyeShape === 'yava-mala' || yavaScore >= 76
+      ? 'clear'
+      : yavaEyeShape === 'open-yava' || yavaScore >= 56
+        ? 'partial'
+        : 'none';
+
+  return {
+    yavaStatus,
+    yavaEyeShape,
+    yavaScore,
+    jointCenterY: jointBestY,
+    yavaUpperArc: upperArc,
+    yavaLowerArc: lowerArc,
+  };
+}
+
+/**
+ * Extract Thumb Tip Shape, Lower Phalanx Waist & Base Lines from foreground mask + gradient
+ */
+function analyzeThumbStructure(
+  alignedData: Uint8ClampedArray,
+  detectedSource: 'photo' | 'ink-print',
+  gx: Float32Array,
+  gy: Float32Array,
+  w: number,
+  h: number
+): {
+  tipShape: AngoothaAnalysisResult['tipShape'];
+  waistType: AngoothaAnalysisResult['waistType'];
+  baseLinesType: AngoothaAnalysisResult['baseLinesType'];
+} {
+  const bandWidth = (yFrac: number): number => {
+    const y = Math.max(2, Math.min(h - 3, Math.round(h * yFrac)));
+    let minX = w;
+    let maxX = 0;
+    let count = 0;
+    for (let x = 4; x < w - 4; x++) {
+      const o = (y * w + x) * 4;
+      const r = alignedData[o];
+      const g = alignedData[o + 1];
+      const b = alignedData[o + 2];
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      const fg =
+        detectedSource === 'ink-print'
+          ? luma < 175
+          : r > 58 && g > 36 && b > 22 && r > g && r > b && r - g > 7;
+      if (fg) {
+        count++;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+      }
+    }
+    return count > 8 ? maxX - minX : w * 0.48;
+  };
+
+  const wTop = bandWidth(0.18);
+  const wMid = bandWidth(0.42);
+  const wWaist = bandWidth(0.84);
+
+  const tipRatio = wTop / Math.max(12, wMid);
+  const tipShape: AngoothaAnalysisResult['tipShape'] =
+    tipRatio < 0.72 ? 'conic' : tipRatio > 0.98 ? 'spatulate' : 'square';
+
+  const waistRatio = wWaist / Math.max(12, wMid);
+  const waistType: AngoothaAnalysisResult['waistType'] = waistRatio < 0.86 ? 'waisted' : 'broad';
+
+  // Compare vertical lines vs horizontal lines in bottom phalanx (0.78h..0.95h)
+  let vertE = 0;
+  let horizE = 0;
+  let samples = 0;
+  for (let y = Math.round(h * 0.78); y < Math.round(h * 0.95); y++) {
+    for (let x = Math.round(w * 0.26); x < Math.round(w * 0.74); x++) {
+      const idx = y * w + x;
+      vertE += Math.abs(gx[idx]);
+      horizE += Math.abs(gy[idx]);
+      samples++;
+    }
+  }
+  const ratioVH = vertE / Math.max(1, horizE);
+  const avgEnergy = (vertE + horizE) / Math.max(1, samples);
+  const baseLinesType: AngoothaAnalysisResult['baseLinesType'] =
+    avgEnergy < 42
+      ? 'calm-balanced'
+      : ratioVH >= 1.12
+        ? 'vertical-support'
+        : ratioVH <= 0.88
+          ? 'horizontal-cross'
+          : 'calm-balanced';
+
+  return { tipShape, waistType, baseLinesType };
+}
+
+export interface AnalyzeThumbOptions {
+  img: HTMLImageElement;
+  sourceMode: ThumbCaptureSource;
+  thumbSide: ThumbHandSide;
+  flexibility: ThumbFlexibility;
+  languageMode: AppLanguageMode;
+  kundali: KundaliData;
+  cropBox?: ThumbCropBox;
+}
+
+/**
+ * Pure-TS Poincaré Index & Gabor Ridge Orientation Analyzer for Thumbprints
+ */
+export function analyzeThumbprintOffline(options: AnalyzeThumbOptions): AngoothaAnalysisResult {
+  const { img, sourceMode, thumbSide, flexibility, languageMode, kundali, cropBox } = options;
+  const w = 192;
+  const h = 240;
+  const n = w * h;
+
+  const aligned = prepareAlignedThumbCanvas(img, sourceMode, cropBox);
+  const aCtx = aligned.canvas.getContext('2d');
+  if (!aCtx) {
+    throw new Error('Aligned thumb canvas unavailable');
+  }
+  const alignedDataUrl = aligned.canvas.toDataURL('image/jpeg', 0.9);
+  const { data } = aCtx.getImageData(0, 0, w, h);
+
+  const gray = new Float32Array(n);
+  let sumLuma = 0;
+  for (let i = 0; i < n; i++) {
+    const o = i * 4;
+    const luma = 0.299 * data[o] + 0.587 * data[o + 1] + 0.114 * data[o + 2];
+    gray[i] = luma;
+    sumLuma += luma;
+  }
+  const meanLuma = sumLuma / n;
+
+  // Local contrast normalization + raw valley energy check
+  const localNorm = applyLocalContrastNormalization(gray, w, h);
+  const blurFine = boxBlurSeparable(gray, w, h, 1);
+  const blurBroad = boxBlurSeparable(gray, w, h, 5);
+  let valleyEnergySum = 0;
+  for (let i = 0; i < n; i++) {
+    valleyEnergySum += Math.abs(blurBroad[i] - blurFine[i]);
+  }
+  const ridgeContrastAvg = valleyEnergySum / n;
+
+  // Pass 1: initial smoothed orientation field
+  const pass1 = computeOrientationAndSingularPoints(localNorm, w, h);
+
+  // Pass 2: Directional Gabor enhancement along pass-1 ridge angle
+  const gaborField = applyDirectionalGaborPass(
+    localNorm,
+    w,
+    h,
+    pass1.smoothTheta,
+    pass1.block,
+    pass1.cols,
+    pass1.rows
+  );
+  const gaborDataUrl = buildGaborVisualDataUrl(gaborField, w, h);
+
+  // Pass 3: Final Poincaré Index & gradients on Gabor-enhanced ridges
+  const { gx, gy, orientationGrid, singularPoints } = computeOrientationAndSingularPoints(
+    gaborField,
+    w,
+    h
+  );
+
+  const cores = singularPoints.filter((p) => p.type === 'core');
+  const deltas = singularPoints.filter((p) => p.type === 'delta');
+  const coreDeltaRidgeCount = countCoreToDeltaRidges(gaborField, w, h, cores, deltas);
+
+  // Concentricity, Spire & Left/Right Slope
+  let tangentialScore = 0;
+  let tangentialCount = 0;
+  let steepSpireScore = 0;
+  let steepCount = 0;
+  let leftSlopeScore = 0;
+  let rightSlopeScore = 0;
+
+  for (const blk of orientationGrid) {
+    const dx = blk.cx - 0.5;
+    const dy = blk.cy - 0.44;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 0.08 && dist < 0.34) {
+      let tangentAngle = Math.atan2(dy, dx) + Math.PI / 2;
+      tangentAngle = ((tangentAngle % Math.PI) + Math.PI) % Math.PI;
+      let diff = Math.abs(blk.theta - tangentAngle);
+      if (diff > Math.PI / 2) diff = Math.PI - diff;
+      tangentialScore += Math.cos(2 * diff) * blk.coherence;
+      tangentialCount++;
+    }
+
+    if (Math.abs(blk.cx - 0.5) < 0.14 && blk.cy >= 0.28 && blk.cy <= 0.62) {
+      if (Math.abs(blk.theta - Math.PI / 2) < 0.35) steepSpireScore += blk.coherence;
+      steepCount++;
+    }
+
+    if (blk.cy >= 0.3 && blk.cy <= 0.62) {
+      if (blk.cx < 0.45 && blk.theta < Math.PI / 2) leftSlopeScore += blk.coherence;
+      if (blk.cx > 0.55 && blk.theta > Math.PI / 2) rightSlopeScore += blk.coherence;
+    }
+  }
+
+  const concentricIdx = tangentialCount > 0 ? tangentialScore / tangentialCount : 0;
+  const spireIdx = steepCount > 0 ? steepSpireScore / steepCount : 0;
+
+  // Determine Loop opening direction (Radial / Ulnar relative to left or right hand)
+  const effectiveSide: 'left' | 'right' | 'unknown' = thumbSide === 'auto' ? 'right' : thumbSide;
+  const opensLeft = leftSlopeScore > rightSlopeScore + 0.45;
+  const opensRight = rightSlopeScore > leftSlopeScore + 0.45;
+  const loopDirection: AngoothaAnalysisResult['loopDirection'] =
+    !opensLeft && !opensRight
+      ? 'balanced'
+      : effectiveSide === 'left'
+        ? opensRight
+          ? 'radial'
+          : 'ulnar'
+        : opensLeft
+          ? 'radial'
+          : 'ulnar';
+
+  // Dual-arc Yava contour tracer
+  const yavaInfo = traceYavaJointContour(gy, w, h);
+
+  // Structural tip, waist & lower phalanx lines
+  const structure = analyzeThumbStructure(data, aligned.detectedSource, gx, gy, w, h);
+
+  // Willpower vs Logic ratio
+  const rawWillPct = Math.round(((yavaInfo.jointCenterY - h * 0.12) / (h * 0.82)) * 100);
+  const willpowerPct = Math.max(38, Math.min(68, rawWillPct));
+  const logicPct = 100 - willpowerPct;
+
+  // Pattern Scoring
+  const patternScores: Record<ThumbPatternId, number> = {
+    chakra:
+      40 +
+      Math.min(28, cores.length * 14) +
+      (concentricIdx > 0.24 ? 24 : 0) +
+      (deltas.length >= 2 ? 12 : 0),
+    shankh:
+      42 +
+      (cores.length === 1 ? 22 : 0) +
+      (deltas.length === 1 ? 14 : 0) +
+      Math.round(Math.abs(leftSlopeScore - rightSlopeScore) * 4),
+    seep:
+      40 +
+      (cores.length === 0 ? 20 : 0) +
+      (deltas.length === 0 ? 14 : 0) +
+      (spireIdx < 0.22 ? 12 : 0),
+    dhwaj: 36 + (spireIdx >= 0.28 ? 30 : 0) + (cores.length === 0 ? 12 : 0),
+    padma:
+      38 +
+      (concentricIdx > 0.18 && cores.length >= 1 && deltas.length === 1 ? 26 : 0) +
+      (cores.length === 1 ? 10 : 0),
+    yava:
+      34 +
+      (yavaInfo.yavaEyeShape === 'yava-mala'
+        ? 42
+        : yavaInfo.yavaEyeShape === 'purna-yava'
+          ? 36
+          : yavaInfo.yavaStatus === 'partial'
+            ? 18
+            : 0),
+  };
+
+  const ranked = (Object.entries(patternScores) as Array<[ThumbPatternId, number]>).sort(
+    (a, b) => b[1] - a[1]
+  );
+  const primaryPattern = ranked[0][0];
+  const secondaryPattern = ranked[1][0];
+  const patternConfidence = Math.max(58, Math.min(96, Math.round(ranked[0][1])));
+
+  // Classical Sub-Type Labels
+  let patternSubTypeHi = THUMB_PATTERNS[primaryPattern].nameHi;
+  let patternSubTypeEn = THUMB_PATTERNS[primaryPattern].nameEn;
+
+  if (primaryPattern === 'chakra') {
+    if (cores.length >= 2) {
+      patternSubTypeHi = 'द्वि-चक्र / सांख्य (Twin Whorl)';
+      patternSubTypeEn = 'Twin-Loop Chakra (Double Whorl)';
+    } else if (concentricIdx >= 0.34) {
+      patternSubTypeHi = 'सूर्य केंद्र-चक्र (Concentric Target)';
+      patternSubTypeEn = 'Concentric Solar Chakra';
+    } else {
+      patternSubTypeHi = 'आवर्त चक्र (Spiral Whorl)';
+      patternSubTypeEn = 'Spiral Chakra Whorl';
+    }
+  } else if (primaryPattern === 'shankh') {
+    if (loopDirection === 'radial') {
+      patternSubTypeHi = 'अंतर्मुखी शंख (Radial Loop)';
+      patternSubTypeEn = 'Antarmukhi (Radial) Shankh';
+    } else {
+      patternSubTypeHi = 'बहिर्मुखी शंख (Ulnar Loop)';
+      patternSubTypeEn = 'Bahirmukhi (Ulnar) Shankh';
+    }
+  } else if (primaryPattern === 'yava') {
+    patternSubTypeHi =
+      yavaInfo.yavaEyeShape === 'yava-mala' ? 'यव-माला (श्रृंखला जौ चिह्न)' : 'पूर्ण यव (अखंड जौ)';
+    patternSubTypeEn =
+      yavaInfo.yavaEyeShape === 'yava-mala' ? 'Yava-Mala (Barley Chain)' : 'Purna Yava (Closed Eye)';
+  }
+
+  // Quality & Validity
+  const ridgeDensityScore = Math.max(28, Math.min(96, Math.round(ridgeContrastAvg * 7.8)));
+  let qualityScore = 66 + Math.min(20, Math.round(ridgeDensityScore * 0.22));
+  if (meanLuma < 52 || meanLuma > 236) qualityScore -= 16;
+  if (Math.abs(aligned.tiltCorrectionDeg) > 4) qualityScore += 4;
+  const imageQualityScore = Math.max(32, Math.min(98, qualityScore));
+  const isValidThumb =
+    ridgeContrastAvg >= 2.0 &&
+    (aligned.detectedSource === 'ink-print' || aligned.skinRatio >= 0.14 || ridgeDensityScore >= 40);
+
+  const primaryMeta = THUMB_PATTERNS[primaryPattern];
+  const recommendedByLagna = getRecommendedThumbPattern(kundali);
+  const lagnaAligned =
+    recommendedByLagna === primaryPattern || recommendedByLagna === secondaryPattern;
+
+  const qualityNote =
+    imageQualityScore >= 72
+      ? pick(
+          languageMode,
+          `उत्तम रिज स्पष्टता (${imageQualityScore}%)${
+            Math.abs(aligned.tiltCorrectionDeg) > 2
+              ? ` · झुकाव ${aligned.tiltCorrectionDeg}° सुधारा गया`
+              : ''
+          }`,
+          `Crisp Gabor clarity (${imageQualityScore}%)${
+            Math.abs(aligned.tiltCorrectionDeg) > 2
+              ? ` · ${aligned.tiltCorrectionDeg}° tilt auto-aligned`
+              : ''
+          }`
+        )
+      : pick(
+          languageMode,
+          `मध्यम स्पष्टता (${imageQualityScore}%) — ज़ूम क्रॉप या उजाले में क्लोज़-अप से और सटीक परिणाम मिलेगा।`,
+          `Moderate clarity (${imageQualityScore}%) — adjust crop framing or use side light for sharper ridges.`
+        );
+
+  const tipLabelHi =
+    structure.tipShape === 'conic'
+      ? 'शंक्वाकार/कोमल शीर्ष (कल्पनाशील व कलात्मक)'
+      : structure.tipShape === 'spatulate'
+        ? 'चपटा/विस्तृत शीर्ष (आविष्कारक व कर्मठ)'
+        : 'चौकोर/संतुलित शीर्ष (व्यावहारिक व व्यवस्थित)';
+  const tipLabelEn =
+    structure.tipShape === 'conic'
+      ? 'Conic Tip (intuitive & expressive)'
+      : structure.tipShape === 'spatulate'
+        ? 'Spatulate Tip (inventive & pioneering)'
+        : 'Square Tip (grounded & methodical)';
+
+  const waistLabelHi =
+    structure.waistType === 'waisted'
+      ? 'सँकरी कमर (कूटनीति व वाक्-चातुर्य)'
+      : 'पुष्ट आधार (सीधी स्पष्टवादिता व स्थिर बल)';
+  const waistLabelEn =
+    structure.waistType === 'waisted'
+      ? 'Waisted lower phalanx (natural tact & diplomacy)'
+      : 'Broad lower phalanx (direct conviction & stamina)';
+
+  const baseLinesLabelHi =
+    structure.baseLinesType === 'vertical-support'
+      ? 'निचले पोर पर ऊर्ध्व/सहायक धन रेखाएँ शुभ'
+      : structure.baseLinesType === 'horizontal-cross'
+        ? 'निचले पोर पर आड़ी रेखाएँ (परिश्रम से सफलता)'
+        : 'शांत संतुलित आधार क्षेत्र';
+  const baseLinesLabelEn =
+    structure.baseLinesType === 'vertical-support'
+      ? 'upright prosperity/support lines on lower phalanx'
+      : structure.baseLinesType === 'horizontal-cross'
+        ? 'cross-lines on lower phalanx (success after effort)'
+        : 'calm, balanced lower phalanx surface';
+
+  const flexNoteHi =
+    flexibility === 'supple'
+      ? 'लचीला अंगूठा — उदारता, अनुकूलन व बहुमुखी सोच।'
+      : flexibility === 'firm'
+        ? 'दृढ़/सीधा अंगूठा — अडिग संकल्प, अनुशासन व नेतृत्व।'
+        : '';
+  const flexNoteEn =
+    flexibility === 'supple'
+      ? 'Supple flexibility adds generosity and adaptability.'
+      : flexibility === 'firm'
+        ? 'Firm carriage adds discipline and steadfast resolve.'
+        : '';
+
+  const yavaSummary =
+    yavaInfo.yavaEyeShape === 'yava-mala'
+      ? pick(
+          languageMode,
+          `जोड़ पर यव-माला श्रृंखला (${yavaInfo.yavaScore}%) चिह्नित हुई है—उच्च समृद्धि, निरंतर धन-आगमन व तीक्ष्ण अंतर्ज्ञान का दुर्लभ संकेत।`,
+          `Yava-Mala double-eye contour (${yavaInfo.yavaScore}%) traced along the joint—rare classical indicator of sustained prosperity and intuition.`
+        )
+      : yavaInfo.yavaEyeShape === 'purna-yava'
+        ? pick(
+            languageMode,
+            `ऊपरी और निचली जोड़ रेखाएँ दोनों सिरों पर मिलकर पूर्ण जौ (यव) नेत्र (${yavaInfo.yavaScore}%) बनाती हैं—अन्न, धन व सौभाग्य का शुभ लक्षण।`,
+            `Upper and lower joint arcs bow cleanly and rejoin at both wings—a closed Purna Yava eye (${yavaInfo.yavaScore}%) symbolizing sustenance & fortune.`
+          )
+        : yavaInfo.yavaEyeShape === 'open-yava'
+          ? pick(
+              languageMode,
+              `जोड़ पर आंशिक खुला यव (${yavaInfo.yavaScore}%)—आय अच्छी रहती है; बजट नियम रखने से धन संचय मजबूत होता है।`,
+              `Open-wing Yava contour (${yavaInfo.yavaScore}%) at the joint—healthy income flow; structured saving seals wealth retention.`
+            )
+          : pick(
+              languageMode,
+              `जोड़ पर एकल सीधी संधि-रेखा (${yavaInfo.yavaScore}%)—व्यवहारिक परिश्रम व स्पष्ट योजना से निरंतर उन्नति।`,
+              `Clean linear thumb joint crease (${yavaInfo.yavaScore}%)—steady growth through direct focus and practical work.`
+            );
+
+  const kundaliCorrelation = lagnaAligned
+    ? pick(
+        languageMode,
+        `आपका ${patternSubTypeHi} पैटर्न जन्म-कुंडली (${kundali.avakahada.lagnaRashiHi} लग्न · ${kundali.avakahada.janmaNakshatraHi} नक्षत्र) के नाड़ी वर्ग से सीधे मेल खाता है।`,
+        `Your ${patternSubTypeEn} imprint aligns directly with your natal Nadi class (${kundali.avakahada.lagnaRashiHi} Lagna · ${kundali.avakahada.janmaNakshatraHi}).`
+      )
+    : pick(
+        languageMode,
+        `अंगूठे का ${patternSubTypeHi} और जन्म लग्न (${kundali.avakahada.lagnaRashiHi} → ${THUMB_PATTERNS[recommendedByLagna].nameHi}) का योग समय के साथ अर्जित बहुमुखी कर्म-विकास दर्शाता है।`,
+        `Your ${patternSubTypeEn} imprint alongside natal Lagna (${kundali.avakahada.lagnaRashiHi} → ${THUMB_PATTERNS[recommendedByLagna].nameEn}) reflects evolved karmic adaptability.`
+      );
+
+  return {
+    isValidThumb,
+    detectedSource: aligned.detectedSource,
+    thumbSide: effectiveSide,
+    flexibility,
+    tiltCorrectionDeg: aligned.tiltCorrectionDeg,
+    autoCropped: aligned.autoCropped,
+    imageQualityScore,
+    qualityNote,
+    primaryPattern,
+    patternConfidence,
+    secondaryPattern,
+    patternSubTypeHi,
+    patternSubTypeEn,
+    loopDirection,
+    coreDeltaRidgeCount,
+    yavaStatus: yavaInfo.yavaStatus,
+    yavaEyeShape: yavaInfo.yavaEyeShape,
+    yavaScore: yavaInfo.yavaScore,
+    yavaUpperArc: yavaInfo.yavaUpperArc,
+    yavaLowerArc: yavaInfo.yavaLowerArc,
+    tipShape: structure.tipShape,
+    waistType: structure.waistType,
+    baseLinesType: structure.baseLinesType,
+    willpowerPct,
+    logicPct,
+    ridgeDensityScore,
+    coresCount: cores.length,
+    deltasCount: deltas.length,
+    singularPoints,
+    orientationGrid,
+    alignedDataUrl,
+    gaborDataUrl,
+    headline: isValidThumb
+      ? pick(
+          languageMode,
+          `${patternSubTypeHi} · ${primaryMeta.nadiGroupHi}`,
+          `${patternSubTypeEn} · ${primaryMeta.nadiGroupEn}`
+        )
+      : pick(
+          languageMode,
+          'अंगूठे की रेखाएँ स्पष्ट नहीं दिखीं — कृपया ज़ूम क्रॉप मिलाएँ या क्लोज़-अप फ़ोटो/स्याही छाप अपलोड करें',
+          'Thumb ridges unclear — please tighten the crop guide or upload a crisp close-up/ink print'
+        ),
+    ridgeSummary: pick(
+      languageMode,
+      `Gabor-Poincaré स्कैन में ${cores.length} कोर, ${deltas.length} डेल्टा${
+        coreDeltaRidgeCount > 0 ? `, कोर-डेल्टा रिज संख्या ${coreDeltaRidgeCount}` : ''
+      } व घनत्व ${ridgeDensityScore}% मिला → ${patternSubTypeHi}।`,
+      `Gabor-Poincaré scan found ${cores.length} core(s), ${deltas.length} delta(s)${
+        coreDeltaRidgeCount > 0 ? `, ${coreDeltaRidgeCount} core-to-delta ridges` : ''
+      }, and ${ridgeDensityScore}% density → ${patternSubTypeEn}.`
+    ),
+    yavaSummary,
+    phalanxSummary: pick(
+      languageMode,
+      `प्रथम पोर (इच्छाशक्ति): ${willpowerPct}% · द्वितीय पोर (तर्क): ${logicPct}% — ${
+        willpowerPct >= 54
+          ? 'दृढ़ संकल्प व स्वतः पहल करने वाला स्वभाव।'
+          : logicPct >= 54
+            ? 'विश्लेषणात्मक तर्क व योजनाबद्ध निर्णय लेने में दक्ष।'
+            : 'संकल्प और तर्क के बीच संतुलित समन्वय।'
+      }${flexNoteHi ? ` ${flexNoteHi}` : ''}`,
+      `Top Phalanx (Willpower): ${willpowerPct}% · Lower Phalanx (Logic): ${logicPct}% — ${
+        willpowerPct >= 54
+          ? 'decisive drive and self-initiative.'
+          : logicPct >= 54
+            ? 'analytical discernment and measured planning.'
+            : 'balanced harmony between willpower and logic.'
+      }${flexNoteEn ? ` ${flexNoteEn}` : ''}`
+    ),
+    structureSummary: pick(
+      languageMode,
+      `आकृति विश्लेषण: ${tipLabelHi} · ${waistLabelHi} · ${baseLinesLabelHi}।`,
+      `Thumb Structure: ${tipLabelEn}; ${waistLabelEn}; ${baseLinesLabelEn}.`
+    ),
+    kundaliCorrelation,
+    disclaimer: pick(
+      languageMode,
+      'यह अंगूठा शास्त्र स्कैन 100% आपके डिवाइस पर ऑफ़लाइन चलता है। बायोमेट्रिक सुरक्षा हेतु कोई भी डेटा या छवि सर्वर पर नहीं भेजी जाती।',
+      'Runs 100% offline on your device. For biometric privacy, thumb images never leave your browser.'
+    ),
+  };
+}
+
+/**
+ * Left (Innate) vs Right (Active Karma) Thumb Comparison
+ */
+export function compareThumbsOffline(
+  left: AngoothaAnalysisResult,
+  right: AngoothaAnalysisResult,
+  languageMode: AppLanguageMode
+): DualThumbComparisonResult {
+  const samePattern = left.primaryPattern === right.primaryPattern;
+  const leftMeta = THUMB_PATTERNS[left.primaryPattern];
+  const rightMeta = THUMB_PATTERNS[right.primaryPattern];
+  const willDiff = right.willpowerPct - left.willpowerPct;
+  const ridgeDiff = right.coreDeltaRidgeCount - left.coreDeltaRidgeCount;
+
+  const headline = samePattern
+    ? pick(
+        languageMode,
+        `स्थिर जन्म-कर्म नाड़ी समन्वय: दोनों अंगूठों में ${right.patternSubTypeHi}`,
+        `Unified Birth-Karma Nadi: ${right.patternSubTypeEn} on Both Thumbs`
+      )
+    : pick(
+        languageMode,
+        `नाड़ी कर्म-विकास: बायाँ (${leftMeta.nameHi.split(' (')[0]}) → दायाँ (${rightMeta.nameHi.split(' (')[0]})`,
+        `Nadi Evolution: Left (${leftMeta.nameEn.split(' (')[0]}) → Right (${rightMeta.nameEn.split(' (')[0]})`
+      );
+
+  const summary = samePattern
+    ? pick(
+        languageMode,
+        'बायाँ (जन्मजात स्वभाव) और दायाँ (वर्तमान कर्म) दोनों अंगूठों में समान छाप दर्शाती है कि आपका स्वाभाविक तेज व वर्तमान जीवन-मार्ग एक ही दिशा में प्रबल हैं।',
+        'Matching imprints on Left (innate) and Right (karma) thumbs confirm that your natural temperament and active worldly direction move in harmony.'
+      )
+    : pick(
+        languageMode,
+        `बायाँ अंगूठा जन्मजात ${leftMeta.nameHi} प्रकृति दिखाता है, जबकि दायाँ अंगूठा वर्तमान जीवन में ${rightMeta.nameHi} ऊर्जा के विकास का संकेत देता है।`,
+        `Your Left thumb shows innate ${leftMeta.nameEn} instincts, while your Right thumb reflects cultivated ${rightMeta.nameEn} action in daily life.`
+      );
+
+  const patternEvolution = pick(
+    languageMode,
+    `${leftMeta.nameHi.split(' (')[0]} (${left.patternConfidence}%) → ${rightMeta.nameHi.split(' (')[0]} (${right.patternConfidence}%)`,
+    `${leftMeta.nameEn.split(' (')[0]} (${left.patternConfidence}%) → ${rightMeta.nameEn.split(' (')[0]} (${right.patternConfidence}%)`
+  );
+
+  const yavaComparison =
+    left.yavaStatus === 'clear' && right.yavaStatus === 'clear'
+      ? pick(
+          languageMode,
+          `दोनों अंगूठों पर स्पष्ट यव चिह्न (बायाँ ${left.yavaScore}% · दायाँ ${right.yavaScore}%)—अखंड लक्ष्मी व दीर्घकालिक समृद्धि योग।`,
+          `Clear Yava eye on both thumbs (Left ${left.yavaScore}% · Right ${right.yavaScore}%)—sustained abundance and sharp intuition.`
+        )
+      : right.yavaScore >= left.yavaScore + 8
+        ? pick(
+            languageMode,
+            `दाएँ अंगूठे पर यव अधिक प्रबल है (${right.yavaScore}% बनाम ${left.yavaScore}%)—स्व-अर्जित कर्म से धन-वृद्धि।`,
+            `Stronger Yava contour on Right thumb (${right.yavaScore}% vs ${left.yavaScore}%)—prosperity built through active effort.`
+          )
+        : pick(
+            languageMode,
+            `यव तुलना: बायाँ ${left.yavaScore}% · दायाँ ${right.yavaScore}%—बचत व नियोजन से स्थिरता बढ़ेगी।`,
+            `Yava scores: Left ${left.yavaScore}% vs Right ${right.yavaScore}%—steady budgeting anchors lasting prosperity.`
+          );
+
+  const willpowerShiftNote =
+    Math.abs(willDiff) >= 4
+      ? pick(
+          languageMode,
+          willDiff > 0
+            ? `दाएँ हाथ में इच्छाशक्ति पोर +${willDiff}% अधिक सक्रिय है—निर्णय क्षमता में वृद्धि।`
+            : `दाएँ हाथ में तर्क पोर +${Math.abs(willDiff)}% अधिक सक्रिय है—व्यावहारिक सोच का विकास।`,
+          willDiff > 0
+            ? `Active Right thumb shows +${willDiff}% stronger Willpower phalanx.`
+            : `Active Right thumb shows +${Math.abs(willDiff)}% stronger Logic & planning phalanx.`
+        )
+      : pick(
+          languageMode,
+          'दोनों अंगूठों में इच्छाशक्ति व तर्क का संतुलन लगभग समान है।',
+          'Willpower-to-Logic proportions remain steady across both thumbs.'
+        );
+
+  const karmaHighlights: string[] = [
+    yavaComparison,
+    willpowerShiftNote,
+    pick(
+      languageMode,
+      `रिज घनत्व व संख्या: बायाँ ${left.ridgeDensityScore}% (${left.coreDeltaRidgeCount} रिज) बनाम दायाँ ${right.ridgeDensityScore}% (${right.coreDeltaRidgeCount} रिज, अंतर ${ridgeDiff >= 0 ? `+${ridgeDiff}` : ridgeDiff})।`,
+      `Ridge Density & Count: Left ${left.ridgeDensityScore}% (${left.coreDeltaRidgeCount} ridges) vs Right ${right.ridgeDensityScore}% (${right.coreDeltaRidgeCount} ridges, shift ${ridgeDiff >= 0 ? `+${ridgeDiff}` : ridgeDiff}).`
+    ),
+  ];
+
+  return {
+    headline,
+    summary,
+    patternEvolution,
+    yavaComparison,
+    willpowerShiftNote,
+    karmaHighlights,
+  };
+}
+
+export interface AngoothaOverlayOptions {
+  ridgeFilter: boolean;
+  showOrientation: boolean;
+  showSingularPoints: boolean;
+  isEn: boolean;
+}
+
+export function renderAngoothaOverlayCanvas(
+  canvas: HTMLCanvasElement,
+  img: HTMLImageElement,
+  result: AngoothaAnalysisResult | null,
+  options: AngoothaOverlayOptions
+): void {
+  const drawOverlay = (baseImg: HTMLImageElement) => {
+    const maxW = 520;
+    const scale = baseImg.naturalWidth > maxW ? maxW / baseImg.naturalWidth : 1;
+    const w = Math.max(1, Math.round(baseImg.naturalWidth * scale));
+    const h = Math.max(1, Math.round(baseImg.naturalHeight * scale));
+
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(baseImg, 0, 0, w, h);
+
+    if (!result) return;
+
+    if (options.showOrientation && result.orientationGrid.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = options.ridgeFilter
+        ? 'rgba(185, 28, 28, 0.72)'
+        : 'rgba(245, 158, 11, 0.88)';
+      ctx.lineWidth = Math.max(1.4, w / 260);
+      ctx.lineCap = 'round';
+      const segLen = Math.max(5, Math.round(w / 32));
+
+      for (const blk of result.orientationGrid) {
+        if (blk.coherence < 0.14) continue;
+        const cx = blk.cx * w;
+        const cy = blk.cy * h;
+        const dx = Math.cos(blk.theta) * segLen * 0.5;
+        const dy = Math.sin(blk.theta) * segLen * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - dx, cy - dy);
+        ctx.lineTo(cx + dx, cy + dy);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (options.showSingularPoints) {
+      ctx.save();
+      const r = Math.max(6, Math.round(w / 44));
+      ctx.font = `700 ${Math.max(10, Math.round(w / 38))}px "Plus Jakarta Sans", system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+
+      for (const pt of result.singularPoints) {
+        const cx = pt.x * w;
+        const cy = pt.y * h;
+        const isCore = pt.type === 'core';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = isCore ? 'rgba(200, 30, 58, 0.25)' : 'rgba(29, 78, 216, 0.25)';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = isCore ? '#C81E3A' : '#2563EB';
+        ctx.stroke();
+
+        const lbl = isCore ? (options.isEn ? 'Core' : 'कोर') : options.isEn ? 'Delta' : 'डेल्टा';
+        ctx.fillStyle = options.ridgeFilter ? '#3B0A14' : '#FFFFFF';
+        ctx.fillText(lbl, cx, cy - r - 2);
+      }
+
+      // Draw Dual-Arc Traced Yava Joint Contours
+      if (result.yavaUpperArc.length > 1 && result.yavaLowerArc.length > 1) {
+        const strokeColor =
+          result.yavaEyeShape === 'purna-yava' || result.yavaEyeShape === 'yava-mala'
+            ? '#D97706'
+            : result.yavaStatus === 'partial'
+              ? '#EA580C'
+              : '#64748B';
+
+        ctx.beginPath();
+        result.yavaUpperArc.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(p.x * w, p.y * h);
+          else ctx.lineTo(p.x * w, p.y * h);
+        });
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = strokeColor;
+        ctx.stroke();
+
+        ctx.beginPath();
+        result.yavaLowerArc.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(p.x * w, p.y * h);
+          else ctx.lineTo(p.x * w, p.y * h);
+        });
+        ctx.stroke();
+
+        const mid = result.yavaUpperArc[Math.floor(result.yavaUpperArc.length / 2)];
+        ctx.fillStyle = options.ridgeFilter ? '#78350F' : '#FEF3C7';
+        ctx.fillText(
+          options.isEn
+            ? result.yavaEyeShape === 'linear-joint'
+              ? 'Joint Crease'
+              : 'Yava Contour'
+            : result.yavaEyeShape === 'linear-joint'
+              ? 'संधि रेखा'
+              : 'यव आकृति',
+          mid.x * w,
+          mid.y * h - 4
+        );
+      }
+
+      ctx.restore();
+    }
+  };
+
+  // Prefer Gabor-filtered or upright-aligned data URL so overlays match exact analyzed coordinates
+  const targetUrl =
+    options.ridgeFilter && result?.gaborDataUrl
+      ? result.gaborDataUrl
+      : result?.alignedDataUrl || '';
+
+  if (targetUrl) {
+    const tmp = new Image();
+    tmp.onload = () => drawOverlay(tmp);
+    tmp.onerror = () => drawOverlay(img);
+    tmp.src = targetUrl;
+  } else {
+    drawOverlay(img);
+  }
+}
+
+const ANGOOTHA_HISTORY_KEY = 'astropi_angootha_readings_v2';
+const MAX_ANGOOTHA_ITEMS = 6;
+
+export function loadAngoothaReadings(): SavedAngoothaReading[] {
+  try {
+    const raw = localStorage.getItem(ANGOOTHA_HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, MAX_ANGOOTHA_ITEMS) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveAngoothaReading(entry: SavedAngoothaReading): SavedAngoothaReading[] {
+  const existing = loadAngoothaReadings().filter((item) => item.id !== entry.id);
+  // Strip heavy alignedDataUrl/gaborDataUrl before storing in localStorage to stay well under quota
+  const compactEntry: SavedAngoothaReading = {
+    ...entry,
+    result: {
+      ...entry.result,
+      alignedDataUrl: '',
+      gaborDataUrl: '',
+    },
+  };
+  const next = [compactEntry, ...existing].slice(0, MAX_ANGOOTHA_ITEMS);
+  try {
+    localStorage.setItem(ANGOOTHA_HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    const slim = next.map((item) => ({ ...item, thumbnailDataUrl: '' }));
+    try {
+      localStorage.setItem(ANGOOTHA_HISTORY_KEY, JSON.stringify(slim));
+    } catch {
+      // ignore quota failures silently
+    }
+  }
+  return next;
+}
+
+export function deleteAngoothaReading(id: string): SavedAngoothaReading[] {
+  const next = loadAngoothaReadings().filter((item) => item.id !== id);
+  try {
+    localStorage.setItem(ANGOOTHA_HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  return next;
+}
