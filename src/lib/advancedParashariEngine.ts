@@ -1,3 +1,4 @@
+import { attachShadbalaPlain, type PlainReading } from './plainReading';
 /**
  * Advanced Classical Parashari & Muhurat Analysis Engine
  * (उच्च-स्तरीय पाराशरी षड्बल, पंचधा मैत्री, गोचर वेध, कक्ष्या अष्टकवर्ग एवं विशेष मुहूर्त योग इंजन)
@@ -202,6 +203,8 @@ export function getPanchadhaLabelHi(rel: PanchadhaRelation): string {
 // ============================================================================
 
 export interface PlanetShadbalaDetail {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   key: SevenGrahaKey;
   nameHi: string;
   nameEn: string;
@@ -374,7 +377,7 @@ function calculateParashariDrishti(
   return Math.max(0, Math.min(60, base));
 }
 
-export function calculateFullShadbala(kundali: KundaliData): ShadbalaReport {
+function calculateFullShadbalaCore(kundali: KundaliData): ShadbalaReport {
   const planetMap = {} as Record<SevenGrahaKey, KundaliPlanetPosition>;
   const rashiMap = {} as Record<SevenGrahaKey, number>;
 
@@ -1489,4 +1492,11 @@ export function evaluateSpecialMuhuratYogas(
     isPanchakActive,
     isMoonGandanta,
   };
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function calculateFullShadbala(
+  ...args: Parameters<typeof calculateFullShadbalaCore>
+): ReturnType<typeof calculateFullShadbalaCore> {
+  return attachShadbalaPlain(calculateFullShadbalaCore(...args));
 }

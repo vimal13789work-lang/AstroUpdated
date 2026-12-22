@@ -1,3 +1,4 @@
+import { attachCyclePlain, attachLoShuPlain, attachNadiPlain, attachNamePlain, attachVibrationPlain, type PlainReading } from './plainReading';
 /**
  * Deterministic Future Prediction & Classical Vidya Calculation Engine
  * Covers:
@@ -599,6 +600,8 @@ export interface NameLetterDetail {
 }
 
 export interface DetailedNameAnalysis {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   rawName: string;
   cleanName: string;
   system: 'chaldean' | 'pythagorean';
@@ -624,7 +627,7 @@ export interface DetailedNameAnalysis {
   summaryEn: string;
 }
 
-export function calculateDetailedNameAnalysis(
+function calculateDetailedNameAnalysisCore(
   name: string,
   system: 'chaldean' | 'pythagorean',
   mulank: number,
@@ -773,6 +776,8 @@ export interface LoShuPlane {
 }
 
 export interface LoShuGridResult {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   birthDateStr: string;
   counts: Record<number, number>;
   planes: LoShuPlane[];
@@ -787,7 +792,7 @@ export interface LoShuGridResult {
   verdictEn: string;
 }
 
-export function calculateLoShuGrid(birthDateStr: string): LoShuGridResult {
+function calculateLoShuGridCore(birthDateStr: string): LoShuGridResult {
   const digits = birthDateStr.replace(/[^1-9]/g, '').split('').map(Number);
   const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 };
   for (const d of digits) {
@@ -952,6 +957,8 @@ export function calculateLoShuGrid(birthDateStr: string): LoShuGridResult {
 }
 
 export interface PersonalCycleReport {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   personalYear: number;
   personalYearThemeHi: string;
   personalYearThemeEn: string;
@@ -971,7 +978,7 @@ export interface PersonalCycleReport {
   }[];
 }
 
-export function calculatePersonalCycle(birthDateStr: string, refDate: Date): PersonalCycleReport {
+function calculatePersonalCycleCore(birthDateStr: string, refDate: Date): PersonalCycleReport {
   const parts = birthDateStr.split('-').map(Number);
   const day = parts[2] || 15;
   const month = parts[1] || 8;
@@ -1034,6 +1041,8 @@ export function calculatePersonalCycle(birthDateStr: string, refDate: Date): Per
 }
 
 export interface VibrationCheckResult {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   input: string;
   reducedDigit: number;
   compoundSum: number;
@@ -1048,7 +1057,7 @@ export interface VibrationCheckResult {
   verdictEn: string;
 }
 
-export function checkVibrationCompatibility(
+function checkVibrationCompatibilityCore(
   inputStr: string,
   mulank: number,
   bhagyank: number
@@ -1150,6 +1159,8 @@ export function checkVibrationCompatibility(
 
 
 export interface NandiNadiKandam {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   kandamNumber: number; // 1..12
   titleHi: string;
   titleEn: string;
@@ -1197,7 +1208,7 @@ const KANDAM_META = [
   { hi: 'द्वादश कांडम · व्यय, विदेश व मोक्ष', en: 'Kandam 12 · Expenses, Foreign & Moksha', focusHi: 'विदेश यात्रा, दान, साधना और अंतिम शांति', focusEn: 'Foreign ties, charity & spiritual liberation', karakaHi: 'केतु व शनि', karakaEn: 'Ketu & Saturn' },
 ];
 
-export function buildNandiNadiReport(kundali: KundaliData): NandiNadiReport {
+function buildNandiNadiReportCore(kundali: KundaliData): NandiNadiReport {
   const getP = (key: KundaliPlanetPosition['key']) =>
     kundali.planets.find((p) => p.key === key) ?? kundali.planets[0];
 
@@ -2276,3 +2287,33 @@ export function getRecommendedSamudrika(kundali: KundaliData): SamudrikaSelectio
   };
 }
 
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function calculateDetailedNameAnalysis(
+  ...args: Parameters<typeof calculateDetailedNameAnalysisCore>
+): ReturnType<typeof calculateDetailedNameAnalysisCore> {
+  return attachNamePlain(calculateDetailedNameAnalysisCore(...args));
+}
+
+export function calculateLoShuGrid(
+  ...args: Parameters<typeof calculateLoShuGridCore>
+): ReturnType<typeof calculateLoShuGridCore> {
+  return attachLoShuPlain(calculateLoShuGridCore(...args));
+}
+
+export function calculatePersonalCycle(
+  ...args: Parameters<typeof calculatePersonalCycleCore>
+): ReturnType<typeof calculatePersonalCycleCore> {
+  return attachCyclePlain(calculatePersonalCycleCore(...args));
+}
+
+export function checkVibrationCompatibility(
+  ...args: Parameters<typeof checkVibrationCompatibilityCore>
+): ReturnType<typeof checkVibrationCompatibilityCore> {
+  return attachVibrationPlain(checkVibrationCompatibilityCore(...args));
+}
+
+export function buildNandiNadiReport(
+  ...args: Parameters<typeof buildNandiNadiReportCore>
+): ReturnType<typeof buildNandiNadiReportCore> {
+  return attachNadiPlain(buildNandiNadiReportCore(...args));
+}

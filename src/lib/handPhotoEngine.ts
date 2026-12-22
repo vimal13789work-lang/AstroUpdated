@@ -1,3 +1,4 @@
+import { attachHandPlain, type PlainReading } from './plainReading';
 /**
  * 100% Offline Client-Side Hand Geometry, Valley-Crease & Palmistry Engine
  *
@@ -132,6 +133,8 @@ export interface SecondaryPalmistryInsight {
 }
 
 export interface HandPhotoAnalysisResponse {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   isValidHand: boolean;
   imageQualityScore: number; // 0..100
   qualityNote: string;
@@ -1308,7 +1311,7 @@ export interface OfflineAnalysisInput {
   kundali: KundaliData;
 }
 
-export function analyzeHandPhotoOffline(input: OfflineAnalysisInput): HandPhotoAnalysisResponse {
+function analyzeHandPhotoOfflineCore(input: OfflineAnalysisInput): HandPhotoAnalysisResponse {
   const { img, geometry, handNote, languageMode, kundali } = input;
   const { canvas: alignedCanvas, landmarks: activeLm, tiltCorrectedDeg } =
     alignPalmImageAndLandmarks(img, geometry);
@@ -1346,7 +1349,7 @@ export function analyzeHandPhotoOffline(input: OfflineAnalysisInput): HandPhotoA
 /**
  * Worker-offloaded Async Hand Analyzer (prevents main-thread UI freeze during DoG & crease tracing)
  */
-export async function analyzeHandPhotoOfflineAsync(
+async function analyzeHandPhotoOfflineAsyncCore(
   input: OfflineAnalysisInput
 ): Promise<HandPhotoAnalysisResponse> {
   const { img, geometry, handNote, languageMode, kundali } = input;
@@ -1999,7 +2002,7 @@ function synthesizeHandPhotoResponse(params: {
  * Instant 1-tap calibration recalculator when the user confirms or adjusts
  * any detected line (Life, Head, Heart, Fate) directly on the result.
  */
-export function recalculateAnalysisWithCalibration(
+function recalculateAnalysisWithCalibrationCore(
   prev: HandPhotoAnalysisResponse,
   nextMappings: PalmSelection,
   languageMode: AppLanguageMode
@@ -2261,4 +2264,23 @@ export function deleteHandPhotoReading(id: string): SavedHandPhotoReading[] {
     // ignore
   }
   return next;
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function analyzeHandPhotoOffline(
+  ...args: Parameters<typeof analyzeHandPhotoOfflineCore>
+): ReturnType<typeof analyzeHandPhotoOfflineCore> {
+  return attachHandPlain(analyzeHandPhotoOfflineCore(...args));
+}
+
+export async function analyzeHandPhotoOfflineAsync(
+  ...args: Parameters<typeof analyzeHandPhotoOfflineAsyncCore>
+): ReturnType<typeof analyzeHandPhotoOfflineAsyncCore> {
+  return attachHandPlain(await analyzeHandPhotoOfflineAsyncCore(...args));
+}
+
+export function recalculateAnalysisWithCalibration(
+  ...args: Parameters<typeof recalculateAnalysisWithCalibrationCore>
+): ReturnType<typeof recalculateAnalysisWithCalibrationCore> {
+  return attachHandPlain(recalculateAnalysisWithCalibrationCore(...args));
 }

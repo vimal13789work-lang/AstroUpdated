@@ -1,3 +1,4 @@
+import { attachLifeEventsPlain, type PlainReading } from './plainReading';
 import {
   KundaliData,
   KundaliPlanetPosition,
@@ -17,6 +18,8 @@ export type TurningPointCategory =
 export type TurningPointStatus = 'past' | 'active' | 'upcoming';
 
 export interface LifeTurningPoint {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: string;
   ageRangeHi: string;
   yearRangeHi: string;
@@ -33,6 +36,8 @@ export interface LifeTurningPoint {
 }
 
 export interface MarriagePartnerProfile {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   seventhRashiHi: string;
   seventhLordHi: string;
   seventhLordHouse: number;
@@ -55,6 +60,8 @@ export interface MarriagePartnerProfile {
 export type SensitiveYogaLevel = 'clear' | 'mild' | 'moderate' | 'strong';
 
 export interface SensitiveClassicalYogaItem {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: 'divorce-separation' | 'maraka-longevity' | 'charitra-temptation';
   titleHi: string;
   subtitleEn: string;
@@ -351,7 +358,7 @@ const SEVENTH_RASHI_TRAITS: Record<
   },
 };
 
-export function generateLifeEventsPrediction(
+function generateLifeEventsPredictionCore(
   kundali: KundaliData,
   dasha: VimshottariResult,
   referenceDate: Date = new Date()
@@ -1103,4 +1110,11 @@ export function generateLifeEventsPrediction(
     spouseProfile,
     sensitiveYogas: [divorceYoga, marakaYoga, charitraYoga],
   };
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function generateLifeEventsPrediction(
+  ...args: Parameters<typeof generateLifeEventsPredictionCore>
+): ReturnType<typeof generateLifeEventsPredictionCore> {
+  return attachLifeEventsPlain(generateLifeEventsPredictionCore(...args));
 }

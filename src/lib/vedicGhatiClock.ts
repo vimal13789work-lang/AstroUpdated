@@ -1,6 +1,9 @@
+import { attachGhatiPlain, type PlainReading } from './plainReading';
 import { PanchangData, QualityLevel } from './vedicPanchang';
 
 export interface VedicMuhurat30Item {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   index: number; // 1 to 30
   nameHi: string;
   nameEn: string;
@@ -342,7 +345,7 @@ const QUALITY_LABELS: Record<QualityLevel, { hi: string; en: string }> = {
  * Calculates the exact real-time Vedic Ghati-Pala, Ishta Kaal, Dina-Maan, and
  * the active one among the 30 Vedic Muhurats for a given Panchang day and local time.
  */
-export function calculateVedicGhatiClock(
+function calculateVedicGhatiClockCore(
   panchang: PanchangData,
   nowMinutes: number
 ): VedicGhatiClockState {
@@ -511,4 +514,11 @@ export function calculateVedicGhatiClock(
     praharNameEn,
     allMuhurats,
   };
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function calculateVedicGhatiClock(
+  ...args: Parameters<typeof calculateVedicGhatiClockCore>
+): ReturnType<typeof calculateVedicGhatiClockCore> {
+  return attachGhatiPlain(calculateVedicGhatiClockCore(...args));
 }

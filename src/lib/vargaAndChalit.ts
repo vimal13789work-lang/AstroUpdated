@@ -1,3 +1,4 @@
+import { attachVargaPlain, type PlainReading } from './plainReading';
 import { calculatePlacidusSiderealCusps } from './highPrecisionEphemeris';
 import { toJulianDayUTC } from './jyotishCore';
 import {
@@ -182,6 +183,8 @@ export interface VargaHouseCell {
 }
 
 export interface ComputedVargaChart {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   meta: VargaChartMeta;
   lagnaRashiIndex: number;
   lagnaRashiNameHi: string;
@@ -579,7 +582,7 @@ function getVargaRashiForLon(vargaId: VargaChartId, siderealLon: number): number
   }
 }
 
-export function computeVargaChart(
+function computeVargaChartCore(
   kundali: KundaliData,
   vargaId: VargaChartId
 ): ComputedVargaChart {
@@ -795,4 +798,11 @@ export function computeVargaChart(
     insightHeadlineHi,
     insightBodyHi,
   };
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function computeVargaChart(
+  ...args: Parameters<typeof computeVargaChartCore>
+): ReturnType<typeof computeVargaChartCore> {
+  return attachVargaPlain(computeVargaChartCore(...args));
 }

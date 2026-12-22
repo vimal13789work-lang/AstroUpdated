@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
 import type { PanchangData } from '../../lib/vedicPanchang';
@@ -701,6 +702,7 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
               <p className="text-xs sm:text-sm text-[#2F1B10] dark:text-amber-50/90 leading-relaxed">
                 {isEn ? activeKandam.predictionEn : activeKandam.predictionHi}
               </p>
+              <PlainMeaning reading={activeKandam.plain} />
               <div className="rounded border border-amber-800/25 dark:border-amber-500/25 bg-white/60 dark:bg-black/25 p-2.5 text-xs leading-snug flex flex-col gap-1">
                 <span className="font-bold text-[#4A2511] dark:text-amber-200">
                   {isEn ? 'Practical Daily-Life Implementation' : 'दैनिक जीवन में व्यावहारिक उपयोग'}

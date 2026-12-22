@@ -1,3 +1,4 @@
+import { attachMilanPlain, type PlainReading } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
   KundaliData,
@@ -16,6 +17,8 @@ export interface MilanPersonInput {
 export type KootaStatus = 'uttam' | 'madhyam' | 'dosh' | 'parihar';
 
 export interface AshtakootaItem {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id:
     | 'varna'
     | 'vashya'
@@ -41,6 +44,8 @@ export interface AshtakootaItem {
 export type MilanVerdictLevel = 'ati-uttam' | 'uttam' | 'madhyam' | 'vicharniya';
 
 export interface ManglikComparisonResult {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   person1Manglik: boolean;
   person2Manglik: boolean;
   person1StatusHi: string;
@@ -336,7 +341,7 @@ const NAKSHATRA_TO_NADI_IDX: number[] = [
 // MAIN ASHTAKOOTA GUNA MILAN ENGINE
 // ============================================================================
 
-export function calculateAshtakootaMilan(
+function calculateAshtakootaMilanCore(
   input1: MilanPersonInput,
   input2: MilanPersonInput,
   referenceDate: Date = new Date()
@@ -928,4 +933,11 @@ export function calculateAshtakootaMilan(
       rashiLordHi: LORD_NAMES_HI[lord2],
     },
   };
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function calculateAshtakootaMilan(
+  ...args: Parameters<typeof calculateAshtakootaMilanCore>
+): ReturnType<typeof calculateAshtakootaMilanCore> {
+  return attachMilanPlain(calculateAshtakootaMilanCore(...args));
 }

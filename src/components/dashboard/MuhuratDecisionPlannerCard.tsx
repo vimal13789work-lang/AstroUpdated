@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { CityLocation } from '../../data/indianCities';
 import { AppLanguageMode } from '../../lib/i18n';
@@ -189,6 +190,7 @@ export const MuhuratDecisionPlannerCard: React.FC<
                   {opt.tithiNameHi} · {opt.nakshatraNameHi} ·{' '}
                   {(isEn ? opt.reasonsEn : opt.reasonsHi).slice(0, 2).join(' · ')}
                 </p>
+                <PlainMeaning reading={opt.plain} />
               </div>
 
               <div className="pt-1.5 border-t border-emerald-100 dark:border-emerald-900/50 flex items-center justify-between gap-2">

@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -896,6 +897,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
               />
               <div className="flex flex-col gap-gutter-sm text-body-sm">
                 <p className="text-light-on-surface dark:text-dark-on-surface">{varshaphal.muntha.interpretationHi}</p>
+                <PlainMeaning reading={varshaphal.plain} />
                 <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   <strong className="text-light-on-surface dark:text-dark-on-surface">
                     {isEn ? 'Career:' : 'करियर:'}
@@ -1021,6 +1023,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
               <p className="font-body text-body-sm text-light-secondary dark:text-dark-secondary">
                 {prashnaReading.timingEstimateHi}
               </p>
+              <PlainMeaning reading={prashnaReading.plain} />
               <ul className="flex flex-col gap-1 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant list-disc pl-4">
                 {prashnaReading.factorsHi.slice(0, 3).map((f, i) => (
                   <li key={i}>{f}</li>
@@ -1084,6 +1087,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                     <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {tp.predictionHi}
                     </p>
+                    <PlainMeaning reading={tp.plain} />
                   </div>
                   <div className="pt-gutter-xs border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex items-center justify-between text-mono-sm font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     <span>{tp.yearRangeHi}</span>
@@ -1110,6 +1114,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                 {lifeEvents.spouseProfile.harmonyIndexPct}% {isEn ? 'Harmony' : 'सौहार्द'}
               </span>
             </header>
+            <PlainMeaning reading={lifeEvents.spouseProfile.plain} />
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md text-body-sm">
               <div>

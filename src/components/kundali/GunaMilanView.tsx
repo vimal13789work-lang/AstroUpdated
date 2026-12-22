@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { INDIAN_CITIES } from '../../data/indianCities';
 import { useAppSettings } from '../../context/AppSettingsContext';
@@ -368,6 +369,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {milanReport.manglikComparison.explanationHi}
             </p>
+            <PlainMeaning reading={milanReport.manglikComparison.plain} />
           </div>
         </article>
 
@@ -434,6 +436,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
                     <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {k.pariharNoteHi ?? k.explanationHi}
                     </p>
+                    <PlainMeaning reading={k.plain} />
                   </td>
                 </tr>
               ))}

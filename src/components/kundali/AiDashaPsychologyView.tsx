@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import { PlainMeaning } from '../common/PlainMeaning';
+import { buildComprehensiveDashaAnalysis } from '../../lib/vedicDashaPsychology';
+import React, { useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { PLANET_NAME_EN } from './KundaliChartVisuals';
@@ -17,6 +19,7 @@ export const AiDashaPsychologyView: React.FC = () => {
     sadhanaRecommendationHi: string;
   } | null>(null);
 
+  const plainDasha = useMemo(() => buildComprehensiveDashaAnalysis(dasha, kundali).plain, [dasha, kundali]);
   const activeMahadasha = dasha.activeMahadasha;
   const activeAntardasha = dasha.activeAntardasha;
 
@@ -163,6 +166,8 @@ export const AiDashaPsychologyView: React.FC = () => {
           </p>
         </article>
       </section>
+
+      <PlainMeaning reading={plainDasha} />
 
       {/* Psychology & Life Coach Report Panel */}
       {psychologyReport && (

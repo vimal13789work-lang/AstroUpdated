@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
 import React, { useMemo, useState } from 'react';
 import {
@@ -533,6 +534,7 @@ Sattvavajaya Grounding:
             <p className="text-light-on-surface/90 dark:text-dark-on-surface/90 leading-relaxed font-medium text-sm">
               {isEn ? interplaySynthesisEn : interplaySynthesisHi}
             </p>
+            <PlainMeaning reading={analysis.plain} />
           </div>
 
           {/* Dual Columns: Macro Terrain vs Micro Focus */}

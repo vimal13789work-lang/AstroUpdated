@@ -1,3 +1,4 @@
+import { attachTransitMapPlain, type PlainReading } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
   AshtakavargaPlanetKey,
@@ -62,6 +63,8 @@ export interface PlanetTransitPoint {
 }
 
 export interface HouseIngressEvent {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: string;
   planetKey: PlanetKey;
   planetNameHi: string;
@@ -81,6 +84,8 @@ export interface HouseIngressEvent {
 }
 
 export interface NatalTriggerEvent {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: string;
   planetKey: PlanetKey;
   planetNameHi: string;
@@ -316,7 +321,7 @@ function getLocalNoonUtcMs(date: Date, tzOffsetHours: number): number {
   return Date.UTC(y, m, d, 12, 0, 0, 0) - tzOffsetHours * 3600000;
 }
 
-export function buildCosmicTransitMapData(params: {
+function buildCosmicTransitMapDataCore(params: {
   selectedDate: Date;
   kundali: KundaliData;
   city: CityLocation;
@@ -622,4 +627,11 @@ export function buildCosmicTransitMapData(params: {
     natalTriggers: dedupedTriggers,
     selectedDayIndex,
   };
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function buildCosmicTransitMapData(
+  ...args: Parameters<typeof buildCosmicTransitMapDataCore>
+): ReturnType<typeof buildCosmicTransitMapDataCore> {
+  return attachTransitMapPlain(buildCosmicTransitMapDataCore(...args));
 }

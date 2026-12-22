@@ -1,3 +1,4 @@
+import { attachQuickMilanPlain, type PlainReading } from './plainReading';
 import { AshtakootaItem, KootaStatus, MilanVerdictLevel } from './ashtakootaMilan';
 
 export type PadaNumber = 1 | 2 | 3 | 4;
@@ -393,6 +394,8 @@ export interface BilingualAshtakootaItem extends AshtakootaItem {
 export type DoshaSeverityStatus = 'clear' | 'cancelled' | 'moderate' | 'high';
 
 export interface GunaDoshaDetail {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id:
     | 'nadi'
     | 'bhakoot'
@@ -457,6 +460,8 @@ export interface ExtraNakshatraCheck {
 }
 
 export interface NakshatraQuickMilanReport {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   person1: DerivedMoonSignature;
   person2: DerivedMoonSignature;
   kootas: BilingualAshtakootaItem[];
@@ -486,7 +491,7 @@ export interface QuickMatchInput {
   pada: PadaNumber;
 }
 
-export function calculateNakshatraQuickMilan(
+function calculateNakshatraQuickMilanCore(
   input1: QuickMatchInput,
   input2: QuickMatchInput
 ): NakshatraQuickMilanReport {
@@ -1678,4 +1683,11 @@ export function findBestNakshatraMatches(
   });
 
   return candidates.slice(0, limit);
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function calculateNakshatraQuickMilan(
+  ...args: Parameters<typeof calculateNakshatraQuickMilanCore>
+): ReturnType<typeof calculateNakshatraQuickMilanCore> {
+  return attachQuickMilanPlain(calculateNakshatraQuickMilanCore(...args));
 }

@@ -1,3 +1,4 @@
+import { attachGrahanPlain, attachVakriPlain, type PlainReading } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
   KundaliData,
@@ -23,6 +24,8 @@ export interface GrahanRawEvent {
 }
 
 export interface EvaluatedGrahanEvent extends GrahanRawEvent {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   peakDate: Date;
   sparshLocalStr: string;
   madhyaLocalStr: string;
@@ -46,6 +49,8 @@ export interface EvaluatedGrahanEvent extends GrahanRawEvent {
 }
 
 export interface VakriRetrogradeWindow {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: string;
   planetKey: PlanetKey;
   planetNameHi: string;
@@ -221,7 +226,7 @@ function getTimeOnlyInCityOffset(utcDate: Date, tzOffsetHours: number): string {
   return `${hh}:${mm}`;
 }
 
-export function evaluateGrahanCatalog(
+function evaluateGrahanCatalogCore(
   referenceDate: Date,
   city: CityLocation,
   natalKundali: KundaliData
@@ -428,7 +433,7 @@ function computeChartForOffsetDays(
   });
 }
 
-export function scanVakriRetrogradeWindows(
+function scanVakriRetrogradeWindowsCore(
   referenceDate: Date,
   city: CityLocation,
   natalKundali: KundaliData
@@ -529,4 +534,17 @@ export function scanVakriRetrogradeWindows(
   });
 
   return windows;
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function evaluateGrahanCatalog(
+  ...args: Parameters<typeof evaluateGrahanCatalogCore>
+): ReturnType<typeof evaluateGrahanCatalogCore> {
+  return attachGrahanPlain(evaluateGrahanCatalogCore(...args));
+}
+
+export function scanVakriRetrogradeWindows(
+  ...args: Parameters<typeof scanVakriRetrogradeWindowsCore>
+): ReturnType<typeof scanVakriRetrogradeWindowsCore> {
+  return attachVakriPlain(scanVakriRetrogradeWindowsCore(...args));
 }

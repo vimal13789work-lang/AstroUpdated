@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useState } from 'react';
 import { CityLocation } from '../../data/indianCities';
 import { AppLanguageMode } from '../../lib/i18n';
@@ -355,6 +356,8 @@ export const MonthlyCosmicTrendCard: React.FC<MonthlyCosmicTrendCardProps> = ({
           </strong>
         </div>
       </div>
+
+      <PlainMeaning reading={trend.plain} />
 
       {/* Main Visualization Zone */}
       {displayMode === 'chart' ? (

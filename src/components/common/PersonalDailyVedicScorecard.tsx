@@ -1,3 +1,5 @@
+import { PlainMeaning } from './PlainMeaning';
+import { plainDayScore } from '../../lib/plainReading';
 import React, { useMemo, useState } from 'react';
 import { Activity, ArrowRight, Briefcase, Coins, HeartPulse, Sparkles, X } from 'lucide-react';
 import { PanchangData } from '../../lib/vedicPanchang';
@@ -80,6 +82,16 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
     else if (isAshtamaOrKantaka) headlineEn = 'Lunar Transit: Practice Patience';
     else headlineEn = 'Balanced Daily Alignment';
 
+    const plain = plainDayScore({
+      overall: overallScore,
+      parts: [
+        { id: 'manobal', score: manobalScore },
+        { id: 'karmabal', score: karmabalScore },
+        { id: 'arthabal', score: arthabalScore },
+        { id: 'arogyabal', score: arogyaScore },
+      ],
+    });
+
     const pillars = [
       {
         id: 'manobal',
@@ -155,6 +167,7 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
       headlineEn,
       natalRashiNameHi: kundali.avakahada.janmaRashiHi,
       pillars,
+      plain,
     };
   }, [panchang, kundali, dasha]);
 
@@ -241,6 +254,8 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
           );
         })}
       </div>
+
+      <PlainMeaning reading={scorecardData.plain} />
 
       {activePillar && (
         <div className="flex items-start justify-between gap-2 rounded-xl border border-orange-300/70 dark:border-amber-500/35 bg-card px-3 py-2.5 text-xs text-foreground leading-relaxed astropi-fade-in">

@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { useUserProfile } from '../../context/UserProfileContext';
 import {
@@ -962,6 +963,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
           <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface leading-relaxed">
             {powerReport.overallVerdictHi}
           </p>
+          <PlainMeaning reading={powerReport.plain} />
 
           {/* Multi-Planet House Conjunction & Graha Yuddha Cards */}
           {powerReport.multiPlanetHouses.length === 0 ? (
@@ -1000,6 +1002,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
                     <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                       {mh.summaryHi}
                     </p>
+                    <PlainMeaning reading={mh.plain} />
 
                     {/* Pairwise Interactions (Graha Yuddha, Combustion, Enemy/Friend) */}
                     <div className="flex flex-col gap-2">

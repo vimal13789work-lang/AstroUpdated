@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import type {
   ActiveTransitPlanetOverlay,
@@ -228,6 +229,7 @@ export const DashaTransitOverlay: React.FC<DashaTransitOverlayProps> = ({
           <p className="font-body text-body-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {isEn ? overlay.headlineEn : overlay.headlineHi}
           </p>
+          <PlainMeaning reading={overlay.plain} />
         </div>
 
         {/* Interactive Overlay Scope Filter */}

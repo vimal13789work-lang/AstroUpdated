@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import type { CityLocation } from '../../data/indianCities';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -282,6 +283,7 @@ export const GrahanVakriTrackerView: React.FC<GrahanVakriTrackerViewProps> = ({
                     <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
                       {isEn ? ev.personalGuidanceEn : ev.personalGuidanceHi}
                     </p>
+                    <PlainMeaning reading={ev.plain} />
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <span className="text-[11px] font-medium text-light-primary dark:text-dark-primary">
                         {ev.mantraHi}
@@ -377,6 +379,7 @@ export const GrahanVakriTrackerView: React.FC<GrahanVakriTrackerViewProps> = ({
                   <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
                     {isEn ? w.guidanceEn : w.guidanceHi}
                   </p>
+                  <PlainMeaning reading={w.plain} />
 
                   <div className="flex justify-end">
                     <button

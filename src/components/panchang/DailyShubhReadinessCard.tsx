@@ -1,3 +1,5 @@
+import { PlainMeaning } from '../common/PlainMeaning';
+import { plainReadiness } from '../../lib/plainReading';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Area,
@@ -386,6 +388,10 @@ export const DailyShubhReadinessCard: React.FC<DailyShubhReadinessCardProps> = (
             <span>{isEn ? verdict.labelEn : verdict.labelHi}</span>
           </span>
         </div>
+      </div>
+
+      <div className="px-4 sm:px-5 pt-4">
+        <PlainMeaning reading={plainReadiness(scores)} />
       </div>
 
       {/* Main Two-Column Visualization: Radial Readiness Ring + 24h Interactive Energy AreaChart */}

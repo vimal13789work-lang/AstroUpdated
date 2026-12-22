@@ -1,3 +1,4 @@
+import { attachMonthlyTrendPlain, type PlainReading } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import { KundaliData } from './vedicKundali';
 import {
@@ -110,6 +111,8 @@ export interface RashiTransitSpan {
 }
 
 export interface MonthlyCosmicTrendSummary {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   windowMode: CosmicTrendWindowMode;
   startDate: Date;
   endDate: Date;
@@ -235,7 +238,7 @@ function findNakshatraIdx(nakNameHi: string, moonLonDeg: number): number {
   return Math.floor((((moonLonDeg % 360) + 360) % 360) / (360 / 27)) % 27;
 }
 
-export function buildMonthlyCosmicTrend(
+function buildMonthlyCosmicTrendCore(
   anchorDate: Date,
   city: CityLocation,
   kundali?: KundaliData,
@@ -498,4 +501,11 @@ export function buildMonthlyCosmicTrend(
     hasNatalMoon: typeof natalMoonRashiIdx === 'number',
     natalMoonRashiHi: natalMoonPlanet?.rashiNameHi,
   };
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function buildMonthlyCosmicTrend(
+  ...args: Parameters<typeof buildMonthlyCosmicTrendCore>
+): ReturnType<typeof buildMonthlyCosmicTrendCore> {
+  return attachMonthlyTrendPlain(buildMonthlyCosmicTrendCore(...args));
 }

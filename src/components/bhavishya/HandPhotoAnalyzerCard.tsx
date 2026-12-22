@@ -1,3 +1,5 @@
+import { PlainMeaning } from '../common/PlainMeaning';
+import { plainHandReading } from '../../lib/plainReading';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
@@ -1020,6 +1022,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
                   <p className="text-xs sm:text-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                     {analysis.overallSummary}
                   </p>
+                  <PlainMeaning reading={analysis.plain ?? plainHandReading(analysis)} />
 
                   {analysis.isValidHand && (
                     <div className="flex flex-wrap items-center gap-2 pt-1">

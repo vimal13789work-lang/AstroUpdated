@@ -1,3 +1,4 @@
+import { attachThumbPlain, type PlainReading } from './plainReading';
 /**
  * 100% Offline Pure-TypeScript Angootha Shastra (Thumbprint Ridge & Yava) Engine
  *
@@ -62,6 +63,8 @@ export interface NormalizedPoint {
 }
 
 export interface AngoothaAnalysisResult {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   isValidThumb: boolean;
   detectedSource: 'photo' | 'ink-print';
   thumbSide: 'left' | 'right' | 'unknown';
@@ -879,7 +882,7 @@ export interface AnalyzeThumbOptions {
 /**
  * Pure-TS Poincaré Index & Gabor Ridge Orientation Analyzer for Thumbprints
  */
-export function analyzeThumbprintOffline(options: AnalyzeThumbOptions): AngoothaAnalysisResult {
+function analyzeThumbprintOfflineCore(options: AnalyzeThumbOptions): AngoothaAnalysisResult {
   const { img, sourceMode, thumbSide, flexibility, languageMode, kundali, cropBox } = options;
   const w = 192;
   const h = 240;
@@ -915,7 +918,7 @@ export function analyzeThumbprintOffline(options: AnalyzeThumbOptions): Angootha
 /**
  * Web Worker offloaded Async Thumbprint Analyzer (smooth non-blocking UI during Gabor passes)
  */
-export async function analyzeThumbprintOfflineAsync(
+async function analyzeThumbprintOfflineAsyncCore(
   options: AnalyzeThumbOptions
 ): Promise<AngoothaAnalysisResult> {
   const { img, sourceMode, thumbSide, flexibility, languageMode, kundali, cropBox } = options;
@@ -1573,4 +1576,17 @@ export function deleteAngoothaReading(id: string): SavedAngoothaReading[] {
     // ignore
   }
   return next;
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function analyzeThumbprintOffline(
+  ...args: Parameters<typeof analyzeThumbprintOfflineCore>
+): ReturnType<typeof analyzeThumbprintOfflineCore> {
+  return attachThumbPlain(analyzeThumbprintOfflineCore(...args));
+}
+
+export async function analyzeThumbprintOfflineAsync(
+  ...args: Parameters<typeof analyzeThumbprintOfflineAsyncCore>
+): ReturnType<typeof analyzeThumbprintOfflineAsyncCore> {
+  return attachThumbPlain(await analyzeThumbprintOfflineAsyncCore(...args));
 }

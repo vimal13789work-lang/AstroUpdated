@@ -1,3 +1,5 @@
+import { PlainMeaning } from '../common/PlainMeaning';
+import { plainThumbReading } from '../../lib/plainReading';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
@@ -1251,6 +1253,7 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
                   </span>
                   {result.kundaliCorrelation}
                 </div>
+                <PlainMeaning reading={result.plain ?? plainThumbReading(result)} />
 
                 <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {result.disclaimer}

@@ -1,3 +1,4 @@
+import { attachIngressPlain, type PlainReading } from './plainReading';
 import {
   PLANET_VISUAL_META,
   RASHI_NAMES_EN,
@@ -16,6 +17,8 @@ export type TransitHorizonDays = 30 | 180 | 365 | 730;
 export type TransitPlanetFilterGroup = 'all-major' | 'slow' | 'fast' | PlanetKey;
 
 export interface PlanetaryIngressEvent {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: string;
   planetKey: PlanetKey;
   planetNameHi: string;
@@ -228,7 +231,7 @@ export function planetMatchesFilter(
   return key === filter;
 }
 
-export function computeUpcomingPlanetaryIngresses(options: {
+function computeUpcomingPlanetaryIngressesCore(options: {
   anchorDate: Date;
   horizonDays: TransitHorizonDays;
   natalMoonRashiIndex?: number;
@@ -407,4 +410,11 @@ export function computeUpcomingPlanetaryIngresses(options: {
     tracks,
     nextIngressByPlanet,
   };
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function computeUpcomingPlanetaryIngresses(
+  ...args: Parameters<typeof computeUpcomingPlanetaryIngressesCore>
+): ReturnType<typeof computeUpcomingPlanetaryIngressesCore> {
+  return attachIngressPlain(computeUpcomingPlanetaryIngressesCore(...args));
 }

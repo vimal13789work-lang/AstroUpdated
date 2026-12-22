@@ -1,3 +1,5 @@
+import { PlainMeaning } from '../common/PlainMeaning';
+import { plainFamilyDay, type PlainReading } from '../../lib/plainReading';
 import React, { useMemo } from 'react';
 import { DEFAULT_CITY, INDIAN_CITIES } from '../../data/indianCities';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -39,6 +41,7 @@ interface MemberPulseItem {
   sadeSatiLabelHi: string;
   sadeSatiLabelEn: string;
   isShaniActive: boolean;
+  plain: PlainReading;
   nextJanmaNakshatraDateStrHi: string;
   daysToJanmaNakshatra: number;
 }
@@ -174,6 +177,11 @@ export const FamilyCollectivePulseView: React.FC<FamilyCollectivePulseViewProps>
         sadeSatiLabelHi,
         sadeSatiLabelEn,
         isShaniActive,
+        plain: plainFamilyDay({
+          starQuality: tarabala.quality,
+          moonQuality: chandra.quality,
+          saturnActive: isShaniActive,
+        }),
         nextJanmaNakshatraDateStrHi: formatDateFullHi(foundReturn.date),
         daysToJanmaNakshatra: foundReturn.dayOffset,
       };
@@ -391,6 +399,8 @@ export const FamilyCollectivePulseView: React.FC<FamilyCollectivePulseViewProps>
                   </span>
                 </div>
               </div>
+
+              <PlainMeaning reading={m.plain} />
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
                 <span className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">

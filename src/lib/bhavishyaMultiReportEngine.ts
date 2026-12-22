@@ -1,3 +1,4 @@
+import { attachConsensusPlain, attachConvergencePlain, attachCrisisPlain, attachDiscrepancyPlain, attachKarmicPlain, attachTriClockPlain, type PlainReading } from './plainReading';
 /**
  * ============================================================================
  * BHAVISHYA MULTI-REPORT CROSS-SYNTHESIS & DECISION REASONING ENGINE
@@ -89,6 +90,8 @@ export interface EngineDecisionVote {
 }
 
 export interface GrandConsensusDecisionResult {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: ConsensusDecisionId;
   icon: string;
   titleHi: string;
@@ -207,7 +210,7 @@ function scoreToVote(score: number): 'favorable' | 'mixed' | 'caution' {
   return 'caution';
 }
 
-export function evaluateGrandConsensusDecisions(params: {
+function evaluateGrandConsensusDecisionsCore(params: {
   kundali: KundaliData;
   dasha: VimshottariResult;
   ashtakavargaReport: AshtakavargaReport;
@@ -499,6 +502,8 @@ export interface PredictiveLayerScore {
 }
 
 export interface DiscrepancyResolutionCard {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: string;
   pairTitleHi: string;
   pairTitleEn: string;
@@ -519,6 +524,8 @@ export interface DiscrepancyResolutionCard {
 }
 
 export interface DiscrepancyResolverReport {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   layers: PredictiveLayerScore[];
   coherenceScore: number;
   maxSpread: number;
@@ -528,7 +535,7 @@ export interface DiscrepancyResolverReport {
   resolutions: DiscrepancyResolutionCard[];
 }
 
-export function resolveMultiOracleDiscrepancies(params: {
+function resolveMultiOracleDiscrepanciesCore(params: {
   kundali: KundaliData;
   dasha: VimshottariResult;
   ashtakavargaReport: AshtakavargaReport;
@@ -787,6 +794,8 @@ export function resolveMultiOracleDiscrepancies(params: {
 export type ConvergenceTier = 'triple_golden' | 'dual_support' | 'balanced' | 'dual_caution';
 
 export interface TripleConvergenceMonth {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   monthIndex: number;
   isoMonth: string;
   labelHi: string;
@@ -839,7 +848,7 @@ const FRIENDLY_NUMBERS: Record<number, number[]> = {
   9: [1, 2, 3, 6, 9],
 };
 
-export function buildTripleConvergence12MonthTimeline(params: {
+function buildTripleConvergence12MonthTimelineCore(params: {
   kundali: KundaliData;
   ashtakavargaReport: AshtakavargaReport;
   birthDateStr: string;
@@ -1007,6 +1016,8 @@ export function buildTripleConvergence12MonthTimeline(params: {
 // ============================================================================
 
 export interface KarmicAuditReport {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   karmicClarityScore: number;
   formulaStr: string;
   activeRinCount: number;
@@ -1066,7 +1077,7 @@ const RAHU_KETU_AXIS_LESSONS: Record<number, { hi: string; en: string }> = {
   },
 };
 
-export function auditKarmicDebtsAndSoulContract(params: {
+function auditKarmicDebtsAndSoulContractCore(params: {
   kundali: KundaliData;
   lalKitabSuite: LalKitabDeepSuiteReport;
   jaiminiReport: JaiminiReport;
@@ -1163,6 +1174,8 @@ export function auditKarmicDebtsAndSoulContract(params: {
 // ============================================================================
 
 export interface TriClockYamaEntry {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   slot: PakshiYamaSlot;
   swaraSide: 'left' | 'right';
   swaraLabelHi: string;
@@ -1210,7 +1223,7 @@ function scoreHoraPlanet(horaPlanetHi: string): { score: number; nature: 'benefi
   return { score: 56, nature: 'slow' };
 }
 
-export function buildLiveTriClockPilot(params: {
+function buildLiveTriClockPilotCore(params: {
   pakshiSchedule: PanchapakshiSchedule;
   sunriseMinutes: number;
 }): LiveTriClockPilotReport {
@@ -1371,6 +1384,8 @@ export interface CrisisRemedyItem {
 }
 
 export interface CrisisResolutionReport {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: CrisisId;
   icon: string;
   titleHi: string;
@@ -1702,7 +1717,7 @@ const CRISIS_SPECS: CrisisSpec[] = [
   },
 ];
 
-export function buildEightCrisisResolutions(params: {
+function buildEightCrisisResolutionsCore(params: {
   kundali: KundaliData;
   ashtakavargaReport: AshtakavargaReport;
   lalKitabSuite: LalKitabDeepSuiteReport;
@@ -1824,4 +1839,41 @@ export function buildEightCrisisResolutions(params: {
       remedies: spec.remedies,
     };
   });
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function evaluateGrandConsensusDecisions(
+  ...args: Parameters<typeof evaluateGrandConsensusDecisionsCore>
+): ReturnType<typeof evaluateGrandConsensusDecisionsCore> {
+  return attachConsensusPlain(evaluateGrandConsensusDecisionsCore(...args));
+}
+
+export function resolveMultiOracleDiscrepancies(
+  ...args: Parameters<typeof resolveMultiOracleDiscrepanciesCore>
+): ReturnType<typeof resolveMultiOracleDiscrepanciesCore> {
+  return attachDiscrepancyPlain(resolveMultiOracleDiscrepanciesCore(...args));
+}
+
+export function buildTripleConvergence12MonthTimeline(
+  ...args: Parameters<typeof buildTripleConvergence12MonthTimelineCore>
+): ReturnType<typeof buildTripleConvergence12MonthTimelineCore> {
+  return attachConvergencePlain(buildTripleConvergence12MonthTimelineCore(...args));
+}
+
+export function auditKarmicDebtsAndSoulContract(
+  ...args: Parameters<typeof auditKarmicDebtsAndSoulContractCore>
+): ReturnType<typeof auditKarmicDebtsAndSoulContractCore> {
+  return attachKarmicPlain(auditKarmicDebtsAndSoulContractCore(...args));
+}
+
+export function buildLiveTriClockPilot(
+  ...args: Parameters<typeof buildLiveTriClockPilotCore>
+): ReturnType<typeof buildLiveTriClockPilotCore> {
+  return attachTriClockPlain(buildLiveTriClockPilotCore(...args));
+}
+
+export function buildEightCrisisResolutions(
+  ...args: Parameters<typeof buildEightCrisisResolutionsCore>
+): ReturnType<typeof buildEightCrisisResolutionsCore> {
+  return attachCrisisPlain(buildEightCrisisResolutionsCore(...args));
 }

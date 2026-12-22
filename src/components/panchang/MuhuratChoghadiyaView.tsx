@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ACTIVITY_FILTERS,
@@ -603,6 +604,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
             <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
               {moment.summaryHi}
             </p>
+            <PlainMeaning reading={moment.plain} />
           </div>
 
           {/* 4 Clickable Anchor Jump Controls (Snap Dial Immediately) */}

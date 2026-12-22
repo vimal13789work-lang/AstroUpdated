@@ -1,3 +1,5 @@
+import { PlainMeaning } from '../common/PlainMeaning';
+import { buildComprehensiveDashaAnalysis } from '../../lib/vedicDashaPsychology';
 import React, { useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -637,6 +639,7 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
       : `${ev.pratPlanet?.nameHi ?? ''} प्रत्यन्तर्दशा आरंभ`;
   };
 
+  const plainDasha = useMemo(() => buildComprehensiveDashaAnalysis(dasha, kundali).plain, [dasha, kundali]);
   const totalMahaYears = useMemo(
     () => dasha.mahadashas.reduce((sum, m) => sum + m.durationYears, 0),
     [dasha.mahadashas]
@@ -724,6 +727,8 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
           </button>
         </div>
       </section>
+
+      <PlainMeaning reading={plainDasha} />
 
       {/* Ruling Planet Color Legend & Filter Bar */}
       <section

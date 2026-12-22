@@ -1,4 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import { PlainMeaning } from '../common/PlainMeaning';
+import { computeNatalBehaviourProfile } from '../../lib/vedicBehaviour';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as d3 from 'd3';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
@@ -12,6 +14,7 @@ export const RashiPsychologyView: React.FC<RashiPsychologyViewProps> = ({ langua
   const { kundali } = useUserProfile();
   const svgRef = useRef<SVGSVGElement | null>(null);
 
+  const nature = useMemo(() => computeNatalBehaviourProfile(kundali), [kundali]);
   const rashiName = kundali.lagnaRashiNameHi || 'मेष';
 
   useEffect(() => {
@@ -119,6 +122,7 @@ export const RashiPsychologyView: React.FC<RashiPsychologyViewProps> = ({ langua
                 ? `Moon in ${rashiName} indicates strong intuitive intelligence, empathetic resonance with surroundings, and high sensitivity to emotional environments. The personality balances profound reflective introspection with decisive leadership energy.`
                 : `${rashiName} राशि में चन्द्रमा का होना तीव्र अन्तर्ज्ञान, गहरी संवेदनशीलता और आसपास के वातावरण से भावनात्मक जुड़ाव को दर्शाता है। यह व्यक्तित्व विचारशीलता और दृढ़ निर्णय क्षमता का अनूठा संगम है।`}
             </p>
+            <PlainMeaning reading={nature.plain} />
           </div>
 
           <div className="grid grid-cols-2 gap-3">

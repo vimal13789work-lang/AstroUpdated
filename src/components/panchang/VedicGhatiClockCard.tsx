@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Clock, Sparkles, ChevronDown, ChevronUp, Sun, Moon, Info, Compass } from 'lucide-react';
@@ -229,6 +230,7 @@ export const VedicGhatiClockCard: React.FC<VedicGhatiClockCardProps> = ({
             <p className="text-[11px] leading-relaxed text-light-on-surface dark:text-dark-on-surface line-clamp-2">
               {isEn ? ghatiState.activeMuhurat.guidanceEn : ghatiState.activeMuhurat.guidanceHi}
             </p>
+            <PlainMeaning reading={ghatiState.activeMuhurat.plain} />
           </div>
 
           {/* Progress Bar & Countdown */}

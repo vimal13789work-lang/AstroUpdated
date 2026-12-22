@@ -1,3 +1,4 @@
+import { attachFacePlain, type PlainReading } from './plainReading';
 /**
  * ============================================================================
  * SAMUDRIKA VIDYA PHOTO ANALYZER v2 — 3D POSE, BLENDSHAPES, IRIS, FOREHEAD 7-LINE,
@@ -144,6 +145,8 @@ export interface SamudrikaBodyMetrics {
 }
 
 export interface SamudrikaPhotoAnalysisResult {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   isValidSubject: boolean;
   detectedScope: 'face-only' | 'body-and-face' | 'body-only' | 'fallback';
   engineStatus: 'mediapipe-ready' | 'canvas-fallback';
@@ -1009,7 +1012,7 @@ function scanFacialMolesSafe(
 /**
  * Main Upgraded Offline Samudrika Vidya Photo Analyzer
  */
-export async function analyzeSamudrikaPhotoOffline(params: {
+async function analyzeSamudrikaPhotoOfflineCore(params: {
   img: HTMLImageElement;
   scanMode: SamudrikaScanMode;
   languageMode: AppLanguageMode;
@@ -1730,4 +1733,11 @@ export function deleteSamudrikaReading(id: string): SavedSamudrikaPhotoReading[]
     // ignore
   }
   return next;
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export async function analyzeSamudrikaPhotoOffline(
+  ...args: Parameters<typeof analyzeSamudrikaPhotoOfflineCore>
+): ReturnType<typeof analyzeSamudrikaPhotoOfflineCore> {
+  return attachFacePlain(await analyzeSamudrikaPhotoOfflineCore(...args));
 }

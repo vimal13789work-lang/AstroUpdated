@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useState } from 'react';
 import { CityLocation } from '../../data/indianCities';
 import {
@@ -332,6 +333,7 @@ export const MonthlyMuhuratQuickSearchCard: React.FC<MonthlyMuhuratQuickSearchCa
                         </span>
                       </div>
                     </div>
+                    <PlainMeaning reading={entry.plain} />
                   </div>
 
                   <div className="flex items-center justify-between gap-2 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">

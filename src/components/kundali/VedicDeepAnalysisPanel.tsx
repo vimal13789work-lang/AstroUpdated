@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { useUserProfile } from '../../context/UserProfileContext';
 import {
@@ -202,6 +203,7 @@ export const VedicDeepAnalysisPanel: React.FC<VedicDeepAnalysisPanelProps> = ({
           {analysis.analysisResultHi}
         </p>
       )}
+      <PlainMeaning reading={analysis.plain} />
 
       {/* Expanded 5-Tab Workspace */}
       {expanded && (

@@ -1,3 +1,4 @@
+import { attachTransitOverlayPlain, type PlainReading } from './plainReading';
 import type { KundaliData } from './vedicKundali';
 type KundaliPlanet = KundaliData['planets'][number];
 import {
@@ -1114,6 +1115,8 @@ export interface TransitOverlayHouseSlot {
 }
 
 export interface DashaTransitOverlayData {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   dateLabelEn: string;
   dateLabelHi: string;
   mahaNatalHouse: number | null;
@@ -1205,7 +1208,7 @@ function formatOrdinalHi(n: number): string {
   }
 }
 
-export function buildDashaTransitOverlay(
+function buildDashaTransitOverlayCore(
   kundali: KundaliData,
   transitKundali: KundaliData,
   mahaKey: DashaPlanetKey,
@@ -1423,3 +1426,9 @@ export function buildDashaTransitOverlay(
   };
 }
 
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function buildDashaTransitOverlay(
+  ...args: Parameters<typeof buildDashaTransitOverlayCore>
+): ReturnType<typeof buildDashaTransitOverlayCore> {
+  return attachTransitOverlayPlain(buildDashaTransitOverlayCore(...args));
+}

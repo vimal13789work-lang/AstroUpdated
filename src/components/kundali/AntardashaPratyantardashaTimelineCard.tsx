@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -706,6 +707,7 @@ export const AntardashaPratyantardashaTimelineCard: React.FC<
                   <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                     {isEn ? inspectedPd.lifeThemeEn : inspectedPd.lifeThemeHi}
                   </p>
+                  <PlainMeaning reading={inspectedPd.plain} />
 
                   {/* Pros & Cons */}
                   <div className="flex flex-col gap-2 pt-1 text-body-sm leading-relaxed">
@@ -733,6 +735,7 @@ export const AntardashaPratyantardashaTimelineCard: React.FC<
                   </strong>
                   {isEn ? inspectedAntar.lifeThemeEn : inspectedAntar.lifeThemeHi}
                 </div>
+                <PlainMeaning reading={inspectedAntar.plain} />
               </div>
 
               {/* RIGHT 7 COLS: SPIRITUAL REMEDY PROTOCOL FOR THIS PLANETARY TRANSITION */}
@@ -813,6 +816,7 @@ export const AntardashaPratyantardashaTimelineCard: React.FC<
                         ? inspectedTransition.shiftMeaningEn
                         : inspectedTransition.shiftMeaningHi}
                     </p>
+                    <PlainMeaning reading={inspectedTransition.plain} />
 
                     {/* Sacred Mantra & Deity Spotlight (Flat subtle surface, no nested shadow) */}
                     <div className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-3.5 flex flex-col gap-1.5">
@@ -1102,6 +1106,7 @@ export const AntardashaPratyantardashaTimelineCard: React.FC<
                         <p className="text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                           {isEn ? tr.shiftMeaningEn : tr.shiftMeaningHi}
                         </p>
+                        <PlainMeaning reading={tr.plain} />
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-body-xs leading-relaxed pt-1 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
                           <div>

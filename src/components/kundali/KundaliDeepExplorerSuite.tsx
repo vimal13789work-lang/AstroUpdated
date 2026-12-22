@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useToast } from '../../context/ToastContext';
@@ -534,6 +535,7 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
               <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                 {isEn ? jaimini.soulLessonEn : jaimini.soulLessonHi}
               </p>
+              <PlainMeaning reading={jaimini.plain} />
             </div>
 
             <div className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-3.5 flex flex-col gap-1.5">

@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -295,6 +296,7 @@ export const PersonalChartsView: React.FC = () => {
             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {vargaChart.insightBodyHi}
             </p>
+            <PlainMeaning reading={vargaChart.plain} />
             {vargaChart.vargottamaPlanets.length > 0 && (
               <span className="font-mono tabular-nums text-mono-sm text-light-tertiary dark:text-dark-tertiary mt-1">
                 {isEn ? 'Vargottama:' : 'वर्गोत्तम ग्रह:'}{' '}

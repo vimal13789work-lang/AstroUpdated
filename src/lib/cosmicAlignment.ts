@@ -1,3 +1,4 @@
+import { attachAlignmentPlain, type PlainReading } from './plainReading';
 import {
   PanchangData,
   ChandraGocharData,
@@ -84,6 +85,8 @@ export interface LiveHoraWindowData {
 }
 
 export interface CosmicAlignmentSummary {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   dateFormattedHi: string;
   dateFormattedEn: string;
   moonFocus: MoonSignFocusData;
@@ -477,7 +480,7 @@ const HORA_ACTION_GUIDE: Record<
   },
 };
 
-export function buildCosmicAlignmentSummary(
+function buildCosmicAlignmentSummaryCore(
   panchang: PanchangData,
   chandraGochar: ChandraGocharData,
   nowMinutes: number,
@@ -628,4 +631,11 @@ export function buildCosmicAlignmentSummary(
     oneLineDailyAlignmentHi,
     oneLineDailyAlignmentEn,
   };
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function buildCosmicAlignmentSummary(
+  ...args: Parameters<typeof buildCosmicAlignmentSummaryCore>
+): ReturnType<typeof buildCosmicAlignmentSummaryCore> {
+  return attachAlignmentPlain(buildCosmicAlignmentSummaryCore(...args));
 }

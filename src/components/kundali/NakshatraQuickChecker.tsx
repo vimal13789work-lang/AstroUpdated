@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -387,6 +388,7 @@ export const NakshatraQuickChecker: React.FC<NakshatraQuickCheckerProps> = ({
               <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isEn ? report.verdictSummaryEn : report.verdictSummaryHi}
               </p>
+              <PlainMeaning reading={report.plain} />
             </div>
           </div>
 
@@ -674,6 +676,7 @@ export const NakshatraQuickChecker: React.FC<NakshatraQuickCheckerProps> = ({
                       <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant italic pt-1">
                         {isEn ? dosha.practicalGuidanceEn : dosha.practicalGuidanceHi}
                       </p>
+                      <PlainMeaning reading={dosha.plain} />
 
                       {isClear && (
                         <button

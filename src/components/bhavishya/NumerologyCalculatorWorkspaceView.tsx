@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
 import type { KundaliSubViewId } from '../../types/navigation';
@@ -538,6 +539,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
               <p className="text-[#3A1F0D] dark:text-amber-100/90 leading-relaxed">
                 {isEn ? detailedName.compoundDescEn : detailedName.compoundDescHi}
               </p>
+              <PlainMeaning reading={detailedName.plain} />
             </div>
 
             {/* Interactive Name Tuning Sandbox */}
@@ -679,6 +681,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                 <div className="text-center text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {isEn ? loShuResult.verdictEn : loShuResult.verdictHi}
                 </div>
+                <PlainMeaning reading={loShuResult.plain} />
               </div>
 
               {/* Planes Analysis List */}
@@ -781,6 +784,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                 <span className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
                   {isEn ? personalCycle.personalYearThemeEn : personalCycle.personalYearThemeHi}
                 </span>
+                <PlainMeaning reading={personalCycle.plain} />
               </div>
 
               <div className="rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 p-3.5 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 flex flex-col gap-1">
@@ -950,6 +954,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
               <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                 {isEn ? vibrationResult.verdictEn : vibrationResult.verdictHi}
               </p>
+              <PlainMeaning reading={vibrationResult.plain} />
               <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant pt-1 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40">
                 {isEn ? 'Ruler: ' : 'ग्रह स्वामी: '}
                 <strong>{vibrationResult.planetHi}</strong> · {ANK_PLANET_TABLE[vibrationResult.reducedDigit].coreTraitHi}

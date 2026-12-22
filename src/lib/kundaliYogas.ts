@@ -1,3 +1,4 @@
+import { attachYogaPlain, type PlainReading } from './plainReading';
 import {
   KundaliData,
   KundaliPlanetPosition,
@@ -8,6 +9,8 @@ import {
 export type YogaNature = 'auspicious' | 'challenging' | 'neutralized';
 
 export interface AnalyzedKundaliYoga {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: string;
   nameHi: string;
   categoryHi: string;
@@ -54,7 +57,7 @@ function angularGap(lonA: number, lonB: number): number {
   return diff > 180 ? 360 - diff : diff;
 }
 
-export function analyzeKundaliYogas(kundali: KundaliData): KundaliYogasReport {
+function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
   const byKey = {} as Record<PlanetKey, KundaliPlanetPosition>;
   for (const p of kundali.planets) {
     byKey[p.key] = p;
@@ -795,4 +798,11 @@ export function analyzeKundaliYogas(kundali: KundaliData): KundaliYogasReport {
     absentYogas,
     overallSummaryHi,
   };
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function analyzeKundaliYogas(
+  ...args: Parameters<typeof analyzeKundaliYogasCore>
+): ReturnType<typeof analyzeKundaliYogasCore> {
+  return attachYogaPlain(analyzeKundaliYogasCore(...args));
 }

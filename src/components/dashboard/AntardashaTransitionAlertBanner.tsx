@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useState } from 'react';
 import {
   ANTARDASHA_ALERT_LEAD_DAYS,
@@ -159,6 +160,8 @@ export const AntardashaTransitionAlertBanner: React.FC<
             </span>
           )}
         </p>
+
+        <PlainMeaning reading={alert.plain} />
 
         {/* 7-Day Countdown Progress Rail */}
         <div className="flex flex-col gap-1">

@@ -1,3 +1,4 @@
+import { attachPitraPlain, type PlainReading } from './plainReading';
 import { KundaliData, KundaliPlanetPosition, PlanetKey } from './vedicKundali';
 
 export type PitraDoshIntensity = 'none' | 'mild' | 'moderate' | 'high';
@@ -35,6 +36,8 @@ export interface PitraVedicRemedyItem {
 }
 
 export interface PitraDoshAnalysisReport {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   hasPitraDosh: boolean;
   intensity: PitraDoshIntensity;
   intensityLabelHi: string;
@@ -79,7 +82,7 @@ function getHouseOffset(fromHouse: number, toHouse: number): number {
   return ((toHouse - fromHouse + 12) % 12) + 1;
 }
 
-export function analyzePitraDosh(kundali: KundaliData): PitraDoshAnalysisReport {
+function analyzePitraDoshCore(kundali: KundaliData): PitraDoshAnalysisReport {
   const byKey = new Map<PlanetKey, KundaliPlanetPosition>();
   for (const p of kundali.planets) {
     byKey.set(p.key, p);
@@ -535,4 +538,11 @@ export function analyzePitraDosh(kundali: KundaliData): PitraDoshAnalysisReport 
     remedies,
     auspiciousRitualDaysHi,
   };
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function analyzePitraDosh(
+  ...args: Parameters<typeof analyzePitraDoshCore>
+): ReturnType<typeof analyzePitraDoshCore> {
+  return attachPitraPlain(analyzePitraDoshCore(...args));
 }

@@ -1,3 +1,4 @@
+import { attachDashaRowsPlain, type PlainReading } from './plainReading';
 /**
  * Antardasha & Pratyantardasha Transition Timeline & Spiritual Remedies Engine
  *
@@ -65,6 +66,8 @@ export interface SpiritualTransitionRemedy {
 }
 
 export interface PratyantardashaTimelineItem {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: string;
   mahaPlanet: DashaPlanetMeta;
   antarPlanet: DashaPlanetMeta;
@@ -104,6 +107,8 @@ export interface PratyantardashaTimelineItem {
 }
 
 export interface AntardashaTimelineItem {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: string;
   mahaPlanet: DashaPlanetMeta;
   planet: DashaPlanetMeta;
@@ -140,6 +145,8 @@ export interface AntardashaTimelineItem {
 }
 
 export interface DashaTransitionAnalysis {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: string;
   level: 'antardasha' | 'pratyantardasha';
   mahaPlanet: DashaPlanetMeta;
@@ -807,7 +814,7 @@ function getDignityEn(dignity: string | undefined, hasNeechaBhanga?: boolean): s
  * Computes all Pratyantardasha sub-periods (up to 9) for ANY Mahadasha + Antardasha pair,
  * enriched with natal chart analysis and exact Sandhi transition remedies.
  */
-export function buildPratyantardashaTimelineForAntardasha(params: {
+function buildPratyantardashaTimelineForAntardashaCore(params: {
   kundali: KundaliData;
   maha: MahadashaPeriod;
   antar: AntardashaPeriod;
@@ -937,7 +944,7 @@ export function buildPratyantardashaTimelineForAntardasha(params: {
  * Computes full Antardasha + nested Pratyantardasha timeline for a selected Mahadasha,
  * including every Antardasha-to-Antardasha transition & remedy.
  */
-export function buildFullAntardashaTimeline(params: {
+function buildFullAntardashaTimelineCore(params: {
   kundali: KundaliData;
   maha: MahadashaPeriod;
   referenceDate: Date;
@@ -1144,4 +1151,17 @@ export function buildTransitionsIcsContent(
 
 export function getPlanetNameEn(key: DashaPlanetKey): string {
   return PLANET_SPIRITUAL_PROFILES[key].nameEn;
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function buildPratyantardashaTimelineForAntardasha(
+  ...args: Parameters<typeof buildPratyantardashaTimelineForAntardashaCore>
+): ReturnType<typeof buildPratyantardashaTimelineForAntardashaCore> {
+  return attachDashaRowsPlain(buildPratyantardashaTimelineForAntardashaCore(...args));
+}
+
+export function buildFullAntardashaTimeline(
+  ...args: Parameters<typeof buildFullAntardashaTimelineCore>
+): ReturnType<typeof buildFullAntardashaTimelineCore> {
+  return attachDashaRowsPlain(buildFullAntardashaTimelineCore(...args));
 }

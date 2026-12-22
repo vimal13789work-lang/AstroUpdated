@@ -1,3 +1,4 @@
+import { attachDashaAlertPlain, type PlainReading } from './plainReading';
 import { KundaliData } from './vedicKundali';
 import {
   DashaPlanetKey,
@@ -41,6 +42,8 @@ const PLANET_SHORT_EN: Record<DashaPlanetKey, string> = {
 };
 
 export interface AntardashaTransitionAlertInfo {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: string;
   isWithinWindow: boolean;
   daysUntil: number;
@@ -153,7 +156,7 @@ function getNatalDignityNote(
   }
 }
 
-export function evaluateAntardashaTransitionAlert(
+function evaluateAntardashaTransitionAlertCore(
   dasha: VimshottariResult,
   referenceDate: Date,
   kundali?: KundaliData,
@@ -316,4 +319,11 @@ export function evaluateAntardashaTransitionAlert(
     peaceMantraTranslit: incomingProfile.sattvavajaya.peaceMantraTranslit,
     urgencyLevel: daysUntil <= 2 || isMahadashaShiftAlso ? 'imminent' : 'approaching',
   };
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function evaluateAntardashaTransitionAlert(
+  ...args: Parameters<typeof evaluateAntardashaTransitionAlertCore>
+): ReturnType<typeof evaluateAntardashaTransitionAlertCore> {
+  return attachDashaAlertPlain(evaluateAntardashaTransitionAlertCore(...args));
 }

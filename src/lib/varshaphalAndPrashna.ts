@@ -1,3 +1,4 @@
+import { attachPrashnaPlain, attachVarshaphalPlain, type PlainReading } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
   PLANET_NAMES_HI,
@@ -112,6 +113,8 @@ export interface TajikaYogaFinding {
 }
 
 export interface VarshaphalReport {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   targetYear: number;
   completedAge: number;
   solarReturnDate: Date;
@@ -300,7 +303,7 @@ function detectTajikaAspect(
   };
 }
 
-export function calculateVarshaphal(
+function calculateVarshaphalCore(
   natalKundali: KundaliData,
   targetYear: number,
   city: CityLocation,
@@ -608,6 +611,8 @@ export const PRASHNA_TOPICS: PrashnaTopicMeta[] = [
 ];
 
 export interface PrashnaReading {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   castAt: Date;
   castDateStrHi: string;
   castTimeStr: string;
@@ -628,7 +633,7 @@ export interface PrashnaReading {
   adviceHi: string;
 }
 
-export function calculatePrashnaKundali(params: {
+function calculatePrashnaKundaliCore(params: {
   topicId: PrashnaTopicId;
   questionText?: string;
   prashnaNumber?: number | null; // Optional 1..108 Prashna Sankhya
@@ -846,4 +851,17 @@ export function calculatePrashnaKundali(params: {
     factorsHi,
     adviceHi,
   };
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function calculateVarshaphal(
+  ...args: Parameters<typeof calculateVarshaphalCore>
+): ReturnType<typeof calculateVarshaphalCore> {
+  return attachVarshaphalPlain(calculateVarshaphalCore(...args));
+}
+
+export function calculatePrashnaKundali(
+  ...args: Parameters<typeof calculatePrashnaKundaliCore>
+): ReturnType<typeof calculatePrashnaKundaliCore> {
+  return attachPrashnaPlain(calculatePrashnaKundaliCore(...args));
 }

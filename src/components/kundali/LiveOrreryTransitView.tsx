@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { INDIAN_CITIES } from '../../data/indianCities';
@@ -1213,6 +1214,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                         {isEn ? `Daily action: ${plainGuide.dailyLifeStepEn}` : `दैनिक जीवन में उपयोग: ${plainGuide.dailyLifeStepHi}`}
                       </p>
                     </div>
+                    <PlainMeaning reading={selectedIngressEvent.plain} />
                   </div>
                 );
               })()}

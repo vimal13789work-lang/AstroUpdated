@@ -1,3 +1,4 @@
+import { attachPlannedMuhuratPlain, type PlainReading } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import { computeDailyRashifal } from './dailyRashifal';
 import { KundaliData, NAKSHATRA_NAMES_HI } from './vedicKundali';
@@ -75,6 +76,8 @@ export const MUHURAT_CATEGORY_SPECS: MuhuratCategorySpec[] = [
 ];
 
 export interface PlannedMuhuratOption {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: string;
   date: Date;
   dateKey: string;
@@ -162,7 +165,7 @@ function evaluateTarabala(
   return FAVORABLE_TARABALA.has(tara);
 }
 
-export function planBestUpcomingMuhurats(params: {
+function planBestUpcomingMuhuratsCore(params: {
   startDate: Date;
   city: CityLocation;
   kundali: KundaliData;
@@ -405,4 +408,11 @@ export function downloadMuhuratIcs(
   a.click();
   document.body.removeChild(a);
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function planBestUpcomingMuhurats(
+  ...args: Parameters<typeof planBestUpcomingMuhuratsCore>
+): ReturnType<typeof planBestUpcomingMuhuratsCore> {
+  return attachPlannedMuhuratPlain(planBestUpcomingMuhuratsCore(...args));
 }

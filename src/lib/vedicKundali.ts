@@ -1,3 +1,4 @@
+import { attachDoshPlain, type PlainReading } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
   calculatePlacidusSiderealCusps,
@@ -1592,6 +1593,8 @@ export function calculatePlanetaryAspects(kundali: KundaliData): KundaliAspectAn
 export type DoshSeverity = 'none' | 'mild' | 'moderate' | 'high';
 
 export interface KundaliDoshItem {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: 'mangal' | 'kaal-sarp' | 'pitra' | 'grahan' | 'guru-chandal' | 'sade-sati';
   nameHi: string;
   subtypeHi: string | null;
@@ -1648,7 +1651,7 @@ function isBetweenForwardArc(lon: number, startLon: number, endLon: number): boo
   return offset > 0.0001 && offset < span - 0.0001;
 }
 
-export function calculateKundaliDoshas(kundali: KundaliData): KundaliDoshReport {
+function calculateKundaliDoshasCore(kundali: KundaliData): KundaliDoshReport {
   const byKey = {} as Record<PlanetKey, KundaliPlanetPosition>;
   for (const p of kundali.planets) {
     byKey[p.key] = p;
@@ -2089,4 +2092,11 @@ export function getHeliocentricSnapshotAtTimestamp(
     saturn: project('saturn'),
     moonGeoSiderealLon: mod360(getMoonTropicalLon(jd) - ayanamsa),
   };
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function calculateKundaliDoshas(
+  ...args: Parameters<typeof calculateKundaliDoshasCore>
+): ReturnType<typeof calculateKundaliDoshasCore> {
+  return attachDoshPlain(calculateKundaliDoshasCore(...args));
 }

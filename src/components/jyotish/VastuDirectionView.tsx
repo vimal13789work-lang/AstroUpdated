@@ -1,3 +1,5 @@
+import { PlainMeaning } from '../common/PlainMeaning';
+import { plainVastuSector } from '../../lib/plainReading';
 import React, { useMemo, useState } from 'react';
 import {
   VASTU_SECTORS,
@@ -401,6 +403,7 @@ export const VastuDirectionView: React.FC<VastuDirectionViewProps> = ({
                 {isEn ? activeSector.remedyEn : activeSector.remedyHi}
               </span>
             </div>
+            <PlainMeaning reading={plainVastuSector(activeSector)} />
           </article>
 
           {/* Daily Travel Disha Shool Box */}

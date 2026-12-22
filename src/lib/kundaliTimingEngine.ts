@@ -1,3 +1,4 @@
+import { attachTimingPlain, type PlainReading } from './plainReading';
 /**
  * Kundali & Grah Gochar Timing Engine (कुंडली व गोचर कार्य मुहूर्त निर्णय इंजन)
  * Evaluates whether the current time / day / week / month / quarter is favorable
@@ -285,6 +286,8 @@ export interface TimingPrecautionItem {
 }
 
 export interface TimingEvaluationResult {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   activityId: TimingActivityId;
   horizon: TimingHorizonId;
   overallScore: number; // 0 to 100
@@ -448,7 +451,7 @@ const TARA_NAMES: { hi: string; en: string; good: boolean }[] = [
 /**
  * Evaluates timing for any chosen activity using real astronomical calculations.
  */
-export function evaluateKundaliGocharTiming(params: {
+function evaluateKundaliGocharTimingCore(params: {
   nativeChart: KundaliData;
   panchang: PanchangData;
   selectedDate: Date;
@@ -1903,4 +1906,11 @@ export function evaluateKundaliGocharTiming(params: {
       scoreBreakdown,
     },
   };
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function evaluateKundaliGocharTiming(
+  ...args: Parameters<typeof evaluateKundaliGocharTimingCore>
+): ReturnType<typeof evaluateKundaliGocharTimingCore> {
+  return attachTimingPlain(evaluateKundaliGocharTimingCore(...args));
 }

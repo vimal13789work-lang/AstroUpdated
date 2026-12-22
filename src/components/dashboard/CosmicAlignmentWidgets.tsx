@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { PanchangData, ChandraGocharData } from '../../lib/vedicPanchang';
 import { KundaliData } from '../../lib/vedicKundali';
@@ -106,6 +107,8 @@ export const CosmicAlignmentWidgets: React.FC<CosmicAlignmentWidgetsProps> = ({
           )}
         </div>
       </header>
+
+      <PlainMeaning reading={alignment.plain} />
 
       {/* 4 Colorful Compact Mini-Widgets */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">

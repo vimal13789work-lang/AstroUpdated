@@ -1,3 +1,4 @@
+import { attachCouplePlain, attachGrahaPowerPlain, type PlainReading } from './plainReading';
 import {
   KundaliData,
   KundaliPlanetPosition,
@@ -26,6 +27,8 @@ export type MaitriLevel =
 export type BaladiAvasthaKey = 'bala' | 'kumara' | 'yuva' | 'vriddha' | 'mrita';
 
 export interface PlanetPowerProfile {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   planet: KundaliPlanetPosition;
   baladiAvasthaKey: BaladiAvasthaKey;
   baladiAvasthaHi: string;
@@ -64,6 +67,8 @@ export interface ConjunctionPairInteraction {
 }
 
 export interface HouseConjunctionAnalysis {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   houseNumber: number;
   houseTitleHi: string;
   houseDomainHi: string;
@@ -81,6 +86,8 @@ export interface HouseConjunctionAnalysis {
 }
 
 export interface KundaliGrahaPowerReport {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   planetProfiles: PlanetPowerProfile[];
   strongestPlanet: PlanetPowerProfile;
   weakestPlanet: PlanetPowerProfile;
@@ -119,6 +126,8 @@ export interface CrossChartEnergyNote {
 }
 
 export interface CouplePowerDominanceReport {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   person1Name: string;
   person2Name: string;
   person1Power: number; // 0..100
@@ -451,7 +460,7 @@ function getStrengthTier(score: number): {
 // PART A: INDIVIDUAL KUNDALI GRAHA & NAKSHATRA POWER + CONJUNCTION DILUTION
 // ============================================================================
 
-export function calculateKundaliGrahaPowerReport(
+function calculateKundaliGrahaPowerReportCore(
   kundali: KundaliData
 ): KundaliGrahaPowerReport {
   const byKey = {} as Record<PlanetKey, KundaliPlanetPosition>;
@@ -919,7 +928,7 @@ function resolveLeader(
   };
 }
 
-export function calculateCouplePowerDominanceReport(
+function calculateCouplePowerDominanceReportCore(
   person1: KundaliData,
   person2: KundaliData
 ): CouplePowerDominanceReport {
@@ -2204,3 +2213,15 @@ export function calculatePartnerShadbalaAshtakavargaReport(
   };
 }
 
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function calculateKundaliGrahaPowerReport(
+  ...args: Parameters<typeof calculateKundaliGrahaPowerReportCore>
+): ReturnType<typeof calculateKundaliGrahaPowerReportCore> {
+  return attachGrahaPowerPlain(calculateKundaliGrahaPowerReportCore(...args));
+}
+
+export function calculateCouplePowerDominanceReport(
+  ...args: Parameters<typeof calculateCouplePowerDominanceReportCore>
+): ReturnType<typeof calculateCouplePowerDominanceReportCore> {
+  return attachCouplePlain(calculateCouplePowerDominanceReportCore(...args));
+}

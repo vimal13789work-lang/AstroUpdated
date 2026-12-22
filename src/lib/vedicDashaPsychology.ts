@@ -1,3 +1,4 @@
+import { attachDashaAnalysisPlain, type PlainReading } from './plainReading';
 import {
   DashaPlanetKey,
   DashaPlanetMeta,
@@ -1185,6 +1186,8 @@ export const DEEP_DASHA_PLANET_PROFILES: Record<
 };
 
 export interface ComprehensiveDashaAnalysis {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   mahaPlanet: DeepDashaPlanetProfile;
   antarPlanet: DeepDashaPlanetProfile;
   guidance: ReturnType<typeof buildDashaBhuktiGuidance>;
@@ -1338,7 +1341,7 @@ export const HOUSE_THEMES: Record<
   },
 };
 
-export function buildComprehensiveDashaAnalysis(
+function buildComprehensiveDashaAnalysisCore(
   dasha: VimshottariResult,
   kundali?: KundaliData
 ): ComprehensiveDashaAnalysis {
@@ -1438,4 +1441,11 @@ export function buildComprehensiveDashaAnalysis(
     interplaySynthesisEn,
     compositeGuna,
   };
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function buildComprehensiveDashaAnalysis(
+  ...args: Parameters<typeof buildComprehensiveDashaAnalysisCore>
+): ReturnType<typeof buildComprehensiveDashaAnalysisCore> {
+  return attachDashaAnalysisPlain(buildComprehensiveDashaAnalysisCore(...args));
 }

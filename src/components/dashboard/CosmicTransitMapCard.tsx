@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { CityLocation } from '../../data/indianCities';
@@ -1243,6 +1244,20 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
               </div>
             </div>
           )}
+
+          {/* चुने हुए (या अगले) बदलाव का आम भाषा में मतलब */}
+          <PlainMeaning
+            reading={
+              (
+                displayedIngresses.find((ev) => ev.dayIndex === inspectedDayIndex) ??
+                (showPersonalOverlay
+                  ? mapData.natalTriggers.find((tr) => tr.dayIndex === inspectedDayIndex)
+                  : undefined) ??
+                displayedIngresses.find((ev) => ev.dayIndex >= inspectedDayIndex) ??
+                displayedIngresses[0]
+              )?.plain
+            }
+          />
 
           {/* Notable House Ingress Events in 30-Day Window */}
           <div className="rounded-xl border border-sky-200/80 dark:border-sky-800/70 bg-white/75 dark:bg-dark-surface-container/70 p-2.5 flex flex-col gap-1.5">

@@ -1,3 +1,4 @@
+import { attachSectionPlain, type PlainReading } from './plainReading';
 import {
   KundaliData,
   KundaliDoshReport,
@@ -40,6 +41,8 @@ export interface HomeRemedyItem {
 }
 
 export interface SectionDeepAnalysis {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   sectionId: KundaliDeepSectionId;
   titleHi: string;
   subtitleHi: string;
@@ -340,7 +343,7 @@ function dedupeRemedies(items: HomeRemedyItem[]): HomeRemedyItem[] {
 // MAIN GENERATOR: DYNAMIC SECTION-SPECIFIC VEDIC ANALYSIS ENGINE
 // ============================================================================
 
-export function buildKundaliSectionDeepAnalysis(
+function buildKundaliSectionDeepAnalysisCore(
   sectionId: KundaliDeepSectionId,
   input: DeepAnalysisInput
 ): SectionDeepAnalysis {
@@ -1415,4 +1418,11 @@ export function buildKundaliSectionDeepAnalysis(
       };
     }
   }
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function buildKundaliSectionDeepAnalysis(
+  ...args: Parameters<typeof buildKundaliSectionDeepAnalysisCore>
+): ReturnType<typeof buildKundaliSectionDeepAnalysisCore> {
+  return attachSectionPlain(buildKundaliSectionDeepAnalysisCore(...args));
 }

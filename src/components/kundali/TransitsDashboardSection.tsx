@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -653,6 +654,7 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
                 <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
                   {isEn ? selectedIngress.summaryEn : selectedIngress.summaryHi}
                 </p>
+                <PlainMeaning reading={selectedIngress.plain} />
               </div>
             </div>
 

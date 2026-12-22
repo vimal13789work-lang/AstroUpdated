@@ -1,3 +1,4 @@
+import { attachJaiminiPlain, type PlainReading } from './plainReading';
 /**
  * Deep Parashari & Jaimini Kundali Calculation Engine
  * Implements authentic Panchadha Maitri (5-fold planetary friendship),
@@ -111,6 +112,8 @@ export interface JaiminiKarakaItem {
 }
 
 export interface JaiminiProfileReport {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   karakas: JaiminiKarakaItem[];
   atmakaraka: JaiminiKarakaItem;
   amatyakaraka: JaiminiKarakaItem;
@@ -219,7 +222,7 @@ const AK_LESSONS: Record<PlanetKey, { en: string; hi: string }> = {
   ketu: { en: 'Spiritual detachment and insight.', hi: 'आध्यात्मिक विवेक और सहज वैराग्य।' },
 };
 
-export function calculateJaiminiProfile(kundali: KundaliData): JaiminiProfileReport {
+function calculateJaiminiProfileCore(kundali: KundaliData): JaiminiProfileReport {
   const sevenKeys: PlanetKey[] = [
     'sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn',
   ];
@@ -437,4 +440,11 @@ export function buildJyotishPassportText(params: {
       .join(', ')}`,
   ];
   return lines.join('\n');
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function calculateJaiminiProfile(
+  ...args: Parameters<typeof calculateJaiminiProfileCore>
+): ReturnType<typeof calculateJaiminiProfileCore> {
+  return attachJaiminiPlain(calculateJaiminiProfileCore(...args));
 }

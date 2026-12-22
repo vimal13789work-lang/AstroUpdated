@@ -1,3 +1,4 @@
+import { plainMuhuratEntry, type PlainReading } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
   HINDI_MONTHS_GREGORIAN,
@@ -223,6 +224,8 @@ export function getRegionalPanchangTradition(
 }
 
 export interface MuhuratDateEntry {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   id: string;
   category: MuhuratEventCategoryId;
   date: Date;
@@ -572,6 +575,14 @@ function pickRegionalMuhuratWindows(
 }
 
 function evaluateCategoryForDay(
+  ...args: Parameters<typeof evaluateCategoryForDayCore>
+): MuhuratDateEntry | null {
+  const entry = evaluateCategoryForDayCore(...args);
+  if (entry) entry.plain = plainMuhuratEntry(entry);
+  return entry;
+}
+
+function evaluateCategoryForDayCore(
   p: PanchangData,
   category: MuhuratEventCategoryId,
   tradition: RegionalTraditionInfo,

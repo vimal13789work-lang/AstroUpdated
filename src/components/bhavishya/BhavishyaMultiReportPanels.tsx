@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
 import { useAppSettings } from '../../context/AppSettingsContext';
@@ -237,6 +238,7 @@ export const GrandConsensusDecisionPanel: React.FC<{
             <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
               {isEn ? active.masterReasoningEn : active.masterReasoningHi}
             </p>
+            <PlainMeaning reading={active.plain} />
             <code className="text-[10px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant pt-1 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 break-all">
               {active.formulaStr}
             </code>
@@ -368,6 +370,7 @@ export const DiscrepancyResolverPanel: React.FC<{
             <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
               {isEn ? report.summaryEn : report.summaryHi}
             </p>
+            <PlainMeaning reading={report.plain} />
           </div>
 
           <SmallResultPill
@@ -511,6 +514,7 @@ export const DiscrepancyResolverPanel: React.FC<{
                   <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                     {isEn ? card.whyDisagreeEn : card.whyDisagreeHi}
                   </p>
+                  <PlainMeaning reading={card.plain} />
                 </div>
 
                 <div className="flex flex-col gap-1 rounded border border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-2.5">
@@ -758,6 +762,7 @@ export const TripleConvergenceTimelinePanel: React.FC<{
               <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                 {isEn ? active.reasoningEn : active.reasoningHi}
               </p>
+              <PlainMeaning reading={active.plain} />
             </div>
             <div className="rounded border border-amber-700/25 dark:border-amber-500/25 bg-amber-50/40 dark:bg-amber-950/20 p-2.5 flex flex-col gap-1">
               <span className="font-bold text-amber-900 dark:text-amber-300">
@@ -898,6 +903,7 @@ export const KarmicDebtAuditorPanel: React.FC<{
               {isEn ? audit.nadiAxisLessonEn : audit.nadiAxisLessonHi}{' '}
               {isEn ? audit.palmKarmicLinkEn : audit.palmKarmicLinkHi}
             </p>
+            <PlainMeaning reading={audit.plain} />
           </div>
         </div>
       </div>
@@ -1025,6 +1031,7 @@ export const LiveTriClockPilotPanel: React.FC<{
             <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn ? cur.reasoningEn : cur.reasoningHi}
             </p>
+            <PlainMeaning reading={cur.plain} />
           </div>
 
           <SmallResultPill
@@ -1177,6 +1184,7 @@ export const LiveTriClockPilotPanel: React.FC<{
               <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                 {isEn ? inspected.reasoningEn : inspected.reasoningHi}
               </p>
+              <PlainMeaning reading={inspected.plain} />
               <code className="text-[10px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {inspected.formulaStr}
               </code>
@@ -1311,6 +1319,7 @@ export const EightCrisisResolutionPanel: React.FC<{
             <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
               {isEn ? active.rootCauseEn : active.rootCauseHi}
             </p>
+            <PlainMeaning reading={active.plain} />
           </div>
 
           <SmallResultPill

@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import {
   Area,
@@ -1133,6 +1134,8 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                 ))}
               </div>
 
+              <PlainMeaning reading={natalProfile.plain} />
+
               <footer className="pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1">
                 <span className="text-xs font-semibold text-light-primary dark:text-dark-primary">
                   {isEn ? dailyPulse.activeDashaThemeEn : dailyPulse.activeDashaThemeHi}
@@ -1206,6 +1209,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                 </span>
                 {isEn ? dailyPulse.mindToneEn : dailyPulse.mindToneHi}
               </div>
+              <PlainMeaning reading={dailyPulse.plain} />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant">
                 <div className="flex flex-col gap-1.5">
@@ -1375,6 +1379,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
               <p className="text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                 {coupleDominance.householdBossHeadlineHi} — {coupleDominance.householdBossDetailHi}
               </p>
+              <PlainMeaning reading={coupleDominance.plain} />
 
               <div className="flex flex-col gap-3">
                 {coupleDominance.lifeFields.slice(0, 4).map((field) => {

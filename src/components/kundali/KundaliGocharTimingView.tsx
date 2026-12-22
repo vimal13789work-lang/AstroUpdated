@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useState, useMemo } from 'react';
 import { CityLocation } from '../../data/indianCities';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -312,6 +313,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
               <p className="text-xs sm:text-sm text-light-on-surface/90 dark:text-dark-on-surface/90 mt-1 max-w-2xl leading-relaxed">
                 {isEn ? evaluation.verdictDescriptionEn : evaluation.verdictDescriptionHi}
               </p>
+              <PlainMeaning reading={evaluation.plain} />
             </div>
           </div>
 

@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import {
   PanchangData,
@@ -372,6 +373,7 @@ export const FullPanchangTableView: React.FC<FullPanchangTableViewProps> = ({
                     <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1 leading-relaxed">
                       {limb.guidanceHi}
                     </p>
+                    <PlainMeaning reading={limb.plain} />
                   </td>
                   <td className="px-5 py-3.5 align-top whitespace-nowrap text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     <div>{limb.deityHi}</div>

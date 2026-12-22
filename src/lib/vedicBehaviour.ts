@@ -1,3 +1,4 @@
+import { attachNaturePlain, attachPulsePlain, type PlainReading } from './plainReading';
 import { PanchangData } from './vedicPanchang';
 import { KundaliData } from './vedicKundali';
 import { DashaPlanetKey, VimshottariResult } from './vimshottariDasha';
@@ -31,6 +32,8 @@ export interface BehaviourCheckInEntry {
 }
 
 export interface NatalBehaviourProfile {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   archetypeHi: string;
   archetypeEn: string;
   tattvaHi: string;
@@ -48,6 +51,8 @@ export interface NatalBehaviourProfile {
 }
 
 export interface DailyBehaviourPulse {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   harmonyScore: number; // 45..96
   weatherLabelHi: string;
   weatherLabelEn: string;
@@ -269,10 +274,11 @@ const DASHA_BEHAVIOUR_THEMES: Record<
   },
 };
 
-export function computeNatalBehaviourProfile(
+function computeNatalBehaviourProfileCore(
   kundali: KundaliData
 ): NatalBehaviourProfile {
-  const tattvaKey = kundali.avakahada.tattvaHi;
+  // avakahada stores 'अग्नि तत्व'; the table keys are just 'अग्नि'. Without this, every chart fell back to पृथ्वी.
+  const tattvaKey = kundali.avakahada.tattvaHi.replace(/\s*तत्व$/, '').trim();
   const traits = ELEMENT_TRAITS[tattvaKey] ?? ELEMENT_TRAITS['पृथ्वी'];
 
   return {
@@ -293,7 +299,7 @@ export function computeNatalBehaviourProfile(
   };
 }
 
-export function calculateDailyBehaviourPulse(
+function calculateDailyBehaviourPulseCore(
   panchang: PanchangData,
   kundali: KundaliData,
   dasha: VimshottariResult
@@ -410,4 +416,17 @@ export function deleteBehaviourCheckIn(id: string): BehaviourCheckInEntry[] {
     // Ignore storage quota errors
   }
   return updated;
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function computeNatalBehaviourProfile(
+  ...args: Parameters<typeof computeNatalBehaviourProfileCore>
+): ReturnType<typeof computeNatalBehaviourProfileCore> {
+  return attachNaturePlain(computeNatalBehaviourProfileCore(...args));
+}
+
+export function calculateDailyBehaviourPulse(
+  ...args: Parameters<typeof calculateDailyBehaviourPulseCore>
+): ReturnType<typeof calculateDailyBehaviourPulseCore> {
+  return attachPulsePlain(calculateDailyBehaviourPulseCore(...args));
 }

@@ -1,3 +1,4 @@
+import { attachRankedMuhuratPlain, type PlainReading } from './plainReading';
 import type { CityLocation } from '../data/indianCities';
 import {
   TarabalaResult,
@@ -29,6 +30,8 @@ export interface ParticipantAlignmentDetail {
 }
 
 export interface RankedPersonalMuhurat {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   entry: MuhuratDateEntry;
   collectiveScore: number; // 0..100
   allAligned: boolean;
@@ -73,7 +76,7 @@ export function evaluateChandrabala(
   };
 }
 
-export function findMultiPersonMuhurats(params: {
+function findMultiPersonMuhuratsCore(params: {
   startDate: Date;
   city: CityLocation;
   category: MuhuratEventCategoryId;
@@ -155,4 +158,11 @@ export function findMultiPersonMuhurats(params: {
   });
 
   return ranked;
+}
+
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function findMultiPersonMuhurats(
+  ...args: Parameters<typeof findMultiPersonMuhuratsCore>
+): ReturnType<typeof findMultiPersonMuhuratsCore> {
+  return attachRankedMuhuratPlain(findMultiPersonMuhuratsCore(...args));
 }

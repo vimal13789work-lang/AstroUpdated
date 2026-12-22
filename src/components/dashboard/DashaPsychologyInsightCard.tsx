@@ -1,3 +1,5 @@
+import { PlainMeaning } from '../common/PlainMeaning';
+import { buildComprehensiveDashaAnalysis } from '../../lib/vedicDashaPsychology';
 import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -213,6 +215,8 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
 
   const maha = dasha.activeMahadasha.planet;
   const antar = dasha.activeAntardasha.planet;
+
+  const plainDasha = useMemo(() => buildComprehensiveDashaAnalysis(dasha, kundali).plain, [dasha, kundali]);
 
   // Compute classical Dasha-Bhukti guidance & synthesis
   const guidance = useMemo(() => buildDashaBhuktiGuidance(maha, antar), [maha, antar]);
@@ -463,6 +467,7 @@ export const DashaPsychologyInsightCard: React.FC<DashaPsychologyInsightCardProp
         <p className="text-xs sm:text-[13px] leading-relaxed text-light-on-surface dark:text-dark-on-surface font-medium">
           {synthesisSummary}
         </p>
+      <PlainMeaning reading={plainDasha} />
 
         {/* Natal Chart House Anchors (Vedic Profile Integration) */}
         {(mahaNatal || antarNatal) && (

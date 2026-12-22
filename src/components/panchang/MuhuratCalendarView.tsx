@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { CityLocation } from '../../data/indianCities';
 import {
@@ -372,6 +373,7 @@ export const MuhuratCalendarView: React.FC<MuhuratCalendarViewProps> = ({
                     <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
                       {entry.summaryHi}
                     </p>
+                    <PlainMeaning reading={entry.plain} />
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">

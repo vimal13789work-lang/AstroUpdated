@@ -1,3 +1,5 @@
+import { PlainMeaning } from '../common/PlainMeaning';
+import { plainFaceReading } from '../../lib/plainReading';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Camera,
@@ -544,6 +546,7 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
                 <p className="text-[11px] font-medium text-amber-900 dark:text-amber-200 leading-relaxed">
                   {isEn ? result.kundaliCorrelationEn : result.kundaliCorrelationHi}
                 </p>
+                <PlainMeaning reading={result.plain ?? plainFaceReading(result)} />
               </div>
 
               {/* Photo Validity Telemetry & Warnings */}

@@ -1,3 +1,4 @@
+import { attachMomentPlain, attachPanchangPlain, type PlainReading } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
   calculateHighPrecisionMoonRiseSet,
@@ -47,6 +48,8 @@ export interface ActiveHoraState {
 }
 
 export interface PanchangLimbDetail {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   key: 'tithi' | 'vara' | 'nakshatra' | 'yoga' | 'karana';
   labelHi: string;
   nameHi: string;
@@ -118,6 +121,8 @@ export interface PanchangData {
 }
 
 export interface MomentInspection {
+  /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
+  plain?: PlainReading;
   minuteOfDay: number;
   isDaytime: boolean;
   sunProgress: number; // 0 at sunrise, 0.5 at solar noon, 1 at sunset; <0 or >1 at night
@@ -898,7 +903,7 @@ export function formatCoordsHi(lat: number, lon: number): string {
 // MAIN PANCHANG & FULL-DAY MUHURAT CALCULATOR
 // ============================================================================
 
-export function calculateVedicPanchang(inputDate: Date, city: CityLocation): PanchangData {
+function calculateVedicPanchangCore(inputDate: Date, city: CityLocation): PanchangData {
   const year = inputDate.getFullYear();
   const month = inputDate.getMonth() + 1;
   const day = inputDate.getDate();
@@ -1535,7 +1540,7 @@ export function calculateVedicPanchang(inputDate: Date, city: CityLocation): Pan
 // INTERACTIVE MOMENT INSPECTOR (FOR SOLAR DIAL & SCRUBBER)
 // ============================================================================
 
-export function inspectMomentOfDay(panchang: PanchangData, minuteOfVedicDay: number): MomentInspection {
+function inspectMomentOfDayCore(panchang: PanchangData, minuteOfVedicDay: number): MomentInspection {
   // minuteOfVedicDay ranges from sunriseMinutes - 100 to nextSunriseMinutes
   const activeShubh = panchang.shubhMuhurats.filter(
     (w) => minuteOfVedicDay >= w.startMinutes && minuteOfVedicDay < w.endMinutes
@@ -2567,6 +2572,15 @@ export function generateMonthlyLunarPhaseCalendar(
   };
 }
 
+/* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
+export function calculateVedicPanchang(
+  ...args: Parameters<typeof calculateVedicPanchangCore>
+): ReturnType<typeof calculateVedicPanchangCore> {
+  return attachPanchangPlain(calculateVedicPanchangCore(...args));
+}
 
-
-
+export function inspectMomentOfDay(
+  ...args: Parameters<typeof inspectMomentOfDayCore>
+): ReturnType<typeof inspectMomentOfDayCore> {
+  return attachMomentPlain(inspectMomentOfDayCore(...args));
+}

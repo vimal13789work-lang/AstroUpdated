@@ -1,3 +1,5 @@
+import { PlainMeaning } from '../common/PlainMeaning';
+import { plainDreamSymbol } from '../../lib/plainReading';
 import React, { useMemo, useState } from 'react';
 import type { PanchangData } from '../../lib/vedicPanchang';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
@@ -419,6 +421,7 @@ export const SwapnaShastraView: React.FC<SwapnaShastraViewProps> = ({
                       {pickLang(languageMode, 'व्यवहार सुझाव:', 'Practice:')}{' '}
                       {isEn ? sym.behaviourCueEn : sym.behaviourCueHi}
                     </p>
+                    <PlainMeaning reading={plainDreamSymbol(sym)} />
                   </div>
                 ))}
               </div>

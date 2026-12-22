@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { INDIAN_CITIES } from '../../data/indianCities';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -416,6 +417,8 @@ export const PersonalMuhuratFinderView: React.FC<PersonalMuhuratFinderViewProps>
                     {pickLang(languageMode, 'राहुकाल:', 'Rahu Kaal:')} {item.entry.rahuKaalRangeHi}
                   </span>
                 </div>
+
+                <PlainMeaning reading={item.plain} />
 
                 {/* Participant Matrix */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
