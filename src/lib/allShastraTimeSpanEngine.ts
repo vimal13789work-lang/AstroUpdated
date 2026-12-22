@@ -23,6 +23,7 @@
  */
 
 import type { AshtakavargaReport } from './ashtakavarga';
+import { faceSelectionFor, loadBodyScans } from './bodyScans';
 import { calculateAyurJyotish } from './ayurJyotishEngine';
 import { loadAngoothaReadings } from './angoothaPhotoEngine';
 import {
@@ -39,7 +40,6 @@ import {
   calculateGanitiyaNumerology,
   calculatePersonalCycle,
   getRecommendedPalmSelection,
-  getRecommendedSamudrika,
   getRecommendedThumbPattern,
   THUMB_PATTERNS,
 } from './bhavishyaVidyaEngine';
@@ -397,7 +397,7 @@ export function evaluateAllShastrasForTimeSpan(
   const chineseStart = calculateChineseAstrology(kundali.birthDateStr);
   const chougan = computeChouganDestinyCross(kundali);
   const foreheadLines = computeForeheadLines(kundali);
-  const samudrika = analyzeSamudrikaVidya(getRecommendedSamudrika(kundali));
+  const samudrika = analyzeSamudrikaVidya(faceSelectionFor(kundali, loadBodyScans()));
   const ramal = buildRamalPrashnavali(
     [
       (start.getDate() % 4) + 1,

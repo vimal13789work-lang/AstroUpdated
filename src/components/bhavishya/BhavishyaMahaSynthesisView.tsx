@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
 import type { BhavishyaSubViewId, KundaliSubViewId } from '../../types/navigation';
 import type { PanchangData } from '../../lib/vedicPanchang';
-import { useUserProfile } from '../../context/UserProfileContext';
+import { useBodyScans, useUserProfile } from '../../context/UserProfileContext';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { formatDigits } from '../../lib/numeralUtils';
 import { BHAVISHYA_VIDYA_TABS } from './BhavishyaVidyaWorkspace';
@@ -13,8 +13,6 @@ import {
   calculateGanitiyaNumerology,
   buildNandiNadiReport,
   analyzeHastarekha,
-  getRecommendedPalmSelection,
-  getRecommendedThumbPattern,
   THUMB_PATTERNS,
   calculateChineseAstrology,
 } from '../../lib/bhavishyaVidyaEngine';
@@ -47,6 +45,8 @@ import {
   TripleConvergenceTimelinePanel,
 } from './BhavishyaMultiReportPanels';
 import { buildUnifiedLifeForecastReport } from '../../lib/dashaGocharAshtakavargaEngine';
+import { buildCombinedVerdict } from '../../lib/combinedVerdict';
+import { palmSelectionFor, thumbPatternFor } from '../../lib/bodyScans';
 import { UnifiedTriSynthesisForecastView } from './UnifiedTriSynthesisForecastView';
 import { AllShastraTimeSpanView } from './AllShastraTimeSpanView';
 import {
@@ -144,6 +144,8 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
     dasha,
     ashtakavargaReport,
     birthCity,
+    doshReport,
+    yogasReport,
   } = useUserProfile();
 
   const [modeGroup, setModeGroup] = useState<SynthesisModeGroup>('forecast');
@@ -268,10 +270,11 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
 
   const nandiNadi = useMemo(() => buildNandiNadiReport(kundali), [kundali]);
 
-  const palmSel = useMemo(() => getRecommendedPalmSelection(kundali), [kundali]);
+  const bodyScans = useBodyScans();
+  const palmSel = useMemo(() => palmSelectionFor(kundali, bodyScans), [kundali, bodyScans]);
   const hastarekha = useMemo(() => analyzeHastarekha(palmSel), [palmSel]);
 
-  const thumbPatternId = useMemo(() => getRecommendedThumbPattern(kundali), [kundali]);
+  const thumbPatternId = useMemo(() => thumbPatternFor(kundali, bodyScans), [kundali, bodyScans]);
   const thumbMeta = THUMB_PATTERNS[thumbPatternId];
 
   const chinese = useMemo(
@@ -442,29 +445,34 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
     [kundali, effectiveTransitKundali, effectiveDasha, ashtakavargaReport, effectiveDate]
   );
 
-  // Composite Life Power Index
-  const compositeScores = [
-    numerology.harmonyScore,
-    nandiNadi.verdict.goodPct,
-    hastarekha.verdict.goodPct,
-    thumbMeta.verdict.goodPct,
-    chinese.verdict.goodPct,
-    swara.verdict.goodPct,
-    ramal.verdict.goodPct,
-  ];
-  const overallCosmicIndex = Math.round(
-    compositeScores.reduce((acc, v) => acc + v, 0) / compositeScores.length
+  // कुंडली पेज, होम और PDF वाला ही मिला-जुला नतीजा, ताकि हर जगह एक ही अंक दिखे
+  const combined = useMemo(
+    () =>
+      buildCombinedVerdict({
+        kundali,
+        transitKundali: effectiveTransitKundali,
+        ashtakavargaReport,
+        doshReport,
+        yogasReport,
+        dasha: effectiveDasha,
+        date: effectiveDate,
+        bodyScans,
+      }),
+    [kundali, effectiveTransitKundali, ashtakavargaReport, doshReport, yogasReport, effectiveDasha, effectiveDate, bodyScans]
   );
+  const overallCosmicIndex = combined.score;
 
   // 4 Cardinal Life Spheres Diagnostics
   const lifeSpheres: LifeSphereDiagnostic[] = useMemo(
-    () => [
+    () => {
+      const areaScore = (id: string) => combined.areas.find((x) => x.id === id)?.score ?? combined.score;
+      return [
       {
         id: 'health',
         titleHi: 'आरोग्य, शारीरिक स्फूर्ति व प्राण-ऊर्जा',
         titleEn: 'Health, Vitality & Prana Energy',
         icon: 'vital_signs',
-        score: Math.round((hastarekha.scores[0]?.pct + swara.verdict.goodPct) / 2) || 82,
+        score: areaScore('health'),
         rulerHi: 'सूर्य, मंगल एवं प्राण स्वरोदय',
         rulerEn: 'Sun, Mars & Breath Rhythm',
         dayToDayImpactHi: 'प्रातःकाल जागने पर शारीरिक स्फूर्ति, कार्य के दौरान सहनशक्ति, पाचन और दिनभर की ताजगी सीधे इस क्षेत्र से नियंत्रित होती है। जब यह ऊर्जा संतुलित होती है तो व्यक्ति बिना थकान महसूस किए लंबे समय तक एकाग्र रहता है।',
@@ -489,7 +497,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
         titleHi: 'आजीविका, धन-प्रवाह व कर्म-सिद्धि',
         titleEn: 'Career, Wealth Circulation & Karma Execution',
         icon: 'trending_up',
-        score: Math.round((nandiNadi.verdict.goodPct + numerology.harmonyScore + hastarekha.scores[3]?.pct) / 3) || 84,
+        score: Math.round((areaScore('work') + areaScore('money')) / 2),
         rulerHi: 'शनि (कर्म), गुरु (जीव) व भाग्यांक',
         rulerEn: 'Saturn, Jupiter & Destiny Root',
         dayToDayImpactHi: 'कार्यालय में निर्णय-शक्ति, व्यापारिक लेन-देन, ग्राहक-संबंध और लंबे समय से अटके कार्यों को पूरा करने की गति इसी से निर्धारित होती है। यह धन संचय और अप्रत्याशित वित्तीय लाभ की नींव है।',
@@ -514,7 +522,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
         titleHi: 'दांपत्य, पारिवारिक सौहार्द व संबंध',
         titleEn: 'Marriage, Family Harmony & Bonds',
         icon: 'favorite',
-        score: Math.round((hastarekha.scores[2]?.pct + numerology.nameNumber * 8) / 2) || 80,
+        score: areaScore('marriage'),
         rulerHi: 'शुक्र, चन्द्र व हृदयांक',
         rulerEn: 'Venus, Moon & Soul Urge',
         dayToDayImpactHi: 'जीवनसाथी के साथ संवाद की मधुरता, पारिवारिक वातावरण में शांति, दूसरों के दृष्टिकोण को समझने की संवेदनशीलता और घर लौटने पर मिलने वाला सुकून इसी क्षेत्र पर निर्भर करता है।',
@@ -539,7 +547,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
         titleHi: 'मानसिक शांति, विवेक व आंतरिक स्पष्टता',
         titleEn: 'Mental Peace, Intellect & Inner Vision',
         icon: 'psychology',
-        score: Math.round((hastarekha.scores[1]?.pct + swara.verdict.goodPct) / 2) || 85,
+        score: areaScore('mind'),
         rulerHi: 'बुध, चन्द्र व इड़ा नाड़ी',
         rulerEn: 'Mercury, Moon & Ida Current',
         dayToDayImpactHi: 'तनावपूर्ण परिस्थितियों में मानसिक संतुलन बनाए रखना, त्वरित व सही निर्णय लेना, आत्म-संदेह से मुक्ति और रात में गहरी शांतिपूर्ण निद्रा इसी से प्राप्त होती है।',
@@ -559,8 +567,9 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
           'Feed soaked green lentils (Moong) to birds on Wednesdays for Mercury clarity.'
         ]
       }
-    ],
-    [hastarekha, swara, nandiNadi, numerology]
+    ];
+    },
+    [combined]
   );
 
   const filteredSpheres =
@@ -822,10 +831,10 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
             <SmallResultPill
               percentage={overallCosmicIndex}
               label={isEn ? 'Cosmic Resonance' : 'समग्र जीवन शक्ति'}
-              tone={overallCosmicIndex >= 80 ? 'good' : overallCosmicIndex <= 60 ? 'caution' : 'mixed'}
-              calculationReasonHi={`१४ भविष्य विद्याओं का भारित संश्लेषण: मूलांक-भाग्यांक (${numerology.harmonyScore}%) + नंदी नाड़ी (${nandiNadi.verdict.goodPct}%) + हस्तरेखा (${hastarekha.verdict.goodPct}%) + अंगूठा शास्त्र (${thumbMeta.verdict.goodPct}%) + स्वरोदय प्राण (${swara.verdict.goodPct}%) + चीनी राशि (${chinese.verdict.goodPct}%) + रमल (${ramal.verdict.goodPct}%) का औसत = ${overallCosmicIndex}%`}
-              calculationReasonEn={`14-Oracle Weighted Synthesis: Numerology (${numerology.harmonyScore}%) + Nadi (${nandiNadi.verdict.goodPct}%) + Palmistry (${hastarekha.verdict.goodPct}%) + Thumb (${thumbMeta.verdict.goodPct}%) + Swara (${swara.verdict.goodPct}%) + Chinese (${chinese.verdict.goodPct}%) + Ramal (${ramal.verdict.goodPct}%) average = ${overallCosmicIndex}%`}
-              calculationFormula={`(${compositeScores.join(' + ')}) / 7 = ${overallCosmicIndex}%`}
+              tone={combined.tone === 'care' ? 'caution' : combined.tone}
+              calculationReasonHi={`${combined.areas.map((x) => `${x.titleHi} ${x.score}`).join(' + ')} का औसत = ${overallCosmicIndex}`}
+              calculationReasonEn={`Average of ${combined.areas.map((x) => `${x.titleEn} ${x.score}`).join(' + ')} = ${overallCosmicIndex}`}
+              calculationFormula={`(${combined.areas.map((x) => x.score).join(' + ')}) / ${combined.areas.length} = ${overallCosmicIndex}%`}
               contextTitleHi="समग्र भविष्य विद्या सूचकांक"
               contextTitleEn="Master Cosmic Resilience Index"
               size="md"

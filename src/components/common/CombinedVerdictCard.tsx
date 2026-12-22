@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
-import { useUserProfile } from '../../context/UserProfileContext';
+import { useBodyScans, useUserProfile } from '../../context/UserProfileContext';
 import { buildCombinedVerdict } from '../../lib/combinedVerdict';
 import { formatDigits } from '../../lib/numeralUtils';
 import type { PlainTone } from '../../lib/plainReading';
@@ -16,11 +16,12 @@ const DOT: Record<PlainTone, string> = {
 export const CombinedVerdictCard: React.FC = () => {
   const { languageMode, numeralStyle } = useAppSettings();
   const { kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, selectedDate } = useUserProfile();
+  const bodyScans = useBodyScans();
   const isEn = languageMode === 'en';
   const fmt = (v: string | number) => formatDigits(v, numeralStyle);
   const verdict = useMemo(
-    () => buildCombinedVerdict({ kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, date: selectedDate }),
-    [kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, selectedDate]
+    () => buildCombinedVerdict({ kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, date: selectedDate, bodyScans }),
+    [kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, selectedDate, bodyScans]
   );
 
   return (
@@ -66,6 +67,13 @@ export const CombinedVerdictCard: React.FC = () => {
           </details>
         ))}
       </div>
+      {!bodyScans.palm && !bodyScans.thumb && !bodyScans.face && (
+        <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          {isEn
+            ? 'Scan your palm or thumb in the Bhavishya section and it will count here too.'
+            : 'भविष्य वाले हिस्से में हथेली या अंगूठा स्कैन करेंगे तो वह भी इसमें जुड़ जाएगा।'}
+        </p>
+      )}
     </section>
   );
 };

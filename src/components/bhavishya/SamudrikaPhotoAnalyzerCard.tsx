@@ -16,6 +16,8 @@ import type { AppLanguageMode } from '../../lib/i18n';
 import type { KundaliData } from '../../lib/vedicKundali';
 import type { SamudrikaSelection } from '../../lib/bhavishyaVidyaEngine';
 import { useAppSettings } from '../../context/AppSettingsContext';
+import { useUserProfile } from '../../context/UserProfileContext';
+import { faceChartMatch } from '../../lib/bodyScans';
 import { formatDigits } from '../../lib/numeralUtils';
 import { compressHandImage, loadImageElement } from '../../lib/handPhotoEngine';
 import {
@@ -44,6 +46,7 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
 }) => {
   const isEn = languageMode === 'en';
   const { numeralStyle } = useAppSettings();
+  const { activeProfileId: profileId } = useUserProfile();
   const fmt = useCallback((v: string | number) => formatDigits(v, numeralStyle), [numeralStyle]);
 
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -71,7 +74,7 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
   const [showTriBhagGuides, setShowTriBhagGuides] = useState<boolean>(true);
 
   const [savedReadings, setSavedReadings] = useState<SavedSamudrikaPhotoReading[]>(() =>
-    loadSamudrikaReadings()
+    loadSamudrikaReadings(profileId)
   );
 
   // Warm MediaPipe FaceLandmarker + PoseLandmarker silently in background
@@ -118,6 +121,7 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
           onApplySamudrikaSelection(analyzed.recommendedSelection);
           if (shouldSave) {
             const updated = saveSamudrikaReading({
+              profileId,
               scanMode: nextMode,
               languageMode,
               thumbnailDataUrl,
@@ -137,7 +141,7 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
         setIsAnalyzing(false);
       }
     },
-    [languageMode, kundali, onApplySamudrikaSelection, isEn]
+    [languageMode, kundali, onApplySamudrikaSelection, isEn, profileId]
   );
 
   const handleFile = useCallback(
@@ -222,7 +226,7 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
   };
 
   const handleDeleteSaved = (id: string) => {
-    setSavedReadings(deleteSamudrikaReading(id));
+    setSavedReadings(deleteSamudrikaReading(id, profileId));
   };
 
   return (
@@ -544,7 +548,7 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
                   {isEn ? result.summaryEn : result.summaryHi}
                 </p>
                 <p className="text-[11px] font-medium text-amber-900 dark:text-amber-200 leading-relaxed">
-                  {isEn ? result.kundaliCorrelationEn : result.kundaliCorrelationHi}
+                  {faceChartMatch(result, kundali, isEn)}
                 </p>
                 <PlainMeaning reading={result.plain ?? plainFaceReading(result)} />
               </div>

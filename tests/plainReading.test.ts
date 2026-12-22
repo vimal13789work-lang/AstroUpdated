@@ -85,6 +85,8 @@ import { readAiPlain } from '../server/app';
 
 import { autoPlain, attachDoshPlain, attachYogaPlain, attachConsensusPlain, withPlain } from '../src/lib/plainReading';
 import { buildCombinedVerdict } from '../src/lib/combinedVerdict';
+import { loadBodyScans } from '../src/lib/bodyScans';
+import { saveHandPhotoReading } from '../src/lib/handPhotoEngine';
 import { buildRashiPsychology } from '../src/lib/rashiPsychology';
 
 const DELHI = INDIAN_CITIES.find((c) => c.id === 'delhi')!;
@@ -367,7 +369,7 @@ test('Combined verdict joins the engines and moves when any of them moves', () =
   for (const i of [0, 1, 2]) {
     const v = buildCombinedVerdict(setup(i));
     check('combined', v.plain);
-    assert.equal(v.areas.length, 5);
+    assert.equal(v.areas.length, 6);
     v.areas.forEach((a) => {
       check(`area ${a.id}`, a.plain);
       assert.ok(a.evidence.length >= 5);
@@ -398,5 +400,39 @@ test('PDF summary agrees with the screen and never repeats a line', () => {
     screen.areas.forEach((a) => assert.deepEqual(items.find((x) => x.id === `area-${a.id}`)?.reading, a.plain));
     const whole = items.map((x) => `${x.titleHi}|${x.reading.meaningHi}|${x.reading.effectHi}`);
     assert.equal(new Set(whole).size, whole.length, 'same result shown twice');
+  }
+});
+
+test('A real palm or thumb scan counts, belongs to one person, and a guess never counts', () => {
+  const store = new Map<string, string>();
+  (globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+  };
+  try {
+    const line = (key: string, strength: number) => ({ key, nameHi: key, nameEn: key, appearance: '', strength, interpretation: '' });
+    const palm = (s: number) => ({ isValidHand: true, majorLines: ['life', 'head', 'heart', 'fate', 'sun'].map((k) => line(k, s)), lineMappings: {} });
+    const base = { createdAt: '', handNote: 'auto', languageMode: 'hi', thumbnailDataUrl: '' };
+    store.set('surya_panchang_active_family_id_v1', 'a');
+    store.set('surya_panchang_family_profiles_v1', JSON.stringify([{ id: 'a', relationHi: 'स्वयं' }, { id: 'b' }]));
+    // पुराने स्कैन पर मालिक का नाम नहीं था
+    store.set('astropi_hand_photo_readings_v1', JSON.stringify([{ ...base, id: 'old', analysis: palm(60) }]));
+    assert.ok(loadBodyScans('a').palm);
+    assert.equal(loadBodyScans('b').palm, undefined);
+    saveHandPhotoReading({ ...base, id: 'new-b', profileId: 'b', analysis: palm(30) } as never);
+    assert.equal(loadBodyScans('a').palm?.majorLines[0].strength, 60);
+    assert.equal(loadBodyScans('b').palm?.majorLines[0].strength, 30);
+
+    const p = setup(0);
+    const none = buildCombinedVerdict(p);
+    assert.ok(none.areas.every((a) => a.evidence.every((e) => !['palm', 'thumb', 'face'].includes(e.id))));
+    const strong = buildCombinedVerdict({ ...p, bodyScans: { palm: palm(92) as never } });
+    const weak = buildCombinedVerdict({ ...p, bodyScans: { palm: palm(30) as never } });
+    assert.ok(strong.score > weak.score);
+    const thumb = buildCombinedVerdict({ ...p, bodyScans: { thumb: { willpowerPct: 51, logicPct: 49, yavaScore: 80, yavaStatus: 'clear' } as never } });
+    assert.ok(thumb.areas.find((a) => a.id === 'mind')?.evidence.some((e) => e.id === 'thumb'));
+    assert.ok(thumb.areas.find((a) => a.id === 'money')?.evidence.some((e) => e.id === 'thumb'));
+  } finally {
+    delete (globalThis as { localStorage?: unknown }).localStorage;
   }
 });

@@ -1,3 +1,4 @@
+import { addOwned, announceScansChanged, ownedBy, readActiveProfileId } from './scanOwner';
 import { attachFacePlain, type PlainReading, withPlain } from './plainReading';
 /**
  * ============================================================================
@@ -171,6 +172,8 @@ export interface SamudrikaPhotoAnalysisResult {
 
 export interface SavedSamudrikaPhotoReading {
   id: string;
+  /** किस व्यक्ति का स्कैन */
+  profileId?: string;
   createdAt: string;
   scanMode: SamudrikaScanMode;
   languageMode: AppLanguageMode;
@@ -1688,51 +1691,56 @@ export function renderSamudrikaOverlayCanvas(
   }
 }
 
-export function loadSamudrikaReadings(): SavedSamudrikaPhotoReading[] {
+function readAllSamudrikaReadings(): SavedSamudrikaPhotoReading[] {
   try {
-    const raw = localStorage.getItem(SAMUDRIKA_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
+    const parsed = JSON.parse(localStorage.getItem(SAMUDRIKA_STORAGE_KEY) || '[]');
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
 }
 
+function writeAllSamudrikaReadings(next: SavedSamudrikaPhotoReading[]): void {
+  try {
+    localStorage.setItem(SAMUDRIKA_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // जगह कम हो तो सिर्फ़ फ़ोटो की छोटी तस्वीर हटाएँ, नतीजा बचा रहे
+    try {
+      localStorage.setItem(SAMUDRIKA_STORAGE_KEY, JSON.stringify(next.map((item) => ({ ...item, thumbnailDataUrl: '' }))));
+    } catch {
+      // ignore quota failures silently
+    }
+  }
+  announceScansChanged();
+}
+
+export function loadSamudrikaReadings(profileId: string = readActiveProfileId()): SavedSamudrikaPhotoReading[] {
+  return ownedBy(readAllSamudrikaReadings(), profileId);
+}
+
 export function saveSamudrikaReading(
   entry: Omit<SavedSamudrikaPhotoReading, 'id' | 'createdAt'>
 ): SavedSamudrikaPhotoReading[] {
-  const existing = loadSamudrikaReadings();
-  const slimResult: SamudrikaPhotoAnalysisResult = {
-    ...entry.result,
-    overlayFaceLandmarks: undefined,
-    overlayPoseLandmarks: undefined,
-  };
-  const next: SavedSamudrikaPhotoReading[] = [
+  const profileId = entry.profileId ?? readActiveProfileId();
+  const next = addOwned(
+    readAllSamudrikaReadings(),
     {
       ...entry,
-      result: slimResult,
+      profileId,
+      result: { ...entry.result, overlayFaceLandmarks: undefined, overlayPoseLandmarks: undefined },
       id: `samudrika-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       createdAt: new Date().toISOString(),
     },
-    ...existing,
-  ].slice(0, 8);
-  try {
-    localStorage.setItem(SAMUDRIKA_STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // ignore storage quota errors
-  }
-  return next;
+    8
+  );
+  writeAllSamudrikaReadings(next);
+  return ownedBy(next, profileId);
 }
 
-export function deleteSamudrikaReading(id: string): SavedSamudrikaPhotoReading[] {
-  const next = loadSamudrikaReadings().filter((r) => r.id !== id);
-  try {
-    localStorage.setItem(SAMUDRIKA_STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // ignore
-  }
-  return next;
+export function deleteSamudrikaReading(id: string, profileId: string = readActiveProfileId()): SavedSamudrikaPhotoReading[] {
+  const next = readAllSamudrikaReadings().filter((item) => item.id !== id);
+  writeAllSamudrikaReadings(next);
+  return ownedBy(next, profileId);
 }
 
 /* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */

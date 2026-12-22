@@ -20,6 +20,8 @@ import type { PalmSelection } from '../../lib/bhavishyaVidyaEngine';
 import type { KundaliData } from '../../lib/vedicKundali';
 import { formatDigits } from '../../lib/numeralUtils';
 import { useAppSettings } from '../../context/AppSettingsContext';
+import { useUserProfile } from '../../context/UserProfileContext';
+import { palmChartMatch } from '../../lib/bodyScans';
 import {
   analyzeHandPhotoOfflineAsync,
   compareHandsOffline,
@@ -63,6 +65,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
 }) => {
   const isEn = languageMode === 'en';
   const { numeralStyle } = useAppSettings();
+  const { activeProfileId: profileId } = useUserProfile();
   const fmt = useCallback((v: string | number) => formatDigits(v, numeralStyle), [numeralStyle]);
 
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -100,7 +103,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
 
   const [modelState, setModelState] = useState<'idle' | 'caching' | 'ready' | 'fallback'>('idle');
   const [savedReadings, setSavedReadings] = useState<SavedHandPhotoReading[]>(() =>
-    loadHandPhotoReadings()
+    loadHandPhotoReadings(profileId)
   );
 
   useEffect(() => {
@@ -181,6 +184,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
 
         if (saveToHistory && result.isValidHand) {
           const entry: SavedHandPhotoReading = {
+            profileId,
             id: `palm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             createdAt: new Date().toISOString(),
             handNote: sideNote,
@@ -213,7 +217,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
         setIsAnalyzing(false);
       }
     },
-    [isEn, kundali, languageMode]
+    [isEn, kundali, languageMode, profileId]
   );
 
   const handleFileSelected = async (file: File | null | undefined) => {
@@ -269,6 +273,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
       if (result.isValidHand) {
         setSavedReadings(
           saveHandPhotoReading({
+            profileId,
             id: `palm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             createdAt: new Date().toISOString(),
             handNote: side,
@@ -367,7 +372,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
   };
 
   const handleDeleteSaved = (id: string) => {
-    setSavedReadings(deleteHandPhotoReading(id));
+    setSavedReadings(deleteHandPhotoReading(id, profileId));
   };
 
   return (
@@ -1279,7 +1284,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
                   <span className="font-semibold block mb-1">
                     {isEn ? 'Natal Kundali Correlation' : 'जन्म-कुंडली एवं हस्तरेखा समन्वय'}
                   </span>
-                  {analysis.kundaliCorrelation}
+                  {palmChartMatch(analysis, kundali, isEn)}
                 </div>
               </div>
             )}

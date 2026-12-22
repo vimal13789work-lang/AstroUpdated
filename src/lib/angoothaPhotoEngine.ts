@@ -1,3 +1,4 @@
+import { addOwned, announceScansChanged, ownedBy, readActiveProfileId } from './scanOwner';
 import { attachThumbPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * 100% Offline Pure-TypeScript Angootha Shastra (Thumbprint Ridge & Yava) Engine
@@ -108,6 +109,8 @@ export interface AngoothaAnalysisResult {
 
 export interface SavedAngoothaReading {
   id: string;
+  /** किस व्यक्ति का स्कैन */
+  profileId?: string;
   createdAt: string;
   sourceMode: ThumbCaptureSource;
   thumbSide: ThumbHandSide;
@@ -1532,50 +1535,44 @@ export function renderAngoothaOverlayCanvas(
 const ANGOOTHA_HISTORY_KEY = 'astropi_angootha_readings_v2';
 const MAX_ANGOOTHA_ITEMS = 6;
 
-export function loadAngoothaReadings(): SavedAngoothaReading[] {
+function readAllAngoothaReadings(): SavedAngoothaReading[] {
   try {
-    const raw = localStorage.getItem(ANGOOTHA_HISTORY_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.slice(0, MAX_ANGOOTHA_ITEMS) : [];
+    const parsed = JSON.parse(localStorage.getItem(ANGOOTHA_HISTORY_KEY) || '[]');
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
 }
 
-export function saveAngoothaReading(entry: SavedAngoothaReading): SavedAngoothaReading[] {
-  const existing = loadAngoothaReadings().filter((item) => item.id !== entry.id);
-  // Strip heavy alignedDataUrl/gaborDataUrl before storing in localStorage to stay well under quota
-  const compactEntry: SavedAngoothaReading = {
-    ...entry,
-    result: {
-      ...entry.result,
-      alignedDataUrl: '',
-      gaborDataUrl: '',
-    },
-  };
-  const next = [compactEntry, ...existing].slice(0, MAX_ANGOOTHA_ITEMS);
+function writeAllAngoothaReadings(next: SavedAngoothaReading[]): void {
   try {
     localStorage.setItem(ANGOOTHA_HISTORY_KEY, JSON.stringify(next));
   } catch {
-    const slim = next.map((item) => ({ ...item, thumbnailDataUrl: '' }));
+    // जगह कम हो तो सिर्फ़ फ़ोटो की छोटी तस्वीर हटाएँ, नतीजा बचा रहे
     try {
-      localStorage.setItem(ANGOOTHA_HISTORY_KEY, JSON.stringify(slim));
+      localStorage.setItem(ANGOOTHA_HISTORY_KEY, JSON.stringify(next.map((item) => ({ ...item, thumbnailDataUrl: '' }))));
     } catch {
       // ignore quota failures silently
     }
   }
-  return next;
+  announceScansChanged();
 }
 
-export function deleteAngoothaReading(id: string): SavedAngoothaReading[] {
-  const next = loadAngoothaReadings().filter((item) => item.id !== id);
-  try {
-    localStorage.setItem(ANGOOTHA_HISTORY_KEY, JSON.stringify(next));
-  } catch {
-    // ignore
-  }
-  return next;
+export function loadAngoothaReadings(profileId: string = readActiveProfileId()): SavedAngoothaReading[] {
+  return ownedBy(readAllAngoothaReadings(), profileId);
+}
+
+export function saveAngoothaReading(entry: SavedAngoothaReading): SavedAngoothaReading[] {
+  const profileId = entry.profileId ?? readActiveProfileId();
+  const next = addOwned(readAllAngoothaReadings(), { ...entry, result: { ...entry.result, alignedDataUrl: '', gaborDataUrl: '' }, profileId }, MAX_ANGOOTHA_ITEMS);
+  writeAllAngoothaReadings(next);
+  return ownedBy(next, profileId);
+}
+
+export function deleteAngoothaReading(id: string, profileId: string = readActiveProfileId()): SavedAngoothaReading[] {
+  const next = readAllAngoothaReadings().filter((item) => item.id !== id);
+  writeAllAngoothaReadings(next);
+  return ownedBy(next, profileId);
 }
 
 /* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */

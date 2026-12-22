@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
 import type { KundaliSubViewId } from '../../types/navigation';
-import { useUserProfile } from '../../context/UserProfileContext';
+import { useBodyScans, useOnChartChange, useUserProfile } from '../../context/UserProfileContext';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { formatDigits } from '../../lib/numeralUtils';
 import {
@@ -16,6 +16,7 @@ import {
   getRecommendedSamudrika,
   getRecommendedThumbPattern,
 } from '../../lib/bhavishyaVidyaEngine';
+import { faceSelectionFor, palmSelectionFor, thumbPatternFor } from '../../lib/bodyScans';
 import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
 import { SmallResultPill } from '../common/SmallResultPill';
 import { HandPhotoAnalyzerCard } from './HandPhotoAnalyzerCard';
@@ -45,26 +46,27 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
   const isEn = languageMode === 'en';
   const { numeralStyle } = useAppSettings();
   const fmt = (v: string | number) => formatDigits(v, numeralStyle);
-  const { kundali, profile } = useUserProfile();
+  const { kundali, profile, activeProfileId } = useUserProfile();
+  const scans = useBodyScans();
 
   // Hastarekha interactive state (initialized to user's natal Kundali planetary configuration)
-  const [palmSel, setPalmSel] = useState<PalmSelection>(() => getRecommendedPalmSelection(kundali));
+  const [palmSel, setPalmSel] = useState<PalmSelection>(() => palmSelectionFor(kundali, scans));
   const [highlightedLine, setHighlightedLine] = useState<'life' | 'head' | 'heart' | 'fate'>('life');
   const [hastarekhaMode, setHastarekhaMode] = useState<'diagram' | 'photo'>('photo');
 
   // Angootha Shastra state (initialized to user's natal Lagna element class)
-  const [thumbPattern, setThumbPattern] = useState<ThumbPatternId>(() => getRecommendedThumbPattern(kundali));
+  const [thumbPattern, setThumbPattern] = useState<ThumbPatternId>(() => thumbPatternFor(kundali, scans));
   const [angoothaMode, setAngoothaMode] = useState<'photo' | 'diagram'>('photo');
 
   // Samudrika Vidya state (initialized to user's natal Lagna rising traits)
-  const [samudrikaSel, setSamudrikaSel] = useState<SamudrikaSelection>(() => getRecommendedSamudrika(kundali));
+  const [samudrikaSel, setSamudrikaSel] = useState<SamudrikaSelection>(() => faceSelectionFor(kundali, scans));
 
-  // Auto-sync whenever user switches the active profile or Kundali
-  useEffect(() => {
-    setPalmSel(getRecommendedPalmSelection(kundali));
-    setThumbPattern(getRecommendedThumbPattern(kundali));
-    setSamudrikaSel(getRecommendedSamudrika(kundali));
-  }, [kundali]);
+  // व्यक्ति या जन्म विवरण बदले तो उसी का स्कैन; स्कैन न हो तो नई कुंडली से अनुमान
+  useOnChartChange(() => {
+    setPalmSel(palmSelectionFor(kundali, scans));
+    setThumbPattern(thumbPatternFor(kundali, scans));
+    setSamudrikaSel(faceSelectionFor(kundali, scans));
+  });
 
   const palmReport = useMemo(() => analyzeHastarekha(palmSel), [palmSel]);
   const nakshatraKpReport = useMemo(() => buildNakshatraKpReport(kundali), [kundali]);
@@ -142,6 +144,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
 
           {hastarekhaMode === 'photo' ? (
             <HandPhotoAnalyzerCard
+              key={activeProfileId}
               languageMode={languageMode}
               kundali={kundali}
               onApplyLineMappings={(mappings) => {
@@ -572,6 +575,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
 
           {angoothaMode === 'photo' ? (
             <AngoothaPhotoAnalyzerCard
+              key={activeProfileId}
               languageMode={languageMode}
               kundali={kundali}
               activePattern={thumbPattern}
@@ -695,6 +699,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
   return (
     <div className="flex flex-col gap-5">
       <SamudrikaPhotoAnalyzerCard
+              key={activeProfileId}
         languageMode={languageMode}
         kundali={kundali}
         onApplySamudrikaSelection={(sel) => setSamudrikaSel(sel)}

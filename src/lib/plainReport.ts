@@ -9,6 +9,7 @@ import type { PlainReading, PlainTone } from './plainReading';
 import { calculateKundaliGrahaPowerReport } from './grahaPowerAndDominance';
 import { generateLifeEventsPrediction } from './lifeEventsPrediction';
 import { calculateAshtakavarga } from './ashtakavarga';
+import { loadBodyScans, type BodyScans } from './bodyScans';
 import { buildCombinedVerdict } from './combinedVerdict';
 import { calculateVarshaphal } from './varshaphalAndPrashna';
 import { computeNatalBehaviourProfile } from './vedicBehaviour';
@@ -27,6 +28,7 @@ export function collectKundaliPlainItems(params: {
   doshReport: KundaliDoshReport;
   yogasReport: KundaliYogasReport;
   date: Date;
+  bodyScans?: BodyScans;
 }): PlainReportItem[] {
   const { kundali, dasha, doshReport, yogasReport, date } = params;
   const items: PlainReportItem[] = [];
@@ -48,6 +50,7 @@ export function collectKundaliPlainItems(params: {
     yogasReport,
     dasha,
     date,
+    bodyScans: params.bodyScans ?? loadBodyScans(),
   });
   const life = generateLifeEventsPrediction(kundali, dasha, date);
   push('combined', 'सब मिलाकर नतीजा', 'All results combined', all.plain);
@@ -60,7 +63,7 @@ export function collectKundaliPlainItems(params: {
     .filter((t) => t.status !== 'past')
     .slice(0, 2)
     .forEach((t) => push(`event-${t.id}`, `${t.status === 'active' ? 'अभी का' : 'आगे का'} बदलाव (${t.startAge} से ${t.endAge} साल)`, `${t.status === 'active' ? 'Current' : 'Coming'} change (age ${t.startAge}–${t.endAge})`, t.plain));
-  yogasReport.activeAuspicious.slice(0, 3).forEach((y) => push(`yoga-${y.id}`, `अच्छी बात: ${y.nameHi}`, `Good point: ${y.nameHi}`, y.plain));
+  yogasReport.activeAuspicious.slice(0, 2).forEach((y) => push(`yoga-${y.id}`, `अच्छी बात: ${y.nameHi}`, `Good point: ${y.nameHi}`, y.plain));
   doshReport.items
     .filter((d) => d.present)
     .sort((a, b) => b.severityScore - a.severityScore)

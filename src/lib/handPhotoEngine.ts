@@ -1,3 +1,4 @@
+import { addOwned, announceScansChanged, ownedBy, readActiveProfileId } from './scanOwner';
 import { attachHandPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * 100% Offline Client-Side Hand Geometry, Valley-Crease & Palmistry Engine
@@ -158,6 +159,8 @@ export interface HandPhotoAnalysisResponse {
 
 export interface SavedHandPhotoReading {
   id: string;
+  /** किस व्यक्ति का स्कैन */
+  profileId?: string;
   createdAt: string;
   handNote: 'auto' | 'left' | 'right';
   languageMode: AppLanguageMode;
@@ -2229,41 +2232,44 @@ export function loadImageElement(src: string): Promise<HTMLImageElement> {
 const HISTORY_STORAGE_KEY = 'astropi_hand_photo_readings_v1';
 const MAX_HISTORY_ITEMS = 8;
 
-export function loadHandPhotoReadings(): SavedHandPhotoReading[] {
+function readAllHandPhotoReadings(): SavedHandPhotoReading[] {
   try {
-    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.slice(0, MAX_HISTORY_ITEMS) : [];
+    const parsed = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || '[]');
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
 }
 
-export function saveHandPhotoReading(entry: SavedHandPhotoReading): SavedHandPhotoReading[] {
-  const existing = loadHandPhotoReadings().filter((item) => item.id !== entry.id);
-  const next = [entry, ...existing].slice(0, MAX_HISTORY_ITEMS);
+function writeAllHandPhotoReadings(next: SavedHandPhotoReading[]): void {
   try {
     localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next));
   } catch {
-    const slim = next.map((item) => ({ ...item, thumbnailDataUrl: '' }));
+    // जगह कम हो तो सिर्फ़ फ़ोटो की छोटी तस्वीर हटाएँ, नतीजा बचा रहे
     try {
-      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(slim));
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next.map((item) => ({ ...item, thumbnailDataUrl: '' }))));
     } catch {
       // ignore quota failures silently
     }
   }
-  return next;
+  announceScansChanged();
 }
 
-export function deleteHandPhotoReading(id: string): SavedHandPhotoReading[] {
-  const next = loadHandPhotoReadings().filter((item) => item.id !== id);
-  try {
-    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // ignore
-  }
-  return next;
+export function loadHandPhotoReadings(profileId: string = readActiveProfileId()): SavedHandPhotoReading[] {
+  return ownedBy(readAllHandPhotoReadings(), profileId);
+}
+
+export function saveHandPhotoReading(entry: SavedHandPhotoReading): SavedHandPhotoReading[] {
+  const profileId = entry.profileId ?? readActiveProfileId();
+  const next = addOwned(readAllHandPhotoReadings(), { ...entry, profileId }, MAX_HISTORY_ITEMS);
+  writeAllHandPhotoReadings(next);
+  return ownedBy(next, profileId);
+}
+
+export function deleteHandPhotoReading(id: string, profileId: string = readActiveProfileId()): SavedHandPhotoReading[] {
+  const next = readAllHandPhotoReadings().filter((item) => item.id !== id);
+  writeAllHandPhotoReadings(next);
+  return ownedBy(next, profileId);
 }
 
 /* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */

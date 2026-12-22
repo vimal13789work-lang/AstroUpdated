@@ -18,6 +18,8 @@ import type { AppLanguageMode } from '../../lib/i18n';
 import type { KundaliData } from '../../lib/vedicKundali';
 import { THUMB_PATTERNS, type ThumbPatternId } from '../../lib/bhavishyaVidyaEngine';
 import { useAppSettings } from '../../context/AppSettingsContext';
+import { useUserProfile } from '../../context/UserProfileContext';
+import { thumbChartMatch } from '../../lib/bodyScans';
 import { formatDigits } from '../../lib/numeralUtils';
 import { compressHandImage, loadImageElement } from '../../lib/handPhotoEngine';
 import {
@@ -63,6 +65,7 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
 }) => {
   const isEn = languageMode === 'en';
   const { numeralStyle } = useAppSettings();
+  const { activeProfileId: profileId } = useUserProfile();
   const fmt = useCallback((v: string | number) => formatDigits(v, numeralStyle), [numeralStyle]);
 
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -102,7 +105,7 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
   const [showSingularPoints, setShowSingularPoints] = useState(true);
 
   const [savedReadings, setSavedReadings] = useState<SavedAngoothaReading[]>(() =>
-    loadAngoothaReadings()
+    loadAngoothaReadings(profileId)
   );
 
   useEffect(() => {
@@ -163,6 +166,7 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
         }
         if (shouldSave && analyzed.isValidThumb) {
           const entry: SavedAngoothaReading = {
+            profileId,
             id: `angootha_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             createdAt: new Date().toISOString(),
             sourceMode: nextSource,
@@ -185,7 +189,7 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
         setIsAnalyzing(false);
       }
     },
-    [isEn, kundali, languageMode, onDetectedPattern]
+    [isEn, kundali, languageMode, onDetectedPattern, profileId]
   );
 
   const handleFileSelected = async (file: File | null | undefined) => {
@@ -249,6 +253,7 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
       if (analyzed.isValidThumb) {
         setSavedReadings(
           saveAngoothaReading({
+            profileId,
             id: `angootha_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             createdAt: new Date().toISOString(),
             sourceMode,
@@ -388,7 +393,7 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
   };
 
   const handleDeleteSaved = (id: string) => {
-    setSavedReadings(deleteAngoothaReading(id));
+    setSavedReadings(deleteAngoothaReading(id, profileId));
   };
 
   const effectivePattern = confirmedPattern ?? result?.primaryPattern ?? activePattern;
@@ -1251,7 +1256,7 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
                   <span className="font-semibold block mb-1">
                     {isEn ? 'Natal Kundali Nadi Correlation' : 'जन्म-कुंडली एवं नाड़ी वर्ग समन्वय'}
                   </span>
-                  {result.kundaliCorrelation}
+                  {thumbChartMatch(result, kundali, isEn)}
                 </div>
                 <PlainMeaning reading={result.plain ?? plainThumbReading(result)} />
 
