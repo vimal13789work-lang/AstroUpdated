@@ -13,11 +13,12 @@ import {
   AlertCircle,
   ChevronDown,
 } from 'lucide-react';
+import { KundaliAddModal } from '../kundali/KundaliAddModal';
 import { CityLocation, INDIAN_CITIES } from '../../data/indianCities';
 import { calculateVedicPanchang, formatTimeShortHi, PanchangData } from '../../lib/vedicPanchang';
 import { computeDailyRashifal } from '../../lib/dailyRashifal';
 import { useAppSettings } from '../../context/AppSettingsContext';
-import { useUserProfile } from '../../context/UserProfileContext';
+import { useOnChartChange, useUserProfile } from '../../context/UserProfileContext';
 import { AllShastraTimeSpanView } from '../bhavishya/AllShastraTimeSpanView';
 import { loadDecisionJournal, saveDecisionJournal } from '../../lib/bhavishyaAdvancedSuiteEngine';
 import type { JournalSavePayload } from '../bhavishya/BhavishyaAdvancedPanels';
@@ -90,7 +91,6 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
     kundali,
     ashtakavargaReport,
     birthCity,
-    updateProfile,
   } = useUserProfile();
 
   const [pickedRashiIdx, setPickedRashiIdx] = useState<number | null>(() => {
@@ -110,26 +110,20 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
   const [citySearchQuery, setCitySearchQuery] = useState('');
   const [rashiPickerOpen, setRashiPickerOpen] = useState(false);
   const [birthFormOpen, setBirthFormOpen] = useState(false);
-  const [timeUnknown, setTimeUnknown] = useState(false);
-  const isRealStoredProfile = Boolean(profile && !profile.isDefault);
-  const [birthFormName, setBirthFormName] = useState(isRealStoredProfile ? profile.name || '' : '');
-  const [birthFormDate, setBirthFormDate] = useState(isRealStoredProfile ? profile.birthDateStr : '');
-  const [birthFormTime, setBirthFormTime] = useState(isRealStoredProfile ? profile.birthTimeStr : '');
-  const [birthFormCityId, setBirthFormCityId] = useState(
-    isRealStoredProfile && profile.cityId ? profile.cityId : currentCity.id
-  );
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
 
-  const openBirthForm = () => {
-    const hasReal = Boolean(profile && !profile.isDefault);
-    setBirthFormName(hasReal ? profile.name || '' : '');
-    setBirthFormDate(hasReal ? profile.birthDateStr : '');
-    setBirthFormTime(hasReal ? profile.birthTimeStr : '');
-    setBirthFormCityId(hasReal && profile.cityId ? profile.cityId : currentCity.id);
-    setTimeUnknown(false);
-    setBirthFormOpen(true);
-  };
+  const openBirthForm = () => setBirthFormOpen(true);
+
+  // कुंडली बदली तो राशिफल भी उसी की चन्द्र राशि से; पहले चुनी राशि आड़े न आए
+  useOnChartChange(() => {
+    setPickedRashiIdx(null);
+    try {
+      localStorage.removeItem(STORAGE_SIMPLE_RASHI_KEY);
+    } catch {
+      // ignore
+    }
+  });
 
   // Live minute of the day updater (every 30s)
   const [nowMinutes, setNowMinutes] = useState<number>(() => {
@@ -193,25 +187,6 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
     setRashiPickerOpen(false);
   };
 
-  // Handle saving birth details
-  const handleSaveBirthDetails = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (timeUnknown) {
-      // Unknown birth time: do not invent a time. Explain that kundali needs time, prompt to pick rashi.
-      setBirthFormOpen(false);
-      setRashiPickerOpen(true);
-      return;
-    }
-    updateProfile({
-      name: birthFormName.trim(),
-      birthDateStr: birthFormDate,
-      birthTimeStr: birthFormTime,
-      cityId: birthFormCityId,
-      isDefault: false,
-    });
-    setBirthFormOpen(false);
-  };
-
   // GPS detection handler (inline feedback, no window.alert)
   const handleUseGps = () => {
     setGpsError(null);
@@ -236,7 +211,6 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           }
         }
         onSelectCity(closestCity);
-        setBirthFormCityId(closestCity.id);
         setCityPickerOpen(false);
       },
       () => {
@@ -924,7 +898,6 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
                   type="button"
                   onClick={() => {
                     onSelectCity(city);
-                    setBirthFormCityId(city.id);
                     setCityPickerOpen(false);
                   }}
                   className={`w-full p-3 rounded-xl text-left text-sm flex items-center justify-between transition-colors min-h-[44px] ${
@@ -978,107 +951,15 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
         </div>
       )}
 
-      {/* Modal: Birth Details Entry Form */}
-      {birthFormOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-card text-card-foreground border border-border rounded-2xl w-full max-w-md p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="text-lg font-bold text-foreground">जन्म विवरण</h3>
-              <button
-                type="button"
-                onClick={() => setBirthFormOpen(false)}
-                className="text-muted-foreground hover:text-foreground text-sm font-bold p-1 min-h-[44px] min-w-[44px] flex items-center justify-center"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveBirthDetails} className="space-y-4">
-              {/* Name (Optional) */}
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-foreground">
-                  नाम <span className="text-muted-foreground font-normal">(वैकल्पिक)</span>
-                </label>
-                <input
-                  type="text"
-                  value={birthFormName}
-                  onChange={(e) => setBirthFormName(e.target.value)}
-                  placeholder="अपना नाम लिखें"
-                  className="w-full px-3 py-2.5 rounded-xl border border-input bg-background text-foreground text-sm min-h-[44px]"
-                />
-              </div>
-
-              {/* Birth Date */}
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-foreground">जन्म तिथि *</label>
-                <input
-                  type="date"
-                  required
-                  value={birthFormDate}
-                  onChange={(e) => setBirthFormDate(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-input bg-background text-foreground text-sm min-h-[44px]"
-                />
-              </div>
-
-              {/* Birth Time */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-foreground">जन्म समय</label>
-                  <label className="text-xs text-muted-foreground flex items-center gap-1.5 cursor-pointer min-h-[36px]">
-                    <input
-                      type="checkbox"
-                      checked={timeUnknown}
-                      onChange={(e) => setTimeUnknown(e.target.checked)}
-                      className="rounded border-input text-amber-500 focus:ring-amber-500 w-4 h-4"
-                    />
-                    <span>जन्म समय नहीं पता</span>
-                  </label>
-                </div>
-
-                {!timeUnknown ? (
-                  <input
-                    type="time"
-                    required={!timeUnknown}
-                    value={birthFormTime}
-                    onChange={(e) => setBirthFormTime(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-input bg-background text-foreground text-sm min-h-[44px]"
-                  />
-                ) : (
-                  <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-500/30 text-xs text-amber-900 dark:text-amber-200">
-                    कुंडली की सटीक गणना के लिए जन्म समय आवश्यक होता है। यदि समय नहीं पता, तो आप सीधे
-                    अपनी राशि चुनकर राशिफल व मुहूर्त देख सकते हैं।
-                  </div>
-                )}
-              </div>
-
-              {/* Birth City */}
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-foreground">जन्म शहर *</label>
-                <select
-                  value={birthFormCityId}
-                  onChange={(e) => setBirthFormCityId(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-input bg-background text-foreground text-sm min-h-[44px]"
-                >
-                  {INDIAN_CITIES.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nameHi} ({c.stateHi})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="pt-2 flex flex-col gap-2">
-                <button
-                  type="submit"
-                  className="w-full py-3 px-4 rounded-xl bg-amber-500 text-white font-bold text-sm shadow-sm hover:bg-amber-600 transition-colors min-h-[44px]"
-                >
-                  {timeUnknown ? 'राशि चुनकर आगे बढ़ें' : 'विवरण सहेजें'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* वही पॉपअप जो एडवांस मोड में है, बस मिलान के बिना */}
+      <KundaliAddModal
+        isOpen={birthFormOpen}
+        initialMode={hasRealBirthDetails ? 'edit' : 'single'}
+        languageMode={languageMode}
+        onClose={() => setBirthFormOpen(false)}
+        onTimeUnknown={() => setRashiPickerOpen(true)}
+        hideMatchmaking
+      />
     </div>
   );
 };

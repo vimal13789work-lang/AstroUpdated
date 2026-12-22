@@ -96,8 +96,8 @@ export const CombinedVerdictCard: React.FC = () => {
       {!bodyScans.palm && !bodyScans.thumb && !bodyScans.face && (
         <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
           {isEn
-            ? 'Scan your palm or thumb in the Bhavishya section and it will count here too.'
-            : 'भविष्य वाले हिस्से में हथेली या अंगूठा स्कैन करेंगे तो वह भी इसमें जुड़ जाएगा।'}
+            ? 'No palm, thumb or face photo has been given; the body result is from the kundali. Add photos where you save the kundali and they will count here.'
+            : 'हथेली, अंगूठे या चेहरे की फ़ोटो नहीं दी गई है, इसलिए शरीर वाला नतीजा कुंडली से बना है। कुंडली सेव करने वाले पॉपअप में फ़ोटो जोड़ेंगे तो वह भी यहाँ गिनी जाएगी।'}
         </p>
       )}
     </section>

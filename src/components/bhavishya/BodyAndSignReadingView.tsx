@@ -17,6 +17,7 @@ import {
   getRecommendedThumbPattern,
 } from '../../lib/bhavishyaVidyaEngine';
 import { faceSelectionFor, palmSelectionFor, thumbPatternFor } from '../../lib/bodyScans';
+import { ChartOnlyNotice } from '../common/ChartOnlyNotice';
 import { BodyChartCard } from '../common/BodyChartCard';
 import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
 import { SmallResultPill } from '../common/SmallResultPill';
@@ -88,6 +89,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
 
     return (
       <div className="flex flex-col gap-5">
+        <ChartOnlyNotice kind="palm" />
         <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
             <div className="flex flex-col gap-1">
@@ -521,6 +523,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
     const activeThumb = THUMB_PATTERNS[thumbPattern];
     return (
       <div className="flex flex-col gap-5">
+        <ChartOnlyNotice kind="thumb" />
         <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
             <div className="flex flex-col gap-1">
@@ -703,6 +706,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
    * ----------------------------------------------------------------------- */
   return (
     <div className="flex flex-col gap-5">
+        <ChartOnlyNotice kind="face" />
       <SamudrikaPhotoAnalyzerCard
               key={activeProfileId}
         languageMode={languageMode}

@@ -370,6 +370,12 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
     }
   };
 
+  // सेव फ़ोटो हो तो पेज खुलते ही वही दिखे, दोबारा न देनी पड़े
+  useEffect(() => {
+    if (savedReadings[0]) handleLoadSaved(savedReadings[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleDeleteSaved = (id: string) => {
     setSavedReadings(deleteHandPhotoReading(id, profileId));
   };

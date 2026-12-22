@@ -5,6 +5,8 @@ import {
   type FamilyRelationHi,
 } from '../../context/UserProfileContext';
 import type { AppLanguageMode } from '../../lib/i18n';
+import { removeAllPhotosOf, removePhotosOf, type BodyPhotoKind } from '../../lib/scanPhoto';
+import { BodyPhotoPicker, type PendingPhotos } from '../common/BodyPhotoPicker';
 
 export type KundaliModalMode = 'single' | 'matchmaking' | 'edit';
 
@@ -14,6 +16,19 @@ interface KundaliAddModalProps {
   languageMode: AppLanguageMode;
   onClose: () => void;
   onJumpToMatchmaking?: () => void;
+  /** सरल मोड: वही पॉपअप, पर कुंडली मिलान के बिना */
+  hideMatchmaking?: boolean;
+  /** सरल मोड: जन्म समय न पता हो तो राशि चुनने का रास्ता */
+  onTimeUnknown?: () => void;
+}
+
+/** सेव होते ही रुकी हुई फ़ोटो उसी व्यक्ति के नाम लगें */
+function applyPhotos(pending: PendingPhotos, profileId: string): void {
+  (Object.keys(pending) as BodyPhotoKind[]).forEach((kind) => {
+    const item = pending[kind];
+    if (item === 'remove') removePhotosOf(kind, profileId);
+    else item?.save(profileId);
+  });
 }
 
 const RELATION_OPTIONS: { value: FamilyRelationHi; labelEn: string; labelHi: string }[] = [
@@ -31,6 +46,8 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
   languageMode,
   onClose,
   onJumpToMatchmaking,
+  hideMatchmaking = false,
+  onTimeUnknown,
 }) => {
   const {
     savedProfiles,
@@ -48,16 +65,16 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
   // Single user add form state
   const [singleName, setSingleName] = useState('');
   const [singleRelation, setSingleRelation] = useState<FamilyRelationHi>('परिवारजन');
-  const [singleDate, setSingleDate] = useState('1996-05-14');
-  const [singleTime, setSingleTime] = useState('09:15');
+  const [singleDate, setSingleDate] = useState('');
+  const [singleTime, setSingleTime] = useState('');
   const [singleCityId, setSingleCityId] = useState(birthCity.id);
   const [singleGotra, setSingleGotra] = useState('');
   const [singleTarget, setSingleTarget] = useState<'primary' | 'partner'>('primary');
 
   // Matchmaking partner add form state
   const [partnerName, setPartnerName] = useState('');
-  const [partnerDate, setPartnerDate] = useState('1997-04-22');
-  const [partnerTime, setPartnerTime] = useState('10:15');
+  const [partnerDate, setPartnerDate] = useState('');
+  const [partnerTime, setPartnerTime] = useState('');
   const [partnerCityId, setPartnerCityId] = useState(birthCity.id);
 
   // Edit existing profile state
@@ -69,12 +86,24 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
   const [editCityId, setEditCityId] = useState(birthCity.id);
   const [editGotra, setEditGotra] = useState('');
 
+  // फ़ोटो सेव दबाने पर ही लगती हैं; रद्द करने पर कुछ नहीं बदलता
+  const [singlePhotos, setSinglePhotos] = useState<PendingPhotos>({});
+  const [editPhotos, setEditPhotos] = useState<PendingPhotos>({});
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const activeIsPlaceholder = Boolean(savedProfiles.find((p) => p.id === activeProfileId)?.isDefault);
+
   // Sync mode and form defaults when modal opens
   useEffect(() => {
     if (!isOpen) return;
     setMode(initialMode);
     setSingleName('');
-    setSingleRelation('परिवारजन');
+    setSingleRelation(activeIsPlaceholder ? 'स्वयं' : 'परिवारजन');
+    setSingleDate('');
+    setSingleTime('');
+    setPartnerDate('');
+    setPartnerTime('');
+    setSinglePhotos({});
+    setEditPhotos({});
     setSingleCityId(birthCity.id);
     setSingleGotra('');
     setSingleTarget('primary');
@@ -89,10 +118,11 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
     const target =
       savedProfiles.find((p) => p.id === editProfileId) ?? savedProfiles[0];
     if (!target) return;
+    setEditPhotos({});
     setEditName(target.name === 'मेरी कुंडली' && target.isDefault ? '' : target.name);
     setEditRelation(target.relationHi || 'स्वयं');
-    setEditDate(target.birthDateStr);
-    setEditTime(target.birthTimeStr);
+    setEditDate(target.isDefault ? '' : target.birthDateStr);
+    setEditTime(target.isDefault ? '' : target.birthTimeStr);
     setEditCityId(target.cityId);
     setEditGotra(target.gotra || '');
   }, [isOpen, editProfileId, savedProfiles]);
@@ -111,21 +141,26 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
 
   const handleSubmitSingle = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!singleName.trim()) return;
-    addFamilyProfile(
-      {
-        name: singleName.trim(),
-        relationHi: singleTarget === 'partner' ? 'जीवनसाथी' : singleRelation,
-        birthDateStr: singleDate,
-        birthTimeStr: singleTime,
-        cityId: singleCityId,
-        gotra: singleGotra.trim(),
-      },
-      {
+    if (!singleName.trim() || photoBusy) return;
+    const entry = {
+      name: singleName.trim(),
+      relationHi: singleTarget === 'partner' ? ('जीवनसाथी' as const) : singleRelation,
+      birthDateStr: singleDate,
+      birthTimeStr: singleTime,
+      cityId: singleCityId,
+      gotra: singleGotra.trim(),
+    };
+    let savedId = activeProfileId;
+    if (activeIsPlaceholder && singleTarget === 'primary') {
+      // पहली असली कुंडली नमूने वाली खाली प्रोफ़ाइल की जगह ले, सूची में फ़ालतू नाम न बचे
+      updateFamilyProfile(activeProfileId, entry);
+    } else {
+      savedId = addFamilyProfile(entry, {
         makeActive: singleTarget === 'primary',
         setAsPartner: singleTarget === 'partner',
-      }
-    );
+      }).id;
+    }
+    applyPhotos(singlePhotos, savedId);
     onClose();
   };
 
@@ -151,7 +186,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
 
   const handleSubmitEdit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editProfileId) return;
+    if (!editProfileId || photoBusy) return;
     updateFamilyProfile(editProfileId, {
       name: editName.trim() || (isEn ? 'My Kundali' : 'मेरी कुंडली'),
       relationHi: editRelation,
@@ -160,8 +195,25 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
       cityId: editCityId,
       gotra: editGotra.trim(),
     });
+    applyPhotos(editPhotos, editProfileId);
     onClose();
   };
+
+  const title = hideMatchmaking
+    ? isEn ? 'Janmkundali' : 'जन्मकुंडली जोड़ें'
+    : isEn ? 'Janmkundali & Matchmaking' : 'जन्मकुंडली जोड़ें एवं मिलान';
+  const timeUnknownLink = onTimeUnknown && (
+    <button
+      type="button"
+      onClick={() => {
+        onClose();
+        onTimeUnknown();
+      }}
+      className="self-start min-h-[44px] text-xs font-semibold text-left underline underline-offset-4 text-light-primary dark:text-dark-primary"
+    >
+      {isEn ? 'Birth time not known? Pick your Rashi instead' : 'जन्म समय नहीं पता? अपनी राशि चुनकर राशिफल देखें'}
+    </button>
+  );
 
   const activePrimary =
     savedProfiles.find((p) => p.id === activeProfileId) ?? savedProfiles[0];
@@ -171,7 +223,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-xs print:hidden"
       role="dialog"
       aria-modal="true"
-      aria-label={isEn ? 'Janmkundali Add & Matchmaking' : 'जन्मकुंडली जोड़ें एवं मिलान'}
+      aria-label={title}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -187,10 +239,12 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
             </span>
             <div className="min-w-0">
               <h2 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface leading-tight truncate">
-                {isEn ? 'Janmkundali & Matchmaking' : 'जन्मकुंडली जोड़ें एवं मिलान'}
+                {title}
               </h2>
               <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                {isEn
+                {hideMatchmaking
+                  ? isEn ? 'Add a horoscope or edit birth details' : 'नई कुंडली जोड़ें या जन्म विवरण संपादित करें'
+                  : isEn
                   ? 'Add single horoscope, matchmaking partner, or edit birth details'
                   : 'नई कुंडली जोड़ें, मिलान साथी जोड़ें या जन्म विवरण संपादित करें'}
               </p>
@@ -211,7 +265,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
 
         {/* Unified 3-Mode Tab Bar */}
         <div
-          className="grid grid-cols-3 gap-1 p-2 bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 border-b border-light-outline-variant dark:border-dark-outline-variant"
+          className={`grid ${hideMatchmaking ? 'grid-cols-2' : 'grid-cols-3'} gap-1 p-2 bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 border-b border-light-outline-variant dark:border-dark-outline-variant`}
           role="tablist"
         >
           {(
@@ -235,7 +289,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                 labelHi: 'संपादित करें',
               },
             ]
-          ).map((tab) => {
+          ).filter((tab) => !(hideMatchmaking && tab.id === 'matchmaking')).map((tab) => {
             const active = mode === tab.id;
             return (
               <button
@@ -354,8 +408,11 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                 </label>
               </div>
 
+              {timeUnknownLink}
+              <BodyPhotoPicker languageMode={languageMode} pending={singlePhotos} onChange={setSinglePhotos} onBusyChange={setPhotoBusy} />
+
               {/* Select where to assign this new horoscope */}
-              <div className="flex flex-col gap-1.5 pt-1">
+              {!hideMatchmaking && <div className="flex flex-col gap-1.5 pt-1">
                 <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {isEn ? 'After saving, set as:' : 'सहेजने के बाद चुनें:'}
                 </span>
@@ -383,7 +440,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                     {isEn ? 'Partner (Dropdown 2)' : 'मिलान साथी (ड्रॉपडाउन २)'}
                   </button>
                 </div>
-              </div>
+              </div>}
 
               <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
                 <button
@@ -395,7 +452,8 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
+                  disabled={photoBusy}
+                  className="disabled:opacity-60 inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     add
@@ -631,11 +689,15 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                 </label>
               </div>
 
+              {timeUnknownLink}
+              <BodyPhotoPicker key={editProfileId} languageMode={languageMode} profileId={editProfileId} pending={editPhotos} onChange={setEditPhotos} onBusyChange={setPhotoBusy} />
+
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
                 {savedProfiles.length > 1 ? (
                   <button
                     type="button"
                     onClick={() => {
+                      removeAllPhotosOf(editProfileId);
                       deleteFamilyProfile(editProfileId);
                       onClose();
                     }}
@@ -660,7 +722,8 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
+                    disabled={photoBusy}
+                    className="disabled:opacity-60 px-5 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                   >
                     {isEn ? 'Save Changes' : 'परिवर्तन सहेजें'}
                   </button>

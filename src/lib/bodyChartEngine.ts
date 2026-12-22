@@ -258,8 +258,8 @@ export function buildBodyChart(kundali: KundaliData, scans: BodyScans = {}): Bod
       matchPct === null
         ? {
             tone: 'mixed',
-            meaningHi: `फ़ोटो नहीं है, इसलिए यह कुंडली का अनुमान है: ${a.partHi} ${a.expectedHi}, ${b.partHi} ${b.expectedHi}।`,
-            meaningEn: `No photo yet, so this is a guess from the chart: ${a.partEn.toLowerCase()} ${a.expectedEn}, ${b.partEn.toLowerCase()} ${b.expectedEn}.`,
+            meaningHi: `कुंडली के हिसाब से ${a.partHi} ${a.expectedHi}, ${b.partHi} ${b.expectedHi}।`,
+            meaningEn: `By your chart: ${a.partEn.toLowerCase()} ${a.expectedEn}, ${b.partEn.toLowerCase()} ${b.expectedEn}.`,
             effectHi: 'असली बनावट अलग हो सकती है; उसमें कुछ ग़लत नहीं।',
             effectEn: 'The real shape may differ, and that is fine.',
             actionHi: 'साफ़ रोशनी में फ़ोटो लें, तब असली मेल का प्रतिशत दिखेगा।',
