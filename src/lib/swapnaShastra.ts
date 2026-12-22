@@ -1,3 +1,4 @@
+import type { PlainReading } from './plainReading';
 import { emitLocalMutation } from './syncEvents';
 
 export type DreamPraharaId =
@@ -250,6 +251,8 @@ export const DREAM_SYMBOLS: DreamSymbolMeta[] = [
 ];
 
 export interface SwapnaAiInterpretation {
+  /** आम भाषा में मतलब */
+  plain?: PlainReading;
   headline: string;
   classicalLens: string;
   dashaMoonLink: string;

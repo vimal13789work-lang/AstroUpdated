@@ -1,4 +1,8 @@
-import React from 'react';
+import { PlainMeaning } from '../common/PlainMeaning';
+import { analyzeLagnaFunctionalNature } from '../../lib/advancedParashariEngine';
+import { buildLagnaGemstoneAndRudrakshaSummary } from '../../lib/kundaliFullPdfExtraPages';
+import { plainGemstone, plainRudraksha } from '../../lib/plainReading';
+import React, { useMemo } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { useToast } from '../../context/ToastContext';
@@ -10,6 +14,11 @@ export const GemstoneRemedyView: React.FC = () => {
   const isEn = languageMode === 'en';
 
   const lagnaRashi = kundali.lagnaRashiNameHi;
+  // कौन-सा रत्न इस कुंडली के लिए है, यह रत्न वाला इंजन तय करता है
+  const gemSlots = useMemo(
+    () => buildLagnaGemstoneAndRudrakshaSummary(kundali, analyzeLagnaFunctionalNature(kundali)),
+    [kundali]
+  );
 
   const handleShareReport = async () => {
     const text = isEn
@@ -43,6 +52,7 @@ export const GemstoneRemedyView: React.FC = () => {
 
   const gemstoneRecommendations = [
     {
+      planetKey: 'sun' as const,
       planetHi: 'सूर्य (Sun)',
       gemHi: 'माणिक्य (Ruby)',
       metalHi: 'स्वर्ण (Gold)',
@@ -51,6 +61,7 @@ export const GemstoneRemedyView: React.FC = () => {
       descHi: 'आत्मा, आत्मविश्वास, नेतृत्व और यश की वृद्धि के लिए।',
     },
     {
+      planetKey: 'moon' as const,
       planetHi: 'चन्द्रमा (Moon)',
       gemHi: 'मोती (Pearl) / चन्द्रमणि',
       metalHi: 'चांदी (Silver)',
@@ -59,6 +70,7 @@ export const GemstoneRemedyView: React.FC = () => {
       descHi: 'मानसिक शांति, भावनात्मक स्थिरता और मनःस्वास्थ्य के लिए।',
     },
     {
+      planetKey: 'jupiter' as const,
       planetHi: 'बृहस्पति (Jupiter)',
       gemHi: 'पुखराज (Yellow Sapphire)',
       metalHi: 'स्वर्ण (Gold)',
@@ -67,6 +79,7 @@ export const GemstoneRemedyView: React.FC = () => {
       descHi: 'ज्ञान, विवेक, सौभाग्य, धन और संतान सुख के लिए।',
     },
     {
+      planetKey: 'venus' as const,
       planetHi: 'शुक्र (Venus)',
       gemHi: 'हीरा (Diamond) / ओपल',
       metalHi: 'चांदी / प्लेटिनम',
@@ -75,6 +88,7 @@ export const GemstoneRemedyView: React.FC = () => {
       descHi: 'कला, आकर्षण, सुख-सुविधा और वैवाहिक सौहार्द के लिए।',
     },
     {
+      planetKey: 'saturn' as const,
       planetHi: 'शनि (Saturn)',
       gemHi: 'नीलम (Blue Sapphire - ज्योतिषी सलाह अनिवार्य)',
       metalHi: 'लोहा / अष्टधातु',
@@ -87,16 +101,19 @@ export const GemstoneRemedyView: React.FC = () => {
   const rudrakshaRecommendations = [
     {
       mukhiHi: 'एकामुखी रुद्राक्ष',
+      planetKey: 'sun' as const,
       rulingPlanetHi: 'सूर्य',
       benefitHi: 'आध्यात्मिक चेतना, एकाग्रता और आत्म-साक्षात्कार के लिए।',
     },
     {
       mukhiHi: 'पंचमुखी रुद्राक्ष',
+      planetKey: 'jupiter' as const,
       rulingPlanetHi: 'बृहस्पति',
       benefitHi: 'सर्वसामान्य स्वास्थ्य, मानसिक शांति और ज्ञान प्राप्ति के लिए।',
     },
     {
       mukhiHi: 'त्रिमुखी रुद्राक्ष',
+      planetKey: 'mars' as const,
       rulingPlanetHi: 'मंगल',
       benefitHi: 'आत्मविश्वास, ऊर्जा, पराक्रम और भयमुक्ति के लिए।',
     },
@@ -164,6 +181,7 @@ export const GemstoneRemedyView: React.FC = () => {
               <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-2">
                 {item.descHi}
               </p>
+              <PlainMeaning reading={plainGemstone(item.planetKey, gemSlots)} />
             </article>
           ))}
         </div>
@@ -195,6 +213,7 @@ export const GemstoneRemedyView: React.FC = () => {
               <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-2">
                 {r.benefitHi}
               </p>
+              <PlainMeaning reading={plainRudraksha(r.planetKey)} />
             </article>
           ))}
         </div>

@@ -67,6 +67,22 @@ import {
   type PlainReading,
 } from '../src/lib/plainReading';
 
+import { collectKundaliPlainItems } from '../src/lib/plainReport';
+import { computeDailyRashifal } from '../src/lib/dailyRashifal';
+import {
+  buildOfflineAstronomyFact,
+  buildOfflineKundaliReading,
+  buildOfflinePanchangWisdom,
+  buildOfflineVedicInsight,
+  buildOfflineVedicMantra,
+} from '../src/lib/offlineContentGenerators';
+import { generateOfflineAcharyaQa } from '../src/lib/offlineClientEngine';
+import { analyzeLagnaFunctionalNature } from '../src/lib/advancedParashariEngine';
+import { buildLagnaGemstoneAndRudrakshaSummary } from '../src/lib/kundaliFullPdfExtraPages';
+import { buildDailyPanchangShareText } from '../src/lib/panchangShareFormatter';
+import { plainDream, plainGemstone, plainPanchangDay, plainRudraksha } from '../src/lib/plainReading';
+import { readAiPlain } from '../server/app';
+
 const DELHI = INDIAN_CITIES.find((c) => c.id === 'delhi')!;
 const NOW = new Date(2026, 11, 22, 12, 0, 0);
 const BIRTHS = [
@@ -266,4 +282,39 @@ test('Nature reading follows the chart element instead of always falling back to
     styles.add(computeNatalBehaviourProfile(k).cognitiveStyleHi);
   }
   assert.equal(styles.size, 4);
+});
+
+test('PDF, share, gemstone and AI answers carry the everyday meaning too', () => {
+  const panchang = calculateVedicPanchang(NOW, DELHI);
+  check('day', plainPanchangDay(panchang));
+  assert.ok(buildDailyPanchangShareText(panchang, 720).includes('आसान भाषा में'));
+  assert.ok(buildDailyPanchangShareText(panchang, 720, 'en').includes('In simple words'));
+  for (let i = 0; i < 12; i++) check(`rashifal ${i}`, computeDailyRashifal(panchang, i).plain);
+  check('wisdom', buildOfflinePanchangWisdom(panchang).plain);
+  check('insight', buildOfflineVedicInsight(panchang, 'nakshatra').plain);
+  check('mantra', buildOfflineVedicMantra(panchang, 'vara').plain);
+  (['solstice', 'equinox', 'eclipse', 'ayanamsa'] as const).forEach((t) => check(t, buildOfflineAstronomyFact(panchang, t).plain));
+  check('dream', plainDream([]));
+  for (const [d, t] of BIRTHS) {
+    const k = calculateVedicKundali({ name: 'P', birthDateStr: d, birthTimeStr: t, city: DELHI });
+    const dasha = calculateVimshottariDasha({ ...k, cityId: DELHI.id, cityNameHi: DELHI.nameHi, tzOffset: DELHI.tzOffset } as never, NOW);
+    const doshReport = calculateKundaliDoshas(k);
+    const yogasReport = analyzeKundaliYogas(k);
+    const items = collectKundaliPlainItems({ kundali: k, dasha, doshReport, yogasReport, date: NOW });
+    assert.ok(items.length >= 7 && items.length <= 15, `items ${items.length}`);
+    items.forEach((x) => check(`report ${x.id}`, x.reading));
+    check('offline reading', buildOfflineKundaliReading(k).plain);
+    check('qa', generateOfflineAcharyaQa({ question: 'नौकरी', kundali: k, dasha, yogasReport, doshReport, ashtakavargaReport: calculateAshtakavarga(k), panchang }).plain);
+    const slots = buildLagnaGemstoneAndRudrakshaSummary(k, analyzeLagnaFunctionalNature(k));
+    slots.forEach((g) => assert.equal(plainGemstone(g.planetKey, slots).tone, g.tone === 'avoid' ? 'care' : 'good'));
+    check('rudraksha', plainRudraksha('sun'));
+  }
+});
+
+test('AI meaning is used only when complete', () => {
+  assert.equal(readAiPlain({}), undefined);
+  assert.equal(readAiPlain({ plain: { tone: 'good', meaning: 'अ', effect: '', action: 'ब' } }), undefined);
+  const r = readAiPlain({ plain: { tone: 'weird', meaning: ' मतलब ', effect: 'असर', action: 'करें' } });
+  assert.equal(r?.tone, 'mixed');
+  assert.equal(r?.meaningHi, 'मतलब');
 });

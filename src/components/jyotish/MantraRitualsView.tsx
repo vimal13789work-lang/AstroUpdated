@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PanchangData, formatTimeShortHi } from '../../lib/vedicPanchang';
 import {
@@ -351,6 +352,7 @@ export const MantraRitualsView: React.FC<MantraRitualsViewProps> = ({
             <p className="text-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed mt-1">
               {activeMantra.hindiMeaning}
             </p>
+            <PlainMeaning reading={activeMantra.plain} />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">

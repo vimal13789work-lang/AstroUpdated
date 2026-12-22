@@ -586,6 +586,9 @@ export const SwapnaShastraView: React.FC<SwapnaShastraViewProps> = ({
                           {entry.aiInterpretation.gentleAction}
                         </p>
                       </div>
+                      <div className="sm:col-span-full">
+                        <PlainMeaning reading={entry.aiInterpretation.plain} />
+                      </div>
                     </div>
                   )}
                 </article>

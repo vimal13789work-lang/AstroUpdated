@@ -1,3 +1,6 @@
+import { buildMultiPageA4Pdf } from './kundaliReportExporter';
+import { plainPanchangDay } from './plainReading';
+import { drawPlainItemGrid, type PlainReportItem } from './plainReport';
 import {
   PanchangData,
   formatCoordsHi,
@@ -563,70 +566,6 @@ function base64ToBytes(base64: string): Uint8Array {
   return bytes;
 }
 
-function buildSinglePageA4Pdf(
-  jpegBytes: Uint8Array,
-  imgWidth: number,
-  imgHeight: number
-): Blob {
-  const encoder = new TextEncoder();
-  const chunks: BlobPart[] = [];
-  let byteOffset = 0;
-
-  const pushStr = (s: string) => {
-    const encoded = encoder.encode(s);
-    chunks.push(encoded);
-    byteOffset += encoded.length;
-  };
-
-  const pushBytes = (bytes: Uint8Array) => {
-    chunks.push(bytes.slice());
-    byteOffset += bytes.length;
-  };
-
-  const ptW = '595.28';
-  const ptH = '841.89';
-
-  pushStr('%PDF-1.4\n');
-  const offsets: number[] = [0];
-
-  offsets.push(byteOffset);
-  pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
-
-  offsets.push(byteOffset);
-  pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
-
-  offsets.push(byteOffset);
-  pushStr(
-    `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW} ${ptH}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>\nendobj\n`
-  );
-
-  const contentStream = `q\n${ptW} 0 0 ${ptH} 0 0 cm\n/Im0 Do\nQ\n`;
-  offsets.push(byteOffset);
-  pushStr(
-    `4 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`
-  );
-
-  offsets.push(byteOffset);
-  pushStr(
-    `5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgWidth} /Height ${imgHeight} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`
-  );
-  pushBytes(jpegBytes);
-  pushStr('\nendstream\nendobj\n');
-
-  const xrefOffset = byteOffset;
-  pushStr(`xref\n0 ${offsets.length}\n`);
-  pushStr('0000000000 65535 f \n');
-  for (let i = 1; i < offsets.length; i++) {
-    pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
-  }
-
-  pushStr(
-    `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`
-  );
-
-  return new Blob(chunks, { type: 'application/pdf' });
-}
-
 function triggerFileDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -653,11 +592,19 @@ export async function downloadDailyPanchangReport(
   personal?: PanchangPersonalReportContext
 ): Promise<void> {
   const canvas = await renderPanchangReportCanvas(panchang, personal);
+  const plain = renderPanchangPlainCanvas(panchang);
   const filename = buildSafeFilename(panchang, format);
 
   if (format === 'png') {
+    // छवि में दोनों पन्ने एक के नीचे एक
+    const tall = document.createElement('canvas');
+    tall.width = PAGE_W;
+    tall.height = PAGE_H + plain.usedHeight;
+    const tctx = tall.getContext('2d')!;
+    tctx.drawImage(canvas, 0, 0);
+    tctx.drawImage(plain.canvas, 0, PAGE_H);
     const blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
+      tall.toBlob(
         (b) => (b ? resolve(b) : reject(new Error('PNG छवि बनाने में त्रुटि आई।'))),
         'image/png'
       );
@@ -666,12 +613,45 @@ export async function downloadDailyPanchangReport(
     return;
   }
 
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
-  const base64 = dataUrl.split(',')[1];
-  if (!base64) {
-    throw new Error('PDF डेटा तैयार करने में त्रुटि आई।');
+  const pages = [canvas, plain.canvas].map((c) => {
+    const base64 = c.toDataURL('image/jpeg', 0.94).split(',')[1];
+    if (!base64) {
+      throw new Error('PDF डेटा तैयार करने में त्रुटि आई।');
+    }
+    return { jpegBytes: base64ToBytes(base64), width: c.width, height: c.height };
+  });
+  triggerFileDownload(buildMultiPageA4Pdf(pages), filename);
+}
+
+/** दूसरा पन्ना: आज के पंचांग का आसान मतलब, इंजन के `plain` से। */
+function renderPanchangPlainCanvas(panchang: PanchangData): {
+  canvas: HTMLCanvasElement;
+  usedHeight: number;
+} {
+  const canvas = document.createElement('canvas');
+  canvas.width = PAGE_W;
+  canvas.height = PAGE_H;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#FDFBF7';
+  ctx.fillRect(0, 0, PAGE_W, PAGE_H);
+  ctx.fillStyle = '#B83B1D';
+  ctx.fillRect(MARGIN_X, 64, CONTENT_W, 4);
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = '#1C1814';
+  ctx.font = `700 40px ${FONT_DISPLAY}`;
+  ctx.fillText('आज का पंचांग आसान भाषा में', MARGIN_X, 92);
+  ctx.fillStyle = '#645B50';
+  ctx.font = `500 22px ${FONT_SANS}`;
+  ctx.fillText(`${panchang.dateStrHi}, ${panchang.weekdayHi} · ${panchang.city.nameHi}`, MARGIN_X, 152);
+
+  const items: PlainReportItem[] = [
+    { id: 'day', titleHi: 'पूरा दिन', titleEn: 'The whole day', reading: plainPanchangDay(panchang) },
+  ];
+  for (const limb of panchang.limbs) {
+    if (limb.plain) {
+      items.push({ id: limb.key, titleHi: `${limb.labelHi}: ${limb.nameHi}`, titleEn: limb.nameHi, reading: limb.plain });
+    }
   }
-  const jpegBytes = base64ToBytes(base64);
-  const pdfBlob = buildSinglePageA4Pdf(jpegBytes, canvas.width, canvas.height);
-  triggerFileDownload(pdfBlob, filename);
+  const bottom = drawPlainItemGrid(ctx, items, { x: MARGIN_X, y: 210, w: CONTENT_W, bottom: PAGE_H - 90 });
+  return { canvas, usedHeight: Math.min(PAGE_H, Math.ceil(bottom) + 60) };
 }

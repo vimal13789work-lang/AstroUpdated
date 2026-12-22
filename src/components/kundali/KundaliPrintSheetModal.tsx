@@ -39,6 +39,7 @@ import {
 import {
   PrintDashaTransitionsPage,
   PrintLifeEventsSpousePage,
+  PrintPlainSummaryPage,
   PrintVargaJaiminiPage,
 } from './KundaliPrintExtraPages';
 
@@ -465,7 +466,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                   onClick={() => setSelectedPageIds(ALL_KUNDALI_REPORT_PAGE_IDS)}
                   className="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-medium hover:border-light-primary"
                 >
-                  {isEn ? 'All 10 Pages (Full)' : 'सभी १० पृष्ठ (संपूर्ण)'}
+                  {isEn ? 'All 11 Pages (Full)' : 'सभी ११ पृष्ठ (संपूर्ण)'}
                 </button>
                 <button
                   type="button"
@@ -1847,6 +1848,20 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
           </span>
         </footer>
       </article>
+      )}
+
+      {isPageIncluded('plainSummary') && (
+        <PrintPlainSummaryPage
+          kundali={kundali}
+          dasha={dasha}
+          doshReport={doshReport}
+          yogasReport={yogasReport}
+          selectedDate={selectedDate}
+          isEn={isEn}
+          pageNumber={getPageNum('plainSummary')}
+          totalPages={totalVisiblePages}
+          isLastPage={lastPageId === 'plainSummary'}
+        />
       )}
     </div>,
     document.body

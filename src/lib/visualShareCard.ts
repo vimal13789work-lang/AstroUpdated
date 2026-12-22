@@ -1,3 +1,7 @@
+import { plainFestival, plainPanchangDay, type PlainReading } from './plainReading';
+import { drawPlainStrip } from './plainReport';
+import { computeNatalBehaviourProfile } from './vedicBehaviour';
+import { buildComprehensiveDashaAnalysis } from './vedicDashaPsychology';
 import { PanchangData, formatTimeShortHi } from './vedicPanchang';
 import { ComputedDailyRashifal } from './dailyRashifal';
 import { UpcomingVedicEvent } from './vedicFestivals';
@@ -600,6 +604,35 @@ export interface RenderVisualShareCardOptions {
   showCoordinates?: boolean;
   customBlessing?: string;
   languageMode?: AppLanguageMode;
+  /** कार्ड के नीचे आसान भाषा की पट्टी (डिफ़ॉल्ट: चालू) */
+  showPlain?: boolean;
+}
+
+/** इस कार्ड के लिए इंजन का आसान मतलब। */
+export function getShareCardPlain(o: Omit<RenderVisualShareCardOptions, 'theme'>): PlainReading | undefined {
+  switch (o.mode) {
+    case 'rashifal':
+      return o.rashifal?.plain;
+    case 'festival':
+      return o.festival ? plainFestival(o.festival) : undefined;
+    case 'guna-milan':
+      return o.gunaMilan?.plain;
+    case 'kundali':
+      return o.kundali ? computeNatalBehaviourProfile(o.kundali).plain : undefined;
+    case 'behaviour':
+      return o.behaviourPulse?.plain;
+    case 'dasha':
+      return o.dasha ? buildComprehensiveDashaAnalysis(o.dasha, o.kundali).plain : undefined;
+    case 'monthly-trend':
+      return o.monthlyTrend?.plain;
+    case 'transit-map':
+      return (
+        // चाँद हर ढाई दिन में बदलता है; पूरे महीने के लिए धीमे ग्रह का मतलब ज़्यादा काम का है
+        o.cosmicTransitMap?.ingresses.find((e) => e.planetKey !== 'moon') ?? o.cosmicTransitMap?.ingresses[0]
+      )?.plain;
+    default:
+      return plainPanchangDay(o.panchang);
+  }
 }
 
 export async function renderVisualShareCardDataUrl(
@@ -2524,22 +2557,28 @@ export async function renderVisualShareCardDataUrl(
     ctx.fillText(coordStr, width - 80 - cw, height - 60);
   }
 
-  // If non-panchang mode requested 9:16 or 1:1, cleanly frame the 1080x1350 card inside the target social aspect ratio
-  if (!isNativeAdaptivePanchang && aspectRatio !== '4:5') {
+  const plain = options.showPlain === false ? undefined : getShareCardPlain(options);
+  const needsFrame = !isNativeAdaptivePanchang && aspectRatio !== '4:5';
+
+  // Keep the chosen social size: the card is scaled to leave room for the plain-language strip below it
+  if (plain || needsFrame) {
     const outCanvas = document.createElement('canvas');
     outCanvas.width = targetDims.width;
     outCanvas.height = targetDims.height;
     const outCtx = outCanvas.getContext('2d');
     if (outCtx) {
       drawDesignSystemBackdrop(outCtx, targetDims.width, targetDims.height, options.theme, p);
-      const pad = 48;
+      const pad = plain ? 36 : 48;
+      const strip = { x: 60, w: targetDims.width - 120, bottom: targetDims.height - 40 };
+      const stripH = plain ? drawPlainStrip(outCtx, plain, strip, isEn) + 24 : 0;
       const availW = targetDims.width - pad * 2;
-      const availH = targetDims.height - pad * 2;
+      const availH = targetDims.height - pad * 2 - stripH;
       const scale = Math.min(availW / width, availH / height);
       const drawW = width * scale;
       const drawH = height * scale;
       const dx = (targetDims.width - drawW) / 2;
-      const dy = (targetDims.height - drawH) / 2;
+      const dy = pad + (availH - drawH) / 2;
+      outCtx.imageSmoothingQuality = 'high';
       outCtx.drawImage(canvas, dx, dy, drawW, drawH);
       return outCanvas.toDataURL('image/png');
     }
@@ -2547,5 +2586,3 @@ export async function renderVisualShareCardDataUrl(
 
   return canvas.toDataURL('image/png');
 }
-
-

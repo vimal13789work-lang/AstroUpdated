@@ -1,3 +1,5 @@
+import { PlainMeaning } from './common/PlainMeaning';
+import { plainPanchangDay, plainShareLines, type PlainReading } from '../lib/plainReading';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -475,6 +477,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const [qaInput, setQaInput] = useState('');
   const [qaLoading, setQaLoading] = useState(false);
   const [qaAnswer, setQaAnswer] = useState<string | null>(null);
+  const [qaPlain, setQaPlain] = useState<PlainReading | null>(null);
   const [qaError, setQaError] = useState<string | null>(null);
   const qaAbortRef = useRef<AbortController | null>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -763,6 +766,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         isEn,
       });
       setQaAnswer(offlineAns.directAnswerHi);
+      setQaPlain(offlineAns.plain ?? null);
       setQaLoading(false);
       return;
     }
@@ -799,6 +803,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           | string
           | {
               directAnswerHi?: string;
+              plain?: PlainReading;
               chartReasoningHi?: string;
               practicalRemedyHi?: string;
             };
@@ -808,6 +813,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       if (!res.ok) {
         throw new Error(data.error || 'Acharya service unavailable');
       } else if (data.answer && typeof data.answer === 'object') {
+        setQaPlain(data.answer.plain ?? null);
         const parts = [
           data.answer.directAnswerHi,
           data.answer.chartReasoningHi,
@@ -837,6 +843,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         isEn,
       });
       setQaAnswer(offlineAns.directAnswerHi);
+      setQaPlain(offlineAns.plain ?? null);
     } finally {
       window.clearTimeout(timer);
       if (qaAbortRef.current === timeoutCtrl) {
@@ -1974,6 +1981,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 {qaAnswer}
               </div>
             )}
+            {qaAnswer && <PlainMeaning reading={qaPlain} />}
           </article>
         );
 
@@ -2161,6 +2169,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       `Active Dasha: ${dasha.activeMahadasha.planet.nameHi} / ${dasha.activeAntardasha.planet.nameHi} / ${dasha.activePratyantardasha.planet.nameHi}`,
       `Tarabala: ${personalBala.tarabala.taraNameEn} · Chandrabala H${personalBala.chandrabala.houseFromMoon}`,
       sankalpDraft ? `Daily Sankalp: ${sankalpDraft}` : '',
+      ...plainShareLines(plainPanchangDay(panchang), isEn),
     ].filter(Boolean);
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
@@ -2301,6 +2310,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       qaInput,
       qaLoading,
       qaAnswer,
+      qaPlain,
       qaError,
       dasha,
       kundali,

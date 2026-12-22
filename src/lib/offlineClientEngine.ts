@@ -1,3 +1,5 @@
+import { plainDream, type PlainReading } from './plainReading';
+import { buildComprehensiveDashaAnalysis } from './vedicDashaPsychology';
 import { KundaliData, KundaliDoshReport } from './vedicKundali';
 import { VimshottariResult } from './vimshottariDasha';
 import { KundaliYogasReport } from './kundaliYogas';
@@ -19,6 +21,8 @@ import { calculateKPAstrology } from './kpAstrologyEngine';
 import { RASHI_NAMES_EN, RASHI_NAMES_HI } from './jyotishCore';
 
 export interface JyotishQaStructuredAnswer {
+  /** आम भाषा में मतलब */
+  plain?: PlainReading;
   directAnswerHi: string;
   chartFactorsHi: string[];
   timingGuidanceHi: string;
@@ -50,7 +54,7 @@ function getDashamshaRashiIndex(siderealLon: number): number {
  * Deterministic Parashari + KP + D9/D10 client-side Acharya consultation engine.
  * Runs 100% locally on device without any network, cloud DB, or server calls.
  */
-export function generateOfflineAcharyaQa(
+function generateOfflineAcharyaQaCore(
   params: OfflineAcharyaQaParams
 ): JyotishQaStructuredAnswer {
   const {
@@ -319,7 +323,7 @@ export function generateOfflineAcharyaQa(
  * Deterministic classical Swapna Shastra interpretation engine.
  * Synthesizes dream symbols, prahara timing, and planetary indicators 100% offline.
  */
-export function generateOfflineSwapnaInterpretation(params: {
+function generateOfflineSwapnaInterpretationCore(params: {
   entry: SwapnaJournalEntry;
   kundali: KundaliData;
   isEn?: boolean;
@@ -403,4 +407,19 @@ export function generateOfflineSwapnaInterpretation(params: {
     psychologicalReflection,
     gentleAction,
   };
+}
+
+/* आम भाषा की परत */
+export function generateOfflineAcharyaQa(params: OfflineAcharyaQaParams): JyotishQaStructuredAnswer {
+  return {
+    ...generateOfflineAcharyaQaCore(params),
+    plain: buildComprehensiveDashaAnalysis(params.dasha, params.kundali).plain,
+  };
+}
+
+export function generateOfflineSwapnaInterpretation(
+  params: Parameters<typeof generateOfflineSwapnaInterpretationCore>[0]
+): SwapnaAiInterpretation {
+  const symbols = DREAM_SYMBOLS.filter((s) => params.entry.symbolIds.includes(s.id));
+  return { ...generateOfflineSwapnaInterpretationCore(params), plain: plainDream(symbols) };
 }

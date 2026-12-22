@@ -1,3 +1,5 @@
+import { plainShareLines } from '../../lib/plainReading';
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   PanchangData,
@@ -157,6 +159,7 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
       `करियर: ${rashifal.forecast.careerHi}`,
       `धन: ${rashifal.forecast.financeHi}`,
       `उपाय: ${rashifal.rashiMeta.dailyUpayaHi}`,
+      ...plainShareLines(rashifal.plain),
     ].join('\n');
 
     try {
@@ -749,6 +752,7 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
             <p className="font-headline italic text-sm text-light-primary dark:text-dark-primary pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
               “{activeWisdom.closingSutraHi}”
             </p>
+            <PlainMeaning reading={activeWisdom.plain} />
           </div>
         </div>
       </section>

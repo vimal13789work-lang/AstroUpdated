@@ -1,3 +1,5 @@
+import { plainMantra, plainSkyFact, type PlainReading } from './plainReading';
+import { computeNatalBehaviourProfile } from './vedicBehaviour';
 import { PanchangData, formatDegreesHi } from './vedicPanchang';
 import { KundaliData } from './vedicKundali';
 import {
@@ -8,6 +10,8 @@ import {
 } from './advancedParashariEngine';
 
 export interface OfflinePanchangWisdomData {
+  /** आम भाषा में मतलब */
+  plain?: PlainReading;
   headlineHi: string;
   synthesisHi: string;
   yogaAdviceHi: string;
@@ -18,6 +22,8 @@ export interface OfflinePanchangWisdomData {
 }
 
 export interface OfflineVedicInsightData {
+  /** आम भाषा में मतलब */
+  plain?: PlainReading;
   titleHi: string;
   kickerHi: string;
   significanceHi: string;
@@ -29,6 +35,8 @@ export interface OfflineVedicInsightData {
 export type OfflineMantraBasis = 'vara' | 'nakshatra';
 
 export interface OfflineVedicMantraData {
+  /** आम भाषा में मतलब */
+  plain?: PlainReading;
   basis: OfflineMantraBasis;
   mantraTitleHi: string;
   deityHi: string;
@@ -42,6 +50,8 @@ export interface OfflineVedicMantraData {
 export type OfflineAstronomyTopic = 'auto' | 'solstice' | 'equinox' | 'eclipse' | 'ayanamsa';
 
 export interface OfflineAstronomyFactData {
+  /** आम भाषा में मतलब */
+  plain?: PlainReading;
   resolvedTopic: Exclude<OfflineAstronomyTopic, 'auto'>;
   topicLabelHi: string;
   headlineHi: string;
@@ -53,6 +63,8 @@ export interface OfflineAstronomyFactData {
 }
 
 export interface OfflineKundaliReading {
+  /** आम भाषा में मतलब */
+  plain?: PlainReading;
   headlineHi: string;
   personalityHi: string;
   careerWealthHi: string;
@@ -267,7 +279,7 @@ const NAKSHATRA_LORD_MANTRAS: Record<
 /**
  * Deterministic 100% offline Panchang Wisdom generator using live Yoga + Karana data
  */
-export function buildOfflinePanchangWisdom(
+function buildOfflinePanchangWisdomCore(
   panchang: PanchangData
 ): OfflinePanchangWisdomData {
   const tithiLimb = panchang.limbs[0];
@@ -333,7 +345,7 @@ export function buildOfflinePanchangWisdom(
 /**
  * Deterministic 100% offline Vedic Insights generator (Tithi or Nakshatra focus)
  */
-export function buildOfflineVedicInsight(
+function buildOfflineVedicInsightCore(
   panchang: PanchangData,
   focus: 'tithi' | 'nakshatra'
 ): OfflineVedicInsightData {
@@ -375,7 +387,7 @@ export function buildOfflineVedicInsight(
 /**
  * Deterministic 100% offline Daily Vedic Mantra generator (Vara or Nakshatra)
  */
-export function buildOfflineVedicMantra(
+function buildOfflineVedicMantraCore(
   panchang: PanchangData,
   basis: OfflineMantraBasis
 ): OfflineVedicMantraData {
@@ -408,7 +420,7 @@ export function buildOfflineVedicMantra(
 /**
  * Deterministic 100% offline Vedic Astronomy Fact generator using live astronomical metrics
  */
-export function buildOfflineAstronomyFact(
+function buildOfflineAstronomyFactCore(
   panchang: PanchangData,
   topic: OfflineAstronomyTopic
 ): OfflineAstronomyFactData {
@@ -491,7 +503,7 @@ export function buildOfflineAstronomyFact(
 /**
  * Deterministic 100% offline Personalized Kundali Reading built directly from real KundaliData
  */
-export function buildOfflineKundaliReading(
+function buildOfflineKundaliReadingCore(
   kundali: KundaliData
 ): OfflineKundaliReading {
   const activeYogas = kundali.yogasAndChecks.filter((y) => y.present);
@@ -603,3 +615,38 @@ export function buildOfflineKundaliReading(
   };
 }
 
+/* आम भाषा की परत */
+export function buildOfflinePanchangWisdom(
+  ...args: Parameters<typeof buildOfflinePanchangWisdomCore>
+): ReturnType<typeof buildOfflinePanchangWisdomCore> {
+  const out = buildOfflinePanchangWisdomCore(...args);
+  return { ...out, plain: args[0].limbs[3]?.plain };
+}
+
+export function buildOfflineVedicInsight(
+  ...args: Parameters<typeof buildOfflineVedicInsightCore>
+): ReturnType<typeof buildOfflineVedicInsightCore> {
+  const out = buildOfflineVedicInsightCore(...args);
+  return { ...out, plain: args[0].limbs[args[1] === 'tithi' ? 0 : 2]?.plain };
+}
+
+export function buildOfflineVedicMantra(
+  ...args: Parameters<typeof buildOfflineVedicMantraCore>
+): ReturnType<typeof buildOfflineVedicMantraCore> {
+  const out = buildOfflineVedicMantraCore(...args);
+  return { ...out, plain: plainMantra(out.deityHi) };
+}
+
+export function buildOfflineAstronomyFact(
+  ...args: Parameters<typeof buildOfflineAstronomyFactCore>
+): ReturnType<typeof buildOfflineAstronomyFactCore> {
+  const out = buildOfflineAstronomyFactCore(...args);
+  return { ...out, plain: plainSkyFact(out.resolvedTopic) };
+}
+
+export function buildOfflineKundaliReading(
+  ...args: Parameters<typeof buildOfflineKundaliReadingCore>
+): ReturnType<typeof buildOfflineKundaliReadingCore> {
+  const out = buildOfflineKundaliReadingCore(...args);
+  return { ...out, plain: computeNatalBehaviourProfile(args[0]).plain };
+}

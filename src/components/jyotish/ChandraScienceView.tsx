@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import {
   Area,
@@ -511,6 +512,7 @@ export const ChandraScienceView: React.FC<ChandraScienceViewProps> = ({
               </strong>{' '}
               {displayedFact.vedicConnectionHi}
             </p>
+            <PlainMeaning reading={displayedFact.plain} />
           </div>
 
           <div className="lg:col-span-4 pt-4 lg:pt-0 lg:pl-5 border-t lg:border-t-0 lg:border-l border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-3">

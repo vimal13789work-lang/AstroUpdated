@@ -73,6 +73,8 @@ export interface D9SynastrySummary {
 }
 
 export interface AshtakootaMilanReport {
+  /** आम भाषा में मतलब */
+  plain?: PlainReading;
   person1: KundaliData;
   person2: KundaliData;
   kootas: AshtakootaItem[];

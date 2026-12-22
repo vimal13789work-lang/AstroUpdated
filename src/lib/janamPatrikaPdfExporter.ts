@@ -1,3 +1,4 @@
+import { collectKundaliPlainItems, drawPlainItemGrid } from './plainReport';
 import {
   AshtakavargaReport,
   calculateAshtakavarga,
@@ -51,7 +52,8 @@ export type JanamPatrikaSectionKey =
   | 'yogas'
   | 'doshas'
   | 'remedies'
-  | 'lalKitab';
+  | 'lalKitab'
+  | 'plainSummary';
 
 export type JanamPatrikaSectionsConfig = Record<JanamPatrikaSectionKey, boolean>;
 
@@ -63,6 +65,7 @@ export const DEFAULT_JANAM_PATRIKA_SECTIONS: JanamPatrikaSectionsConfig = {
   doshas: true,
   remedies: true,
   lalKitab: true,
+  plainSummary: true,
 };
 
 export interface JanamPatrikaSectionMeta {
@@ -114,6 +117,12 @@ export const JANAM_PATRIKA_SECTION_META: JanamPatrikaSectionMeta[] = [
     chapterNumHi: '०७',
     titleHi: 'लाल किताब विश्लेषण, वर्षफल, कर्मिक ऋण व सरल जीवन उपाय',
     subtitleHi: 'नेक/बद ग्रह संतुलन, चलित आयु वर्षफल भाव-परिवर्तन, सक्रिय ऋण, दान सावधानी व घरेलू उपाय',
+  },
+  {
+    key: 'plainSummary',
+    chapterNumHi: '०८',
+    titleHi: 'पूरी पत्रिका आसान भाषा में',
+    subtitleHi: 'स्वभाव, काम, पैसा, रिश्ते, अभी का दौर और आगे का समय: मतलब, असर और क्या करें',
   },
 ];
 
@@ -2518,6 +2527,27 @@ function renderLalKitabPage(
 // PUBLIC ORCHESTRATION API
 // ============================================================================
 
+function renderPlainSummaryPage(
+  bundle: ResolvedPatrikaBundle,
+  pageNumber: number,
+  totalPages: number
+): HTMLCanvasElement {
+  const { canvas, ctx } = createA4Canvas();
+  drawPageChromeBase(ctx, false);
+  drawRunningHeader(
+    ctx,
+    bundle.kundali,
+    'अध्याय ०८ · आसान भाषा में',
+    'आपकी पत्रिका का सीधा मतलब',
+    pageNumber,
+    totalPages
+  );
+  const items = collectKundaliPlainItems({ ...bundle, date: new Date() });
+  drawPlainItemGrid(ctx, items, { x: MARGIN_X, y: 190, w: CONTENT_W, bottom: PAGE_H - 130 });
+  drawRunningFooter(ctx, pageNumber, totalPages);
+  return canvas;
+}
+
 function resolvePatrikaBundle(options: JanamPatrikaExportOptions): ResolvedPatrikaBundle {
   const { kundali, chartStyle } = options;
   const doshReport = options.doshReport ?? calculateKundaliDoshas(kundali);
@@ -2615,6 +2645,9 @@ export async function renderJanamPatrikaPages(
         break;
       case 'lalKitab':
         canvas = renderLalKitabPage(bundle, pageNumber, totalPages);
+        break;
+      case 'plainSummary':
+        canvas = renderPlainSummaryPage(bundle, pageNumber, totalPages);
         break;
     }
 

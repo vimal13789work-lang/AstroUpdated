@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { PanchangData } from '../../lib/vedicPanchang';
 import {
@@ -516,6 +517,7 @@ export const VedicWisdomGlossaryView: React.FC<VedicWisdomGlossaryViewProps> = (
               <p className="italic text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 “{activeYogaKarana.closingSutraHi}”
               </p>
+              <PlainMeaning reading={activeYogaKarana.plain} />
             </div>
           </div>
         ) : (
@@ -547,6 +549,7 @@ export const VedicWisdomGlossaryView: React.FC<VedicWisdomGlossaryViewProps> = (
               <p className="italic text-light-secondary dark:text-dark-secondary leading-relaxed">
                 “{activeInsight.reflectionQuoteHi}”
               </p>
+              <PlainMeaning reading={activeInsight.plain} />
             </div>
           </div>
         )}

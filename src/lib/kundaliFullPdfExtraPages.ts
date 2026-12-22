@@ -1,6 +1,6 @@
 /**
  * Extended Archival A4 PDF Page Renderers & Shared Report Metadata
- * for the Complete 10-Page Printable & Exportable Kundali Analysis Dossier.
+ * for the Complete 11-Page Printable & Exportable Kundali Analysis Dossier.
  *
  * Covers:
  * - Page 2: Divisional Charts (D10 Dashamsha, Bhava Chalit, D2 Hora, D7 Saptamsha),
@@ -59,7 +59,8 @@ export type KundaliReportPageId =
   | 'dashaTransitions'
   | 'lifeEventsSpouse'
   | 'precautionsGemsUpaay'
-  | 'lalKitab';
+  | 'lalKitab'
+  | 'plainSummary';
 
 export interface KundaliReportPageMeta {
   id: KundaliReportPageId;
@@ -160,6 +161,15 @@ export const KUNDALI_REPORT_PAGES: KundaliReportPageMeta[] = [
     shortHi: '१० लाल किताब',
     titleEn: 'Lal Kitab Analysis, Annual Varshaphal, Rins & Layman Guide',
     titleHi: 'लाल किताब विश्लेषण, वर्षफल, कर्मिक ऋण एवं सरल जीवन उपाय',
+    coreIncluded: true,
+  },
+  {
+    id: 'plainSummary',
+    order: 11,
+    shortEn: 'P11 Simple Words',
+    shortHi: '११ आसान भाषा',
+    titleEn: 'The Whole Report in Simple Words',
+    titleHi: 'पूरी रिपोर्ट आसान भाषा में',
     coreIncluded: true,
   },
 ];

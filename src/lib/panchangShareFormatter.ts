@@ -1,3 +1,4 @@
+import { plainPanchangDay, plainShareLines } from './plainReading';
 import { PanchangData, formatTimeShortHi } from './vedicPanchang';
 import { AppLanguageMode } from './i18n';
 import { calculateVedicGhatiClock } from './vedicGhatiClock';
@@ -60,6 +61,7 @@ export function buildDailyPanchangShareText(
     }
     lines.push(`• Disha Shool: ${panchang.dishaShoolHi} (Remedy: ${panchang.dishaShoolRemedyHi})`);
     lines.push(``);
+    lines.push(...plainShareLines(plainPanchangDay(panchang), true), ``);
     lines.push(`🕉️ *Mantra:* ॐ सूर्याय नमः · Have a blessed and auspicious day!`);
     lines.push(`— Shared from AstroPI Surya Panchang`);
   } else {
@@ -98,6 +100,7 @@ export function buildDailyPanchangShareText(
     }
     lines.push(`• दिशा शूल: ${panchang.dishaShoolHi} दिशा (उपाय: ${panchang.dishaShoolRemedyHi})`);
     lines.push(``);
+    lines.push(...plainShareLines(plainPanchangDay(panchang)), ``);
     lines.push(`🕉️ *दैनिक बीज मंत्र:* ॐ सूर्याय नमः · आपका दिन मंगलमय हो!`);
     lines.push(`— प्रेषित: AstroPI — सूर्य पंचांग`);
   }

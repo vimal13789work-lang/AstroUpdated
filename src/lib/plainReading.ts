@@ -68,6 +68,8 @@ import type {
 import type { MomentInspection, PanchangData, PanchangLimbDetail, QualityLevel } from './vedicPanchang';
 import type { VedicGhatiClockState } from './vedicGhatiClock';
 import type { GocharImpactEvaluation } from './gocharRashiImpact';
+import type { ComputedDailyRashifal } from './dailyRashifal';
+import type { UpcomingVedicEvent } from './vedicFestivals';
 
 export type PlainTone = 'good' | 'mixed' | 'care';
 
@@ -252,6 +254,21 @@ export function attachMilanPlain(report: AshtakootaMilanReport): AshtakootaMilan
         ['छोटी बात पर बहस जल्दी बढ़ सकती है।', 'Small matters may turn into arguments quickly.'],
         ['किसी जानकार से दोनों कुंडलियाँ दिखा लें और आपस में खुलकर बात करें।', 'Have both charts seen by an expert and talk openly.']
       );
+  const got = report.totalObtained;
+  const weak = report.kootas.filter((k) => k.status === 'dosh');
+  const tone: PlainTone = got >= 24 && weak.length === 0 ? 'good' : got >= 18 ? 'mixed' : 'care';
+  report.plain = make(
+    tone,
+    tone === 'good'
+      ? [`36 में से ${got} गुण मिले, यानी मेल अच्छा है।`, `${got} of 36 points match, which is a good match.`]
+      : tone === 'mixed'
+        ? [`36 में से ${got} गुण मिले, यानी रिश्ता चल सकता है।`, `${got} of 36 points match, so the relationship can work.`]
+        : [`36 में से ${got} गुण मिले, यानी मेल कम है।`, `${got} of 36 points match, which is a weak match.`],
+    weak.length > 0
+      ? [`ध्यान देने वाली बात: ${weak.map((k) => KOOTA_TOPIC[k.id][0]).join('; ')}।`, `Needs attention: ${weak.map((k) => KOOTA_TOPIC[k.id][1]).join('; ')}.`]
+      : ['किसी एक बात में बड़ी रुकावट नहीं दिखती।', 'No single area shows a major obstacle.'],
+    ['मिलकर और खुलकर बात करके फ़ैसला लें; अंक सिर्फ़ इशारा हैं।', 'Meet and talk openly before deciding; the score is only a hint.']
+  );
   return report;
 }
 
@@ -1669,4 +1686,160 @@ export function plainFamilyDay(input: { starQuality: string; moonQuality: string
       : ['कोई लंबा भारी दौर नहीं चल रहा।', 'No long heavy phase is running.'],
     tone === 'care' ? ['आज इनसे बहस न करें, थोड़ा साथ दें।', 'Avoid arguments with them today; be supportive.'] : ['ज़रूरी काम या बात आज की जा सकती है।', 'Important work or talks can happen today.']
   );
+}
+
+/* ---------------------------------------------------------------------------
+ * शेयर, PDF और बाकी पन्नों के लिए
+ * ------------------------------------------------------------------------- */
+
+const clock = (minutes: number): string => {
+  const m = ((Math.round(minutes) % 1440) + 1440) % 1440;
+  const h = Math.floor(m / 60);
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+};
+
+/** पूरे दिन का एक मतलब: पाँचों अंगों की गिनती और दिन के समय से। */
+export function plainPanchangDay(p: PanchangData): PlainReading {
+  const total = p.limbs.length;
+  const good = p.limbs.filter((l) => l.quality === 'ati-shubh' || l.quality === 'shubh').length;
+  const weak = p.limbs.filter((l) => l.quality === 'ashubh').length;
+  const tone: PlainTone = weak >= 2 ? 'care' : good >= 3 ? 'good' : 'mixed';
+  const best = p.shubhMuhurats.find((m) => m.id === 'abhijit') ?? p.dayChoghadiya.find((c) => c.quality === 'ati-shubh' || c.quality === 'shubh');
+  const avoid = p.ashubhKaals.find((k) => k.id === 'rahu-kaal');
+  return make(
+    tone,
+    [`आज का दिन कुल मिलाकर ${tone === 'good' ? 'अच्छा' : tone === 'mixed' ? 'सामान्य' : 'सँभलकर चलने वाला'} है।`, `Overall today is ${tone === 'good' ? 'good' : tone === 'mixed' ? 'average' : 'a day for care'}.`],
+    [`पंचांग की ${total} में से ${good} बातें अच्छी हैं${weak > 0 ? ` और ${weak} कमज़ोर` : ''}।`, `${good} of ${total} Panchang factors are good${weak > 0 ? ` and ${weak} weak` : ''}.`],
+    [
+      `${best ? `ज़रूरी काम ${clock(best.startMinutes)} से ${clock(best.endMinutes)} के बीच करें। ` : ''}${avoid ? `${clock(avoid.startMinutes)} से ${clock(avoid.endMinutes)} तक नया काम शुरू न करें।` : 'दिन की योजना सामान्य रखें।'}`,
+      `${best ? `Do important work between ${clock(best.startMinutes)} and ${clock(best.endMinutes)}. ` : ''}${avoid ? `Do not start new work from ${clock(avoid.startMinutes)} to ${clock(avoid.endMinutes)}.` : 'Plan the day as usual.'}`,
+    ]
+  );
+}
+
+export function attachRashifalPlain(r: ComputedDailyRashifal): ComputedDailyRashifal {
+  const a = area(r.gocharHouse);
+  const tone: PlainTone = r.forecast.toneLevel === 'sanyam' ? 'care' : 'good';
+  r.plain = make(
+    tone,
+    [`${r.rashiMeta.nameHi} राशि के लिए आज का दिन ${r.forecast.toneLevel === 'uttam' ? 'बहुत अच्छा' : tone === 'good' ? 'अच्छा' : 'धीमा'} है।`, `Today is ${r.forecast.toneLevel === 'uttam' ? 'very good' : tone === 'good' ? 'good' : 'slow'} for ${r.rashiMeta.nameEn}.`],
+    [`मन का ध्यान ‘${a[0]}’ पर ज़्यादा रहेगा।`, `Your mind will lean toward ${a[1]}.`],
+    tone === 'good' ? ['अपना सबसे ज़रूरी काम आज आगे बढ़ाएँ।', 'Move your most important task forward today.'] : ['बड़े फ़ैसले और बहस टालें, रोज़ का काम निपटाएँ।', 'Avoid big decisions and arguments; finish routine work.']
+  );
+  return r;
+}
+
+export function plainFestival(ev: UpcomingVedicEvent): PlainReading {
+  const when: Pair =
+    ev.daysAhead <= 0 ? ['आज है', 'is today'] : ev.daysAhead === 1 ? ['कल है', 'is tomorrow'] : [`${ev.daysAhead} दिन बाद है`, `is in ${ev.daysAhead} days`];
+  const fast = ev.category === 'vrata';
+  return make(
+    'good',
+    [`${ev.titleHi} ${when[0]}।`, `${ev.titleHi} ${when[1]}.`],
+    fast
+      ? ['इस दिन बहुत लोग व्रत रखते हैं और पूजा करते हैं।', 'Many people fast and pray on this day.']
+      : ['लोग इस दिन पूजा करते हैं और परिवार के साथ समय बिताते हैं।', 'People pray and spend time with family on this day.'],
+    fast
+      ? ['सेहत ठीक न हो तो व्रत न रखें, सिर्फ़ प्रार्थना भी काफ़ी है।', 'If you are unwell, skip the fast; a prayer is enough.']
+      : ['घर में दीप जलाएँ और किसी ज़रूरतमंद की मदद करें।', 'Light a lamp at home and help someone in need.']
+  );
+}
+
+/** कोई रत्न इस कुंडली के लिए कैसा है: रत्न चुनने वाले इंजन के नतीजे से। */
+export function plainGemstone(
+  key: PlanetKey,
+  slots: readonly { planetKey: PlanetKey; tone: 'benefic' | 'avoid' }[]
+): PlainReading {
+  const hit = slots.find((s) => s.planetKey === key);
+  const f = FORCE[key];
+  if (hit?.tone === 'avoid') {
+    return make(
+      'care',
+      ['यह रत्न आपकी कुंडली के लिए ठीक नहीं माना जाता।', 'This stone is not considered right for your chart.'],
+      [`यह ‘${f[0]}’ से जुड़ा है और आपके लिए रुकावट बढ़ा सकता है, ऐसा माना जाता है।`, `It relates to ${f[1]} and is believed to add obstacles for you.`],
+      ['जानकार से पूछे बिना न पहनें।', 'Do not wear it without asking an expert.']
+    );
+  }
+  if (hit) {
+    return make(
+      'good',
+      ['यह रत्न आपकी कुंडली से मेल खाता है।', 'This stone matches your chart.'],
+      [`माना जाता है कि यह ‘${f[0]}’ को सहारा देता है।`, `It is believed to support ${f[1]}.`],
+      ['पहनना ज़रूरी नहीं। महँगा रत्न लेने से पहले जानकार से पूछें; कर्ज़ लेकर न खरीदें।', 'Wearing it is optional. Ask an expert before buying, and never borrow for it.']
+    );
+  }
+  return make(
+    'mixed',
+    ['यह रत्न आपकी कुंडली की पहली पसंद नहीं है।', 'This stone is not a first choice for your chart.'],
+    ['इसे न पहनने से कोई नुकसान नहीं है।', 'You lose nothing by not wearing it.'],
+    PLANET_HABIT[key]
+  );
+}
+
+export function plainRudraksha(key: PlanetKey): PlainReading {
+  const f = FORCE[key];
+  return make(
+    'mixed',
+    [`यह रुद्राक्ष ‘${f[0]}’ से जोड़ा जाता है।`, `This rudraksha is linked with ${f[1]}.`],
+    ['इसे आस्था के लिए पहना जाता है; यह दवा या इलाज नहीं है।', 'It is worn for faith; it is not a medicine or treatment.'],
+    ['पहनना हो तो साधारण वाला लें, महँगे दाम पर न खरीदें।', 'If you want one, a simple bead is enough; do not overpay.']
+  );
+}
+
+export function plainMantra(deityHi: string): PlainReading {
+  return make(
+    'good',
+    [`यह ${deityHi} को याद करने की छोटी प्रार्थना है।`, `This is a short prayer to ${deityHi}.`],
+    ['धीरे-धीरे बोलने से मन शांत होता है और ध्यान एक जगह टिकता है।', 'Said slowly, it calms the mind and steadies attention.'],
+    ['सुबह या सोने से पहले 11 बार बोलें; ग़लती हो जाए तो चिंता न करें।', 'Say it 11 times in the morning or before bed; do not worry about mistakes.']
+  );
+}
+
+const SKY_TOPIC: Record<string, { m: Pair; e: Pair; a: Pair }> = {
+  solstice: {
+    m: ['सूरज साल में छह महीने उत्तर और छह महीने दक्षिण की तरफ़ खिसकता दिखता है।', 'The Sun appears to move north for six months and south for six.'],
+    e: ['इसी से दिन लंबे-छोटे होते हैं और मौसम बदलते हैं।', 'This makes days longer or shorter and changes the seasons.'],
+    a: ['एक ही जगह से हर हफ़्ते सूर्योदय देखें, जगह बदलती दिखेगी।', 'Watch sunrise weekly from one spot and see it shift.'],
+  },
+  equinox: {
+    m: ['साल में दो बार दिन और रात लगभग बराबर होते हैं।', 'Twice a year day and night are almost equal.'],
+    e: ['इसके बाद मौसम साफ़ बदलने लगता है।', 'After this the season clearly changes.'],
+    a: ['मार्च और सितंबर में सूर्योदय-सूर्यास्त का समय मिलाकर देखें।', 'Compare sunrise and sunset times in March and September.'],
+  },
+  eclipse: {
+    m: ['ग्रहण धरती या चाँद की परछाईं पड़ने से होता है।', 'An eclipse happens when Earth’s or the Moon’s shadow falls.'],
+    e: ['यह प्राकृतिक घटना है, इससे डरने की ज़रूरत नहीं।', 'It is a natural event and nothing to fear.'],
+    a: ['सूरज का ग्रहण सिर्फ़ ख़ास चश्मे से देखें।', 'Watch a solar eclipse only with proper eclipse glasses.'],
+  },
+  ayanamsa: {
+    m: ['धरती बहुत धीरे डोलती है, इसलिए तारों की जगह सदियों में थोड़ी खिसकती है।', 'Earth wobbles very slowly, so star positions shift over centuries.'],
+    e: ['इसी वजह से भारतीय और पश्चिमी राशि अलग हो सकती है।', 'That is why Indian and Western signs can differ.'],
+    a: ['अपनी राशि देखते समय जान लें कि कौन-सी पद्धति है।', 'Check which system is used when you read your sign.'],
+  },
+};
+
+export function plainSkyFact(topic: string): PlainReading {
+  const t = SKY_TOPIC[topic] ?? SKY_TOPIC.solstice;
+  return make('good', t.m, t.e, t.a);
+}
+
+export function plainDream(
+  symbols: readonly DreamSymbolMeta[]
+): PlainReading {
+  const lead = symbols.find((s) => s.auspiciousLean === 'caution') ?? symbols[0];
+  if (lead) return plainDreamSymbol(lead);
+  return make(
+    'mixed',
+    ['यह सपना मन में चल रही बात दिखाता है।', 'This dream reflects what is on your mind.'],
+    ['इससे कोई पक्की घटना नहीं बताई जा सकती।', 'It cannot foretell a definite event.'],
+    ['सपना लिख लें और दिन की चिंता किसी अपने से बाँटें।', 'Write it down and share your worry with someone close.']
+  );
+}
+
+/** शेयर मैसेज में जोड़ने वाली पंक्तियाँ। */
+export function plainShareLines(r: PlainReading | null | undefined, isEn = false): string[] {
+  if (!r) return [];
+  return isEn
+    ? ['', 'In simple words:', r.meaningEn, `Effect: ${r.effectEn}`, `What to do: ${r.actionEn}`]
+    : ['', 'आसान भाषा में:', r.meaningHi, `असर: ${r.effectHi}`, `क्या करें: ${r.actionHi}`];
 }

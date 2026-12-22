@@ -1,3 +1,4 @@
+import { collectKundaliPlainItems, drawPlainItemGrid } from './plainReport';
 /**
  * Formatted 6-Page A4 Archival PDF Exporter for Kundali Birth Chart, Planetary Strength &
  * Detailed Real-Life Pros, Cons, Benefits & Practical Solutions (Upaay)
@@ -1894,6 +1895,26 @@ export async function downloadKundaliStrengthPdf(
           },
           shellFns
         ),
+    },
+    {
+      id: 'plainSummary',
+      label: opts.isEn ? 'The Whole Report in Simple Words' : 'पूरी रिपोर्ट आसान भाषा में',
+      run: (p, t) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = PAGE_W;
+        canvas.height = PAGE_H;
+        const ctx = canvas.getContext('2d')!;
+        const title = opts.isEn ? 'The Whole Report in Simple Words' : 'पूरी रिपोर्ट आसान भाषा में';
+        paintPageShell(ctx, p, t, title, opts.kundali.name, opts.isEn);
+        const top = drawSectionHeading(ctx, MARGIN_X, 104, title);
+        drawPlainItemGrid(
+          ctx,
+          collectKundaliPlainItems({ ...opts, date: refDate }),
+          { x: MARGIN_X, y: top, w: CONTENT_W, bottom: PAGE_H - 110 },
+          opts.isEn
+        );
+        return canvas;
+      },
     },
   ];
 

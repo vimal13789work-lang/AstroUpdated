@@ -1,3 +1,4 @@
+import { plainPanchangDay, plainShareLines } from '../../lib/plainReading';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import {
@@ -153,7 +154,9 @@ export const FullPanchangTableView: React.FC<FullPanchangTableViewProps> = ({
       ? `Surya Panchang — ${panchang.date.toLocaleDateString('en-IN')} (${cityLabel})\nSamvat: ${panchang.vikramSamvat} | Sunrise: ${formatTimeShortHi(panchang.sunriseMinutes)} | Sunset: ${formatTimeShortHi(panchang.sunsetMinutes)}\n${limbsText}`
       : `सूर्य पंचांग — ${panchang.dateStrHi} (${panchang.weekdayHi}, ${cityLabel})\nविक्रम संवत् ${panchang.vikramSamvat} | सूर्योदय: ${formatTimeShortHi(panchang.sunriseMinutes)} | सूर्यास्त: ${formatTimeShortHi(panchang.sunsetMinutes)}\n${limbsText}`;
     try {
-      await navigator.clipboard.writeText(summary);
+      await navigator.clipboard.writeText(
+        [summary, ...plainShareLines(plainPanchangDay(panchang), isEn)].join('\n')
+      );
       setCopiedTable(true);
       window.setTimeout(() => setCopiedTable(false), 2000);
     } catch {

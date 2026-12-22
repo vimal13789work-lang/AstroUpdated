@@ -1,3 +1,4 @@
+import { attachRashifalPlain, type PlainReading } from './plainReading';
 import { PanchangData, TimeWindow } from './vedicPanchang';
 import { RASHI_NAMES_HI } from './vedicKundali';
 
@@ -413,6 +414,8 @@ export function computeTarabala(
 }
 
 export interface ComputedDailyRashifal {
+  /** आम भाषा में मतलब */
+  plain?: PlainReading;
   rashiMeta: RashiMeta;
   todayMoonRashiHi: string;
   gocharHouse: number;
@@ -421,7 +424,7 @@ export interface ComputedDailyRashifal {
   abhijit: TimeWindow | undefined;
 }
 
-export function computeDailyRashifal(
+function computeDailyRashifalCore(
   panchang: PanchangData,
   activeRashiIdx: number,
   janmaNakshatraIdx?: number | null
@@ -452,4 +455,10 @@ export function computeDailyRashifal(
     tarabala,
     abhijit,
   };
+}
+
+export function computeDailyRashifal(
+  ...args: Parameters<typeof computeDailyRashifalCore>
+): ComputedDailyRashifal {
+  return attachRashifalPlain(computeDailyRashifalCore(...args));
 }

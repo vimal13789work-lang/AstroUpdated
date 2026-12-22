@@ -1,3 +1,4 @@
+import { plainShareLines } from '../../lib/plainReading';
 import React, { useEffect, useMemo, useState } from 'react';
 import { INDIAN_CITIES } from '../../data/indianCities';
 import { PanchangData, formatTimeShortHi } from '../../lib/vedicPanchang';
@@ -21,6 +22,7 @@ import {
   buildFestivalGreetingText,
   buildGunaMilanCardText,
   buildMonthlyTrendShareText,
+  getShareCardPlain,
   renderVisualShareCardDataUrl,
 } from '../../lib/visualShareCard';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -229,6 +231,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
   const [showMuhurat, setShowMuhurat] = useState(true);
   const [showAlignment, setShowAlignment] = useState(true);
   const [showCoordinates, setShowCoordinates] = useState(true);
+  const [showPlain, setShowPlain] = useState(true);
   const [customBlessing, setCustomBlessing] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [rendering, setRendering] = useState(false);
@@ -356,6 +359,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
           showMuhurat,
           showAlignment,
           showCoordinates,
+          showPlain,
           customBlessing: customBlessing.trim() || undefined,
           languageMode,
         });
@@ -402,11 +406,12 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
     showMuhurat,
     showAlignment,
     showCoordinates,
+    showPlain,
     customBlessing,
     languageMode,
   ]);
 
-  const textSummary = useMemo(() => {
+  const baseTextSummary = useMemo(() => {
     const tithi = panchang.limbs[0]?.nameHi ?? '';
     const nakshatra = panchang.limbs[2]?.nameHi ?? '';
     const yoga = panchang.limbs[3]?.nameHi ?? '';
@@ -510,6 +515,38 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
     profile.name,
     customBlessing,
     showAlignment,
+    isEn,
+  ]);
+
+  // कॉपी और शेयर वाले मैसेज में भी वही आसान मतलब
+  const textSummary = useMemo(() => {
+    if (!showPlain) return baseTextSummary;
+    const plain = getShareCardPlain({
+      mode: mode as ShareCardMode,
+      panchang,
+      rashifal: dailyRashifal,
+      kundali,
+      dasha,
+      behaviourPulse,
+      festival: activeFestival,
+      gunaMilan: milanReport,
+      monthlyTrend,
+      cosmicTransitMap,
+    });
+    return [baseTextSummary, ...plainShareLines(plain, isEn)].join('\n');
+  }, [
+    baseTextSummary,
+    showPlain,
+    mode,
+    panchang,
+    dailyRashifal,
+    kundali,
+    dasha,
+    behaviourPulse,
+    activeFestival,
+    milanReport,
+    monthlyTrend,
+    cosmicTransitMap,
     isEn,
   ]);
 
@@ -955,6 +992,18 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                   />
                 </label>
               )}
+
+              <label className="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container cursor-pointer">
+                <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
+                  {pickLang(languageMode, 'आसान भाषा में मतलब जोड़ें', 'Add meaning in simple words')}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={showPlain}
+                  onChange={(e) => setShowPlain(e.target.checked)}
+                  className="w-4 h-4 accent-[#6E091C] shrink-0"
+                />
+              </label>
 
               <label className="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container cursor-pointer">
                 <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">

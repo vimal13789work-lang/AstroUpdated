@@ -1,3 +1,5 @@
+import { PLAIN_TONE_HEX, collectKundaliPlainItems } from '../../lib/plainReport';
+import type { KundaliYogasReport } from '../../lib/kundaliYogas';
 import React, { useMemo } from 'react';
 import { buildUpcomingTransitionsCalendar } from '../../lib/dashaTransitionEngine';
 import {
@@ -8,7 +10,7 @@ import {
 import { PLANET_NAMES_EN } from '../../lib/lalKitabDeepEngine';
 import { generateLifeEventsPrediction } from '../../lib/lifeEventsPrediction';
 import { computeVargaChart } from '../../lib/vargaAndChalit';
-import { KundaliData, PlanetKey, RASHI_NAMES_HI } from '../../lib/vedicKundali';
+import { KundaliData, KundaliDoshReport, PlanetKey, RASHI_NAMES_HI } from '../../lib/vedicKundali';
 import { VimshottariResult } from '../../lib/vimshottariDasha';
 import {
   NorthIndianChartSvg,
@@ -620,6 +622,61 @@ export const PrintLifeEventsSpousePage: React.FC<
         <span>
           {kundali.name} · {isEn ? 'Life Events, Spouse Profile & Classical Checks' : 'जीवन मोड़, जीवनसाथी व संवेदनशील योग'}
         </span>
+        <span className="font-mono tabular-nums">
+          {isEn ? `Page ${pageNumber} / ${totalPages}` : `पृष्ठ ${pageNumber} / ${totalPages}`}
+        </span>
+      </footer>
+    </article>
+  );
+};
+
+/** पूरी रिपोर्ट का आसान मतलब; हर बॉक्स इंजन के `plain` से आता है। */
+export const PrintPlainSummaryPage: React.FC<
+  ExtraPageBaseProps & {
+    dasha: VimshottariResult;
+    doshReport: KundaliDoshReport;
+    yogasReport: KundaliYogasReport;
+    selectedDate: Date;
+  }
+> = ({ kundali, dasha, doshReport, yogasReport, selectedDate, isEn, pageNumber, totalPages, isLastPage }) => {
+  const items = useMemo(
+    () => collectKundaliPlainItems({ kundali, dasha, doshReport, yogasReport, date: selectedDate }),
+    [kundali, dasha, doshReport, yogasReport, selectedDate]
+  );
+  return (
+    <article
+      id="kundali-print-plainSummary"
+      className={`kundali-print-page ${isLastPage ? '' : 'kundali-print-page-break'} mx-auto mb-6 max-w-[960px] rounded-sm border border-[#D4C5B3] bg-[#FDFBF7] text-[#1C1814] p-6 sm:p-8 shadow-xl flex flex-col gap-4 scroll-mt-36`}
+    >
+      <header className="border-t-4 border-[#6E091C] pt-3 pb-2 border-b border-[#D4C5B3]">
+        <h2 className="font-headline text-xl font-bold text-[#6E091C]">
+          {isEn ? 'The Whole Report in Simple Words' : 'पूरी रिपोर्ट आसान भाषा में'}
+        </h2>
+      </header>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[12px] leading-snug">
+        {items.map(({ id, titleHi, titleEn, reading }) => (
+          <div
+            key={id}
+            className="rounded border border-[#D4C5B3] border-l-4 bg-white p-2.5 space-y-1"
+            style={{ borderLeftColor: PLAIN_TONE_HEX[reading.tone] }}
+          >
+            <div className="font-bold" style={{ color: PLAIN_TONE_HEX[reading.tone] }}>
+              {isEn ? titleEn : titleHi}
+            </div>
+            <p>{isEn ? reading.meaningEn : reading.meaningHi}</p>
+            <p>
+              <strong>{isEn ? 'Effect on you: ' : 'आप पर असर: '}</strong>
+              {isEn ? reading.effectEn : reading.effectHi}
+            </p>
+            <p>
+              <strong>{isEn ? 'What to do: ' : 'क्या करें: '}</strong>
+              {isEn ? reading.actionEn : reading.actionHi}
+            </p>
+          </div>
+        ))}
+      </div>
+      <footer className="mt-auto pt-2 border-t border-[#DDD1C0] flex items-center justify-between text-[11px] text-[#645B50]">
+        <span>{kundali.name}</span>
         <span className="font-mono tabular-nums">
           {isEn ? `Page ${pageNumber} / ${totalPages}` : `पृष्ठ ${pageNumber} / ${totalPages}`}
         </span>

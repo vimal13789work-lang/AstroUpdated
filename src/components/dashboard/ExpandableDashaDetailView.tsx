@@ -1,3 +1,4 @@
+import { plainShareLines } from '../../lib/plainReading';
 import { PlainMeaning } from '../common/PlainMeaning';
 import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
 import React, { useMemo, useState } from 'react';
@@ -111,7 +112,9 @@ Sattvavajaya Grounding:
 • आत्म-विचार: ${mahaPlanet.sattvavajaya.atmaVicharaPromptHi}
 • शांति मंत्र: ${mahaPlanet.sattvavajaya.peaceMantraHi}`;
 
-      await navigator.clipboard.writeText(copyText);
+      await navigator.clipboard.writeText(
+        [copyText, ...plainShareLines(analysis.plain)].join('\n')
+      );
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {

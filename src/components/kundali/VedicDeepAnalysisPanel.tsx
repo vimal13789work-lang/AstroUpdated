@@ -1,3 +1,4 @@
+import { plainShareLines } from '../../lib/plainReading';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -133,6 +134,7 @@ export const VedicDeepAnalysisPanel: React.FC<VedicDeepAnalysisPanelProps> = ({
       `जातक: ${kundali.name || 'स्वयं'} (${kundali.lagnaRashiNameHi} लग्न · ${kundali.avakahada.janmaRashiHi} राशि)`,
       '',
       `सार: ${analysis.analysisResultHi}`,
+      ...plainShareLines(analysis.plain),
       '',
       'प्रमुख उपाय:',
       ...analysis.homeRemediesHi.map((r, i) => `${i + 1}. ${r.titleHi}: ${r.stepHi} (${r.timingHi})`),

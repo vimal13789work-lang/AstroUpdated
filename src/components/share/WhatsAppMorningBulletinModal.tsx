@@ -1,3 +1,4 @@
+import { plainPanchangDay, plainShareLines } from '../../lib/plainReading';
 import React, { useEffect, useMemo, useState } from 'react';
 import { PanchangData, formatTimeShortHi } from '../../lib/vedicPanchang';
 import { AppLanguageMode } from '../../lib/i18n';
@@ -98,6 +99,8 @@ export function buildWhatsAppBulletinText(
         `✨ *Tithi / Nakshatra:* ${tithiLimb?.nameHi ?? ''} (${panchang.pakshaHi}) · ${nakshatraLimb?.nameHi ?? ''}`,
         `☀️ *Sun:* ${sunriseStr} – ${sunsetStr}`,
         `⏱️ *Abhijit:* ${abhijitStr} · *Rahu Kaal:* ${rahuStr}`,
+        ...plainShareLines(plainPanchangDay(panchang), true),
+        '',
         '🙏 _Have a blessed & mindful day — Surya Panchang_',
       ].join('\n');
     }
@@ -120,6 +123,8 @@ export function buildWhatsAppBulletinText(
       `   • Rahu Kaal: ${rahuStr} (Avoid new ventures)`,
       `   • Disha Shool: ${panchang.dishaShoolHi} (${panchang.dishaShoolRemedyHi})`,
       '',
+      ...plainShareLines(plainPanchangDay(panchang), true),
+      '',
       '📜 *Daily Subhashita:*',
       `"${quote.shloka}"`,
       `Meaning: ${quote.meaningEn}`,
@@ -137,6 +142,8 @@ export function buildWhatsAppBulletinText(
       `✨ *तिथि / नक्षत्र:* ${tithiLimb?.nameHi ?? ''} (${panchang.pakshaHi}) · ${nakshatraLimb?.nameHi ?? ''}`,
       `☀️ *सूर्योदय / सूर्यास्त:* ${sunriseStr} – ${sunsetStr}`,
       `⏱️ *अभिजीत:* ${abhijitStr} · *राहुकाल:* ${rahuStr}`,
+      ...plainShareLines(plainPanchangDay(panchang), false),
+      '',
       '🙏 _आपका दिन मंगलमय रहे — सूर्य पंचांग_',
     ].join('\n');
   }
@@ -158,6 +165,8 @@ export function buildWhatsAppBulletinText(
     `   • अभिजीत मुहूर्त: ${abhijitStr}${abhijit ? ' (अति-शुभ)' : ''}`,
     `   • राहुकाल: ${rahuStr}${rahuKaal ? ' (टालें)' : ''}`,
     `   • दिशा शूल: ${panchang.dishaShoolHi} दिशा (उपाय: ${panchang.dishaShoolRemedyHi})`,
+    '',
+    ...plainShareLines(plainPanchangDay(panchang), false),
     '',
     '📜 *आज का सुभाषित:*',
     `"${quote.shloka}"`,

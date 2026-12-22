@@ -1,3 +1,4 @@
+import type { PlainReading } from '../../lib/plainReading';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import {
@@ -64,6 +65,7 @@ interface AiBehaviourInsight {
   communicationCue: string;
   decisionTiming: string;
   groundingHabit: string;
+  plain?: PlainReading;
 }
 
 interface VaraLifestyleItem {
@@ -2200,6 +2202,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                   </p>
                 </div>
               </div>
+              <PlainMeaning reading={coachResult.plain ?? dailyPulse.plain} />
             </div>
           )}
         </section>

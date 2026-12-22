@@ -1,3 +1,5 @@
+import { plainShareLines } from '../../lib/plainReading';
+import { buildComprehensiveDashaAnalysis } from '../../lib/vedicDashaPsychology';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { PanchangData } from '../../lib/vedicPanchang';
 import { KUNDALI_SUB_I18N, pickLang, type AppLanguageMode } from '../../lib/i18n';
@@ -246,6 +248,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
       natalMoon ? `Moon Rashi: ${natalMoon.rashiNameHi} · Nakshatra: ${natalMoon.nakshatraNameHi}` : '',
       `Active Dasha: ${dasha.activeMahadasha.planet.nameHi} / ${dasha.activeAntardasha.planet.nameHi} / ${dasha.activePratyantardasha.planet.nameHi}`,
       `Active Yogas: ${yogasReport.yogas.length}`,
+      ...plainShareLines(buildComprehensiveDashaAnalysis(dasha, kundali).plain, isEn),
     ]
       .filter(Boolean)
       .join('\n');
@@ -571,7 +574,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                     <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">
                       print
                     </span>
-                    <span>{isEn ? 'Full 10-Page Print & PDF Sheet' : '१०-पृष्ठ संपूर्ण प्रिंट रिपोर्ट'}</span>
+                    <span>{isEn ? 'Full 11-Page Print & PDF Sheet' : '११-पृष्ठ संपूर्ण प्रिंट रिपोर्ट'}</span>
                   </button>
                   <button
                     type="button"

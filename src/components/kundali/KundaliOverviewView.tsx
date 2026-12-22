@@ -1,3 +1,4 @@
+import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -597,6 +598,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
         <p className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant font-headline text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant italic">
           “{activeReading.closingGuidanceHi}”
         </p>
+        <PlainMeaning reading={activeReading.plain} />
       </section>
     </div>
   );

@@ -1,5 +1,5 @@
 import { PlainMeaning } from '../common/PlainMeaning';
-import { plainReadiness } from '../../lib/plainReading';
+import { plainReadiness, plainShareLines } from '../../lib/plainReading';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Area,
@@ -298,7 +298,9 @@ export const DailyShubhReadinessCard: React.FC<DailyShubhReadinessCardProps> = (
       ? `AstroPI Shubh Readiness: ${scores.overall}/100 (${verdict.labelEn})\nBest Window: ${intentGuidance.bestTitle} (${intentGuidance.bestRange})\nAvoid (Rahu Kaal): ${intentGuidance.avoidRange}\nTip: ${intentGuidance.tip}`
       : `AstroPI शुभता स्कोर: ${scores.overall}/100 (${verdict.labelHi})\nसर्वोत्तम समय: ${intentGuidance.bestTitle} (${intentGuidance.bestRange})\nटालें (राहुकाल): ${intentGuidance.avoidRange}\nसुझाव: ${intentGuidance.tip}`;
     try {
-      await navigator.clipboard.writeText(summary);
+      await navigator.clipboard.writeText(
+        [summary, ...plainShareLines(plainReadiness(scores), isEn)].join('\n')
+      );
       setCopiedIntent(true);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => {

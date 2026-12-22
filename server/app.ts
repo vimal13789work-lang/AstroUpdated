@@ -1,3 +1,4 @@
+import type { PlainReading } from '../src/lib/plainReading.ts';
 import { createHash } from 'crypto';
 import express from 'express';
 import fs from 'fs';
@@ -21,7 +22,50 @@ interface VedicInsightRequest {
   refresh?: boolean;
 }
 
+/* ---------------------------------------------------------------------------
+ * आम भाषा की परत: हर AI जवाब के साथ उसका आसान मतलब भी माँगें
+ * ------------------------------------------------------------------------- */
+const PLAIN_RULE = `
+
+PLAIN MEANING (field "plain"): restate the main point of THIS SAME answer for someone who knows nothing about astrology, in the same language as the other fields.
+- Use everyday spoken words and short sentences. No technical terms (no लग्न, भाव, दशा, गोचर, नक्षत्र, house, transit, dasha).
+- meaning: 1 sentence, what it means. effect: 1 sentence, how it may affect daily life. action: 1 sentence, one simple free thing to do.
+- tone: "good", "mixed" or "care", matching the answer. Never predict death, illness or divorce; for health problems say to see a doctor.`;
+
+const PLAIN_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    tone: { type: Type.STRING, enum: ['good', 'mixed', 'care'] },
+    meaning: { type: Type.STRING, description: 'What it means, in everyday words' },
+    effect: { type: Type.STRING, description: 'Effect on daily life, in everyday words' },
+    action: { type: Type.STRING, description: 'One simple thing to do' },
+  },
+  required: ['tone', 'meaning', 'effect', 'action'],
+};
+
+/** Returns undefined when the model left it out, so the screen can use the engine's own meaning. */
+export function readAiPlain(parsed: unknown): PlainReading | undefined {
+  const raw = (parsed as { plain?: Record<string, unknown> } | null)?.plain;
+  if (!raw || typeof raw !== 'object') return undefined;
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 400) : '');
+  const meaning = text(raw.meaning);
+  const effect = text(raw.effect);
+  const action = text(raw.action);
+  if (!meaning || !effect || !action) return undefined;
+  const tone = raw.tone === 'good' || raw.tone === 'care' ? raw.tone : 'mixed';
+  return {
+    tone,
+    meaningHi: meaning,
+    meaningEn: meaning,
+    effectHi: effect,
+    effectEn: effect,
+    actionHi: action,
+    actionEn: action,
+  };
+}
+
 interface VedicInsightResponse {
+  plain?: PlainReading;
   titleHi: string;
   kickerHi: string;
   significanceHi: string;
@@ -31,6 +75,7 @@ interface VedicInsightResponse {
 }
 
 interface KundaliAnalysisResponse {
+  plain?: PlainReading;
   headlineHi: string;
   personalityHi: string;
   careerWealthHi: string;
@@ -181,6 +226,7 @@ interface AstronomyFactRequest {
 }
 
 interface AstronomyFactResponse {
+  plain?: PlainReading;
   resolvedTopic: Exclude<AstronomyTopic, 'auto'>;
   topicLabelHi: string;
   headlineHi: string;
@@ -209,6 +255,7 @@ interface VedicMantraRequest {
 }
 
 interface VedicMantraResponse {
+  plain?: PlainReading;
   basis: VedicMantraBasis;
   mantraTitleHi: string;
   deityHi: string;
@@ -258,12 +305,13 @@ ${reqData.refresh ? 'कृपया इसी देवता या नक्�
         model: 'gemini-4-hydrogen',
         contents: prompt,
         config: {
-          systemInstruction,
+          systemInstruction: systemInstruction + PLAIN_RULE,
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
             properties: {
+              plain: PLAIN_SCHEMA,
               mantraTitleHi: { type: Type.STRING, description: 'Short mantra title in Hindi' },
               deityHi: { type: Type.STRING, description: 'Presiding deity name in Hindi' },
               mantraDevanagari: { type: Type.STRING, description: 'Short auspicious Sanskrit mantra in Devanagari' },
@@ -273,6 +321,7 @@ ${reqData.refresh ? 'कृपया इसी देवता या नक्�
               benefitHi: { type: Type.STRING, description: 'Calm spiritual significance or positive benefit in Hindi' },
             },
             required: [
+              'plain',
               'mantraTitleHi',
               'deityHi',
               'mantraDevanagari',
@@ -297,6 +346,7 @@ ${reqData.refresh ? 'कृपया इसी देवता या नक्�
 
       return {
         basis: reqData.basis,
+        plain: readAiPlain(parsed),
         mantraTitleHi: (
           parsed.mantraTitleHi ??
           (isVara ? `${reqData.weekdayHi} शुभ मंत्र` : `${reqData.nakshatraName} नक्षत्र मंत्र`)
@@ -339,6 +389,7 @@ interface PanchangWisdomRequest {
 }
 
 interface PanchangWisdomResponse {
+  plain?: PlainReading;
   headlineHi: string;
   synthesisHi: string;
   yogaAdviceHi: string;
@@ -383,12 +434,13 @@ ${reqData.refresh ? 'कृपया पहले से भिन्न, ता
         model: 'gemini-4-hydrogen',
         contents: prompt,
         config: {
-          systemInstruction,
+          systemInstruction: systemInstruction + PLAIN_RULE,
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
             properties: {
+              plain: PLAIN_SCHEMA,
               headlineHi: { type: Type.STRING, description: 'Editorial headline in Hindi' },
               synthesisHi: { type: Type.STRING, description: 'Combined spiritual synthesis of Yoga and Karana in Hindi' },
               yogaAdviceHi: { type: Type.STRING, description: 'Brief advice based on current Yoga in Hindi' },
@@ -402,6 +454,7 @@ ${reqData.refresh ? 'कृपया पहले से भिन्न, ता
               closingSutraHi: { type: Type.STRING, description: 'Short contemplative wisdom sutra in Hindi' },
             },
             required: [
+              'plain',
               'headlineHi',
               'synthesisHi',
               'yogaAdviceHi',
@@ -430,6 +483,7 @@ ${reqData.refresh ? 'कृपया पहले से भिन्न, ता
         .slice(0, 3);
 
       return {
+        plain: readAiPlain(parsed),
         headlineHi: parsed.headlineHi.trim(),
         synthesisHi: parsed.synthesisHi.trim(),
         yogaAdviceHi: (parsed.yogaAdviceHi ?? '').trim(),
@@ -520,12 +574,13 @@ ${reqData.refresh ? 'कृपया इस विषय पर एक नया
         model: 'gemini-4-hydrogen',
         contents: prompt,
         config: {
-          systemInstruction,
+          systemInstruction: systemInstruction + PLAIN_RULE,
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
             properties: {
+              plain: PLAIN_SCHEMA,
               topicLabelHi: { type: Type.STRING, description: 'Topic label in Hindi' },
               headlineHi: { type: Type.STRING, description: 'Educational headline in Hindi' },
               factBodyHi: { type: Type.STRING, description: 'Scientific and Vedic explanation in Hindi' },
@@ -535,6 +590,7 @@ ${reqData.refresh ? 'कृपया इस विषय पर एक नया
               observeTipHi: { type: Type.STRING, description: 'Sky or calendar observation note in Hindi' },
             },
             required: [
+              'plain',
               'topicLabelHi',
               'headlineHi',
               'factBodyHi',
@@ -559,6 +615,7 @@ ${reqData.refresh ? 'कृपया इस विषय पर एक नया
 
       return {
         resolvedTopic,
+        plain: readAiPlain(parsed),
         topicLabelHi: (parsed.topicLabelHi ?? topicMeta.labelHi).trim(),
         headlineHi: parsed.headlineHi.trim(),
         factBodyHi: parsed.factBodyHi.trim(),
@@ -667,12 +724,13 @@ ${reqData.refresh ? 'कृपया पहले से भिन्न, ता
         model: 'gemini-4-hydrogen',
         contents: prompt,
         config: {
-          systemInstruction,
+          systemInstruction: systemInstruction + PLAIN_RULE,
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
             properties: {
+              plain: PLAIN_SCHEMA,
               titleHi: { type: Type.STRING, description: 'Editorial headline in Hindi' },
               kickerHi: { type: Type.STRING, description: 'Short subtitle kicker in Hindi' },
               significanceHi: { type: Type.STRING, description: 'Core educational significance in Hindi' },
@@ -681,6 +739,7 @@ ${reqData.refresh ? 'कृपया पहले से भिन्न, ता
               reflectionQuoteHi: { type: Type.STRING, description: 'Short contemplative Hindi maxim' },
             },
             required: [
+              'plain',
               'titleHi',
               'kickerHi',
               'significanceHi',
@@ -703,6 +762,7 @@ ${reqData.refresh ? 'कृपया पहले से भिन्न, ता
       }
 
       return {
+        plain: readAiPlain(parsed),
         titleHi: parsed.titleHi.trim(),
         kickerHi: (parsed.kickerHi ?? `${subjectName} — शास्त्रीय संदर्भ`).trim(),
         significanceHi: parsed.significanceHi.trim(),
@@ -960,8 +1020,8 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
 
     const cacheKey =
       reqData.focus === 'tithi'
-        ? `tithi|${reqData.tithiName}|${reqData.pakshaHi || ''}`
-        : `nakshatra|${reqData.nakshatraName}`;
+        ? `p1tithi|${reqData.tithiName}|${reqData.pakshaHi || ''}`
+        : `p1nakshatra|${reqData.nakshatraName}`;
     if (!reqData.refresh) await kvLoad('insights', insightCache, cacheKey);
     if (!reqData.refresh && insightCache.has(cacheKey)) {
       res.json({ insight: insightCache.get(cacheKey), cached: true });
@@ -1023,7 +1083,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
     };
 
     const resolvedTopic = resolveDailyAstronomyTopic(reqData);
-    const cacheKey = `${resolvedTopic}|${reqData.ayanaHi}|${reqData.rituHi}`;
+    const cacheKey = `p1|${resolvedTopic}|${reqData.ayanaHi}|${reqData.rituHi}`;
 
     if (!reqData.refresh) await kvLoad('astronomy', astronomyFactCache, cacheKey);
     if (!reqData.refresh && astronomyFactCache.has(cacheKey)) {
@@ -1081,8 +1141,8 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
 
     const cacheKey =
       reqData.basis === 'vara'
-        ? `vara|${reqData.weekdayHi}|${reqData.tithiName || ''}`
-        : `nakshatra|${reqData.nakshatraName}|${reqData.tithiName || ''}`;
+        ? `p1vara|${reqData.weekdayHi}|${reqData.tithiName || ''}`
+        : `p1nakshatra|${reqData.nakshatraName}|${reqData.tithiName || ''}`;
     if (!reqData.refresh) await kvLoad('mantras', mantraCache, cacheKey);
     if (!reqData.refresh && mantraCache.has(cacheKey)) {
       res.json({ mantra: mantraCache.get(cacheKey), cached: true });
@@ -1140,7 +1200,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
       refresh: Boolean(body?.refresh),
     };
 
-    const cacheKey = `${reqData.yogaName}|${reqData.karanaName}|${reqData.karanaSecond || ''}`;
+    const cacheKey = `p1|${reqData.yogaName}|${reqData.karanaName}|${reqData.karanaSecond || ''}`;
     if (!reqData.refresh) await kvLoad('wisdom', wisdomCache, cacheKey);
     if (!reqData.refresh && wisdomCache.has(cacheKey)) {
       res.json({ wisdom: wisdomCache.get(cacheKey), cached: true });
@@ -1224,6 +1284,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
     };
 
     const cacheKey = hashCacheKey([
+      'p1',
       reqData.name || '',
       reqData.birthDateStr,
       reqData.birthTimeStr,
@@ -1283,12 +1344,13 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
             model: 'gemini-4-hydrogen',
             contents: prompt,
             config: {
-              systemInstruction,
+              systemInstruction: systemInstruction + PLAIN_RULE,
               thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
               responseMimeType: 'application/json',
               responseSchema: {
                 type: Type.OBJECT,
                 properties: {
+                  plain: PLAIN_SCHEMA,
                   headlineHi: { type: Type.STRING, description: 'Encouraging Kundali overview title in Hindi' },
                   personalityHi: { type: Type.STRING, description: 'Personality and nature based on Lagna and Moon in Hindi' },
                   careerWealthHi: { type: Type.STRING, description: 'Career, education and finance guidance in Hindi' },
@@ -1307,6 +1369,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
                   closingGuidanceHi: { type: Type.STRING, description: 'Short calming life guidance sutra in Hindi' },
                 },
                 required: [
+                  'plain',
                   'headlineHi',
                   'personalityHi',
                   'careerWealthHi',
@@ -1328,6 +1391,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
           }
 
           analysis = {
+            plain: readAiPlain(parsed),
             headlineHi: parsed.headlineHi.trim(),
             personalityHi: parsed.personalityHi.trim(),
             careerWealthHi: parsed.careerWealthHi.trim(),
@@ -1553,6 +1617,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
   }
 
   interface JyotishQaResponse {
+  plain?: PlainReading;
     directAnswerHi: string;
     chartFactorsHi: string[];
     timingGuidanceHi: string;
@@ -1708,12 +1773,13 @@ Rules:
             model: 'gemini-4-hydrogen',
             contents: prompt,
             config: {
-              systemInstruction,
+              systemInstruction: systemInstruction + PLAIN_RULE,
               thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
               responseMimeType: 'application/json',
               responseSchema: {
                 type: Type.OBJECT,
                 properties: {
+                  plain: PLAIN_SCHEMA,
                   directAnswerHi: {
                     type: Type.STRING,
                     description: 'Direct, chart-grounded answer in simple Hindi',
@@ -1739,6 +1805,7 @@ Rules:
                   },
                 },
                 required: [
+                  'plain',
                   'directAnswerHi',
                   'chartFactorsHi',
                   'timingGuidanceHi',
@@ -1757,6 +1824,7 @@ Rules:
           }
 
           parsedAnswer = {
+            plain: readAiPlain(parsed),
             directAnswerHi: parsed.directAnswerHi.trim(),
             chartFactorsHi: Array.isArray(parsed.chartFactorsHi)
               ? parsed.chartFactorsHi
@@ -1832,7 +1900,7 @@ Respond in ${languageMode === 'en' ? 'clear, warm English with key Sanskrit/Vedi
 - Today's Panchang: Tithi ${todayTithiHi}, Transit Nakshatra ${todayNakshatraHi}
 - Reported mood: ${currentMood}${focusNote ? `\n- Personal note: ${focusNote}` : ''}`;
 
-      let parsed: Record<string, string> | null = null;
+      let parsed: Record<string, unknown> | null = null;
       let lastError: unknown = null;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
@@ -1840,12 +1908,13 @@ Respond in ${languageMode === 'en' ? 'clear, warm English with key Sanskrit/Vedi
             model: 'gemini-4-hydrogen',
             contents: userPrompt,
             config: {
-              systemInstruction,
+              systemInstruction: systemInstruction + PLAIN_RULE,
               thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
               responseMimeType: 'application/json',
               responseSchema: {
                 type: Type.OBJECT,
                 properties: {
+                  plain: PLAIN_SCHEMA,
                   headline: { type: Type.STRING },
                   mindPattern: { type: Type.STRING },
                   communicationCue: { type: Type.STRING },
@@ -1853,6 +1922,7 @@ Respond in ${languageMode === 'en' ? 'clear, warm English with key Sanskrit/Vedi
                   groundingHabit: { type: Type.STRING },
                 },
                 required: [
+                  'plain',
                   'headline',
                   'mindPattern',
                   'communicationCue',
@@ -1870,6 +1940,7 @@ Respond in ${languageMode === 'en' ? 'clear, warm English with key Sanskrit/Vedi
             throw new Error('Incomplete behaviour insight response');
           }
           parsed = {
+            plain: readAiPlain(obj),
             headline: obj.headline.trim(),
             mindPattern: obj.mindPattern.trim(),
             communicationCue: typeof obj.communicationCue === 'string' ? obj.communicationCue.trim() : '',
@@ -1940,7 +2011,7 @@ Respond in ${languageMode === 'en' ? 'clear, calm English incorporating authenti
 - Panchang Context: Tithi ${tithiHi}, ${pakshaHi}, Moon Nakshatra ${nakshatraHi}, Chandra Rashi ${chandraRashiHi}
 - Native Context: Lagna ${lagnaHi}, Active Dasha ${mahadashaHi} Mahadasha / ${antardashaHi} Antardasha`;
 
-      let parsed: Record<string, string> | null = null;
+      let parsed: Record<string, unknown> | null = null;
       let lastError: unknown = null;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
@@ -1948,12 +2019,13 @@ Respond in ${languageMode === 'en' ? 'clear, calm English incorporating authenti
             model: 'gemini-4-hydrogen',
             contents: userPrompt,
             config: {
-              systemInstruction,
+              systemInstruction: systemInstruction + PLAIN_RULE,
               thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
               responseMimeType: 'application/json',
               responseSchema: {
                 type: Type.OBJECT,
                 properties: {
+                  plain: PLAIN_SCHEMA,
                   headline: { type: Type.STRING, description: 'Short 5-8 word insight headline' },
                   classicalLens: { type: Type.STRING, description: '2 sentences on classical Swapna Shastra meaning of Prahara & symbols' },
                   dashaMoonLink: { type: Type.STRING, description: '1-2 sentences linking Moon Nakshatra/Tithi and active Dasha state' },
@@ -1961,6 +2033,7 @@ Respond in ${languageMode === 'en' ? 'clear, calm English incorporating authenti
                   gentleAction: { type: Type.STRING, description: '1 practical sattvic habit or mindfulness step' },
                 },
                 required: [
+                  'plain',
                   'headline',
                   'classicalLens',
                   'dashaMoonLink',
@@ -1978,6 +2051,7 @@ Respond in ${languageMode === 'en' ? 'clear, calm English incorporating authenti
             throw new Error('Incomplete Swapna Shastra response');
           }
           parsed = {
+            plain: readAiPlain(obj),
             headline: obj.headline.trim(),
             classicalLens: obj.classicalLens.trim(),
             dashaMoonLink: typeof obj.dashaMoonLink === 'string' ? obj.dashaMoonLink.trim() : '',
@@ -2142,7 +2216,7 @@ STRICT COUNSELING GUIDELINES:
 1. ${languageRule}
 2. ${depthRule}
 3. Always ground your answer directly in the user's ACTUAL chart placements AND Lal Kitab status above — mention specific houses, Bhavesh lords, Shadbala/dignity, active MD/AD/PD timing, Lal Kitab Nek/Bad planets, Varshaphal shifts, or Rins whenever relevant. Never give vague generic horoscope filler.
-4. ALWAYS explain for a normal layman: clearly weave in (a) General Life Narration in everyday words, (b) What is Good / working in their favor, (c) What is Bad / a watch-out or precaution, (d) Practical Everyday Remedy, and (e) Relevant Lal Kitab Analysis & Daytime Household Upaay (respecting Lal Kitab rules: daytime sunrise-to-sunset only, never donate items of already Nek planets).
+4. ALWAYS explain for a normal layman: clearly weave in (a) General Life Narration in everyday words, (b) What is Good / working in their favor, (c) What is Bad / a watch-out or precaution, (d) Practical Everyday Remedy, and (e) Relevant Lal Kitab Analysis & Daytime Household Upaay (respecting Lal Kitab rules: daytime sunrise-to-sunset only, never donate items of already Nek planets). After the main answer (before any marker lines), ALWAYS add a short closing section titled "### आसान भाषा में" (or "### In simple words" when replying in English) with exactly three short lines: what it means, how it may affect daily life, and one simple thing to do. Use no astrology terms at all in that section.
 5. Zero fear-mongering, zero fatalism, zero superstition. Never predict death, incurable illness, or hopeless doom. For challenging placements, Doshas, or Rins, offer calm reassurance and simple, authentic remedies.
 6. Whenever you share a Mantra, place the mantra on its own blockquote line starting with "> " so it stands out cleanly.
 7. Never mention AI, prompts, models, or JSON. Speak directly as their personal Vedic & Lal Kitab Astrologer.
