@@ -17,7 +17,6 @@ import type { KundaliData } from '../../lib/vedicKundali';
 import type { SamudrikaSelection } from '../../lib/bhavishyaVidyaEngine';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
-import { faceChartMatch } from '../../lib/bodyScans';
 import { formatDigits } from '../../lib/numeralUtils';
 import { compressHandImage, loadImageElement } from '../../lib/handPhotoEngine';
 import {
@@ -546,9 +545,6 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
 
                 <p className="text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                   {isEn ? result.summaryEn : result.summaryHi}
-                </p>
-                <p className="text-[11px] font-medium text-amber-900 dark:text-amber-200 leading-relaxed">
-                  {faceChartMatch(result, kundali, isEn)}
                 </p>
                 <PlainMeaning reading={result.plain ?? plainFaceReading(result)} />
               </div>

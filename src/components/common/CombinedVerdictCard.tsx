@@ -66,6 +66,32 @@ export const CombinedVerdictCard: React.FC = () => {
             </div>
           </details>
         ))}
+        <details className="py-1 group">
+          <summary className="min-h-[44px] flex items-center gap-2.5 cursor-pointer text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
+            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${DOT[verdict.body.plain.tone]}`} aria-hidden="true" />
+            <span className="flex-1">{isEn ? 'Body and chart' : 'शरीर और कुंडली का मेल'}</span>
+            <span className="tabular-nums">
+              {verdict.body.matchPct === null ? (isEn ? 'Guess' : 'अनुमान') : fmt(`${verdict.body.matchPct}%`)}
+            </span>
+            <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant group-open:hidden">
+              {isEn ? 'Open' : 'खोलें'}
+            </span>
+          </summary>
+          <div className="pb-3 flex flex-col gap-2">
+            <PlainMeaning reading={verdict.body.plain} />
+            <h3 className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+              {isEn ? 'Technical basis' : 'टेक्निकल आधार'}
+            </h3>
+            <ul className="flex flex-col gap-1.5 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {verdict.body.groups.map((g) => (
+                <li key={g.id}>
+                  <strong className="text-light-on-surface dark:text-dark-on-surface">{isEn ? g.traits[0].partEn : g.traits[0].partHi}: </strong>
+                  {fmt(isEn ? g.traits[0].technicalEn : g.traits[0].technicalHi)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </details>
       </div>
       {!bodyScans.palm && !bodyScans.thumb && !bodyScans.face && (
         <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">

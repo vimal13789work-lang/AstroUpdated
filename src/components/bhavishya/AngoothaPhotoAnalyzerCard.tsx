@@ -19,7 +19,6 @@ import type { KundaliData } from '../../lib/vedicKundali';
 import { THUMB_PATTERNS, type ThumbPatternId } from '../../lib/bhavishyaVidyaEngine';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
-import { thumbChartMatch } from '../../lib/bodyScans';
 import { formatDigits } from '../../lib/numeralUtils';
 import { compressHandImage, loadImageElement } from '../../lib/handPhotoEngine';
 import {
@@ -1249,14 +1248,6 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
                   <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed pt-1 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40">
                     {result.structureSummary}
                   </p>
-                </div>
-
-                {/* Natal Kundali Nadi Correlation */}
-                <div className="rounded-md border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/40 p-3 text-xs leading-relaxed text-light-on-surface dark:text-dark-on-surface">
-                  <span className="font-semibold block mb-1">
-                    {isEn ? 'Natal Kundali Nadi Correlation' : 'जन्म-कुंडली एवं नाड़ी वर्ग समन्वय'}
-                  </span>
-                  {thumbChartMatch(result, kundali, isEn)}
                 </div>
                 <PlainMeaning reading={result.plain ?? plainThumbReading(result)} />
 

@@ -17,6 +17,7 @@ import {
   getRecommendedThumbPattern,
 } from '../../lib/bhavishyaVidyaEngine';
 import { faceSelectionFor, palmSelectionFor, thumbPatternFor } from '../../lib/bodyScans';
+import { BodyChartCard } from '../common/BodyChartCard';
 import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
 import { SmallResultPill } from '../common/SmallResultPill';
 import { HandPhotoAnalyzerCard } from './HandPhotoAnalyzerCard';
@@ -424,6 +425,8 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
           )}
         </section>
 
+        <BodyChartCard group="palm" />
+
         <LaymanAnalysisVerdictStrip
           bundle={palmReport.verdict}
           onOpenLalKitabStudio={() => onJumpToKundaliSubView('lal-kitab')}
@@ -685,6 +688,8 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
           )}
         </section>
 
+        <BodyChartCard group="thumb" />
+
         <LaymanAnalysisVerdictStrip
           bundle={activeThumb.verdict}
           onOpenLalKitabStudio={() => onJumpToKundaliSubView('lal-kitab')}
@@ -704,6 +709,8 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
         kundali={kundali}
         onApplySamudrikaSelection={(sel) => setSamudrikaSel(sel)}
       />
+
+      <BodyChartCard group="face" />
 
       <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">

@@ -87,6 +87,8 @@ import { autoPlain, attachDoshPlain, attachYogaPlain, attachConsensusPlain, with
 import { buildCombinedVerdict } from '../src/lib/combinedVerdict';
 import { loadBodyScans } from '../src/lib/bodyScans';
 import { saveHandPhotoReading } from '../src/lib/handPhotoEngine';
+import { buildBodyChart } from '../src/lib/bodyChartEngine';
+import { getRecommendedSamudrika, getRecommendedThumbPattern } from '../src/lib/bhavishyaVidyaEngine';
 import { buildRashiPsychology } from '../src/lib/rashiPsychology';
 
 const DELHI = INDIAN_CITIES.find((c) => c.id === 'delhi')!;
@@ -429,10 +431,53 @@ test('A real palm or thumb scan counts, belongs to one person, and a guess never
     const strong = buildCombinedVerdict({ ...p, bodyScans: { palm: palm(92) as never } });
     const weak = buildCombinedVerdict({ ...p, bodyScans: { palm: palm(30) as never } });
     assert.ok(strong.score > weak.score);
-    const thumb = buildCombinedVerdict({ ...p, bodyScans: { thumb: { willpowerPct: 51, logicPct: 49, yavaScore: 80, yavaStatus: 'clear' } as never } });
+    const thumb = buildCombinedVerdict({ ...p, bodyScans: { thumb: { primaryPattern: 'chakra', willpowerPct: 51, logicPct: 49, yavaScore: 80, yavaStatus: 'clear' } as never } });
     assert.ok(thumb.areas.find((a) => a.id === 'mind')?.evidence.some((e) => e.id === 'thumb'));
     assert.ok(thumb.areas.find((a) => a.id === 'money')?.evidence.some((e) => e.id === 'thumb'));
   } finally {
     delete (globalThis as { localStorage?: unknown }).localStorage;
   }
+});
+
+test('Body and chart: reason, guess without a photo, match with one, and hints that never diagnose', () => {
+  const levels = new Set<string>();
+  const seen = new Set<string>();
+  for (let i = 0; i < 24; i++) {
+    const kundali = calculateVedicKundali({ name: 'P', birthDateStr: `${1970 + i}-0${(i % 9) + 1}-1${i % 10}`, birthTimeStr: `${String(i).padStart(2, '0')}:20`, city: DELHI });
+    const r = buildBodyChart(kundali);
+    assert.equal(r.matchPct, null);
+    check('body', r.plain);
+    r.groups.forEach((g) => {
+      assert.equal(g.matchPct, null);
+      check(`body ${g.id}`, g.plain);
+      g.traits.forEach((t) => {
+        assert.ok(t.technicalHi.length > 5 && !/undefined|NaN/.test(t.technicalHi + t.expectedHi), t.id);
+        assert.equal(t.match, undefined);
+      });
+    });
+    r.signals.forEach((s) => {
+      levels.add(s.level);
+      check(`signal ${s.id}`, s.plain);
+      if (s.level !== 'none') assert.match(s.plain.meaningHi + s.plain.effectHi, /हो सकता है.*पहचान नहीं/);
+    });
+    seen.add(JSON.stringify(r.groups.map((g) => g.traits.map((t) => t.expectedHi))));
+
+    const lines = ['life', 'head', 'heart', 'fate', 'sun'].map((key) => ({ key, strength: 70, nameHi: key, nameEn: key }));
+    const face = getRecommendedSamudrika(kundali);
+    const same = buildBodyChart(kundali, {
+      palm: { majorLines: lines, mounts: [], lineMappings: getRecommendedPalmSelection(kundali) } as never,
+      thumb: { primaryPattern: getRecommendedThumbPattern(kundali), willpowerPct: 50, logicPct: 50, yavaStatus: 'clear' } as never,
+      face: { facial: { faceDetected: true }, recommendedSelection: face } as never,
+    });
+    assert.equal(same.groups[2].matchPct, 100, 'a face equal to the chart guess is a full match');
+    assert.ok((same.groups[0].matchPct ?? 0) >= 80);
+    same.groups.forEach((g) => check(`matched ${g.id}`, g.plain));
+    const other = buildBodyChart(kundali, {
+      face: { facial: { faceDetected: true }, recommendedSelection: { ...face, faceShape: face.faceShape === 'square' ? 'round' : 'square', foreheadLines: face.foreheadLines === '3-clear' ? 'broad-smooth' : '3-clear' } } as never,
+    });
+    assert.ok((other.groups[2].matchPct ?? 100) < 100);
+    assert.equal(other.groups[0].matchPct, null, 'an unscanned hand gets no percentage');
+  }
+  assert.equal(levels.size, 3, 'hints vary with the chart');
+  assert.ok(seen.size > 18, 'charts give different bodies');
 });

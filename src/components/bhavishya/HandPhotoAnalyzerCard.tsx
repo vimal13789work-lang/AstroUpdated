@@ -21,7 +21,6 @@ import type { KundaliData } from '../../lib/vedicKundali';
 import { formatDigits } from '../../lib/numeralUtils';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
-import { palmChartMatch } from '../../lib/bodyScans';
 import {
   analyzeHandPhotoOfflineAsync,
   compareHandsOffline,
@@ -1278,14 +1277,6 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
                     </div>
                   </div>
                 ) : null}
-
-                {/* Kundali Correlation */}
-                <div className="rounded-md border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/50 dark:bg-dark-surface-container/40 p-3 text-xs leading-relaxed text-light-on-surface dark:text-dark-on-surface">
-                  <span className="font-semibold block mb-1">
-                    {isEn ? 'Natal Kundali Correlation' : 'जन्म-कुंडली एवं हस्तरेखा समन्वय'}
-                  </span>
-                  {palmChartMatch(analysis, kundali, isEn)}
-                </div>
               </div>
             )}
           </div>

@@ -12,7 +12,7 @@ import { attachCyclePlain, attachLoShuPlain, attachNadiPlain, attachNamePlain, a
  */
 
 import type { LaymanVerdictBundle } from './lalKitabDeepEngine';
-import type { KundaliData, KundaliPlanetPosition } from './vedicKundali';
+import type { KundaliData, KundaliPlanetPosition, PlanetKey } from './vedicKundali';
 
 /* ============================================================================
  * 1. GANITIYA JYOTISH / ANK VIDYA (NUMEROLOGY)
@@ -2235,56 +2235,40 @@ export function getRecommendedPalmSelection(kundali: KundaliData): PalmSelection
   };
 }
 
+const RASHI_LORDS: PlanetKey[] = ['mars', 'venus', 'mercury', 'moon', 'sun', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'saturn', 'jupiter'];
+
+/**
+ * भाव का मुख्य ग्रह: उसमें बैठा वह ग्रह जो लग्न के अंश के सबसे पास है; भाव खाली हो
+ * (या सिर्फ़ स्वामी चाहिए) तो उस राशि का स्वामी।
+ */
+export function faceRulerFor(kundali: KundaliData, house: number, lordOnly = false): PlanetKey {
+  const inside = lordOnly ? [] : kundali.planets.filter((p) => p.house === house);
+  if (inside.length) {
+    const gap = (p: KundaliPlanetPosition) => Math.abs(p.degreeInRashi - kundali.lagnaDegreeInRashi);
+    return [...inside].sort((x, y) => gap(x) - gap(y))[0].key;
+  }
+  return RASHI_LORDS[(kundali.lagnaRashiIndex + house - 1) % 12];
+}
+
+const FACE_BY_PLANET: Record<PlanetKey, Omit<SamudrikaSelection, 'eyes'>> = {
+  sun: { foreheadLines: '3-clear', faceShape: 'oval', nose: 'straight-high', moleLocation: 'forehead-right' },
+  jupiter: { foreheadLines: '3-clear', faceShape: 'oval', nose: 'straight-high', moleLocation: 'forehead-right' },
+  venus: { foreheadLines: 'broad-smooth', faceShape: 'oval', nose: 'sharp-refined', moleLocation: 'cheek' },
+  saturn: { foreheadLines: '1-2-deep', faceShape: 'square', nose: 'straight-high', moleLocation: 'chin' },
+  mars: { foreheadLines: '1-2-deep', faceShape: 'square', nose: 'straight-high', moleLocation: 'eyebrow-center' },
+  mercury: { foreheadLines: 'broad-smooth', faceShape: 'oval', nose: 'rounded-full', moleLocation: 'palm' },
+  moon: { foreheadLines: 'broad-smooth', faceShape: 'round', nose: 'rounded-full', moleLocation: 'palm' },
+  rahu: { foreheadLines: '1-2-deep', faceShape: 'long', nose: 'sharp-refined', moleLocation: 'chin' },
+  ketu: { foreheadLines: '1-2-deep', faceShape: 'long', nose: 'sharp-refined', moleLocation: 'eyebrow-center' },
+};
+const EYES_BY_PLANET: Record<PlanetKey, SamudrikaSelection['eyes']> = {
+  sun: 'large-bright', jupiter: 'large-bright', venus: 'large-bright', mars: 'large-bright',
+  mercury: 'almond-sharp', moon: 'almond-sharp', saturn: 'deep-calm', rahu: 'deep-calm', ketu: 'deep-calm',
+};
+
+/** चेहरा पहले भाव के मुख्य ग्रह से, आँखें दूसरे भाव के मुख्य ग्रह से। */
 export function getRecommendedSamudrika(kundali: KundaliData): SamudrikaSelection {
-  const lagnaRashi = kundali.lagnaRashiIndex + 1;
-  // Jupiterian (9 Sagittarius, 12 Pisces) or Leo (5)
-  if (lagnaRashi === 5 || lagnaRashi === 9 || lagnaRashi === 12) {
-    return {
-      foreheadLines: '3-clear',
-      faceShape: 'oval',
-      eyes: 'large-bright',
-      nose: 'straight-high',
-      moleLocation: 'forehead-right',
-    };
-  }
-  // Venusian (2 Taurus, 7 Libra)
-  if (lagnaRashi === 2 || lagnaRashi === 7) {
-    return {
-      foreheadLines: 'broad-smooth',
-      faceShape: 'oval',
-      eyes: 'large-bright',
-      nose: 'sharp-refined',
-      moleLocation: 'cheek',
-    };
-  }
-  // Saturnian (10 Capricorn, 11 Aquarius)
-  if (lagnaRashi === 10 || lagnaRashi === 11) {
-    return {
-      foreheadLines: '1-2-deep',
-      faceShape: 'square',
-      eyes: 'deep-calm',
-      nose: 'straight-high',
-      moleLocation: 'chin',
-    };
-  }
-  // Martial (1 Aries, 8 Scorpio)
-  if (lagnaRashi === 1 || lagnaRashi === 8) {
-    return {
-      foreheadLines: '1-2-deep',
-      faceShape: 'square',
-      eyes: 'large-bright',
-      nose: 'straight-high',
-      moleLocation: 'eyebrow-center',
-    };
-  }
-  // Mercurial & Lunar (3 Gemini, 4 Cancer, 6 Virgo)
-  return {
-    foreheadLines: 'broad-smooth',
-    faceShape: lagnaRashi === 4 ? 'round' : 'oval',
-    eyes: 'almond-sharp',
-    nose: 'rounded-full',
-    moleLocation: 'palm',
-  };
+  return { ...FACE_BY_PLANET[faceRulerFor(kundali, 1)], eyes: EYES_BY_PLANET[faceRulerFor(kundali, 2)] };
 }
 
 /* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */

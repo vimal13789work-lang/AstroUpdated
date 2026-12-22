@@ -55,13 +55,14 @@ export function collectKundaliPlainItems(params: {
   const life = generateLifeEventsPrediction(kundali, dasha, date);
   push('combined', 'सब मिलाकर नतीजा', 'All results combined', all.plain);
   all.areas.forEach((a) => push(`area-${a.id}`, a.titleHi, a.titleEn, a.plain));
+  push('body', 'शरीर और कुंडली का मेल', 'Body and chart', all.body.plain);
   push('nature', 'आपका स्वभाव', 'Your nature', computeNatalBehaviourProfile(kundali).plain);
   push('power', 'आपकी ताकत और कमज़ोरी', 'Strength and weakness', calculateKundaliGrahaPowerReport(kundali).plain);
   push('dasha', 'अभी का दौर', 'Your current phase', buildComprehensiveDashaAnalysis(dasha, kundali).plain);
   push('year', `साल ${date.getFullYear()}`, `Year ${date.getFullYear()}`, calculateVarshaphal(kundali, date.getFullYear(), kundali.city, date).plain);
   life.turningPoints
     .filter((t) => t.status !== 'past')
-    .slice(0, 2)
+    .slice(0, 1)
     .forEach((t) => push(`event-${t.id}`, `${t.status === 'active' ? 'अभी का' : 'आगे का'} बदलाव (${t.startAge} से ${t.endAge} साल)`, `${t.status === 'active' ? 'Current' : 'Coming'} change (age ${t.startAge}–${t.endAge})`, t.plain));
   yogasReport.activeAuspicious.slice(0, 2).forEach((y) => push(`yoga-${y.id}`, `अच्छी बात: ${y.nameHi}`, `Good point: ${y.nameHi}`, y.plain));
   doshReport.items

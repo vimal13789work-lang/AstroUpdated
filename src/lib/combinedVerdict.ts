@@ -13,6 +13,7 @@ import type { VargaChartId } from './vargaAndChalit';
 import type { PlainReading, PlainTone } from './plainReading';
 import { calculateKundaliGrahaPowerReport } from './grahaPowerAndDominance';
 import { buildFullAntardashaTimeline } from './dashaTransitionEngine';
+import { buildBodyChart, type BodyChartReport } from './bodyChartEngine';
 import type { BodyScans } from './bodyScans';
 import { calculateGanitiyaNumerology, buildNandiNadiReport } from './bhavishyaVidyaEngine';
 import { calculateKPAstrology } from './kpAstrologyEngine';
@@ -51,6 +52,8 @@ export interface CombinedVerdict {
   best: LifeAreaVerdict;
   weakest: LifeAreaVerdict;
   areas: LifeAreaVerdict[];
+  /** हाथ, अंगूठे और चेहरे का कुंडली से मेल और शरीर के संकेत */
+  body: BodyChartReport;
   plain: PlainReading;
 }
 
@@ -351,6 +354,7 @@ export function buildCombinedVerdict(params: {
     best,
     weakest,
     areas,
+    body: buildBodyChart(kundali, scans),
     plain: {
       tone,
       meaningHi: `सब कुछ मिलाकर आपका अभी का समय ${WORD[tone][0]} है (100 में ${score})।`,
