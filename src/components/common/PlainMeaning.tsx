@@ -24,7 +24,7 @@ export const PlainMeaning: React.FC<PlainMeaningProps> = ({ reading: engineReadi
   const [ask, setAsk] = useState<'idle' | 'busy' | 'failed'>('idle');
 
   // नई तरह के नतीजे का मतलब इंजन खुद बना देता है। AI को कुछ तभी जाता है जब
-  // पढ़ने वाला खुद बटन दबाए (निजता नीति, बिंदु 4)।
+  // पढ़ने वाला खुद बटन दबाए (निजता नीति, AI सुविधाएँ)।
   const explainMore = async () => {
     if (!auto) return;
     setAsk('busy');
