@@ -1219,26 +1219,6 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
               </div>
               <PlainMeaning reading={dailyPulse.plain} />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant">
-                <div className="flex flex-col gap-1.5">
-                  <h3 className="text-xs font-semibold text-light-tertiary dark:text-dark-tertiary">
-                    {pickLang(languageMode, 'आज क्या करें', 'Align With Today')}
-                  </h3>
-                  <p className="text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-                    {isEn ? dailyPulse.doActionEn : dailyPulse.doActionHi}
-                  </p>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <h3 className="text-xs font-semibold text-light-error dark:text-dark-error">
-                    {pickLang(languageMode, 'आज किससे बचें', 'Watch Out For')}
-                  </h3>
-                  <p className="text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-                    {isEn ? dailyPulse.avoidActionEn : dailyPulse.avoidActionHi}
-                  </p>
-                </div>
-              </div>
-
               <div className="pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 <span>
                   {pickLang(languageMode, 'सक्रिय दशा', 'Active Dasha')}:{' '}

@@ -337,7 +337,9 @@ export const MasterAstrologerDeskCard: React.FC = () => {
                 </button>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-                {consultation.precautions.slice(0, 2).map((item) => {
+                {consultation.precautions.slice(0, 2).map((item, i, shown) => {
+                  // पिछले डिब्बे वाली ही सलाह हो तो दोबारा न लिखें
+                  const repeated = shown.slice(0, i).some((x) => x.whatToAvoidHi === item.whatToAvoidHi);
                   const sev = getSeverityMeta(item.severity, isEn);
                   return (
                     <div
@@ -355,12 +357,14 @@ export const MasterAstrologerDeskCard: React.FC = () => {
                       <h4 className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
                         {isEn ? item.titleEn : item.titleHi}
                       </h4>
+                      {!repeated && (
                       <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
                         <strong className="text-light-on-surface dark:text-dark-on-surface font-medium">
                           {isEn ? 'Avoid: ' : 'क्या टालें: '}
                         </strong>
                         {isEn ? item.whatToAvoidEn : item.whatToAvoidHi}
                       </p>
+                      )}
                       <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                         <strong className="text-light-tertiary dark:text-dark-tertiary font-medium">
                           {isEn ? 'Do Instead: ' : 'इसके बदले क्या करें: '}
