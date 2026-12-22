@@ -1,3 +1,4 @@
+import { KundaliLinkStrip } from '../common/KundaliLinkStrip';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
 import type { KundaliSubViewId } from '../../types/navigation';
@@ -109,6 +110,7 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
 
     return (
       <div className="flex flex-col gap-5">
+        <KundaliLinkStrip />
         <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
           <div className="flex flex-col gap-1 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
             <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -282,6 +284,7 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
 
     return (
       <div className="flex flex-col gap-5">
+        <KundaliLinkStrip />
         <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
           <div className="flex flex-col gap-1 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
             <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -470,6 +473,7 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
 
   return (
     <div className="flex flex-col gap-5">
+        <KundaliLinkStrip />
       <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
           <div className="flex flex-col gap-1 max-w-3xl">

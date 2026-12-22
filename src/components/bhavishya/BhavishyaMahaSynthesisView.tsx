@@ -45,6 +45,8 @@ import {
   TripleConvergenceTimelinePanel,
 } from './BhavishyaMultiReportPanels';
 import { buildUnifiedLifeForecastReport } from '../../lib/dashaGocharAshtakavargaEngine';
+import { ShastraHubCard } from '../common/ShastraHubCard';
+import { shastraReports } from '../../lib/shastraHub';
 import { buildCombinedVerdict } from '../../lib/combinedVerdict';
 import { palmSelectionFor, thumbPatternFor } from '../../lib/bodyScans';
 import { UnifiedTriSynthesisForecastView } from './UnifiedTriSynthesisForecastView';
@@ -92,8 +94,7 @@ type SynthesisSubTab =
   | 'spheres'
   | 'chougan'
   | 'teva'
-  | 'forehead'
-  | 'matrix';
+  | 'forehead';
 
 function toIsoDate(d: Date): string {
   const y = d.getFullYear();
@@ -263,12 +264,11 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
   }, []);
 
   // Compute live multi-oracle data for the synthesis
-  const numerology = useMemo(
-    () => calculateGanitiyaNumerology(kundali.birthDateStr, profile.name, effectiveDate.getFullYear()),
-    [kundali.birthDateStr, profile.name, effectiveDate]
-  );
+  // सब शास्त्र साझा इंजन से, ताकि यहाँ और बाकी पेजों पर एक ही नतीजा रहे
+  const shared = useMemo(() => shastraReports(kundali, ashtakavargaReport, effectiveDate), [kundali, ashtakavargaReport, effectiveDate]);
+  const numerology = shared.numerology();
 
-  const nandiNadi = useMemo(() => buildNandiNadiReport(kundali), [kundali]);
+  const nandiNadi = shared.nadi();
 
   const bodyScans = useBodyScans();
   const palmSel = useMemo(() => palmSelectionFor(kundali, bodyScans), [kundali, bodyScans]);
@@ -277,15 +277,10 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
   const thumbPatternId = useMemo(() => thumbPatternFor(kundali, bodyScans), [kundali, bodyScans]);
   const thumbMeta = THUMB_PATTERNS[thumbPatternId];
 
-  const chinese = useMemo(
-    () => calculateChineseAstrology(kundali.birthDateStr),
-    [kundali.birthDateStr]
-  );
 
   const activeNostril = (Math.floor(nowMinutes / 60) % 2 === 0 ? 'left' : 'right') as 'left' | 'right';
   const swara = SWARA_VIGYAN_MAP[activeNostril];
 
-  const ramal = useMemo(() => buildRamalPrashnavali([3, 1, 4], ''), []);
 
   // Deep Engines Computations
   const chougan = useMemo(() => computeChouganDestinyCross(kundali), [kundali]);
@@ -297,13 +292,10 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
   );
 
   // Additional Commercial-Safe In-House Engines for Multi-Report Synthesis
-  const kpReport = useMemo(() => calculateKPAstrology(kundali, effectiveDate), [kundali, effectiveDate]);
+  const kpReport = shared.kp();
   const jaiminiReport = useMemo(() => calculateJaiminiProfile(kundali), [kundali]);
-  const ayurJyotish = useMemo(() => calculateAyurJyotish(kundali), [kundali]);
-  const lalKitabSuite = useMemo(
-    () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, effectiveDate),
-    [kundali, ashtakavargaReport, effectiveDate]
-  );
+  const ayurJyotish = shared.ayur();
+  const lalKitabSuite = shared.lalKitab();
 
   const pakshiSchedule = useMemo(() => {
     const natalMoon = kundali.planets.find((p) => p.key === 'moon');
@@ -777,14 +769,6 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
           hintHi: 'इंजन: सामुद्रिक ललाट सप्त-ग्रह रेखा इंजन',
           hintEn: 'Engine: Samudrika Forehead 7-Line Planetary Engine',
         },
-        {
-          id: 'matrix',
-          hi: '१४ विद्या मैट्रिक्स',
-          en: '14-Oracle Matrix',
-          icon: 'dashboard',
-          hintHi: 'इंजन: सभी १४ भविष्य विद्याओं का लाइव संकलित डैशबोर्ड',
-          hintEn: 'Engine: All 14 Divinatory Oracles Live Matrix',
-        },
       ],
     },
   ];
@@ -972,6 +956,8 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
           </div>
         </div>
       </section>
+
+      <ShastraHubCard panchang={panchang} nowMinutes={nowMinutes} date={effectiveDate} transitKundali={effectiveTransitKundali} dasha={effectiveDasha} />
 
       {/* 2. Clean 3-Group Mode Navigation + Focused Sub-Tab Bar */}
       <div className="flex flex-col gap-2">
@@ -1515,94 +1501,6 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
           pilot={liveTriClockPilot}
           languageMode={languageMode}
         />
-      )}
-
-      {/* 8. SUB-TAB 6: 14-ORACLE MATRIX GRID */}
-      {activeTab === 'matrix' && (
-        <section className="rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 flex flex-col gap-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50">
-            <div>
-              <h3 className="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
-                {isEn ? '14 Future Prediction Disciplines · Live Status Matrix' : '१४ भविष्य विद्याएँ · लाइव स्थिति मैट्रिक्स'}
-              </h3>
-              <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {isEn
-                  ? 'Click on any oracle to directly open its specialized calculation engine and remedies.'
-                  : 'किसी भी विद्या पर क्लिक करके उसके विस्तृत गणना इंजन और व्यक्तिगत उपायों पर सीधे जाएँ।'}
-              </p>
-            </div>
-            <span className="text-xs font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {isEn ? '14 Active Systems Synced' : '१४ प्रणालियाँ सक्रिय रूप से संयोजित'}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
-            {BHAVISHYA_VIDYA_TABS.map((tab) => {
-              const score =
-                tab.id === 'kundali-jyotish'
-                  ? unifiedTriForecast.overallScore
-                  : tab.id === 'lal-kitab'
-                    ? lalKitabSuite.nekScorePct
-                    : tab.id === 'panch-pakshi'
-                      ? pakshiSchedule.currentSlot.activity.strengthPct
-                      : tab.id === 'ganitiya-ank'
-                        ? numerology.harmonyScore
-                        : tab.id === 'nandi-nadi'
-                          ? nandiNadi.verdict.goodPct
-                          : tab.id === 'hastarekha'
-                            ? hastarekha.verdict.goodPct
-                            : tab.id === 'angootha'
-                              ? thumbMeta.verdict.goodPct
-                              : tab.id === 'chinese'
-                                ? chinese.verdict.goodPct
-                                : tab.id === 'prana'
-                                  ? swara.verdict.goodPct
-                                  : tab.id === 'ramal-shalaka'
-                                    ? ramal.verdict.goodPct
-                                    : overallCosmicIndex;
-
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => onChangeSubView(tab.id)}
-                  className="group p-3 rounded-md border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 hover:border-light-primary/80 dark:hover:border-dark-primary/80 text-left flex flex-col justify-between gap-2 transition-all hover:shadow-xs cursor-pointer select-none motion-reduce:transition-none"
-                >
-                  <div className="flex items-start justify-between gap-1.5 w-full">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="material-symbols-outlined text-[17px] text-light-primary dark:text-dark-primary group-hover:scale-110 transition-transform motion-reduce:transition-none" aria-hidden="true">
-                        {tab.icon}
-                      </span>
-                      <span className="font-semibold text-xs text-light-on-surface dark:text-dark-on-surface truncate">
-                        {isEn ? tab.en : tab.hi}
-                      </span>
-                    </div>
-                    <span className="font-mono tabular-nums text-[11px] font-bold text-light-primary dark:text-dark-primary shrink-0">
-                      {fmt(score)}%
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant pt-1 border-t border-light-outline-variant/30 dark:border-dark-outline-variant/30">
-                    <span className="truncate">
-                      {tab.id === 'ganitiya-ank'
-                        ? `मूलांक ${fmt(numerology.mulank)} · भाग्यांक ${fmt(numerology.bhagyank)}`
-                        : tab.id === 'nandi-nadi'
-                          ? `पत्रांक ${nandiNadi.palmLeafCode}`
-                          : tab.id === 'prana'
-                            ? `स्वर: ${swara.nadiHi.split(' ')[0]}`
-                            : tab.id === 'chinese'
-                              ? `${chinese.yearElement.hi} ${chinese.animal.nameHi}`
-                              : 'व्यक्तिगत विश्लेषण'}
-                    </span>
-                    <span className="material-symbols-outlined text-[13px] group-hover:translate-x-0.5 transition-transform motion-reduce:transition-none" aria-hidden="true">
-                      arrow_forward
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
       )}
 
       {/* Structured Printable Executive Forecast Dossier Modal */}

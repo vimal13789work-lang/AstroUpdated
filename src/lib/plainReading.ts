@@ -135,7 +135,7 @@ const AREA: Record<number, Pair> = {
 const area = (house: number): Pair => AREA[((((house - 1) % 12) + 12) % 12) + 1];
 
 /** What each planet stands for, in words anyone uses. */
-const FORCE: Record<PlanetKey, Pair> = {
+export const FORCE: Record<PlanetKey, Pair> = {
   sun: ['आत्मविश्वास और मान-सम्मान', 'confidence and respect'],
   moon: ['मन और भावनाएँ', 'mind and emotions'],
   mars: ['हिम्मत और गुस्सा', 'courage and temper'],
@@ -147,7 +147,7 @@ const FORCE: Record<PlanetKey, Pair> = {
   ketu: ['अकेले सोचना और मोह कम होना', 'reflection and letting go'],
 };
 
-const PLANET_HABIT: Record<PlanetKey, Pair> = {
+export const PLANET_HABIT: Record<PlanetKey, Pair> = {
   sun: ['सुबह की धूप लें और अपनी बात सीधी-साफ़ कहें।', 'Get morning sunlight and state your point clearly.'],
   moon: ['नींद पूरी लें और भावुक होकर तुरंत जवाब न दें।', 'Sleep well and avoid replying while emotional.'],
   mars: ['रोज़ थोड़ी कसरत करें और गुस्से में फ़ैसला न लें।', 'Exercise daily and never decide in anger.'],

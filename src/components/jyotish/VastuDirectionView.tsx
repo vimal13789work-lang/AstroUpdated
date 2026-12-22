@@ -1,3 +1,4 @@
+import { KundaliLinkStrip } from '../common/KundaliLinkStrip';
 import { PlainMeaning } from '../common/PlainMeaning';
 import { plainVastuSector } from '../../lib/plainReading';
 import React, { useMemo, useState } from 'react';
@@ -68,6 +69,7 @@ export const VastuDirectionView: React.FC<VastuDirectionViewProps> = ({
 
   return (
     <div className="flex flex-col gap-6">
+        <KundaliLinkStrip />
       {/* Header & Personal Lagna Alignment Strip */}
       <section className="rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col gap-4">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">

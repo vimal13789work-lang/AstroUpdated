@@ -1,3 +1,4 @@
+import { SampleChartNotice } from '../common/ReverseChartCard';
 import { CombinedVerdictCard } from '../common/CombinedVerdictCard';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -263,6 +264,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
         </div>
       </section>
 
+      <SampleChartNotice />
       <CombinedVerdictCard />
 
       {/* 60-Second Interactive Chart Story + Offline Audio & PNG Share Card */}

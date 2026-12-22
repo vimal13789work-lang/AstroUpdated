@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useBodyScans, useUserProfile } from '../../context/UserProfileContext';
+import { SampleChartNotice } from './ReverseChartCard';
 import type { BodyPhotoKind } from '../../lib/scanPhoto';
 
 const PART: Record<BodyPhotoKind, readonly [string, string]> = {
@@ -16,6 +17,7 @@ export const ChartOnlyNotice: React.FC<{ kind: BodyPhotoKind }> = ({ kind }) => 
   const scans = useBodyScans();
   const isEn = languageMode === 'en';
   if (kind === 'face' ? scans.face?.facial.faceDetected : scans[kind]) return null;
+  if (profile.isDefault) return <SampleChartNotice />;
   return (
     <p
       role="note"

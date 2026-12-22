@@ -22,6 +22,7 @@
  * 14. Chinese Zodiac, Chougan Cross & Vastu/Disha-Shool Direction Alignment
  */
 
+import { shastraReports } from './shastraHub';
 import type { AshtakavargaReport } from './ashtakavarga';
 import { faceSelectionFor, loadBodyScans } from './bodyScans';
 import { calculateAyurJyotish } from './ayurJyotishEngine';
@@ -381,20 +382,18 @@ export function evaluateAllShastrasForTimeSpan(
   }
 
   // Static + Mid-point Shastras
-  const kpStart = calculateKPAstrology(kundali, start);
-  const kpMid = calculateKPAstrology(kundali, midDate);
-  const lalKitabStart = buildLalKitabDeepSuite(kundali, ashtakavargaReport, start);
-  const lalKitabEnd = buildLalKitabDeepSuite(kundali, ashtakavargaReport, end);
+  const atStart = shastraReports(kundali, ashtakavargaReport, start);
+  const atMid = shastraReports(kundali, ashtakavargaReport, midDate);
+  const kpStart = atStart.kp();
+  const kpMid = atMid.kp();
+  const lalKitabStart = atStart.lalKitab();
+  const lalKitabEnd = shastraReports(kundali, ashtakavargaReport, end).lalKitab();
   const tevaList = diagnoseLalKitabTevas(kundali);
   const jaimini = calculateJaiminiProfile(kundali);
-  const nandiNadi = buildNandiNadiReport(kundali);
-  const ayurJyotish = calculateAyurJyotish(kundali);
-  const numerology = calculateGanitiyaNumerology(
-    kundali.birthDateStr,
-    profile.name,
-    midDate.getFullYear()
-  );
-  const chineseStart = calculateChineseAstrology(kundali.birthDateStr);
+  const nandiNadi = atMid.nadi();
+  const ayurJyotish = atMid.ayur();
+  const numerology = atMid.numerology();
+  const chineseStart = atMid.chinese();
   const chougan = computeChouganDestinyCross(kundali);
   const foreheadLines = computeForeheadLines(kundali);
   const samudrika = analyzeSamudrikaVidya(faceSelectionFor(kundali, loadBodyScans()));

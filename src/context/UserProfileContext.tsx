@@ -666,7 +666,7 @@ export const UserProfileProvider: React.FC<UserProfileProviderProps> = ({
         ...entry,
         id: `family-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         name: entry.name.trim() || 'नया सदस्य',
-        isDefault: false,
+        isDefault: entry.isDefault === true,
       };
       setSavedProfiles((prev) => [...prev.slice(0, 19), created]);
       const shouldMakeActive = options?.makeActive ?? !options?.setAsPartner;
@@ -700,7 +700,7 @@ export const UserProfileProvider: React.FC<UserProfileProviderProps> = ({
         ...existing,
         ...patch,
         name: patch.name !== undefined ? patch.name : existing.name,
-        isDefault: false,
+        isDefault: patch.isDefault === true,
       };
       setSavedProfiles((prev) =>
         prev.map((item) => (item.id === id ? updated : item))

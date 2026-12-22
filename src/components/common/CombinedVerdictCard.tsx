@@ -1,9 +1,10 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useBodyScans, useUserProfile } from '../../context/UserProfileContext';
-import { buildCombinedVerdict } from '../../lib/combinedVerdict';
 import { formatDigits } from '../../lib/numeralUtils';
 import type { PlainTone } from '../../lib/plainReading';
+import { useCombinedVerdict } from './useCombinedVerdict';
+import { ReverseChartCard } from './ReverseChartCard';
 import { PlainMeaning } from './PlainMeaning';
 
 const DOT: Record<PlainTone, string> = {
@@ -14,15 +15,17 @@ const DOT: Record<PlainTone, string> = {
 
 /** सब इंजनों का मिला-जुला नतीजा: ऊपर आसान मतलब, खोलने पर टेक्निकल आधार। */
 export const CombinedVerdictCard: React.FC = () => {
+  const { profile } = useUserProfile();
+  return profile.isDefault ? <ReverseChartCard /> : <VerdictBody />;
+};
+
+const VerdictBody: React.FC = () => {
   const { languageMode, numeralStyle } = useAppSettings();
-  const { kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, selectedDate } = useUserProfile();
+  const { selectedDate } = useUserProfile();
   const bodyScans = useBodyScans();
   const isEn = languageMode === 'en';
   const fmt = (v: string | number) => formatDigits(v, numeralStyle);
-  const verdict = useMemo(
-    () => buildCombinedVerdict({ kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, date: selectedDate, bodyScans }),
-    [kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, selectedDate, bodyScans]
-  );
+  const verdict = useCombinedVerdict();
 
   return (
     <section

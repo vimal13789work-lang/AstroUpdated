@@ -2250,7 +2250,7 @@ export function faceRulerFor(kundali: KundaliData, house: number, lordOnly = fal
   return RASHI_LORDS[(kundali.lagnaRashiIndex + house - 1) % 12];
 }
 
-const FACE_BY_PLANET: Record<PlanetKey, Omit<SamudrikaSelection, 'eyes'>> = {
+export const FACE_BY_PLANET: Record<PlanetKey, Omit<SamudrikaSelection, 'eyes'>> = {
   sun: { foreheadLines: '3-clear', faceShape: 'oval', nose: 'straight-high', moleLocation: 'forehead-right' },
   jupiter: { foreheadLines: '3-clear', faceShape: 'oval', nose: 'straight-high', moleLocation: 'forehead-right' },
   venus: { foreheadLines: 'broad-smooth', faceShape: 'oval', nose: 'sharp-refined', moleLocation: 'cheek' },

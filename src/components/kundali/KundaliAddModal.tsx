@@ -6,6 +6,8 @@ import {
 } from '../../context/UserProfileContext';
 import type { AppLanguageMode } from '../../lib/i18n';
 import { removeAllPhotosOf, removePhotosOf, type BodyPhotoKind } from '../../lib/scanPhoto';
+import { loadBirthYear, saveBirthYear } from '../../lib/reverseChart';
+import { loadBodyScans } from '../../lib/bodyScans';
 import { BodyPhotoPicker, type PendingPhotos } from '../common/BodyPhotoPicker';
 
 export type KundaliModalMode = 'single' | 'matchmaking' | 'edit';
@@ -21,6 +23,9 @@ interface KundaliAddModalProps {
   /** सरल मोड: जन्म समय न पता हो तो राशि चुनने का रास्ता */
   onTimeUnknown?: () => void;
 }
+
+/** जन्म विवरण न होने पर कुंडली का नमूना; ऐसी प्रोफ़ाइल पर नतीजे ‘नमूना’ लिखकर ही दिखते हैं */
+const SAMPLE_BIRTH = { date: '1995-08-15', time: '07:30' };
 
 /** सेव होते ही रुकी हुई फ़ोटो उसी व्यक्ति के नाम लगें */
 function applyPhotos(pending: PendingPhotos, profileId: string): void {
@@ -89,6 +94,9 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
   // फ़ोटो सेव दबाने पर ही लगती हैं; रद्द करने पर कुछ नहीं बदलता
   const [singlePhotos, setSinglePhotos] = useState<PendingPhotos>({});
   const [editPhotos, setEditPhotos] = useState<PendingPhotos>({});
+  // जन्म तारीख और समय न पता हो: सिर्फ़ फ़ोटो (और चाहें तो साल) से अंदाज़ा
+  const [birthUnknown, setBirthUnknown] = useState(false);
+  const [yearOnly, setYearOnly] = useState('');
   const [photoBusy, setPhotoBusy] = useState(false);
   const activeIsPlaceholder = Boolean(savedProfiles.find((p) => p.id === activeProfileId)?.isDefault);
 
@@ -104,6 +112,8 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
     setPartnerTime('');
     setSinglePhotos({});
     setEditPhotos({});
+    setBirthUnknown(false);
+    setYearOnly('');
     setSingleCityId(birthCity.id);
     setSingleGotra('');
     setSingleTarget('primary');
@@ -125,6 +135,10 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
     setEditTime(target.isDefault ? '' : target.birthTimeStr);
     setEditCityId(target.cityId);
     setEditGotra(target.gotra || '');
+    const scans = loadBodyScans(target.id);
+    const year = loadBirthYear(target.id);
+    setBirthUnknown(Boolean(target.isDefault && (scans.palm || scans.thumb || scans.face || year)));
+    setYearOnly(year ? String(year) : '');
   }, [isOpen, editProfileId, savedProfiles]);
 
   // Close on Escape
@@ -139,16 +153,22 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
 
   if (!isOpen) return null;
 
+  const year = Number(yearOnly);
+  const yearValue = year >= 1900 && year <= new Date().getFullYear() ? year : null;
+  const singleHasPhoto = Object.values(singlePhotos).some((x) => x && x !== 'remove');
+
   const handleSubmitSingle = (e: React.FormEvent) => {
     e.preventDefault();
     if (!singleName.trim() || photoBusy) return;
+    if (birthUnknown && !singleHasPhoto && !yearValue) return;
     const entry = {
       name: singleName.trim(),
       relationHi: singleTarget === 'partner' ? ('जीवनसाथी' as const) : singleRelation,
-      birthDateStr: singleDate,
-      birthTimeStr: singleTime,
+      birthDateStr: birthUnknown ? SAMPLE_BIRTH.date : singleDate,
+      birthTimeStr: birthUnknown ? SAMPLE_BIRTH.time : singleTime,
       cityId: singleCityId,
       gotra: singleGotra.trim(),
+      isDefault: birthUnknown,
     };
     let savedId = activeProfileId;
     if (activeIsPlaceholder && singleTarget === 'primary') {
@@ -160,6 +180,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
         setAsPartner: singleTarget === 'partner',
       }).id;
     }
+    saveBirthYear(savedId, birthUnknown ? yearValue : null);
     applyPhotos(singlePhotos, savedId);
     onClose();
   };
@@ -190,11 +211,13 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
     updateFamilyProfile(editProfileId, {
       name: editName.trim() || (isEn ? 'My Kundali' : 'मेरी कुंडली'),
       relationHi: editRelation,
-      birthDateStr: editDate,
-      birthTimeStr: editTime,
+      birthDateStr: birthUnknown ? SAMPLE_BIRTH.date : editDate,
+      birthTimeStr: birthUnknown ? SAMPLE_BIRTH.time : editTime,
+      isDefault: birthUnknown,
       cityId: editCityId,
       gotra: editGotra.trim(),
     });
+    saveBirthYear(editProfileId, birthUnknown ? yearValue : null);
     applyPhotos(editPhotos, editProfileId);
     onClose();
   };
@@ -213,6 +236,35 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
     >
       {isEn ? 'Birth time not known? Pick your Rashi instead' : 'जन्म समय नहीं पता? अपनी राशि चुनकर राशिफल देखें'}
     </button>
+  );
+
+  const birthUnknownBlock = (
+    <div className="flex flex-col gap-3">
+      <label className="flex items-center gap-2.5 min-h-[44px] cursor-pointer text-body-sm text-light-on-surface dark:text-dark-on-surface">
+        <input type="checkbox" checked={birthUnknown} onChange={(e) => setBirthUnknown(e.target.checked)} className="w-5 h-5 shrink-0" data-birth-unknown />
+        <span>{isEn ? 'Birth date and time not known. Use photos only.' : 'जन्म तारीख और समय नहीं पता, सिर्फ़ फ़ोटो से बताएँ'}</span>
+      </label>
+      {birthUnknown && (
+        <label className="flex flex-col gap-1">
+          <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {isEn ? 'Birth year, if known (for the Chinese zodiac)' : 'जन्म का साल, अगर पता हो (चीनी ज्योतिष के लिए)'}
+          </span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1900}
+            max={new Date().getFullYear()}
+            value={yearOnly}
+            onChange={(e) => setYearOnly(e.target.value)}
+            placeholder={isEn ? 'e.g. 1990' : 'जैसे: 1990'}
+            className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface"
+          />
+          <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {isEn ? 'Add at least one photo below or the year. The result will be only a guess.' : 'नीचे कम से कम एक फ़ोटो या यह साल दें। नतीजा सिर्फ़ एक अंदाज़ा होगा।'}
+          </span>
+        </label>
+      )}
+    </div>
   );
 
   const activePrimary =
@@ -351,6 +403,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   </select>
                 </label>
 
+                {!birthUnknown && (<>
                 <label className="flex flex-col gap-1">
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Birth Date *' : 'जन्म तिथि *'}
@@ -406,8 +459,10 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                     className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface"
                   />
                 </label>
+                </>)}
               </div>
 
+              {birthUnknownBlock}
               {timeUnknownLink}
               <BodyPhotoPicker languageMode={languageMode} pending={singlePhotos} onChange={setSinglePhotos} onBusyChange={setPhotoBusy} />
 
@@ -452,7 +507,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={photoBusy}
+                  disabled={photoBusy || (birthUnknown && !singleHasPhoto && !yearValue)}
                   className="disabled:opacity-60 inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-label-md font-medium hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -632,6 +687,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                   </select>
                 </label>
 
+                {!birthUnknown && (<>
                 <label className="flex flex-col gap-1">
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {isEn ? 'Birth Date *' : 'जन्म तिथि *'}
@@ -687,8 +743,10 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                     className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface"
                   />
                 </label>
+                </>)}
               </div>
 
+              {birthUnknownBlock}
               {timeUnknownLink}
               <BodyPhotoPicker key={editProfileId} languageMode={languageMode} profileId={editProfileId} pending={editPhotos} onChange={setEditPhotos} onBusyChange={setPhotoBusy} />
 

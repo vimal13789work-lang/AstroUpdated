@@ -1,3 +1,4 @@
+import { KundaliLinkStrip } from '../common/KundaliLinkStrip';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
@@ -829,6 +830,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
       )}
 
       {/* SECTION 2: TAJIKA VARSHAPHAL & PRASHNA KUNDALI */}
+      {section === 'varshaphal-prashna' && <KundaliLinkStrip />}
       {section === 'varshaphal-prashna' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
           {/* Tajika Varshaphal (7 cols) */}

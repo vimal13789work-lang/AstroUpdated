@@ -3,6 +3,7 @@ import { useAppSettings } from '../../context/AppSettingsContext';
 import { useBodyScans, useUserProfile } from '../../context/UserProfileContext';
 import { buildBodyChart, type BodyGroupId, type TraitMatch } from '../../lib/bodyChartEngine';
 import { formatDigits } from '../../lib/numeralUtils';
+import { ReverseChartCard } from './ReverseChartCard';
 import { PlainMeaning } from './PlainMeaning';
 
 const MATCH: Record<TraitMatch, { hi: string; en: string; cls: string }> = {
@@ -24,13 +25,15 @@ const DIM = 'text-light-on-surface-variant dark:text-dark-on-surface-variant';
 /** हाथ, अंगूठे या चेहरे का कुंडली से मेल: कारण (टेक्निकल) और आसान मतलब, दोनों। */
 export const BodyChartCard: React.FC<{ group: BodyGroupId }> = ({ group }) => {
   const { languageMode, numeralStyle } = useAppSettings();
-  const { kundali } = useUserProfile();
+  const { kundali, profile } = useUserProfile();
   const scans = useBodyScans();
   const isEn = languageMode === 'en';
   const fmt = (v: string | number) => formatDigits(v, numeralStyle);
   const report = useMemo(() => buildBodyChart(kundali, scans), [kundali, scans]);
   const g = report.groups.find((x) => x.id === group);
   if (!g) return null;
+  // जन्म विवरण न हो तो नमूने की कुंडली से मेल बताना ग़लत होगा; फ़ोटो से उल्टा अंदाज़ा दिखाएँ
+  if (profile.isDefault) return <ReverseChartCard />;
 
   return (
     <>

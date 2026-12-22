@@ -13,6 +13,7 @@ import {
   AlertCircle,
   ChevronDown,
 } from 'lucide-react';
+import { ReverseChartCard } from '../common/ReverseChartCard';
 import { KundaliAddModal } from '../kundali/KundaliAddModal';
 import { CityLocation, INDIAN_CITIES } from '../../data/indianCities';
 import { calculateVedicPanchang, formatTimeShortHi, PanchangData } from '../../lib/vedicPanchang';
@@ -435,6 +436,9 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           </div>
         </header>
 
+        {/* जन्म विवरण न हो, सिर्फ़ फ़ोटो हो: ग्रहों का अंदाज़ा */}
+        {!hasRealBirthDetails && <ReverseChartCard />}
+
         {/* First Visit / Onboarding Flow */}
         {isFirstVisit && (
           <section className="bg-card border-2 border-amber-500/30 dark:border-amber-400/20 rounded-2xl p-5 shadow-sm space-y-4">
@@ -470,7 +474,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
                 className="w-full py-3 px-4 rounded-xl border border-border bg-muted/60 hover:bg-muted text-foreground text-base font-semibold flex items-center justify-center gap-2 min-h-[48px] transition-colors"
               >
                 <Compass className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>राशि नहीं पता? जन्म विवरण डालें</span>
+                <span>राशि नहीं पता? जन्म विवरण या फ़ोटो डालें</span>
               </button>
 
               <div className="flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/30 px-3 py-2 text-sm">

@@ -11,16 +11,12 @@ import type { KundaliYogasReport } from './kundaliYogas';
 import type { VimshottariResult } from './vimshottariDasha';
 import type { VargaChartId } from './vargaAndChalit';
 import type { PlainReading, PlainTone } from './plainReading';
-import { calculateKundaliGrahaPowerReport } from './grahaPowerAndDominance';
 import { buildFullAntardashaTimeline } from './dashaTransitionEngine';
+import { shastraEvidence, shastraReports } from './shastraHub';
 import { buildBodyChart, type BodyChartReport } from './bodyChartEngine';
 import type { BodyScans } from './bodyScans';
-import { calculateGanitiyaNumerology, buildNandiNadiReport } from './bhavishyaVidyaEngine';
-import { calculateKPAstrology } from './kpAstrologyEngine';
-import { buildLalKitabDeepSuite } from './lalKitabDeepEngine';
 import { buildComprehensiveDashaAnalysis } from './vedicDashaPsychology';
 import { computeVargaChart } from './vargaAndChalit';
-import { calculateVarshaphal } from './varshaphalAndPrashna';
 
 export type LifeAreaId = 'work' | 'money' | 'marriage' | 'home' | 'health' | 'mind';
 
@@ -57,7 +53,7 @@ export interface CombinedVerdict {
   plain: PlainReading;
 }
 
-interface AreaSpec {
+export interface AreaSpec {
   id: LifeAreaId;
   titleHi: string;
   titleEn: string;
@@ -148,56 +144,6 @@ const OVERALL_TODO: Record<PlainTone, readonly [string, string]> = {
   care: ['अभी बड़े बदलाव टालें और रोज़ के काम ठीक से पूरे करें।', 'Postpone big changes and do daily work well.'],
 };
 
-type LineKey = 'life' | 'head' | 'heart' | 'fate' | 'sun';
-const PALM_LINES: Partial<Record<LifeAreaId, LineKey>> = { work: 'fate', money: 'sun', marriage: 'heart', health: 'life', mind: 'head' };
-
-/** असली स्कैन से मिले सबूत। स्कैन न हो तो कुछ नहीं गिना जाता; अनुमान को सबूत नहीं मानते। */
-function scanEvidence(area: LifeAreaId, scans: BodyScans): VerdictEvidence[] {
-  const out: VerdictEvidence[] = [];
-  const line = scans.palm?.majorLines.find((l) => l.key === PALM_LINES[area]);
-  if (line) {
-    out.push({
-      id: 'palm', labelHi: 'हस्तरेखा (आपका स्कैन)', labelEn: 'Palm (your scan)',
-      technicalHi: `${line.nameHi} ${Math.round(line.strength)}%`, technicalEn: `${line.nameEn} ${Math.round(line.strength)}%`,
-      tone: line.strength >= 72 ? 'good' : line.strength >= 55 ? 'mixed' : 'care', weight: 0.75,
-    });
-  }
-  const t = scans.thumb;
-  if (t && area === 'mind') {
-    out.push({
-      id: 'thumb', labelHi: 'अंगूठा शास्त्र (आपका स्कैन)', labelEn: 'Thumb (your scan)',
-      technicalHi: `इच्छाशक्ति ${Math.round(t.willpowerPct)}%, विवेक ${Math.round(t.logicPct)}%`,
-      technicalEn: `Will ${Math.round(t.willpowerPct)}%, logic ${Math.round(t.logicPct)}%`,
-      tone: Math.abs(t.willpowerPct - t.logicPct) <= 5 ? 'good' : 'mixed', weight: 0.75,
-    });
-  }
-  if (t && area === 'money') {
-    out.push({
-      id: 'thumb', labelHi: 'अंगूठा शास्त्र (आपका स्कैन)', labelEn: 'Thumb (your scan)',
-      technicalHi: `यव चिह्न ${Math.round(t.yavaScore)}%`, technicalEn: `Yava mark ${Math.round(t.yavaScore)}%`,
-      tone: t.yavaStatus === 'clear' ? 'good' : 'mixed', weight: 0.75,
-    });
-  }
-  const f = scans.face;
-  if (f?.facial.faceDetected && area === 'work') {
-    const b = f.facial.triBhag;
-    out.push({
-      id: 'face', labelHi: 'सामुद्रिक (आपका स्कैन)', labelEn: 'Face reading (your scan)',
-      technicalHi: `मुख का मध्य भाग ${Math.round(b.middleThirdPct)}%`, technicalEn: `Middle third ${Math.round(b.middleThirdPct)}%`,
-      tone: b.middleThirdPct >= Math.max(b.upperThirdPct, b.lowerThirdPct) ? 'good' : 'mixed', weight: 0.5,
-    });
-  }
-  if (f?.body.poseDetected && area === 'health') {
-    const p = Math.round(f.body.postureScore);
-    out.push({
-      id: 'posture', labelHi: 'खड़े होने का ढंग (आपका स्कैन)', labelEn: 'Posture (your scan)',
-      technicalHi: `मुद्रा ${p}%`, technicalEn: `Posture ${p}%`,
-      tone: p >= 70 ? 'good' : p >= 50 ? 'mixed' : 'care', weight: 0.5,
-    });
-  }
-  return out;
-}
-
 export function buildCombinedVerdict(params: {
   kundali: KundaliData;
   transitKundali: KundaliData;
@@ -211,8 +157,8 @@ export function buildCombinedVerdict(params: {
 }): CombinedVerdict {
   const scans = params.bodyScans ?? {};
   const { kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, date } = params;
-  const power = calculateKundaliGrahaPowerReport(kundali);
-  const year = calculateVarshaphal(kundali, date.getFullYear(), kundali.city, date);
+  const reports = shastraReports(kundali, ashtakavargaReport, date);
+  const power = reports.power();
   const phase = buildFullAntardashaTimeline({ kundali, maha: dasha.activeMahadasha, referenceDate: date }).find((r) => r.status === 'active');
   const natalMoon = kundali.planets.find((p) => p.key === 'moon')?.rashiIndex ?? kundali.lagnaRashiIndex;
   const fromMoon = (key: PlanetKey) =>
@@ -224,12 +170,6 @@ export function buildCombinedVerdict(params: {
 
   // समय वाली जाँचें हर हिस्से पर एक जैसी लगती हैं
   const timing: VerdictEvidence[] = [
-    {
-      id: 'year', labelHi: 'यह साल', labelEn: 'This year',
-      technicalHi: `वर्षफल ${Math.round(year.yearlyRatingScore)}/100, मुंथा भाव ${year.muntha.houseInVarsha}`,
-      technicalEn: `Varshaphal ${Math.round(year.yearlyRatingScore)}/100, Muntha in house ${year.muntha.houseInVarsha}`,
-      tone: year.plain?.tone ?? 'mixed', weight: 1,
-    },
     {
       id: 'transit', labelHi: 'गुरु और शनि की अभी की चाल', labelEn: 'Jupiter and Saturn right now',
       technicalHi: `चन्द्र से गुरु भाव ${guru}, शनि भाव ${shani}`,
@@ -245,25 +185,6 @@ export function buildCombinedVerdict(params: {
       tone: buildComprehensiveDashaAnalysis(dasha, kundali).plain?.tone ?? 'mixed', weight: 1.5,
     });
   }
-
-  const ank = calculateGanitiyaNumerology(kundali.birthDateStr, kundali.name, date.getFullYear());
-  const lal = buildLalKitabDeepSuite(kundali, ashtakavargaReport, date);
-  const kp = calculateKPAstrology(kundali, date);
-  const nadi = buildNandiNadiReport(kundali);
-  const shared: VerdictEvidence[] = [
-    ...timing,
-    {
-      id: 'numerology', labelHi: 'अंक ज्योतिष', labelEn: 'Numerology',
-      technicalHi: `मूलांक ${ank.mulank}, भाग्यांक ${ank.bhagyank}, मेल ${ank.harmonyScore}%`,
-      technicalEn: `Driver ${ank.mulank}, destiny ${ank.bhagyank}, harmony ${ank.harmonyScore}%`,
-      tone: ank.harmonyScore >= 78 ? 'good' : ank.harmonyScore > 60 ? 'mixed' : 'care', weight: 0.5,
-    },
-    {
-      id: 'lal-kitab', labelHi: 'लाल किताब', labelEn: 'Lal Kitab',
-      technicalHi: `नेक अंक ${Math.round(lal.nekScorePct)}%`, technicalEn: `Nek score ${Math.round(lal.nekScorePct)}%`,
-      tone: lal.nekScorePct >= 65 ? 'good' : lal.nekScorePct >= 45 ? 'mixed' : 'care', weight: 0.5,
-    },
-  ];
 
   const areas = AREAS.map((spec): LifeAreaVerdict => {
     const evidence: VerdictEvidence[] = [];
@@ -303,28 +224,7 @@ export function buildCombinedVerdict(params: {
         tone: d.severityScore >= 2 ? 'care' : 'mixed', weight: 1,
       });
     }
-    const cusp = kp.cusps[spec.houses[0] - 1];
-    if (cusp) {
-      const linked = kp.significators[cusp.subLord].primaryHouses;
-      const yes = linked.filter((h) => spec.kp[0].includes(h)).length;
-      const no = linked.filter((h) => spec.kp[1].includes(h)).length;
-      evidence.push({
-        id: 'kp', labelHi: 'केपी पद्धति', labelEn: 'KP system',
-        technicalHi: `भाव ${spec.houses[0]} का उप-स्वामी ${cusp.subLordHi}, भाव ${linked.join(', ')} से जुड़ा`,
-        technicalEn: `House ${spec.houses[0]} sub-lord ${cusp.subLordHi}, linked to houses ${linked.join(', ')}`,
-        tone: yes > no ? 'good' : yes === no ? 'mixed' : 'care', weight: 1,
-      });
-    }
-    const leaves = nadi.kandams.filter((k) => spec.houses.includes(k.kandamNumber));
-    if (leaves.length) {
-      const pct = Math.round(leaves.reduce((a, k) => a + k.strengthPct, 0) / leaves.length);
-      evidence.push({
-        id: 'nadi', labelHi: 'नंदी नाड़ी', labelEn: 'Nandi Nadi',
-        technicalHi: `कांडम ${spec.houses.join(', ')}: ${pct}%`, technicalEn: `Kandam ${spec.houses.join(', ')}: ${pct}%`,
-        tone: pct >= 76 ? 'good' : pct >= 60 ? 'mixed' : 'care', weight: 0.5,
-      });
-    }
-    evidence.push(...scanEvidence(spec.id, scans), ...shared);
+    evidence.push(...shastraEvidence(spec, { ...params, bodyScans: scans }, reports), ...timing);
 
     const total = evidence.reduce((a, e) => a + e.weight, 0);
     const score = Math.round((evidence.reduce((a, e) => a + e.weight * VALUE[e.tone], 0) / total) * 100);

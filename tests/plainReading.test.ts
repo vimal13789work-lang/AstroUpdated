@@ -89,6 +89,8 @@ import { loadBodyScans } from '../src/lib/bodyScans';
 import { saveHandPhotoReading } from '../src/lib/handPhotoEngine';
 import { buildBodyChart } from '../src/lib/bodyChartEngine';
 import { getRecommendedSamudrika, getRecommendedThumbPattern } from '../src/lib/bhavishyaVidyaEngine';
+import { SHASTRAS, buildShastraReadings, shastraReports } from '../src/lib/shastraHub';
+import { buildReverseChart, hasReverseInput } from '../src/lib/reverseChart';
 import { buildRashiPsychology } from '../src/lib/rashiPsychology';
 
 const DELHI = INDIAN_CITIES.find((c) => c.id === 'delhi')!;
@@ -480,4 +482,53 @@ test('Body and chart: reason, guess without a photo, match with one, and hints t
   }
   assert.equal(levels.size, 3, 'hints vary with the chart');
   assert.ok(seen.size > 18, 'charts give different bodies');
+});
+
+test('All 22 shastras come from one hub, follow the kundali, and feed the combined result', () => {
+  assert.equal(SHASTRAS.length, 22);
+  assert.equal(new Set(SHASTRAS.map((s) => s.id)).size, 22);
+  const extra = { panchang: calculateVedicPanchang(NOW, DELHI), nowMinutes: 600 };
+  const partner = { name: 'Q', birthDateStr: '1992-11-02', birthTimeStr: '21:10', cityId: 'delhi' };
+  const lists = [0, 1, 2].map((i) => buildShastraReadings({ ...setup(i), ...extra, partner }));
+  lists.forEach((l) => l.forEach((r) => {
+    check(`shastra ${r.id}`, r.plain);
+    assert.ok(!/undefined|NaN/.test(r.technicalHi + r.technicalEn), r.id);
+  }));
+  // जन्म विवरण बदले तो साँस (जो सिर्फ़ समय से चलती है) छोड़कर हर शास्त्र बदले
+  SHASTRAS.forEach((s, k) => {
+    const seen = new Set(lists.map((l) => l[k].technicalHi + l[k].plain.meaningHi)).size;
+    if (s.id === 'prana') assert.equal(seen, 1, s.id);
+    else assert.ok(seen > 1, `${s.id} does not follow the kundali`);
+  });
+  const p = setup(0);
+  const r = shastraReports(p.kundali, p.ashtakavargaReport, p.date);
+  assert.equal(shastraReports(p.kundali, p.ashtakavargaReport, p.date), r, 'one result shared by every screen');
+  // हर गिने गए शास्त्र का सबूत मिले-जुले नतीजे में हो
+  const ids = new Set(buildCombinedVerdict(p).areas.flatMap((a) => a.evidence.map((e) => e.id)));
+  ['year', 'kp', 'nadi', 'numerology', 'lal-kitab', 'jaimini', 'ayur'].forEach((id) => assert.ok(ids.has(id), id));
+});
+
+test('Photos without birth details give a labelled guess about planets, never a chart', () => {
+  const mounts = (v: string) => ['jupiter', 'saturn', 'sun', 'mercury', 'venus', 'moon'].map((key) => ({ key, prominence: v }));
+  const lines = [{ key: 'sun', strength: 85 }];
+  const good = { palm: { mounts: mounts('high'), majorLines: lines, lineMappings: { heartLine: 'curved-up', headLine: 'straight', fateLine: 'clear-saturn', lifeLine: 'forked', signs: [] } } } as never;
+  const poor = { palm: { mounts: mounts('flat'), majorLines: [{ key: 'sun', strength: 42 }], lineMappings: { heartLine: 'straight-deep', headLine: 'sloping', fateLine: 'broken-shift', lifeLine: 'deep-long', signs: [] } } } as never;
+  const a = buildReverseChart(good);
+  const b = buildReverseChart(poor);
+  assert.equal(a.planets.find((p) => p.key === 'saturn')?.level, 'strong');
+  assert.equal(b.planets.find((p) => p.key === 'saturn')?.level, 'weak');
+  assert.ok(a.unknownHi.includes('मंगल'), 'a planet with no sign is left out, not invented');
+  const thumb = { thumb: { willpowerPct: 60, logicPct: 40, yavaStatus: 'clear' } } as never;
+  assert.equal(buildReverseChart(thumb).planets.find((p) => p.key === 'mars')?.level, 'strong');
+  const zodiac = buildReverseChart({}, 1990);
+  assert.match(zodiac.disclaimerHi, /केवल एक अंदाज़ा.*चीनी ज्योतिष.*ज़रूरी नहीं कि सही हो/);
+  assert.equal(zodiac.planets.length, 1);
+  assert.equal(hasReverseInput({}), false);
+  [a, b, zodiac].forEach((r) => {
+    check('reverse', r.plain);
+    r.planets.forEach((p) => {
+      check(`reverse ${p.key}`, p.plain);
+      assert.match(p.plain.meaningHi, /हो सकता है/);
+    });
+  });
 });

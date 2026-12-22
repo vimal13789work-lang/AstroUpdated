@@ -1,3 +1,4 @@
+import { KundaliLinkStrip } from '../common/KundaliLinkStrip';
 import { PlainMeaning } from '../common/PlainMeaning';
 import { plainDreamSymbol } from '../../lib/plainReading';
 import React, { useMemo, useState } from 'react';
@@ -199,6 +200,7 @@ export const SwapnaShastraView: React.FC<SwapnaShastraViewProps> = ({
 
   return (
     <div className="flex flex-col gap-6">
+        <KundaliLinkStrip />
       {/* Header Summary */}
       <section className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
