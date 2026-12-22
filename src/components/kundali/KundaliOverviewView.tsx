@@ -2,7 +2,7 @@ import { CombinedVerdictCard } from '../common/CombinedVerdictCard';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
-import { useUserProfile } from '../../context/UserProfileContext';
+import { useOnChartChange, useUserProfile } from '../../context/UserProfileContext';
 import { pickLang } from '../../lib/i18n';
 import { buildOfflineKundaliReading, type OfflineKundaliReading } from '../../lib/offlineContentGenerators';
 import { downloadCompleteJanamPatrikaPdf } from '../../lib/janamPatrikaPdfExporter';
@@ -56,11 +56,17 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
   const activeReading = aiReading ?? offlineReading;
 
   const lalKitabDeep = useMemo(
-    () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, new Date()),
-    [kundali, ashtakavargaReport]
+    () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, selectedDate),
+    [kundali, ashtakavargaReport, selectedDate]
   );
 
   const readingAbortRef = useRef<AbortController | null>(null);
+
+  useOnChartChange(() => {
+    readingAbortRef.current?.abort();
+    setAiReading(null);
+    setAiError(null);
+  });
 
   // Reset AI reading when primary profile changes from the top dropdown & abort on unmount
   useEffect(() => {
@@ -83,6 +89,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
         yogasReport,
         dasha,
         ashtakavarga: ashtakavargaReport,
+        selectedDate,
         onProgress: (cur, total, labelHi) => {
           setPdfStatus(
             isEn
@@ -121,7 +128,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
         dasha,
         chartStyle: 'north',
         isEn,
-        selectedDate: new Date(),
+        selectedDate,
         selectedPages: ['precautionsGemsUpaay', 'lalKitab', 'dashaTransitions'],
         onProgress: (cur, total, label) => {
           setPdfStatus(
@@ -256,7 +263,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
         </div>
       </section>
 
-      <CombinedVerdictCard date={selectedDate} />
+      <CombinedVerdictCard />
 
       {/* 60-Second Interactive Chart Story + Offline Audio & PNG Share Card */}
       <SixtySecondChartStoryCard />

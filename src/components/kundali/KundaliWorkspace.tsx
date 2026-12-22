@@ -286,6 +286,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
         yogasReport,
         dasha,
         ashtakavarga: ashtakavargaReport,
+        selectedDate,
         onProgress: (cur, total, labelHi) => {
           setPdfStatus(
             isEn ? `Page ${cur}/${total}…` : `पृष्ठ ${cur}/${total}: ${labelHi}`

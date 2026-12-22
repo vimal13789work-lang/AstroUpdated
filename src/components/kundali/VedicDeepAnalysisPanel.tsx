@@ -205,7 +205,8 @@ export const VedicDeepAnalysisPanel: React.FC<VedicDeepAnalysisPanelProps> = ({
           {analysis.analysisResultHi}
         </p>
       )}
-      <PlainMeaning reading={analysis.plain} />
+      {/* पूरी कुंडली का मतलब ऊपर ‘सब मिलाकर नतीजा’ में है; यहाँ दोहराएँ नहीं */}
+      {sectionId !== 'overview' && <PlainMeaning reading={analysis.plain} />}
 
       {/* Expanded 5-Tab Workspace */}
       {expanded && (

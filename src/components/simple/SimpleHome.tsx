@@ -824,7 +824,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
         </section>
 
         {/* सब इंजनों का मिला-जुला नतीजा (जन्म विवरण होने पर) */}
-        {hasRealBirthDetails && <CombinedVerdictCard date={todayDate} />}
+        {hasRealBirthDetails && <CombinedVerdictCard />}
 
         {/* Section 3: सर्व-शास्त्र कालखंड निर्णय (All-14-Shastra Time-Span Analyzer) */}
         <section className="space-y-3">

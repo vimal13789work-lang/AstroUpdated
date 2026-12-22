@@ -45,7 +45,7 @@ import {
   BehaviourMoodId,
   calculateDailyBehaviourPulse,
 } from '../lib/vedicBehaviour';
-import { useUserProfile } from '../context/UserProfileContext';
+import { useOnChartChange, useUserProfile } from '../context/UserProfileContext';
 import { useAppSettings } from '../context/AppSettingsContext';
 import { AppLanguageMode } from '../lib/i18n';
 import { WorkspaceTabId } from '../types/navigation';
@@ -480,6 +480,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const [qaPlain, setQaPlain] = useState<PlainReading | null>(null);
   const [qaError, setQaError] = useState<string | null>(null);
   const qaAbortRef = useRef<AbortController | null>(null);
+  useOnChartChange(() => {
+    qaAbortRef.current?.abort();
+    setQaAnswer(null);
+    setQaPlain(null);
+    setQaError(null);
+  });
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {

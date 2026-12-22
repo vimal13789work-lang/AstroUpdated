@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAmbientAudio } from '../../context/AmbientAudioContext';
 import { useAppSettings } from '../../context/AppSettingsContext';
-import { useUserProfile } from '../../context/UserProfileContext';
+import { useOnChartChange, useUserProfile } from '../../context/UserProfileContext';
 import {
   buildAstrologerChartContext,
   buildStarterPromptsForLens,
@@ -504,6 +504,16 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
     return Boolean(w.SpeechRecognition || w.webkitSpeechRecognition);
   }, []);
 
+  // जन्म विवरण बदलने के बाद पुरानी कुंडली वाली बातें AI को संदर्भ में न जाएँ
+  const chartChangedAtRef = useRef(0);
+  const chartOwnerRef = useRef(activeProfileId);
+  useOnChartChange(() => {
+    abortRef.current?.abort();
+    setIsStreaming(false);
+    chartChangedAtRef.current = chartOwnerRef.current === activeProfileId ? Date.now() : 0;
+    chartOwnerRef.current = activeProfileId;
+  });
+
   // Load saved messages whenever user switches Kundali profile
   useEffect(() => {
     abortRef.current?.abort();
@@ -587,7 +597,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
     };
 
     const historyPayload = baseMessages
-      .filter((m) => !m.error && m.text.trim().length > 0)
+      .filter((m) => !m.error && m.text.trim().length > 0 && m.timestamp >= chartChangedAtRef.current)
       .slice(-8)
       .map((m) => ({
         role: m.role,

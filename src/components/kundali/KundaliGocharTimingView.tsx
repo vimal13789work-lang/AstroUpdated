@@ -1,3 +1,4 @@
+import { INDIAN_CITIES } from '../../data/indianCities';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useState, useMemo } from 'react';
 import { CityLocation } from '../../data/indianCities';
@@ -59,7 +60,8 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
       name: prof.name,
       birthDateStr: prof.birthDateStr,
       birthTimeStr: prof.birthTimeStr,
-      city,
+      // साथी की कुंडली उसके अपने जन्म स्थान से, आज के शहर से नहीं
+      city: INDIAN_CITIES.find((c) => c.id === prof.cityId) ?? city,
     });
   }, [selectedPartnerId, savedProfiles, city]);
 

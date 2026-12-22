@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { analyzePitraDosh } from '../../lib/pitraDoshAnalysis';
@@ -29,12 +29,17 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
     ashtakavargaReport,
     completedRemedyIds,
     toggleCompletedRemedyId,
+    selectedDate,
   } = useUserProfile();
   const isEn = languageMode === 'en';
 
   const natalMoon = kundali.planets.find((p) => p.key === 'moon')!;
   const [selectedNakIdx, setSelectedNakIdx] = useState<number>(natalMoon.nakshatraIndex);
   const [selectedPada, setSelectedPada] = useState<0 | 1 | 2 | 3 | 4>(0);
+  useEffect(() => {
+    setSelectedNakIdx(natalMoon.nakshatraIndex);
+    setSelectedPada(0);
+  }, [natalMoon.nakshatraIndex]);
   const [selectedGender, setSelectedGender] = useState<'all' | BabyGender>('all');
   const [nameSearch, setNameSearch] = useState('');
   const [showLalKitab, setShowLalKitab] = useState(false);
@@ -49,8 +54,8 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
     [kundali, ashtakavargaReport]
   );
   const lalKitabDeep = useMemo(
-    () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, new Date()),
-    [kundali, ashtakavargaReport]
+    () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, selectedDate),
+    [kundali, ashtakavargaReport, selectedDate]
   );
 
   // Build practical persisted remedy checklist items

@@ -91,6 +91,10 @@ export const SankalpGeneratorPanel: React.FC<SankalpGeneratorPanelProps> = ({
   }, [profile.name]);
 
   useEffect(() => {
+    if (profile.gotra?.trim()) setGotra(profile.gotra.trim());
+  }, [profile.gotra]);
+
+  useEffect(() => {
     try {
       if (gotra.trim()) {
         localStorage.setItem(STORAGE_SANKALP_GOTRA_KEY, gotra.trim());

@@ -227,6 +227,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
     isDarkMode ? 'sandhya' : 'parchment'
   );
   const [selectedRashiIdx, setSelectedRashiIdx] = useState<number>(natalMoonRashi);
+  useEffect(() => setSelectedRashiIdx(natalMoonRashi), [natalMoonRashi]);
   const [selectedFestivalId, setSelectedFestivalId] = useState<string>('');
   const [showMuhurat, setShowMuhurat] = useState(true);
   const [showAlignment, setShowAlignment] = useState(true);

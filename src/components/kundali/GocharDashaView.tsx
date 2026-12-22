@@ -112,6 +112,8 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
   const [selectedMahaKey, setSelectedMahaKey] = useState<DashaPlanetKey>(
     dasha.activeMahadasha.planet.key
   );
+  // कुंडली या तारीख बदले तो चुनी हुई महादशा भी नई कुंडली की चल रही महादशा हो
+  useEffect(() => setSelectedMahaKey(dasha.activeMahadasha.planet.key), [dasha]);
   const selectedMaha =
     dasha.mahadashas.find((m) => m.planet.key === selectedMahaKey) ?? dasha.activeMahadasha;
 
@@ -130,6 +132,8 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
 
   // Varshaphal state
   const [targetYear, setTargetYear] = useState<number>(selectedDate.getFullYear());
+  const selectedYear = selectedDate.getFullYear();
+  useEffect(() => setTargetYear(selectedYear), [selectedYear]);
   const varshaphal = useMemo(
     () => calculateVarshaphal(kundali, targetYear, birthCity, selectedDate),
     [kundali, targetYear, birthCity, selectedDate]

@@ -13,15 +13,14 @@ const DOT: Record<PlainTone, string> = {
 };
 
 /** सब इंजनों का मिला-जुला नतीजा: ऊपर आसान मतलब, खोलने पर टेक्निकल आधार। */
-export const CombinedVerdictCard: React.FC<{ date: Date }> = ({ date }) => {
+export const CombinedVerdictCard: React.FC = () => {
   const { languageMode, numeralStyle } = useAppSettings();
-  const { kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha } = useUserProfile();
+  const { kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, selectedDate } = useUserProfile();
   const isEn = languageMode === 'en';
   const fmt = (v: string | number) => formatDigits(v, numeralStyle);
-  const dayKey = date.toDateString();
   const verdict = useMemo(
-    () => buildCombinedVerdict({ kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, date: new Date(dayKey) }),
-    [kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, dayKey]
+    () => buildCombinedVerdict({ kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, date: selectedDate }),
+    [kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, selectedDate]
   );
 
   return (
@@ -31,6 +30,9 @@ export const CombinedVerdictCard: React.FC<{ date: Date }> = ({ date }) => {
     >
       <h2 className="font-headline text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
         {isEn ? 'All results combined' : 'सब मिलाकर नतीजा'}
+        <span className="ml-2 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          {fmt(selectedDate.toLocaleDateString(isEn ? 'en-IN' : 'hi-IN', { day: 'numeric', month: 'long', year: 'numeric' }))}
+        </span>
       </h2>
       <PlainMeaning reading={verdict.plain} />
       <div className="flex flex-col divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">

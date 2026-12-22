@@ -1376,6 +1376,24 @@ export default function App() {
   );
   const [customTimeMinutes, setCustomTimeMinutes] = useState<number | null>(null);
 
+  // आधी रात पार होते ही, अगर ‘आज’ खुला था तो पूरी ऐप नए दिन पर आ जाए
+  const lastTodayRef = useRef(getTodayDateKey());
+  useEffect(() => {
+    const roll = () => {
+      const previous = lastTodayRef.current;
+      const today = getTodayDateKey();
+      if (previous === today) return;
+      lastTodayRef.current = today;
+      setSelectedDate((prev) => (formatDateParam(prev) === previous ? new Date() : prev));
+    };
+    const timer = window.setInterval(roll, 30000);
+    document.addEventListener('visibilitychange', roll);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', roll);
+    };
+  }, []);
+
   const isPoppingRef = useRef(false);
   const didMountUrlSyncRef = useRef(false);
 

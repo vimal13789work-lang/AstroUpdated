@@ -135,6 +135,8 @@ export interface JanamPatrikaExportOptions {
   yogasReport?: KundaliYogasReport;
   dasha?: VimshottariResult;
   ashtakavarga?: AshtakavargaReport;
+  /** ऐप में चुनी तारीख; दशा, गोचर और मिला-जुला नतीजा इसी दिन के लिए */
+  selectedDate?: Date;
   onProgress?: (current: number, total: number, labelHi: string) => void;
 }
 
@@ -147,6 +149,7 @@ export interface RenderedPatrikaPage {
 }
 
 interface ResolvedPatrikaBundle {
+  selectedDate: Date;
   kundali: KundaliData;
   chartStyle: KundaliExportChartStyle;
   gotra: string;
@@ -2264,7 +2267,7 @@ function renderLalKitabPage(
 ): HTMLCanvasElement {
   const { canvas, ctx } = createA4Canvas();
   const { kundali, ashtakavarga } = bundle;
-  const deep = buildLalKitabDeepSuite(kundali, ashtakavarga, new Date());
+  const deep = buildLalKitabDeepSuite(kundali, ashtakavarga, bundle.selectedDate);
 
   drawPageChromeBase(ctx, false);
   drawRunningHeader(
@@ -2542,7 +2545,7 @@ function renderPlainSummaryPage(
     pageNumber,
     totalPages
   );
-  const items = collectKundaliPlainItems({ ...bundle, date: new Date() });
+  const items = collectKundaliPlainItems({ ...bundle, date: bundle.selectedDate });
   drawPlainItemGrid(ctx, items, { x: MARGIN_X, y: 190, w: CONTENT_W, bottom: PAGE_H - 130 });
   drawRunningFooter(ctx, pageNumber, totalPages);
   return canvas;
@@ -2550,6 +2553,7 @@ function renderPlainSummaryPage(
 
 function resolvePatrikaBundle(options: JanamPatrikaExportOptions): ResolvedPatrikaBundle {
   const { kundali, chartStyle } = options;
+  const selectedDate = options.selectedDate ?? new Date();
   const doshReport = options.doshReport ?? calculateKundaliDoshas(kundali);
   const yogasReport = options.yogasReport ?? analyzeKundaliYogas(kundali);
   const ashtakavarga = options.ashtakavarga ?? calculateAshtakavarga(kundali);
@@ -2564,13 +2568,14 @@ function resolvePatrikaBundle(options: JanamPatrikaExportOptions): ResolvedPatri
         tzOffset: kundali.city.tzOffset,
         isDefault: false,
       },
-      new Date()
+      selectedDate
     );
   const remedyReport = buildGrahaNakshatraRemedyReport(kundali, ashtakavarga, doshReport);
 
   return {
     kundali,
     chartStyle,
+    selectedDate,
     gotra: options.gotra?.trim() ?? '',
     doshReport,
     yogasReport,

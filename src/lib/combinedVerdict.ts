@@ -13,6 +13,7 @@ import type { VargaChartId } from './vargaAndChalit';
 import type { PlainReading, PlainTone } from './plainReading';
 import { calculateKundaliGrahaPowerReport } from './grahaPowerAndDominance';
 import { buildFullAntardashaTimeline } from './dashaTransitionEngine';
+import { buildComprehensiveDashaAnalysis } from './vedicDashaPsychology';
 import { computeVargaChart } from './vargaAndChalit';
 import { calculateVarshaphal } from './varshaphalAndPrashna';
 
@@ -122,6 +123,12 @@ const WORD: Record<PlainTone, readonly [string, string]> = {
   care: ['सँभलकर चलने वाला', 'one for caution'],
 };
 
+const OVERALL_TODO: Record<PlainTone, readonly [string, string]> = {
+  good: ['जो बड़ा काम सोच रखा है उसकी शुरुआत करें, कमज़ोर हिस्से पर साथ-साथ ध्यान दें।', 'Start the big thing you planned, and keep an eye on the weak area.'],
+  mixed: ['मज़बूत हिस्से के काम आगे बढ़ाएँ, कमज़ोर हिस्से के बड़े फ़ैसले सोचकर लें।', 'Push ahead in the strong area; think twice on big decisions in the weak one.'],
+  care: ['अभी बड़े बदलाव टालें और रोज़ के काम ठीक से पूरे करें।', 'Postpone big changes and do daily work well.'],
+};
+
 export function buildCombinedVerdict(params: {
   kundali: KundaliData;
   transitKundali: KundaliData;
@@ -163,7 +170,7 @@ export function buildCombinedVerdict(params: {
       id: 'dasha', labelHi: 'अभी चल रहा दौर', labelEn: 'Your current phase',
       technicalHi: `${phase.mahaPlanet.nameHi} महादशा में ${phase.planet.nameHi} अन्तर्दशा (${phase.toneLabelHi})`,
       technicalEn: `${phase.planet.nameHi} Antardasha in ${phase.mahaPlanet.nameHi} Mahadasha (${phase.toneLabelEn})`,
-      tone: phase.plain?.tone ?? 'mixed', weight: 1.5,
+      tone: buildComprehensiveDashaAnalysis(dasha, kundali).plain?.tone ?? 'mixed', weight: 1.5,
     });
   }
 
@@ -241,8 +248,8 @@ export function buildCombinedVerdict(params: {
       meaningEn: `Everything together, your current time is ${WORD[tone][1]} (${score}/100).`,
       effectHi: `सबसे अच्छा हाल ‘${best.titleHi}’ का है और सबसे ज़्यादा ध्यान ‘${weakest.titleHi}’ को चाहिए।`,
       effectEn: `${best.titleEn} is doing best; ${weakest.titleEn.toLowerCase()} needs the most attention.`,
-      actionHi: weakest.plain.actionHi,
-      actionEn: weakest.plain.actionEn,
+      actionHi: OVERALL_TODO[tone][0],
+      actionEn: OVERALL_TODO[tone][1],
     },
   };
 }

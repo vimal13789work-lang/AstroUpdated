@@ -79,6 +79,7 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
     yogasReport,
     ashtakavargaReport,
     birthCity,
+    selectedDate,
   } = useUserProfile();
 
   const isEn = languageMode === 'en';
@@ -112,8 +113,8 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
   const maitriRows = useMemo(() => calculatePanchadhaMaitri(kundali), [kundali]);
   const elementGuna = useMemo(() => calculateElementAndGunaBalance(kundali), [kundali]);
   const lalKitabDeep = useMemo(
-    () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, new Date()),
-    [kundali, ashtakavargaReport]
+    () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, selectedDate),
+    [kundali, ashtakavargaReport, selectedDate]
   );
   const selectedPlanetVerdict = useMemo(() => {
     if (!selectedPlanetKey) return null;

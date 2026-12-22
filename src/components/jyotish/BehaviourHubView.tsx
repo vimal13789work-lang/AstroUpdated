@@ -26,7 +26,7 @@ import { calculateCouplePowerDominanceReport } from '../../lib/grahaPowerAndDomi
 import { INDIAN_CITIES } from '../../data/indianCities';
 import { downloadIcsFile } from '../../lib/icsExporter';
 import { SmallResultPill } from '../common/SmallResultPill';
-import { useUserProfile } from '../../context/UserProfileContext';
+import { useOnChartChange, useUserProfile } from '../../context/UserProfileContext';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
 import { VedicAmbientSoundscapePanel } from '../bhakti/VedicAmbientSoundscapePanel';
 
@@ -224,6 +224,10 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
   const [coachLoading, setCoachLoading] = useState(false);
   const [coachError, setCoachError] = useState<string | null>(null);
   const [coachResult, setCoachResult] = useState<AiBehaviourInsight | null>(null);
+  const chartRef = useOnChartChange(() => {
+    setCoachResult(null);
+    setCoachError(null);
+  });
   const [customQuestion, setCustomQuestion] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
   const [calendarToast, setCalendarToast] = useState(false);
@@ -593,6 +597,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
     if (coachLoading) return;
     setCoachLoading(true);
     setCoachError(null);
+    const startedFor = chartRef.current;
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 15000);
     try {
@@ -619,6 +624,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
       });
       window.clearTimeout(timeoutId);
       const data = (await res.json()) as AiBehaviourInsight & { error?: string };
+      if (startedFor !== chartRef.current) return;
       if (!res.ok) {
         // Deterministic Vedic fallback synthesis
         setCoachResult({

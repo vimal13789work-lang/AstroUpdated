@@ -2,7 +2,7 @@ import { PlainMeaning } from '../common/PlainMeaning';
 import { buildComprehensiveDashaAnalysis } from '../../lib/vedicDashaPsychology';
 import React, { useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
-import { useUserProfile } from '../../context/UserProfileContext';
+import { useOnChartChange, useUserProfile } from '../../context/UserProfileContext';
 import { PLANET_NAME_EN } from './KundaliChartVisuals';
 
 export const AiDashaPsychologyView: React.FC = () => {
@@ -19,12 +19,18 @@ export const AiDashaPsychologyView: React.FC = () => {
     sadhanaRecommendationHi: string;
   } | null>(null);
 
+  const chartRef = useOnChartChange(() => {
+    setPsychologyReport(null);
+    setLoading(false);
+  });
+
   const plainDasha = useMemo(() => buildComprehensiveDashaAnalysis(dasha, kundali).plain, [dasha, kundali]);
   const activeMahadasha = dasha.activeMahadasha;
   const activeAntardasha = dasha.activeAntardasha;
 
   const handleGeneratePsychology = async () => {
     setLoading(true);
+    const startedFor = chartRef.current;
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 15000);
     const weekdaysHi = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'];
@@ -45,6 +51,7 @@ export const AiDashaPsychologyView: React.FC = () => {
       });
       window.clearTimeout(timeoutId);
       const data = await response.json();
+      if (startedFor !== chartRef.current) return;
       if (response.ok && data && data.insight) {
         setPsychologyReport({
           headlineHi: `${activeMahadasha.planet.nameHi} महादशा एवं ${activeAntardasha.planet.nameHi} अंतर्दशा का मनोवैज्ञानिक विश्लेषण`,

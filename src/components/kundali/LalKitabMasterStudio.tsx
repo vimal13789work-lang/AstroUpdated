@@ -149,7 +149,7 @@ const VEDIC_VS_LALKITAB_ROWS = [
 ];
 
 export const LalKitabMasterStudio: React.FC = () => {
-  const { kundali, ashtakavargaReport, activeProfileId, profile } = useUserProfile();
+  const { kundali, ashtakavargaReport, activeProfileId, profile, selectedDate } = useUserProfile();
   const { languageMode, numeralStyle } = useAppSettings();
   const { showToast } = useToast();
   const isEn = languageMode === 'en';
@@ -166,13 +166,13 @@ export const LalKitabMasterStudio: React.FC = () => {
   const [expandedHouse, setExpandedHouse] = useState<number>(1);
 
   const deepSuite = useMemo(
-    () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, new Date(), overrideAge),
-    [kundali, ashtakavargaReport, overrideAge]
+    () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, selectedDate, overrideAge),
+    [kundali, ashtakavargaReport, selectedDate, overrideAge]
   );
 
   const naturalAge = useMemo(
-    () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, new Date()).runningAge,
-    [kundali, ashtakavargaReport]
+    () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, selectedDate).runningAge,
+    [kundali, ashtakavargaReport, selectedDate]
   );
 
   const problemMatches = useMemo(

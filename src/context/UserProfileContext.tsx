@@ -1027,3 +1027,22 @@ export function useUserProfile(): UserProfileContextValue {
   }
   return ctx;
 }
+
+/**
+ * जन्म की तारीख, समय, जगह या चुना हुआ व्यक्ति बदलते ही `onChange` चलाता है, ताकि
+ * पुरानी कुंडली का कोई जवाब स्क्रीन पर न रहे। लौटाया ref चल रही रिक्वेस्ट को
+ * पहचानने के लिए है कि वह अभी वाली कुंडली की है या नहीं।
+ */
+export function useOnChartChange(onChange: () => void): React.MutableRefObject<string> {
+  const { activeProfileId, kundali } = useUserProfile();
+  const chartKey = [activeProfileId, kundali.birthDateStr, kundali.birthTimeStr, kundali.city.id].join('|');
+  const keyRef = useRef(chartKey);
+  const callbackRef = useRef(onChange);
+  callbackRef.current = onChange;
+  useEffect(() => {
+    if (keyRef.current === chartKey) return;
+    keyRef.current = chartKey;
+    callbackRef.current();
+  }, [chartKey]);
+  return keyRef;
+}

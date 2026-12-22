@@ -1,7 +1,7 @@
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { INDIAN_CITIES } from '../../data/indianCities';
-import { useUserProfile } from '../../context/UserProfileContext';
+import { useOnChartChange, useUserProfile } from '../../context/UserProfileContext';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
 import { calculateVedicKundali, NAKSHATRA_NAMES_HI, RASHI_NAMES_HI } from '../../lib/vedicKundali';
 import {
@@ -37,6 +37,11 @@ export const PersonalMuhuratFinderView: React.FC<PersonalMuhuratFinderViewProps>
   const [selectedProfileIds, setSelectedProfileIds] = useState<string[]>(() =>
     activeProfileId ? [activeProfileId] : savedProfiles[0] ? [savedProfiles[0].id] : []
   );
+
+  // दूसरा व्यक्ति चुनते ही मुहूर्त भी उसी का
+  useOnChartChange(() => {
+    if (activeProfileId) setSelectedProfileIds([activeProfileId]);
+  });
 
   // Optional custom guest participant (for someone not yet saved in Family Vault)
   const [includeGuest, setIncludeGuest] = useState(false);

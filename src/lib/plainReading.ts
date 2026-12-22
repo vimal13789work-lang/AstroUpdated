@@ -1803,7 +1803,7 @@ export function plainReadiness(s: { overall: number; work: number; travel: numbe
   const tone = toneFromScore(s.overall, 78, 62);
   return make(
     tone,
-    [`आज का दिन कुल मिलाकर ${tone === 'good' ? 'बहुत अच्छा' : tone === 'mixed' ? 'अच्छा' : 'सँभलकर चलने वाला'} है।`, `Overall today is ${tone === 'good' ? 'very good' : tone === 'mixed' ? 'good' : 'a day for care'}.`],
+    [`पंचांग के हिसाब से आज का दिन सबके लिए ${tone === 'good' ? 'बहुत अच्छा' : tone === 'mixed' ? 'अच्छा' : 'सँभलकर चलने वाला'} है।`, `By the calendar, today is, for everyone, ${tone === 'good' ? 'very good' : tone === 'mixed' ? 'good' : 'a day for care'}.`],
     [`आज ‘${best[0]}’ के लिए दिन सबसे अच्छा और ‘${least[0]}’ के लिए सबसे कम अच्छा है।`, `Best for ${best[1]}, least good for ${least[1]}.`],
     tone === 'care' ? ['ज़रूरी काम ही करें, नई शुरुआत बाद में।', 'Do only what is necessary; start new things later.'] : ['ज़रूरी काम नीचे बताए अच्छे समय पर रखें।', 'Place important work in the good time shown below.']
   );

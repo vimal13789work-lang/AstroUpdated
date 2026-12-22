@@ -1,5 +1,5 @@
 import { PlainMeaning } from '../common/PlainMeaning';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
 import {
@@ -38,6 +38,10 @@ export const NakshatraQuickChecker: React.FC<NakshatraQuickCheckerProps> = ({
 
   const [p1Nak, setP1Nak] = useState<number>(initialP1Nak);
   const [p1Pada, setP1Pada] = useState<PadaNumber>(initialP1Pada);
+  useEffect(() => {
+    setP1Nak(initialP1Nak);
+    setP1Pada(initialP1Pada);
+  }, [initialP1Nak, initialP1Pada]);
   // Default Person 2 to an informative contrasting Nakshatra (e.g., +7 away)
   const [p2Nak, setP2Nak] = useState<number>((initialP1Nak + 8) % 27);
   const [p2Pada, setP2Pada] = useState<PadaNumber>(2);

@@ -388,3 +388,15 @@ test('Rashi psychology differs from chart to chart', () => {
   r.forEach((x) => check('rashi psychology', x.plain));
   assert.equal(new Set(r.map((x) => x.traits.map((t) => t.score).join())).size, 3);
 });
+
+test('PDF summary agrees with the screen and never repeats a line', () => {
+  for (const i of [0, 1, 2]) {
+    const p = setup(i);
+    const items = collectKundaliPlainItems(p);
+    const screen = buildCombinedVerdict(p);
+    assert.equal(items.find((x) => x.id === 'combined')?.reading.meaningHi, screen.plain.meaningHi);
+    screen.areas.forEach((a) => assert.deepEqual(items.find((x) => x.id === `area-${a.id}`)?.reading, a.plain));
+    const whole = items.map((x) => `${x.titleHi}|${x.reading.meaningHi}|${x.reading.effectHi}`);
+    assert.equal(new Set(whole).size, whole.length, 'same result shown twice');
+  }
+});
