@@ -1,3 +1,4 @@
+import { cityAtLocal } from './cityTime';
 import { attachTransitMapPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
@@ -382,7 +383,7 @@ function buildCosmicTransitMapDataCore(params: {
       0,
       0
     );
-    const utcMs = getLocalNoonUtcMs(d, city.tzOffset);
+    const utcMs = getLocalNoonUtcMs(d, cityAtLocal(city, d.getFullYear(), d.getMonth() + 1, d.getDate()).tzOffset);
     const dk = toDateKey(d);
     const m0 = d.getMonth();
     const dom = d.getDate();

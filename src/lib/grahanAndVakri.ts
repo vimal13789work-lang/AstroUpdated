@@ -1,3 +1,4 @@
+import { cityAtUtc } from './cityTime';
 import { attachGrahanPlain, attachVakriPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
@@ -231,12 +232,12 @@ function evaluateGrahanCatalogCore(
   city: CityLocation,
   natalKundali: KundaliData
 ): EvaluatedGrahanEvent[] {
-  const tzOffset = city.tzOffset ?? 5.5;
   const natalMoonRashi =
     natalKundali.planets.find((p) => p.key === 'moon')?.rashiIndex ?? 0;
 
   return GRAHAN_CATALOG.map((item) => {
     const peakDate = new Date(item.utcPeakIso);
+    const tzOffset = cityAtUtc(city, peakDate.getTime()).tzOffset ?? 5.5;
     const halfDurMs = (item.durationMinutes / 2) * 60000;
     const sparshDate = new Date(peakDate.getTime() - halfDurMs);
     const mokshaDate = new Date(peakDate.getTime() + halfDurMs);

@@ -13,12 +13,13 @@ import type { KundaliData, KundaliDoshReport, PlanetKey } from './vedicKundali';
 import type { KundaliYogasReport } from './kundaliYogas';
 import type { PanchangData } from './vedicPanchang';
 import type { PlainReading, PlainTone } from './plainReading';
+import { gradeOf, softValue, type Grade } from './softGrade';
 import type { VimshottariResult } from './vimshottariDasha';
 import { plainPanchangDay } from './plainReading';
 import { calculateKundaliGrahaPowerReport } from './grahaPowerAndDominance';
 import { calculateVarshaphal } from './varshaphalAndPrashna';
 import { calculateChineseAstrology, calculateGanitiyaNumerology, buildNandiNadiReport } from './bhavishyaVidyaEngine';
-import { calculateKPAstrology } from './kpAstrologyEngine';
+import { calculateKPAstrology, getExactKPSubLords } from './kpAstrologyEngine';
 import { buildLalKitabDeepSuite } from './lalKitabDeepEngine';
 import { calculateJaiminiProfile, type JaiminiKarakaItem } from './kundaliDeepSuiteEngine';
 import { calculateAyurJyotish } from './ayurJyotishEngine';
@@ -107,6 +108,8 @@ const say = (tone: PlainTone, hi: readonly [string, string, string], en: readonl
 });
 const pct = (n: number) => Math.round(n);
 const band = (v: number, good: number, mid: number): PlainTone => (v >= good ? 'good' : v >= mid ? 'mixed' : 'care');
+/** वही सीमाएँ, पर अंक धीरे-धीरे बदलता है: सीमा के आसपास ज़रा से फ़र्क से नतीजा नहीं उछलता */
+const soft = (v: number, good: number, mid: number): Grade => ({ tone: band(v, good, mid), value: softValue(v, good, mid) });
 const strengthOf = (r: ShastraReports, k: PlanetKey) => pct(r.power().planetProfiles.find((p) => p.planet.key === k)?.effectivePower ?? 50);
 
 /** सवाल या पत्ते-पासे पर चलने वाले शास्त्र: उनका जवाब नहीं बदलते, कुंडली का हाल साथ रखते हैं। */
@@ -131,8 +134,9 @@ const bodyDef = (id: 'palm' | 'thumb' | 'face', nameHi: string, nameEn: string, 
   },
 });
 
-const ev = (id: string, label: readonly [string, string], technical: readonly [string, string], tone: PlainTone, weight: number): VerdictEvidence => ({
-  id, labelHi: label[0], labelEn: label[1], technicalHi: technical[0], technicalEn: technical[1], tone, weight,
+const ev = (id: string, label: readonly [string, string], technical: readonly [string, string], grade: PlainTone | Grade, weight: number): VerdictEvidence => ({
+  id, labelHi: label[0], labelEn: label[1], technicalHi: technical[0], technicalEn: technical[1], weight,
+  ...(typeof grade === 'string' ? { tone: grade } : grade),
 });
 const PALM_LINE: Partial<Record<string, string>> = { work: 'fate', money: 'sun', marriage: 'heart', health: 'life', mind: 'head' };
 const JAIMINI_ROLE: Partial<Record<string, JaiminiKarakaItem['code']>> = { work: 'AmK', marriage: 'DK', home: 'MK', mind: 'AK' };
@@ -156,7 +160,7 @@ export const SHASTRAS: ShastraDef[] = [
     },
     evidence: (_a, _c, r) => {
       const y = r.year();
-      return [ev('year', ['यह साल', 'This year'], [`वर्षफल ${pct(y.yearlyRatingScore)}/100, मुंथा भाव ${y.muntha.houseInVarsha}`, `Varshaphal ${pct(y.yearlyRatingScore)}/100, Muntha in house ${y.muntha.houseInVarsha}`], y.plain?.tone ?? 'mixed', 1)];
+      return [ev('year', ['यह साल', 'This year'], [`वर्षफल ${pct(y.yearlyRatingScore)}/100, मुंथा भाव ${y.muntha.houseInVarsha}`, `Varshaphal ${pct(y.yearlyRatingScore)}/100, Muntha in house ${y.muntha.houseInVarsha}`], soft(y.yearlyRatingScore, 70, 50), 1)];
     },
   },
   {
@@ -175,9 +179,22 @@ export const SHASTRAS: ShastraDef[] = [
       const cusp = kp.cusps[area.houses[0] - 1];
       if (!cusp) return [];
       const linked = kp.significators[cusp.subLord].primaryHouses;
-      const yes = linked.filter((h) => area.kp[0].includes(h)).length;
-      const no = linked.filter((h) => area.kp[1].includes(h)).length;
-      return [ev('kp', ['केपी पद्धति', 'KP system'], [`भाव ${area.houses[0]} का उप-स्वामी ${cusp.subLordHi}, भाव ${linked.join(', ')} से जुड़ा`, `House ${area.houses[0]} sub-lord ${cusp.subLordHi}, linked to houses ${linked.join(', ')}`], yes > no ? 'good' : yes === no ? 'mixed' : 'care', 1)];
+      const fit = (key: typeof cusp.subLord) => {
+        const houses = kp.significators[key].primaryHouses;
+        const yes = houses.filter((h) => area.kp[0].includes(h)).length;
+        const no = houses.filter((h) => area.kp[1].includes(h)).length;
+        return (yes - no) / Math.max(2, yes + no);
+      };
+      // जन्म समय में 5-6 मिनट का फ़र्क आम है और उतने में उप-स्वामी बदल जाता है,
+      // इसलिए आसपास के उप-स्वामी भी दूरी के हिसाब से गिने जाते हैं (1 अंश ≈ 4 मिनट)
+      let near = 0;
+      let total = 0;
+      for (let d = -2; d <= 2.001; d += 0.25) {
+        const w = 2.25 - Math.abs(d);
+        near += w * fit(getExactKPSubLords((cusp.cuspDegree + d + 360) % 360).subLord);
+        total += w;
+      }
+      return [ev('kp', ['केपी पद्धति', 'KP system'], [`भाव ${area.houses[0]} का उप-स्वामी ${cusp.subLordHi}, भाव ${linked.join(', ')} से जुड़ा`, `House ${area.houses[0]} sub-lord ${cusp.subLordHi}, linked to houses ${linked.join(', ')}`], gradeOf(0.55 + 0.4 * (near / total)), 1)];
     },
   },
   {
@@ -191,7 +208,7 @@ export const SHASTRAS: ShastraDef[] = [
       const leaves = r.nadi().kandams.filter((k) => area.houses.includes(k.kandamNumber));
       if (!leaves.length) return [];
       const p = pct(leaves.reduce((a, k) => a + k.strengthPct, 0) / leaves.length);
-      return [ev('nadi', ['नंदी नाड़ी', 'Nandi Nadi'], [`कांडम ${area.houses.join(', ')}: ${p}%`, `Kandam ${area.houses.join(', ')}: ${p}%`], band(p, 76, 60), 0.5)];
+      return [ev('nadi', ['नंदी नाड़ी', 'Nandi Nadi'], [`कांडम ${area.houses.join(', ')}: ${p}%`, `Kandam ${area.houses.join(', ')}: ${p}%`], soft(p, 76, 60), 0.5)];
     },
   },
   {
@@ -209,7 +226,7 @@ export const SHASTRAS: ShastraDef[] = [
     },
     evidence: (_a, _c, r) => {
       const a = r.numerology();
-      return [ev('numerology', ['अंक ज्योतिष', 'Numerology'], [`मूलांक ${a.mulank}, भाग्यांक ${a.bhagyank}, मेल ${a.harmonyScore}%`, `Driver ${a.mulank}, destiny ${a.bhagyank}, harmony ${a.harmonyScore}%`], band(a.harmonyScore, 78, 61), 0.5)];
+      return [ev('numerology', ['अंक ज्योतिष', 'Numerology'], [`मूलांक ${a.mulank}, भाग्यांक ${a.bhagyank}, मेल ${a.harmonyScore}%`, `Driver ${a.mulank}, destiny ${a.bhagyank}, harmony ${a.harmonyScore}%`], soft(a.harmonyScore, 78, 61), 0.5)];
     },
   },
   {
@@ -225,7 +242,7 @@ export const SHASTRAS: ShastraDef[] = [
     },
     evidence: (_a, _c, r) => {
       const p = pct(r.lalKitab().nekScorePct);
-      return [ev('lal-kitab', ['लाल किताब', 'Lal Kitab'], [`नेक अंक ${p}%`, `Nek score ${p}%`], band(p, 65, 45), 0.5)];
+      return [ev('lal-kitab', ['लाल किताब', 'Lal Kitab'], [`नेक अंक ${p}%`, `Nek score ${p}%`], soft(p, 65, 45), 0.5)];
     },
   },
   {
@@ -238,7 +255,7 @@ export const SHASTRAS: ShastraDef[] = [
       const k = r.jaimini().karakas.find((x) => x.code === JAIMINI_ROLE[area.id]);
       if (!k) return [];
       const s = strengthOf(r, k.planetKey);
-      return [ev('jaimini', ['जैमिनी', 'Jaimini'], [`${k.titleHi} ${k.planetNameHi}, बल ${s}%`, `${k.titleEn} ${k.planetNameHi}, strength ${s}%`], band(s, 62, 42), 0.5)];
+      return [ev('jaimini', ['जैमिनी', 'Jaimini'], [`${k.titleHi} ${k.planetNameHi}, बल ${s}%`, `${k.titleEn} ${k.planetNameHi}, strength ${s}%`], soft(s, 62, 42), 0.5)];
     },
   },
   {
@@ -256,12 +273,12 @@ export const SHASTRAS: ShastraDef[] = [
       if (area.id !== 'health') return [];
       const a = r.ayur();
       const top = Math.max(a.vataScore, a.pittaScore, a.kaphaScore);
-      return [ev('ayur', ['आयुर्ज्योतिष', 'Ayur Jyotish'], [`वात ${a.vataScore}%, पित्त ${a.pittaScore}%, कफ ${a.kaphaScore}%`, `Vata ${a.vataScore}%, Pitta ${a.pittaScore}%, Kapha ${a.kaphaScore}%`], top <= 45 ? 'good' : 'mixed', 0.5)];
+      return [ev('ayur', ['आयुर्ज्योतिष', 'Ayur Jyotish'], [`वात ${a.vataScore}%, पित्त ${a.pittaScore}%, कफ ${a.kaphaScore}%`, `Vata ${a.vataScore}%, Pitta ${a.pittaScore}%, Kapha ${a.kaphaScore}%`], { tone: top <= 45 ? 'good' : 'mixed', value: Math.min(0.95, Math.max(0.4, 0.775 - (top - 45) * 0.02)) }, 0.5)];
     },
   },
   bodyDef('palm', 'हस्तरेखा', 'Palmistry', '/bhavishya/hastarekha', (area, c) => {
     const line = c.bodyScans?.palm?.majorLines.find((l) => l.key === PALM_LINE[area.id]);
-    return line ? [ev('palm', ['हस्तरेखा (आपका स्कैन)', 'Palm (your scan)'], [`${line.nameHi} ${pct(line.strength)}%`, `${line.nameEn} ${pct(line.strength)}%`], band(line.strength, 72, 55), 0.75)] : [];
+    return line ? [ev('palm', ['हस्तरेखा (आपका स्कैन)', 'Palm (your scan)'], [`${line.nameHi} ${pct(line.strength)}%`, `${line.nameEn} ${pct(line.strength)}%`], soft(line.strength, 72, 55), 0.75)] : [];
   }),
   bodyDef('thumb', 'अंगूठा शास्त्र', 'Thumb Shastra', '/bhavishya/angootha', (area, c) => {
     const t = c.bodyScans?.thumb;
@@ -279,7 +296,7 @@ export const SHASTRAS: ShastraDef[] = [
     }
     if (f?.body.poseDetected && area.id === 'health') {
       const p = pct(f.body.postureScore);
-      return [ev('posture', ['खड़े होने का ढंग (आपका स्कैन)', 'Posture (your scan)'], [`मुद्रा ${p}%`, `Posture ${p}%`], band(p, 70, 50), 0.5)];
+      return [ev('posture', ['खड़े होने का ढंग (आपका स्कैन)', 'Posture (your scan)'], [`मुद्रा ${p}%`, `Posture ${p}%`], soft(p, 70, 50), 0.5)];
     }
     return [];
   }),

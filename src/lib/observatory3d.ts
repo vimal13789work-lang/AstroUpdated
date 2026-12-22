@@ -1,3 +1,4 @@
+import { cityAtLocal } from './cityTime';
 import { CityLocation } from '../data/indianCities';
 import type { AshtakavargaReport } from './ashtakavarga';
 import { AppLanguageMode, pickLang } from './i18n';
@@ -1027,7 +1028,7 @@ export function buildObservatorySceneData(options: {
       transitDate.getMinutes(),
       0
     ) -
-    city.tzOffset * 3600 * 1000;
+    cityAtLocal(city, transitDate.getFullYear(), transitDate.getMonth() + 1, transitDate.getDate()).tzOffset * 3600 * 1000;
   const arcSourceNodes =
     mode === 'sky'
       ? primaryNodes
@@ -1921,7 +1922,7 @@ function getCityUtcTimestampMs(date: Date, city: CityLocation): number {
       date.getMinutes(),
       0
     ) -
-    city.tzOffset * 3600 * 1000
+    cityAtLocal(city, date.getFullYear(), date.getMonth() + 1, date.getDate()).tzOffset * 3600 * 1000
   );
 }
 

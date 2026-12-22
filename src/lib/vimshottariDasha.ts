@@ -1,3 +1,4 @@
+import { tzOffsetAtLocal } from './cityTime';
 import {
   BirthMoonPosition,
   HINDI_MONTHS_GREGORIAN,
@@ -315,11 +316,12 @@ export function calculateVimshottariDasha(
   const bSec = Number.isFinite(parsedSec) ? Math.max(0, Math.min(59, Math.trunc(parsedSec))) : 0;
   const localMinutes = bHour * 60 + bMin + bSec / 60;
 
-  const birthMoon = getBirthMoonPosition(bYear, bMonth, bDay, localMinutes, profile.tzOffset);
+  const tzOffset = tzOffsetAtLocal(profile.cityId, profile.tzOffset, bYear, bMonth, bDay, localMinutes);
+  const birthMoon = getBirthMoonPosition(bYear, bMonth, bDay, localMinutes, tzOffset);
 
   // Convert local birth date/time (to second precision) to UTC timestamp
   const birthMs =
-    Date.UTC(bYear, bMonth - 1, bDay, bHour, bMin, bSec) - profile.tzOffset * 3600000;
+    Date.UTC(bYear, bMonth - 1, bDay, bHour, bMin, bSec) - tzOffset * 3600000;
   // Reference evaluation timestamp at noon of selected date
   const refMs = Date.UTC(
     referenceDate.getFullYear(),

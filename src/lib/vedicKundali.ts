@@ -1,3 +1,4 @@
+import { cityAtLocal } from './cityTime';
 import { attachDoshPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
@@ -669,7 +670,7 @@ export function calculateVedicKundali(params: {
   referenceDate?: Date;
   fastMode?: boolean;
 }): KundaliData {
-  const { name, birthDateStr, birthTimeStr, city, referenceDate = new Date(), fastMode = false } = params;
+  const { name, birthDateStr, birthTimeStr, referenceDate = new Date(), fastMode = false } = params;
 
   const [yStr, mStr, dStr] = birthDateStr.split('-');
   const [hhStr, mmStr, ssStr] = birthTimeStr.split(':');
@@ -682,6 +683,8 @@ export function calculateVedicKundali(params: {
   const minutes = Math.max(0, Math.min(59, Number(mmStr) || 0));
   const seconds = Math.max(0, Math.min(59, Number(ssStr) || 0));
 
+  // जन्म के दिन वहाँ की घड़ी का असली अंतर; आगे सब इंजन kundali.city से यही लेते हैं
+  const city = cityAtLocal(params.city, year, month, day, hours * 60 + minutes);
   const utcHours = hours + minutes / 60 + seconds / 3600 - city.tzOffset;
   const jd = toJulianDayUTC(year, month, day, utcHours);
   const ayanamsa = getLahiriAyanamsa(jd);

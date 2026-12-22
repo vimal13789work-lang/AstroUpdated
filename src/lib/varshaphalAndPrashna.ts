@@ -1,3 +1,4 @@
+import { cityAtUtc, tzOffsetAtLocal } from './cityTime';
 import { attachPrashnaPlain, attachVarshaphalPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
@@ -180,11 +181,11 @@ function findSolarReturnLocalDate(
 
   // Initial estimate in true UTC epoch ms anchored directly to target city offset
   let guessUtcMs =
-    Date.UTC(targetYear, bMonth, bDay, bHh, bMm, bSs) - city.tzOffset * 3600000;
+    Date.UTC(targetYear, bMonth, bDay, bHh, bMm, bSs) - tzOffsetAtLocal(city.id, city.tzOffset, targetYear, bMonth + 1, bDay, bHh * 60 + bMm) * 3600000;
 
   // Secant / Tropical-Solar-Motion iterations (Sun moves ~0.985647° per day)
   for (let i = 0; i < 8; i++) {
-    const parts = utcMsToCityDateParts(guessUtcMs, city.tzOffset);
+    const parts = utcMsToCityDateParts(guessUtcMs, cityAtUtc(city, guessUtcMs).tzOffset);
     const probeDate = new Date(guessUtcMs);
     const probeKundali = calculateVedicKundali({
       name: natalKundali.name,
@@ -207,7 +208,7 @@ function findSolarReturnLocalDate(
     guessUtcMs += deltaDays * 86400000;
   }
 
-  const finalParts = utcMsToCityDateParts(guessUtcMs, city.tzOffset);
+  const finalParts = utcMsToCityDateParts(guessUtcMs, cityAtUtc(city, guessUtcMs).tzOffset);
   const finalDate = new Date(guessUtcMs);
   const finalKundali = calculateVedicKundali({
     name: natalKundali.name,
@@ -465,8 +466,8 @@ function calculateVarshaphalCore(
       planetNameHi: PLANET_NAMES_HI[entry.key],
       startDate: start,
       endDate: end,
-      startLabelHi: formatCityDateHi(start.getTime(), city.tzOffset),
-      endLabelHi: formatCityDateHi(end.getTime(), city.tzOffset),
+      startLabelHi: formatCityDateHi(start.getTime(), cityAtUtc(city, start.getTime()).tzOffset),
+      endLabelHi: formatCityDateHi(end.getTime(), cityAtUtc(city, end.getTime()).tzOffset),
       days: entry.days,
       themeHi: entry.themeHi,
       isCurrent,
@@ -517,7 +518,7 @@ function calculateVarshaphalCore(
     targetYear,
     completedAge,
     solarReturnDate: returnDate,
-    solarReturnDateStrHi: formatCityDateHi(returnDate.getTime(), city.tzOffset),
+    solarReturnDateStrHi: formatCityDateHi(returnDate.getTime(), cityAtUtc(city, returnDate.getTime()).tzOffset),
     solarReturnTimeStr: returnCityParts.timeStr,
     varshaKundali,
     muntha: {
@@ -651,7 +652,7 @@ function calculatePrashnaKundaliCore(params: {
   const topic =
     PRASHNA_TOPICS.find((t) => t.id === topicId) ?? PRASHNA_TOPICS[0];
 
-  const castCityParts = utcMsToCityDateParts(moment.getTime(), city.tzOffset);
+  const castCityParts = utcMsToCityDateParts(moment.getTime(), cityAtUtc(city, moment.getTime()).tzOffset);
   const baseKundali = calculateVedicKundali({
     name: 'प्रश्न कुंडली',
     birthDateStr: castCityParts.dateStr,
@@ -833,7 +834,7 @@ function calculatePrashnaKundaliCore(params: {
 
   return {
     castAt: moment,
-    castDateStrHi: formatCityDateHi(moment.getTime(), city.tzOffset) || formatDateHi(moment),
+    castDateStrHi: formatCityDateHi(moment.getTime(), cityAtUtc(city, moment.getTime()).tzOffset) || formatDateHi(moment),
     castTimeStr: castCityParts.timeStr,
     prashnaNumber: cleanNum,
     topic,

@@ -1,3 +1,4 @@
+import { cityAtLocal, cityAtUtc } from './cityTime';
 import { attachMomentPlain, attachPanchangPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
@@ -903,7 +904,8 @@ export function formatCoordsHi(lat: number, lon: number): string {
 // MAIN PANCHANG & FULL-DAY MUHURAT CALCULATOR
 // ============================================================================
 
-function calculateVedicPanchangCore(inputDate: Date, city: CityLocation): PanchangData {
+function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): PanchangData {
+  const city = cityAtLocal(cityStd, inputDate.getFullYear(), inputDate.getMonth() + 1, inputDate.getDate());
   const year = inputDate.getFullYear();
   const month = inputDate.getMonth() + 1;
   const day = inputDate.getDate();
@@ -1627,7 +1629,7 @@ export function generateHindiMonthGrid(
     const cm = cellDate.getMonth();
     const cd = cellDate.getDate();
 
-    const jd = localMinutesToJD(cy, cm + 1, cd, 390, city.tzOffset); // ~6:30 AM local
+    const jd = localMinutesToJD(cy, cm + 1, cd, 390, cityAtLocal(city, cy, cm + 1, cd).tzOffset); // ~6:30 AM local
     const tIdx = getTithiIndex(jd);
     const tDisp = getTithiDisplay(tIdx);
 
@@ -1956,9 +1958,10 @@ function formatOffsetDateHi(baseDate: Date, minutesFromBaseMidnight: number): st
 
 export function calculateChandraGochar(
   inputDate: Date,
-  city: CityLocation,
+  cityStd: CityLocation,
   referenceMinute: number
 ): ChandraGocharData {
+  const city = cityAtLocal(cityStd, inputDate.getFullYear(), inputDate.getMonth() + 1, inputDate.getDate());
   const year = inputDate.getFullYear();
   const month = inputDate.getMonth() + 1;
   const day = inputDate.getDate();
@@ -2350,7 +2353,7 @@ function getCompactLunarPhaseNameHi(tithiNum: number, phaseAngleDeg: number): st
 export function generateMonthlyLunarPhaseCalendar(
   year: number,
   monthIndex0: number,
-  city: CityLocation,
+  cityStd: CityLocation,
   todayDate: Date
 ): MonthlyLunarCalendarData {
   const firstDay = new Date(year, monthIndex0, 1);
@@ -2363,18 +2366,19 @@ export function generateMonthlyLunarPhaseCalendar(
   const todayD = todayDate.getDate();
 
   // Exact astronomical Full Moon (180°) and New Moon (0°) moments in this month
-  const purnimaPeakJds = findMonthAngleCrossings(year, monthIndex0, city.tzOffset, 180);
-  const amavasyaPeakJds = findMonthAngleCrossings(year, monthIndex0, city.tzOffset, 0);
+  const monthCity = cityAtLocal(cityStd, year, monthIndex0 + 1, 15);
+  const purnimaPeakJds = findMonthAngleCrossings(year, monthIndex0, monthCity.tzOffset, 180);
+  const amavasyaPeakJds = findMonthAngleCrossings(year, monthIndex0, monthCity.tzOffset, 0);
 
   const syzygyByDateKey = new Map<string, { type: 'purnima' | 'amavasya'; localMinutes: number; jd: number }>();
 
   for (const jd of purnimaPeakJds) {
-    const loc = jdToLocalDateAndMinutes(jd, city.tzOffset);
+    const loc = jdToLocalDateAndMinutes(jd, cityAtUtc(cityStd, (jd - 2440587.5) * 86400000).tzOffset);
     const key = `${loc.date.getFullYear()}-${loc.date.getMonth()}-${loc.date.getDate()}`;
     syzygyByDateKey.set(key, { type: 'purnima', localMinutes: loc.localMinutes, jd });
   }
   for (const jd of amavasyaPeakJds) {
-    const loc = jdToLocalDateAndMinutes(jd, city.tzOffset);
+    const loc = jdToLocalDateAndMinutes(jd, cityAtUtc(cityStd, (jd - 2440587.5) * 86400000).tzOffset);
     const key = `${loc.date.getFullYear()}-${loc.date.getMonth()}-${loc.date.getDate()}`;
     syzygyByDateKey.set(key, { type: 'amavasya', localMinutes: loc.localMinutes, jd });
   }
@@ -2392,6 +2396,7 @@ export function generateMonthlyLunarPhaseCalendar(
     const isCurrentMonth = cm === monthIndex0;
     const dateKey = `${cy}-${cm}-${cd}`;
 
+    const city = cityAtLocal(cityStd, cy, cm + 1, cd);
     const { sunriseMin, sunsetMin } = calculateSunTimes(
       cy,
       cm + 1,
@@ -2497,7 +2502,8 @@ export function generateMonthlyLunarPhaseCalendar(
   ): MonthlyMajorLunarEvent => {
     const startTargetDeg = type === 'purnima' ? 168 : 348;
     const tithiStartJd = findPhaseCrossingBeforeJD(peakJd, startTargetDeg, 42);
-    const startLoc = jdToLocalDateAndMinutes(tithiStartJd, city.tzOffset);
+    const city = cityAtUtc(cityStd, (peakJd - 2440587.5) * 86400000);
+    const startLoc = jdToLocalDateAndMinutes(tithiStartJd, cityAtUtc(cityStd, (tithiStartJd - 2440587.5) * 86400000).tzOffset);
     const endLoc = jdToLocalDateAndMinutes(peakJd, city.tzOffset);
 
     // Find matching Udaya Tithi cell within ±1 day of the exact peak

@@ -1,3 +1,4 @@
+import { cityAtLocal } from './cityTime';
 import * as Astronomy from 'astronomy-engine';
 import { CityLocation } from '../data/indianCities';
 import {
@@ -113,7 +114,8 @@ export function calculateLocalSkyDome(
   const safeMin = Math.max(0, Math.min(1439, Math.round(minuteOfDay)));
   const hh = Math.floor(safeMin / 60);
   const mm = safeMin % 60;
-  const utcHours = hh + mm / 60 - city.tzOffset;
+  const utcHours =
+    hh + mm / 60 - cityAtLocal(city, date.getFullYear(), date.getMonth() + 1, date.getDate(), safeMin).tzOffset;
   const jd = toJulianDayUTC(
     date.getFullYear(),
     date.getMonth() + 1,

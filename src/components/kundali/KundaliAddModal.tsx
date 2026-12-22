@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { INDIAN_CITIES } from '../../data/indianCities';
+import { BirthTimeFields } from './BirthTimeFields';
 import {
   useUserProfile,
   type FamilyRelationHi,
@@ -91,6 +92,19 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
   const [editCityId, setEditCityId] = useState(birthCity.id);
   const [editGotra, setEditGotra] = useState('');
 
+  const setSingleBirth = useCallback((d: string, t: string) => {
+    setSingleDate(d);
+    setSingleTime(t);
+  }, []);
+  const setPartnerBirth = useCallback((d: string, t: string) => {
+    setPartnerDate(d);
+    setPartnerTime(t);
+  }, []);
+  const setEditBirth = useCallback((d: string, t: string) => {
+    setEditDate(d);
+    setEditTime(t);
+  }, []);
+
   // फ़ोटो सेव दबाने पर ही लगती हैं; रद्द करने पर कुछ नहीं बदलता
   const [singlePhotos, setSinglePhotos] = useState<PendingPhotos>({});
   const [editPhotos, setEditPhotos] = useState<PendingPhotos>({});
@@ -161,6 +175,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
     e.preventDefault();
     if (!singleName.trim() || photoBusy) return;
     if (birthUnknown && !singleHasPhoto && !yearValue) return;
+    if (!birthUnknown && (!singleDate || !singleTime)) return;
     const entry = {
       name: singleName.trim(),
       relationHi: singleTarget === 'partner' ? ('जीवनसाथी' as const) : singleRelation,
@@ -187,7 +202,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
 
   const handleSubmitMatchmaking = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!partnerName.trim()) return;
+    if (!partnerName.trim() || !partnerDate || !partnerTime) return;
     addFamilyProfile(
       {
         name: partnerName.trim(),
@@ -208,6 +223,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
   const handleSubmitEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editProfileId || photoBusy) return;
+    if (!birthUnknown && (!editDate || !editTime)) return;
     updateFamilyProfile(editProfileId, {
       name: editName.trim() || (isEn ? 'My Kundali' : 'मेरी कुंडली'),
       relationHi: editRelation,
@@ -404,31 +420,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                 </label>
 
                 {!birthUnknown && (<>
-                <label className="flex flex-col gap-1">
-                  <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {isEn ? 'Birth Date *' : 'जन्म तिथि *'}
-                  </span>
-                  <input aria-label="Select date"
-                    type="date"
-                    value={singleDate}
-                    onChange={(e) => setSingleDate(e.target.value)}
-                    required
-                    className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono tabular-nums text-body-sm text-light-on-surface dark:text-dark-on-surface"
-                  />
-                </label>
-
-                <label className="flex flex-col gap-1">
-                  <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {isEn ? 'Birth Time *' : 'जन्म समय *'}
-                  </span>
-                  <input aria-label="Select time"
-                    type="time"
-                    value={singleTime}
-                    onChange={(e) => setSingleTime(e.target.value)}
-                    required
-                    className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono tabular-nums text-body-sm text-light-on-surface dark:text-dark-on-surface"
-                  />
-                </label>
+                <BirthTimeFields key={'single'} isEn={isEn} cityId={singleCityId} date={singleDate} time={singleTime} onChange={setSingleBirth} />
 
                 <label className="flex flex-col gap-1">
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -567,31 +559,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                     />
                   </label>
 
-                  <label className="flex flex-col gap-1">
-                    <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {isEn ? 'Birth Date *' : 'जन्म तिथि *'}
-                    </span>
-                    <input aria-label="Select date"
-                      type="date"
-                      value={partnerDate}
-                      onChange={(e) => setPartnerDate(e.target.value)}
-                      required
-                      className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono tabular-nums text-body-sm text-light-on-surface dark:text-dark-on-surface"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1">
-                    <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {isEn ? 'Birth Time *' : 'जन्म समय *'}
-                    </span>
-                    <input aria-label="Select time"
-                      type="time"
-                      value={partnerTime}
-                      onChange={(e) => setPartnerTime(e.target.value)}
-                      required
-                      className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono tabular-nums text-body-sm text-light-on-surface dark:text-dark-on-surface"
-                    />
-                  </label>
+                  <BirthTimeFields isEn={isEn} cityId={partnerCityId} date={partnerDate} time={partnerTime} onChange={setPartnerBirth} />
 
                   <label className="sm:col-span-2 flex flex-col gap-1">
                     <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -688,31 +656,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                 </label>
 
                 {!birthUnknown && (<>
-                <label className="flex flex-col gap-1">
-                  <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {isEn ? 'Birth Date *' : 'जन्म तिथि *'}
-                  </span>
-                  <input aria-label="Select date"
-                    type="date"
-                    value={editDate}
-                    onChange={(e) => setEditDate(e.target.value)}
-                    required
-                    className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono tabular-nums text-body-sm text-light-on-surface dark:text-dark-on-surface"
-                  />
-                </label>
-
-                <label className="flex flex-col gap-1">
-                  <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {isEn ? 'Birth Time *' : 'जन्म समय *'}
-                  </span>
-                  <input aria-label="Select time"
-                    type="time"
-                    value={editTime}
-                    onChange={(e) => setEditTime(e.target.value)}
-                    required
-                    className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-mono tabular-nums text-body-sm text-light-on-surface dark:text-dark-on-surface"
-                  />
-                </label>
+                <BirthTimeFields key={editProfileId} isEn={isEn} cityId={editCityId} date={editDate} time={editTime} onChange={setEditBirth} />
 
                 <label className="flex flex-col gap-1">
                   <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">

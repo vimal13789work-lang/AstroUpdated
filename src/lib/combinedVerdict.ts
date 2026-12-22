@@ -7,11 +7,12 @@
  */
 import type { AshtakavargaReport } from './ashtakavarga';
 import type { KundaliData, KundaliDoshReport, PlanetKey } from './vedicKundali';
+import { areaDasha, areaHouse, areaLord, areaTransit } from './areaEvidence';
+import { clamp01, softValue } from './softGrade';
 import type { KundaliYogasReport } from './kundaliYogas';
 import type { VimshottariResult } from './vimshottariDasha';
 import type { VargaChartId } from './vargaAndChalit';
 import type { PlainReading, PlainTone } from './plainReading';
-import { buildFullAntardashaTimeline } from './dashaTransitionEngine';
 import { shastraEvidence, shastraReports } from './shastraHub';
 import { buildBodyChart, type BodyChartReport } from './bodyChartEngine';
 import type { BodyScans } from './bodyScans';
@@ -29,6 +30,8 @@ export interface VerdictEvidence {
   technicalHi: string;
   technicalEn: string;
   tone: PlainTone;
+  /** 0..1 का बारीक अंक; न हो तो शब्द वाला मोटा अंक लगता है */
+  value?: number;
   weight: number;
 }
 
@@ -131,7 +134,16 @@ const AREAS: AreaSpec[] = [
 ];
 
 const VALUE: Record<PlainTone, number> = { good: 1, mixed: 0.55, care: 0.15 };
+export const evidenceValue = (e: Pick<VerdictEvidence, 'tone' | 'value'>) => e.value ?? VALUE[e.tone];
+/**
+ * बहुत सारी जाँचों का औसत हमेशा बीच में सिमट जाता है, इसलिए उसे बीच से थोड़ा फैलाते हैं।
+ * 59 इसी औसत का बीच है (150 कुंडलियों पर देखा), ताकि ‘अच्छा’ और ‘ध्यान’ पहले जितने ही मिलें।
+ */
+const spread = (raw: number) => Math.round(Math.min(98, Math.max(5, 62 + (raw - 59) * 1.4)));
 const toneOf = (score: number): PlainTone => (score >= 68 ? 'good' : score >= 48 ? 'mixed' : 'care');
+/** सीमा के ठीक पास वाले अंक पर साफ़ लिखें, ताकि एक-दो अंक का फ़र्क बड़ा न लगे */
+const nearHi = (score: number) =>
+  score >= 66 && score < 68 ? ', ‘अच्छा’ के बिल्कुल करीब' : score >= 46 && score < 48 ? ', ‘मिला-जुला’ के बिल्कुल करीब' : '';
 const WORD: Record<PlainTone, readonly [string, string]> = {
   good: ['अच्छा', 'good'],
   mixed: ['मिला-जुला', 'mixed'],
@@ -159,32 +171,10 @@ export function buildCombinedVerdict(params: {
   const { kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, date } = params;
   const reports = shastraReports(kundali, ashtakavargaReport, date);
   const power = reports.power();
-  const phase = buildFullAntardashaTimeline({ kundali, maha: dasha.activeMahadasha, referenceDate: date }).find((r) => r.status === 'active');
-  const natalMoon = kundali.planets.find((p) => p.key === 'moon')?.rashiIndex ?? kundali.lagnaRashiIndex;
-  const fromMoon = (key: PlanetKey) =>
-    (((transitKundali.planets.find((p) => p.key === key)?.rashiIndex ?? natalMoon) - natalMoon + 12) % 12) + 1;
-  const guru = fromMoon('jupiter');
-  const shani = fromMoon('saturn');
-  const guruOk = [2, 5, 7, 9, 11].includes(guru);
-  const shaniOk = [3, 6, 11].includes(shani);
-
-  // समय वाली जाँचें हर हिस्से पर एक जैसी लगती हैं
-  const timing: VerdictEvidence[] = [
-    {
-      id: 'transit', labelHi: 'गुरु और शनि की अभी की चाल', labelEn: 'Jupiter and Saturn right now',
-      technicalHi: `चन्द्र से गुरु भाव ${guru}, शनि भाव ${shani}`,
-      technicalEn: `From Moon: Jupiter house ${guru}, Saturn house ${shani}`,
-      tone: guruOk && shaniOk ? 'good' : guruOk || shaniOk ? 'mixed' : 'care', weight: 1,
-    },
-  ];
-  if (phase) {
-    timing.unshift({
-      id: 'dasha', labelHi: 'अभी चल रहा दौर', labelEn: 'Your current phase',
-      technicalHi: `${phase.mahaPlanet.nameHi} महादशा में ${phase.planet.nameHi} अन्तर्दशा (${phase.toneLabelHi})`,
-      technicalEn: `${phase.planet.nameHi} Antardasha in ${phase.mahaPlanet.nameHi} Mahadasha (${phase.toneLabelEn})`,
-      tone: buildComprehensiveDashaAnalysis(dasha, kundali).plain?.tone ?? 'mixed', weight: 1.5,
-    });
-  }
+  // चल रही दशा का आम असर वही इंजन बताता है जो दशा वाले पेज पर है; हर हिस्से का अपना असर areaDasha जोड़ता है
+  const dashaTone = buildComprehensiveDashaAnalysis(dasha, kundali).plain?.tone ?? 'mixed';
+  const vargaBalance = (v: ReturnType<typeof computeVargaChart>) =>
+    v.placements.reduce((n, p) => n + (p.dignity === 'exalted' || p.dignity === 'own' ? 1 : p.dignity === 'debilitated' ? -1 : 0), 0);
 
   const areas = AREAS.map((spec): LifeAreaVerdict => {
     const evidence: VerdictEvidence[] = [];
@@ -194,8 +184,9 @@ export function buildCombinedVerdict(params: {
       id: 'base', labelHi: 'जन्म से मिली ताकत', labelEn: 'Strength from birth',
       technicalHi: `भाव ${spec.houses.join(', ')} में सर्वाष्टकवर्ग ${sav.join(', ')} बिंदु`,
       technicalEn: `House ${spec.houses.join(', ')} SAV ${sav.join(', ')}`,
-      tone: avg >= 30 ? 'good' : avg >= 26 ? 'mixed' : 'care', weight: 2,
+      tone: avg >= 30 ? 'good' : avg >= 26 ? 'mixed' : 'care', value: softValue(avg, 30, 26), weight: 2,
     });
+    evidence.push(areaLord(spec, kundali, power), areaHouse(spec, kundali));
     const planets = power.planetProfiles.filter((p) => spec.planets.includes(p.planet.key));
     if (planets.length) {
       const mean = planets.reduce((a, p) => a + p.effectivePower, 0) / planets.length;
@@ -203,7 +194,7 @@ export function buildCombinedVerdict(params: {
         id: 'planet', labelHi: 'इस विषय के मुख्य ग्रह', labelEn: 'Main planets for this topic',
         technicalHi: planets.map((p) => `${p.planet.nameHi} बल ${Math.round(p.effectivePower)}%`).join(', '),
         technicalEn: planets.map((p) => `${p.planet.nameHi} ${Math.round(p.effectivePower)}%`).join(', '),
-        tone: mean >= 62 ? 'good' : mean >= 42 ? 'mixed' : 'care', weight: 1.5,
+        tone: mean >= 62 ? 'good' : mean >= 42 ? 'mixed' : 'care', value: softValue(mean, 62, 42), weight: 1.5,
       });
     }
     if (spec.varga) {
@@ -211,7 +202,7 @@ export function buildCombinedVerdict(params: {
       evidence.push({
         id: 'chart', labelHi: 'इसी विषय का खास चार्ट', labelEn: 'The special chart for this topic',
         technicalHi: `${v.meta.titleHi}: ${v.insightHeadlineHi}`, technicalEn: `${spec.varga} chart`,
-        tone: v.plain?.tone ?? 'mixed', weight: 1.5,
+        tone: v.plain?.tone ?? 'mixed', value: clamp01(0.55 + 0.12 * vargaBalance(v), 0.15), weight: 1.5,
       });
     }
     for (const y of yogasReport.activeAuspicious.filter((x) => spec.yogas.includes(x.id))) {
@@ -224,16 +215,16 @@ export function buildCombinedVerdict(params: {
         tone: d.severityScore >= 2 ? 'care' : 'mixed', weight: 1,
       });
     }
-    evidence.push(...shastraEvidence(spec, { ...params, bodyScans: scans }, reports), ...timing);
+    evidence.push(...shastraEvidence(spec, { ...params, bodyScans: scans }, reports), areaDasha(spec, kundali, power, dasha, dashaTone), areaTransit(spec, kundali, transitKundali, ashtakavargaReport));
 
     const total = evidence.reduce((a, e) => a + e.weight, 0);
-    const score = Math.round((evidence.reduce((a, e) => a + e.weight * VALUE[e.tone], 0) / total) * 100);
+    const score = spread((evidence.reduce((a, e) => a + e.weight * evidenceValue(e), 0) / total) * 100);
     const tone = toneOf(score);
     const good = evidence.filter((e) => e.tone === 'good');
     const weak = evidence.filter((e) => e.tone === 'care').sort((a, b) => b.weight - a.weight);
     const plain: PlainReading = {
       tone,
-      meaningHi: `सब जाँचें मिलाकर ‘${spec.titleHi}’ का हाल ${tone === 'good' ? 'अच्छा है' : tone === 'mixed' ? 'मिला-जुला है' : 'थोड़ा ध्यान माँगता है'} (100 में ${score})।`,
+      meaningHi: `सब जाँचें मिलाकर ‘${spec.titleHi}’ का हाल ${tone === 'good' ? 'अच्छा है' : tone === 'mixed' ? 'मिला-जुला है' : 'थोड़ा ध्यान माँगता है'} (100 में ${score}${nearHi(score)})।`,
       meaningEn: `All checks together, ${spec.titleEn.toLowerCase()} looks ${tone === 'good' ? 'good' : tone === 'mixed' ? 'mixed' : 'like it needs care'} (${score}/100).`,
       effectHi: `${evidence.length} में से ${good.length} जाँचें अच्छी निकलीं${weak.length ? `, ${weak.length} कमज़ोर। सबसे कमज़ोर: ${weak[0].labelHi}` : ' और कोई कमज़ोर नहीं'}।`,
       effectEn: `${good.length} of ${evidence.length} checks are good${weak.length ? ` and ${weak.length} weak. Weakest: ${weak[0].labelEn.toLowerCase()}` : ', none weak'}.`,
