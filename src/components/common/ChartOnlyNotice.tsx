@@ -24,7 +24,7 @@ export const ChartOnlyNotice: React.FC<{ kind: BodyPhotoKind }> = ({ kind }) => 
     >
       {isEn
         ? `No ${PART[kind][1]} photo has been given${profile.name ? ` for ${profile.name}` : ''}. This result is generated from the kundali analysis.`
-        : `${profile.name ? `${profile.name} की ` : ''}${PART[kind][0]} की फ़ोटो नहीं दी गई है। यह नतीजा कुंडली के विश्लेषण से बनाया गया है।`}
+        : `${profile.name ? `${profile.name} ${kind === 'palm' ? 'की' : 'के'} ` : ''}${PART[kind][0]} की फ़ोटो नहीं दी गई है। यह नतीजा कुंडली के विश्लेषण से बनाया गया है।`}
     </p>
   );
 };
