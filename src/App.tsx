@@ -24,6 +24,7 @@ import {
   saveBehaviourCheckIn,
 } from './lib/vedicBehaviour';
 import { AppSettingsProvider, useAppSettings } from './context/AppSettingsContext';
+import { AppUpdateNotice } from './components/common/AppUpdateNotice';
 import { UserProfileProvider, useUserProfile } from './context/UserProfileContext';
 import { CloudSyncProvider } from './context/CloudSyncContext';
 import { AmbientAudioProvider, useAmbientAudio } from './context/AmbientAudioContext';
@@ -1499,6 +1500,7 @@ export default function App() {
                 initialWasDeepLink={initialWasDeepLink}
               />
             </UserProfileProvider>
+            <AppUpdateNotice />
           </AppSettingsProvider>
         </CloudSyncProvider>
       </ToastProvider>
