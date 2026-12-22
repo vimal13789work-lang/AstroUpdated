@@ -7,6 +7,7 @@ import {
   Compass,
   Edit3,
   MapPin,
+  Plus,
   Sparkles,
   Sun,
   XCircle,
@@ -92,6 +93,9 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
     kundali,
     ashtakavargaReport,
     birthCity,
+    savedProfiles,
+    activeProfileId,
+    selectFamilyProfile,
   } = useUserProfile();
 
   const [pickedRashiIdx, setPickedRashiIdx] = useState<number | null>(() => {
@@ -114,7 +118,12 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
 
-  const openBirthForm = () => setBirthFormOpen(true);
+  const [birthFormMode, setBirthFormMode] = useState<'single' | 'edit'>('single');
+
+  const openBirthForm = (mode: 'single' | 'edit') => {
+    setBirthFormMode(mode);
+    setBirthFormOpen(true);
+  };
 
   // कुंडली बदली तो राशिफल भी उसी की चन्द्र राशि से; पहले चुनी राशि आड़े न आए
   useOnChartChange(() => {
@@ -436,6 +445,75 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           </div>
         </header>
 
+        {/* किसका जन्म विवरण चल रहा है, और उसे बदलने या नया डालने की जगह (हमेशा ऊपर) */}
+        {!isFirstVisit && (
+          <section
+            aria-label={isEn ? 'Birth details' : 'जन्म विवरण'}
+            data-birth-bar
+            className="bg-card border border-border rounded-xl p-3 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
+          >
+            <div className="min-w-0 flex-1">
+              {savedProfiles.length > 1 ? (
+                <select
+                  aria-label={isEn ? 'Choose person' : 'व्यक्ति चुनें'}
+                  value={activeProfileId}
+                  onChange={(e) => selectFamilyProfile(e.target.value)}
+                  className="w-full sm:w-auto max-w-full min-h-[44px] px-2.5 rounded-lg border border-border bg-background text-base font-bold text-foreground"
+                >
+                  {savedProfiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} · {p.relationHi}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div className="text-base font-bold text-foreground truncate">
+                  {hasRealBirthDetails
+                    ? profile.name || (isEn ? 'Your chart' : 'आपकी कुंडली')
+                    : isEn
+                      ? 'Birth details not added'
+                      : 'जन्म विवरण नहीं डाला है'}
+                </div>
+              )}
+              <div className="text-xs text-muted-foreground mt-1">
+                {hasRealBirthDetails
+                  ? `${isEn ? 'Born' : 'जन्म'}: ${profile.birthDateStr.split('-').reverse().join('-')}, ${profile.birthTimeStr} · ${isEn ? birthCity.nameEn : birthCity.nameHi}`
+                  : isEn
+                    ? 'Add it to see results from your own chart'
+                    : 'डालने पर नतीजे आपकी अपनी कुंडली से आएँगे'}
+              </div>
+            </div>
+            <div className="flex gap-2 shrink-0">
+              {hasRealBirthDetails && (
+                <button
+                  type="button"
+                  onClick={() => openBirthForm('edit')}
+                  className="flex-1 sm:flex-none min-h-[44px] px-3 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Edit3 className="w-4 h-4" />
+                  <span>{isEn ? 'Change details' : 'विवरण बदलें'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => openBirthForm('single')}
+                className="flex-1 sm:flex-none min-h-[44px] px-3 rounded-lg border border-border bg-background hover:bg-muted text-foreground text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                <span>
+                  {hasRealBirthDetails
+                    ? isEn
+                      ? 'New person'
+                      : 'नया व्यक्ति'
+                    : isEn
+                      ? 'Add birth details'
+                      : 'जन्म विवरण जोड़ें'}
+                </span>
+              </button>
+            </div>
+          </section>
+        )}
+
         {/* जन्म विवरण न हो, सिर्फ़ फ़ोटो हो: ग्रहों का अंदाज़ा */}
         {!hasRealBirthDetails && <ReverseChartCard />}
 
@@ -470,7 +548,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
             <div className="pt-3 border-t border-border/80 flex flex-col gap-2.5">
               <button
                 type="button"
-                onClick={openBirthForm}
+                onClick={() => openBirthForm(hasRealBirthDetails ? 'edit' : 'single')}
                 className="w-full py-3 px-4 rounded-xl border border-border bg-muted/60 hover:bg-muted text-foreground text-base font-semibold flex items-center justify-center gap-2 min-h-[48px] transition-colors"
               >
                 <Compass className="w-4 h-4 text-amber-600 dark:text-amber-400" />
@@ -821,14 +899,16 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
                     : 'सटीक व्यक्तिगत कुंडली, दशा व गोचर निर्णय के लिए अपना जन्म विवरण जोड़ें।'}
               </p>
             </div>
+            {isFirstVisit && (
             <button
               type="button"
-              onClick={openBirthForm}
+              onClick={() => openBirthForm('single')}
               className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1 min-h-[36px] px-1 shrink-0 cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" />
-              <span>{hasRealBirthDetails ? 'विवरण बदलें' : 'जन्म विवरण जोड़ें'}</span>
+              <span>जन्म विवरण जोड़ें</span>
             </button>
+            )}
           </div>
 
           <AllShastraTimeSpanView
@@ -958,7 +1038,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
       {/* वही पॉपअप जो एडवांस मोड में है, बस मिलान के बिना */}
       <KundaliAddModal
         isOpen={birthFormOpen}
-        initialMode={hasRealBirthDetails ? 'edit' : 'single'}
+        initialMode={birthFormMode}
         languageMode={languageMode}
         onClose={() => setBirthFormOpen(false)}
         onTimeUnknown={() => setRashiPickerOpen(true)}
