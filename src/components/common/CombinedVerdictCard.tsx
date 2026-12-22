@@ -1,0 +1,69 @@
+import React, { useMemo } from 'react';
+import { useAppSettings } from '../../context/AppSettingsContext';
+import { useUserProfile } from '../../context/UserProfileContext';
+import { buildCombinedVerdict } from '../../lib/combinedVerdict';
+import { formatDigits } from '../../lib/numeralUtils';
+import type { PlainTone } from '../../lib/plainReading';
+import { PlainMeaning } from './PlainMeaning';
+
+const DOT: Record<PlainTone, string> = {
+  good: 'bg-emerald-600 dark:bg-emerald-400',
+  mixed: 'bg-amber-500 dark:bg-amber-400',
+  care: 'bg-rose-600 dark:bg-rose-400',
+};
+
+/** सब इंजनों का मिला-जुला नतीजा: ऊपर आसान मतलब, खोलने पर टेक्निकल आधार। */
+export const CombinedVerdictCard: React.FC<{ date: Date }> = ({ date }) => {
+  const { languageMode, numeralStyle } = useAppSettings();
+  const { kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha } = useUserProfile();
+  const isEn = languageMode === 'en';
+  const fmt = (v: string | number) => formatDigits(v, numeralStyle);
+  const dayKey = date.toDateString();
+  const verdict = useMemo(
+    () => buildCombinedVerdict({ kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, date: new Date(dayKey) }),
+    [kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, dayKey]
+  );
+
+  return (
+    <section
+      aria-label={isEn ? 'Combined result' : 'सब मिलाकर नतीजा'}
+      className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-4 flex flex-col gap-3"
+    >
+      <h2 className="font-headline text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+        {isEn ? 'All results combined' : 'सब मिलाकर नतीजा'}
+      </h2>
+      <PlainMeaning reading={verdict.plain} />
+      <div className="flex flex-col divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
+        {verdict.areas.map((a) => (
+          <details key={a.id} className="py-1 group">
+            <summary className="min-h-[44px] flex items-center gap-2.5 cursor-pointer text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
+              <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${DOT[a.tone]}`} aria-hidden="true" />
+              <span className="flex-1">{isEn ? a.titleEn : a.titleHi}</span>
+              <span className="tabular-nums">{fmt(a.score)}/{fmt(100)}</span>
+              <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant group-open:hidden">
+                {isEn ? 'Open' : 'खोलें'}
+              </span>
+            </summary>
+            <div className="pb-3 flex flex-col gap-2">
+              <PlainMeaning reading={a.plain} />
+              <h3 className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+                {isEn ? 'Technical basis' : 'टेक्निकल आधार'}
+              </h3>
+              <ul className="flex flex-col gap-1.5 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {a.evidence.map((e) => (
+                  <li key={e.id} className="flex items-start gap-2">
+                    <span className={`mt-1 w-2 h-2 rounded-full shrink-0 ${DOT[e.tone]}`} aria-hidden="true" />
+                    <span>
+                      <strong className="text-light-on-surface dark:text-dark-on-surface">{isEn ? e.labelEn : e.labelHi}: </strong>
+                      {fmt(isEn ? e.technicalEn : e.technicalHi)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+};

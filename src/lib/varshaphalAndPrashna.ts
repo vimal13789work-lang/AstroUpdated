@@ -1,4 +1,4 @@
-import { attachPrashnaPlain, attachVarshaphalPlain, type PlainReading } from './plainReading';
+import { attachPrashnaPlain, attachVarshaphalPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
   PLANET_NAMES_HI,
@@ -857,11 +857,11 @@ function calculatePrashnaKundaliCore(params: {
 export function calculateVarshaphal(
   ...args: Parameters<typeof calculateVarshaphalCore>
 ): ReturnType<typeof calculateVarshaphalCore> {
-  return attachVarshaphalPlain(calculateVarshaphalCore(...args));
+  return withPlain(attachVarshaphalPlain, calculateVarshaphalCore(...args));
 }
 
 export function calculatePrashnaKundali(
   ...args: Parameters<typeof calculatePrashnaKundaliCore>
 ): ReturnType<typeof calculatePrashnaKundaliCore> {
-  return attachPrashnaPlain(calculatePrashnaKundaliCore(...args));
+  return withPlain(attachPrashnaPlain, calculatePrashnaKundaliCore(...args));
 }

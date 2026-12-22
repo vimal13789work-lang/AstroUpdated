@@ -1,4 +1,4 @@
-import { attachTimingPlain, type PlainReading } from './plainReading';
+import { attachTimingPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * Kundali & Grah Gochar Timing Engine (कुंडली व गोचर कार्य मुहूर्त निर्णय इंजन)
  * Evaluates whether the current time / day / week / month / quarter is favorable
@@ -1912,5 +1912,5 @@ function evaluateKundaliGocharTimingCore(params: {
 export function evaluateKundaliGocharTiming(
   ...args: Parameters<typeof evaluateKundaliGocharTimingCore>
 ): ReturnType<typeof evaluateKundaliGocharTimingCore> {
-  return attachTimingPlain(evaluateKundaliGocharTimingCore(...args));
+  return withPlain(attachTimingPlain, evaluateKundaliGocharTimingCore(...args));
 }

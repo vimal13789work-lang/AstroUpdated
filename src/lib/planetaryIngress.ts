@@ -1,4 +1,4 @@
-import { attachIngressPlain, type PlainReading } from './plainReading';
+import { attachIngressPlain, type PlainReading, withPlain } from './plainReading';
 import {
   PLANET_VISUAL_META,
   RASHI_NAMES_EN,
@@ -416,5 +416,5 @@ function computeUpcomingPlanetaryIngressesCore(options: {
 export function computeUpcomingPlanetaryIngresses(
   ...args: Parameters<typeof computeUpcomingPlanetaryIngressesCore>
 ): ReturnType<typeof computeUpcomingPlanetaryIngressesCore> {
-  return attachIngressPlain(computeUpcomingPlanetaryIngressesCore(...args));
+  return withPlain(attachIngressPlain, computeUpcomingPlanetaryIngressesCore(...args));
 }

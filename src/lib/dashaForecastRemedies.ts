@@ -1,4 +1,4 @@
-import { attachTransitOverlayPlain, type PlainReading } from './plainReading';
+import { attachTransitOverlayPlain, type PlainReading, withPlain } from './plainReading';
 import type { KundaliData } from './vedicKundali';
 type KundaliPlanet = KundaliData['planets'][number];
 import {
@@ -1430,5 +1430,5 @@ function buildDashaTransitOverlayCore(
 export function buildDashaTransitOverlay(
   ...args: Parameters<typeof buildDashaTransitOverlayCore>
 ): ReturnType<typeof buildDashaTransitOverlayCore> {
-  return attachTransitOverlayPlain(buildDashaTransitOverlayCore(...args));
+  return withPlain(attachTransitOverlayPlain, buildDashaTransitOverlayCore(...args));
 }

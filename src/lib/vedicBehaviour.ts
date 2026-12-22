@@ -1,4 +1,4 @@
-import { attachNaturePlain, attachPulsePlain, type PlainReading } from './plainReading';
+import { attachNaturePlain, attachPulsePlain, type PlainReading, withPlain } from './plainReading';
 import { PanchangData } from './vedicPanchang';
 import { KundaliData } from './vedicKundali';
 import { DashaPlanetKey, VimshottariResult } from './vimshottariDasha';
@@ -422,11 +422,11 @@ export function deleteBehaviourCheckIn(id: string): BehaviourCheckInEntry[] {
 export function computeNatalBehaviourProfile(
   ...args: Parameters<typeof computeNatalBehaviourProfileCore>
 ): ReturnType<typeof computeNatalBehaviourProfileCore> {
-  return attachNaturePlain(computeNatalBehaviourProfileCore(...args));
+  return withPlain(attachNaturePlain, computeNatalBehaviourProfileCore(...args));
 }
 
 export function calculateDailyBehaviourPulse(
   ...args: Parameters<typeof calculateDailyBehaviourPulseCore>
 ): ReturnType<typeof calculateDailyBehaviourPulseCore> {
-  return attachPulsePlain(calculateDailyBehaviourPulseCore(...args));
+  return withPlain(attachPulsePlain, calculateDailyBehaviourPulseCore(...args));
 }

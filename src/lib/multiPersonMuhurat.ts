@@ -1,4 +1,4 @@
-import { attachRankedMuhuratPlain, type PlainReading } from './plainReading';
+import { attachRankedMuhuratPlain, type PlainReading, withPlain } from './plainReading';
 import type { CityLocation } from '../data/indianCities';
 import {
   TarabalaResult,
@@ -164,5 +164,5 @@ function findMultiPersonMuhuratsCore(params: {
 export function findMultiPersonMuhurats(
   ...args: Parameters<typeof findMultiPersonMuhuratsCore>
 ): ReturnType<typeof findMultiPersonMuhuratsCore> {
-  return attachRankedMuhuratPlain(findMultiPersonMuhuratsCore(...args));
+  return withPlain(attachRankedMuhuratPlain, findMultiPersonMuhuratsCore(...args));
 }

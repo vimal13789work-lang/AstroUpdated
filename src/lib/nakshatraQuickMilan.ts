@@ -1,4 +1,4 @@
-import { attachQuickMilanPlain, type PlainReading } from './plainReading';
+import { attachQuickMilanPlain, type PlainReading, withPlain } from './plainReading';
 import { AshtakootaItem, KootaStatus, MilanVerdictLevel } from './ashtakootaMilan';
 
 export type PadaNumber = 1 | 2 | 3 | 4;
@@ -1689,5 +1689,5 @@ export function findBestNakshatraMatches(
 export function calculateNakshatraQuickMilan(
   ...args: Parameters<typeof calculateNakshatraQuickMilanCore>
 ): ReturnType<typeof calculateNakshatraQuickMilanCore> {
-  return attachQuickMilanPlain(calculateNakshatraQuickMilanCore(...args));
+  return withPlain(attachQuickMilanPlain, calculateNakshatraQuickMilanCore(...args));
 }

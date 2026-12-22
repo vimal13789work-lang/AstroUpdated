@@ -22,8 +22,8 @@ export const GemstoneRemedyView: React.FC = () => {
 
   const handleShareReport = async () => {
     const text = isEn
-      ? `AstroPI Vedic Gemstone & Rudraksha Guide: Native ${kundali.name || 'Primary Profile'}, Lagna: ${lagnaRashi}. Recommended remedies: Ruby, Yellow Sapphire, Blue Sapphire, Pearl & Rudraksha.`
-      : `AstroPI वैदिक रत्न व रुद्राक्ष संदर्शिका: जातक ${kundali.name || 'मुख्य जातक'}, लग्न राशि: ${lagnaRashi}. अनुकूल रत्न: माणिक्य, पुखराज, नीलम, मोती। रुद्राक्ष व वैदिक उपाय।`;
+      ? `AstroPI Vedic Gemstone & Rudraksha Guide: Native ${kundali.name || 'Primary Profile'}, Lagna: ${lagnaRashi}. ${gemSlots.map((g) => `${g.roleEn}: ${g.gemEn}`).join('; ')}.`
+      : `AstroPI वैदिक रत्न व रुद्राक्ष संदर्शिका: जातक ${kundali.name || 'मुख्य जातक'}, लग्न राशि: ${lagnaRashi}. ${gemSlots.map((g) => `${g.roleHi}: ${g.gemHi}`).join('; ')}।`;
     if (navigator.share) {
       try {
         await navigator.share({ title: 'AstroPI Gemstone & Remedies', text });
@@ -49,75 +49,6 @@ export const GemstoneRemedyView: React.FC = () => {
       );
     }
   };
-
-  const gemstoneRecommendations = [
-    {
-      planetKey: 'sun' as const,
-      planetHi: 'सूर्य (Sun)',
-      gemHi: 'माणिक्य (Ruby)',
-      metalHi: 'स्वर्ण (Gold)',
-      fingerHi: 'अनामिका (Ring Finger)',
-      dayHi: 'रविवार (प्रातः काल)',
-      descHi: 'आत्मा, आत्मविश्वास, नेतृत्व और यश की वृद्धि के लिए।',
-    },
-    {
-      planetKey: 'moon' as const,
-      planetHi: 'चन्द्रमा (Moon)',
-      gemHi: 'मोती (Pearl) / चन्द्रमणि',
-      metalHi: 'चांदी (Silver)',
-      fingerHi: 'कनिष्ठिका (Little Finger)',
-      dayHi: 'सोमवार (शुक्ल पक्ष)',
-      descHi: 'मानसिक शांति, भावनात्मक स्थिरता और मनःस्वास्थ्य के लिए।',
-    },
-    {
-      planetKey: 'jupiter' as const,
-      planetHi: 'बृहस्पति (Jupiter)',
-      gemHi: 'पुखराज (Yellow Sapphire)',
-      metalHi: 'स्वर्ण (Gold)',
-      fingerHi: 'तर्जनी (Index Finger)',
-      dayHi: 'गुरुवार (प्रातः काल)',
-      descHi: 'ज्ञान, विवेक, सौभाग्य, धन और संतान सुख के लिए।',
-    },
-    {
-      planetKey: 'venus' as const,
-      planetHi: 'शुक्र (Venus)',
-      gemHi: 'हीरा (Diamond) / ओपल',
-      metalHi: 'चांदी / प्लेटिनम',
-      fingerHi: 'मध्यमा / तर्जनी',
-      dayHi: 'शुक्रवार',
-      descHi: 'कला, आकर्षण, सुख-सुविधा और वैवाहिक सौहार्द के लिए।',
-    },
-    {
-      planetKey: 'saturn' as const,
-      planetHi: 'शनि (Saturn)',
-      gemHi: 'नीलम (Blue Sapphire - ज्योतिषी सलाह अनिवार्य)',
-      metalHi: 'लोहा / अष्टधातु',
-      fingerHi: 'मध्यमा (Middle Finger)',
-      dayHi: 'शनिवार (सायंकाल)',
-      descHi: 'कर्म निष्ठा, अनुशासन और दीर्घायु के लिए।',
-    },
-  ];
-
-  const rudrakshaRecommendations = [
-    {
-      mukhiHi: 'एकामुखी रुद्राक्ष',
-      planetKey: 'sun' as const,
-      rulingPlanetHi: 'सूर्य',
-      benefitHi: 'आध्यात्मिक चेतना, एकाग्रता और आत्म-साक्षात्कार के लिए।',
-    },
-    {
-      mukhiHi: 'पंचमुखी रुद्राक्ष',
-      planetKey: 'jupiter' as const,
-      rulingPlanetHi: 'बृहस्पति',
-      benefitHi: 'सर्वसामान्य स्वास्थ्य, मानसिक शांति और ज्ञान प्राप्ति के लिए।',
-    },
-    {
-      mukhiHi: 'त्रिमुखी रुद्राक्ष',
-      planetKey: 'mars' as const,
-      rulingPlanetHi: 'मंगल',
-      benefitHi: 'आत्मविश्वास, ऊर्जा, पराक्रम और भयमुक्ति के लिए।',
-    },
-  ];
 
   return (
     <div className="flex flex-col gap-gutter-xl">
@@ -148,38 +79,38 @@ export const GemstoneRemedyView: React.FC = () => {
       {/* Gemstones Section */}
       <section className="flex flex-col gap-gutter-md">
         <h2 className="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">
-          {isEn ? 'Recommended Gemstones (Ratna)' : 'अनुकूल रत्न संदर्शिका'}
+          {isEn ? 'Gemstones for your chart' : 'आपकी कुंडली के हिसाब से रत्न'}
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
-          {gemstoneRecommendations.map((item, idx) => (
+          {gemSlots.map((item) => (
             <article
-              key={idx}
+              key={item.planetKey}
               className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-sm shadow-xs"
             >
               <div className="flex items-center justify-between">
                 <span className="text-label-sm text-light-secondary dark:text-dark-secondary uppercase">
-                  {item.planetHi}
+                  {isEn ? item.planetEn : item.planetHi}
                 </span>
                 <span className="material-symbols-outlined text-light-primary dark:text-dark-primary text-[20px]" aria-hidden="true">
                   diamond
                 </span>
               </div>
               <h3 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
-                {item.gemHi}
+                {isEn ? item.gemEn : item.gemHi}
               </h3>
               <div className="grid grid-cols-2 gap-2 text-body-sm pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
                 <div>
                   <span className="text-light-secondary dark:text-dark-secondary block text-[11px]">धातु (Metal)</span>
-                  <strong className="text-light-on-surface dark:text-dark-on-surface">{item.metalHi}</strong>
+                  <strong className="text-light-on-surface dark:text-dark-on-surface">{isEn ? item.metalEn : item.metalHi}</strong>
                 </div>
                 <div>
                   <span className="text-light-secondary dark:text-dark-secondary block text-[11px]">धारण दिन</span>
-                  <strong className="text-light-on-surface dark:text-dark-on-surface">{item.dayHi}</strong>
+                  <strong className="text-light-on-surface dark:text-dark-on-surface">{isEn ? item.dayEn : item.dayHi}</strong>
                 </div>
               </div>
               <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-2">
-                {item.descHi}
+                {isEn ? item.roleEn : item.roleHi} · {isEn ? item.fingerEn : item.fingerHi}
               </p>
               <PlainMeaning reading={plainGemstone(item.planetKey, gemSlots)} />
             </article>
@@ -194,24 +125,24 @@ export const GemstoneRemedyView: React.FC = () => {
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-          {rudrakshaRecommendations.map((r, idx) => (
+          {gemSlots.filter((g) => g.tone === 'benefic').map((r) => (
             <article
-              key={idx}
+              key={r.planetKey}
               className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-sm shadow-xs"
             >
               <div className="flex items-center justify-between">
                 <span className="text-label-sm text-light-secondary dark:text-dark-secondary uppercase">
-                  स्वामी: {r.rulingPlanetHi}
+                  {isEn ? `Lord: ${r.planetEn}` : `स्वामी: ${r.planetHi}`}
                 </span>
                 <span className="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[20px]" aria-hidden="true">
                   eco
                 </span>
               </div>
               <h3 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
-                {r.mukhiHi}
+                {isEn ? r.rudrakshaEn : `${r.rudrakshaHi} रुद्राक्ष`}
               </h3>
               <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-2">
-                {r.benefitHi}
+                {isEn ? r.roleEn : r.roleHi}
               </p>
               <PlainMeaning reading={plainRudraksha(r.planetKey)} />
             </article>

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { formatDigits } from '../../lib/numeralUtils';
 import type { PlainReading, PlainTone } from '../../lib/plainReading';
+import { fetchAutoPlain, peekAutoPlain } from '../../lib/autoPlainClient';
 
 interface PlainMeaningProps {
   /** Always the engine's own `result.plain`; screens never write this text. */
@@ -16,10 +17,22 @@ const TONE_CLASS: Record<PlainTone, string> = {
 };
 
 /** तकनीकी विश्लेषण के नीचे उसी नतीजे का आम भाषा में मतलब। */
-export const PlainMeaning: React.FC<PlainMeaningProps> = ({ reading, className = '' }) => {
+export const PlainMeaning: React.FC<PlainMeaningProps> = ({ reading: engineReading, className = '' }) => {
   const { languageMode, numeralStyle } = useAppSettings();
-  if (!reading) return null;
   const isEn = languageMode === 'en';
+  const auto = engineReading?.auto;
+  const [ask, setAsk] = useState<'idle' | 'busy' | 'failed'>('idle');
+
+  // नई तरह के नतीजे का मतलब इंजन खुद बना देता है। AI को कुछ तभी जाता है जब
+  // पढ़ने वाला खुद बटन दबाए (निजता नीति, बिंदु 4)।
+  const explainMore = async () => {
+    if (!auto) return;
+    setAsk('busy');
+    setAsk((await fetchAutoPlain(auto, isEn)) ? 'idle' : 'failed');
+  };
+
+  const reading = (auto && peekAutoPlain(auto, isEn)) || engineReading;
+  if (!reading) return null;
   const fmt = (v: string) => formatDigits(v, numeralStyle);
 
   return (
@@ -38,6 +51,20 @@ export const PlainMeaning: React.FC<PlainMeaningProps> = ({ reading, className =
         <strong className="font-semibold">{isEn ? 'What to do: ' : 'क्या करें: '}</strong>
         {fmt(isEn ? reading.actionEn : reading.actionHi)}
       </span>
+      {reading.auto && (
+        <button
+          type="button"
+          onClick={() => void explainMore()}
+          disabled={ask === 'busy'}
+          className="self-start min-h-[44px] text-xs font-semibold underline underline-offset-4 text-light-primary dark:text-dark-primary disabled:opacity-60"
+        >
+          {ask === 'busy'
+            ? isEn ? 'Explaining…' : 'समझा रहे हैं…'
+            : ask === 'failed'
+              ? isEn ? 'Not available now. Try again' : 'अभी नहीं हो सका। फिर कोशिश करें'
+              : isEn ? 'Explain more with AI' : 'AI से और विस्तार में समझें'}
+        </button>
+      )}
     </div>
   );
 };

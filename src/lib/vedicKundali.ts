@@ -1,4 +1,4 @@
-import { attachDoshPlain, type PlainReading } from './plainReading';
+import { attachDoshPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
   calculatePlacidusSiderealCusps,
@@ -2098,5 +2098,5 @@ export function getHeliocentricSnapshotAtTimestamp(
 export function calculateKundaliDoshas(
   ...args: Parameters<typeof calculateKundaliDoshasCore>
 ): ReturnType<typeof calculateKundaliDoshasCore> {
-  return attachDoshPlain(calculateKundaliDoshasCore(...args));
+  return withPlain(attachDoshPlain, calculateKundaliDoshasCore(...args));
 }

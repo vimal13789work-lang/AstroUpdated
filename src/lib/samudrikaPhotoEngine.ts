@@ -1,4 +1,4 @@
-import { attachFacePlain, type PlainReading } from './plainReading';
+import { attachFacePlain, type PlainReading, withPlain } from './plainReading';
 /**
  * ============================================================================
  * SAMUDRIKA VIDYA PHOTO ANALYZER v2 — 3D POSE, BLENDSHAPES, IRIS, FOREHEAD 7-LINE,
@@ -1739,5 +1739,5 @@ export function deleteSamudrikaReading(id: string): SavedSamudrikaPhotoReading[]
 export async function analyzeSamudrikaPhotoOffline(
   ...args: Parameters<typeof analyzeSamudrikaPhotoOfflineCore>
 ): ReturnType<typeof analyzeSamudrikaPhotoOfflineCore> {
-  return attachFacePlain(await analyzeSamudrikaPhotoOfflineCore(...args));
+  return withPlain(attachFacePlain, await analyzeSamudrikaPhotoOfflineCore(...args));
 }

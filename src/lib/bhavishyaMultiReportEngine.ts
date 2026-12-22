@@ -1,4 +1,4 @@
-import { attachConsensusPlain, attachConvergencePlain, attachCrisisPlain, attachDiscrepancyPlain, attachKarmicPlain, attachTriClockPlain, type PlainReading } from './plainReading';
+import { attachConsensusPlain, attachConvergencePlain, attachCrisisPlain, attachDiscrepancyPlain, attachKarmicPlain, attachTriClockPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * ============================================================================
  * BHAVISHYA MULTI-REPORT CROSS-SYNTHESIS & DECISION REASONING ENGINE
@@ -1845,35 +1845,35 @@ function buildEightCrisisResolutionsCore(params: {
 export function evaluateGrandConsensusDecisions(
   ...args: Parameters<typeof evaluateGrandConsensusDecisionsCore>
 ): ReturnType<typeof evaluateGrandConsensusDecisionsCore> {
-  return attachConsensusPlain(evaluateGrandConsensusDecisionsCore(...args));
+  return withPlain(attachConsensusPlain, evaluateGrandConsensusDecisionsCore(...args));
 }
 
 export function resolveMultiOracleDiscrepancies(
   ...args: Parameters<typeof resolveMultiOracleDiscrepanciesCore>
 ): ReturnType<typeof resolveMultiOracleDiscrepanciesCore> {
-  return attachDiscrepancyPlain(resolveMultiOracleDiscrepanciesCore(...args));
+  return withPlain(attachDiscrepancyPlain, resolveMultiOracleDiscrepanciesCore(...args));
 }
 
 export function buildTripleConvergence12MonthTimeline(
   ...args: Parameters<typeof buildTripleConvergence12MonthTimelineCore>
 ): ReturnType<typeof buildTripleConvergence12MonthTimelineCore> {
-  return attachConvergencePlain(buildTripleConvergence12MonthTimelineCore(...args));
+  return withPlain(attachConvergencePlain, buildTripleConvergence12MonthTimelineCore(...args));
 }
 
 export function auditKarmicDebtsAndSoulContract(
   ...args: Parameters<typeof auditKarmicDebtsAndSoulContractCore>
 ): ReturnType<typeof auditKarmicDebtsAndSoulContractCore> {
-  return attachKarmicPlain(auditKarmicDebtsAndSoulContractCore(...args));
+  return withPlain(attachKarmicPlain, auditKarmicDebtsAndSoulContractCore(...args));
 }
 
 export function buildLiveTriClockPilot(
   ...args: Parameters<typeof buildLiveTriClockPilotCore>
 ): ReturnType<typeof buildLiveTriClockPilotCore> {
-  return attachTriClockPlain(buildLiveTriClockPilotCore(...args));
+  return withPlain(attachTriClockPlain, buildLiveTriClockPilotCore(...args));
 }
 
 export function buildEightCrisisResolutions(
   ...args: Parameters<typeof buildEightCrisisResolutionsCore>
 ): ReturnType<typeof buildEightCrisisResolutionsCore> {
-  return attachCrisisPlain(buildEightCrisisResolutionsCore(...args));
+  return withPlain(attachCrisisPlain, buildEightCrisisResolutionsCore(...args));
 }

@@ -1,3 +1,4 @@
+import { CombinedVerdictCard } from '../common/CombinedVerdictCard';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
@@ -37,6 +38,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
     yogasReport,
     ashtakavargaReport,
     dasha,
+    selectedDate,
   } = useUserProfile();
 
   const isEn = languageMode === 'en';
@@ -253,6 +255,8 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
           </button>
         </div>
       </section>
+
+      <CombinedVerdictCard date={selectedDate} />
 
       {/* 60-Second Interactive Chart Story + Offline Audio & PNG Share Card */}
       <SixtySecondChartStoryCard />

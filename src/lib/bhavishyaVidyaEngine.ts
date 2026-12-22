@@ -1,4 +1,4 @@
-import { attachCyclePlain, attachLoShuPlain, attachNadiPlain, attachNamePlain, attachVibrationPlain, type PlainReading } from './plainReading';
+import { attachCyclePlain, attachLoShuPlain, attachNadiPlain, attachNamePlain, attachVibrationPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * Deterministic Future Prediction & Classical Vidya Calculation Engine
  * Covers:
@@ -2291,29 +2291,29 @@ export function getRecommendedSamudrika(kundali: KundaliData): SamudrikaSelectio
 export function calculateDetailedNameAnalysis(
   ...args: Parameters<typeof calculateDetailedNameAnalysisCore>
 ): ReturnType<typeof calculateDetailedNameAnalysisCore> {
-  return attachNamePlain(calculateDetailedNameAnalysisCore(...args));
+  return withPlain(attachNamePlain, calculateDetailedNameAnalysisCore(...args));
 }
 
 export function calculateLoShuGrid(
   ...args: Parameters<typeof calculateLoShuGridCore>
 ): ReturnType<typeof calculateLoShuGridCore> {
-  return attachLoShuPlain(calculateLoShuGridCore(...args));
+  return withPlain(attachLoShuPlain, calculateLoShuGridCore(...args));
 }
 
 export function calculatePersonalCycle(
   ...args: Parameters<typeof calculatePersonalCycleCore>
 ): ReturnType<typeof calculatePersonalCycleCore> {
-  return attachCyclePlain(calculatePersonalCycleCore(...args));
+  return withPlain(attachCyclePlain, calculatePersonalCycleCore(...args));
 }
 
 export function checkVibrationCompatibility(
   ...args: Parameters<typeof checkVibrationCompatibilityCore>
 ): ReturnType<typeof checkVibrationCompatibilityCore> {
-  return attachVibrationPlain(checkVibrationCompatibilityCore(...args));
+  return withPlain(attachVibrationPlain, checkVibrationCompatibilityCore(...args));
 }
 
 export function buildNandiNadiReport(
   ...args: Parameters<typeof buildNandiNadiReportCore>
 ): ReturnType<typeof buildNandiNadiReportCore> {
-  return attachNadiPlain(buildNandiNadiReportCore(...args));
+  return withPlain(attachNadiPlain, buildNandiNadiReportCore(...args));
 }

@@ -216,7 +216,8 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
         }),
       });
       window.clearTimeout(timeoutId);
-      const data = (await res.json()) as OfflinePanchangWisdomData & { error?: string };
+      const body = (await res.json()) as { wisdom?: OfflinePanchangWisdomData; error?: string };
+      const data = { ...(body.wisdom ?? ({} as OfflinePanchangWisdomData)), error: body.error };
       if (!res.ok || !data.headlineHi) {
         setWisdomError(
           data.error ||

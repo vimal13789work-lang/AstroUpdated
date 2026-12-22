@@ -1,4 +1,4 @@
-import { attachThumbPlain, type PlainReading } from './plainReading';
+import { attachThumbPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * 100% Offline Pure-TypeScript Angootha Shastra (Thumbprint Ridge & Yava) Engine
  *
@@ -1582,11 +1582,11 @@ export function deleteAngoothaReading(id: string): SavedAngoothaReading[] {
 export function analyzeThumbprintOffline(
   ...args: Parameters<typeof analyzeThumbprintOfflineCore>
 ): ReturnType<typeof analyzeThumbprintOfflineCore> {
-  return attachThumbPlain(analyzeThumbprintOfflineCore(...args));
+  return withPlain(attachThumbPlain, analyzeThumbprintOfflineCore(...args));
 }
 
 export async function analyzeThumbprintOfflineAsync(
   ...args: Parameters<typeof analyzeThumbprintOfflineAsyncCore>
 ): ReturnType<typeof analyzeThumbprintOfflineAsyncCore> {
-  return attachThumbPlain(await analyzeThumbprintOfflineAsyncCore(...args));
+  return withPlain(attachThumbPlain, await analyzeThumbprintOfflineAsyncCore(...args));
 }

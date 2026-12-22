@@ -1,4 +1,4 @@
-import { attachGhatiPlain, type PlainReading } from './plainReading';
+import { attachGhatiPlain, type PlainReading, withPlain } from './plainReading';
 import { PanchangData, QualityLevel } from './vedicPanchang';
 
 export interface VedicMuhurat30Item {
@@ -520,5 +520,5 @@ function calculateVedicGhatiClockCore(
 export function calculateVedicGhatiClock(
   ...args: Parameters<typeof calculateVedicGhatiClockCore>
 ): ReturnType<typeof calculateVedicGhatiClockCore> {
-  return attachGhatiPlain(calculateVedicGhatiClockCore(...args));
+  return withPlain(attachGhatiPlain, calculateVedicGhatiClockCore(...args));
 }

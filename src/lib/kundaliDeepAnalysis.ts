@@ -1,4 +1,4 @@
-import { attachSectionPlain, type PlainReading } from './plainReading';
+import { attachSectionPlain, type PlainReading, withPlain } from './plainReading';
 import {
   KundaliData,
   KundaliDoshReport,
@@ -1424,5 +1424,5 @@ function buildKundaliSectionDeepAnalysisCore(
 export function buildKundaliSectionDeepAnalysis(
   ...args: Parameters<typeof buildKundaliSectionDeepAnalysisCore>
 ): ReturnType<typeof buildKundaliSectionDeepAnalysisCore> {
-  return attachSectionPlain(buildKundaliSectionDeepAnalysisCore(...args));
+  return withPlain(attachSectionPlain, buildKundaliSectionDeepAnalysisCore(...args));
 }

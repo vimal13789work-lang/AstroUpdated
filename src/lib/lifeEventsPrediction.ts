@@ -1,4 +1,4 @@
-import { attachLifeEventsPlain, type PlainReading } from './plainReading';
+import { attachLifeEventsPlain, type PlainReading, withPlain } from './plainReading';
 import {
   KundaliData,
   KundaliPlanetPosition,
@@ -1116,5 +1116,5 @@ function generateLifeEventsPredictionCore(
 export function generateLifeEventsPrediction(
   ...args: Parameters<typeof generateLifeEventsPredictionCore>
 ): ReturnType<typeof generateLifeEventsPredictionCore> {
-  return attachLifeEventsPlain(generateLifeEventsPredictionCore(...args));
+  return withPlain(attachLifeEventsPlain, generateLifeEventsPredictionCore(...args));
 }

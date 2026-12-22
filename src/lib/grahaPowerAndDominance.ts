@@ -1,4 +1,4 @@
-import { attachCouplePlain, attachGrahaPowerPlain, type PlainReading } from './plainReading';
+import { attachCouplePlain, attachGrahaPowerPlain, type PlainReading, withPlain } from './plainReading';
 import {
   KundaliData,
   KundaliPlanetPosition,
@@ -2217,11 +2217,11 @@ export function calculatePartnerShadbalaAshtakavargaReport(
 export function calculateKundaliGrahaPowerReport(
   ...args: Parameters<typeof calculateKundaliGrahaPowerReportCore>
 ): ReturnType<typeof calculateKundaliGrahaPowerReportCore> {
-  return attachGrahaPowerPlain(calculateKundaliGrahaPowerReportCore(...args));
+  return withPlain(attachGrahaPowerPlain, calculateKundaliGrahaPowerReportCore(...args));
 }
 
 export function calculateCouplePowerDominanceReport(
   ...args: Parameters<typeof calculateCouplePowerDominanceReportCore>
 ): ReturnType<typeof calculateCouplePowerDominanceReportCore> {
-  return attachCouplePlain(calculateCouplePowerDominanceReportCore(...args));
+  return withPlain(attachCouplePlain, calculateCouplePowerDominanceReportCore(...args));
 }

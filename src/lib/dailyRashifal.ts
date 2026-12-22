@@ -1,4 +1,4 @@
-import { attachRashifalPlain, type PlainReading } from './plainReading';
+import { attachRashifalPlain, type PlainReading, withPlain } from './plainReading';
 import { PanchangData, TimeWindow } from './vedicPanchang';
 import { RASHI_NAMES_HI } from './vedicKundali';
 
@@ -460,5 +460,5 @@ function computeDailyRashifalCore(
 export function computeDailyRashifal(
   ...args: Parameters<typeof computeDailyRashifalCore>
 ): ComputedDailyRashifal {
-  return attachRashifalPlain(computeDailyRashifalCore(...args));
+  return withPlain(attachRashifalPlain, computeDailyRashifalCore(...args));
 }

@@ -1,3 +1,4 @@
+import { CombinedVerdictCard } from '../common/CombinedVerdictCard';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -145,7 +146,21 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
   }, []);
 
   // Today's date object
-  const todayDate = useMemo(() => new Date(), []);
+  // आधी रात के बाद भी सही दिन दिखे: तारीख़ बदलते ही (या ऐप दोबारा खुलते ही) नई तारीख़
+  const [todayDate, setTodayDate] = useState(() => new Date());
+  useEffect(() => {
+    const roll = () =>
+      setTodayDate((prev) => {
+        const now = new Date();
+        return now.toDateString() === prev.toDateString() ? prev : now;
+      });
+    const timer = window.setInterval(roll, 30000);
+    document.addEventListener('visibilitychange', roll);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', roll);
+    };
+  }, []);
 
   // Check if real birth details exist
   const hasRealBirthDetails = Boolean(profile && !profile.isDefault);
@@ -807,6 +822,9 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
             </div>
           </div>
         </section>
+
+        {/* सब इंजनों का मिला-जुला नतीजा (जन्म विवरण होने पर) */}
+        {hasRealBirthDetails && <CombinedVerdictCard date={todayDate} />}
 
         {/* Section 3: सर्व-शास्त्र कालखंड निर्णय (All-14-Shastra Time-Span Analyzer) */}
         <section className="space-y-3">

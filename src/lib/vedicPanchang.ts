@@ -1,4 +1,4 @@
-import { attachMomentPlain, attachPanchangPlain, type PlainReading } from './plainReading';
+import { attachMomentPlain, attachPanchangPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
   calculateHighPrecisionMoonRiseSet,
@@ -2576,11 +2576,11 @@ export function generateMonthlyLunarPhaseCalendar(
 export function calculateVedicPanchang(
   ...args: Parameters<typeof calculateVedicPanchangCore>
 ): ReturnType<typeof calculateVedicPanchangCore> {
-  return attachPanchangPlain(calculateVedicPanchangCore(...args));
+  return withPlain(attachPanchangPlain, calculateVedicPanchangCore(...args));
 }
 
 export function inspectMomentOfDay(
   ...args: Parameters<typeof inspectMomentOfDayCore>
 ): ReturnType<typeof inspectMomentOfDayCore> {
-  return attachMomentPlain(inspectMomentOfDayCore(...args));
+  return withPlain(attachMomentPlain, inspectMomentOfDayCore(...args));
 }

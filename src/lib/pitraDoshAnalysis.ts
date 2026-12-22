@@ -1,4 +1,4 @@
-import { attachPitraPlain, type PlainReading } from './plainReading';
+import { attachPitraPlain, type PlainReading, withPlain } from './plainReading';
 import { KundaliData, KundaliPlanetPosition, PlanetKey } from './vedicKundali';
 
 export type PitraDoshIntensity = 'none' | 'mild' | 'moderate' | 'high';
@@ -544,5 +544,5 @@ function analyzePitraDoshCore(kundali: KundaliData): PitraDoshAnalysisReport {
 export function analyzePitraDosh(
   ...args: Parameters<typeof analyzePitraDoshCore>
 ): ReturnType<typeof analyzePitraDoshCore> {
-  return attachPitraPlain(analyzePitraDoshCore(...args));
+  return withPlain(attachPitraPlain, analyzePitraDoshCore(...args));
 }

@@ -1,4 +1,4 @@
-import { attachTransitMapPlain, type PlainReading } from './plainReading';
+import { attachTransitMapPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
   AshtakavargaPlanetKey,
@@ -633,5 +633,5 @@ function buildCosmicTransitMapDataCore(params: {
 export function buildCosmicTransitMapData(
   ...args: Parameters<typeof buildCosmicTransitMapDataCore>
 ): ReturnType<typeof buildCosmicTransitMapDataCore> {
-  return attachTransitMapPlain(buildCosmicTransitMapDataCore(...args));
+  return withPlain(attachTransitMapPlain, buildCosmicTransitMapDataCore(...args));
 }

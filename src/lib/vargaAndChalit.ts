@@ -1,4 +1,4 @@
-import { attachVargaPlain, type PlainReading } from './plainReading';
+import { attachVargaPlain, type PlainReading, withPlain } from './plainReading';
 import { calculatePlacidusSiderealCusps } from './highPrecisionEphemeris';
 import { toJulianDayUTC } from './jyotishCore';
 import {
@@ -804,5 +804,5 @@ function computeVargaChartCore(
 export function computeVargaChart(
   ...args: Parameters<typeof computeVargaChartCore>
 ): ReturnType<typeof computeVargaChartCore> {
-  return attachVargaPlain(computeVargaChartCore(...args));
+  return withPlain(attachVargaPlain, computeVargaChartCore(...args));
 }

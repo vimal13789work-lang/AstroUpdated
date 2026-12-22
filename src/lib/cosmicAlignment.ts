@@ -1,4 +1,4 @@
-import { attachAlignmentPlain, type PlainReading } from './plainReading';
+import { attachAlignmentPlain, type PlainReading, withPlain } from './plainReading';
 import {
   PanchangData,
   ChandraGocharData,
@@ -637,5 +637,5 @@ function buildCosmicAlignmentSummaryCore(
 export function buildCosmicAlignmentSummary(
   ...args: Parameters<typeof buildCosmicAlignmentSummaryCore>
 ): ReturnType<typeof buildCosmicAlignmentSummaryCore> {
-  return attachAlignmentPlain(buildCosmicAlignmentSummaryCore(...args));
+  return withPlain(attachAlignmentPlain, buildCosmicAlignmentSummaryCore(...args));
 }

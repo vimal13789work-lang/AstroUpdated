@@ -1,4 +1,4 @@
-import { attachYogaPlain, type PlainReading } from './plainReading';
+import { attachYogaPlain, type PlainReading, withPlain } from './plainReading';
 import {
   KundaliData,
   KundaliPlanetPosition,
@@ -804,5 +804,5 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
 export function analyzeKundaliYogas(
   ...args: Parameters<typeof analyzeKundaliYogasCore>
 ): ReturnType<typeof analyzeKundaliYogasCore> {
-  return attachYogaPlain(analyzeKundaliYogasCore(...args));
+  return withPlain(attachYogaPlain, analyzeKundaliYogasCore(...args));
 }

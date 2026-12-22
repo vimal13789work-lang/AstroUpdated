@@ -1,4 +1,4 @@
-import { attachGrahanPlain, attachVakriPlain, type PlainReading } from './plainReading';
+import { attachGrahanPlain, attachVakriPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
   KundaliData,
@@ -540,11 +540,11 @@ function scanVakriRetrogradeWindowsCore(
 export function evaluateGrahanCatalog(
   ...args: Parameters<typeof evaluateGrahanCatalogCore>
 ): ReturnType<typeof evaluateGrahanCatalogCore> {
-  return attachGrahanPlain(evaluateGrahanCatalogCore(...args));
+  return withPlain(attachGrahanPlain, evaluateGrahanCatalogCore(...args));
 }
 
 export function scanVakriRetrogradeWindows(
   ...args: Parameters<typeof scanVakriRetrogradeWindowsCore>
 ): ReturnType<typeof scanVakriRetrogradeWindowsCore> {
-  return attachVakriPlain(scanVakriRetrogradeWindowsCore(...args));
+  return withPlain(attachVakriPlain, scanVakriRetrogradeWindowsCore(...args));
 }

@@ -1,4 +1,4 @@
-import { attachDashaAnalysisPlain, type PlainReading } from './plainReading';
+import { attachDashaAnalysisPlain, type PlainReading, withPlain } from './plainReading';
 import {
   DashaPlanetKey,
   DashaPlanetMeta,
@@ -1447,5 +1447,5 @@ function buildComprehensiveDashaAnalysisCore(
 export function buildComprehensiveDashaAnalysis(
   ...args: Parameters<typeof buildComprehensiveDashaAnalysisCore>
 ): ReturnType<typeof buildComprehensiveDashaAnalysisCore> {
-  return attachDashaAnalysisPlain(buildComprehensiveDashaAnalysisCore(...args));
+  return withPlain(attachDashaAnalysisPlain, buildComprehensiveDashaAnalysisCore(...args));
 }

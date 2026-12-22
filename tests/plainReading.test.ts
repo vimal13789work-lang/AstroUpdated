@@ -83,6 +83,10 @@ import { buildDailyPanchangShareText } from '../src/lib/panchangShareFormatter';
 import { plainDream, plainGemstone, plainPanchangDay, plainRudraksha } from '../src/lib/plainReading';
 import { readAiPlain } from '../server/app';
 
+import { autoPlain, attachDoshPlain, attachYogaPlain, attachConsensusPlain, withPlain } from '../src/lib/plainReading';
+import { buildCombinedVerdict } from '../src/lib/combinedVerdict';
+import { buildRashiPsychology } from '../src/lib/rashiPsychology';
+
 const DELHI = INDIAN_CITIES.find((c) => c.id === 'delhi')!;
 const NOW = new Date(2026, 11, 22, 12, 0, 0);
 const BIRTHS = [
@@ -97,6 +101,7 @@ const JARGON = /लग्न|(?<![\p{L}\p{M}])भाव(?![\p{L}\p{M}])|गो�
 function check(label: string, r: PlainReading | undefined, strict = true) {
   assert.ok(r, `${label}: plain meaning missing`);
   for (const [k, v] of Object.entries(r)) {
+    if (k === 'auto') continue;
     assert.ok(typeof v === 'string' && v.trim().length > 3, `${label}.${k} is empty`);
     assert.ok(!/undefined|NaN|\[object/.test(v), `${label}.${k}: ${v}`);
   }
@@ -301,7 +306,7 @@ test('PDF, share, gemstone and AI answers carry the everyday meaning too', () =>
     const doshReport = calculateKundaliDoshas(k);
     const yogasReport = analyzeKundaliYogas(k);
     const items = collectKundaliPlainItems({ kundali: k, dasha, doshReport, yogasReport, date: NOW });
-    assert.ok(items.length >= 7 && items.length <= 15, `items ${items.length}`);
+    assert.ok(items.length >= 10 && items.length <= 18, `items ${items.length}`);
     items.forEach((x) => check(`report ${x.id}`, x.reading));
     check('offline reading', buildOfflineKundaliReading(k).plain);
     check('qa', generateOfflineAcharyaQa({ question: 'नौकरी', kundali: k, dasha, yogasReport, doshReport, ashtakavargaReport: calculateAshtakavarga(k), panchang }).plain);
@@ -317,4 +322,69 @@ test('AI meaning is used only when complete', () => {
   const r = readAiPlain({ plain: { tone: 'weird', meaning: ' मतलब ', effect: 'असर', action: 'करें' } });
   assert.equal(r?.tone, 'mixed');
   assert.equal(r?.meaningHi, 'मतलब');
+});
+
+const setup = (i: number) => {
+  const [d, t] = BIRTHS[i];
+  const kundali = calculateVedicKundali({ name: 'P', birthDateStr: d, birthTimeStr: t, city: DELHI });
+  return {
+    kundali,
+    transitKundali: calculateVedicKundali({ name: '', birthDateStr: '2026-12-22', birthTimeStr: '12:00', city: DELHI }),
+    ashtakavargaReport: calculateAshtakavarga(kundali),
+    doshReport: calculateKundaliDoshas(kundali),
+    yogasReport: analyzeKundaliYogas(kundali),
+    dasha: calculateVimshottariDasha({ ...kundali, cityId: DELHI.id, cityNameHi: DELHI.nameHi, tzOffset: DELHI.tzOffset } as never, NOW),
+    date: NOW,
+  };
+};
+
+test('A brand-new kind of result gets a meaning with nothing written by hand', () => {
+  const p = setup(0);
+  const yoga = { ...p.yogasReport.yogas[0], id: 'some-new-yoga', nameHi: 'नया योग', nature: 'challenging' as const, present: true, plain: undefined };
+  const yr = withPlain(attachYogaPlain, { ...p.yogasReport, yogas: [yoga] } as never) as typeof p.yogasReport;
+  const y = yr.yogas[0].plain;
+  check('new yoga', y, false);
+  assert.equal(y?.tone, 'care');
+  assert.ok(y?.auto?.text, 'technical text is kept so clearer wording can be fetched');
+  const dosh = { ...p.doshReport.items[0], id: 'new-dosh' as never, nameHi: 'नया दोष', present: true, severity: 'high' as never, plain: undefined };
+  check('new dosh', withPlain(attachDoshPlain, { ...p.doshReport, items: [dosh] } as never as typeof p.doshReport).items[0].plain, false);
+  const vote = { id: 'new-decision', titleHi: 'नई दुकान खोलना', titleEn: 'Opening a shop', verdictTier: 'strong_go', totalEngines: 7, agreeCount: 5, mixedCount: 1, cautionCount: 1 };
+  const [v] = withPlain(attachConsensusPlain, [vote] as never) as unknown as { plain: PlainReading }[];
+  assert.ok(v.plain.meaningHi.includes('नई दुकान खोलना'));
+  check('any object', autoPlain({ nameHi: 'कुछ नया', score: 82, houseNumber: 10, summaryHi: 'टेक्निकल पाठ' }));
+  assert.equal(autoPlain({ score: 20 }).tone, 'care');
+});
+
+test('Technical result survives even if wording fails, and list gaps are filled', () => {
+  const out = withPlain(() => { throw new Error('x'); }, { nameHi: 'क', score: 75 } as { nameHi: string; score: number; plain?: PlainReading });
+  assert.equal(out.score, 75);
+  assert.equal(out.plain?.tone, 'good');
+  const list = withPlain((o: { rows: { nameHi: string; plain?: PlainReading }[] }) => { o.rows[0].plain = autoPlain(o.rows[0]); }, { rows: [{ nameHi: 'क' }, { nameHi: 'ख' }] as { nameHi: string; plain?: PlainReading }[] });
+  assert.ok(list.rows[1].plain);
+});
+
+test('Combined verdict joins the engines and moves when any of them moves', () => {
+  for (const i of [0, 1, 2]) {
+    const v = buildCombinedVerdict(setup(i));
+    check('combined', v.plain);
+    assert.equal(v.areas.length, 5);
+    v.areas.forEach((a) => {
+      check(`area ${a.id}`, a.plain);
+      assert.ok(a.evidence.length >= 5);
+      assert.ok(a.score >= 0 && a.score <= 100);
+    });
+    if (process.env.SHOW_PLAIN) console.log(v.score, v.areas.map((a) => `${a.id}:${a.score}`).join(' '), v.plain.effectHi);
+  }
+  const p = setup(0);
+  const lift = (n: number) => ({ ...p.ashtakavargaReport, houses: p.ashtakavargaReport.houses.map((h) => ({ ...h, savBindus: n })) });
+  const strong = buildCombinedVerdict({ ...p, ashtakavargaReport: lift(38) });
+  const weak = buildCombinedVerdict({ ...p, ashtakavargaReport: lift(18) });
+  assert.ok(strong.score > weak.score);
+  assert.notEqual(strong.areas[0].plain.meaningHi, weak.areas[0].plain.meaningHi);
+});
+
+test('Rashi psychology differs from chart to chart', () => {
+  const r = [0, 1, 2].map((i) => buildRashiPsychology(setup(i).kundali));
+  r.forEach((x) => check('rashi psychology', x.plain));
+  assert.equal(new Set(r.map((x) => x.traits.map((t) => t.score).join())).size, 3);
 });

@@ -1,4 +1,4 @@
-import { attachMonthlyTrendPlain, type PlainReading } from './plainReading';
+import { attachMonthlyTrendPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import { KundaliData } from './vedicKundali';
 import {
@@ -507,5 +507,5 @@ function buildMonthlyCosmicTrendCore(
 export function buildMonthlyCosmicTrend(
   ...args: Parameters<typeof buildMonthlyCosmicTrendCore>
 ): ReturnType<typeof buildMonthlyCosmicTrendCore> {
-  return attachMonthlyTrendPlain(buildMonthlyCosmicTrendCore(...args));
+  return withPlain(attachMonthlyTrendPlain, buildMonthlyCosmicTrendCore(...args));
 }

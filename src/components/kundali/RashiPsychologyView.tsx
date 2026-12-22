@@ -1,5 +1,5 @@
 import { PlainMeaning } from '../common/PlainMeaning';
-import { computeNatalBehaviourProfile } from '../../lib/vedicBehaviour';
+import { buildRashiPsychology } from '../../lib/rashiPsychology';
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as d3 from 'd3';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -14,8 +14,8 @@ export const RashiPsychologyView: React.FC<RashiPsychologyViewProps> = ({ langua
   const { kundali } = useUserProfile();
   const svgRef = useRef<SVGSVGElement | null>(null);
 
-  const nature = useMemo(() => computeNatalBehaviourProfile(kundali), [kundali]);
-  const rashiName = kundali.lagnaRashiNameHi || 'मेष';
+  const report = useMemo(() => buildRashiPsychology(kundali), [kundali]);
+  const rashiName = report.moonRashiHi;
 
   useEffect(() => {
     if (!svgRef.current) return;
@@ -32,14 +32,10 @@ export const RashiPsychologyView: React.FC<RashiPsychologyViewProps> = ({ langua
       .append('g')
       .attr('transform', `translate(${center.x},${center.y})`);
 
-    const traits = [
-      { axis: isEn ? 'Emotional Depth' : 'भावनात्मक गहराई', value: 0.85 },
-      { axis: isEn ? 'Intuition' : 'अन्तर्ज्ञान', value: 0.90 },
-      { axis: isEn ? 'Resilience' : 'दृढ़ता व सहनशक्ति', value: 0.75 },
-      { axis: isEn ? 'Creativity' : 'रचनात्मकता', value: 0.80 },
-      { axis: isEn ? 'Leadership' : 'नेतृत्व क्षमता', value: 0.70 },
-      { axis: isEn ? 'Empathy' : 'सहानुभूति', value: 0.88 },
-    ];
+    const traits = report.traits.map((t) => ({
+      axis: `${isEn ? t.nameEn : t.nameHi} ${t.score}`,
+      value: t.score / 100,
+    }));
 
     const levels = 4;
     const angleSlice = (Math.PI * 2) / traits.length;
@@ -89,7 +85,7 @@ export const RashiPsychologyView: React.FC<RashiPsychologyViewProps> = ({ langua
       .attr('fill-opacity', 0.3)
       .attr('stroke', '#9333ea')
       .attr('stroke-width', 2);
-  }, [isEn]);
+  }, [isEn, report]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -118,11 +114,9 @@ export const RashiPsychologyView: React.FC<RashiPsychologyViewProps> = ({ langua
               {pickLang(languageMode, 'व्यवहारगत विशेषताएं व मानसिक प्रवृत्ति', 'Behavioral Traits & Inner Archetype')}
             </h3>
             <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-              {isEn
-                ? `Moon in ${rashiName} indicates strong intuitive intelligence, empathetic resonance with surroundings, and high sensitivity to emotional environments. The personality balances profound reflective introspection with decisive leadership energy.`
-                : `${rashiName} राशि में चन्द्रमा का होना तीव्र अन्तर्ज्ञान, गहरी संवेदनशीलता और आसपास के वातावरण से भावनात्मक जुड़ाव को दर्शाता है। यह व्यक्तित्व विचारशीलता और दृढ़ निर्णय क्षमता का अनूठा संगम है।`}
+              {isEn ? report.descriptionEn : report.descriptionHi}
             </p>
-            <PlainMeaning reading={nature.plain} />
+            <PlainMeaning reading={report.plain} />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -131,7 +125,7 @@ export const RashiPsychologyView: React.FC<RashiPsychologyViewProps> = ({ langua
                 {isEn ? 'Core Strengths' : 'प्रमुख शक्तियां'}
               </span>
               <span className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface mt-1 block">
-                {isEn ? 'High Empathy, Strategic Vision' : 'उच्च सहानुभूति, दूरदर्शिता'}
+                {report.strengths.map((t) => (isEn ? t.nameEn : t.nameHi)).join(', ')}
               </span>
             </div>
             <div className="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/20">
@@ -139,7 +133,7 @@ export const RashiPsychologyView: React.FC<RashiPsychologyViewProps> = ({ langua
                 {isEn ? 'Growth Focus' : 'सुधार के बिंदु'}
               </span>
               <span className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface mt-1 block">
-                {isEn ? 'Emotional Detachment, Patience' : 'अतिसंवेदनशीलता नियंत्रण, धैर्य'}
+                {report.growth.map((t) => (isEn ? t.nameEn : t.nameHi)).join(', ')}
               </span>
             </div>
           </div>

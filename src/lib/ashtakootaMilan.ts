@@ -1,4 +1,4 @@
-import { attachMilanPlain, type PlainReading } from './plainReading';
+import { attachMilanPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
   KundaliData,
@@ -941,5 +941,5 @@ function calculateAshtakootaMilanCore(
 export function calculateAshtakootaMilan(
   ...args: Parameters<typeof calculateAshtakootaMilanCore>
 ): ReturnType<typeof calculateAshtakootaMilanCore> {
-  return attachMilanPlain(calculateAshtakootaMilanCore(...args));
+  return withPlain(attachMilanPlain, calculateAshtakootaMilanCore(...args));
 }

@@ -1,4 +1,4 @@
-import { attachDashaRowsPlain, type PlainReading } from './plainReading';
+import { attachDashaRowsPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * Antardasha & Pratyantardasha Transition Timeline & Spiritual Remedies Engine
  *
@@ -1157,11 +1157,11 @@ export function getPlanetNameEn(key: DashaPlanetKey): string {
 export function buildPratyantardashaTimelineForAntardasha(
   ...args: Parameters<typeof buildPratyantardashaTimelineForAntardashaCore>
 ): ReturnType<typeof buildPratyantardashaTimelineForAntardashaCore> {
-  return attachDashaRowsPlain(buildPratyantardashaTimelineForAntardashaCore(...args));
+  return withPlain(attachDashaRowsPlain, buildPratyantardashaTimelineForAntardashaCore(...args));
 }
 
 export function buildFullAntardashaTimeline(
   ...args: Parameters<typeof buildFullAntardashaTimelineCore>
 ): ReturnType<typeof buildFullAntardashaTimelineCore> {
-  return attachDashaRowsPlain(buildFullAntardashaTimelineCore(...args));
+  return withPlain(attachDashaRowsPlain, buildFullAntardashaTimelineCore(...args));
 }

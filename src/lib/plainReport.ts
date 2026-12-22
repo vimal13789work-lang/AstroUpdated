@@ -2,13 +2,14 @@
  * PDF, प्रिंट और शेयर कार्ड के लिए आसान भाषा के बॉक्स।
  * यहाँ कोई मतलब नहीं लिखा जाता; सब इंजन के `plain` से आता है।
  */
-import type { KundaliData, KundaliDoshReport } from './vedicKundali';
+import { calculateVedicKundali, type KundaliData, type KundaliDoshReport } from './vedicKundali';
 import type { KundaliYogasReport } from './kundaliYogas';
 import type { VimshottariResult } from './vimshottariDasha';
 import type { PlainReading, PlainTone } from './plainReading';
 import { calculateKundaliGrahaPowerReport } from './grahaPowerAndDominance';
 import { generateLifeEventsPrediction } from './lifeEventsPrediction';
-import { computeVargaChart } from './vargaAndChalit';
+import { calculateAshtakavarga } from './ashtakavarga';
+import { buildCombinedVerdict } from './combinedVerdict';
 import { calculateVarshaphal } from './varshaphalAndPrashna';
 import { computeNatalBehaviourProfile } from './vedicBehaviour';
 import { buildComprehensiveDashaAnalysis } from './vedicDashaPsychology';
@@ -33,14 +34,28 @@ export function collectKundaliPlainItems(params: {
     if (reading) items.push({ id, titleHi, titleEn, reading });
   };
 
+  const now = calculateVedicKundali({
+    name: '',
+    birthDateStr: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,
+    birthTimeStr: '12:00',
+    city: kundali.city,
+  });
+  const all = buildCombinedVerdict({
+    kundali,
+    transitKundali: now,
+    ashtakavargaReport: calculateAshtakavarga(kundali),
+    doshReport,
+    yogasReport,
+    dasha,
+    date,
+  });
   const life = generateLifeEventsPrediction(kundali, dasha, date);
+  push('combined', 'सब मिलाकर नतीजा', 'All results combined', all.plain);
+  all.areas.forEach((a) => push(`area-${a.id}`, a.titleHi, a.titleEn, a.plain));
   push('nature', 'आपका स्वभाव', 'Your nature', computeNatalBehaviourProfile(kundali).plain);
   push('power', 'आपकी ताकत और कमज़ोरी', 'Strength and weakness', calculateKundaliGrahaPowerReport(kundali).plain);
   push('dasha', 'अभी का दौर', 'Your current phase', buildComprehensiveDashaAnalysis(dasha, kundali).plain);
   push('year', `साल ${date.getFullYear()}`, `Year ${date.getFullYear()}`, calculateVarshaphal(kundali, date.getFullYear(), kundali.city, date).plain);
-  push('career', 'नौकरी और कारोबार', 'Job and business', computeVargaChart(kundali, 'D10').plain);
-  push('money', 'पैसा और बचत', 'Money and savings', computeVargaChart(kundali, 'D2').plain);
-  push('spouse', 'शादीशुदा जीवन', 'Married life', life.spouseProfile.plain);
   life.turningPoints
     .filter((t) => t.status !== 'past')
     .slice(0, 2)

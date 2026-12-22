@@ -1,4 +1,4 @@
-import { attachPlannedMuhuratPlain, type PlainReading } from './plainReading';
+import { attachPlannedMuhuratPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import { computeDailyRashifal } from './dailyRashifal';
 import { KundaliData, NAKSHATRA_NAMES_HI } from './vedicKundali';
@@ -414,5 +414,5 @@ export function downloadMuhuratIcs(
 export function planBestUpcomingMuhurats(
   ...args: Parameters<typeof planBestUpcomingMuhuratsCore>
 ): ReturnType<typeof planBestUpcomingMuhuratsCore> {
-  return attachPlannedMuhuratPlain(planBestUpcomingMuhuratsCore(...args));
+  return withPlain(attachPlannedMuhuratPlain, planBestUpcomingMuhuratsCore(...args));
 }

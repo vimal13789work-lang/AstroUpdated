@@ -1,4 +1,4 @@
-import { attachJaiminiPlain, type PlainReading } from './plainReading';
+import { attachJaiminiPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * Deep Parashari & Jaimini Kundali Calculation Engine
  * Implements authentic Panchadha Maitri (5-fold planetary friendship),
@@ -446,5 +446,5 @@ export function buildJyotishPassportText(params: {
 export function calculateJaiminiProfile(
   ...args: Parameters<typeof calculateJaiminiProfileCore>
 ): ReturnType<typeof calculateJaiminiProfileCore> {
-  return attachJaiminiPlain(calculateJaiminiProfileCore(...args));
+  return withPlain(attachJaiminiPlain, calculateJaiminiProfileCore(...args));
 }

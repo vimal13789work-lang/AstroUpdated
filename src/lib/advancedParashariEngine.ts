@@ -1,4 +1,4 @@
-import { attachShadbalaPlain, type PlainReading } from './plainReading';
+import { attachShadbalaPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * Advanced Classical Parashari & Muhurat Analysis Engine
  * (उच्च-स्तरीय पाराशरी षड्बल, पंचधा मैत्री, गोचर वेध, कक्ष्या अष्टकवर्ग एवं विशेष मुहूर्त योग इंजन)
@@ -1498,5 +1498,5 @@ export function evaluateSpecialMuhuratYogas(
 export function calculateFullShadbala(
   ...args: Parameters<typeof calculateFullShadbalaCore>
 ): ReturnType<typeof calculateFullShadbalaCore> {
-  return attachShadbalaPlain(calculateFullShadbalaCore(...args));
+  return withPlain(attachShadbalaPlain, calculateFullShadbalaCore(...args));
 }

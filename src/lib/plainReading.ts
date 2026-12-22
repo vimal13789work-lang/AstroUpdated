@@ -84,6 +84,11 @@ export interface PlainReading {
   /** आप क्या करें */
   actionHi: string;
   actionEn: string;
+  /**
+   * सिर्फ़ तब होता है जब इंजन ने कोई नई तरह का नतीजा दिया हो। ऊपर का मतलब तब भी
+   * नतीजे से बनता है; स्क्रीन इसी टेक्निकल पाठ से और साफ़ वाक्य AI से खुद मँगा लेती है।
+   */
+  auto?: { title: string; text: string };
 }
 
 type Pair = readonly [hi: string, en: string];
@@ -187,6 +192,124 @@ function readTransit(key: PlanetKey, house: number, nameHi: string, nameEn: stri
 }
 
 /* ---------------------------------------------------------------------------
+ * अपने-आप बनने वाला मतलब (नए तरह के नतीजों के लिए, कुछ लिखे बिना)
+ * ------------------------------------------------------------------------- */
+
+const GOOD_WORD = /good|benefic|shubh|uttam|favou?rable|strong|support|positive|excellent|auspicious|harmoni|protected|clear|green|golden|yes|go\b/i;
+const CARE_WORD = /care|caution|malefic|ashubh|sanyam|weak|challeng|negative|dosh|high|severe|tense|sensitive|priority|wait|pause|diluted|obstruct|effort|conflict/i;
+const TONE_KEYS = ['tone', 'verdictTone', 'nature', 'quality', 'verdict', 'verdictTier', 'verdictLevel', 'tier', 'status', 'level', 'severity', 'intensity', 'netHarmony'];
+const SCORE_KEYS = ['score', 'overallScore', 'consensusScore', 'goodPct', 'strengthPct', 'percentage', 'harmonyScore', 'compatibilityScore', 'effectivePower', 'resilienceScore', 'convergenceScore'];
+const TEXT_KEY = /(summary|description|explanation|significance|reason|interpretation|prediction|detail|meaning|insight|effect|impact|verdict).*(Hi)$|^(summary|description|explanation|meaning|interpretation)$/i;
+
+function autoTone(o: Record<string, unknown>): PlainTone {
+  if (o.present === false || o.active === false) return 'mixed';
+  for (const k of TONE_KEYS) {
+    const v = o[k];
+    if (typeof v !== 'string') continue;
+    if (CARE_WORD.test(v)) return 'care';
+    if (GOOD_WORD.test(v)) return 'good';
+  }
+  for (const k of SCORE_KEYS) {
+    const v = o[k];
+    if (typeof v === 'number' && Number.isFinite(v)) return toneFromScore(v, 70, 50);
+  }
+  return 'mixed';
+}
+
+/** किसी भी इंजन के किसी भी नतीजे से आसान मतलब: रंग स्कोर से, विषय भाव या ग्रह से। */
+export function autoPlain(result: object, titleHint?: Pair): PlainReading {
+  const o = result as Record<string, unknown>;
+  const str = (...keys: string[]) => {
+    for (const k of keys) {
+      const v = o[k];
+      if (typeof v === 'string' && v.trim()) return v.trim();
+    }
+    return '';
+  };
+  const houseRaw = [o.houseNumber, o.toHouse, o.house, o.natalHouse].find((v) => typeof v === 'number' && v >= 1 && v <= 12) as number | undefined;
+  const planetRaw = str('planetKey', 'key') as PlanetKey;
+  const force = planetRaw in FORCE ? FORCE[planetRaw] : null;
+  const topic: Pair | null = houseRaw ? area(houseRaw) : force;
+  const titleHi = titleHint?.[0] || str('titleHi', 'nameHi', 'labelHi', 'title', 'headlineHi') || 'यह नतीजा';
+  const titleEn = titleHint?.[1] || str('titleEn', 'nameEn', 'labelEn') || titleHi;
+  const tone = autoTone(o);
+  const reading = make(
+    tone,
+    tone === 'good'
+      ? [`‘${titleHi}’ आपके लिए अच्छी बात है।`, `‘${titleEn}’ is a good point for you.`]
+      : tone === 'mixed'
+        ? [`‘${titleHi}’ का असर सामान्य है।`, `‘${titleEn}’ has an ordinary effect.`]
+        : [`‘${titleHi}’ पर थोड़ा ध्यान देने की ज़रूरत है।`, `‘${titleEn}’ needs some attention.`],
+    topic
+      ? tone === 'good'
+        ? [`इससे ‘${topic[0]}’ में सहारा मिल सकता है।`, `It may support ${topic[1]}.`]
+        : tone === 'mixed'
+          ? [`‘${topic[0]}’ में न बड़ा फ़ायदा, न बड़ा नुकसान।`, `No big gain or loss in ${topic[1]}.`]
+          : [`‘${topic[0]}’ में देर या उलझन हो सकती है।`, `Expect some delay or confusion in ${topic[1]}.`]
+      : tone === 'good'
+        ? ['इससे जुड़े काम आसान लग सकते हैं।', 'Related work may feel easier.']
+        : tone === 'mixed'
+          ? ['रोज़ की ज़िंदगी में बड़ा बदलाव नहीं दिखता।', 'No big change in daily life is seen.']
+          : ['जल्दबाज़ी से परेशानी बढ़ सकती है, धैर्य से घटेगी।', 'Haste may add trouble; patience reduces it.'],
+    force
+      ? PLANET_HABIT[planetRaw]
+      : tone === 'good'
+        ? ['इस अच्छे समय में एक ज़रूरी काम आगे बढ़ाएँ।', 'Use this to move one important task forward.']
+        : tone === 'mixed'
+          ? ['जैसा चल रहा है, वैसे ही चलते रहें।', 'Carry on as you are.']
+          : ['बड़ा फ़ैसला सोचकर और किसी अनुभवी से पूछकर लें।', 'Take big decisions slowly and ask someone experienced.']
+  );
+  const text = Object.entries(o)
+    .filter(([k, v]) => TEXT_KEY.test(k) && typeof v === 'string' && v.trim())
+    .map(([, v]) => (v as string).trim())
+    .slice(0, 4)
+    .join(' ')
+    .slice(0, 900);
+  if (text) reading.auto = { title: titleHi, text };
+  return reading;
+}
+
+type PlainHost = Record<string, unknown> & { plain?: PlainReading };
+const isHost = (v: unknown): v is PlainHost =>
+  Boolean(v) && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date);
+
+/** जिस सूची के कुछ नतीजों में मतलब है, उसके बाकी (नए) नतीजों में भी भर दें। */
+function fillGaps(node: unknown, depth = 0): void {
+  if (depth > 3 || !node || typeof node !== 'object') return;
+  if (Array.isArray(node)) {
+    const hosts = node.filter(isHost);
+    if (hosts.some((h) => h.plain)) {
+      for (const h of hosts) h.plain ??= autoPlain(h);
+    }
+    if (node.length <= 40) hosts.forEach((h) => fillGaps(h, depth + 1));
+    return;
+  }
+  if (!isHost(node)) return;
+  for (const v of Object.values(node)) if (Array.isArray(v)) fillGaps(v, depth + 1);
+}
+
+/**
+ * हर इंजन अपना टेक्निकल नतीजा इसी से होकर लौटाता है: साथ में आसान मतलब जुड़ जाता है।
+ * मतलब बनाने में कोई दिक्कत आए तब भी टेक्निकल नतीजा सुरक्षित लौटता है।
+ */
+export function withPlain<T>(attach: (out: T) => unknown, out: T): T {
+  try {
+    attach(out);
+  } catch (err) {
+    console.warn('plain meaning: using automatic fallback', err);
+    if (isHost(out)) (out as PlainHost).plain ??= autoPlain(out);
+    if (Array.isArray(out)) out.filter(isHost).forEach((h) => (h.plain ??= autoPlain(h)));
+  }
+  fillGaps(out);
+  return out;
+}
+
+/** Topic wording for a known id; a new id falls back to the engine's own title. */
+function topicOf(map: Record<string, Pair>, id: string, titleHi?: string, titleEn?: string): Pair {
+  return map[id] ?? [titleHi || 'यह विषय', titleEn || titleHi || 'this topic'];
+}
+
+/* ---------------------------------------------------------------------------
  * विवाह मिलान
  * ------------------------------------------------------------------------- */
 
@@ -202,7 +325,7 @@ const KOOTA_TOPIC: Record<AshtakootaItem['id'], Pair> = {
 };
 
 function readKoota(k: AshtakootaItem): PlainReading {
-  const t = KOOTA_TOPIC[k.id];
+  const t = topicOf(KOOTA_TOPIC, k.id, k.nameHi);
   const share = k.maxPoints > 0 ? k.obtained / k.maxPoints : 0;
   if (k.status === 'parihar') {
     return make(
@@ -265,7 +388,7 @@ export function attachMilanPlain(report: AshtakootaMilanReport): AshtakootaMilan
         ? [`36 में से ${got} गुण मिले, यानी रिश्ता चल सकता है।`, `${got} of 36 points match, so the relationship can work.`]
         : [`36 में से ${got} गुण मिले, यानी मेल कम है।`, `${got} of 36 points match, which is a weak match.`],
     weak.length > 0
-      ? [`ध्यान देने वाली बात: ${weak.map((k) => KOOTA_TOPIC[k.id][0]).join('; ')}।`, `Needs attention: ${weak.map((k) => KOOTA_TOPIC[k.id][1]).join('; ')}.`]
+      ? [`ध्यान देने वाली बात: ${weak.map((k) => topicOf(KOOTA_TOPIC, k.id, k.nameHi)[0]).join('; ')}।`, `Needs attention: ${weak.map((k) => topicOf(KOOTA_TOPIC, k.id, k.nameHi)[1]).join('; ')}.`]
       : ['किसी एक बात में बड़ी रुकावट नहीं दिखती।', 'No single area shows a major obstacle.'],
     ['मिलकर और खुलकर बात करके फ़ैसला लें; अंक सिर्फ़ इशारा हैं।', 'Meet and talk openly before deciding; the score is only a hint.']
   );
@@ -284,7 +407,7 @@ const DOSHA_TOPIC: Record<GunaDoshaDetail['id'], Pair> = {
 };
 
 function readGunaDosha(d: GunaDoshaDetail): PlainReading {
-  const t = DOSHA_TOPIC[d.id];
+  const t = topicOf(DOSHA_TOPIC, d.id, d.nameHi, d.nameEn);
   if (d.status === 'clear') {
     return make(
       'good',
@@ -341,7 +464,7 @@ export function attachQuickMilanPlain(report: NakshatraQuickMilanReport): Naksha
  * योग और दोष
  * ------------------------------------------------------------------------- */
 
-const YOGA_PLAIN: Record<string, { effect: Pair; action: Pair }> = {
+const YOGA_PLAIN: Record<string, { effect: Pair; action: Pair } | undefined> = {
   'gaja-kesari': {
     effect: ['लोग आपकी समझ की कद्र करते हैं और मुश्किल में मदद मिल जाती है।', 'People value your judgement and help arrives in hard times.'],
     action: ['अपना ज्ञान दूसरों के काम में लगाएँ।', 'Use your knowledge to help others.'],
@@ -412,6 +535,10 @@ export function attachYogaPlain(report: KundaliYogasReport): KundaliYogasReport 
       );
       continue;
     }
+    if (!known) {
+      y.plain = autoPlain(y);
+      continue;
+    }
     const tone: PlainTone = y.nature === 'auspicious' ? 'good' : y.nature === 'neutralized' ? 'mixed' : 'care';
     y.plain = make(
       tone,
@@ -420,8 +547,8 @@ export function attachYogaPlain(report: KundaliYogasReport): KundaliYogasReport 
         : tone === 'mixed'
           ? ['यह कमज़ोरी बनी तो है, पर दूसरी अच्छी बातों ने इसका असर घटा दिया है।', 'This weakness exists, but other good factors have reduced it.']
           : ['यह एक ऐसी बात है जिस पर थोड़ा ध्यान रखना है, डरना नहीं।', 'This needs some attention, not fear.'],
-      known?.effect ?? [y.significanceHi, y.significanceHi],
-      known?.action ?? ['अच्छी आदतें और नियमित मेहनत बनाए रखें।', 'Keep good habits and steady effort.']
+      known.effect,
+      known.action
     );
   }
   return report;
@@ -462,7 +589,11 @@ const DOSH_PLAIN: Record<KundaliDoshItem['id'], { topic: Pair; effect: Pair; act
 
 export function attachDoshPlain(report: KundaliDoshReport): KundaliDoshReport {
   for (const d of report.items) {
-    const t = DOSH_PLAIN[d.id];
+    const t: { topic: Pair; effect: Pair; action: Pair } | undefined = DOSH_PLAIN[d.id];
+    if (!t) {
+      d.plain = autoPlain(d);
+      continue;
+    }
     if (!d.present) {
       d.plain = make(
         'good',
@@ -528,7 +659,7 @@ const EVENT_ACTION: Record<TurningPointCategory, Pair> = {
 
 export function attachLifeEventsPlain(report: LifeEventsPredictionReport): LifeEventsPredictionReport {
   for (const tp of report.turningPoints) {
-    const t = EVENT_TOPIC[tp.category];
+    const t = topicOf(EVENT_TOPIC, tp.category, tp.categoryLabelHi);
     const big = tp.intensity === 'high';
     tp.plain = make(
       tp.category === 'health-shift' ? 'care' : tp.status === 'active' ? 'good' : 'mixed',
@@ -540,7 +671,7 @@ export function attachLifeEventsPlain(report: LifeEventsPredictionReport): LifeE
       tp.status === 'past'
         ? ['उस समय जो हुआ, उसका असर आज के फ़ैसलों में दिख सकता है।', 'What happened then may still shape your choices.']
         : ['यह पक्की घटना नहीं, तैयारी का इशारा है।', 'This is a cue to prepare, not a fixed event.'],
-      tp.status === 'past' ? ['उस दौर से मिली सीख को आगे काम में लाएँ।', 'Use the lesson from that phase.'] : EVENT_ACTION[tp.category]
+      tp.status === 'past' ? ['उस दौर से मिली सीख को आगे काम में लाएँ।', 'Use the lesson from that phase.'] : topicOf(EVENT_ACTION, tp.category, 'पहले से थोड़ी तैयारी रखें।', 'Prepare a little in advance.')
     );
   }
 
@@ -611,7 +742,12 @@ export function attachPrashnaPlain(r: PrashnaReading): PrashnaReading {
     delayed: ['mixed', ['काम हो सकता है, पर देर से।', 'It can happen, but later.'], ['अभी इंतज़ार और दोबारा कोशिश करनी पड़ सकती है।', 'You may need to wait and try again.'], ['दूसरा रास्ता भी तैयार रखें।', 'Keep a second option ready.']],
     wait: ['care', ['अभी जवाब ‘रुकिए’ है।', 'For now the answer is wait.'], ['अभी ज़ोर लगाने से फ़ायदा कम और थकान ज़्यादा हो सकती है।', 'Pushing now may tire you with little gain.'], ['कुछ समय बाद, बेहतर तैयारी के साथ फिर देखें।', 'Look again later with better preparation.']],
   };
-  const [tone, m, e, a] = map[r.verdictLevel];
+  const known: [PlainTone, Pair, Pair, Pair] | undefined = map[r.verdictLevel];
+  if (!known) {
+    r.plain = autoPlain(r);
+    return r;
+  }
+  const [tone, m, e, a] = known;
   r.plain = make(tone, m, e, a);
   return r;
 }
@@ -658,7 +794,7 @@ const EVENT_NAME: Record<MuhuratEventCategoryId, Pair> = {
 };
 
 export function plainMuhuratEntry(e: MuhuratDateEntry): PlainReading {
-  const n = EVENT_NAME[e.category];
+  const n = topicOf(EVENT_NAME, e.category, 'इस काम', 'this event');
   const top = e.quality === 'ati-shubh';
   return make(
     'good',
@@ -672,7 +808,7 @@ export function attachRankedMuhuratPlain(list: RankedPersonalMuhurat[]): RankedP
   for (const r of list) {
     const total = r.participantDetails.length;
     const ok = r.participantDetails.filter((p) => p.combinedShubh).length;
-    const n = EVENT_NAME[r.entry.category];
+    const n = topicOf(EVENT_NAME, r.entry.category, 'इस काम', 'this event');
     r.plain = make(
       r.allAligned ? 'good' : r.hasAnySanyam ? 'care' : 'mixed',
       r.allAligned
@@ -931,7 +1067,7 @@ const LIMB_TOPIC: Record<PanchangLimbDetail['key'], Pair> = {
 
 export function attachPanchangPlain(p: PanchangData): PanchangData {
   for (const l of p.limbs) {
-    const t = LIMB_TOPIC[l.key];
+    const t = topicOf(LIMB_TOPIC, l.key, l.labelHi);
     const tone = toneFromQuality(l.quality);
     l.plain = make(
       tone,
@@ -1134,7 +1270,7 @@ const VARGA_TOPIC: Record<VargaChartId, Pair> = {
 };
 
 export function attachVargaPlain(c: ComputedVargaChart): ComputedVargaChart {
-  const t = VARGA_TOPIC[c.meta.id];
+  const t = topicOf(VARGA_TOPIC, c.meta.id, c.meta.domainHi);
   const strong = c.placements.filter((p) => p.dignity === 'exalted' || p.dignity === 'own');
   const weak = c.placements.filter((p) => p.dignity === 'debilitated');
   const tone: PlainTone = strong.length > weak.length ? 'good' : weak.length > strong.length ? 'care' : 'mixed';
@@ -1170,7 +1306,7 @@ const SECTION_TOPIC: Record<KundaliDeepSectionId, Pair> = {
 };
 
 export function attachSectionPlain(s: SectionDeepAnalysis): SectionDeepAnalysis {
-  const t = SECTION_TOPIC[s.sectionId];
+  const t = topicOf(SECTION_TOPIC, s.sectionId, s.titleHi);
   const tone: PlainTone = s.verdictTone === 'positive' ? 'good' : s.verdictTone === 'caution' ? 'care' : 'mixed';
   const remedy = s.homeRemediesHi[0];
   s.plain = make(
@@ -1261,8 +1397,8 @@ export function plainHandReading(r: HandPhotoAnalysisResponse): PlainReading {
   }
   return make(
     toneFromScore(sorted.reduce((s, l) => s + l.strength, 0) / sorted.length, 72, 55),
-    [`आपके हाथ में सबसे मज़बूत रेखा ‘${LINE_TOPIC[top.key][0]}’ वाली है।`, `The strongest line on your palm is about ${LINE_TOPIC[top.key][1]}.`],
-    [`सबसे हल्की रेखा ‘${LINE_TOPIC[low.key][0]}’ वाली है, इसलिए वहाँ ज़्यादा ध्यान चाहिए।`, `The faintest is about ${LINE_TOPIC[low.key][1]}, so give that more care.`],
+    [`आपके हाथ में सबसे मज़बूत रेखा ‘${topicOf(LINE_TOPIC, top.key, top.nameHi, top.nameEn)[0]}’ वाली है।`, `The strongest line on your palm is about ${topicOf(LINE_TOPIC, top.key, top.nameHi, top.nameEn)[1]}.`],
+    [`सबसे हल्की रेखा ‘${topicOf(LINE_TOPIC, low.key, low.nameHi, low.nameEn)[0]}’ वाली है, इसलिए वहाँ ज़्यादा ध्यान चाहिए।`, `The faintest is about ${topicOf(LINE_TOPIC, low.key, low.nameHi, low.nameEn)[1]}, so give that more care.`],
     ['मज़बूत बात का फ़ायदा उठाएँ और कमज़ोर हिस्से में रोज़ छोटा सुधार करें।', 'Use the strength and improve the weak side a little daily.']
   );
 }
@@ -1457,7 +1593,7 @@ const DECISION_TOPIC: Record<ConsensusDecisionId, Pair> = {
 
 export function attachConsensusPlain(list: GrandConsensusDecisionResult[]): GrandConsensusDecisionResult[] {
   for (const d of list) {
-    const t = DECISION_TOPIC[d.id];
+    const t = topicOf(DECISION_TOPIC, d.id, d.titleHi, d.titleEn);
     const go = d.verdictTier === 'strong_go';
     const mid = d.verdictTier === 'proceed_with_care';
     d.plain = make(
@@ -1611,7 +1747,7 @@ const DIRECTION_TOPIC: Record<VastuSectorInfo['id'], Pair> = {
 };
 
 export function plainVastuSector(s: VastuSectorInfo): PlainReading {
-  const t = DIRECTION_TOPIC[s.id];
+  const t = topicOf(DIRECTION_TOPIC, s.id, s.nameHi, s.nameEn);
   return make(
     'mixed',
     [`घर का यह हिस्सा ‘${t[0]}’ से जोड़ा जाता है।`, `This part of the home is linked with ${t[1]}.`],

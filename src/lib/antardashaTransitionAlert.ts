@@ -1,4 +1,4 @@
-import { attachDashaAlertPlain, type PlainReading } from './plainReading';
+import { attachDashaAlertPlain, type PlainReading, withPlain } from './plainReading';
 import { KundaliData } from './vedicKundali';
 import {
   DashaPlanetKey,
@@ -325,5 +325,5 @@ function evaluateAntardashaTransitionAlertCore(
 export function evaluateAntardashaTransitionAlert(
   ...args: Parameters<typeof evaluateAntardashaTransitionAlertCore>
 ): ReturnType<typeof evaluateAntardashaTransitionAlertCore> {
-  return attachDashaAlertPlain(evaluateAntardashaTransitionAlertCore(...args));
+  return withPlain(attachDashaAlertPlain, evaluateAntardashaTransitionAlertCore(...args));
 }

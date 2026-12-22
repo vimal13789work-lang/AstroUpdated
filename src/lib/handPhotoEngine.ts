@@ -1,4 +1,4 @@
-import { attachHandPlain, type PlainReading } from './plainReading';
+import { attachHandPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * 100% Offline Client-Side Hand Geometry, Valley-Crease & Palmistry Engine
  *
@@ -2270,17 +2270,17 @@ export function deleteHandPhotoReading(id: string): SavedHandPhotoReading[] {
 export function analyzeHandPhotoOffline(
   ...args: Parameters<typeof analyzeHandPhotoOfflineCore>
 ): ReturnType<typeof analyzeHandPhotoOfflineCore> {
-  return attachHandPlain(analyzeHandPhotoOfflineCore(...args));
+  return withPlain(attachHandPlain, analyzeHandPhotoOfflineCore(...args));
 }
 
 export async function analyzeHandPhotoOfflineAsync(
   ...args: Parameters<typeof analyzeHandPhotoOfflineAsyncCore>
 ): ReturnType<typeof analyzeHandPhotoOfflineAsyncCore> {
-  return attachHandPlain(await analyzeHandPhotoOfflineAsyncCore(...args));
+  return withPlain(attachHandPlain, await analyzeHandPhotoOfflineAsyncCore(...args));
 }
 
 export function recalculateAnalysisWithCalibration(
   ...args: Parameters<typeof recalculateAnalysisWithCalibrationCore>
 ): ReturnType<typeof recalculateAnalysisWithCalibrationCore> {
-  return attachHandPlain(recalculateAnalysisWithCalibrationCore(...args));
+  return withPlain(attachHandPlain, recalculateAnalysisWithCalibrationCore(...args));
 }
