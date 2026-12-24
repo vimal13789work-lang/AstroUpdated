@@ -1,13 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Ban,
   CheckCircle2,
-  Clock,
   Compass,
   Edit3,
   MapPin,
   Sparkles,
-  XCircle,
   AlertCircle,
   ChevronDown,
 } from 'lucide-react';
@@ -15,6 +12,7 @@ import { ReverseChartCard } from '../common/ReverseChartCard';
 import { SimpleNumberCard } from './SimpleNumberCard';
 import { SimplePrashnaCard } from './SimplePrashnaCard';
 import { SimpleTarotCard } from './SimpleTarotCard';
+import { SimpleTimeCard, type TimeRow } from './SimpleTimeCard';
 import { KundaliAddModal } from '../kundali/KundaliAddModal';
 import { CityLocation, INDIAN_CITIES } from '../../data/indianCities';
 import { calculateVedicPanchang, formatTimeShortHi, PanchangData } from '../../lib/vedicPanchang';
@@ -51,51 +49,6 @@ const SHASTRA_NAMES_EN = [
   'Kundali and Dasha', 'Gochar', 'Panchang and Muhurat', 'KP', 'Lal Kitab', 'Jaimini', 'Nandi Nadi',
   'Numerology', 'Panch Pakshi and Swara', 'Palmistry', 'Thumb Shastra', 'Samudrika', 'Ayur-Jyotish', 'Vastu',
 ];
-
-type TimePillLevel = 'ati-shubh' | 'shubh' | 'samanya' | 'ashubh';
-
-const TIME_PILL_STYLES: Record<
-  TimePillLevel | 'rahu',
-  { labelHi: string; icon: typeof Clock; className: string }
-> = {
-  rahu: {
-    labelHi: 'राहु काल, अशुभ',
-    icon: Ban,
-    className: 'bg-rose-700 border-rose-700 text-white',
-  },
-  ashubh: {
-    labelHi: 'अशुभ',
-    icon: XCircle,
-    className:
-      'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-500/40 text-rose-800 dark:text-rose-200',
-  },
-  samanya: {
-    labelHi: 'सावधानी',
-    icon: AlertCircle,
-    className:
-      'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-500/40 text-amber-900 dark:text-amber-200',
-  },
-  shubh: {
-    labelHi: 'शुभ',
-    icon: CheckCircle2,
-    className:
-      'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200',
-  },
-  'ati-shubh': {
-    labelHi: 'अति शुभ',
-    icon: Sparkles,
-    className: 'bg-emerald-800 border-emerald-800 text-white',
-  },
-};
-
-// सारे समय दिन के ही हैं, इसलिए पिल में "प्रातः/अपराह्न" की ज़रूरत नहीं
-const pillTime = (min: number): string => {
-  const m = Math.round(min);
-  return `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')}`;
-};
-
-const pillName = (nameHi: string): string =>
-  nameHi === 'राहुकाल' ? 'राहु काल' : nameHi.replace(/ (काल|मुहूर्त)$/, '');
 
 function formatHindiDate(d: Date): string {
   const weekdays = [
@@ -341,14 +294,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
 
   // Major daytime auspicious & inauspicious Kaals (सूर्योदय से सूर्यास्त तक)
   const daytimeKaalList = useMemo(() => {
-    const list: Array<{
-      id: string;
-      nameHi: string;
-      level: TimePillLevel;
-      startMinutes: number;
-      endMinutes: number;
-      guidanceHi: string;
-    }> = [];
+    const list: TimeRow[] = [];
 
     // Ashubh kaals falling in daytime
     panchang.ashubhKaals.forEach((k) => {
@@ -362,12 +308,12 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           endMinutes: Math.min(sunsetMin, k.endMinutes),
           guidanceHi:
             k.id === 'rahu-kaal'
-              ? 'नया कार्य, अनुबंध व यात्रा प्रस्थान टालें'
+              ? 'नया काम, सौदा और सफ़र शुरू न करें'
               : k.id === 'yamaganda'
-                ? 'महत्वपूर्ण आर्थिक व नवीन निर्णय टालें'
+                ? 'पैसे का बड़ा फ़ैसला टालें'
                 : k.id === 'gulika'
-                  ? 'केवल नियमित कार्य करें, नए जोखिम से बचें'
-                  : 'मांगलिक कार्य व यात्रा से परहेज रखें',
+                  ? 'रोज़ के काम करें, जोखिम न लें'
+                  : 'शुभ काम और सफ़र टालें',
         });
       }
     });
@@ -384,14 +330,14 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           endMinutes: Math.min(sunsetMin, m.endMinutes),
           guidanceHi:
             m.id === 'abhijit'
-              ? 'सभी मांगलिक व नवीन कार्य आरंभ हेतु सर्वश्रेष्ठ'
+              ? 'नया काम शुरू करने का सबसे अच्छा समय'
               : m.id === 'vijay'
-                ? 'कार्यसिद्धि, व्यापार व विजय योग'
+                ? 'मीटिंग, सौदा या इंटरव्यू के लिए अच्छा'
                 : m.id === 'amrit-kaal'
-                  ? 'स्थायी उन्नति, निवेश व शुभ संस्कार'
+                  ? 'बचत, निवेश या शुभ काम करें'
                   : m.id === 'godhuli'
-                    ? 'संध्या दीपदान, आरती व सत्संग'
-                    : 'उपासना व शांत कार्य',
+                    ? 'दीया जलाएँ, आरती करें'
+                    : 'पूजा या शांत काम करें',
         });
       }
     });
@@ -443,49 +389,13 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           </div>
         </header>
 
-        {/* Section 1: आज का सही समय (पतली पिल्स) */}
-        <section className="bg-card border border-border rounded-xl p-3 sm:p-4 shadow-xs space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <Clock className="w-4 h-4 text-theme-600 dark:text-theme-400 shrink-0" />
-              <h2 className="text-base sm:text-lg font-bold text-foreground">आज का सही समय</h2>
-            </div>
-
-          </div>
-
-          {/* पतली पिल्स: निशान + नाम + समय। लाल = अशुभ, पीला = सावधानी, हरा = शुभ, गहरा हरा = अति शुभ */}
-          <ul className="flex flex-wrap items-center gap-1.5" aria-label="आज के शुभ-अशुभ समय">
-            {daytimeKaalList.map((row) => {
-              const isActive = nowMinutes >= row.startMinutes && nowMinutes < row.endMinutes;
-              const isPassed = nowMinutes >= row.endMinutes;
-              const style = TIME_PILL_STYLES[row.id === 'rahu-kaal' ? 'rahu' : row.level];
-              const Icon = style.icon;
-              return (
-                <li
-                  key={row.id}
-                  title={`${style.labelHi}: ${row.guidanceHi}`}
-                  className={isActive ? 'inline-flex items-center gap-1.5 rounded-md bg-yellow-400 p-1.5' : 'inline-flex'}
-                >
-                  <span className="inline-flex rounded-full bg-card">
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs leading-tight whitespace-nowrap ${style.className} ${
-                      isPassed ? 'opacity-[0.72]' : ''
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span className="sr-only">{style.labelHi}:</span>
-                    <span className="font-bold">{pillName(row.nameHi)}</span>
-                    <span className="font-semibold tabular-nums">
-                      {pillTime(row.startMinutes)}–{pillTime(row.endMinutes)}
-                    </span>
-                  </span>
-                  </span>
-                  {isActive && <span className="pr-1 text-xs font-extrabold text-black">अभी</span>}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+        {/* Section 1: आज का सही समय (छोटा, टाइमलाइन या सूची) */}
+        <SimpleTimeCard
+          rows={daytimeKaalList}
+          nowMinutes={nowMinutes}
+          sunriseMin={sunriseMin}
+          sunsetMin={sunsetMin}
+        />
 
         {/* एक ही लाइन: किसकी कुंडली चल रही है (ड्रॉपडाउन) और आगे पेंसिल; नया व्यक्ति उसी पॉपअप में जुड़ता है */}
         {!isFirstVisit && (
