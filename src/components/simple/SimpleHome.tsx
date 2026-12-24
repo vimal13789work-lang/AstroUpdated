@@ -1,6 +1,6 @@
-import { CombinedVerdictCard } from '../common/CombinedVerdictCard';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Ban,
   CheckCircle2,
   ChevronRight,
   Clock,
@@ -42,7 +42,50 @@ const RASHI_DATA = [
   { index: 11, nameHi: 'मीन', symbol: '♓', nameEn: 'Pisces' },
 ];
 
+type TimePillLevel = 'ati-shubh' | 'shubh' | 'samanya' | 'ashubh';
 
+const TIME_PILL_STYLES: Record<
+  TimePillLevel | 'rahu',
+  { labelHi: string; icon: typeof Clock; className: string }
+> = {
+  rahu: {
+    labelHi: 'राहु काल, अशुभ',
+    icon: Ban,
+    className: 'bg-rose-700 border-rose-700 text-white',
+  },
+  ashubh: {
+    labelHi: 'अशुभ',
+    icon: XCircle,
+    className:
+      'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-500/40 text-rose-800 dark:text-rose-200',
+  },
+  samanya: {
+    labelHi: 'सावधानी',
+    icon: AlertCircle,
+    className:
+      'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-500/40 text-amber-900 dark:text-amber-200',
+  },
+  shubh: {
+    labelHi: 'शुभ',
+    icon: CheckCircle2,
+    className:
+      'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200',
+  },
+  'ati-shubh': {
+    labelHi: 'अति शुभ',
+    icon: Sparkles,
+    className: 'bg-emerald-800 border-emerald-800 text-white',
+  },
+};
+
+// सारे समय दिन के ही हैं, इसलिए पिल में "प्रातः/अपराह्न" की ज़रूरत नहीं
+const pillTime = (min: number): string => {
+  const m = Math.round(min);
+  return `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')}`;
+};
+
+const pillName = (nameHi: string): string =>
+  nameHi === 'राहुकाल' ? 'राहु काल' : nameHi.replace(/ (काल|मुहूर्त)$/, '');
 
 function formatHindiDate(d: Date): string {
   const weekdays = [
@@ -245,31 +288,9 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
     return computeDailyRashifal(panchang, targetIdx, nakIdx);
   }, [panchang, activeRashiIdx, hasRealBirthDetails, kundali]);
 
-  // Rahu Kaal and Abhijit Muhurat
-  const rahuKaal = useMemo(() => {
-    return panchang.ashubhKaals.find((k) => k.id === 'rahu-kaal');
-  }, [panchang]);
-
   const abhijitMuhurat = useMemo(() => {
     return panchang.shubhMuhurats.find((m) => m.id === 'abhijit');
   }, [panchang]);
-
-  // Live status line
-  const liveStatusText = useMemo(() => {
-    if (rahuKaal && nowMinutes >= rahuKaal.startMinutes && nowMinutes <= rahuKaal.endMinutes) {
-      const left = rahuKaal.endMinutes - nowMinutes;
-      return `राहु काल चल रहा है, ${left} मिनट बाकी (सावधानी रखें)`;
-    }
-    if (
-      abhijitMuhurat &&
-      nowMinutes >= abhijitMuhurat.startMinutes &&
-      nowMinutes <= abhijitMuhurat.endMinutes
-    ) {
-      const left = abhijitMuhurat.endMinutes - nowMinutes;
-      return `अभिजीत मुहूर्त चल रहा है, ${left} मिनट बाकी (शुभ व श्रेष्ठ समय)`;
-    }
-    return 'अभी समय सामान्य है';
-  }, [rahuKaal, abhijitMuhurat, nowMinutes]);
 
   const handleSaveToJournalFromHome = (payload: JournalSavePayload) => {
     const existing = loadDecisionJournal();
@@ -308,19 +329,15 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
   const sunriseMin = panchang.sunriseMinutes || 360;
   const sunsetMin = panchang.sunsetMinutes || 1080;
 
-  const [timeTableView, setTimeTableView] = useState<'major' | 'choghadiya'>('major');
-
   // Major daytime auspicious & inauspicious Kaals (सूर्योदय से सूर्यास्त तक)
   const daytimeKaalList = useMemo(() => {
     const list: Array<{
       id: string;
       nameHi: string;
-      type: 'shubh' | 'ashubh' | 'samanya';
-      typeLabel: string;
+      level: TimePillLevel;
       startMinutes: number;
       endMinutes: number;
       guidanceHi: string;
-      iconType: 'shubh' | 'ashubh' | 'samanya';
     }> = [];
 
     // Ashubh kaals falling in daytime
@@ -330,8 +347,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
         list.push({
           id: k.id,
           nameHi: k.nameHi,
-          type: isSamanya ? 'samanya' : 'ashubh',
-          typeLabel: isSamanya ? 'सावधानी' : 'अशुभ (वर्ज्य)',
+          level: isSamanya ? 'samanya' : 'ashubh',
           startMinutes: Math.max(sunriseMin, k.startMinutes),
           endMinutes: Math.min(sunsetMin, k.endMinutes),
           guidanceHi:
@@ -342,7 +358,6 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
                 : k.id === 'gulika'
                   ? 'केवल नियमित कार्य करें, नए जोखिम से बचें'
                   : 'मांगलिक कार्य व यात्रा से परहेज रखें',
-          iconType: isSamanya ? 'samanya' : 'ashubh',
         });
       }
     });
@@ -354,8 +369,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
         list.push({
           id: m.id,
           nameHi: m.nameHi,
-          type: 'shubh',
-          typeLabel: m.quality === 'ati-shubh' ? 'अति शुभ' : 'शुभ',
+          level: m.quality === 'ati-shubh' ? 'ati-shubh' : 'shubh',
           startMinutes: Math.max(sunriseMin, m.startMinutes),
           endMinutes: Math.min(sunsetMin, m.endMinutes),
           guidanceHi:
@@ -368,7 +382,6 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
                   : m.id === 'godhuli'
                     ? 'संध्या दीपदान, आरती व सत्संग'
                     : 'उपासना व शांत कार्य',
-          iconType: 'shubh',
         });
       }
     });
@@ -376,32 +389,6 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
     list.sort((a, b) => a.startMinutes - b.startMinutes);
     return list;
   }, [panchang.ashubhKaals, panchang.shubhMuhurats, sunriseMin, sunsetMin]);
-
-  // Daytime Choghadiya table (8 periods from sunrise to sunset)
-  const daytimeChoghadiyaList = useMemo(() => {
-    return panchang.dayChoghadiya.map((chog) => {
-      const isShubh = chog.quality === 'ati-shubh' || chog.quality === 'shubh';
-      const isAshubh = chog.quality === 'ashubh';
-      return {
-        id: chog.id,
-        nameHi: `${chog.nameHi} चौघड़िया`,
-        startMinutes: chog.startMinutes,
-        endMinutes: chog.endMinutes,
-        type: (isShubh ? 'shubh' : isAshubh ? 'ashubh' : 'samanya') as
-          | 'shubh'
-          | 'ashubh'
-          | 'samanya',
-        typeLabel: chog.qualityLabelHi,
-        guidanceHi:
-          chog.descriptionHi ||
-          (isShubh ? 'शुभ व फलदायी समय' : isAshubh ? 'अशुभ समय, टालें' : 'सामान्य गति'),
-        iconType: (isShubh ? 'shubh' : isAshubh ? 'ashubh' : 'samanya') as
-          | 'shubh'
-          | 'ashubh'
-          | 'samanya',
-      };
-    });
-  }, [panchang.dayChoghadiya]);
 
   return (
     <div className="min-h-screen bg-background text-foreground antialiased selection:bg-amber-500/20">
@@ -443,6 +430,55 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
             </button>
           </div>
         </header>
+
+        {/* Section 1: आज का सही समय (पतली पिल्स) */}
+        <section className="bg-card border border-border rounded-xl p-3 sm:p-4 shadow-xs space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <h2 className="text-base sm:text-lg font-bold text-foreground">आज का सही समय</h2>
+              <span className="hidden sm:inline text-xs text-muted-foreground">
+                · सूर्योदय से सूर्यास्त
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-amber-900 dark:text-amber-200 bg-amber-500/10 border border-amber-300/60 dark:border-amber-500/30 rounded-lg px-2 py-1">
+              <span className="inline-flex items-center gap-1">
+                <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                {formatTimeShortHi(sunriseMin)}
+              </span>
+              <span className="text-muted-foreground">–</span>
+              <span>{formatTimeShortHi(sunsetMin)}</span>
+            </div>
+          </div>
+
+          {/* पतली पिल्स: निशान + नाम + समय। लाल = अशुभ, पीला = सावधानी, हरा = शुभ, गहरा हरा = अति शुभ */}
+          <ul className="flex flex-wrap gap-1.5" aria-label="आज के शुभ-अशुभ समय">
+            {daytimeKaalList.map((row) => {
+              const isActive = nowMinutes >= row.startMinutes && nowMinutes < row.endMinutes;
+              const isPassed = nowMinutes >= row.endMinutes;
+              const style = TIME_PILL_STYLES[row.id === 'rahu-kaal' ? 'rahu' : row.level];
+              const Icon = style.icon;
+              return (
+                <li
+                  key={row.id}
+                  title={`${style.labelHi}: ${row.guidanceHi}`}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs leading-tight whitespace-nowrap ${style.className} ${
+                    isActive ? 'ring-2 ring-amber-500 ring-offset-1 ring-offset-card' : ''
+                  } ${isPassed ? 'opacity-60' : ''}`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span className="sr-only">{style.labelHi}:</span>
+                  <span className="font-bold">{pillName(row.nameHi)}</span>
+                  <span className="font-semibold tabular-nums">
+                    {pillTime(row.startMinutes)}–{pillTime(row.endMinutes)}
+                  </span>
+                  {isActive && <span className="font-bold">· अभी</span>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
 
         {/* एक ही लाइन: किसकी कुंडली चल रही है (ड्रॉपडाउन) और आगे पेंसिल; नया व्यक्ति उसी पॉपअप में जुड़ता है */}
         {!isFirstVisit && (
@@ -552,7 +588,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           </section>
         )}
 
-        {/* Section 1: आज का राशिफल (Compact Table Form) */}
+        {/* Section 2: आज का राशिफल (Compact Table Form) */}
         {!isFirstVisit && activeRashiIdx !== null && (
           <section className="bg-card border border-border rounded-xl p-3 sm:p-4 shadow-xs space-y-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -679,212 +715,24 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           </section>
         )}
 
-        {/* Section 2: आज का सही समय (Compact Colored Table Form) */}
-        <section className="bg-card border border-border rounded-xl p-3 sm:p-4 shadow-xs space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-              <h2 className="text-base sm:text-lg font-bold text-foreground">आज का सही समय</h2>
-              <span className="hidden sm:inline text-xs text-muted-foreground">
-                · सूर्योदय से सूर्यास्त
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-amber-900 dark:text-amber-200 bg-amber-500/10 border border-amber-300/60 dark:border-amber-500/30 rounded-lg px-2 py-1">
-              <span className="inline-flex items-center gap-1">
-                <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                {formatTimeShortHi(sunriseMin)}
-              </span>
-              <span className="text-muted-foreground">–</span>
-              <span>{formatTimeShortHi(sunsetMin)}</span>
-            </div>
-          </div>
-
-          {/* Compact Key Times & Live Status Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-            <div className="px-2.5 py-1.5 rounded-lg border border-rose-300/70 dark:border-rose-500/30 bg-rose-50/75 dark:bg-rose-950/25 flex items-center justify-between gap-2">
-              <span className="font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1">
-                <XCircle className="w-3.5 h-3.5 shrink-0" />
-                राहु काल
-              </span>
-              <span className="font-mono font-bold text-foreground whitespace-nowrap">
-                {rahuKaal
-                  ? `${formatTimeShortHi(rahuKaal.startMinutes)}–${formatTimeShortHi(rahuKaal.endMinutes)}`
-                  : '—'}
-              </span>
-            </div>
-
-            <div className="px-2.5 py-1.5 rounded-lg border border-emerald-300/70 dark:border-emerald-500/30 bg-emerald-50/75 dark:bg-emerald-950/25 flex items-center justify-between gap-2">
-              <span className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                अभिजीत
-              </span>
-              <span className="font-mono font-bold text-foreground whitespace-nowrap">
-                {abhijitMuhurat
-                  ? `${formatTimeShortHi(abhijitMuhurat.startMinutes)}–${formatTimeShortHi(abhijitMuhurat.endMinutes)}`
-                  : 'आज नहीं'}
-              </span>
-            </div>
-
-            <div className="px-2.5 py-1.5 rounded-lg bg-muted/60 border border-border flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
-              <span className="font-semibold text-foreground truncate" title={liveStatusText}>
-                {liveStatusText}
-              </span>
-            </div>
-          </div>
-
-          {/* Compact Switcher: प्रमुख काल vs चौघड़िया */}
-          <div className="flex items-center rounded-lg p-0.5 bg-muted/80 border border-border">
-            <button
-              type="button"
-              onClick={() => setTimeTableView('major')}
-              className={`flex-1 py-1.5 px-2.5 rounded-md text-xs font-bold transition-all min-h-[36px] ${
-                timeTableView === 'major'
-                  ? 'bg-card text-foreground shadow-xs border border-border'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              प्रमुख शुभ-अशुभ काल
-            </button>
-            <button
-              type="button"
-              onClick={() => setTimeTableView('choghadiya')}
-              className={`flex-1 py-1.5 px-2.5 rounded-md text-xs font-bold transition-all min-h-[36px] ${
-                timeTableView === 'choghadiya'
-                  ? 'bg-card text-foreground shadow-xs border border-border'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              दिन का चौघड़िया (८ पहर)
-            </button>
-          </div>
-
-          {/* Compact Colored Table for Daytime Shubh & Ashubh Kaals */}
-          <div className="border border-border/80 rounded-lg overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-muted/75 text-[11px] font-bold text-muted-foreground border-b border-border">
-                    <th scope="col" className="py-1.5 px-2">समय</th>
-                    <th scope="col" className="py-1.5 px-2">काल / मुहूर्त</th>
-                    <th scope="col" className="py-1.5 px-2">प्रकार</th>
-                    <th scope="col" className="py-1.5 px-2">फल / मार्गदर्शन</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {(timeTableView === 'major' ? daytimeKaalList : daytimeChoghadiyaList).map((row) => {
-                    const isActive = nowMinutes >= row.startMinutes && nowMinutes <= row.endMinutes;
-                    const isPassed = nowMinutes > row.endMinutes;
-
-                    const rowBgClass =
-                      row.type === 'shubh'
-                        ? 'bg-emerald-50/75 dark:bg-emerald-950/25 border-l-4 border-l-emerald-500'
-                        : row.type === 'ashubh'
-                          ? 'bg-rose-50/80 dark:bg-rose-950/25 border-l-4 border-l-rose-500'
-                          : 'bg-amber-50/70 dark:bg-amber-950/20 border-l-4 border-l-amber-500';
-
-                    const activeRingClass = isActive
-                      ? 'ring-2 ring-inset ring-amber-500/80 font-semibold'
-                      : isPassed
-                        ? 'opacity-80'
-                        : '';
-
-                    const badgeClass =
-                      row.type === 'shubh'
-                        ? 'bg-emerald-600/15 text-emerald-900 dark:text-emerald-200 border border-emerald-500/40'
-                        : row.type === 'ashubh'
-                          ? 'bg-rose-600/15 text-rose-900 dark:text-rose-200 border border-rose-500/40'
-                          : 'bg-amber-600/15 text-amber-900 dark:text-amber-200 border border-amber-500/40';
-
-                    const dotColor =
-                      row.type === 'shubh'
-                        ? 'bg-emerald-500'
-                        : row.type === 'ashubh'
-                          ? 'bg-rose-500'
-                          : 'bg-amber-500';
-
-                    return (
-                      <tr
-                        key={row.id}
-                        className={`transition-colors ${rowBgClass} ${activeRingClass}`}
-                      >
-                        <td className="py-1.5 px-2 whitespace-nowrap font-mono font-bold text-foreground">
-                          <div className="flex items-center gap-1">
-                            <span className={`w-1.5 h-1.5 rounded-full ${dotColor} shrink-0`} />
-                            <span>
-                              {formatTimeShortHi(row.startMinutes)}–{formatTimeShortHi(row.endMinutes)}
-                            </span>
-                            {isActive && (
-                              <span className="ml-1 text-[10px] font-bold text-amber-700 dark:text-amber-300">
-                                (अभी)
-                              </span>
-                            )}
-                          </div>
-                        </td>
-
-                        <td className="py-1.5 px-2 font-bold text-foreground whitespace-nowrap">
-                          {row.nameHi}
-                        </td>
-
-                        <td className="py-1.5 px-2 whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeClass}`}
-                          >
-                            {row.type === 'shubh' ? (
-                              <CheckCircle2 className="w-3 h-3 shrink-0" />
-                            ) : row.type === 'ashubh' ? (
-                              <XCircle className="w-3 h-3 shrink-0" />
-                            ) : (
-                              <AlertCircle className="w-3 h-3 shrink-0" />
-                            )}
-                            <span>{row.typeLabel}</span>
-                          </span>
-                        </td>
-
-                        <td className="py-1.5 px-2 text-muted-foreground leading-snug">
-                          {row.guidanceHi}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        {/* सब इंजनों का मिला-जुला नतीजा (जन्म विवरण होने पर) */}
-        {hasRealBirthDetails && <CombinedVerdictCard />}
-
         {/* Section 3: सर्व-शास्त्र कालखंड निर्णय (All-14-Shastra Time-Span Analyzer) */}
-        <section className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-foreground">
-                {isEn
-                  ? 'All-Shastra Time-Span Verdict'
-                  : 'सर्व-शास्त्र कालखंड निर्णय'}
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                {hasRealBirthDetails
-                  ? `${profile.name ? `${profile.name} · ` : ''}${isEn ? 'Synced with your birth chart & active Dasha' : 'आपकी जन्म कुंडली व सक्रिय दशा के अनुसार संयुक्त विश्लेषण'}`
-                  : isEn
-                    ? 'Add your birth details for fully personalized Dasha, Gochar & Shastra timing.'
-                    : 'सटीक व्यक्तिगत कुंडली, दशा व गोचर निर्णय के लिए अपना जन्म विवरण जोड़ें।'}
-              </p>
-            </div>
+        <section className="space-y-2">
+          {!hasRealBirthDetails && (
             <button
               type="button"
-              onClick={() => openBirthForm(hasRealBirthDetails ? 'edit' : 'single')}
-              className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1 min-h-[36px] px-1 shrink-0 cursor-pointer"
+              onClick={() => openBirthForm('single')}
+              className="w-full min-h-[44px] px-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-left text-xs font-semibold text-foreground inline-flex items-center gap-2"
             >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>{hasRealBirthDetails ? 'विवरण बदलें' : 'जन्म विवरण जोड़ें'}</span>
+              <Edit3 className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-300" />
+              <span>
+                {isEn
+                  ? 'Add birth details to make the result below personal to you.'
+                  : 'नीचे का नतीजा आपके लिए सटीक हो, इसके लिए जन्म विवरण जोड़ें।'}
+              </span>
             </button>
-          </div>
-
+          )}
           <AllShastraTimeSpanView
+            compact
             kundali={kundali}
             ashtakavargaReport={ashtakavargaReport}
             profile={profile}

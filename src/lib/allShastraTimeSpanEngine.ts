@@ -163,11 +163,37 @@ export interface AllShastraTimeSpanReport {
   dontsEn: string[];
   remediesHi: string[];
   remediesEn: string[];
+  /** सिंपल मोड के लिए वही नतीजा आम बोलचाल में, तकनीकी शब्दों के बिना */
+  easy: { hi: EasySpanReading; en: EasySpanReading };
   usedRealScans: {
     palm: boolean;
     thumb: boolean;
     samudrika: boolean;
   };
+}
+
+export interface EasySpanReading {
+  verdict: string;
+  dos: string[];
+  donts: string[];
+  remedies: string[];
+  peakWhen: string;
+  peakUse: string;
+  cautionWhen: string;
+  cautionUse: string;
+}
+
+/** "27 दिसंबर" या छोटी अवधि में "24 दिसंबर, शाम 4:30 बजे" */
+export function formatEasyMoment(iso: string, withTime: boolean, isEn: boolean): string {
+  const d = new Date(iso);
+  const locale = isEn ? 'en-IN' : 'hi-IN-u-nu-latn';
+  const day = d.toLocaleDateString(locale, { day: 'numeric', month: 'long' });
+  if (!withTime) return day;
+  const h = d.getHours();
+  const clock = `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
+  if (isEn) return `${day}, ${clock} ${h < 12 ? 'am' : 'pm'}`;
+  const part = h < 4 ? 'रात' : h < 12 ? 'सुबह' : h < 16 ? 'दोपहर' : h < 20 ? 'शाम' : 'रात';
+  return `${day}, ${part} ${clock} बजे`;
 }
 
 function clamp(v: number, min = 24, max = 96): number {
@@ -1289,6 +1315,70 @@ export function evaluateAllShastrasForTimeSpan(
     `Evening (Reset): Pause before reactive replies or impulse buys, spend 20 screen-free minutes with family, and keep sleep regular.`,
   ];
 
+  const buildEasy = (isEn: boolean): EasySpanReading => {
+    const peakWhen = formatEasyMoment(peakWindow.isoDateTime, isIntraday, isEn);
+    const cautionWhen = formatEasyMoment(cautionWindow.isoDateTime, isIntraday, isEn);
+    const nums = [...new Set(personalLuckyNums)].join(', ');
+    if (isEn) {
+      return {
+        verdict:
+          verdictTier === 'ati-uttam' || verdictTier === 'uttam'
+            ? 'A good time. Your effort should show results, so go ahead with what you planned.'
+            : verdictTier === 'madhyam'
+              ? 'A mixed time. Daily work will move along; keep big decisions for the best day.'
+              : 'A time to go slow. Look after current work and avoid new risks.',
+        dos: [
+          `Keep your most important work for ${peakWhen}.`,
+          `Face ${personalDirObj?.nameEn ?? 'North-East'} while working.`,
+          `Your lucky numbers: ${nums}.`,
+        ],
+        donts: [
+          `Avoid arguments, lending and haste around ${cautionWhen}.`,
+          dishaShoolMatches > 0
+            ? 'Put off long trips that are not necessary.'
+            : 'Do not sign new money deals during Rahu Kaal.',
+        ],
+        remedies: [
+          'Say a short prayer or give a small donation in the morning.',
+          'Offer water to the rising Sun, or feed birds or cows.',
+          'Breathe slowly for 5 minutes before important work.',
+        ],
+        peakWhen,
+        peakUse: 'Good for meetings, decisions and new starts.',
+        cautionWhen,
+        cautionUse: 'Do only routine work; do not promise in a hurry.',
+      };
+    }
+    return {
+      verdict:
+        verdictTier === 'ati-uttam' || verdictTier === 'uttam'
+          ? 'समय अच्छा है। मेहनत का फल दिखेगा, सोचा हुआ काम आगे बढ़ाएँ।'
+          : verdictTier === 'madhyam'
+            ? 'समय मिला-जुला है। रोज़ के काम चलते रहेंगे, बड़े फ़ैसले सबसे अच्छे दिन के लिए रखें।'
+            : 'अभी धीरे चलने का समय है। चल रहे काम सँभालें, नया जोखिम न लें।',
+      dos: [
+        `सबसे ज़रूरी काम ${peakWhen} के लिए रखें।`,
+        `काम करते समय मुँह ${personalDirObj?.nameHi ?? 'उत्तर-पूर्व'} की ओर रखें।`,
+        `आपके शुभ अंक: ${nums}।`,
+      ],
+      donts: [
+        `${cautionWhen} के आसपास बहस, उधार और जल्दबाज़ी से बचें।`,
+        dishaShoolMatches > 0
+          ? 'जो लंबी यात्रा ज़रूरी न हो, उसे टाल दें।'
+          : 'राहु काल में पैसों का नया समझौता न करें।',
+      ],
+      remedies: [
+        `सुबह ${activeMahaPlanet} का मंत्र जपें या छोटा-सा दान करें।`,
+        lkRemedyLine,
+        'ज़रूरी काम से पहले 5 मिनट धीरे-धीरे गहरी साँस लें।',
+      ],
+      peakWhen,
+      peakUse: 'मीटिंग, बड़ा फ़ैसला या नई शुरुआत के लिए अच्छा।',
+      cautionWhen,
+      cautionUse: 'सिर्फ़ रोज़ के काम करें, जल्दी में वादा न करें।',
+    };
+  };
+
   const formulaStr = `Avg(14-Shastras Weighted · Agreement ${shastraConsensus.agreementPct}% · σ=${shastraConsensus.spreadStdDev}) = ${overallScore}%`;
 
   return {
@@ -1326,6 +1416,7 @@ export function evaluateAllShastrasForTimeSpan(
     dontsEn,
     remediesHi,
     remediesEn,
+    easy: { hi: buildEasy(false), en: buildEasy(true) },
     usedRealScans: {
       palm: palmUsedReal,
       thumb: thumbUsedReal,

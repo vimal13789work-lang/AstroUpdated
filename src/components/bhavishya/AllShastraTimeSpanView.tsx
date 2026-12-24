@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Ban, Bookmark, BookmarkCheck, CheckCircle2, Flower2 } from 'lucide-react';
 import type { AshtakavargaReport } from '../../lib/ashtakavarga';
 import {
   evaluateAllShastrasForTimeSpan,
+  formatEasyMoment,
   type AllShastraTimeSpanReport,
   type ShastraCategoryGroup,
 } from '../../lib/allShastraTimeSpanEngine';
@@ -29,6 +31,8 @@ interface AllShastraTimeSpanViewProps {
   languageMode: AppLanguageMode;
   onSaveToJournal: (payload: JournalSavePayload) => void;
   onChangeSubView: (sub: BhavishyaSubViewId) => void;
+  /** सिंपल मोड: सब कुछ एक छोटे कार्ड में, आम बोलचाल की भाषा में */
+  compact?: boolean;
 }
 
 function toDateTimeLocalValue(d: Date): string {
@@ -65,6 +69,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
   languageMode,
   onSaveToJournal,
   onChangeSubView,
+  compact = false,
 }) => {
   const isEn = languageMode === 'en';
   const { numeralStyle } = useAppSettings();
@@ -250,6 +255,236 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
       : status === 'balanced'
         ? 'text-amber-700 dark:text-amber-300 border-amber-600/35 bg-amber-50/70 dark:bg-amber-950/30'
         : 'text-rose-700 dark:text-rose-300 border-rose-600/35 bg-rose-50/70 dark:bg-rose-950/30';
+
+  if (compact) {
+    const easy = isEn ? report.easy.en : report.easy.hi;
+    const spanMs = Date.parse(report.endDateIso) - Date.parse(report.startDateIso);
+    const intraday = spanMs <= 36 * 3_600_000;
+    const barLabel = (iso: string) => {
+      const d = new Date(iso);
+      return intraday
+        ? `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`
+        : `${d.getDate()}/${d.getMonth() + 1}`;
+    };
+    // मोबाइल पर कैलेंडर का निशान छुपा है, इसलिए खाने पर कहीं भी टैप से पिकर खुले
+    const openPicker = (e: React.MouseEvent<HTMLInputElement>) => {
+      try {
+        e.currentTarget.showPicker?.();
+      } catch {
+        // पुराने ब्राउज़र: सामान्य इनपुट ही चलेगा
+      }
+    };
+    const inputClass =
+      'w-full min-w-0 h-11 px-1.5 sm:px-3 rounded-lg border border-border bg-background text-[11px] tracking-tight sm:tracking-normal sm:text-sm tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-amber-500 max-sm:[&::-webkit-calendar-picker-indicator]:hidden';
+    const lists = [
+      {
+        id: 'do',
+        icon: CheckCircle2,
+        title: isEn ? 'What to do' : 'इस अवधि में क्या करें',
+        lines: easy.dos,
+        tone: 'text-emerald-700 dark:text-emerald-300',
+      },
+      {
+        id: 'avoid',
+        icon: Ban,
+        title: isEn ? 'What to avoid' : 'क्या टालें / सावधानियाँ',
+        lines: easy.donts,
+        tone: 'text-rose-700 dark:text-rose-300',
+      },
+      {
+        id: 'remedy',
+        icon: Flower2,
+        title: isEn ? 'Simple remedies' : 'एकीकृत शास्त्र उपाय',
+        lines: easy.remedies,
+        tone: 'text-amber-800 dark:text-amber-300',
+      },
+    ];
+    const windows = [
+      {
+        id: 'peak',
+        title: isEn ? 'Best time' : 'सर्वोत्तम प्रबल उप-अवधि',
+        when: easy.peakWhen,
+        use: easy.peakUse,
+        score: report.peakWindow.score,
+        box: 'bg-emerald-50 dark:bg-emerald-950/30',
+        tone: 'text-emerald-800 dark:text-emerald-300',
+      },
+      {
+        id: 'caution',
+        title: isEn ? 'Be careful' : 'सावधानी उप-अवधि',
+        when: easy.cautionWhen,
+        use: easy.cautionUse,
+        score: report.cautionWindow.score,
+        box: 'bg-rose-50 dark:bg-rose-950/30',
+        tone: 'text-rose-800 dark:text-rose-300',
+      },
+    ];
+
+    return (
+      <div className="flex flex-col gap-4">
+        {/* तारीख़-समय: सब कुछ एक ही रो में */}
+        <section className="bg-card border border-border rounded-xl p-3 flex flex-col gap-2">
+          <h2 className="text-base font-bold text-foreground">
+            {isEn ? 'Choose start and end date-time' : 'आरंभ से समाप्ति तिथि-समय चुनें'}
+          </h2>
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-1.5 items-center">
+            <input
+              type="datetime-local"
+              aria-label={isEn ? 'Start' : 'आरंभ'}
+              value={draftStartStr}
+              onClick={openPicker}
+              onChange={(e) => setDraftStartStr(e.target.value)}
+              className={inputClass}
+            />
+            <input
+              type="datetime-local"
+              aria-label={isEn ? 'End' : 'समाप्ति'}
+              value={draftEndStr}
+              onClick={openPicker}
+              onChange={(e) => setDraftEndStr(e.target.value)}
+              className={inputClass}
+            />
+            <button
+              type="button"
+              onClick={handleAnalyzeClick}
+              className={`h-11 px-3 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-sm font-bold whitespace-nowrap ${
+                hasUnappliedChanges ? 'ring-2 ring-amber-500 ring-offset-1 ring-offset-card' : ''
+              }`}
+            >
+              {isEn ? 'Show' : 'देखें'}
+            </button>
+          </div>
+          <div className="flex gap-1.5">
+            {(
+              [
+                { id: '3h', hi: '3 घंटे', en: '3 hr' },
+                { id: 'today', hi: 'आज', en: 'Today' },
+                { id: '7d', hi: '7 दिन', en: '7 d' },
+                { id: '30d', hi: '30 दिन', en: '30 d' },
+                { id: '3m', hi: '3 माह', en: '3 mo' },
+                { id: '1y', hi: '1 वर्ष', en: '1 yr' },
+              ] as { id: PresetId; hi: string; en: string }[]
+            ).map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={activePreset === p.id}
+                onClick={() => applyPreset(p.id)}
+                className={`flex-1 min-h-[36px] rounded-full border text-xs font-semibold whitespace-nowrap ${
+                  activePreset === p.id
+                    ? 'border-amber-600 bg-amber-500/15 text-amber-900 dark:text-amber-200'
+                    : 'border-border text-muted-foreground'
+                }`}
+              >
+                {isEn ? p.en : p.hi}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* सारे नतीजे एक ही कार्ड में */}
+        <section className="bg-card border border-border rounded-xl overflow-hidden">
+          <div className="flex items-center justify-between gap-2 pl-3 pr-1 pt-1">
+            <h2 className="text-base font-bold text-foreground">
+              {isEn ? 'All-Shastra time-span result' : 'सर्व-शास्त्र कालखंड निर्णय'}
+            </h2>
+            <button
+              type="button"
+              onClick={handleSaveVerdict}
+              aria-label={justSaved ? (isEn ? 'Saved to journal' : 'डायरी में सहेजा गया') : isEn ? 'Save to journal' : 'डायरी में सहेजें'}
+              className="w-11 h-11 inline-flex items-center justify-center text-muted-foreground hover:text-foreground"
+            >
+              {justSaved ? <BookmarkCheck className="w-5 h-5" /> : <Bookmark className="w-5 h-5" />}
+            </button>
+          </div>
+
+          <div className="px-3 pb-3 grid sm:grid-cols-3 gap-x-4 gap-y-2.5">
+            {lists.map((l) => (
+              <div key={l.id}>
+                <h3 className={`flex items-center gap-1 text-sm font-bold ${l.tone}`}>
+                  <l.icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  {l.title}
+                </h3>
+                <ul className="mt-0.5 pl-[21px] flex flex-col gap-0.5 text-[13px] leading-snug text-foreground">
+                  {l.lines.map((line) => (
+                    <li key={line}>{fmt(line)}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 border-y border-border divide-x divide-border">
+            {windows.map((w) => (
+              <div key={w.id} className={`px-3 py-2 ${w.box}`}>
+                <h3 className={`text-xs font-bold ${w.tone}`}>{w.title}</h3>
+                <p className="text-sm font-bold text-foreground">
+                  {fmt(w.when)} <span className={`tabular-nums ${w.tone}`}>{fmt(w.score)}%</span>
+                </p>
+                <p className="text-xs leading-snug text-foreground/80">{w.use}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="px-3 pt-2.5 pb-2">
+            <h3 className="text-xs font-bold text-foreground">
+              {isEn ? 'Ups and downs in this period' : 'संयुक्त ग्रह-बल व मुहूर्त उतार-चढ़ाव ग्राफ़'}
+            </h3>
+            <div className="mt-1.5 flex items-end gap-1.5">
+              {report.checkpoints.map((cp, idx) => (
+                <button
+                  key={cp.isoDateTime}
+                  type="button"
+                  aria-pressed={idx === selectedCheckpointIdx}
+                  aria-label={`${formatEasyMoment(cp.isoDateTime, intraday, isEn)}: ${cp.score}%`}
+                  onClick={() => setSelectedCheckpointIdx(idx)}
+                  className="flex-1 min-w-0 flex flex-col items-center gap-0.5 text-[11px] tabular-nums text-foreground"
+                >
+                  <span className="font-bold">{fmt(cp.score)}</span>
+                  <span className="w-full h-12 flex items-end">
+                    <span
+                      className={`w-full rounded-t ${scoreBarClass(cp.score)} ${
+                        idx === selectedCheckpointIdx ? '' : 'opacity-60'
+                      }`}
+                      style={{ height: `${cp.score}%` }}
+                    />
+                  </span>
+                  <span className={idx === selectedCheckpointIdx ? 'font-bold' : 'text-muted-foreground'}>
+                    {fmt(barLabel(cp.isoDateTime))}
+                  </span>
+                </button>
+              ))}
+            </div>
+            {activeCheckpoint && (
+              <p className="mt-1.5 text-xs leading-snug text-foreground/80">
+                <strong className="text-foreground">
+                  {fmt(formatEasyMoment(activeCheckpoint.isoDateTime, intraday, isEn))}:
+                </strong>{' '}
+                {isEn ? activeCheckpoint.practicalStepEn : activeCheckpoint.practicalStepHi}
+              </p>
+            )}
+          </div>
+
+          <div className="px-3 py-2.5 border-t border-border bg-amber-50 dark:bg-amber-950/25">
+            <p className="text-sm font-bold text-foreground">
+              {isEn ? report.verdictLabelEn : report.verdictLabelHi}{' '}
+              <span className={`tabular-nums ${scoreToneClass(report.overallScore)}`}>
+                {fmt(report.overallScore)}%
+              </span>
+            </p>
+            <p className="text-[13px] leading-snug text-foreground">
+              {easy.verdict}{' '}
+              <span className="text-foreground/75">
+                {isEn
+                  ? `${report.favorableCount} of 14 shastras agree.`
+                  : fmt(`14 में से ${report.favorableCount} शास्त्र पक्ष में हैं।`)}
+              </span>
+            </p>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <section className="flex flex-col gap-5">
