@@ -641,7 +641,7 @@ export const AshtakavargaBenchmarkReport: React.FC = () => {
             return (
               <div className="rounded border border-light-tertiary/30 dark:border-dark-tertiary/30 bg-light-tertiary/6 dark:bg-dark-tertiary/10 p-3 flex flex-col gap-1 text-body-sm">
                 <span className="font-title text-title-sm text-light-tertiary dark:text-dark-tertiary">
-                  आम बोलचाल में अर्थ · दैनिक जीवन में उपयोग
+                  दैनिक जीवन में उपयोग
                 </span>
                 <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                   {houseGuide.plainMeaningHi}

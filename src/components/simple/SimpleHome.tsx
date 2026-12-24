@@ -464,7 +464,9 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
                   key={row.id}
                   title={`${style.labelHi}: ${row.guidanceHi}`}
                   className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs leading-tight whitespace-nowrap ${style.className} ${
-                    isActive ? 'ring-2 ring-amber-500 ring-offset-1 ring-offset-card' : ''
+                    isActive
+                      ? 'mx-1 my-0.5 shadow-[0_0_0_4px_#facc15,0_0_0_5px_#854d0e,0_0_12px_4px_rgba(250,204,21,0.6)]'
+                      : ''
                   } ${isPassed ? 'opacity-60' : ''}`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -473,7 +475,11 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
                   <span className="font-semibold tabular-nums">
                     {pillTime(row.startMinutes)}–{pillTime(row.endMinutes)}
                   </span>
-                  {isActive && <span className="font-bold">· अभी</span>}
+                  {isActive && (
+                    <span className="rounded-full bg-yellow-400 px-1.5 font-extrabold text-black">
+                      अभी
+                    </span>
+                  )}
                 </li>
               );
             })}
@@ -700,7 +706,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
 
             <div className="rounded-lg border border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/25 px-3 py-2 text-xs leading-snug text-foreground space-y-1">
               <div className="font-bold text-emerald-800 dark:text-emerald-300">
-                आम बोलचाल में अर्थ · आज दैनिक जीवन में कैसे अपनाएँ
+                आज दैनिक जीवन में कैसे अपनाएँ
               </div>
               <p>
                 {dailyRashifal.forecast.toneLevel === 'sanyam'

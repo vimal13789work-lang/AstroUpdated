@@ -1323,10 +1323,10 @@ export function evaluateAllShastrasForTimeSpan(
       return {
         verdict:
           verdictTier === 'ati-uttam' || verdictTier === 'uttam'
-            ? 'A good time. Your effort should show results, so go ahead with what you planned.'
+            ? 'A good time; go ahead with your plans.'
             : verdictTier === 'madhyam'
-              ? 'A mixed time. Daily work will move along; keep big decisions for the best day.'
-              : 'A time to go slow. Look after current work and avoid new risks.',
+              ? 'A mixed time; keep big decisions for the best day.'
+              : 'Go slow and avoid new risks.',
         dos: [
           `Keep your most important work for ${peakWhen}.`,
           `Face ${personalDirObj?.nameEn ?? 'North-East'} while working.`,
@@ -1352,10 +1352,10 @@ export function evaluateAllShastrasForTimeSpan(
     return {
       verdict:
         verdictTier === 'ati-uttam' || verdictTier === 'uttam'
-          ? 'समय अच्छा है। मेहनत का फल दिखेगा, सोचा हुआ काम आगे बढ़ाएँ।'
+          ? 'समय अच्छा है, सोचा हुआ काम आगे बढ़ाएँ।'
           : verdictTier === 'madhyam'
-            ? 'समय मिला-जुला है। रोज़ के काम चलते रहेंगे, बड़े फ़ैसले सबसे अच्छे दिन के लिए रखें।'
-            : 'अभी धीरे चलने का समय है। चल रहे काम सँभालें, नया जोखिम न लें।',
+            ? 'समय मिला-जुला है, बड़े फ़ैसले अच्छे दिन पर रखें।'
+            : 'अभी धीरे चलें, नया जोखिम न लें।',
       dos: [
         `सबसे ज़रूरी काम ${peakWhen} के लिए रखें।`,
         `काम करते समय मुँह ${personalDirObj?.nameHi ?? 'उत्तर-पूर्व'} की ओर रखें।`,

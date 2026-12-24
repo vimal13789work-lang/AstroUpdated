@@ -301,6 +301,19 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
     ];
     const windows = [
       {
+        id: 'overall',
+        title: isEn ? report.verdictLabelEn : report.verdictLabelHi,
+        when: isEn ? 'Whole period' : 'पूरी अवधि',
+        use: `${easy.verdict} ${
+          isEn
+            ? `${report.favorableCount} of 14 shastras agree.`
+            : `14 में से ${report.favorableCount} शास्त्र पक्ष में।`
+        }`,
+        score: report.overallScore,
+        box: 'bg-amber-50 dark:bg-amber-950/30',
+        tone: 'text-amber-900 dark:text-amber-300',
+      },
+      {
         id: 'peak',
         title: isEn ? 'Best time' : 'सर्वोत्तम प्रबल उप-अवधि',
         when: easy.peakWhen,
@@ -414,14 +427,13 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
             ))}
           </div>
 
-          <div className="grid grid-cols-2 border-y border-border divide-x divide-border">
+          <div className="grid grid-cols-3 border-y border-border divide-x divide-border">
             {windows.map((w) => (
-              <div key={w.id} className={`px-3 py-2 ${w.box}`}>
-                <h3 className={`text-xs font-bold ${w.tone}`}>{w.title}</h3>
-                <p className="text-sm font-bold text-foreground">
-                  {fmt(w.when)} <span className={`tabular-nums ${w.tone}`}>{fmt(w.score)}%</span>
-                </p>
-                <p className="text-xs leading-snug text-foreground/80">{w.use}</p>
+              <div key={w.id} className={`min-w-0 px-2 sm:px-3 py-2 ${w.box}`}>
+                <h3 className={`text-xs font-bold leading-snug min-h-[2lh] sm:min-h-0 ${w.tone}`}>{w.title}</h3>
+                <p className={`text-lg font-bold leading-tight tabular-nums ${w.tone}`}>{fmt(w.score)}%</p>
+                <p className="text-[13px] font-bold leading-snug text-foreground">{fmt(w.when)}</p>
+                <p className="mt-0.5 text-xs leading-snug text-foreground/80">{fmt(w.use)}</p>
               </div>
             ))}
           </div>
@@ -465,22 +477,6 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
             )}
           </div>
 
-          <div className="px-3 py-2.5 border-t border-border bg-amber-50 dark:bg-amber-950/25">
-            <p className="text-sm font-bold text-foreground">
-              {isEn ? report.verdictLabelEn : report.verdictLabelHi}{' '}
-              <span className={`tabular-nums ${scoreToneClass(report.overallScore)}`}>
-                {fmt(report.overallScore)}%
-              </span>
-            </p>
-            <p className="text-[13px] leading-snug text-foreground">
-              {easy.verdict}{' '}
-              <span className="text-foreground/75">
-                {isEn
-                  ? `${report.favorableCount} of 14 shastras agree.`
-                  : fmt(`14 में से ${report.favorableCount} शास्त्र पक्ष में हैं।`)}
-              </span>
-            </p>
-          </div>
         </section>
       </div>
     );
@@ -677,7 +673,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
               <span>
                 {isEn
                   ? 'In Plain Language — What This Means for Daily Life'
-                  : 'आम बोलचाल में अर्थ · दैनिक जीवन में इसका सीधा मतलब'}
+                  : 'दैनिक जीवन में इसका सीधा मतलब'}
               </span>
             </div>
             <p className="text-xs text-[#4A2D18] dark:text-amber-100/90 leading-relaxed">

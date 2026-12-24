@@ -169,7 +169,7 @@ export const PanchapakshiSchedulerView: React.FC<PanchapakshiSchedulerViewProps>
           <span className="font-bold text-emerald-800 dark:text-emerald-300">
             {pickLang(
               languageMode,
-              'आम बोलचाल में अर्थ · अभी काम व जीवन में कैसे उपयोग करें',
+              'अभी काम व जीवन में कैसे उपयोग करें',
               'In Plain Words · How to Use This Bird State Right Now'
             )}
           </span>

@@ -389,7 +389,7 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
             <span className="font-bold text-light-tertiary dark:text-dark-tertiary">
               {pickLang(
                 languageMode,
-                'आम बोलचाल में अर्थ · आज दैनिक जीवन में कैसे अपनाएँ',
+                'आज दैनिक जीवन में कैसे अपनाएँ',
                 'In Plain Words & How to Apply Today'
               )}
             </span>
