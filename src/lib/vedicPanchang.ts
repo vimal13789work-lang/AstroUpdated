@@ -776,15 +776,12 @@ function computeHinduMonths(
     jdPrevAmavasya = findExactAmavasyaJD(jdPrevAmavasya - 29.530588853);
   }
   const jdNextAmavasya = findExactAmavasyaJD(jdPrevAmavasya + 29.530588853);
-  const jdFollowingAmavasya = findExactAmavasyaJD(jdNextAmavasya + 29.530588853);
 
   const sunAtPrevNewMoon = getSiderealLongitudes(jdPrevAmavasya).sunSid;
   const sunAtNextNewMoon = getSiderealLongitudes(jdNextAmavasya).sunSid;
-  const sunAtFollowingNewMoon = getSiderealLongitudes(jdFollowingAmavasya).sunSid;
 
   const rashiPrev = Math.floor(sunAtPrevNewMoon / 30) % 12;
   const rashiNext = Math.floor(sunAtNextNewMoon / 30) % 12;
-  const rashiFollowing = Math.floor(sunAtFollowingNewMoon / 30) % 12;
 
   // Adhik Maas occurs when zero solar Sankrantis fall between two New Moons
   const amantaIsAdhik = rashiPrev === rashiNext;
@@ -797,12 +794,9 @@ function computeHinduMonths(
   if (isShukla) {
     purnimantaName = amantaName;
   } else {
-    // Purnimanta Krishna paksha adopts the name of the upcoming Shukla paksha's month
-    const nextIsAdhik = rashiNext === rashiFollowing;
-    const purnimantaIdx = nextIsAdhik ? (rashiNext + 1) % 12 : (amantaBaseIdx + 1) % 12;
-    purnimantaName = nextIsAdhik
-      ? `अधिक ${HINDU_MONTH_NAMES[purnimantaIdx]}`
-      : HINDU_MONTH_NAMES[purnimantaIdx];
+    // पूर्णिमान्त कृष्ण पक्ष अगले शुक्ल पक्ष के मास का नाम लेता है। अधिक मास बीच में बैठता है:
+    // शुद्ध कृष्ण, अधिक शुक्ल, अधिक कृष्ण, शुद्ध शुक्ल। इसलिए "अधिक" नाम सिर्फ़ अधिक चान्द्रमास के कृष्ण पक्ष का है।
+    purnimantaName = amantaIsAdhik ? amantaName : HINDU_MONTH_NAMES[(amantaBaseIdx + 1) % 12];
   }
 
   return {
@@ -2589,4 +2583,25 @@ export function inspectMomentOfDay(
   ...args: Parameters<typeof inspectMomentOfDayCore>
 ): ReturnType<typeof inspectMomentOfDayCore> {
   return withPlain(attachMomentPlain, inspectMomentOfDayCore(...args));
+}
+
+/** किसी भी पल (UTC ms) की तिथि, पूर्णिमान्त मास और सूर्य राशि: पर्वों के काल-निर्णय के लिए */
+const msToJd = (ms: number) => ms / 86400000 + 2440587.5;
+
+export function tithiAtMs(ms: number): number {
+  return getTithiIndex(msToJd(ms)) + 1; // 1..30
+}
+
+export function tithiNameHi(tithiNumber: number): string {
+  const d = getTithiDisplay(tithiNumber - 1);
+  return `${d.paksha} ${d.name}`;
+}
+
+export function lunarMonthAtMs(ms: number): string {
+  const jd = msToJd(ms);
+  return computeHinduMonths(jd, getTithiIndex(jd) < 15).purnimanta;
+}
+
+export function sunRashiHiAtMs(ms: number): string {
+  return RASHI_NAMES[Math.floor(getSiderealLongitudes(msToJd(ms)).sunSid / 30) % 12];
 }

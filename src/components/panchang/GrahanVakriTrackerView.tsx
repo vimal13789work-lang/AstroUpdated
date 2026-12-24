@@ -161,8 +161,8 @@ export const GrahanVakriTrackerView: React.FC<GrahanVakriTrackerViewProps> = ({
               </span>
               <span>
                 {isEn
-                  ? 'Only Sutak / Visible in Region'
-                  : 'केवल भारत में दृश्यमान व सूतक मान्य'}
+                  ? 'Only visible in my city'
+                  : 'केवल मेरे शहर में दिखने वाले'}
               </span>
             </button>
           </div>
@@ -259,7 +259,7 @@ export const GrahanVakriTrackerView: React.FC<GrahanVakriTrackerViewProps> = ({
                           ? `${ev.sutakStartLocalStr} (${city.nameHi})`
                           : isEn
                             ? 'Not applicable locally'
-                            : 'भारत में अदृश्य होने से सूतक लागू नहीं'}
+                            : 'यहाँ सूतक लागू नहीं'}
                       </span>
                     </div>
                     <div>

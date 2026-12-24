@@ -1,8 +1,13 @@
 import { CityLocation } from '../data/indianCities';
+import { cityAtLocal } from './cityTime';
 import {
   PanchangData,
   calculateVedicPanchang,
   formatTimeShortHi,
+  lunarMonthAtMs,
+  sunRashiHiAtMs,
+  tithiAtMs,
+  tithiNameHi,
 } from './vedicPanchang';
 
 export type FestivalCategory = 'festival' | 'vrata' | 'sankranti';
@@ -26,6 +31,11 @@ export interface UpcomingVedicEvent {
   sunriseHi: string;
   tithiEndHi: string | null;
 }
+
+const ADHIK_EKADASHI: { krishna: [string, string]; shukla: [string, string] } = {
+  krishna: ['परमा एकादशी', 'अधिक मास के कृष्ण पक्ष की एकादशी; भगवान विष्णु की आराधना, दान और संयम का व्रत।'],
+  shukla: ['पद्मिनी एकादशी', 'अधिक मास के शुक्ल पक्ष की एकादशी; भगवान विष्णु की आराधना, दान और संयम का व्रत।'],
+};
 
 const EKADASHI_NAMES: Record<string, { krishna: [string, string]; shukla: [string, string] }> = {
   चैत्र: {
@@ -661,23 +671,201 @@ function getRelativeDayLabel(daysAhead: number): string {
   return `${daysAhead} दिन बाद`;
 }
 
-function extractEventsForDay(
-  panchang: PanchangData,
-  prevPanchang: PanchangData,
-  daysAhead: number
+/**
+ * काल-निर्णय: पर्व उस दिन मनता है जिस दिन उसकी तिथि उसके अपने समय में रहे।
+ * (दीपावली प्रदोष में, जन्माष्टमी व शिवरात्रि आधी रात, राम नवमी मध्याह्न, दशहरा अपराह्न, करवा चौथ चन्द्रोदय।)
+ */
+type Kaal =
+  | 'udaya' // सूर्योदय
+  | 'udaya3' // सूर्योदय के बाद कम से कम तीन मुहूर्त
+  | 'arunodaya' // सूर्योदय से पहले के 96 मिनट
+  | 'purvahna' // सूर्योदय से दोपहर
+  | 'madhyahna' // दिन का तीसरा पाँचवाँ हिस्सा
+  | 'aparahna' // दिन का चौथा पाँचवाँ हिस्सा
+  | 'sunset'
+  | 'pradosh' // सूर्यास्त के बाद 144 मिनट
+  | 'moonrise'
+  | 'nishita'; // आधी रात के आसपास 48 मिनट
+
+const MAJOR_KAAL: Record<string, Kaal> = {
+  'चैत्र|S|9': 'madhyahna',
+  'वैशाख|S|3': 'udaya3',
+  'वैशाख|S|7': 'madhyahna',
+  'वैशाख|S|14': 'sunset',
+  'आषाढ़|S|15': 'udaya3',
+  'श्रावण|S|15': 'udaya3',
+  'भाद्रपद|K|8': 'nishita',
+  'भाद्रपद|S|4': 'madhyahna',
+  'भाद्रपद|S|5': 'madhyahna',
+  'भाद्रपद|S|8': 'madhyahna',
+  'मार्गशीर्ष|K|8': 'pradosh',
+  'आश्विन|K|15': 'aparahna',
+  'आश्विन|S|10': 'aparahna',
+  'आश्विन|S|15': 'pradosh',
+  'कार्तिक|K|4': 'moonrise',
+  'कार्तिक|K|13': 'pradosh',
+  'कार्तिक|K|14': 'arunodaya',
+  'कार्तिक|K|15': 'pradosh',
+  'कार्तिक|S|2': 'aparahna',
+  'माघ|S|5': 'purvahna',
+  'फाल्गुन|K|14': 'nishita',
+};
+
+interface FestivalDay {
+  panchang: PanchangData;
+  /** उस दिन की स्थानीय आधी रात, UTC ms */
+  midnightMs: number;
+  sunrise: number;
+  sunset: number;
+  nextSunrise: number;
+}
+
+interface TithiSpan {
+  tithi: number;
+  start: number;
+  end: number;
+}
+
+const MIN = 60000;
+
+function buildDay(date: Date, city: CityLocation): FestivalDay {
+  const local = cityAtLocal(city, date.getFullYear(), date.getMonth() + 1, date.getDate());
+  const panchang = calculateVedicPanchang(date, city);
+  const midnightMs = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - local.tzOffset * 3600000;
+  const sunrise = midnightMs + panchang.sunriseMinutes * MIN;
+  return { panchang, midnightMs, sunrise, sunset: midnightMs + panchang.sunsetMinutes * MIN, nextSunrise: sunrise + 1440 * MIN };
+}
+
+/** [from, to] में आने वाली सारी तिथियाँ, शुरू और अंत के सही समय के साथ */
+function buildTithiSpans(from: number, to: number): TithiSpan[] {
+  const spans: TithiSpan[] = [];
+  const edge = (lo: number, hi: number, inside: number) => {
+    // lo में `inside` तिथि है, hi में नहीं
+    let a = lo;
+    let b = hi;
+    while (Math.abs(b - a) > MIN / 4) {
+      const mid = (a + b) / 2;
+      if (tithiAtMs(mid) === inside) a = mid;
+      else b = mid;
+    }
+    return (a + b) / 2;
+  };
+  const step = 4 * 3600000;
+  let t = tithiAtMs(from);
+  let probe = from;
+  while (tithiAtMs(probe - step) === t) probe -= step;
+  let start = edge(probe, probe - step, t);
+  let cursor = from;
+  while (start < to) {
+    let next = cursor;
+    while (tithiAtMs(next + step) === t) next += step;
+    const end = edge(next, next + step, t);
+    spans.push({ tithi: t, start, end });
+    t = (t % 30) + 1;
+    start = end;
+    cursor = end + MIN;
+  }
+  return spans;
+}
+
+function kaalWindow(kaal: Kaal, d: FestivalDay): [number, number] {
+  const day = d.sunset - d.sunrise;
+  switch (kaal) {
+    case 'udaya3':
+    case 'udaya':
+      return [d.sunrise, d.sunrise + 1];
+    case 'arunodaya':
+      return [d.sunrise - 96 * MIN, d.sunrise];
+    case 'purvahna':
+      return [d.sunrise, d.sunrise + day / 2];
+    case 'madhyahna':
+      return [d.sunrise + day * 0.4, d.sunrise + day * 0.6];
+    case 'aparahna':
+      return [d.sunrise + day * 0.6, d.sunrise + day * 0.8];
+    case 'sunset':
+      return [d.sunset, d.sunset + 1];
+    case 'pradosh':
+      return [d.sunset, d.sunset + 144 * MIN];
+    case 'moonrise': {
+      const m = d.panchang.moonriseMinutes;
+      const at = m === null || m === undefined ? d.sunset + 150 * MIN : d.midnightMs + m * MIN;
+      return [at, at + 1];
+    }
+    case 'nishita': {
+      const mid = (d.sunset + d.nextSunrise) / 2;
+      return [mid - 24 * MIN, mid + 24 * MIN];
+    }
+  }
+}
+
+/** तिथि का यह दौर किस दिन (days का index) मनेगा */
+function observedDay(span: TithiSpan, kaal: Kaal, days: FestivalDay[]): number {
+  let best = -1;
+  let bestCover = 0;
+  let startsOn = -1;
+  for (let i = 0; i < days.length; i++) {
+    const d = days[i];
+    if (d.sunrise > span.end + 2 * 86400000) break;
+    if (span.start >= d.sunrise && span.start < d.nextSunrise) startsOn = i;
+    const [a, b] = kaalWindow(kaal, d);
+    const cover = Math.max(0, Math.min(b, span.end) - Math.max(a, span.start)) / (b - a);
+    if (cover > bestCover + 0.001) {
+      best = i;
+      bestCover = cover;
+    }
+  }
+  if (best >= 0 && kaal === 'udaya3' && best > 0 && span.end < days[best].sunrise + 144 * MIN) return best - 1;
+  // क्षय तिथि या काल न छुए: जिस सूर्योदय पर तिथि हो, नहीं तो जिस दिन वह शुरू हो
+  if (best >= 0) return best;
+  const atSunrise = days.findIndex((d) => d.sunrise >= span.start && d.sunrise < span.end);
+  return atSunrise >= 0 ? atSunrise : startsOn;
+}
+
+/** होलिका दहन: पूर्णिमा का प्रदोष; भद्रा आधी रात के बाद तक रहे और अगले दिन पूर्णिमा साढ़े तीन प्रहर तक हो, तो अगला दिन */
+function holikaDay(span: TithiSpan, days: FestivalDay[]): number {
+  const i = observedDay(span, 'pradosh', days);
+  const next = days[i + 1];
+  if (i < 0 || !next) return i;
+  const bhadraEnd = (span.start + span.end) / 2;
+  const midnight = (days[i].sunset + days[i].nextSunrise) / 2;
+  const longNextDay = span.end >= next.sunrise + (next.sunset - next.sunrise) * 0.875;
+  return bhadraEnd > midnight && longNextDay ? i + 1 : i;
+}
+
+type Kind =
+  | 'major'
+  | 'ekadashi'
+  | 'pradosh'
+  | 'chaturthi'
+  | 'masik-shivaratri'
+  | 'purnima'
+  | 'amavasya'
+  | 'ashtami'
+  | 'sankranti';
+
+/** एक दिन पर एक तरह का पर्व बनाना; दिन पहले ही काल-निर्णय से तय हो चुका है */
+function buildEvents(
+  day: FestivalDay,
+  daysAhead: number,
+  kind: Kind,
+  monthHi: string,
+  span: TithiSpan | null
 ): UpcomingVedicEvent[] {
+  const { panchang } = day;
   const events: UpcomingVedicEvent[] = [];
-  const monthHi = panchang.purnimantaMonthHi;
-  const tithiNum = panchang.tithiNumber; // 1..30
+  const tithiNum = span?.tithi ?? panchang.tithiNumber; // 1..30
   const isShukla = tithiNum <= 15;
   const tithiMod15 = isShukla ? tithiNum : tithiNum - 15;
-  const sameTithiAsYesterday = prevPanchang.tithiNumber === tithiNum;
 
-  const tithiLimb = panchang.limbs[0];
-  const tithiFullHi = `${monthHi} ${tithiLimb.nameHi}`;
+  const tithiFullHi = span
+    ? `${monthHi} ${tithiNameHi(tithiNum)}`
+    : `${panchang.purnimantaMonthHi} ${panchang.limbs[0].nameHi}`;
   const sunriseHi = formatTimeShortHi(panchang.sunriseMinutes);
-  const tithiEndHi =
-    tithiLimb.endTimeMinutes !== null ? formatTimeShortHi(tithiLimb.endTimeMinutes) : null;
+  const tithiEndHi = span
+    ? formatTimeShortHi(Math.round((span.end - day.midnightMs) / MIN))
+    : panchang.limbs[0].endTimeMinutes !== null
+      ? formatTimeShortHi(panchang.limbs[0].endTimeMinutes)
+      : null;
   const dateParts = panchang.dateStrHi.split(' ');
   const monthShortHi = dateParts[1] ?? '';
   const relativeLabelHi = getRelativeDayLabel(daysAhead);
@@ -722,11 +910,11 @@ function extractEventsForDay(
   };
 
   // 1. Check Solar Sankranti (Sun entering a new Nirayana Rashi)
-  if (panchang.suryaRashiHi !== prevPanchang.suryaRashiHi) {
-    const sankMeta = SANKRANTI_META[panchang.suryaRashiHi];
+  if (kind === 'sankranti') {
+    const sankMeta = SANKRANTI_META[monthHi];
     if (sankMeta) {
       pushEvent(
-        `sankranti-${panchang.suryaRashiHi}`,
+        `sankranti-${monthHi}`,
         sankMeta.titleHi,
         'sankranti',
         'भगवान सूर्य नारायण',
@@ -736,17 +924,12 @@ function extractEventsForDay(
     }
   }
 
-  // Avoid double-listing the exact same lunar Tithi observance on two consecutive days
-  if (sameTithiAsYesterday) {
-    return events;
-  }
-
   // 2. Check Major Annual Lunar Festival for this Month + Paksha + Tithi
   const majorKey = `${monthHi}|${isShukla ? 'S' : 'K'}|${tithiMod15}`;
   const majorSpec = MAJOR_LUNAR_FESTIVALS[majorKey];
-  if (majorSpec) {
+  if (kind === 'major' && majorSpec) {
     pushEvent(
-      'major',
+      `major-${tithiNum}`,
       majorSpec.titleHi,
       majorSpec.category,
       majorSpec.deityHi,
@@ -756,8 +939,8 @@ function extractEventsForDay(
   }
 
   // 3. Named Ekadashi (11th Tithi of both Shukla & Krishna Paksha)
-  if (tithiMod15 === 11) {
-    const monthEk = EKADASHI_NAMES[monthHi];
+  if (kind === 'ekadashi') {
+    const monthEk = monthHi.startsWith('अधिक') ? ADHIK_EKADASHI : EKADASHI_NAMES[monthHi];
     const [ekTitle, ekDesc] = monthEk
       ? isShukla
         ? monthEk.shukla
@@ -774,7 +957,7 @@ function extractEventsForDay(
   }
 
   // 4. Pradosh Vrat (13th Tithi of both Pakshas — skip if Dhanteras already listed on same day? Keep both or label clearly)
-  if (tithiMod15 === 13 && majorKey !== 'कार्तिक|K|13') {
+  if (kind === 'pradosh') {
     const pradoshTitle = getPradoshName(panchang.weekdayIndex);
     pushEvent(
       'pradosh',
@@ -787,7 +970,7 @@ function extractEventsForDay(
   }
 
   // 5. Sankashti & Vinayaka Chaturthi (4th Tithi)
-  if (tithiMod15 === 4 && !majorSpec) {
+  if (kind === 'chaturthi') {
     if (!isShukla) {
       const isAngaraki = panchang.weekdayIndex === 2;
       pushEvent(
@@ -813,7 +996,7 @@ function extractEventsForDay(
   }
 
   // 6. Masik Shivaratri (Krishna Chaturdashi — skip if Mahashivratri or Narak Chaturdashi already listed)
-  if (!isShukla && tithiMod15 === 14 && !majorSpec) {
+  if (kind === 'masik-shivaratri') {
     pushEvent(
       'masik-shivaratri',
       'मासिक शिवरात्रि',
@@ -825,7 +1008,7 @@ function extractEventsForDay(
   }
 
   // 7. Purnima (15th Shukla — only if not already covered by a specific named Purnima festival)
-  if (isShukla && tithiMod15 === 15 && !majorSpec) {
+  if (kind === 'purnima') {
     pushEvent(
       'purnima',
       `${monthHi} पूर्णिमा व्रत`,
@@ -837,7 +1020,7 @@ function extractEventsForDay(
   }
 
   // 8. Amavasya (15th Krishna — only if not already covered by a specific named Amavasya festival)
-  if (!isShukla && tithiMod15 === 15 && !majorSpec) {
+  if (kind === 'amavasya') {
     const specialPrefix =
       panchang.weekdayIndex === 1
         ? 'सोमवती अमावस्या'
@@ -857,7 +1040,7 @@ function extractEventsForDay(
   }
 
   // 9. Masik Durgashtami (Shukla Ashtami) & Kalashtami (Krishna Ashtami) if not already a major festival
-  if (tithiMod15 === 8 && !majorSpec) {
+  if (kind === 'ashtami') {
     if (isShukla) {
       pushEvent(
         'durgashtami',
@@ -887,22 +1070,77 @@ export function getUpcomingVedicFestivals(
   city: CityLocation,
   days = 30
 ): UpcomingVedicEvent[] {
-  const baseYear = startDate.getFullYear();
-  const baseMonth = startDate.getMonth();
-  const baseDay = startDate.getDate();
+  const y = startDate.getFullYear();
+  const m = startDate.getMonth();
+  const base = startDate.getDate();
+  // दोनों ओर कुछ दिन ज़्यादा, ताकि किनारे की तिथियाँ भी सही दिन पर पड़ें
+  const PAD = 3;
+  const list: FestivalDay[] = [];
+  for (let i = -PAD; i < days + PAD; i++) list.push(buildDay(new Date(y, m, base + i), city));
 
-  const prevDate = new Date(baseYear, baseMonth, baseDay - 1);
-  let prevPanchang = calculateVedicPanchang(prevDate, city);
+  const found: { index: number; events: UpcomingVedicEvent[] }[] = [];
+  const add = (index: number, kind: Kind, monthHi: string, span: TithiSpan | null) => {
+    const ahead = index - PAD;
+    if (index < 0 || ahead < 0 || ahead >= days) return;
+    found.push({ index, events: buildEvents(list[index], ahead, kind, monthHi, span) });
+  };
 
-  const allEvents: UpcomingVedicEvent[] = [];
-
-  for (let offset = 0; offset < days; offset++) {
-    const currentDate = new Date(baseYear, baseMonth, baseDay + offset);
-    const currPanchang = calculateVedicPanchang(currentDate, city);
-    const dayEvents = extractEventsForDay(currPanchang, prevPanchang, offset);
-    allEvents.push(...dayEvents);
-    prevPanchang = currPanchang;
+  // सूर्यास्त से पहले राशि बदली तो उसी दिन की संक्रांति, नहीं तो अगले दिन
+  for (let i = 1; i < list.length; i++) {
+    const now = sunRashiHiAtMs(list[i].sunset);
+    if (now !== sunRashiHiAtMs(list[i - 1].sunset)) add(i, 'sankranti', now, null);
   }
 
-  return allEvents;
+  let ganeshDay = -10;
+  const first = list[0].sunrise;
+  const last = list[list.length - 1].nextSunrise;
+  for (const span of buildTithiSpans(first, last)) {
+    const isShukla = span.tithi <= 15;
+    const n = isShukla ? span.tithi : span.tithi - 15;
+    const month = lunarMonthAtMs((span.start + span.end) / 2);
+    const key = `${month}|${isShukla ? 'S' : 'K'}|${n}`;
+    const on = (kaal: Kaal) => observedDay(span, kaal, list);
+
+    if (key === 'फाल्गुन|S|15') {
+      const h = holikaDay(span, list);
+      add(h, 'major', month, span);
+      // होली हमेशा होलिका दहन के अगले दिन
+      if (h >= 0) add(h + 1, 'major', 'चैत्र', { tithi: 16, start: span.end, end: span.end + 86400000 });
+      continue;
+    }
+    if (key === 'चैत्र|K|1') continue;
+
+    // गंगा दशहरा अधिक ज्येष्ठ हो तो उसी में मनता है, फिर दोबारा नहीं
+    const gangaInAdhik = key === 'अधिक ज्येष्ठ|S|10';
+    const gangaDone =
+      key === 'ज्येष्ठ|S|10' && lunarMonthAtMs((span.start + span.end) / 2 - 29.5 * 86400000).startsWith('अधिक');
+    const major = Boolean(MAJOR_LUNAR_FESTIVALS[key]) && !gangaDone;
+    if (major) {
+      let day = on(MAJOR_KAAL[key] ?? 'udaya');
+      if (key === 'भाद्रपद|S|4') ganeshDay = day;
+      if (key === 'भाद्रपद|S|5' && day <= ganeshDay) day = ganeshDay + 1; // ऋषि पंचमी गणेश चतुर्थी के बाद
+      add(day, 'major', month, span);
+      // जन्माष्टमी: आधी रात की अष्टमी स्मार्त परंपरा की है; वैष्णव मंदिर सूर्योदय की अष्टमी मानते हैं
+      const vaishnava = on('udaya');
+      if (key === 'भाद्रपद|K|8' && vaishnava !== day) {
+        const before = found.length;
+        add(vaishnava, 'major', month, span);
+        for (const e of found.slice(before).flatMap((f) => f.events)) {
+          e.id += '-vaishnava';
+          e.titleHi = 'श्रीकृष्ण जन्माष्टमी (वैष्णव)';
+        }
+      }
+    }
+    if (gangaInAdhik) add(on('udaya'), 'major', 'ज्येष्ठ', span);
+
+    if (n === 11) add(on('udaya'), 'ekadashi', month, span);
+    if (n === 13 && key !== 'कार्तिक|K|13') add(on('pradosh'), 'pradosh', month, span);
+    if (major) continue;
+    if (n === 4) add(on(isShukla ? 'madhyahna' : 'moonrise'), 'chaturthi', month, span);
+    if (n === 8) add(on('udaya'), 'ashtami', month, span);
+    if (n === 14 && !isShukla) add(on('nishita'), 'masik-shivaratri', month, span);
+    if (n === 15) add(on('udaya'), isShukla ? 'purnima' : 'amavasya', month, span);
+  }
+
+  return found.sort((a, b) => a.index - b.index).flatMap((f) => f.events);
 }

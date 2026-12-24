@@ -135,46 +135,60 @@ export function deriveBirthPakshi(
 ): PakshiBirdId {
   const idx = ((janmaNakshatraIndex % 27) + 27) % 27;
   let group = 0;
-  if (idx <= 5) group = 0;
-  else if (idx <= 11) group = 1;
-  else if (idx <= 17) group = 2;
-  else if (idx <= 22) group = 3;
+  if (idx <= 4) group = 0;
+  else if (idx <= 10) group = 1;
+  else if (idx <= 15) group = 2;
+  else if (idx <= 20) group = 3;
   else group = 4;
 
   return isShuklaAtBirth ? BIRD_ORDER[group] : BIRD_ORDER[4 - group];
 }
 
-// Classical Shukla / Krishna ruling weekday bird offsets (Sun..Sat)
-const SHUKLA_DAY_START_BIRD: PakshiBirdId[] = [
-  'vulture', // Sunday
-  'owl',     // Monday
-  'vulture', // Tuesday
-  'crow',    // Wednesday
-  'cock',    // Thursday
-  'peacock', // Friday
-  'crow',    // Saturday
-];
+/**
+ * पंच पक्षी की पारंपरिक सारणी, चार हालतों के लिए (शुक्ल/कृष्ण × दिन/रात)।
+ * किसी याम में पक्षी की अवस्था = cycle[(weekday[वार] + birdStep × पक्षी + याम) mod 5]
+ * हर याम उसी क्रम में पाँच छोटे हिस्सों में बँटता है; हिस्से की लंबाई उसकी अवस्था से तय होती है (144 मिनट के याम पर)।
+ */
+interface PakshiPattern {
+  cycle: PakshiActivityId[];
+  weekday: number[]; // रवि..शनि
+  birdStep: number;
+  /** छोटे हिस्सों में पक्षी किस क्रम से आते हैं */
+  subBirdStep: number;
+  duration: Record<PakshiActivityId, number>;
+}
 
-const KRISHNA_DAY_START_BIRD: PakshiBirdId[] = [
-  'peacock', // Sunday
-  'cock',    // Monday
-  'peacock', // Tuesday
-  'crow',    // Wednesday
-  'owl',     // Thursday
-  'vulture', // Friday
-  'crow',    // Saturday
-];
+const DAY_DURATION: Record<PakshiActivityId, number> = { rule: 24, eat: 30, walk: 30, sleep: 24, die: 36 };
+const NIGHT_DURATION: Record<PakshiActivityId, number> = { rule: 48, eat: 30, walk: 36, sleep: 18, die: 12 };
 
-const SHUKLA_DAY_CYCLE: PakshiActivityId[] = ['eat', 'walk', 'rule', 'sleep', 'die'];
-const SHUKLA_NIGHT_CYCLE: PakshiActivityId[] = ['walk', 'rule', 'die', 'eat', 'sleep'];
-const KRISHNA_DAY_CYCLE: PakshiActivityId[] = ['eat', 'die', 'sleep', 'rule', 'walk'];
-const KRISHNA_NIGHT_CYCLE: PakshiActivityId[] = ['sleep', 'eat', 'walk', 'die', 'rule'];
+const PATTERNS: Record<'shukla' | 'krishna', Record<'day' | 'night', PakshiPattern>> = {
+  shukla: {
+    day: { cycle: ['eat', 'walk', 'rule', 'sleep', 'die'], weekday: [0, 4, 0, 4, 3, 2, 1], birdStep: 1, subBirdStep: 1, duration: DAY_DURATION },
+    night: { cycle: ['die', 'walk', 'sleep', 'eat', 'rule'], weekday: [0, 1, 0, 1, 2, 3, 4], birdStep: 4, subBirdStep: 4, duration: NIGHT_DURATION },
+  },
+  krishna: {
+    day: { cycle: ['walk', 'eat', 'die', 'sleep', 'rule'], weekday: [0, 3, 0, 2, 4, 1, 3], birdStep: 2, subBirdStep: 3, duration: DAY_DURATION },
+    night: { cycle: ['eat', 'sleep', 'walk', 'die', 'rule'], weekday: [0, 3, 0, 1, 2, 4, 3], birdStep: 4, subBirdStep: 4, duration: NIGHT_DURATION },
+  },
+};
+
+/** 0..4 पक्षी की किसी वार, पक्ष और याम (0..4) में अवस्था */
+export function pakshiActivityAt(
+  isShukla: boolean,
+  period: 'day' | 'night',
+  weekday: number,
+  birdIdx: number,
+  yama: number
+): PakshiActivityId {
+  const p = PATTERNS[isShukla ? 'shukla' : 'krishna'][period];
+  return p.cycle[(p.weekday[weekday] + p.birdStep * birdIdx + yama) % 5];
+}
 
 export type PakshiBirdRelation = 'mitra' | 'sama' | 'shatru';
 
 export interface PakshiSubSlot {
   id: string;
-  subIndex: number; // 1..5 (~28 min Apahara)
+  subIndex: number; // 1..5 (अपहार, अवस्था के हिसाब से छोटा-बड़ा)
   startMinutes: number;
   endMinutes: number;
   timeRangeLabel: string;
@@ -191,12 +205,13 @@ const BIRD_DIRECTION_HI: Record<PakshiBirdId, string> = {
   peacock: 'ईशान / ऊर्ध्व (Northeast)',
 };
 
+// क्रम में पास के दो पक्षी मित्र, बाकी दो शत्रु
 const BIRD_FRIENDSHIP: Record<PakshiBirdId, Record<PakshiBirdId, PakshiBirdRelation>> = {
-  vulture: { vulture: 'mitra', owl: 'shatru', crow: 'shatru', cock: 'mitra', peacock: 'mitra' },
-  owl: { vulture: 'shatru', owl: 'mitra', crow: 'mitra', cock: 'mitra', peacock: 'shatru' },
-  crow: { vulture: 'shatru', owl: 'mitra', crow: 'mitra', cock: 'shatru', peacock: 'mitra' },
-  cock: { vulture: 'mitra', owl: 'mitra', crow: 'shatru', cock: 'mitra', peacock: 'shatru' },
-  peacock: { vulture: 'mitra', owl: 'shatru', crow: 'mitra', cock: 'shatru', peacock: 'mitra' },
+  vulture: { vulture: 'mitra', owl: 'mitra', crow: 'shatru', cock: 'shatru', peacock: 'mitra' },
+  owl: { vulture: 'mitra', owl: 'mitra', crow: 'mitra', cock: 'shatru', peacock: 'shatru' },
+  crow: { vulture: 'shatru', owl: 'mitra', crow: 'mitra', cock: 'mitra', peacock: 'shatru' },
+  cock: { vulture: 'shatru', owl: 'shatru', crow: 'mitra', cock: 'mitra', peacock: 'mitra' },
+  peacock: { vulture: 'mitra', owl: 'shatru', crow: 'shatru', cock: 'mitra', peacock: 'mitra' },
 };
 
 const BIRD_RELATION_LABEL_HI: Record<PakshiBirdRelation, string> = {
@@ -244,11 +259,6 @@ export function buildPanchapakshiSchedule(params: {
   const isTodayShukla = panchang.pakshaHi.includes('शुक्ल');
   const wIdx = ((panchang.weekdayIndex % 7) + 7) % 7;
 
-  const dayStartBird = isTodayShukla
-    ? SHUKLA_DAY_START_BIRD[wIdx]
-    : KRISHNA_DAY_START_BIRD[wIdx];
-  const dayStartIdx = BIRD_ORDER.indexOf(dayStartBird);
-
   const sunrise = panchang.sunriseMinutes;
   const sunset = panchang.sunsetMinutes;
   const nextSunrise = sunrise + 1440;
@@ -261,102 +271,61 @@ export function buildPanchapakshiSchedule(params: {
   // Normalize nowMinutes relative to sunrise..nextSunrise
   const normNow = nowMinutes < sunrise ? nowMinutes + 1440 : nowMinutes;
 
-  const dayCycle = isTodayShukla ? SHUKLA_DAY_CYCLE : KRISHNA_DAY_CYCLE;
-  const nightCycle = isTodayShukla ? SHUKLA_NIGHT_CYCLE : KRISHNA_NIGHT_CYCLE;
-
-  const buildSubSlots = (
-    prefix: string,
-    yamaStartM: number,
-    yamaEndM: number,
-    rulingIdx: number,
-    stateOffset: number,
-    cycle: PakshiActivityId[],
-    wrapModDay: boolean
-  ): PakshiSubSlot[] => {
-    const subLen = (yamaEndM - yamaStartM) / 5;
-    const out: PakshiSubSlot[] = [];
-    for (let j = 0; j < 5; j++) {
-      const sStart = j === 0 ? yamaStartM : yamaStartM + j * subLen;
-      const sEnd = j === 4 ? yamaEndM : yamaStartM + (j + 1) * subLen;
-      const subRulingIdx = (rulingIdx + j) % 5;
-      const subActIdx = (stateOffset + j) % 5;
-      const subBird = PAKSHI_BIRDS[BIRD_ORDER[subRulingIdx]];
-      const subActivity = PAKSHI_ACTIVITIES[cycle[subActIdx]];
-      const lblStart = wrapModDay ? formatTimeShortHi(sStart % 1440) : formatTimeShortHi(sStart);
-      const lblEnd = wrapModDay ? formatTimeShortHi(sEnd % 1440) : formatTimeShortHi(sEnd);
-      out.push({
-        id: `${prefix}-sub-${j + 1}`,
-        subIndex: j + 1,
-        startMinutes: sStart,
-        endMinutes: sEnd,
-        timeRangeLabel: `${lblStart} – ${lblEnd}`,
-        subBird,
-        subActivity,
-        isCurrent: normNow >= sStart && normNow < sEnd,
-      });
-    }
-    return out;
-  };
-
   const slots: PakshiYamaSlot[] = [];
 
-  for (let i = 0; i < 5; i++) {
-    const startM = sunrise + i * dayYamaLen;
-    const endM = sunrise + (i + 1) * dayYamaLen;
-    const rulingIdx = (dayStartIdx + i) % 5;
-    const rulingBirdId = BIRD_ORDER[rulingIdx];
-    const stateOffset = (i - userBirdIdx + 5) % 5;
-    const activity = PAKSHI_ACTIVITIES[dayCycle[stateOffset]];
-    const midMin = ((startM + endM) / 2) % 1440;
-    const hora = resolveActiveHora(panchang, midMin);
-    const relation = BIRD_FRIENDSHIP[userBirdId][rulingBirdId];
+  const addPeriod = (period: 'day' | 'night', from: number, yamaLen: number) => {
+    const pattern = PATTERNS[isTodayShukla ? 'shukla' : 'krishna'][period];
+    const label = (a: number, b: number) =>
+      `${formatTimeShortHi(Math.round(a) % 1440)} – ${formatTimeShortHi(Math.round(b) % 1440)}`;
 
-    slots.push({
-      id: `day-${i + 1}`,
-      period: 'day',
-      yamaIndex: i + 1,
-      startMinutes: startM,
-      endMinutes: endM,
-      timeRangeLabel: `${formatTimeShortHi(startM)} – ${formatTimeShortHi(endM)}`,
-      activity,
-      rulingBird: PAKSHI_BIRDS[rulingBirdId],
-      horaPlanetHi: hora.activeHora.rulingPlanetHi ?? hora.activeHora.nameHi,
-      isCurrent: normNow >= startM && normNow < endM,
-      birdRelation: relation,
-      birdRelationLabelHi: BIRD_RELATION_LABEL_HI[relation],
-      directionHi: BIRD_DIRECTION_HI[rulingBirdId],
-      subSlots: buildSubSlots(`day-${i + 1}`, startM, endM, rulingIdx, stateOffset, dayCycle, false),
-    });
-  }
+    for (let i = 0; i < 5; i++) {
+      const startM = from + i * yamaLen;
+      const endM = from + (i + 1) * yamaLen;
+      const at = (bird: number) => pakshiActivityAt(isTodayShukla, period, wIdx, bird, i);
+      const activityId = at(userBirdIdx);
+      const rulingBirdId = BIRD_ORDER[[0, 1, 2, 3, 4].find((b) => at(b) === 'rule') ?? 0];
+      const hora = resolveActiveHora(panchang, ((startM + endM) / 2) % 1440);
+      const relation = BIRD_FRIENDSHIP[userBirdId][rulingBirdId];
 
-  for (let i = 0; i < 5; i++) {
-    const startM = sunset + i * nightYamaLen;
-    const endM = sunset + (i + 1) * nightYamaLen;
-    const rulingIdx = (dayStartIdx + i + 2) % 5;
-    const rulingBirdId = BIRD_ORDER[rulingIdx];
-    const stateOffset = (i - userBirdIdx + 5) % 5;
-    const activity = PAKSHI_ACTIVITIES[nightCycle[stateOffset]];
-    const midMin = ((startM + endM) / 2) % 1440;
-    const hora = resolveActiveHora(panchang, midMin);
-    const relation = BIRD_FRIENDSHIP[userBirdId][rulingBirdId];
+      const first = pattern.cycle.indexOf(activityId);
+      const subSlots: PakshiSubSlot[] = [];
+      let cursor = startM;
+      for (let j = 0; j < 5; j++) {
+        const subId = pattern.cycle[(first + j) % 5];
+        const sEnd = j === 4 ? endM : cursor + (yamaLen * pattern.duration[subId]) / 144;
+        subSlots.push({
+          id: `${period}-${i + 1}-sub-${j + 1}`,
+          subIndex: j + 1,
+          startMinutes: cursor,
+          endMinutes: sEnd,
+          timeRangeLabel: label(cursor, sEnd),
+          subBird: PAKSHI_BIRDS[BIRD_ORDER[(userBirdIdx + pattern.subBirdStep * j) % 5]],
+          subActivity: PAKSHI_ACTIVITIES[subId],
+          isCurrent: normNow >= cursor && normNow < sEnd,
+        });
+        cursor = sEnd;
+      }
 
-    slots.push({
-      id: `night-${i + 1}`,
-      period: 'night',
-      yamaIndex: i + 1,
-      startMinutes: startM,
-      endMinutes: endM,
-      timeRangeLabel: `${formatTimeShortHi(startM % 1440)} – ${formatTimeShortHi(endM % 1440)}`,
-      activity,
-      rulingBird: PAKSHI_BIRDS[rulingBirdId],
-      horaPlanetHi: hora.activeHora.rulingPlanetHi ?? hora.activeHora.nameHi,
-      isCurrent: normNow >= startM && normNow < endM,
-      birdRelation: relation,
-      birdRelationLabelHi: BIRD_RELATION_LABEL_HI[relation],
-      directionHi: BIRD_DIRECTION_HI[rulingBirdId],
-      subSlots: buildSubSlots(`night-${i + 1}`, startM, endM, rulingIdx, stateOffset, nightCycle, true),
-    });
-  }
+      slots.push({
+        id: `${period}-${i + 1}`,
+        period,
+        yamaIndex: i + 1,
+        startMinutes: startM,
+        endMinutes: endM,
+        timeRangeLabel: label(startM, endM),
+        activity: PAKSHI_ACTIVITIES[activityId],
+        rulingBird: PAKSHI_BIRDS[rulingBirdId],
+        horaPlanetHi: hora.activeHora.rulingPlanetHi ?? hora.activeHora.nameHi,
+        isCurrent: normNow >= startM && normNow < endM,
+        birdRelation: relation,
+        birdRelationLabelHi: BIRD_RELATION_LABEL_HI[relation],
+        directionHi: BIRD_DIRECTION_HI[rulingBirdId],
+        subSlots,
+      });
+    }
+  };
+  addPeriod('day', sunrise, dayYamaLen);
+  addPeriod('night', sunset, nightYamaLen);
 
   const currentSlot = slots.find((s) => s.isCurrent) ?? slots[0];
   const currentSubSlot =

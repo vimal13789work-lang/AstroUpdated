@@ -1,3 +1,5 @@
+import * as Astronomy from 'astronomy-engine';
+import { getPlanetApparentTropicalLon } from './highPrecisionEphemeris';
 import { cityAtUtc } from './cityTime';
 import { attachGrahanPlain, attachVakriPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
@@ -72,141 +74,89 @@ export interface VakriRetrogradeWindow {
   guidanceEn: string;
 }
 
-// Astronomically accurate 2025–2028 Solar & Lunar Eclipse catalog (NASA/JPL Five Millennium Canon UTC times)
-const GRAHAN_CATALOG: GrahanRawEvent[] = [
-  {
-    id: 'cg-2025-09-07',
-    kind: 'chandra',
-    subTypeHi: 'खग्रास चन्द्र ग्रहण (पूर्ण)',
-    subTypeEn: 'Total Lunar Eclipse',
-    utcPeakIso: '2025-09-07T18:11:00Z',
-    durationMinutes: 328,
-    visibility: 'india-full',
-    regionNoteHi: 'संपूर्ण भारत, एशिया, यूरोप एवं ऑस्ट्रेलिया में दृश्यमान',
-    regionNoteEn: 'Fully visible across India, Asia, Europe & Australia',
-  },
-  {
-    id: 'sg-2025-09-21',
-    kind: 'surya',
-    subTypeHi: 'खण्डग्रास सूर्य ग्रहण (आंशिक)',
-    subTypeEn: 'Partial Solar Eclipse',
-    utcPeakIso: '2025-09-21T19:41:00Z',
-    durationMinutes: 264,
-    visibility: 'outside-india',
-    regionNoteHi: 'भारत में अदृश्य (न्यूज़ीलैंड व दक्षिणी प्रशांत क्षेत्र)',
-    regionNoteEn: 'Not visible in India (New Zealand & South Pacific)',
-  },
-  {
-    id: 'sg-2026-02-17',
-    kind: 'surya',
-    subTypeHi: 'कंकणाकृति सूर्य ग्रहण',
-    subTypeEn: 'Annular Solar Eclipse',
-    utcPeakIso: '2026-02-17T12:12:00Z',
-    durationMinutes: 262,
-    visibility: 'outside-india',
-    regionNoteHi: 'भारत में अदृश्य (अंटार्कटिका व दक्षिणी अफ्रीका)',
-    regionNoteEn: 'Not visible in India (Antarctica & Southern Africa)',
-  },
-  {
-    id: 'cg-2026-03-03',
-    kind: 'chandra',
-    subTypeHi: 'खग्रास चन्द्र ग्रहण (ग्रस्तोदय)',
-    subTypeEn: 'Total Lunar Eclipse',
-    utcPeakIso: '2026-03-03T11:33:00Z',
-    durationMinutes: 338,
-    visibility: 'india-partial',
-    regionNoteHi: 'भारत में चंद्रोदय के समय अंतिम चरण आंशिक दृश्यमान (पूर्वोत्तर व पूर्व भारत स्पष्ट)',
-    regionNoteEn: 'Visible at moonrise in India (closing phases; clear in East/NE India)',
-  },
-  {
-    id: 'sg-2026-08-12',
-    kind: 'surya',
-    subTypeHi: 'खग्रास सूर्य ग्रहण (पूर्ण)',
-    subTypeEn: 'Total Solar Eclipse',
-    utcPeakIso: '2026-08-12T17:46:00Z',
-    durationMinutes: 258,
-    visibility: 'outside-india',
-    regionNoteHi: 'भारत में अदृश्य (आर्कटिक, ग्रीनलैंड, आइसलैंड व स्पेन)',
-    regionNoteEn: 'Not visible in India (Greenland, Iceland, Spain & Europe)',
-  },
-  {
-    id: 'cg-2026-08-28',
-    kind: 'chandra',
-    subTypeHi: 'खण्डग्रास चन्द्र ग्रहण (आंशिक)',
-    subTypeEn: 'Partial Lunar Eclipse',
-    utcPeakIso: '2026-08-28T04:13:00Z',
-    durationMinutes: 204,
-    visibility: 'outside-india',
-    regionNoteHi: 'भारत में अदृश्य (अमेरिका, यूरोप व अफ्रीका)',
-    regionNoteEn: 'Not visible in India (Americas, Europe & Africa)',
-  },
-  {
-    id: 'sg-2027-02-06',
-    kind: 'surya',
-    subTypeHi: 'कंकणाकृति सूर्य ग्रहण',
-    subTypeEn: 'Annular Solar Eclipse',
-    utcPeakIso: '2027-02-06T16:00:00Z',
-    durationMinutes: 300,
-    visibility: 'outside-india',
-    regionNoteHi: 'भारत में अदृश्य (दक्षिण अमेरिका व अटलांटिक)',
-    regionNoteEn: 'Not visible in India (South America & Atlantic)',
-  },
-  {
-    id: 'cg-2027-02-20',
-    kind: 'chandra',
-    subTypeHi: 'मान्द्य चन्द्र ग्रहण (उपच्छाया)',
-    subTypeEn: 'Penumbral Lunar Eclipse',
-    utcPeakIso: '2027-02-20T23:12:00Z',
-    durationMinutes: 240,
-    visibility: 'india-full',
-    regionNoteHi: 'भारत, एशिया व यूरोप में उपच्छाया दृश्यमान (शास्त्रीय सूतक मान्य नहीं)',
-    regionNoteEn: 'Penumbral phase visible across India & Asia (minor astronomical shadow)',
-  },
-  {
-    id: 'sg-2027-08-02',
-    kind: 'surya',
-    subTypeHi: 'खग्रास सूर्य ग्रहण (पूर्ण)',
-    subTypeEn: 'Total Solar Eclipse',
-    utcPeakIso: '2027-08-02T10:07:00Z',
-    durationMinutes: 306,
-    visibility: 'india-partial',
-    regionNoteHi: 'दक्षिण-पश्चिम भारत में आंशिक रूप से दृश्यमान (मुख्य पथ अरब-मिस्र)',
-    regionNoteEn: 'Partially visible in Western/Southern India (totality across North Africa & Arabia)',
-  },
-  {
-    id: 'cg-2028-01-12',
-    kind: 'chandra',
-    subTypeHi: 'खण्डग्रास चन्द्र ग्रहण',
-    subTypeEn: 'Partial Lunar Eclipse',
-    utcPeakIso: '2028-01-12T04:13:00Z',
-    durationMinutes: 156,
-    visibility: 'outside-india',
-    regionNoteHi: 'भारत में अदृश्य (अमेरिका व पश्चिमी यूरोप)',
-    regionNoteEn: 'Not visible in India (Americas & Western Europe)',
-  },
-  {
-    id: 'cg-2028-07-06',
-    kind: 'chandra',
-    subTypeHi: 'खण्डग्रास चन्द्र ग्रहण',
-    subTypeEn: 'Partial Lunar Eclipse',
-    utcPeakIso: '2028-07-06T18:19:00Z',
-    durationMinutes: 222,
-    visibility: 'india-full',
-    regionNoteHi: 'संपूर्ण भारत एवं एशिया में दृश्यमान',
-    regionNoteEn: 'Visible across India, Asia, Africa & Australia',
-  },
-  {
-    id: 'sg-2028-07-22',
-    kind: 'surya',
-    subTypeHi: 'खग्रास सूर्य ग्रहण',
-    subTypeEn: 'Total Solar Eclipse',
-    utcPeakIso: '2028-07-22T02:56:00Z',
-    durationMinutes: 280,
-    visibility: 'outside-india',
-    regionNoteHi: 'भारत में अदृश्य (ऑस्ट्रेलिया व न्यूज़ीलैंड)',
-    regionNoteEn: 'Not visible in India (Australia & New Zealand)',
-  },
-];
+const LUNAR_NAME: Record<string, [string, string]> = {
+  total: ['खग्रास चन्द्र ग्रहण (पूर्ण)', 'Total Lunar Eclipse'],
+  partial: ['खण्डग्रास चन्द्र ग्रहण (आंशिक)', 'Partial Lunar Eclipse'],
+  penumbral: ['मान्द्य चन्द्र ग्रहण (उपच्छाया)', 'Penumbral Lunar Eclipse'],
+};
+const SOLAR_NAME: Record<string, [string, string]> = {
+  total: ['खग्रास सूर्य ग्रहण (पूर्ण)', 'Total Solar Eclipse'],
+  annular: ['कंकणाकृति सूर्य ग्रहण', 'Annular Solar Eclipse'],
+  partial: ['खण्डग्रास सूर्य ग्रहण (आंशिक)', 'Partial Solar Eclipse'],
+};
+
+interface ComputedGrahan extends GrahanRawEvent {
+  sparsh: Date | null;
+  moksha: Date | null;
+  isPenumbral: boolean;
+}
+
+/**
+ * ग्रहण हाथ से लिखी सूची से नहीं, सीधे गणना से (astronomy-engine): इस साल से अगले तीन साल तक।
+ * स्पर्श, मोक्ष और दिखना आपके चुने हुए शहर के लिए निकलता है।
+ */
+function computeGrahans(referenceDate: Date, city: CityLocation): ComputedGrahan[] {
+  const observer = new Astronomy.Observer(city.lat, city.lon, 0);
+  const from = new Date(Date.UTC(referenceDate.getFullYear(), 0, 1));
+  const to = Date.UTC(referenceDate.getFullYear() + 3, 0, 1);
+  const out: ComputedGrahan[] = [];
+  const altitude = (body: Astronomy.Body, at: Date) => {
+    const eq = Astronomy.Equator(body, at, observer, true, true);
+    return Astronomy.Horizon(at, observer, eq.ra, eq.dec, 'normal').altitude;
+  };
+  const note = (v: GrahanVisibilityRegion): [string, string] =>
+    v === 'india-full'
+      ? [`${city.nameHi} में पूरा ग्रहण दिखेगा`, `Fully visible in ${city.nameEn}`]
+      : v === 'india-partial'
+        ? [`${city.nameHi} में ग्रहण का कुछ हिस्सा दिखेगा`, `Partly visible in ${city.nameEn}`]
+        : [`${city.nameHi} में नहीं दिखेगा`, `Not visible in ${city.nameEn}`];
+  const push = (kind: GrahanKind, name: [string, string], peak: Date, sparsh: Date | null, moksha: Date | null, isPenumbral: boolean) => {
+    let visibility: GrahanVisibilityRegion = 'outside-india';
+    if (sparsh && moksha) {
+      const body = kind === 'surya' ? Astronomy.Body.Sun : Astronomy.Body.Moon;
+      let up = 0;
+      for (let i = 0; i <= 24; i++) {
+        if (altitude(body, new Date(sparsh.getTime() + ((moksha.getTime() - sparsh.getTime()) * i) / 24)) > 0) up++;
+      }
+      visibility = up === 25 ? 'india-full' : up > 0 ? 'india-partial' : 'outside-india';
+    }
+    const [regionNoteHi, regionNoteEn] = note(visibility);
+    out.push({
+      id: `${kind === 'surya' ? 'sg' : 'cg'}-${peak.toISOString().slice(0, 10)}`,
+      kind,
+      subTypeHi: name[0],
+      subTypeEn: name[1],
+      utcPeakIso: peak.toISOString(),
+      durationMinutes: sparsh && moksha ? Math.round((moksha.getTime() - sparsh.getTime()) / 60000) : 0,
+      visibility,
+      regionNoteHi,
+      regionNoteEn,
+      sparsh,
+      moksha,
+      isPenumbral,
+    });
+  };
+
+  for (let e = Astronomy.SearchLunarEclipse(from); e.peak.date.getTime() < to; e = Astronomy.NextLunarEclipse(e.peak)) {
+    const isPenumbral = e.kind === 'penumbral';
+    const half = (isPenumbral ? e.sd_penum : e.sd_partial) * 60000;
+    const at = e.peak.date.getTime();
+    push('chandra', LUNAR_NAME[e.kind] ?? LUNAR_NAME.partial, e.peak.date, new Date(at - half), new Date(at + half), isPenumbral);
+  }
+  for (let g = Astronomy.SearchGlobalSolarEclipse(from); g.peak.date.getTime() < to; g = Astronomy.NextGlobalSolarEclipse(g.peak)) {
+    const local = Astronomy.SearchLocalSolarEclipse(new Date(g.peak.date.getTime() - 86400000), observer);
+    const here = Math.abs(local.peak.time.date.getTime() - g.peak.date.getTime()) < 12 * 3600000;
+    push(
+      'surya',
+      SOLAR_NAME[g.kind] ?? SOLAR_NAME.partial,
+      here ? local.peak.time.date : g.peak.date,
+      here ? local.partial_begin.time.date : null,
+      here ? local.partial_end.time.date : null,
+      false
+    );
+  }
+  return out.sort((a, b) => a.utcPeakIso.localeCompare(b.utcPeakIso));
+}
 
 function formatUtcInCityOffset(utcDate: Date, tzOffsetHours: number): string {
   const shifted = new Date(utcDate.getTime() + tzOffsetHours * 3600000);
@@ -235,20 +185,11 @@ function evaluateGrahanCatalogCore(
   const natalMoonRashi =
     natalKundali.planets.find((p) => p.key === 'moon')?.rashiIndex ?? 0;
 
-  return GRAHAN_CATALOG.map((item) => {
+  return computeGrahans(referenceDate, city).map(({ sparsh, moksha, isPenumbral, ...item }) => {
     const peakDate = new Date(item.utcPeakIso);
     const tzOffset = cityAtUtc(city, peakDate.getTime()).tzOffset ?? 5.5;
-    const halfDurMs = (item.durationMinutes / 2) * 60000;
-    const sparshDate = new Date(peakDate.getTime() - halfDurMs);
-    const mokshaDate = new Date(peakDate.getTime() + halfDurMs);
-
-    const isPenumbral = item.id === 'cg-2027-02-20';
-    const sutakApplicable =
-      item.visibility !== 'outside-india' && !isPenumbral;
+    const sutakApplicable = item.visibility !== 'outside-india' && !isPenumbral && sparsh !== null;
     const sutakHours = item.kind === 'surya' ? 12 : 9;
-    const sutakStartDate = new Date(
-      sparshDate.getTime() - sutakHours * 3600000
-    );
 
     const localRef = new Date(peakDate.getTime() + tzOffset * 3600000);
     const y = localRef.getUTCFullYear();
@@ -325,12 +266,13 @@ function evaluateGrahanCatalogCore(
     return {
       ...item,
       peakDate,
-      sparshLocalStr: getTimeOnlyInCityOffset(sparshDate, tzOffset),
+      sparshLocalStr: sparsh ? getTimeOnlyInCityOffset(sparsh, tzOffset) : '—',
       madhyaLocalStr: getTimeOnlyInCityOffset(peakDate, tzOffset),
-      mokshaLocalStr: getTimeOnlyInCityOffset(mokshaDate, tzOffset),
-      sutakStartLocalStr: sutakApplicable
-        ? formatUtcInCityOffset(sutakStartDate, tzOffset)
-        : null,
+      mokshaLocalStr: moksha ? getTimeOnlyInCityOffset(moksha, tzOffset) : '—',
+      sutakStartLocalStr:
+        sutakApplicable && sparsh
+          ? formatUtcInCityOffset(new Date(sparsh.getTime() - sutakHours * 3600000), tzOffset)
+          : null,
       sutakApplicable,
       dateFormattedHi,
       dateFormattedEn,
@@ -434,6 +376,29 @@ function computeChartForOffsetDays(
   });
 }
 
+/** वक्री ग्रह `insideMs` पर उल्टा चल रहा है; उस ओर (dir) वह पल जहाँ उसकी चाल पलटती है */
+function stationNear(key: PlanetKey, insideMs: number, dir: 1 | -1): Date {
+  const H = 6 * 3600000;
+  const retro = (ms: number) => {
+    const lon = (t: number) => getPlanetApparentTropicalLon(key as Parameters<typeof getPlanetApparentTropicalLon>[0], t / 86400000 + 2440587.5);
+    return ((lon(ms + H) - lon(ms - H) + 540) % 360) - 180 < 0;
+  };
+  const DAY = 86400000;
+  let inside = insideMs;
+  for (let i = 0; i < 6 && !retro(inside); i++) inside -= dir * DAY; // नमूना किनारे पर हो तो थोड़ा भीतर
+  let outside = inside + dir * DAY;
+  for (let i = 0; i < 200 && retro(outside); i++) {
+    inside = outside;
+    outside += dir * DAY;
+  }
+  while (Math.abs(outside - inside) > 10 * 60000) {
+    const mid = (inside + outside) / 2;
+    if (retro(mid)) inside = mid;
+    else outside = mid;
+  }
+  return new Date((inside + outside) / 2);
+}
+
 function scanVakriRetrogradeWindowsCore(
   referenceDate: Date,
   city: CityLocation,
@@ -465,6 +430,12 @@ function scanVakriRetrogradeWindowsCore(
     });
   }
 
+  const dayStart = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate()
+  ).getTime();
+
   const windows: VakriRetrogradeWindow[] = [];
 
   for (const spec of VAKRI_TRACKED_PLANETS) {
@@ -487,14 +458,14 @@ function scanVakriRetrogradeWindowsCore(
           (pl) => pl.key === spec.key
         );
 
-        const isCurrentlyActive = sSample.offset <= 0 && eSample.offset >= 0;
-        const isUpcoming = eSample.offset >= 0;
+        const startDate = stationNear(spec.key, sSample.date.getTime(), -1);
+        const endDate = stationNear(spec.key, eSample.date.getTime(), 1);
+        const isUpcoming = endDate.getTime() >= dayStart;
+        const isCurrentlyActive = startDate.getTime() < dayStart + 86400000 && isUpcoming;
+        const daysUntilStart = Math.floor((startDate.getTime() - dayStart) / 86400000);
 
         if (isUpcoming && midPlanet) {
-          const durationDays = Math.max(
-            3,
-            eSample.offset - sSample.offset + STEP
-          );
+          const durationDays = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / 86400000));
           const natalHouseFromLagna =
             ((midPlanet.rashiIndex - natalKundali.lagnaRashiIndex + 12) % 12) + 1;
           const natalHouseFromMoon =
@@ -507,10 +478,10 @@ function scanVakriRetrogradeWindowsCore(
             planetNameEn: spec.nameEn,
             symbol: spec.symbol,
             isCurrentlyActive,
-            startDate: sSample.date,
-            endDate: eSample.date,
+            startDate,
+            endDate,
             durationDays,
-            daysUntilStart: sSample.offset,
+            daysUntilStart,
             rashiIndex: midPlanet.rashiIndex,
             rashiNameHi: midPlanet.rashiNameHi,
             rashiNameEn: RASHI_NAMES_EN[midPlanet.rashiIndex],

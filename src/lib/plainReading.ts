@@ -1012,8 +1012,8 @@ export function attachGrahanPlain(list: EvaluatedGrahanEvent[]): EvaluatedGrahan
     g.plain = make(
       g.personalTone === 'shubh' ? 'good' : g.personalTone === 'madhyam' ? 'mixed' : 'care',
       seen
-        ? ['यह ग्रहण भारत में दिखेगा।', 'This eclipse is visible in India.']
-        : ['यह ग्रहण भारत में नहीं दिखेगा, इसलिए सूतक मानने की ज़रूरत नहीं।', 'This eclipse is not visible in India, so sutak need not be observed.'],
+        ? ['यह ग्रहण आपके चुने हुए शहर में दिखेगा।', 'This eclipse is visible in your city.']
+        : ['यह ग्रहण आपके चुने हुए शहर में नहीं दिखेगा, इसलिए सूतक मानने की ज़रूरत नहीं।', 'This eclipse is not visible in your city, so sutak need not be observed.'],
       [
         `आपके लिए यह ‘${a[0]}’ से जुड़ा है और ${g.personalTone === 'shubh' ? 'असर अच्छा' : g.personalTone === 'madhyam' ? 'असर सामान्य' : 'थोड़ी सावधानी वाला'} माना जाता है।`,
         `For you it relates to ${a[1]} and is considered ${g.personalTone === 'shubh' ? 'favourable' : g.personalTone === 'madhyam' ? 'average' : 'a cue for care'}.`,

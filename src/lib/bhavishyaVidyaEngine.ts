@@ -1,3 +1,4 @@
+import * as Astronomy from 'astronomy-engine';
 import { attachCyclePlain, attachLoShuPlain, attachNadiPlain, attachNamePlain, attachVibrationPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * Deterministic Future Prediction & Classical Vidya Calculation Engine
@@ -1762,13 +1763,35 @@ export interface ChineseAstrologyReport {
   verdict: LaymanVerdictBundle;
 }
 
+/**
+ * चीनी नववर्ष, असली नियम से (बीजिंग समय): पिछले साल की शीत अयनांत (winter solstice) वाला चान्द्रमास 11वाँ है,
+ * उसके बाद की दूसरी अमावस्या नववर्ष है; बीच में अधिक मास हो (जैसे 2034) तो तीसरी।
+ */
+export function chineseNewYear(year: number): { month: number; day: number } {
+  const DAY = 86400000;
+  const beijingDay = (t: Date) => Math.floor((t.getTime() + 8 * 3600000) / DAY);
+  const solstice = beijingDay(Astronomy.Seasons(year - 1).dec_solstice.date);
+  const newMoonAfter = (ms: number) => Astronomy.SearchMoonPhase(0, new Date(ms), 35)!.date;
+  let moon = newMoonAfter((solstice - 32) * DAY);
+  let next = newMoonAfter(moon.getTime() + DAY);
+  while (beijingDay(next) <= solstice) {
+    moon = next;
+    next = newMoonAfter(moon.getTime() + DAY);
+  }
+  let ny = newMoonAfter(next.getTime() + DAY);
+  if (beijingDay(ny) < Math.floor(Date.UTC(year, 0, 21) / DAY)) ny = newMoonAfter(ny.getTime() + DAY);
+  const d = new Date(beijingDay(ny) * DAY);
+  return { month: d.getUTCMonth() + 1, day: d.getUTCDate() };
+}
+
 export function calculateChineseAstrology(birthDateStr: string): ChineseAstrologyReport {
   const parts = birthDateStr.split('-').map(Number);
   let y = Number.isFinite(parts[0]) && parts[0] > 1900 ? parts[0] : 1995;
   const m = Number.isFinite(parts[1]) ? parts[1] : 8;
   const d = Number.isFinite(parts[2]) ? parts[2] : 15;
-  // Lunar New Year usually falls late Jan to mid Feb; apply gentle Feb 4 Lichun boundary
-  if (m === 1 || (m === 2 && d < 4)) {
+  // चीनी नववर्ष असली अमावस्या से (बीजिंग समय): उससे पहले जन्मे हों तो पिछला साल
+  const ny = chineseNewYear(y);
+  if (m < ny.month || (m === ny.month && d < ny.day)) {
     y -= 1;
   }
 

@@ -24,6 +24,11 @@ import { evaluateAllShastrasForTimeSpan, todaySpan } from '../src/lib/allShastra
 import { EASY_PRASHNA_TOPICS, calculatePrashnaKundali } from '../src/lib/varshaphalAndPrashna';
 import { plainDayScore } from '../src/lib/plainReading';
 import { easyMuhuratMeaning } from '../src/lib/easyMuhurat';
+import { getUpcomingVedicFestivals } from '../src/lib/vedicFestivals';
+import { evaluateGrahanCatalog, scanVakriRetrogradeWindows } from '../src/lib/grahanAndVakri';
+import { chineseNewYear } from '../src/lib/bhavishyaVidyaEngine';
+import { getLalKitabVarshaphalHouse } from '../src/lib/lalKitabDeepEngine';
+import { deriveBirthPakshi, pakshiActivityAt } from '../src/lib/panchapakshi';
 
 const city = (id: string) => INDIAN_CITIES.find((c) => c.id === id)!;
 const DELHI = city('delhi');
@@ -184,4 +189,83 @@ test('Every muhurat shown has a meaning', () => {
       assert.ok(easyMuhuratMeaning(w.id, w.quality), w.id);
     }
   }
+});
+
+test('Festivals fall on the published dates', () => {
+  // छपे पंचांगों की तारीखें (दिल्ली)
+  const known: Record<number, Record<string, string>> = {
+    2025: {
+      'मकर संक्रांति': '1-14', 'बसंत पंचमी': '2-2', महाशिवरात्रि: '2-26', 'होली (': '3-14', 'राम नवमी': '4-6',
+      'अक्षय तृतीया': '4-30', रक्षाबंधन: '8-9', 'गणेश चतुर्थी (': '8-27', विजयदशमी: '10-2', 'करवा चौथ': '10-10',
+      धनतेरस: '10-18', 'दीपावली (महालक्ष्मी': '10-20', 'भाई दूज': '10-23',
+    },
+    2026: {
+      'मकर संक्रांति': '1-14', महाशिवरात्रि: '2-15', 'होली (': '3-4', 'चैत्र नवरात्रि': '3-19', 'राम नवमी': '3-26',
+      'अक्षय तृतीया': '4-19', 'वट सावित्री': '5-16', 'गंगा दशहरा': '5-25', 'पद्मिनी एकादशी': '5-26', 'परमा एकादशी': '6-11',
+      'निर्जला एकादशी': '6-25', 'गुरु पूर्णिमा': '7-29', रक्षाबंधन: '8-28', 'श्रीकृष्ण जन्माष्टमी': '9-4',
+      'गणेश चतुर्थी (': '9-14', 'शारदीय नवरात्रि': '10-11', विजयदशमी: '10-20', 'शरद पूर्णिमा': '10-25', 'करवा चौथ': '10-29',
+      धनतेरस: '11-6', 'दीपावली (महालक्ष्मी': '11-8', गोवर्धन: '11-10', 'भाई दूज': '11-11',
+    },
+    2027: {
+      'मकर संक्रांति': '1-15', 'बसंत पंचमी': '2-11', महाशिवरात्रि: '3-6', 'राम नवमी': '4-15', 'अक्षय तृतीया': '5-9',
+      नृसिंह: '5-18', रक्षाबंधन: '8-17', 'गणेश चतुर्थी (': '9-4', 'ऋषि पंचमी': '9-5', 'शारदीय नवरात्रि': '9-30',
+      विजयदशमी: '10-9', 'करवा चौथ': '10-18', धनतेरस: '10-27', 'दीपावली (महालक्ष्मी': '10-29', 'काल भैरव जयंती': '11-20',
+    },
+  };
+  for (const [year, list] of Object.entries(known)) {
+    const events = getUpcomingVedicFestivals(new Date(Number(year), 0, 1), DELHI, 365);
+    for (const [name, date] of Object.entries(list)) {
+      const e = events.find((x) => x.titleHi.includes(name));
+      assert.ok(e, `${name} ${year} नहीं मिला`);
+      assert.equal(`${e.date.getMonth() + 1}-${e.date.getDate()}`, date, `${name} ${year}`);
+    }
+    assert.equal(new Set(events.map((e) => e.id)).size, events.length, 'हर पर्व की id अलग');
+  }
+});
+
+test('A festival keeps its date whichever day the list starts on', () => {
+  for (let i = 0; i < 12; i++) {
+    const events = getUpcomingVedicFestivals(new Date(2026, 10, 1 + (i % 8)), DELHI, 10 + i);
+    const d = events.find((e) => e.titleHi.includes('दीपावली ('));
+    if (d) assert.equal(d.date.getDate(), 8);
+  }
+});
+
+test('Eclipses, retrograde dates and Chinese new year match the almanac', () => {
+  const k = CHARTS[0];
+  const list = evaluateGrahanCatalog(new Date(2025, 0, 1), DELHI, k);
+  const sept = list.find((g) => g.id === 'cg-2025-09-07')!;
+  const min = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  assert.ok(Math.abs(min(sept.sparshLocalStr) - (21 * 60 + 57)) <= 2, sept.sparshLocalStr);
+  assert.ok(Math.abs(min(sept.mokshaLocalStr) - 86) <= 2, sept.mokshaLocalStr);
+  assert.ok(list.some((g) => g.id === 'sg-2027-08-02' && g.sutakApplicable));
+  assert.ok(list.some((g) => g.id === 'cg-2027-08-17' && !g.sutakApplicable));
+
+  const w = scanVakriRetrogradeWindows(new Date(2026, 0, 1), DELHI, k);
+  const sat = w.find((x) => x.planetKey === 'saturn')!;
+  assert.ok(Math.abs(sat.startDate.getTime() - Date.UTC(2026, 6, 26, 19)) < 1.5 * 86400000);
+  assert.ok(Math.abs(sat.endDate.getTime() - Date.UTC(2026, 11, 10, 23)) < 1.5 * 86400000);
+
+  for (const [y, d] of Object.entries({ 1966: '1-21', 1985: '2-20', 2015: '2-19', 2023: '1-22', 2024: '2-10', 2025: '1-29', 2026: '2-17', 2034: '2-19' })) {
+    const n = chineseNewYear(Number(y));
+    assert.equal(`${n.month}-${n.day}`, d, y);
+  }
+});
+
+test('Lal Kitab year table and Panch Pakshi table follow the books', () => {
+  const row = (age: number) => Array.from({ length: 12 }, (_, i) => getLalKitabVarshaphalHouse(i + 1, age)).join(' ');
+  assert.equal(row(1), '1 9 10 3 5 2 11 7 6 12 4 8');
+  assert.equal(row(21), '12 2 8 5 10 3 9 4 1 11 7 6');
+  assert.equal(row(61), '1 11 10 6 12 2 4 7 8 9 5 3');
+  assert.equal(row(120), '6 8 7 12 2 3 5 4 11 1 9 10');
+  for (let b = 0; b < 10; b++) {
+    for (let h = 1; h <= 12; h++) {
+      assert.equal(new Set(Array.from({ length: 12 }, (_, i) => getLalKitabVarshaphalHouse(h, b * 12 + i + 1))).size, 12);
+    }
+  }
+  assert.equal(deriveBirthPakshi(5, true), 'owl'); // आर्द्रा
+  assert.equal(deriveBirthPakshi(11, true), 'crow'); // उत्तरा फाल्गुनी
+  assert.equal(deriveBirthPakshi(17, false), 'owl'); // ज्येष्ठा, कृष्ण पक्ष
+  // शुक्ल रविवार का पहला दिन-याम: गिद्ध भोजन, उल्लू गमन, कौआ शासन, मुर्गा निद्रा, मोर मरण
+  assert.deepEqual([0, 1, 2, 3, 4].map((b) => pakshiActivityAt(true, 'day', 0, b, 0)), ['eat', 'walk', 'rule', 'sleep', 'die']);
 });

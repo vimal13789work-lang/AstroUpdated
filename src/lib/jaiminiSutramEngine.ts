@@ -79,9 +79,9 @@ function pickStrongerSignLordRashi(kundali: KundaliData, rashiIdx: number): { lo
     // Scorpio: Mars vs Ketu
     const rMars = findRashi('mars');
     const rKetu = findRashi('ketu');
-    const marsInOwn = rMars === 7;
-    const ketuInOwn = rKetu === 7;
-    if (marsInOwn && !ketuInOwn) return { lordKey: 'ketu', lordRashiIndex: rKetu }; // classical rule: if only one in sign, pick the other for Arudha? Standard Jaimini uses stronger planet for Chara Dasha, and if sitting in own sign exception applies
+    // दो स्वामियों में से एक ही अपनी राशि में बैठा हो तो दूसरा लिया जाता है
+    if (rMars === 7 && rKetu !== 7) return { lordKey: 'ketu', lordRashiIndex: rKetu };
+    if (rKetu === 7 && rMars !== 7) return { lordKey: 'mars', lordRashiIndex: rMars };
     const scoreMars = countOccupants(rMars) * 10 + dignityRank('mars');
     const scoreKetu = countOccupants(rKetu) * 10 + dignityRank('ketu');
     return scoreKetu > scoreMars
@@ -93,6 +93,8 @@ function pickStrongerSignLordRashi(kundali: KundaliData, rashiIdx: number): { lo
     // Aquarius: Saturn vs Rahu
     const rSat = findRashi('saturn');
     const rRahu = findRashi('rahu');
+    if (rSat === 10 && rRahu !== 10) return { lordKey: 'rahu', lordRashiIndex: rRahu };
+    if (rRahu === 10 && rSat !== 10) return { lordKey: 'saturn', lordRashiIndex: rSat };
     const scoreSat = countOccupants(rSat) * 10 + dignityRank('saturn');
     const scoreRahu = countOccupants(rRahu) * 10 + dignityRank('rahu');
     return scoreRahu > scoreSat
