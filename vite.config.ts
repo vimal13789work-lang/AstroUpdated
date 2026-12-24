@@ -58,10 +58,31 @@ export default defineConfig(() => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           globIgnores: ['**/assets/aistudio/**', '**/ephemeris/**', '**/mediapipe/**'],
-          navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//, /^\/ephemeris\//, /^\/mediapipe\//, /^\/policy/],
+          // पेज हमेशा पहले सर्वर से आता है, ताकि डिप्लॉय के बाद एक ही रिफ्रेश में नया वर्शन दिखे।
+          // इंटरनेट न हो या 5 सेकंड में जवाब न आए, तो फ़ोन में रखा पेज खुलता है।
+          navigateFallback: null,
+          directoryIndex: '',
           maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
           runtimeCaching: [
+            {
+              urlPattern: ({ request, url, sameOrigin }) =>
+                sameOrigin &&
+                request.mode === 'navigate' &&
+                !/^\/(api|ephemeris|mediapipe|policy)/.test(url.pathname),
+              // यह फ़ंक्शन sw.js में ज्यों का त्यों कॉपी होता है: बाहर की किसी चीज़ का इस्तेमाल न करें
+              handler: async ({ request }) => {
+                const saved = () => caches.match('/index.html', { ignoreSearch: true });
+                try {
+                  const timeout = new Promise<never>((_, reject) =>
+                    setTimeout(() => reject(new Error('slow')), 5000)
+                  );
+                  const res = await Promise.race([fetch(request), timeout]);
+                  return res.status >= 500 ? (await saved()) || res : res;
+                } catch {
+                  return (await saved()) || fetch(request);
+                }
+              },
+            },
             {
               urlPattern: /^\/mediapipe\/.*/i,
               handler: 'CacheFirst',

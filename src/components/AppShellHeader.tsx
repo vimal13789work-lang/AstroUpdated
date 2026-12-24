@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { RefreshAppButton } from './common/RefreshAppButton';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   AlertTriangle,
@@ -728,6 +729,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
 
           {/* Right Zone: Search Command, Theme, Language, Fullscreen, Sync, Profile Drawer */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <RefreshAppButton className="w-9 h-9 max-sm:hidden" />
             {/* Clear Mode Switcher: "सरल | एडवांस" */}
             <div className="flex items-center rounded-full p-0.5 bg-muted/80 border border-border shadow-2xs shrink-0">
               <button
@@ -1006,6 +1008,11 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
               </div>
             )}
 
+            {/* मोबाइल पर ऊपर की पट्टी में जगह नहीं, इसलिए रिफ्रेश यहाँ */}
+            <div className="sm:hidden flex items-center justify-between gap-2 px-3 py-1 text-sm font-medium">
+              <span>{isEn ? 'Refresh the site' : 'साइट रिफ्रेश करें'}</span>
+              <RefreshAppButton />
+            </div>
             {/* Mode Switcher inside Menu: "सरल | एडवांस" */}
             <div className="flex items-center justify-between p-3 rounded-2xl border border-amber-300/60 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/20">
               <div className="flex flex-col">

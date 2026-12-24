@@ -59,6 +59,38 @@ function toIsoDateOnly(d: Date): string {
 
 type PresetId = '3h' | 'today' | '7d' | '30d' | '3m' | '1y';
 
+const STORAGE_SIMPLE_SPAN_KEY = 'astropi_simple_span_v1';
+const PRESET_IDS: PresetId[] = ['3h', 'today', '7d', '30d', '3m', '1y'];
+
+/** सिंपल मोड में पिछली बार चुनी अवधि; तारीखें हमेशा आज से गिनी जाती हैं */
+function loadSavedPreset(): PresetId {
+  try {
+    const raw = localStorage.getItem(STORAGE_SIMPLE_SPAN_KEY) as PresetId | null;
+    if (raw && PRESET_IDS.includes(raw)) return raw;
+  } catch {
+    // ignore
+  }
+  return '7d';
+}
+
+function presetSpan(preset: PresetId, selectedDate: Date): { startStr: string; endStr: string } {
+  const now = new Date();
+  const y = selectedDate.getFullYear();
+  const m = selectedDate.getMonth();
+  const d = selectedDate.getDate();
+  let start = new Date(y, m, d, now.getHours(), now.getMinutes(), 0);
+  let end = new Date(start.getTime());
+  if (preset === '3h') end = new Date(start.getTime() + 3 * 3_600_000);
+  else if (preset === 'today') {
+    start = new Date(y, m, d, 6, 0, 0);
+    end = new Date(y, m, d, 23, 30, 0);
+  } else if (preset === '7d') end = new Date(start.getTime() + 7 * 24 * 3_600_000);
+  else if (preset === '30d') end = new Date(start.getTime() + 30 * 24 * 3_600_000);
+  else if (preset === '3m') end.setMonth(end.getMonth() + 3);
+  else end.setFullYear(end.getFullYear() + 1);
+  return { startStr: toDateTimeLocalValue(start), endStr: toDateTimeLocalValue(end) };
+}
+
 export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
   kundali,
   ashtakavargaReport,
@@ -77,6 +109,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
 
   // Default span: selectedDate start (06:00) to +7 days (21:00)
   const initialSpan = useMemo(() => {
+    if (compact) return presetSpan(loadSavedPreset(), selectedDate);
     const start = new Date(
       selectedDate.getFullYear(),
       selectedDate.getMonth(),
@@ -90,13 +123,13 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
       startStr: toDateTimeLocalValue(start),
       endStr: toDateTimeLocalValue(end),
     };
-  }, [selectedDate]);
+  }, [selectedDate, compact]);
 
   const [draftStartStr, setDraftStartStr] = useState<string>(initialSpan.startStr);
   const [draftEndStr, setDraftEndStr] = useState<string>(initialSpan.endStr);
   const [appliedStartStr, setAppliedStartStr] = useState<string>(initialSpan.startStr);
   const [appliedEndStr, setAppliedEndStr] = useState<string>(initialSpan.endStr);
-  const [activePreset, setActivePreset] = useState<PresetId | null>('7d');
+  const [activePreset, setActivePreset] = useState<PresetId | null>(() => (compact ? loadSavedPreset() : '7d'));
   const [categoryFilter, setCategoryFilter] = useState<'all' | ShastraCategoryGroup>('all');
   const [selectedCheckpointIdx, setSelectedCheckpointIdx] = useState<number>(0);
   const [justSaved, setJustSaved] = useState<boolean>(false);
@@ -107,43 +140,22 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
     setDraftEndStr(initialSpan.endStr);
     setAppliedStartStr(initialSpan.startStr);
     setAppliedEndStr(initialSpan.endStr);
-    setActivePreset('7d');
+    setActivePreset(compact ? loadSavedPreset() : '7d');
     setSelectedCheckpointIdx(0);
-  }, [initialSpan.startStr, initialSpan.endStr]);
+  }, [initialSpan.startStr, initialSpan.endStr, compact]);
 
   const hasUnappliedChanges =
     draftStartStr !== appliedStartStr || draftEndStr !== appliedEndStr;
 
   const applyPreset = (preset: PresetId) => {
-    const baseNow = new Date();
-    const anchor = new Date(
-      selectedDate.getFullYear(),
-      selectedDate.getMonth(),
-      selectedDate.getDate(),
-      baseNow.getHours(),
-      baseNow.getMinutes(),
-      0
-    );
-    let start = new Date(anchor.getTime());
-    let end = new Date(anchor.getTime());
-
-    if (preset === '3h') {
-      end = new Date(start.getTime() + 3 * 3_600_000);
-    } else if (preset === 'today') {
-      start = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), 6, 0, 0);
-      end = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), 23, 30, 0);
-    } else if (preset === '7d') {
-      end = new Date(start.getTime() + 7 * 24 * 3_600_000);
-    } else if (preset === '30d') {
-      end = new Date(start.getTime() + 30 * 24 * 3_600_000);
-    } else if (preset === '3m') {
-      end.setMonth(end.getMonth() + 3);
-    } else {
-      end.setFullYear(end.getFullYear() + 1);
+    const { startStr: sStr, endStr: eStr } = presetSpan(preset, selectedDate);
+    if (compact) {
+      try {
+        localStorage.setItem(STORAGE_SIMPLE_SPAN_KEY, preset);
+      } catch {
+        // ignore
+      }
     }
-
-    const sStr = toDateTimeLocalValue(start);
-    const eStr = toDateTimeLocalValue(end);
     setDraftStartStr(sStr);
     setDraftEndStr(eStr);
     setAppliedStartStr(sStr);

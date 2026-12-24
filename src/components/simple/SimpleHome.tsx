@@ -13,7 +13,9 @@ import {
   AlertCircle,
   ChevronDown,
 } from 'lucide-react';
+import { RefreshAppButton } from '../common/RefreshAppButton';
 import { ReverseChartCard } from '../common/ReverseChartCard';
+import { SimpleTarotCard } from './SimpleTarotCard';
 import { KundaliAddModal } from '../kundali/KundaliAddModal';
 import { CityLocation, INDIAN_CITIES } from '../../data/indianCities';
 import { calculateVedicPanchang, formatTimeShortHi, PanchangData } from '../../lib/vedicPanchang';
@@ -40,6 +42,15 @@ const RASHI_DATA = [
   { index: 9, nameHi: 'मकर', symbol: '♑', nameEn: 'Capricorn' },
   { index: 10, nameHi: 'कुंभ', symbol: '♒', nameEn: 'Aquarius' },
   { index: 11, nameHi: 'मीन', symbol: '♓', nameEn: 'Pisces' },
+];
+
+const SHASTRA_NAMES_HI = [
+  'कुंडली व दशा', 'ग्रह गोचर', 'पंचांग व मुहूर्त', 'KP पद्धति', 'लाल किताब', 'जैमिनी', 'नंदी नाड़ी',
+  'अंकशास्त्र', 'पंच पक्षी व स्वर', 'हस्तरेखा', 'अंगूठा शास्त्र', 'सामुद्रिक', 'आयुर्ज्योतिष', 'वास्तु',
+];
+const SHASTRA_NAMES_EN = [
+  'Kundali and Dasha', 'Gochar', 'Panchang and Muhurat', 'KP', 'Lal Kitab', 'Jaimini', 'Nandi Nadi',
+  'Numerology', 'Panch Pakshi and Swara', 'Palmistry', 'Thumb Shastra', 'Samudrika', 'Ayur-Jyotish', 'Vastu',
 ];
 
 type TimePillLevel = 'ati-shubh' | 'shubh' | 'samanya' | 'ashubh';
@@ -412,6 +423,8 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
             </button>
           </div>
 
+          <div className="flex items-center gap-2 shrink-0">
+            <RefreshAppButton />
           {/* Mode Switch Toggle: "सरल | एडवांस" */}
           <div className="flex items-center rounded-full p-1 bg-muted/80 border border-border shadow-2xs shrink-0">
             <span
@@ -428,6 +441,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
             >
               {isEn ? 'Advanced' : 'एडवांस'}
             </button>
+          </div>
           </div>
         </header>
 
@@ -753,11 +767,27 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           />
         </section>
 
+        {/* Section 4: आज का टैरो */}
+        <SimpleTarotCard />
+
         {/* Small Bottom Disclaimer */}
-        <footer className="text-center pt-2 pb-6">
-          <p className="text-xs text-muted-foreground/80">
-            यह पारंपरिक ज्योतिष पर आधारित मार्गदर्शन है
+        <footer className="text-center pt-2 pb-6 flex flex-col items-center gap-2.5">
+          <p className="text-xs text-foreground/75">
+            {isEn ? 'This is guidance based on traditional astrology' : 'यह पारंपरिक ज्योतिष पर आधारित मार्गदर्शन है'}
           </p>
+          <p className="text-xs leading-relaxed text-foreground/75 max-w-xl">
+            {(isEn ? SHASTRA_NAMES_EN : SHASTRA_NAMES_HI).join(' · ')}
+          </p>
+          <button
+            type="button"
+            onClick={onSwitchToAdvanced}
+            className="min-h-[44px] px-4 py-2 rounded-full border border-amber-600/50 bg-amber-500/10 text-[13px] font-bold leading-snug text-amber-900 dark:text-amber-200 inline-flex items-center gap-1.5"
+          >
+            <span>
+              {isEn ? 'For a detailed reading from these 14 shastras, open Advanced mode' : 'इन 14 शास्त्रों से विस्तार में जानने के लिए एडवांस मोड में जाएँ'}
+            </span>
+            <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+          </button>
         </footer>
       </div>
 

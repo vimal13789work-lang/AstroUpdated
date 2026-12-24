@@ -44,3 +44,32 @@ export function onNewVersionActive() {
   ready = true;
   window.dispatchEvent(new Event(APP_UPDATE_EVENT));
 }
+
+export type RefreshResult = 'reloading' | 'offline';
+
+/**
+ * रिफ्रेश बटन: फ़ोन में रखा पुराना पेज हटाकर साइट को सीधे सर्वर से दोबारा खोलता है।
+ * जन्म विवरण व सेटिंग्स (localStorage) और डाउनलोड किए ऑडियो/ephemeris को नहीं छूता।
+ * इंटरनेट न हो तो कुछ नहीं हटाता, वरना ऑफ़लाइन ऐप खुलना बंद हो जाए।
+ */
+export async function refreshToLatest(): Promise<RefreshResult> {
+  try {
+    const res = await fetch(`/?fresh=${Date.now()}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return 'offline';
+  } catch {
+    return 'offline';
+  }
+  try {
+    const regs = (await navigator.serviceWorker?.getRegistrations()) ?? [];
+    await Promise.all(regs.map((r) => r.unregister()));
+    const keys = await window.caches.keys();
+    await Promise.all(keys.filter((k) => k.includes('precache')).map((k) => window.caches.delete(k)));
+  } catch {
+    // कैश न भी हटे तो भी पेज दोबारा लोड होगा
+  }
+  window.location.reload();
+  return 'reloading';
+}
