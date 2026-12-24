@@ -1,3 +1,4 @@
+import { daySkyKundali } from './daySky';
 /**
  * PDF, प्रिंट और शेयर कार्ड के लिए आसान भाषा के बॉक्स।
  * यहाँ कोई मतलब नहीं लिखा जाता; सब इंजन के `plain` से आता है।
@@ -36,12 +37,7 @@ export function collectKundaliPlainItems(params: {
     if (reading) items.push({ id, titleHi, titleEn, reading });
   };
 
-  const now = calculateVedicKundali({
-    name: '',
-    birthDateStr: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,
-    birthTimeStr: '12:00',
-    city: kundali.city,
-  });
+  const now = daySkyKundali(date, kundali.city, '');
   const all = buildCombinedVerdict({
     kundali,
     transitKundali: now,

@@ -1,3 +1,4 @@
+import { daySkyKundali } from '../../lib/daySky';
 import { PlainMeaning } from '../common/PlainMeaning';
 import { plainFamilyDay, type PlainReading } from '../../lib/plainReading';
 import React, { useMemo } from 'react';
@@ -63,15 +64,7 @@ export const FamilyCollectivePulseView: React.FC<FamilyCollectivePulseViewProps>
   } = useUserProfile();
 
   const transitSaturnRashiIdx = useMemo(() => {
-    const y = selectedDate.getFullYear();
-    const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
-    const d = String(selectedDate.getDate()).padStart(2, '0');
-    const transitChart = calculateVedicKundali({
-      name: 'Gochar',
-      birthDateStr: `${y}-${m}-${d}`,
-      birthTimeStr: '12:00',
-      city: panchang.city,
-    });
+    const transitChart = daySkyKundali(selectedDate, panchang.city);
     return transitChart.planets.find((p) => p.key === 'saturn')?.rashiIndex ?? 10;
   }, [selectedDate, panchang.city]);
 

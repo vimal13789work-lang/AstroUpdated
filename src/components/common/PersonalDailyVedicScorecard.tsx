@@ -8,6 +8,8 @@ import { VimshottariResult } from '../../lib/vimshottariDasha';
 import { AppLanguageMode } from '../../lib/i18n';
 import { WorkspaceTabId } from '../../types/navigation';
 import { Card } from '../ui';
+import { useUserProfile } from '../../context/UserProfileContext';
+import { evaluateAllShastrasForTimeSpan, todaySpan } from '../../lib/allShastraTimeSpanEngine';
 import { cn } from '../../lib/utils';
 
 interface PersonalDailyVedicScorecardProps {
@@ -29,7 +31,25 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
   const isEn = languageMode === 'en';
   const [selectedPillarId, setSelectedPillarId] = useState<string | null>(null);
 
+  const { profile, birthCity, ashtakavargaReport } = useUserProfile();
+
+  // अंक वही जो सिंपल मोड के "सर्व-शास्त्र कालखंड निर्णय" में "आज" के लिए आते हैं
+  const today = useMemo(() => {
+    const { start, end } = todaySpan(panchang.date);
+    return evaluateAllShastrasForTimeSpan({
+      startDateTime: start,
+      endDateTime: end,
+      kundali,
+      ashtakavargaReport,
+      profile,
+      birthCity,
+      currentCity: panchang.city,
+      languageMode,
+    });
+  }, [panchang.date, panchang.city, kundali, ashtakavargaReport, profile, birthCity, languageMode]);
+
   const scorecardData = useMemo(() => {
+    const scoreOf = (id: string) => today.domains.find((d) => d.id === id)?.score ?? today.overallScore;
     const natalMoon = kundali.planets.find((p: KundaliPlanetPosition) => p.key === 'moon');
     const natalRashiIdx = natalMoon?.rashiIndex ?? 0;
     const todayMoonRashiIdx = Math.floor(panchang.moonLongitude / 30) % 12;
@@ -38,35 +58,15 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
     const isBeneficChandraHouse = [1, 3, 6, 7, 10, 11].includes(chandraHouseFromNatal);
     const isAshtamaOrKantaka = chandraHouseFromNatal === 8 || chandraHouseFromNatal === 4;
 
-    let manobalScore = isBeneficChandraHouse ? 88 : isAshtamaOrKantaka ? 62 : 74;
-    if (panchang.isShuklaPaksha) manobalScore += 4;
-    manobalScore = Math.min(96, Math.max(50, manobalScore));
+    const manobalScore = scoreOf('spiritual');
 
     const activeMahaLord = dasha.activeMahadasha.planet.key;
     const activeMahaLordHi = dasha.activeMahadasha.planet.nameHi;
     const activeMahaLordEn = activeMahaLord.charAt(0).toUpperCase() + activeMahaLord.slice(1);
-    const isLeadershipDasha = ['sun', 'mars', 'jupiter'].includes(activeMahaLord);
-    let karmabalScore = isLeadershipDasha ? 86 : 78;
-    if (chandraHouseFromNatal === 10 || chandraHouseFromNatal === 11) karmabalScore += 8;
-    karmabalScore = Math.min(95, Math.max(55, karmabalScore));
-
-    let arthabalScore = [2, 5, 9, 11].includes(chandraHouseFromNatal) ? 88 : 72;
-    if (activeMahaLord === 'mercury' || activeMahaLord === 'venus' || activeMahaLord === 'jupiter') {
-      arthabalScore += 6;
-    }
-    arthabalScore = Math.min(96, Math.max(52, arthabalScore));
-
-    let arogyaScore = 80;
-    if (chandraHouseFromNatal === 6 || chandraHouseFromNatal === 8) {
-      arogyaScore = 68;
-    } else if (chandraHouseFromNatal === 1 || chandraHouseFromNatal === 3) {
-      arogyaScore = 90;
-    }
-    arogyaScore = Math.min(94, Math.max(58, arogyaScore));
-
-    const overallScore = Math.round(
-      manobalScore * 0.3 + karmabalScore * 0.25 + arthabalScore * 0.25 + arogyaScore * 0.2
-    );
+    const karmabalScore = scoreOf('career');
+    const arthabalScore = scoreOf('wealth');
+    const arogyaScore = scoreOf('health');
+    const overallScore = today.overallScore;
 
     let headlineHi = '';
     if (chandraHouseFromNatal === 1) headlineHi = 'जन्मरूढ़ चन्द्र — नई ऊर्जा व आत्म-प्रतिष्ठा';
@@ -169,7 +169,7 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
       pillars,
       plain,
     };
-  }, [panchang, kundali, dasha]);
+  }, [today, panchang, kundali, dasha]);
 
   const activePillar = scorecardData.pillars.find((p) => p.id === selectedPillarId) ?? null;
 

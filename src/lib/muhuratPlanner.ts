@@ -109,7 +109,7 @@ const PANCHAK_NAKSHATRAS = new Set([
   'रेवती',
 ]);
 
-const FAVORABLE_TARABALA = new Set([1, 2, 4, 6, 8, 9]);
+const FAVORABLE_TARABALA = new Set([2, 4, 6, 8, 9]);
 
 const MONTHS_EN = [
   'Jan',

@@ -1408,7 +1408,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <footer className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-2 border-t border-amber-200/50 dark:border-amber-800/50">
               <span className="inline-flex items-center gap-1 font-bold text-amber-900 dark:text-amber-200">
                 <span className="w-2 h-2 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 inline-block" />
-                <span>{dailyRashifal.rashiMeta.luckyColorHi} · {dailyRashifal.rashiMeta.luckyNumber}</span>
+                <span>{isEn ? 'Sign' : 'राशि का रंग व अंक'}: {dailyRashifal.rashiMeta.luckyColorHi} · {dailyRashifal.rashiMeta.luckyNumber}</span>
               </span>
               <span className="text-amber-800 dark:text-amber-300 font-semibold truncate max-w-full">
                 {isEn ? 'Upaya' : 'उपाय'}: {dailyRashifal.rashiMeta.dailyUpayaHi}

@@ -52,10 +52,17 @@ export const NakshatraQuickChecker: React.FC<NakshatraQuickCheckerProps> = ({
   const report = useMemo(
     () =>
       calculateNakshatraQuickMilan(
-        { nakshatraIndex: p1Nak, pada: p1Pada },
+        {
+          nakshatraIndex: p1Nak,
+          pada: p1Pada,
+          degreeInRashi:
+            userMoon && userMoon.nakshatraIndex === p1Nak && userMoon.nakshatraPada === p1Pada
+              ? userMoon.degreeInRashi
+              : undefined,
+        },
         { nakshatraIndex: p2Nak, pada: p2Pada }
       ),
-    [p1Nak, p1Pada, p2Nak, p2Pada]
+    [userMoon, p1Nak, p1Pada, p2Nak, p2Pada]
   );
 
   const bestMatches = useMemo(

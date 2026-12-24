@@ -1,3 +1,4 @@
+import { NATURAL_FRIENDS as PLANET_FRIENDS, NATURAL_ENEMIES as PLANET_ENEMIES } from './grahaMaitri';
 import { tzOffsetAtLocal } from './cityTime';
 import {
   BirthMoonPosition,
@@ -1027,29 +1028,7 @@ const PLANET_BEHAVIOUR_LIFESTYLE: Record<
 };
 
 // Classical Parashari Natural Planetary Friendship Matrix (Mitra / Sama / Shatru)
-const PLANET_FRIENDS: Record<DashaPlanetKey, DashaPlanetKey[]> = {
-  sun: ['moon', 'mars', 'jupiter'],
-  moon: ['sun', 'mercury'],
-  mars: ['sun', 'moon', 'jupiter'],
-  mercury: ['sun', 'venus'],
-  jupiter: ['sun', 'moon', 'mars'],
-  venus: ['mercury', 'saturn', 'rahu'],
-  saturn: ['mercury', 'venus', 'rahu'],
-  rahu: ['venus', 'saturn', 'mercury'],
-  ketu: ['mars', 'jupiter', 'venus'],
-};
 
-const PLANET_ENEMIES: Record<DashaPlanetKey, DashaPlanetKey[]> = {
-  sun: ['venus', 'saturn', 'rahu'],
-  moon: ['rahu', 'ketu'],
-  mars: ['mercury', 'rahu'],
-  mercury: ['moon'],
-  jupiter: ['mercury', 'venus'],
-  venus: ['sun', 'moon'],
-  saturn: ['sun', 'moon', 'mars'],
-  rahu: ['sun', 'moon', 'mars'],
-  ketu: ['sun', 'moon'],
-};
 
 function getPairHarmony(
   mahaKey: DashaPlanetKey,

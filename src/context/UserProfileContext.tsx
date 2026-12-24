@@ -1,3 +1,4 @@
+import { daySkyKundali } from '../lib/daySky';
 import React, {
   createContext,
   useCallback,
@@ -889,17 +890,8 @@ export const UserProfileProvider: React.FC<UserProfileProviderProps> = ({
   // Single authoritative Live Transit (Gochar) sky snapshot for selectedDate
   const transitKundali = useMemo(() => {
     void astroEngineRevision;
-    const y = selectedDate.getFullYear();
-    const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
-    const d = String(selectedDate.getDate()).padStart(2, '0');
-    return calculateVedicKundali({
-      name: 'वर्तमान गोचर',
-      birthDateStr: `${y}-${m}-${d}`,
-      birthTimeStr: '12:00',
-      city: birthCity,
-      referenceDate: selectedDate,
-    });
-  }, [selectedDate, birthCity, astroEngineRevision]);
+    return daySkyKundali(selectedDate, fallbackCity ?? birthCity);
+  }, [selectedDate, fallbackCity, birthCity, astroEngineRevision]);
 
   const doshReport = useMemo(() => calculateKundaliDoshas(kundali), [kundali]);
   const yogasReport = useMemo(() => analyzeKundaliYogas(kundali), [kundali]);

@@ -1,3 +1,4 @@
+import { daySkyKundali } from '../../lib/daySky';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
 import type { BhavishyaSubViewId, KundaliSubViewId } from '../../types/navigation';
@@ -170,13 +171,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
 
   const effectiveTransitKundali = useMemo(() => {
     if (!isTimeTravelActive) return transitKundali;
-    return calculateVedicKundali({
-      name: 'समय-यात्रा गोचर',
-      birthDateStr: simDateStr,
-      birthTimeStr: '12:00',
-      city: birthCity,
-      referenceDate: effectiveDate,
-    });
+    return daySkyKundali(effectiveDate, birthCity, 'समय-यात्रा गोचर');
   }, [isTimeTravelActive, transitKundali, simDateStr, birthCity, effectiveDate]);
 
   const effectiveDasha = useMemo(() => {

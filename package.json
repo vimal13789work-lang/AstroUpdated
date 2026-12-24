@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node server.ts",
-    "build": "vite build",
+    "build": "npm run test:sync && vite build",
+    "test": "tsx --test tests/*.test.ts",
+    "test:sync": "tsx --test tests/sync.test.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",

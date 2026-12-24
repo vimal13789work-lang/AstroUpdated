@@ -2355,3 +2355,18 @@ export function buildNandiNadiReport(
 ): ReturnType<typeof buildNandiNadiReportCore> {
   return withPlain(attachNadiPlain, buildNandiNadiReportCore(...args));
 }
+
+/** आज की तारीख के सारे अंकों का जोड़, 1 से 9 तक (सबके लिए एक) */
+export function dateNumber(d: Date): number {
+  const sum = `${d.getDate()}${d.getMonth() + 1}${d.getFullYear()}`.split('').reduce((a, c) => a + Number(c), 0);
+  return reduceToSingleDigit(sum);
+}
+
+/**
+ * "आज का अंक और रंग" पूरी ऐप में यहीं से: जन्म तारीख हो तो उस व्यक्ति का, न हो तो आज की तारीख का।
+ */
+export function dayNumberAndColor(birthDateStr: string | null | undefined, today: Date) {
+  const personal = Boolean(birthDateStr && /^(19|20)\d{2}-\d{2}-\d{2}$/.test(birthDateStr));
+  const num = personal ? calculatePersonalCycleCore(birthDateStr!, today).personalDay : dateNumber(today);
+  return { number: num, personal, color: DAY_NUMBER_COLOR[num], meaning: EASY_DAY_NUMBER[num] };
+}

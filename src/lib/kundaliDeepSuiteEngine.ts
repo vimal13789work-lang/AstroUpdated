@@ -1,3 +1,4 @@
+import { NATURAL_FRIENDS as NAISARGIKA_FRIENDS, NATURAL_ENEMIES as NAISARGIKA_ENEMIES } from './grahaMaitri';
 import { attachJaiminiPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * Deep Parashari & Jaimini Kundali Calculation Engine
@@ -26,29 +27,7 @@ export const RASHI_NAMES_HI: string[] = [...CORE_RASHI_NAMES_HI];
 
 export type MaitriLevel = 'adhi-mitra' | 'mitra' | 'sama' | 'shatru' | 'adhi-shatru';
 
-const NAISARGIKA_FRIENDS: Record<PlanetKey, PlanetKey[]> = {
-  sun: ['moon', 'mars', 'jupiter'],
-  moon: ['sun', 'mercury'],
-  mars: ['sun', 'moon', 'jupiter'],
-  mercury: ['sun', 'venus'],
-  jupiter: ['sun', 'moon', 'mars'],
-  venus: ['mercury', 'saturn'],
-  saturn: ['mercury', 'venus'],
-  rahu: ['venus', 'saturn', 'mercury'],
-  ketu: ['mars', 'jupiter', 'venus'],
-};
 
-const NAISARGIKA_ENEMIES: Record<PlanetKey, PlanetKey[]> = {
-  sun: ['venus', 'saturn', 'rahu'],
-  moon: ['rahu', 'ketu'],
-  mars: ['mercury', 'rahu'],
-  mercury: ['moon'],
-  jupiter: ['mercury', 'venus'],
-  venus: ['sun', 'moon'],
-  saturn: ['sun', 'moon', 'mars'],
-  rahu: ['sun', 'moon', 'mars'],
-  ketu: ['sun', 'moon'],
-};
 
 export interface PanchadhaMaitriRow {
   planetKey: PlanetKey;

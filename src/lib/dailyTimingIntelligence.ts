@@ -5,6 +5,7 @@
  * Lucky Daily Vibrations, Karya-Akarya checklist, Sandhya greeting, and .ics calendar exports.
  */
 
+import { dayNumberAndColor } from './bhavishyaVidyaEngine';
 import type { KundaliData } from './vedicKundali';
 import type { PanchangData, TimeWindow } from './vedicPanchang';
 import { formatTimeShortHi } from './vedicPanchang';
@@ -389,8 +390,9 @@ export function computeDailyLuckyAlignment(
     { colorEn: 'Deep Indigo / Slate Blue', colorHi: 'गहरा नीला / जामुनी', colorHex: '#4338CA', directionEn: 'West', directionHi: 'पश्चिम', number: 8, beejEn: 'Om Praam Shanaye Namah', beejHi: 'ॐ प्रां शनैश्चराय नमः', deityEn: 'Shani Dev / Hanuman', deityHi: 'शनि देव / हनुमान' },
   ];
   const base = weekdayMap[panchang.weekdayIndex] ?? weekdayMap[0];
-  const blendedNum = ((base.number + kundali.lagnaRashiIndex) % 9) + 1;
-  return { ...base, number: blendedNum };
+  // अंक और रंग वही जो "आज का अंक और रंग" में है; दिशा, मंत्र और देवता वार के
+  const day = dayNumberAndColor(kundali.birthDateStr, panchang.date);
+  return { ...base, number: day.number, colorHi: day.color.name[0], colorEn: day.color.name[1], colorHex: day.color.hex };
 }
 
 export function buildKaryaAkaryaChecklist(

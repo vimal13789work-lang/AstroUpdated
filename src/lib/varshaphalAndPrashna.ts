@@ -175,7 +175,7 @@ function findSolarReturnLocalDate(
   const [birthHhStr, birthMmStr, birthSsStr] = natalKundali.birthTimeStr.split(':');
   const bMonth = (Number(birthMonthStr) || 1) - 1;
   const bDay = Number(birthDayStr) || 1;
-  const bHh = Number(birthHhStr) || 12;
+  const bHh = Number(birthHhStr) || 0;
   const bMm = Number(birthMmStr) || 0;
   const bSs = Number(birthSsStr) || 0;
 

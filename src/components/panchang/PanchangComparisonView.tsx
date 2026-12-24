@@ -1,3 +1,4 @@
+import { daySkyKundali } from '../../lib/daySky';
 import React, { useMemo, useState } from 'react';
 import type { CityLocation } from '../../data/indianCities';
 import {
@@ -59,23 +60,13 @@ export const PanchangComparisonView: React.FC<PanchangComparisonViewProps> = ({
 
   const transitA = useMemo(
     () =>
-      calculateVedicKundali({
-        name: 'Date A',
-        birthDateStr: dateAStr,
-        birthTimeStr: '12:00',
-        city,
-      }),
-    [dateAStr, city]
+      daySkyKundali(dateA, city, 'Date A'),
+    [dateA, city]
   );
   const transitB = useMemo(
     () =>
-      calculateVedicKundali({
-        name: 'Date B',
-        birthDateStr: dateBStr,
-        birthTimeStr: '12:00',
-        city,
-      }),
-    [dateBStr, city]
+      daySkyKundali(dateB, city, 'Date B'),
+    [dateB, city]
   );
 
   const natalMoon = kundali.planets.find((p) => p.key === 'moon');

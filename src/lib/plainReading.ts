@@ -1893,6 +1893,7 @@ export function plainVastuSector(s: VastuSectorInfo): PlainReading {
  * ------------------------------------------------------------------------- */
 
 /** आज का निजी स्कोर: सबसे मज़बूत और सबसे कमज़ोर हिस्से से मतलब बनता है। */
+// सीमाएँ वही जो सर्व-शास्त्र निर्णय में हैं (66/54 पूरे दिन की, 68 हर हिस्से की), ताकि दोनों मोड एक ही बात कहें
 export function plainDayScore(input: {
   overall: number;
   parts: { id: 'manobal' | 'karmabal' | 'arthabal' | 'arogyabal'; score: number }[];
@@ -1912,12 +1913,12 @@ export function plainDayScore(input: {
   const sorted = [...input.parts].sort((a, b) => b.score - a.score);
   const top = sorted[0];
   const low = sorted[sorted.length - 1];
-  const tone = toneFromScore(input.overall, 80, 68);
+  const tone = toneFromScore(input.overall, 66, 54);
   return make(
     tone,
     [`आज का दिन आपके लिए ${tone === 'good' ? 'अच्छा' : tone === 'mixed' ? 'ठीक-ठाक' : 'थोड़ा धीमा'} है।`, `Today looks ${tone === 'good' ? 'good' : tone === 'mixed' ? 'fair' : 'a little slow'} for you.`],
     [`सबसे अच्छा ‘${names[top.id][0]}’ रहेगा, सबसे कम ज़ोर ‘${names[low.id][0]}’ में है।`, `Your ${names[top.id][1]} is strongest today; ${names[low.id][1]} is weakest.`],
-    tips[low.id]
+    low.score >= 68 ? ['सोचा हुआ काम आज आगे बढ़ाएँ।', 'Go ahead today with what you planned.'] : tips[low.id]
   );
 }
 

@@ -972,7 +972,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
       )}
       {subView === 'dasha-psychology' && <AiDashaPsychologyView />}
       {subView === 'rashi-psychology' && <RashiPsychologyView languageMode={languageMode} />}
-      {subView === 'dasha-tree' && <D3DashaCollapsibleTree languageMode={languageMode} />}
+      {subView === 'dasha-tree' && <D3DashaCollapsibleTree dasha={dasha} languageMode={languageMode} />}
       {subView === 'gemstones-remedies' && <GemstoneRemedyView />}
       {subView === 'family-pulse' && (
         <FamilyCollectivePulseView

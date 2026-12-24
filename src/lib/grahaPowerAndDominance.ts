@@ -1,3 +1,4 @@
+import { NATURAL_FRIENDS, NATURAL_ENEMIES } from './grahaMaitri';
 import { attachCouplePlain, attachGrahaPowerPlain, type PlainReading, withPlain } from './plainReading';
 import {
   KundaliData,
@@ -10,6 +11,7 @@ import {
   AshtakavargaReport,
   calculateAshtakavarga,
 } from './ashtakavarga';
+import { calculateFullShadbala } from './advancedParashariEngine';
 import { analyzeKundaliYogas } from './kundaliYogas';
 import { HomeRemedyItem, VedicScriptureRef } from './kundaliDeepAnalysis';
 
@@ -158,29 +160,7 @@ export interface CouplePowerDominanceReport {
 // CLASSICAL PARASHARI TABLES (NAISARGIKA MAITRI, DIGBALA, NAKSHATRA LORDS)
 // ============================================================================
 
-const NATURAL_FRIENDS: Record<PlanetKey, PlanetKey[]> = {
-  sun: ['moon', 'mars', 'jupiter'],
-  moon: ['sun', 'mercury'],
-  mars: ['sun', 'moon', 'jupiter'],
-  mercury: ['sun', 'venus'],
-  jupiter: ['sun', 'moon', 'mars'],
-  venus: ['mercury', 'saturn'],
-  saturn: ['mercury', 'venus'],
-  rahu: ['venus', 'saturn', 'mercury'],
-  ketu: ['mars', 'jupiter', 'venus'],
-};
 
-const NATURAL_ENEMIES: Record<PlanetKey, PlanetKey[]> = {
-  sun: ['venus', 'saturn', 'rahu', 'ketu'],
-  moon: ['rahu', 'ketu'],
-  mars: ['mercury', 'rahu'],
-  mercury: ['moon'],
-  jupiter: ['mercury', 'venus', 'rahu'],
-  venus: ['sun', 'moon'],
-  saturn: ['sun', 'moon', 'mars'],
-  rahu: ['sun', 'moon', 'mars', 'jupiter'],
-  ketu: ['sun', 'moon'],
-};
 
 const NAKSHATRA_LORD_HI_TO_KEY: Record<string, PlanetKey> = {
   सूर्य: 'sun',
@@ -468,6 +448,8 @@ function calculateKundaliGrahaPowerReportCore(
     byKey[p.key] = p;
   }
 
+  const shadbala = calculateFullShadbala(kundali);
+
   // Pass 1: Compute Raw Power for each planet (Degree Avastha + Dignity + Digbala + Motion/Combustion + Nakshatra Lord Maitri)
   const rawProfiles: PlanetPowerProfile[] = kundali.planets.map((p) => {
     const avastha = getBaladiAvastha(p);
@@ -501,8 +483,10 @@ function calculateKundaliGrahaPowerReportCore(
         : 0;
     const nakshatraScore = clamp(nakScoreBase[nakMaitri] + nakLordBonus, 1, 18);
 
+    // सात ग्रहों का बल एक ही जगह से: असली षड्बल अनुपात (औसत 1.19 = 50 अंक)। राहु-केतु का षड्बल नहीं होता, उनका पुराना योग।
+    const sb = p.key === 'rahu' || p.key === 'ketu' ? null : shadbala.planets[p.key];
     const rawPower = clamp(
-      avastha.score +
+      sb ? Math.round(50 + (sb.strengthRatio - 1.19) * 59) : avastha.score +
         dignityScore +
         digbalaScore +
         motionCombustScore +
@@ -785,8 +769,9 @@ function calculateKundaliGrahaPowerReportCore(
   const sortedAll = [...rawProfiles].sort(
     (a, b) => b.effectivePower - a.effectivePower
   );
-  const strongestPlanet = sortedAll[0];
-  const weakestPlanet = sortedAll[sortedAll.length - 1];
+  // सबसे बली और सबसे कमज़ोर ग्रह वही जो षड्बल बताता है, ताकि हर पेज पर एक ही नाम आए
+  const strongestPlanet = profileByKey[shadbala.strongestPlanet.key] ?? sortedAll[0];
+  const weakestPlanet = profileByKey[shadbala.weakestPlanet.key] ?? sortedAll[sortedAll.length - 1];
   const avgEffective =
     rawProfiles.reduce((acc, p) => acc + p.effectivePower, 0) /
     Math.max(1, rawProfiles.length);
@@ -1609,134 +1594,13 @@ export function calculateChartShadbala(
   avReport?: AshtakavargaReport
 ): ChartShadbalaSummary {
   const av = avReport ?? calculateAshtakavarga(kundali);
-  const aspects = calculatePlanetaryAspects(kundali);
+  const full = calculateFullShadbala(kundali); // एक ही षड्बल इंजन; यहाँ सिर्फ़ तुलना वाले रूप में
   const pMap = new Map(kundali.planets.map((p) => [p.key, p]));
-  const sun = pMap.get('sun')!;
-  const moon = pMap.get('moon')!;
-
-  const birthHour = parseBirthHour(kundali.birthTimeStr);
-  const isDayBirth = birthHour >= 6 && birthHour < 18;
-  // Distance from noon (0 at noon, 12 at midnight)
-  const distFromNoon = Math.min(Math.abs(birthHour - 12), 24 - Math.abs(birthHour - 12));
-  const dayFactor = 1 - distFromNoon / 12; // 1 at noon, 0 at midnight
-  const weekdayLord = WEEKDAY_LORD[parseWeekday(kundali.birthDateStr)] ?? 'sun';
-
-  // Moon–Sun forward elongation (0..360): 0..180 waxing (Shukla), 180..360 waning (Krishna)
-  const moonSunForward = (((moon.siderealLon - sun.siderealLon) % 360) + 360) % 360;
-  const pakshaRatio =
-    moonSunForward <= 180 ? moonSunForward / 180 : (360 - moonSunForward) / 180; // 1 at Full Moon, 0 at New Moon
 
   const rows: PlanetShadbalaRow[] = SHADBALA_PLANETS.map((key) => {
     const p = pMap.get(key)!;
-
-    // 1. Sthana Bala (Positional Strength: Uchcha + Dignity/Navamsha + Kendradi)
-    const debilDeg = (DEEP_EXALTATION_DEG[key] + 180) % 360;
-    const distFromDebil = shortestArcDeg(p.siderealLon, debilDeg); // 0..180
-    const uchchaBala = (distFromDebil / 180) * 60; // 0..60 Virupas
-
-    const dignityVirupasMap: Record<KundaliPlanetPosition['dignity'], number> = {
-      exalted: 52,
-      own: 44,
-      friend: 32,
-      neutral: 24,
-      enemy: 15,
-      debilitated: 8,
-    };
-    const rashiVargaBala = dignityVirupasMap[p.dignity] ?? 24;
-
-    // Navamsha (D9) reinforcement
-    const d9Lord = RASHI_LORD_KEY[p.navamshaRashiIndex];
-    let navamshaBonus = 14;
-    if (d9Lord === key) {
-      navamshaBonus = 28; // Vargottama / Own D9
-    } else {
-      const rel = getNaturalRelation(key, d9Lord);
-      navamshaBonus = rel === 1 ? 21 : rel === -1 ? 9 : 14;
-    }
-
-    const kendradiBala = [1, 4, 7, 10].includes(p.house)
-      ? 60
-      : [2, 5, 8, 11].includes(p.house)
-      ? 30
-      : 15;
-
-    const sthanaBala = Math.round((uchchaBala + rashiVargaBala + navamshaBonus + kendradiBala) * 10) / 10;
-
-    // 2. Dig Bala (Directional Strength: 0..60 Virupas)
-    const peakHouse = DIGBALA_PEAK_HOUSE[key];
-    let digBala = 30;
-    if (peakHouse) {
-      const rawDist = Math.abs(p.house - peakHouse);
-      const circDist = Math.min(rawDist, 12 - rawDist); // 0..6
-      digBala = Math.round(((6 - circDist) / 6) * 60 * 10) / 10;
-    }
-
-    // 3. Kala Bala (Temporal Strength: Nathonnata + Paksha + Vara)
-    let nathonnata = 30;
-    if (key === 'mercury') {
-      nathonnata = 45;
-    } else if (key === 'sun' || key === 'jupiter' || key === 'venus') {
-      nathonnata = isDayBirth ? 30 + dayFactor * 25 : 14 + dayFactor * 16;
-    } else {
-      nathonnata = !isDayBirth ? 30 + (1 - dayFactor) * 25 : 14 + (1 - dayFactor) * 16;
-    }
-
-    const isNaturalBenefic = key === 'moon' || key === 'jupiter' || key === 'venus' || key === 'mercury';
-    const pakshaBala = isNaturalBenefic
-      ? 12 + pakshaRatio * 48
-      : 12 + (1 - pakshaRatio) * 48;
-
-    const varaBala = weekdayLord === key ? 32 : 12;
-    const kalaBala = Math.round((nathonnata + pakshaBala + varaBala) * 10) / 10;
-
-    // 4. Chesta Bala (Motional Strength: 10..56 Virupas)
-    let chestaBala = 30;
-    if (key === 'sun') {
-      // Ayana / Uttarayana-Dakshinayana proxy based on sidereal longitude (Capricorn 270°..Gemini 90°)
-      const isUttarayana = p.siderealLon >= 270 || p.siderealLon < 90;
-      chestaBala = isUttarayana ? 44 : 26;
-    } else if (key === 'moon') {
-      chestaBala = Math.round((16 + pakshaRatio * 36) * 10) / 10;
-    } else if (p.isRetrograde) {
-      chestaBala = 54;
-    } else if (p.isCombust) {
-      chestaBala = 12;
-    } else {
-      const solarSep = shortestArcDeg(p.siderealLon, sun.siderealLon);
-      chestaBala = Math.round((22 + (solarSep / 180) * 24) * 10) / 10;
-    }
-
-    // 5. Naisargika Bala (Natural BPHS constant)
-    const naisargikaBala = NAISARGIKA_BALA_VIRUPAS[key];
-
-    // 6. Drig Bala (Aspectual Strength from incoming Vedic Drishti)
-    const incoming = aspects.profiles[key]?.incoming ?? [];
-    let drigSum = 0;
-    for (const link of incoming) {
-      const weight = (link.strengthPct / 100) * 18;
-      if (
-        link.from.key === 'jupiter' ||
-        link.from.key === 'venus' ||
-        link.from.key === 'mercury' ||
-        link.from.key === 'moon'
-      ) {
-        drigSum += weight;
-      } else {
-        drigSum -= weight * 0.72;
-      }
-    }
-    const drigBala = Math.round(clamp(drigSum, -32, 42) * 10) / 10;
-
-    const totalVirupas = Math.round(
-      (sthanaBala + digBala + kalaBala + chestaBala + naisargikaBala + drigBala) * 10
-    ) / 10;
-    const totalRupas = Math.round((totalVirupas / 60) * 100) / 100;
-    const minRequiredRupas = MIN_SHADBALA_RUPAS[key];
-    const ratioPct = Math.round((totalRupas / minRequiredRupas) * 100);
-
+    const s = full.planets[key];
     const bavRow = av.planetRows.find((r) => r.key === key);
-    const bavBindusInHouse = bavRow ? bavRow.bindusByHouse[p.house - 1] ?? 4 : 4;
-
     return {
       key,
       nameHi: p.nameHi,
@@ -1745,19 +1609,19 @@ export function calculateChartShadbala(
       house: p.house,
       dignityLabelHi: p.dignityLabelHi,
       components: {
-        sthanaBala,
-        digBala,
-        kalaBala,
-        chestaBala,
-        naisargikaBala,
-        drigBala,
+        sthanaBala: s.sthanaBala,
+        digBala: s.digBala,
+        kalaBala: s.kalaBala,
+        chestaBala: s.cheshtaBala,
+        naisargikaBala: s.naisargikaBala,
+        drigBala: s.drikBala,
       },
-      totalVirupas,
-      totalRupas,
-      minRequiredRupas,
-      ratioPct,
-      meetsMinimum: totalRupas >= minRequiredRupas,
-      bavBindusInHouse,
+      totalVirupas: s.totalVirupas,
+      totalRupas: s.totalRupas,
+      minRequiredRupas: s.requiredRupas,
+      ratioPct: Math.round(s.strengthRatio * 100),
+      meetsMinimum: s.isShadbalaStrong,
+      bavBindusInHouse: bavRow ? bavRow.bindusByHouse[p.house - 1] ?? 4 : 4,
     };
   });
 
@@ -1770,9 +1634,8 @@ export function calculateChartShadbala(
   const avgRatioPct = Math.round(rows.reduce((acc, r) => acc + r.ratioPct, 0) / rows.length);
   const planetsMeetingMin = rows.filter((r) => r.meetsMinimum).length;
 
-  const sortedByRatio = [...rows].sort((a, b) => b.ratioPct - a.ratioPct);
-  const strongestPlanet = sortedByRatio[0];
-  const weakestPlanet = sortedByRatio[sortedByRatio.length - 1];
+  const strongestPlanet = byKey[full.strongestPlanet.key];
+  const weakestPlanet = byKey[full.weakestPlanet.key];
 
   return {
     rows,

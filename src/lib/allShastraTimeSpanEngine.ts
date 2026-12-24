@@ -1489,3 +1489,9 @@ export function evaluateAllShastrasForTimeSpan(
     },
   };
 }
+
+/** "आज" की अवधि: सुबह 6:00 से रात 11:30। सिंपल मोड और एडवांस का स्कोरकार्ड, दोनों यही लेते हैं। */
+export function todaySpan(date: Date): { start: Date; end: Date } {
+  const [y, m, d] = [date.getFullYear(), date.getMonth(), date.getDate()];
+  return { start: new Date(y, m, d, 6, 0, 0), end: new Date(y, m, d, 23, 30, 0) };
+}

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
-import { DAY_NUMBER_COLOR, EASY_DAY_NUMBER, calculateGanitiyaNumerology, calculatePersonalCycle } from '../../lib/bhavishyaVidyaEngine';
+import { DAY_NUMBER_COLOR, EASY_DAY_NUMBER, calculateGanitiyaNumerology, dayNumberAndColor } from '../../lib/bhavishyaVidyaEngine';
 import { formatDigits } from '../../lib/numeralUtils';
 
 const STORAGE_SIMPLE_DOB_KEY = 'astropi_simple_dob_v1';
@@ -14,12 +14,6 @@ const loadTypedDob = (): string => {
   }
 };
 
-/** आज की तारीख के सारे अंकों का जोड़, 1 से 9 तक */
-const dateNumber = (d: Date): number => {
-  const sum = `${d.getDate()}${d.getMonth() + 1}${d.getFullYear()}`.split('').reduce((a, c) => a + Number(c), 0);
-  return ((sum - 1) % 9) + 1;
-};
-
 /** आज का अंक और रंग: जन्म तारीख और आज की तारीख से, हर दिन बदलता है */
 export const SimpleNumberCard: React.FC<{ today: Date }> = ({ today }) => {
   const { languageMode, numeralStyle } = useAppSettings();
@@ -30,9 +24,10 @@ export const SimpleNumberCard: React.FC<{ today: Date }> = ({ today }) => {
 
   const data = useMemo(() => {
     // जन्म तारीख न हो तो भी डिब्बा दिखे: आज की तारीख का अंक, जो सबके लिए एक है
-    if (!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(dob)) return { mulank: null, bhagyank: null, dayNumber: dateNumber(today) };
+    const day = dayNumberAndColor(dob, today);
+    if (!day.personal) return { mulank: null, bhagyank: null, dayNumber: day.number };
     const num = calculateGanitiyaNumerology(dob, '', today.getFullYear());
-    return { mulank: num.mulank, bhagyank: num.bhagyank, dayNumber: calculatePersonalCycle(dob, today).personalDay };
+    return { mulank: num.mulank, bhagyank: num.bhagyank, dayNumber: day.number };
   }, [dob, today]);
 
   const onType = (value: string) => {

@@ -1,3 +1,4 @@
+import { NATURAL_FRIENDS as NAISARGIKA_FRIENDS, NATURAL_ENEMIES as NAISARGIKA_ENEMIES } from './grahaMaitri';
 import { attachShadbalaPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * Advanced Classical Parashari & Muhurat Analysis Engine
@@ -28,7 +29,7 @@ import {
   getSunApparentTropical,
   getTrueLahiriAyanamsa,
 } from './highPrecisionEphemeris';
-import { toJulianDayUTC } from './jyotishCore';
+import { signedAngleDiff, toJulianDayUTC } from './jyotishCore';
 
 export type SevenGrahaKey =
   | 'sun'
@@ -128,25 +129,7 @@ export type PanchadhaRelation =
   | 'shatru'
   | 'adhi-shatru';
 
-const NAISARGIKA_FRIENDS: Record<SevenGrahaKey, SevenGrahaKey[]> = {
-  sun: ['moon', 'mars', 'jupiter'],
-  moon: ['sun', 'mercury'],
-  mars: ['sun', 'moon', 'jupiter'],
-  mercury: ['sun', 'venus'],
-  jupiter: ['sun', 'moon', 'mars'],
-  venus: ['mercury', 'saturn'],
-  saturn: ['mercury', 'venus'],
-};
 
-const NAISARGIKA_ENEMIES: Record<SevenGrahaKey, SevenGrahaKey[]> = {
-  sun: ['venus', 'saturn'],
-  moon: [],
-  mars: ['mercury'],
-  mercury: ['moon'],
-  jupiter: ['mercury', 'venus'],
-  venus: ['sun', 'moon'],
-  saturn: ['sun', 'moon', 'mars'],
-};
 
 export function getNaisargikaScore(
   planet: SevenGrahaKey,
@@ -256,6 +239,21 @@ const NAISARGIKA_BALA_VIRUPAS: Record<SevenGrahaKey, number> = {
   mars: 17.14,
   saturn: 8.57,
 };
+
+/** मध्यम सायन भोगांश (J2000 से, अंश व अंश/शताब्दी); बुध-शुक्र का अपना सूर्यकेंद्रीय मध्यम */
+const MEAN_LONGITUDE: Record<Exclude<SevenGrahaKey, 'moon'>, [number, number]> = {
+  sun: [280.46646, 36000.76983],
+  mercury: [252.250906, 149474.0722491],
+  venus: [181.979801, 58519.2130302],
+  mars: [355.433275, 19141.6964746],
+  jupiter: [34.351484, 3036.3027889],
+  saturn: [50.077471, 1223.5110141],
+};
+
+function meanTropicalLongitude(key: Exclude<SevenGrahaKey, 'moon'>, jd: number): number {
+  const [at, rate] = MEAN_LONGITUDE[key];
+  return norm360(at + rate * ((jd - 2451545.0) / 36525));
+}
 
 const REQUIRED_SHADBALA_RUPAS: Record<SevenGrahaKey, number> = {
   sun: 6.5,
@@ -401,8 +399,9 @@ function calculateFullShadbalaCore(kundali: KundaliData): ShadbalaReport {
   const bYear = Number(yStr) || 1995;
   const bMonth = Number(mStr) || 8;
   const bDay = Number(dStr) || 15;
-  const birthHour = Number(hhStr) || 8;
-  const birthMin = Number(mmStr) || 30;
+  // 00 बजे और ठीक घंटे (:00) का जन्म भी सही गिना जाए
+  const birthHour = Number(hhStr) || 0;
+  const birthMin = Number(mmStr) || 0;
   const localMinutes = birthHour * 60 + birthMin;
 
   const sunTimes = calculateHighPrecisionSunTimes(
@@ -568,16 +567,13 @@ function calculateFullShadbalaCore(kundali: KundaliData): ShadbalaReport {
       uchchaBala + saptavargajaBala + ojhayugmaBala + kendradiBala + drekkanaBala;
 
     // --- 2. DIG BALA (0..60) ---
-    let powerlessCusp = kundali.lagnaLon;
-    if (key === 'jupiter' || key === 'mercury') {
-      powerlessCusp = norm360(kundali.lagnaLon + 180); // 7th cusp
-    } else if (key === 'sun' || key === 'mars') {
-      powerlessCusp = norm360(kundali.lagnaLon + 90); // 4th cusp
-    } else if (key === 'saturn') {
-      powerlessCusp = kundali.lagnaLon; // 1st cusp
-    } else if (key === 'moon' || key === 'venus') {
-      powerlessCusp = norm360(kundali.lagnaLon + 270); // 10th cusp
-    }
+    // बलहीन बिंदु: सूर्य-मंगल का चतुर्थ, चन्द्र-शुक्र का दशम मध्य (असली मध्य-आकाश से, लग्न ± 90° से नहीं)
+    const mc =
+      typeof kundali.mcLon === 'number' && Number.isFinite(kundali.mcLon) ? kundali.mcLon : norm360(kundali.lagnaLon + 270);
+    let powerlessCusp = kundali.lagnaLon; // saturn: 1st cusp
+    if (key === 'jupiter' || key === 'mercury') powerlessCusp = norm360(kundali.lagnaLon + 180); // 7th cusp
+    else if (key === 'sun' || key === 'mars') powerlessCusp = norm360(mc + 180); // 4th cusp
+    else if (key === 'moon' || key === 'venus') powerlessCusp = mc; // 10th cusp
     let digArc = Math.abs(p.siderealLon - powerlessCusp);
     if (digArc > 180) digArc = 360 - digArc;
     const digBala = digArc / 3;
@@ -670,33 +666,20 @@ function calculateFullShadbalaCore(kundali: KundaliData): ShadbalaReport {
     const kalaBala =
       nathonnathaBala + pakshaBala + tribhagaBala + varaHoraBala + ayanaBala;
 
-    // --- 4. CHESHTA BALA (Continuous BPHS Chesta Kendra / Solar Elongation Curve, 0..60) ---
-    let cheshtaBala = 30;
+    // --- 4. CHESHTA BALA (BPHS: शीघ्रोच्च से मध्य व स्पष्ट ग्रह के औसत की दूरी / 3, 0..60) ---
+    let cheshtaBala: number;
     if (key === 'sun') {
       cheshtaBala = Math.min(60, ayanaRaw);
     } else if (key === 'moon') {
       cheshtaBala = Math.min(60, rawPaksha);
-    } else if (key === 'mars' || key === 'jupiter' || key === 'saturn') {
-      // Outer planets: Cheshta Kendra = angular separation from Sun (0° = combust/Maudhya low, 180° = opposition Vakra peak 60)
-      let solarSep = Math.abs(norm360(p.siderealLon - sunLon));
-      if (solarSep > 180) solarSep = 360 - solarSep; // 0..180°
-      const kendraBala = (solarSep / 180) * 60;
-      const speedRatioBonus = p.isRetrograde ? 6 : 0;
-      cheshtaBala = Math.min(60, Math.max(5, kendraBala + speedRatioBonus));
     } else {
-      // Inner planets (Mercury, Venus): combine solar elongation + retrograde motional brilliance
-      const MEAN_SPD: Record<'mercury' | 'venus', number> = { mercury: 1.383, venus: 1.2 };
-      const dm = p.dailyMotionDeg ?? MEAN_SPD[key];
-      let solarElong = Math.abs(norm360(p.siderealLon - sunLon));
-      if (solarElong > 180) solarElong = 360 - solarElong;
-      const maxElong = key === 'mercury' ? 28 : 47;
-      const elongNorm = Math.min(1, solarElong / maxElong); // 0..1
-      if (p.isRetrograde || dm < -0.02) {
-        cheshtaBala = 56 + 4 * Math.min(1, Math.abs(dm) / MEAN_SPD[key]);
-      } else {
-        const relSpd = Math.max(0, Math.min(1.5, dm / MEAN_SPD[key]));
-        cheshtaBala = Math.min(60, Math.max(12, 18 + elongNorm * 26 + relSpd * 10));
-      }
+      const inner = key === 'mercury' || key === 'venus';
+      const meanSun = meanTropicalLongitude('sun', birthJd);
+      const meanOwn = meanTropicalLongitude(key, birthJd);
+      const meanPlanet = inner ? meanSun : meanOwn;
+      const seeghrochcha = inner ? meanOwn : meanSun;
+      const middle = meanPlanet + signedAngleDiff(tropLon, meanPlanet) / 2;
+      cheshtaBala = Math.abs(signedAngleDiff(seeghrochcha, middle)) / 3;
     }
 
     // --- 5. NAISARGIKA BALA ---

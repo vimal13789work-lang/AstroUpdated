@@ -1,3 +1,5 @@
+import { useUserProfile } from '../../context/UserProfileContext';
+import { dayNumberAndColor } from '../../lib/bhavishyaVidyaEngine';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Compass, Copy, Hash, Palette, Sparkles } from 'lucide-react';
 import { PanchangData } from '../../lib/vedicPanchang';
@@ -128,12 +130,12 @@ export const DailyVedicLuckStrip: React.FC<DailyVedicLuckStripProps> = ({
     [panchang.weekdayIndex]
   );
 
-  // Rotate one accent digit gently with Tithi for authentic daily variety
-  const luckyNumbers = useMemo(() => {
-    const tithiRoot = ((panchang.tithiNumber - 1) % 9) + 1;
-    const set = new Set<number>([...meta.numbers, tithiRoot]);
-    return Array.from(set).slice(0, 3).sort((a, b) => a - b);
-  }, [meta.numbers, panchang.tithiNumber]);
+  // सिंपल मोड वाला ही "आज का अंक और रंग"; वार का रंग अलग नाम से
+  const { profile } = useUserProfile();
+  const day = useMemo(
+    () => dayNumberAndColor(profile.isDefault ? null : profile.birthDateStr, panchang.date),
+    [profile.isDefault, profile.birthDateStr, panchang.date]
+  );
 
   const handleCopyMantra = async () => {
     triggerHaptic('light');
@@ -161,22 +163,23 @@ export const DailyVedicLuckStrip: React.FC<DailyVedicLuckStripProps> = ({
         <span
           className="h-10 w-10 rounded-xl shrink-0 border-2 shadow-inner flex items-center justify-center"
           style={{
-            backgroundColor: meta.swatchHex,
+            backgroundColor: day.color.hex,
             borderColor: meta.swatchRingHex,
+            color: day.color.ink,
           }}
           aria-hidden="true"
         >
-          <Palette className="h-4 w-4 text-white drop-shadow-xs" />
+          <Palette className="h-4 w-4" />
         </span>
         <div className="min-w-0">
           <div className="text-[11px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {isEn ? 'Lucky Color Today' : 'आज का शुभ रंग'}
           </div>
           <div className="text-sm font-bold text-light-on-surface dark:text-dark-on-surface truncate">
-            {isEn ? meta.colorEn : meta.colorHi}
+            {day.color.name[isEn ? 1 : 0]}
           </div>
           <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-            {isEn ? meta.planetEn : meta.planetHi}
+            {isEn ? `Weekday colour: ${meta.colorEn}` : `वार का रंग: ${meta.colorHi}`}
           </div>
         </div>
       </div>
@@ -191,17 +194,15 @@ export const DailyVedicLuckStrip: React.FC<DailyVedicLuckStripProps> = ({
         </span>
         <div className="min-w-0">
           <div className="text-[11px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {isEn ? 'Lucky Numbers' : 'शुभ अंक'}
+            {isEn ? 'Number for today' : 'आज का अंक'}
           </div>
           <div className="flex items-center gap-1.5 mt-0.5">
-            {luckyNumbers.map((num) => (
-              <span
-                key={num}
-                className="inline-flex items-center justify-center h-6 w-6 rounded-lg bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 font-mono tabular-nums text-xs font-extrabold"
-              >
-                {num}
-              </span>
-            ))}
+            <span className="inline-flex items-center justify-center h-6 w-6 rounded-lg bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 font-mono tabular-nums text-xs font-extrabold">
+              {day.number}
+            </span>
+            <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {day.personal ? (isEn ? 'from your birth date' : 'आपकी जन्म तारीख से') : isEn ? 'same for everyone' : 'सबके लिए'}
+            </span>
           </div>
         </div>
       </div>

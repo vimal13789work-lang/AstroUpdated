@@ -11,7 +11,7 @@ function shiftDateAndTime(
 ): { dateStr: string; timeStr: string } {
   const [y, m, d] = birthDateStr.split('-').map(Number);
   const [hh, mm] = birthTimeStr.split(':').map(Number);
-  const base = new Date(y || 1995, (m || 8) - 1, d || 15, hh || 7, mm || 30, 0, 0);
+  const base = new Date(y || 1995, (m || 8) - 1, d || 15, hh || 0, mm || 0, 0, 0);
   const shifted = new Date(base.getTime() + offsetMinutes * 60000);
   const sy = shifted.getFullYear();
   const sm = String(shifted.getMonth() + 1).padStart(2, '0');

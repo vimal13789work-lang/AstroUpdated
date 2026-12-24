@@ -1,3 +1,4 @@
+import { NATURAL_FRIENDS as NAISARGIKA_FRIENDS, NATURAL_ENEMIES as NAISARGIKA_ENEMIES } from './grahaMaitri';
 import { cityAtLocal } from './cityTime';
 import { CityLocation } from '../data/indianCities';
 import type { AshtakavargaReport } from './ashtakavarga';
@@ -3502,29 +3503,7 @@ function computeCelestialEvents(
 // TWO-TARGET VEDIC PAIR SYNTHESIS (PANCHADHA MAITRI + TARA BALA + HOUSE LINK)
 // ============================================================================
 
-const NAISARGIKA_FRIENDS: Record<PlanetKey, PlanetKey[]> = {
-  sun: ['moon', 'mars', 'jupiter'],
-  moon: ['sun', 'mercury'],
-  mars: ['sun', 'moon', 'jupiter'],
-  mercury: ['sun', 'venus'],
-  jupiter: ['sun', 'moon', 'mars'],
-  venus: ['mercury', 'saturn'],
-  saturn: ['mercury', 'venus'],
-  rahu: ['venus', 'saturn', 'mercury'],
-  ketu: ['mars', 'jupiter', 'venus'],
-};
 
-const NAISARGIKA_ENEMIES: Record<PlanetKey, PlanetKey[]> = {
-  sun: ['venus', 'saturn'],
-  moon: [],
-  mars: ['mercury'],
-  mercury: ['moon'],
-  jupiter: ['mercury', 'venus'],
-  venus: ['sun', 'moon'],
-  saturn: ['sun', 'moon', 'mars'],
-  rahu: ['sun', 'moon', 'mars'],
-  ketu: ['sun', 'moon'],
-};
 
 function getNaturalMaitriScore(a: PlanetKey, b: PlanetKey): number {
   if (a === b) return 1;

@@ -3,6 +3,7 @@ import { Ban, Bookmark, BookmarkCheck, CheckCircle2, Flower2 } from 'lucide-reac
 import type { AshtakavargaReport } from '../../lib/ashtakavarga';
 import {
   evaluateAllShastrasForTimeSpan,
+  todaySpan,
   formatEasyMoment,
   type AllShastraTimeSpanReport,
   type ShastraCategoryGroup,
@@ -71,8 +72,7 @@ function presetSpan(preset: PresetId, selectedDate: Date): { startStr: string; e
   let end = new Date(start.getTime());
   if (preset === '3h') end = new Date(start.getTime() + 3 * 3_600_000);
   else if (preset === 'today') {
-    start = new Date(y, m, d, 6, 0, 0);
-    end = new Date(y, m, d, 23, 30, 0);
+    ({ start, end } = todaySpan(selectedDate));
   } else if (preset === '7d') end = new Date(start.getTime() + 7 * 24 * 3_600_000);
   else if (preset === '30d') end = new Date(start.getTime() + 30 * 24 * 3_600_000);
   else if (preset === '3m') end.setMonth(end.getMonth() + 3);

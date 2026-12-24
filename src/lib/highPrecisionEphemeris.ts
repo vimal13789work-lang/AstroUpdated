@@ -85,10 +85,10 @@ export function getIAU2000BNutation(jd: number): {
 /**
  * Compute sidereal Ayanamsa for the configured or specified system.
  * J2000 reference offsets relative to Mean True Lahiri (Chitrapaksha):
- *  - lahiri: 23°51'11.5"
- *  - kp (Krishnamurti): ~23°45'08" (-0°06'03" from Lahiri)
- *  - raman: ~22°24'38" (-1°26'33" from Lahiri)
- *  - fagan_bradley: ~24°44'15" (+0°53'04" from Lahiri)
+ *  - lahiri: 23°51'25.5" (Swiss Ephemeris SE_SIDM_LAHIRI)
+ *  - kp (Krishnamurti): ~23°45'08" (-0°05'49" from Lahiri)
+ *  - raman: ~22°24'38" (-1°26'47" from Lahiri)
+ *  - fagan_bradley: ~24°44'15" (+0°53'00" from Lahiri)
  */
 export function getTrueLahiriAyanamsa(
   jd: number,
@@ -104,17 +104,17 @@ export function getTrueLahiriAyanamsa(
   }
   const T = (jd - 2451545.0) / 36525.0;
   const meanLahiri =
-    23.8531944 +
+    23.857092 +
     1.39697128 * T +
     0.0003086 * T * T -
     0.00000002 * T * T * T;
   const systemOffsetDeg =
     system === 'kp'
-      ? -6.05 / 60
+      ? -0.096852
       : system === 'raman'
-        ? -(1 + 26.55 / 60)
+        ? -1.446301
         : system === 'fagan_bradley'
-          ? 53.06 / 60
+          ? 0.883208
           : 0;
   const { dPsiDeg } = getIAU2000BNutation(jd);
   return meanLahiri + systemOffsetDeg + dPsiDeg;

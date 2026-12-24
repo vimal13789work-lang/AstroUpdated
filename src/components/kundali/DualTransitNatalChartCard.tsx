@@ -244,6 +244,13 @@ export const DualTransitNatalChartCard: React.FC = () => {
               <strong>अष्टम शनि गोचर:</strong> शनि अष्टम भाव में संचरण कर रहे हैं — स्वास्थ्य व वाणी में संयम रखें।
             </span>
           </div>
+        ) : isKantakaShani ? (
+          <div className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-900 dark:text-amber-200 flex items-center gap-1.5 font-medium">
+            <span className="material-symbols-outlined text-[15px] text-amber-600" aria-hidden="true">warning</span>
+            <span>
+              <strong>शनि ढैया सक्रिय:</strong> गोचर शनि जन्म चन्द्र से चौथे भाव में है (साढ़े साती नहीं)।
+            </span>
+          </div>
         ) : (
           <div className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5 font-medium">
             <span className="material-symbols-outlined text-[15px] text-emerald-600" aria-hidden="true">check_circle</span>

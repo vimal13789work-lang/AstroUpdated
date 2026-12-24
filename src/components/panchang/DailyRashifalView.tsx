@@ -1,3 +1,4 @@
+import { dayNumberAndColor } from '../../lib/bhavishyaVidyaEngine';
 import { plainShareLines } from '../../lib/plainReading';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -143,6 +144,12 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
 
   const scorePct = HOUSE_SCORE_MAP[rashifal.gocharHouse] ?? 78;
   const isUserMoonSign = activeRashiIdx === userMoonRashiIdx;
+
+  // "क्या पहनें" में वही रंग जो "आज का अंक और रंग" बताता है; किसी और की राशि देख रहे हों तो उस राशि का
+  const dayColor =
+    isUserMoonSign && !profile.isDefault ? dayNumberAndColor(profile.birthDateStr, panchang.date).color.name : null;
+  const wearHi = dayColor ? dayColor[0] : rashifal.rashiMeta.luckyColorHi;
+  const wearEn = dayColor ? dayColor[1] : rashifal.rashiMeta.luckyColorHi;
 
   const handleToggleUpaya = () => {
     const next = !upayaDone;
@@ -366,6 +373,10 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
             </div>
 
             <div className="text-left sm:text-right">
+              {/* यह सिर्फ़ इस राशि के लिए आज के चन्द्रमा का बल है, पूरे दिन का सर्व-शास्त्र अंक नहीं */}
+              <div className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {pickLang(languageMode, 'चन्द्रबल', 'Moon strength')}
+              </div>
               <div className="font-mono text-2xl font-semibold tabular-nums text-light-tertiary dark:text-dark-tertiary">
                 {scorePct}%
               </div>
@@ -411,13 +422,13 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
               {abhijit
                 ? pickLang(
                     languageMode,
-                    `मुख्य कार्य ${formatTimeShortHi(abhijit.startMinutes)}–${formatTimeShortHi(abhijit.endMinutes)} (अभिजीत) के आसपास रखें; राहुकाल में नियमित कार्य करें और ${rashifal.rashiMeta.luckyColorHi} रंग अपनाएँ।`,
-                    `Anchor key talks near Abhijit (${formatTimeShortHi(abhijit.startMinutes)}–${formatTimeShortHi(abhijit.endMinutes)}), stay steady in Rahu Kaal, and favor ${rashifal.rashiMeta.luckyColorHi}.`
+                    `मुख्य कार्य ${formatTimeShortHi(abhijit.startMinutes)}–${formatTimeShortHi(abhijit.endMinutes)} (अभिजीत) के आसपास रखें; राहुकाल में नियमित कार्य करें और ${wearHi} रंग अपनाएँ।`,
+                    `Anchor key talks near Abhijit (${formatTimeShortHi(abhijit.startMinutes)}–${formatTimeShortHi(abhijit.endMinutes)}), stay steady in Rahu Kaal, and favor ${wearEn}.`
                   )
                 : pickLang(
                     languageMode,
-                    `सुबह दिन का सबसे ज़रूरी १ काम निपटाएँ और ${rashifal.rashiMeta.luckyColorHi} रंग के प्रयोग से मन संतुलित रखें।`,
-                    `Finish your top priority in the clean morning hours and favor ${rashifal.rashiMeta.luckyColorHi} for mental calm.`
+                    `सुबह दिन का सबसे ज़रूरी १ काम निपटाएँ और ${wearHi} रंग के प्रयोग से मन संतुलित रखें।`,
+                    `Finish your top priority in the clean morning hours and favor ${wearEn} for mental calm.`
                   )}
             </p>
           </div>
@@ -443,7 +454,7 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
             </div>
             <div className="flex flex-col gap-0.5">
               <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {pickLang(languageMode, 'शुभ रंग', 'Lucky Color')}
+                {pickLang(languageMode, 'राशि का रंग', 'Sign colour')}
               </span>
               <span className="text-xs sm:text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
                 {rashifal.rashiMeta.luckyColorHi}
@@ -451,7 +462,7 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
             </div>
             <div className="flex flex-col gap-0.5">
               <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {pickLang(languageMode, 'शुभ अंक', 'Lucky Number')}
+                {pickLang(languageMode, 'राशि का अंक', 'Sign number')}
               </span>
               <span className="font-mono text-base font-semibold tabular-nums text-light-primary dark:text-dark-primary">
                 {rashifal.rashiMeta.luckyNumber}

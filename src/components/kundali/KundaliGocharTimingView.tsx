@@ -943,7 +943,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
           <div className="p-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/50">
             <span className="text-[10px] font-bold uppercase text-indigo-800 dark:text-indigo-300 block">
-              {isEn ? 'Favorable Color' : 'शुभ रंग'}
+              {isEn ? 'Colour for this task' : 'इस काम के लिए रंग'}
             </span>
             <span className="font-bold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? evaluation.mostBeneficialPlanet.favorableColorEn : evaluation.mostBeneficialPlanet.favorableColorHi}

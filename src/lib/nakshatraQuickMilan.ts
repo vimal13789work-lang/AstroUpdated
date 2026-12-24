@@ -326,7 +326,8 @@ export interface DerivedMoonSignature {
 
 export function deriveMoonSignatureFromNakshatraPada(
   nakshatraIndex: number,
-  pada: PadaNumber
+  pada: PadaNumber,
+  exactDegreeInRashi?: number
 ): DerivedMoonSignature {
   const safeNak = ((Math.floor(nakshatraIndex) % 27) + 27) % 27;
   const safePada = (Math.min(4, Math.max(1, Math.floor(pada))) as PadaNumber);
@@ -336,7 +337,7 @@ export function deriveMoonSignatureFromNakshatraPada(
   const globalPada = safeNak * 4 + (safePada - 1);
   const rashiIndex = Math.floor(globalPada / 9);
   const padaInRashi = globalPada % 9;
-  const degreeInRashi = (padaInRashi + 0.5) * (30 / 9);
+  const degreeInRashi = exactDegreeInRashi ?? (padaInRashi + 0.5) * (30 / 9);
 
   const rashi = RASHI_LIST[rashiIndex];
   const varna = VARNA_BY_RASHI[rashiIndex];
@@ -489,14 +490,16 @@ export interface NakshatraQuickMilanReport {
 export interface QuickMatchInput {
   nakshatraIndex: number;
   pada: PadaNumber;
+  /** असली कुंडली से आए तो चन्द्र के सही अंश: धनु व मकर का वश्य 15° पर बदलता है, जो एक पाद के बीच पड़ता है */
+  degreeInRashi?: number;
 }
 
 function calculateNakshatraQuickMilanCore(
   input1: QuickMatchInput,
   input2: QuickMatchInput
 ): NakshatraQuickMilanReport {
-  const p1 = deriveMoonSignatureFromNakshatraPada(input1.nakshatraIndex, input1.pada);
-  const p2 = deriveMoonSignatureFromNakshatraPada(input2.nakshatraIndex, input2.pada);
+  const p1 = deriveMoonSignatureFromNakshatraPada(input1.nakshatraIndex, input1.pada, input1.degreeInRashi);
+  const p2 = deriveMoonSignatureFromNakshatraPada(input2.nakshatraIndex, input2.pada, input2.degreeInRashi);
 
   // 1. Varna (1 pt)
   const varnaScore = p1.varnaRank >= p2.varnaRank ? 1 : 0;
