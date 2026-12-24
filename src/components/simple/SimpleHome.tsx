@@ -2,13 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Ban,
   CheckCircle2,
-  ChevronRight,
   Clock,
   Compass,
   Edit3,
   MapPin,
   Sparkles,
-  Sun,
   XCircle,
   AlertCircle,
   ChevronDown,
@@ -453,19 +451,8 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
             <div className="flex items-center gap-2 min-w-0">
               <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
               <h2 className="text-base sm:text-lg font-bold text-foreground">आज का सही समय</h2>
-              <span className="hidden sm:inline text-xs text-muted-foreground">
-                · सूर्योदय से सूर्यास्त
-              </span>
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-amber-900 dark:text-amber-200 bg-amber-500/10 border border-amber-300/60 dark:border-amber-500/30 rounded-lg px-2 py-1">
-              <span className="inline-flex items-center gap-1">
-                <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                {formatTimeShortHi(sunriseMin)}
-              </span>
-              <span className="text-muted-foreground">–</span>
-              <span>{formatTimeShortHi(sunsetMin)}</span>
-            </div>
           </div>
 
           {/* पतली पिल्स: निशान + नाम + समय। लाल = अशुभ, पीला = सावधानी, हरा = शुभ, गहरा हरा = अति शुभ */}
@@ -780,18 +767,9 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
             {isEn ? 'This is guidance based on traditional astrology' : 'यह पारंपरिक ज्योतिष पर आधारित मार्गदर्शन है'}
           </p>
           <p className="text-xs leading-relaxed text-foreground/75 max-w-xl">
-            {(isEn ? SHASTRA_NAMES_EN : SHASTRA_NAMES_HI).join(' · ')}
+            {(isEn ? SHASTRA_NAMES_EN : SHASTRA_NAMES_HI).join(' · ')}{' '}
+            {isEn ? '— for a detailed reading from these 14 shastras, go to Advanced mode.' : '— इन 14 शास्त्रों से विस्तार में जानने के लिए एडवांस मोड में जाएँ।'}
           </p>
-          <button
-            type="button"
-            onClick={onSwitchToAdvanced}
-            className="min-h-[44px] px-4 py-2 rounded-full border border-amber-600/50 bg-amber-500/10 text-[13px] font-bold leading-snug text-amber-900 dark:text-amber-200 inline-flex items-center gap-1.5"
-          >
-            <span>
-              {isEn ? 'For a detailed reading from these 14 shastras, open Advanced mode' : 'इन 14 शास्त्रों से विस्तार में जानने के लिए एडवांस मोड में जाएँ'}
-            </span>
-            <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-          </button>
         </footer>
       </div>
 

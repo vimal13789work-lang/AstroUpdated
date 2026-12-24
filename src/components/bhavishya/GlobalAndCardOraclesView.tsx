@@ -23,7 +23,7 @@ interface GlobalAndCardProps {
   onJumpToKundaliSubView: (sub: KundaliSubViewId) => void;
 }
 
-export function TarotSymbolSvg({ symbolKey, color }: { symbolKey: MysticTarotCard['symbolKey']; color: string }) {
+function TarotSymbolSvg({ symbolKey, color }: { symbolKey: MysticTarotCard['symbolKey']; color: string }) {
   return (
     <svg viewBox="0 0 80 80" className="w-14 h-14 mx-auto" aria-hidden="true">
       <circle cx="40" cy="40" r="34" fill="none" stroke={color} strokeWidth="1.4" strokeDasharray="3 3" opacity="0.6" />

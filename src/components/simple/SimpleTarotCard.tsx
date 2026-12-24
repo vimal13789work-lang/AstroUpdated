@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { RotateCcw, Sparkles } from 'lucide-react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { easyTarotLine, shuffledTarotDeck } from '../../lib/ramalAndOraclesEngine';
-import { TarotSymbolSvg } from '../bhavishya/GlobalAndCardOraclesView';
+import { TarotArt } from './TarotArt';
 
 const CARDS_IN_ROW = 7;
 
@@ -56,12 +56,12 @@ export const SimpleTarotCard: React.FC = () => {
               aria-label={open ? (isEn ? card.nameEn : card.nameHi) : isEn ? `Card ${i + 1}` : `पत्ता ${i + 1}`}
               className={`h-16 sm:h-24 rounded-lg border-2 flex items-center justify-center overflow-hidden transition-colors ${
                 open
-                  ? 'border-yellow-400 bg-background [&>svg]:w-full [&>svg]:h-auto'
+                  ? 'border-yellow-400'
                   : `border-amber-300 bg-amber-800 text-amber-200 ${done ? 'opacity-40' : 'hover:bg-amber-700'}`
               }`}
             >
               {open ? (
-                <TarotSymbolSvg symbolKey={card.symbolKey} color={card.accentHex} />
+                <TarotArt symbolKey={card.symbolKey} className="w-full h-full" />
               ) : (
                 <Sparkles className="w-4 h-4" aria-hidden="true" />
               )}
@@ -73,9 +73,15 @@ export const SimpleTarotCard: React.FC = () => {
       {picked.length > 0 && (
         <ul className="flex flex-col divide-y divide-border border-t border-border" aria-live="polite">
           {picked.map((deckIdx, slot) => (
-            <li key={deckIdx} className="py-2 last:pb-0 flex gap-2.5 text-[13px] leading-snug">
-              <span className={`w-[88px] shrink-0 font-bold ${SLOTS[slot].tone}`}>{isEn ? SLOTS[slot].en : SLOTS[slot].hi}</span>
-              <span className="text-foreground">{easyTarotLine(deck[deckIdx], slot as 0 | 1 | 2, isEn)}</span>
+            <li key={deckIdx} className="py-2 last:pb-0 flex items-center gap-3 text-[13px] leading-snug">
+              <TarotArt symbolKey={deck[deckIdx].symbolKey} className="w-14 h-[84px] shrink-0 rounded-md border border-border" />
+              <div className="min-w-0">
+                <p className={`font-bold ${SLOTS[slot].tone}`}>
+                  {isEn ? SLOTS[slot].en : SLOTS[slot].hi}
+                  <span className="font-semibold text-foreground/75"> · {isEn ? deck[deckIdx].nameEn : deck[deckIdx].nameHi.replace(/\s*\(.*\)$/, '')}</span>
+                </p>
+                <p className="mt-0.5 text-sm text-foreground">{easyTarotLine(deck[deckIdx], slot as 0 | 1 | 2, isEn)}</p>
+              </div>
             </li>
           ))}
         </ul>
