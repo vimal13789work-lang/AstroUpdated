@@ -609,7 +609,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
         <div
           role="tablist"
           aria-label={isEn ? 'Sadhana tools' : 'साधना उपकरण'}
-          className="flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0 overscroll-x-contain"
+          className="flex items-center gap-1 flex-wrap min-w-0"
         >
           {(
             [

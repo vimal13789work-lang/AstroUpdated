@@ -323,7 +323,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
           <div
             role="group"
             aria-label={pickLang(languageMode, 'पंचांग अनुभाग', 'Panchang Categories')}
-            className="inline-flex max-w-full items-center p-1 rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/30 gap-1 overflow-x-auto no-scrollbar overscroll-x-contain"
+            className="inline-flex max-w-full items-center p-1 rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/30 gap-1 flex-wrap"
           >
             {PANCHANG_CATEGORIES.map((cat) => {
               const selected = activeCategoryId === cat.id;
@@ -440,7 +440,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
 
         {/* Pinned Quick-Access Row */}
         {pinnedIds.length > 0 && !subSearch && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] overscroll-x-contain">
+          <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
             <span className="text-[10px] uppercase tracking-wide font-bold text-emerald-700 dark:text-emerald-400 shrink-0 inline-flex items-center gap-1">
               <span className="material-symbols-outlined text-[13px]" aria-hidden="true">push_pin</span>
               {isEn ? 'Pinned:' : 'पिन:'}

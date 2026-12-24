@@ -215,7 +215,7 @@ export const VedicDeepAnalysisPanel: React.FC<VedicDeepAnalysisPanelProps> = ({
           <div
             role="tablist"
             aria-label="शास्त्रोक्त विश्लेषण खंड"
-            className="flex items-center gap-1.5 overflow-x-auto pb-1 overscroll-x-contain"
+            className="flex items-center gap-1.5 flex-wrap pb-1"
           >
             {TABS.map((tab) => {
               const isActive = activeTab === tab.id;

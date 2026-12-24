@@ -697,7 +697,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
           <div
             role="group"
             aria-label={isEn ? 'Kundali Section Categories' : 'कुंडली विभाग'}
-            className="inline-flex max-w-full items-center p-1 rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 bg-indigo-50/80 dark:bg-indigo-950/40 gap-1 overflow-x-auto no-scrollbar overscroll-x-contain"
+            className="inline-flex max-w-full items-center p-1 rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 bg-indigo-50/80 dark:bg-indigo-950/40 gap-1 flex-wrap"
           >
             {KUNDALI_CATEGORIES.map((cat) => {
               const isSelectedCat = activeCategoryId === cat.id;
@@ -829,7 +829,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
 
         {/* Pinned Favorite Kundali Tools Quick Strip */}
         {pinnedIds.length > 0 && !normalizedSubQuery && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] overscroll-x-contain">
+          <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
             <span className="text-[10px] uppercase tracking-wide font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 inline-flex items-center gap-1">
               <span className="material-symbols-outlined text-[13px] text-indigo-600" aria-hidden="true">push_pin</span>
               {isEn ? 'Pinned:' : 'पिन:'}

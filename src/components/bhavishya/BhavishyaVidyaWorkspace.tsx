@@ -594,7 +594,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
 
         {/* Pinned Oracles Quick Strip */}
         {pinnedIds.length > 0 && !oracleSearch && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] overscroll-x-contain">
+          <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
             <span className="text-[10px] uppercase tracking-wide font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 inline-flex items-center gap-1">
               <span className="material-symbols-outlined text-[13px] text-light-primary dark:text-dark-primary" aria-hidden="true">push_pin</span>
               {isEn ? 'Pinned:' : 'पिन:'}

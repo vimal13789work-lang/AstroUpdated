@@ -1166,7 +1166,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
         {/* Consultation Focus Lenses + Depth & Language Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <div
-            className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full overscroll-x-contain"
+            className="flex items-center gap-1 flex-wrap max-w-full"
             role="tablist"
             aria-label={isEn ? 'Consultation focus lens' : 'परामर्श विषय चुनें'}
           >
@@ -1316,7 +1316,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
                 {isEn ? 'Close' : 'बंद करें'}
               </button>
             </div>
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar overscroll-x-contain">
+            <div className="flex items-center gap-1 flex-wrap">
               {PROMPT_LIBRARY_CATEGORIES.map((cat) => (
                 <button
                   key={cat.id}
@@ -1819,7 +1819,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
       >
         {/* One-Click Quick-Action Chips Above Composer (#39) */}
         {messages.length > 0 && !isStreaming && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar overscroll-x-contain">
+          <div className="flex items-center gap-1.5 flex-wrap">
             {quickComposerActions.map((qa) => (
               <button
                 key={qa.id}

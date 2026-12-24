@@ -213,7 +213,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
 
       {/* Time Horizon Selection Bar */}
       <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 overscroll-x-contain">
+        <div className="flex items-center gap-1.5 flex-wrap py-0.5">
           <span className="text-[11px] font-bold uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant mr-1 shrink-0 flex items-center gap-1">
             <span className="material-symbols-outlined text-[14px]" aria-hidden="true">timelapse</span>
             <span>{isEn ? 'Horizon:' : 'समय सीमा:'}</span>

@@ -157,7 +157,7 @@ export const MuhuratCalendarView: React.FC<MuhuratCalendarViewProps> = ({
 
       {/* Ceremony Category Selector + Bilingual Search Bar + Ati-Shubh Toggle */}
       <section className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap overscroll-x-contain" role="group" aria-label="Ceremony Categories">
+        <div className="flex items-center gap-1.5 flex-wrap pb-1" role="group" aria-label="Ceremony Categories">
           {MUHURAT_EVENT_CATEGORIES.map((cat) => {
             const active = selectedCategory === cat.id;
             const count = calendar.byCategory[cat.id]?.length ?? 0;
@@ -226,7 +226,7 @@ export const MuhuratCalendarView: React.FC<MuhuratCalendarViewProps> = ({
       </section>
 
       {/* 12-Month Navigation Strip */}
-      <section className="flex items-center gap-1.5 overflow-x-auto pb-1 overscroll-x-contain">
+      <section className="flex items-center gap-1.5 flex-wrap pb-1">
         {monthBuckets.map((bucket) => {
           const isCurrent = bucket.monthKey === activeBucket?.monthKey;
           return (

@@ -303,7 +303,7 @@ export const VedicGhatiClockCard: React.FC<VedicGhatiClockCardProps> = ({
           className="mt-3 pt-3 border-t border-amber-200/60 dark:border-amber-500/20 relative z-10"
         >
           {/* Filter Pills */}
-          <div className="flex items-center gap-1.5 mb-2.5 overflow-x-auto no-scrollbar py-0.5 overscroll-x-contain">
+          <div className="flex items-center gap-1.5 mb-2.5 flex-wrap py-0.5">
             <span className="text-[10px] uppercase tracking-wide font-bold text-light-on-surface-variant dark:text-dark-on-surface-variant mr-1">
               {isEn ? 'Filter:' : 'फ़िल्टर:'}
             </span>

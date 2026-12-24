@@ -649,7 +649,7 @@ export const VedicGlossaryModal: React.FC<VedicGlossaryModalProps> = ({
 
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div
-              className="flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar pb-0.5 overscroll-x-contain"
+              className="flex items-center gap-1.5 max-w-full flex-wrap pb-0.5"
               role="tablist"
               aria-label={isEn ? 'Glossary Categories' : 'शब्दकोश श्रेणियाँ'}
             >

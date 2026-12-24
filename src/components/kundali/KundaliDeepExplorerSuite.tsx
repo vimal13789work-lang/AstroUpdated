@@ -264,7 +264,7 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
       </div>
 
       {/* Sub-Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 overscroll-x-contain" role="tablist">
+      <div className="flex items-center gap-1.5 flex-wrap pb-0.5" role="tablist">
         {tabs.map((t) => {
           const active = activeTab === t.id;
           return (

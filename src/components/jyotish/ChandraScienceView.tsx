@@ -467,7 +467,7 @@ export const ChandraScienceView: React.FC<ChandraScienceViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 p-1 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant overflow-x-auto overscroll-x-contain">
+            <div className="flex items-center gap-1 p-1 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex-wrap">
               {ASTRO_TOPICS.map((t) => (
                 <button
                   key={t.id}

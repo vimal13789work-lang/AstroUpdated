@@ -66,7 +66,7 @@ export const WorkspaceBreadcrumbsBar: React.FC<WorkspaceBreadcrumbsBarProps> = (
         )}
       </nav>
 
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 overscroll-x-contain">
+      <div className="flex items-center gap-2 flex-wrap min-w-0">
         {otherRecents.length > 0 && (
           <div className="hidden md:flex items-center gap-1.5 text-[11px]">
             <span className="text-muted-foreground whitespace-nowrap">

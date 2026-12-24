@@ -185,7 +185,7 @@ export const MonthlyMuhuratQuickSearchCard: React.FC<MonthlyMuhuratQuickSearchCa
 
       {/* Category Filter Buttons */}
       <div
-        className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap overscroll-x-contain"
+        className="flex items-center gap-1.5 flex-wrap pb-0.5"
         role="group"
         aria-label="मुहूर्त श्रेणी फ़िल्टर"
       >

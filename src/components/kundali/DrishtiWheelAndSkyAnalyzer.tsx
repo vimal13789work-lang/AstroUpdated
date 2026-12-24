@@ -187,7 +187,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
         <div
           role="tablist"
           aria-label="वेधशाला दृश्य चुनें"
-          className="flex items-center gap-1.5 overflow-x-auto pb-0.5 shrink-0 overscroll-x-contain"
+          className="flex items-center gap-1.5 flex-wrap pb-0.5 min-w-0"
         >
           {(
             [
@@ -251,7 +251,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
               ))}
             </div>
 
-            <div className="flex items-center gap-1 overflow-x-auto pb-0.5 overscroll-x-contain" role="group" aria-label="ग्रह चुनें">
+            <div className="flex items-center gap-1 flex-wrap pb-0.5" role="group" aria-label="ग्रह चुनें">
               <button
                 type="button"
                 onClick={() => setSelectedPlanet(null)}

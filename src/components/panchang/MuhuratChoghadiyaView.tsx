@@ -268,7 +268,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
 
         {/* Activity Filters */}
         <div
-          className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap overscroll-x-contain"
+          className="flex items-center gap-1.5 flex-wrap pb-1"
           role="group"
           aria-label={isEn ? 'Filter by activity' : 'कार्य के अनुसार फ़िल्टर'}
         >
@@ -294,7 +294,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
       </section>
 
       {/* Quick Weekday Tabs Bar (Inspired by Reference Screenshot) */}
-      <div className="flex items-center justify-between gap-1 p-1 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-amber-500/30 overflow-x-auto text-xs overscroll-x-contain">
+      <div className="flex items-center justify-between gap-1 p-1 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-amber-500/30 flex-wrap text-xs">
         {(isEn
           ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
           : ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि']
@@ -952,7 +952,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
           </div>
 
           {/* Planet Filter Strip */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 overscroll-x-contain">
+          <div className="flex items-center gap-1.5 flex-wrap pb-0.5">
             {HORA_PLANET_FILTERS.map((pf) => {
               const selected = horaPlanet === pf.key;
               return (

@@ -717,7 +717,7 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
             )}
 
             {/* India vs Global/NRI Region Filter Tabs */}
-            <div className="flex flex-wrap items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar overscroll-x-contain" role="tablist" aria-label={isEn ? 'Region filter' : 'क्षेत्र फ़िल्टर'}>
+            <div className="flex items-center gap-1.5 max-w-full flex-wrap" role="tablist" aria-label={isEn ? 'Region filter' : 'क्षेत्र फ़िल्टर'}>
               {(
                 [
                   { id: 'all', label: isEn ? `All (${regionCounts.all})` : `सभी (${regionCounts.all})` },
@@ -1970,7 +1970,7 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
 
         {/* Live Panchang & Category Filter Strip */}
         <div className="px-4 py-2 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-low/70 dark:bg-dark-surface-container/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar overscroll-x-contain">
+          <div className="flex items-center gap-1 flex-wrap">
             {(
               [
                 { id: 'all', en: 'All', hi: 'सभी' },

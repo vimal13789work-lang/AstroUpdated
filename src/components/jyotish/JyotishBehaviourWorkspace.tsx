@@ -394,7 +394,7 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
             role="group"
             hidden={JYOTISH_CATEGORIES.length < 2}
             aria-label={pickLang(languageMode, 'मन व ज्ञान विभाग', 'Mind & Wisdom Categories')}
-            className="inline-flex max-w-full items-center p-1 rounded-xl border border-sky-200/80 dark:border-sky-800/60 bg-sky-50/75 dark:bg-sky-950/35 gap-1 overflow-x-auto no-scrollbar overscroll-x-contain"
+            className="inline-flex max-w-full items-center p-1 rounded-xl border border-sky-200/80 dark:border-sky-800/60 bg-sky-50/75 dark:bg-sky-950/35 gap-1 flex-wrap"
           >
             {JYOTISH_CATEGORIES.map((cat) => {
               const selected = activeCategoryId === cat.id;
@@ -505,7 +505,7 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
         </div>
 
         {pinnedIds.length > 0 && !subSearch && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] overscroll-x-contain">
+          <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
             <span className="text-[10px] uppercase tracking-wide font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 inline-flex items-center gap-1">
               <span className="material-symbols-outlined text-[13px] text-sky-600" aria-hidden="true">push_pin</span>
               {isEn ? 'Pinned:' : 'पिन:'}

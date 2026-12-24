@@ -3816,7 +3816,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                 </label>
 
                 {/* Quick 9-Graha Direct Selector (1–9 shortcuts) */}
-                <div className="flex items-center gap-1 overflow-x-auto max-w-full py-0.5 overscroll-x-contain">
+                <div className="flex items-center gap-1 flex-wrap max-w-full py-0.5">
                   {primaryNodes.map((n, idx) => {
                     const active = n.key === selectedPlanetKey;
                     return (
@@ -4537,7 +4537,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
 
                     {observatoryControls.celestialEvents &&
                       observatoryControls.celestialEvents.length > 0 && (
-                        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 overscroll-x-contain">
+                        <div className="flex items-center gap-1.5 flex-wrap pb-0.5">
                           <span className="font-mono tabular-nums text-[10px] uppercase tracking-wider text-sky-700 dark:text-sky-300 shrink-0 font-semibold">
                             {isEn ? 'Sky Events:' : 'खगोल संयोग:'}
                           </span>

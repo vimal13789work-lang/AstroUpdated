@@ -107,7 +107,7 @@ export const InteractiveJapaCounterWidget: React.FC<InteractiveJapaCounterWidget
       </header>
 
       {/* Mantra Selector */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 overscroll-x-contain">
+      <div className="flex items-center gap-2 flex-wrap pb-1">
         {MANTRA_OPTIONS.map((m, idx) => (
           <button
             key={m.id}

@@ -925,7 +925,7 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
         <section className="flex flex-col gap-3">
           {/* Recently Read Scriptures Strip */}
           {recentScriptureIds.length > 0 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] overscroll-x-contain">
+            <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
               <span className="text-[10px] uppercase tracking-wide font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 inline-flex items-center gap-1">
                 <span className="material-symbols-outlined text-[14px] text-amber-600" aria-hidden="true">history</span>
                 {isEn ? 'Recent:' : 'हालिया पाठ:'}
@@ -1022,7 +1022,7 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
 
             {/* Quick Suggestion Chips when no active search query */}
             {!searchQuery.trim() ? (
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-[11px] overscroll-x-contain">
+              <div className="flex items-center gap-1.5 flex-wrap py-0.5 text-[11px]">
                 <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 font-medium text-[11px]">
                   {isEn ? 'Quick Find:' : 'त्वरित खोज:'}
                 </span>

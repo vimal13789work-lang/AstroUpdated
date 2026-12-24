@@ -292,7 +292,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
           </header>
 
           <form onSubmit={handleSubmitJournal} className="flex flex-col gap-3.5 flex-1">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-1 overscroll-x-contain">
+            <div className="flex items-center gap-1.5 flex-wrap max-w-full pb-1">
               {JOURNAL_CATEGORIES.map((cat) => (
                 <button
                   key={cat.id}
@@ -381,7 +381,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
               placeholder={pickLang(languageMode, 'डायरी में खोजें...', 'Search journal...')}
               className="min-h-[38px] w-full sm:w-56 px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary"
             />
-            <div className="flex items-center gap-1 max-w-full overflow-x-auto no-scrollbar overscroll-x-contain">
+            <div className="flex items-center gap-1 max-w-full flex-wrap">
               <button
                 type="button"
                 onClick={() => setFilterCat('all')}

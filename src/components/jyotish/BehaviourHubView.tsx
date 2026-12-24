@@ -782,7 +782,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
         <div
           role="tablist"
           aria-label={pickLang(languageMode, 'साप्ताहिक तिथि चयन', 'Swipeable week date strip')}
-          className="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 no-scrollbar snap-x overscroll-x-contain"
+          className="flex items-center gap-2 flex-wrap pb-1 pt-0.5"
         >
           {weekStrip.map((day) => {
             const isSel = day.isSelected;
@@ -1047,7 +1047,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
       <nav
         role="tablist"
         aria-label={pickLang(languageMode, 'व्यवहार वर्कस्पेस अनुभाग', 'Behaviour workspace sections')}
-        className="flex items-center gap-2 overflow-x-auto border-b border-light-outline-variant dark:border-dark-outline-variant -mb-px overscroll-x-contain"
+        className="flex items-center gap-2 flex-wrap border-b border-light-outline-variant dark:border-dark-outline-variant -mb-px"
       >
         {[
           { id: 'overview', labelHi: 'दैनिक गहन विश्लेषण', labelEn: 'Overview & Matrix', icon: 'dashboard' },
@@ -1856,7 +1856,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
                 )}
               </h3>
 
-              <div className="flex items-center gap-1 overflow-x-auto overscroll-x-contain">
+              <div className="flex items-center gap-1 flex-wrap">
                 <button
                   type="button"
                   onClick={() => setLogMoodFilter('all')}

@@ -16,7 +16,7 @@ export const TodayCautionStrip: React.FC<TodayCautionStripProps> = ({ panchang, 
     <div
       role="status"
       aria-live="polite"
-      className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/60 rounded-xl px-3.5 py-2 text-xs text-amber-900 dark:text-amber-200 flex items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap shadow-2xs overscroll-x-contain"
+      className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/60 rounded-xl px-3.5 py-2 text-xs text-amber-900 dark:text-amber-200 flex items-center gap-3 flex-wrap whitespace-nowrap shadow-2xs"
     >
       <span className="font-bold flex items-center gap-1.5 shrink-0 text-amber-700 dark:text-amber-300">
         <span className="material-symbols-outlined text-[15px]" aria-hidden="true">warning</span>

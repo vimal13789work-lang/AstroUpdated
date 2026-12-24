@@ -619,7 +619,7 @@ export const LalKitabMasterStudio: React.FC = () => {
 
       {/* Sticky Section Anchor Bar + In-Studio Search Filter (#47, #48) */}
       <div className="sticky top-[56px] z-20 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest/95 dark:bg-dark-surface-container/95 backdrop-blur-md px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full flex-1 overscroll-x-contain">
+        <div className="flex items-center gap-1 flex-wrap max-w-full flex-1">
           {anchorNav.map((nav) => (
             <button
               key={nav.id}

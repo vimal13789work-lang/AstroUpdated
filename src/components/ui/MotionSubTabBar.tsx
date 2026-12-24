@@ -63,7 +63,7 @@ const CONTAINER_BORDERS: Record<MotionSubTabAccent, string> = {
  * - Spring-animated active capsule powered by Motion (MIT)
  * - Automatic reduced-motion respect
  * - Full WAI-ARIA tablist keyboard navigation (ArrowLeft / ArrowRight / Home / End)
- * - Touch-friendly horizontal swipe rail on mobile/tablet, crisp pill bar on desktop
+ * - Pills wrap onto new rows on small screens; one row when there is room (no sideways scrolling)
  */
 export function MotionSubTabBar<T extends string = string>({
   layoutId,
@@ -103,7 +103,7 @@ export function MotionSubTabBar<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        'relative flex items-center gap-1 p-1.5 rounded-2xl overflow-x-auto no-scrollbar overscroll-x-contain max-w-full',
+        'relative flex items-center gap-1 p-1.5 rounded-2xl flex-wrap max-w-full',
         isHero
           ? 'bg-black/20 backdrop-blur-md border border-white/20'
           : cn(

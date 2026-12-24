@@ -21,9 +21,9 @@ const ROWS: Record<PhotoSlot, { hi: string; en: string; tipHi: string; tipEn: st
 };
 /** वीडियो बनाते समय क्या करना है */
 const VIDEO_TIP: Record<'palm' | 'thumb' | 'face', readonly [string, string]> = {
-  palm: ['8-10 सेकंड का वीडियो: खुली हथेली पास से, उँगलियाँ और अंगूठा फ़्रेम में, हाथ बहुत धीरे-धीरे थोड़ा दाएँ-बाएँ झुकाएँ।', '8-10 seconds: open palm up close with fingers and thumb in frame, tilting very slowly from side to side.'],
-  thumb: ['8-10 सेकंड का वीडियो: अंगूठे की अंदर वाली तरफ़ (नाखून वाली नहीं), बीच के जोड़ तक दिखे, धीरे-धीरे कैमरे के पास लाएँ और फ़ोकस होने दें।', '8-10 seconds: the inner side of the thumb (not the nail), down to the middle joint, moving slowly closer and letting it focus.'],
-  face: ['8-10 सेकंड का वीडियो: पहले सीधा देखें, फिर धीरे-धीरे चेहरा एक तरफ़, फिर दूसरी तरफ़ घुमाएँ। बिना चश्मे, मुँह बंद।', '8-10 seconds: look straight, then turn slowly to one side and then the other. No glasses, mouth closed.'],
+  palm: ['खुली हथेली पास से, उँगलियाँ और अंगूठा फ़्रेम में, हाथ बहुत धीरे-धीरे थोड़ा दाएँ-बाएँ झुकाएँ।', 'open palm up close with fingers and thumb in frame, tilting very slowly from side to side.'],
+  thumb: ['अंगूठे की अंदर वाली तरफ़ (नाखून वाली नहीं), बीच के जोड़ तक दिखे, धीरे-धीरे कैमरे के पास लाएँ और फ़ोकस होने दें।', 'the inner side of the thumb (not the nail), down to the middle joint, moving slowly closer and letting it focus.'],
+  face: ['पहले सीधा देखें, फिर धीरे-धीरे चेहरा एक तरफ़, फिर दूसरी तरफ़ घुमाएँ। बिना चश्मे, मुँह बंद।', 'look straight, then turn slowly to one side and then the other. No glasses, mouth closed.'],
 };
 const NOT_SEEN = { palm: 'पूरी हथेली साफ़ नहीं दिखी', thumb: 'अंगूठा साफ़ नहीं दिखा', face: 'चेहरा साफ़ नहीं दिखा' };
 
@@ -271,7 +271,7 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
             {choosing === slot && !working ? (
               <div data-camera-choice className="flex flex-col gap-2">
                 <p className="text-xs leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  <strong>{isEn ? 'Video: ' : 'वीडियो: '}</strong>
+                  <strong>{isEn ? 'Video of about 10 seconds (20 at most): ' : 'वीडियो क़रीब 10 सेकंड का (20 से ज़्यादा नहीं): '}</strong>
                   {VIDEO_TIP[slotKind(slot)][isEn ? 1 : 0]}
                 </p>
                 <div className="flex gap-2">
@@ -310,7 +310,7 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
             mode={webcam.mode}
             tip={
               webcam.mode === 'video'
-                ? VIDEO_TIP[slotKind(webcam.slot)][isEn ? 1 : 0]
+                ? `${isEn ? '10 seconds. ' : '10 सेकंड का वीडियो। '}${VIDEO_TIP[slotKind(webcam.slot)][isEn ? 1 : 0]}`
                 : completenessOf(webcam.slot, current(webcam.slot)?.result)[isEn ? 'askEn' : 'askHi'] ?? ROWS[webcam.slot][isEn ? 'tipEn' : 'tipHi']
             }
             onFiles={(files) => void pick(webcam.slot, files)}

@@ -408,7 +408,7 @@ export const DashaForecastRemediesCard: React.FC<DashaForecastRemediesCardProps>
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 overscroll-x-contain">
+        <div className="flex items-center gap-1.5 flex-wrap pb-1">
           {activeMaha.antardashas.map((ad) => {
             const isSelected = ad.planet.key === inspectedAntar.planet.key;
             const isLive = ad.isActive;

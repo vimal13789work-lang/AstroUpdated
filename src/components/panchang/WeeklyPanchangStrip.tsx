@@ -223,8 +223,8 @@ export const WeeklyPanchangStrip: React.FC<WeeklyPanchangStripProps> = ({
         </div>
       </div>
 
-      {/* 7-Day Horizontal Strip (touch-scroll on mobile, equal 7-column grid on sm+) */}
-      <div className="flex sm:grid sm:grid-cols-7 gap-2 overflow-x-auto no-scrollbar pb-0.5 -mx-0.5 px-0.5 overscroll-x-contain">
+      {/* सात दिन: छोटी स्क्रीन पर नई लाइन में, बड़ी पर एक लाइन में */}
+      <div className="grid grid-cols-3 sm:grid-cols-7 gap-2 pb-0.5 -mx-0.5 px-0.5">
         {weekCells.map((cell) => {
           const specialTag = getSpecialTithiTag(cell.tithiNumber, isEn);
           return (
@@ -234,7 +234,7 @@ export const WeeklyPanchangStrip: React.FC<WeeklyPanchangStripProps> = ({
               onClick={() => handlePickDay(cell.offset, cell.date)}
               aria-pressed={cell.isSelected}
               aria-current={cell.isSelected ? 'date' : undefined}
-              className={`min-w-[92px] sm:min-w-0 flex-1 rounded-xl p-2 sm:p-2.5 text-left border transition-all motion-reduce:transition-none flex flex-col justify-between gap-1.5 ${
+              className={`min-w-0 rounded-xl p-2 sm:p-2.5 text-left border transition-all motion-reduce:transition-none flex flex-col justify-between gap-1.5 ${
                 cell.isSelected
                   ? 'bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 border-amber-400 text-white shadow-md shadow-orange-500/25'
                   : cell.isToday

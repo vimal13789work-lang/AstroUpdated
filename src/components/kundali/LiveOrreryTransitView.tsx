@@ -770,7 +770,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
           <div
             role="tablist"
             aria-label={isEn ? '3D Khagol Visualization Mode' : '३D खगोल दृश्य प्रकार'}
-            className="inline-flex max-w-full overflow-x-auto no-scrollbar p-0.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-xs overscroll-x-contain"
+            className="inline-flex max-w-full flex-wrap p-0.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-xs"
           >
             <button
               type="button"
@@ -1020,7 +1020,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
 
                 {!ingressFallback2D && (
                   <div className="pointer-events-none absolute top-2.5 inset-x-2.5 sm:top-3 sm:inset-x-3 z-10 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                    <div className="pointer-events-auto self-start max-w-full overflow-x-auto no-scrollbar flex items-center gap-1 p-1 rounded-xl bg-[#FAF3E7]/95 dark:bg-[#1B1714]/95 border border-light-outline-variant dark:border-dark-outline-variant shadow-sm overscroll-x-contain">
+                    <div className="pointer-events-auto self-start max-w-full flex-wrap flex items-center gap-1 p-1 rounded-xl bg-[#FAF3E7]/95 dark:bg-[#1B1714]/95 border border-light-outline-variant dark:border-dark-outline-variant shadow-sm">
                       {(
                         [
                           { id: 'helix', hi: '३D कुंडल', en: '3D Helix', icon: '3d_rotation' },

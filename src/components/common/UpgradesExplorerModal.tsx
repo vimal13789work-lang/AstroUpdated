@@ -254,7 +254,7 @@ export const UpgradesExplorerModal: React.FC<UpgradesExplorerModalProps> = ({
           </div>
 
           {/* Category Filter Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 overscroll-x-contain">
+          <div className="flex items-center gap-1.5 flex-wrap pb-0.5">
             <button
               type="button"
               onClick={() => setActiveCategory('all')}

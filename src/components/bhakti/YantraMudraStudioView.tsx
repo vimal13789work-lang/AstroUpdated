@@ -251,7 +251,7 @@ export const YantraMudraStudioView: React.FC<YantraMudraStudioViewProps> = ({
         </div>
 
         {/* Plate Finish Selector */}
-        <div className="inline-flex items-center gap-1 p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container max-w-full overflow-x-auto no-scrollbar self-start md:self-auto shrink-0 overscroll-x-contain">
+        <div className="inline-flex items-center gap-1 p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container max-w-full flex-wrap self-start md:self-auto min-w-0">
           {(
             [
               { id: 'copper', hi: 'ताम्र पत्र', en: 'Copper' },

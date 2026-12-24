@@ -354,7 +354,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
 
         {/* 28 Nakshatra Quick Jump Strip (When nakshatra category selected or all) */}
         {(selectedCategory === 'all' || selectedCategory === 'nakshatra') && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1.5 border-y border-amber-200/50 dark:border-amber-800/40 my-0.5 overscroll-x-contain">
+          <div className="flex items-center gap-1.5 flex-wrap py-1.5 border-y border-amber-200/50 dark:border-amber-800/40 my-0.5">
             <span className="text-[11px] font-bold text-amber-900 dark:text-amber-300 shrink-0 uppercase tracking-wider pl-1 flex items-center gap-1">
               <span className="material-symbols-outlined text-[14px]" aria-hidden="true">flare</span>
               <span>{isEn ? '28 Nakshatras:' : '२८ नक्षत्र त्वरित चयन:'}</span>

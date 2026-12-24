@@ -113,7 +113,7 @@ export interface NavItemConfig {
   iconBg: string;
   iconText: string;
   glowClass: string;
-  /** 'primary' = 5 main sections; 'more' = shown smaller under "और". */
+  /** 'primary' = main sections; 'more' = shown smaller under "और". */
   group: 'primary' | 'more';
 }
 
@@ -171,6 +171,19 @@ export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
     glowClass: 'shadow-cyan-500/30',
   },
   {
+    id: 'bhavishya',
+    group: 'primary',
+    Icon: Wand2,
+    hi: 'भविष्य विद्या',
+    en: 'Oracles',
+    descHi: 'अंकशास्त्र, टैरो, वास्तु, प्रश्न',
+    descEn: 'Numerology, Tarot & Vastu',
+    activeGradient: 'from-fuchsia-600 via-purple-600 to-amber-500',
+    iconBg: 'bg-fuchsia-100 dark:bg-fuchsia-500/20',
+    iconText: 'text-fuchsia-600 dark:text-fuchsia-300',
+    glowClass: 'shadow-fuchsia-500/30',
+  },
+  {
     id: 'sadhana',
     group: 'primary',
     Icon: Flame,
@@ -197,19 +210,6 @@ export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
     glowClass: 'shadow-blue-500/30',
   },
   {
-    id: 'bhavishya',
-    group: 'more',
-    Icon: Wand2,
-    hi: 'भविष्य विद्या',
-    en: 'Oracles',
-    descHi: 'अंकशास्त्र, टैरो, वास्तु, प्रश्न',
-    descEn: 'Numerology, Tarot & Vastu',
-    activeGradient: 'from-fuchsia-600 via-purple-600 to-amber-500',
-    iconBg: 'bg-fuchsia-100 dark:bg-fuchsia-500/20',
-    iconText: 'text-fuchsia-600 dark:text-fuchsia-300',
-    glowClass: 'shadow-fuchsia-500/30',
-  },
-  {
     id: 'settings',
     group: 'more',
     Icon: Settings,
@@ -224,7 +224,7 @@ export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
   },
 ];
 
-const MOBILE_PRIMARY_IDS: WorkspaceTabId[] = ['home', 'panchang', 'kundali', 'observatory', 'sadhana'];
+const MOBILE_PRIMARY_IDS: WorkspaceTabId[] = ['home', 'panchang', 'kundali', 'observatory', 'bhavishya', 'sadhana'];
 
 function formatCompactDate(date: Date, lang: AppLanguageMode): string {
   const day = date.getDate();
@@ -694,14 +694,14 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
               <button
                 type="button"
                 onClick={onOpenDateCity}
-                className="flex items-center gap-1.5 px-2 sm:px-2.5 h-9 hover:bg-orange-200/50 dark:hover:bg-amber-500/20 transition-colors text-xs font-semibold whitespace-nowrap min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
+                className="flex items-center gap-1.5 px-1 sm:px-2.5 h-9 hover:bg-orange-200/50 dark:hover:bg-amber-500/20 transition-colors text-xs font-semibold whitespace-nowrap min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                 title={isEn ? 'Change City, Date & Simulated Time' : 'स्थान, तिथि व समय बदलें'}
               >
                 <MapPin className="h-3.5 w-3.5 text-orange-600 dark:text-amber-400 hidden sm:inline shrink-0" />
-                <span className="truncate max-w-[74px] min-[420px]:max-w-[110px] sm:max-w-[140px]">
+                <span className="hidden min-[420px]:inline truncate max-w-[110px] sm:max-w-[140px]">
                   {isEn ? city.nameEn : city.nameHi}
                 </span>
-                <span className="text-orange-400 dark:text-amber-500" aria-hidden="true">·</span>
+                <span className="hidden min-[420px]:inline text-orange-400 dark:text-amber-500" aria-hidden="true">·</span>
                 <span className="font-mono tabular-nums shrink-0">{compactDate}</span>
               </button>
               {onShiftDate && (
@@ -1278,7 +1278,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
       <div className="md:hidden fixed bottom-0 inset-x-0 z-40 px-2.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] pt-1 pointer-events-none print:hidden">
         <nav
           aria-label="Mobile Bottom Navigation"
-          className="pointer-events-auto mx-auto max-w-lg rounded-2xl border border-orange-200/80 dark:border-indigo-500/35 bg-white dark:bg-[#0E122B] backdrop-blur-2xl px-1 py-1.5 grid grid-cols-6 gap-0.5 items-center shadow-[0_12px_36px_-6px_rgba(15,23,42,0.22)] dark:shadow-[0_14px_40px_-6px_rgba(0,0,0,0.75)]"
+          className="pointer-events-auto mx-auto max-w-lg rounded-2xl border border-orange-200/80 dark:border-indigo-500/35 bg-white dark:bg-[#0E122B] backdrop-blur-2xl px-1 py-1.5 grid grid-cols-7 gap-0.5 items-center shadow-[0_12px_36px_-6px_rgba(15,23,42,0.22)] dark:shadow-[0_14px_40px_-6px_rgba(0,0,0,0.75)]"
         >
           {MOBILE_PRIMARY_IDS.map((id) => {
             const item = WORKSPACE_NAV_ITEMS.find((n) => n.id === id)!;
@@ -1324,7 +1324,9 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                       : item.en
                     : item.id === 'observatory'
                       ? 'वेधशाला'
-                      : item.hi}
+                      : item.id === 'bhavishya'
+                        ? 'भविष्य'
+                        : item.hi}
                 </span>
               </button>
             );

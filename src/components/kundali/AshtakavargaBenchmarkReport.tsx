@@ -343,7 +343,7 @@ export const AshtakavargaBenchmarkReport: React.FC = () => {
       {/* SAV / BAV Selector Bar (shown in Lagna perspective) */}
       {perspective === 'lagna' && (
         <div
-          className="flex items-center gap-1.5 overflow-x-auto pb-1 overscroll-x-contain"
+          className="flex items-center gap-1.5 flex-wrap pb-1"
           role="group"
           aria-label="सर्वाष्टकवर्ग व भिन्नाष्टकवर्ग ग्रह चयन"
         >

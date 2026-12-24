@@ -310,7 +310,7 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
         {/* Lunar Phase Filter Bar (सभी · पूर्णिमा · अमावस्या · एकादशी · प्रदोष) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/70 dark:border-dark-outline-variant/70">
           <div
-            className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0 sm:flex-wrap overscroll-x-contain"
+            className="flex items-center gap-1.5 flex-wrap pb-0.5 sm:pb-0"
             role="group"
             aria-label="चंद्र कला तिथि फ़िल्टर"
           >
