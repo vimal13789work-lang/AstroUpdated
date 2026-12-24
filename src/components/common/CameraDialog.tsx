@@ -1,9 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { FrameCollector } from '../../lib/videoVerificationEngine';
 
-/** लैपटॉप पर वेबकैम से फ़ोटो। मोबाइल पर इसकी जगह फ़ोन का अपना कैमरा खुलता है। */
-export const CameraDialog: React.FC<{ isEn: boolean; tip: string; onPhoto: (file: File) => void; onClose: () => void }> = ({ isEn, tip, onPhoto, onClose }) => {
+const SECONDS = 10;
+
+/** लैपटॉप पर वेबकैम से फ़ोटो या वीडियो। मोबाइल पर इसकी जगह फ़ोन का अपना कैमरा खुलता है। */
+export const CameraDialog: React.FC<{ isEn: boolean; mode: 'photo' | 'video'; tip: string; onFiles: (files: File[]) => void; onClose: () => void }> = ({ isEn, mode, tip, onFiles, onClose }) => {
   const video = useRef<HTMLVideoElement | null>(null);
   const [state, setState] = useState<'opening' | 'ready' | 'failed'>('opening');
+
+  /** वीडियो में बचे सेकंड; null = अभी शुरू नहीं */
+  const [left, setLeft] = useState<number | null>(null);
+  const stop = useRef<(() => void) | null>(null);
+  const done = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -24,6 +32,7 @@ export const CameraDialog: React.FC<{ isEn: boolean; tip: string; onPhoto: (file
     window.addEventListener('keydown', onKey, true);
     return () => {
       closed = true;
+      stop.current?.();
       stream?.getTracks().forEach((t) => t.stop());
       window.removeEventListener('keydown', onKey, true);
     };
@@ -39,7 +48,7 @@ export const CameraDialog: React.FC<{ isEn: boolean; tip: string; onPhoto: (file
     c.getContext('2d')?.drawImage(v, 0, 0);
     c.toBlob(
       (b) => {
-        if (b) onPhoto(new File([b], 'camera.jpg', { type: 'image/jpeg' }));
+        if (b) onFiles([new File([b], 'camera.jpg', { type: 'image/jpeg' })]);
         onClose();
       },
       'image/jpeg',
@@ -47,8 +56,32 @@ export const CameraDialog: React.FC<{ isEn: boolean; tip: string; onPhoto: (file
     );
   };
 
+  const record = () => {
+    const v = video.current;
+    if (!v) return;
+    // रिकॉर्ड करते-करते ही साफ़ फ़्रेम चुनते जाते हैं
+    const frames = new FrameCollector(SECONDS / 6 + 0.001);
+    const start = performance.now();
+    setLeft(SECONDS);
+    const timer = window.setInterval(() => {
+      const t = (performance.now() - start) / 1000;
+      if (t >= SECONDS) return void finish();
+      frames.offer(v, t);
+      setLeft(Math.ceil(SECONDS - t));
+    }, 200);
+    stop.current = () => window.clearInterval(timer);
+    const finish = async () => {
+      window.clearInterval(timer);
+      stop.current = null;
+      const files = await frames.files();
+      if (files.length > 0) onFiles(files);
+      onClose();
+    };
+    done.current = () => void finish();
+  };
+
   return (
-    <div role="dialog" aria-modal="true" aria-label={isEn ? 'Take a photo' : 'कैमरे से फ़ोटो'} className="fixed inset-0 z-[200] bg-black/80 flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-label={mode === 'video' ? (isEn ? 'Record a video' : 'कैमरे से वीडियो') : isEn ? 'Take a photo' : 'कैमरे से फ़ोटो'} className="fixed inset-0 z-[200] bg-black/80 flex items-center justify-center p-4">
       <div className="w-full max-w-2xl rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 flex flex-col gap-3">
         <p className="text-sm text-light-on-surface dark:text-dark-on-surface">
           {state === 'failed'
@@ -65,8 +98,17 @@ export const CameraDialog: React.FC<{ isEn: boolean; tip: string; onPhoto: (file
             {isEn ? 'Close' : 'बंद करें'}
           </button>
           {state !== 'failed' && (
-            <button type="button" disabled={state !== 'ready'} onClick={shoot} className="min-h-[44px] px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-sm font-semibold disabled:opacity-50">
-              {isEn ? 'Take photo' : 'फ़ोटो खींचें'}
+            <button
+              type="button"
+              disabled={state !== 'ready'}
+              onClick={mode === 'photo' ? shoot : left === null ? record : () => done.current()}
+              className="min-h-[44px] px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-sm font-semibold disabled:opacity-50"
+            >
+              {mode === 'photo'
+                ? isEn ? 'Take photo' : 'फ़ोटो खींचें'
+                : left === null
+                  ? isEn ? 'Start video' : 'वीडियो शुरू करें'
+                  : isEn ? `Done (${left} s left)` : `हो गया (${left} सेकंड बाकी)`}
             </button>
           )}
         </div>

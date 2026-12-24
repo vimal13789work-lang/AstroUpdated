@@ -1,22 +1,29 @@
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Camera, Check, Circle, CircleAlert, CircleCheck, Images } from 'lucide-react';
+import { Camera, Check, Circle, CircleAlert, CircleCheck, Images, Video, X } from 'lucide-react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
 import type { AppLanguageMode } from '../../lib/i18n';
 import { formatDigits } from '../../lib/numeralUtils';
-import { ALL_SLOTS, checkPhotos, completenessOf, savedPhotoOf, slotKind, type CheckedPhoto, type PhotoSlot } from '../../lib/scanPhoto';
+import { ALL_SLOTS, completenessOf, savedPhotoOf, slotKind, type CheckedPhoto, type PhotoSlot } from '../../lib/scanPhoto';
+import { isVideo, verify, VIDEO_ENGINE_NAME } from '../../lib/videoVerificationEngine';
 import { CameraDialog } from './CameraDialog';
 
 /** सेव दबाने तक रुके बदलाव: नई फ़ोटो, या 'remove' = सेव फ़ोटो हटानी है */
 export type PendingPhotos = Partial<Record<PhotoSlot, CheckedPhoto | 'remove'>>;
 
 const ROWS: Record<PhotoSlot, { hi: string; en: string; tipHi: string; tipEn: string }> = {
-  'palm-left': { hi: 'बाईं हथेली', en: 'Left palm', tipHi: 'खुली हथेली, उँगलियों और अंगूठे समेत, पास से। एक साथ कई फ़ोटो दे सकते हैं।', tipEn: 'Open palm with fingers and thumb, up close. You can give several photos.' },
-  'palm-right': { hi: 'दाईं हथेली', en: 'Right palm', tipHi: 'खुली हथेली, उँगलियों और अंगूठे समेत, पास से। एक साथ कई फ़ोटो दे सकते हैं।', tipEn: 'Open palm with fingers and thumb, up close. You can give several photos.' },
-  'thumb-left': { hi: 'बायाँ अंगूठा', en: 'Left thumb', tipHi: 'पोर की 2 फ़ोटो बहुत पास से, और एक जिसमें बीच का जोड़ दिखे।', tipEn: 'Two very close photos of the pad and one showing the middle joint.' },
-  'thumb-right': { hi: 'दायाँ अंगूठा', en: 'Right thumb', tipHi: 'पोर की 2 फ़ोटो बहुत पास से, और एक जिसमें बीच का जोड़ दिखे।', tipEn: 'Two very close photos of the pad and one showing the middle joint.' },
-  face: { hi: 'चेहरा', en: 'Face', tipHi: 'तीन फ़ोटो: एक सामने से, एक थोड़ा बाईं तरफ़ से, एक थोड़ा दाईं तरफ़ से।', tipEn: 'Three photos: front, a little from the left, a little from the right.' },
+  'palm-left': { hi: 'बाईं हथेली', en: 'Left palm', tipHi: 'खुली हथेली, उँगलियों और अंगूठे समेत, पास से। कई फ़ोटो या एक वीडियो दे सकते हैं।', tipEn: 'Open palm with fingers and thumb, up close. Several photos or one video.' },
+  'palm-right': { hi: 'दाईं हथेली', en: 'Right palm', tipHi: 'खुली हथेली, उँगलियों और अंगूठे समेत, पास से। कई फ़ोटो या एक वीडियो दे सकते हैं।', tipEn: 'Open palm with fingers and thumb, up close. Several photos or one video.' },
+  'thumb-left': { hi: 'बायाँ अंगूठा', en: 'Left thumb', tipHi: 'अंदर वाली तरफ़ की 2 फ़ोटो बहुत पास से (नाखून वाली तरफ़ नहीं), और एक जिसमें बीच का जोड़ दिखे।', tipEn: 'Two very close photos of the inner side (not the nail) and one showing the middle joint.' },
+  'thumb-right': { hi: 'दायाँ अंगूठा', en: 'Right thumb', tipHi: 'अंदर वाली तरफ़ की 2 फ़ोटो बहुत पास से (नाखून वाली तरफ़ नहीं), और एक जिसमें बीच का जोड़ दिखे।', tipEn: 'Two very close photos of the inner side (not the nail) and one showing the middle joint.' },
+  face: { hi: 'चेहरा', en: 'Face', tipHi: 'तीन फ़ोटो: एक सामने से, एक थोड़ा बाईं तरफ़ से, एक थोड़ा दाईं तरफ़ से। या एक वीडियो।', tipEn: 'Three photos: front, a little from the left, a little from the right. Or one video.' },
+};
+/** वीडियो बनाते समय क्या करना है */
+const VIDEO_TIP: Record<'palm' | 'thumb' | 'face', readonly [string, string]> = {
+  palm: ['8-10 सेकंड का वीडियो: खुली हथेली पास से, उँगलियाँ और अंगूठा फ़्रेम में, हाथ बहुत धीरे-धीरे थोड़ा दाएँ-बाएँ झुकाएँ।', '8-10 seconds: open palm up close with fingers and thumb in frame, tilting very slowly from side to side.'],
+  thumb: ['8-10 सेकंड का वीडियो: अंगूठे की अंदर वाली तरफ़ (नाखून वाली नहीं), बीच के जोड़ तक दिखे, धीरे-धीरे कैमरे के पास लाएँ और फ़ोकस होने दें।', '8-10 seconds: the inner side of the thumb (not the nail), down to the middle joint, moving slowly closer and letting it focus.'],
+  face: ['8-10 सेकंड का वीडियो: पहले सीधा देखें, फिर धीरे-धीरे चेहरा एक तरफ़, फिर दूसरी तरफ़ घुमाएँ। बिना चश्मे, मुँह बंद।', '8-10 seconds: look straight, then turn slowly to one side and then the other. No glasses, mouth closed.'],
 };
 const NOT_SEEN = { palm: 'पूरी हथेली साफ़ नहीं दिखी', thumb: 'अंगूठा साफ़ नहीं दिखा', face: 'चेहरा साफ़ नहीं दिखा' };
 
@@ -40,9 +47,14 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
   const [problem, setProblem] = useState<Partial<Record<PhotoSlot, string>>>({});
   /** साफ़ फ़ोटो, पर दूसरे हाथ की लगती है: पूछकर ही लें */
   const [doubt, setDoubt] = useState<CheckedPhoto | null>(null);
-  const [webcam, setWebcam] = useState<PhotoSlot | null>(null);
+  /** लैपटॉप का वेबकैम खुला है */
+  const [webcam, setWebcam] = useState<{ slot: PhotoSlot; mode: 'photo' | 'video' } | null>(null);
+  /** कैमरा दबाया है, अब फ़ोटो या वीडियो चुनना है */
+  const [choosing, setChoosing] = useState<PhotoSlot | null>(null);
+  const [readingVideo, setReadingVideo] = useState(false);
   const gallery = useRef<Partial<Record<PhotoSlot, HTMLInputElement | null>>>({});
   const camera = useRef<Partial<Record<PhotoSlot, HTMLInputElement | null>>>({});
+  const videoCamera = useRef<Partial<Record<PhotoSlot, HTMLInputElement | null>>>({});
 
   /** अभी इस जगह जो फ़ोटो मानी जा रही है: रुकी हुई नई, नहीं तो सेव वाली */
   const current = (slot: PhotoSlot) => {
@@ -56,13 +68,15 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
     if (files.length === 0) return;
     const say = (hi: string, en: string) => setProblem((p) => ({ ...p, [slot]: isEn ? en : formatDigits(hi, numeralStyle) }));
     setBusy(slot);
+    setChoosing(null);
+    setReadingVideo(files.some(isVideo));
     onBusyChange(true);
     setProblem((p) => ({ ...p, [slot]: undefined }));
     setDoubt(null);
     try {
-      const checked = await checkPhotos(slot, files, kundali, languageMode, current(slot) ?? undefined);
+      const checked = await verify(slot, files, kundali, languageMode, current(slot) ?? undefined);
       const left = checked.unclear + checked.skippedOther;
-      if (!checked.ok) say(`इस फ़ोटो में ${NOT_SEEN[slotKind(slot)]}। अच्छी रोशनी में, पास से दूसरी फ़ोटो दें।`, `No clear ${slotKind(slot)} found in this photo. Try another, closer and in good light.`);
+      if (!checked.ok) say(`इस ${files.some(isVideo) ? 'वीडियो' : 'फ़ोटो'} में ${NOT_SEEN[slotKind(slot)]}। अच्छी रोशनी में, पास से दोबारा दें।`, `No clear ${slotKind(slot)} found in this photo. Try another, closer and in good light.`);
       else {
         if (left > 0)
           say(
@@ -73,17 +87,18 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
         else onChange((p) => ({ ...p, [slot]: checked }));
       }
     } catch {
-      say('यह फ़ोटो नहीं खुली। दूसरी फ़ोटो चुनें।', 'Could not open this photo. Try another.');
+      if (files.some(isVideo)) say('यह वीडियो इस ब्राउज़र में नहीं खुला। फ़ोटो देकर देखें।', 'This video did not open in this browser. Try photos instead.');
+      else say('यह फ़ोटो नहीं खुली। दूसरी फ़ोटो चुनें।', 'Could not open this photo. Try another.');
     } finally {
       setBusy(null);
       onBusyChange(false);
     }
   };
 
-  const openCamera = (slot: PhotoSlot) => {
+  const openCamera = (slot: PhotoSlot, mode: 'photo' | 'video') => {
     // फ़ोन और टैबलेट पर उनका अपना कैमरा खुलता है; लैपटॉप पर वेबकैम
-    if (window.matchMedia('(pointer: coarse)').matches) camera.current[slot]?.click();
-    else setWebcam(slot);
+    if (window.matchMedia('(pointer: coarse)').matches) (mode === 'photo' ? camera : videoCamera).current[slot]?.click();
+    else setWebcam({ slot, mode });
   };
 
   const button =
@@ -112,7 +127,7 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
-              if (busy === null) void pick(slot, Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/')));
+              if (busy === null) void pick(slot, Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/') || isVideo(f)));
             }}
             className="flex flex-col gap-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-3"
           >
@@ -127,7 +142,11 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
                 </p>
                 {(working || !shown) && (
                   <p role="status" className="text-xs leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {working ? (isEn ? 'Checking the photo…' : 'फ़ोटो जाँच रहे हैं…') : isEn ? row.tipEn : row.tipHi}
+                    {working
+                      ? readingVideo
+                        ? isEn ? `${VIDEO_ENGINE_NAME.en} is checking… (up to a minute)` : `${VIDEO_ENGINE_NAME.hi} जाँच रहा है… (एक मिनट तक लग सकता है)`
+                        : isEn ? 'Checking the photo…' : 'फ़ोटो जाँच रहे हैं…'
+                       : isEn ? row.tipEn : row.tipHi}
                   </p>
                 )}
               </div>
@@ -184,7 +203,7 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
                 gallery.current[slot] = el;
               }}
               type="file"
-              accept="image/*"
+              accept="image/*,video/*"
               multiple
               className="hidden"
               data-source="gallery"
@@ -204,6 +223,21 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
               className="hidden"
               data-source="camera"
               aria-label={isEn ? `${label} from camera` : `${label}, कैमरे से`}
+              onChange={(e) => {
+                void pick(slot, Array.from(e.target.files ?? []));
+                e.target.value = '';
+              }}
+            />
+            <input
+              ref={(el) => {
+                videoCamera.current[slot] = el;
+              }}
+              type="file"
+              accept="video/*"
+              capture={slot === 'face' ? 'user' : 'environment'}
+              className="hidden"
+              data-source="video"
+              aria-label={isEn ? `${label}, video` : `${label}, वीडियो`}
               onChange={(e) => {
                 void pick(slot, Array.from(e.target.files ?? []));
                 e.target.value = '';
@@ -234,16 +268,38 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
                 </p>
               </div>
             )}
-            <div className="flex gap-2">
-              <button type="button" disabled={busy !== null} onClick={() => openCamera(slot)} className={button}>
-                <Camera className="w-4 h-4 shrink-0" aria-hidden="true" />
-                {isEn ? 'Take photo' : 'कैमरे से खींचें'}
-              </button>
-              <button type="button" disabled={busy !== null} onClick={() => gallery.current[slot]?.click()} className={button}>
-                <Images className="w-4 h-4 shrink-0" aria-hidden="true" />
-                {isEn ? 'From gallery' : 'गैलरी से चुनें'}
-              </button>
-            </div>
+            {choosing === slot && !working ? (
+              <div data-camera-choice className="flex flex-col gap-2">
+                <p className="text-xs leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <strong>{isEn ? 'Video: ' : 'वीडियो: '}</strong>
+                  {VIDEO_TIP[slotKind(slot)][isEn ? 1 : 0]}
+                </p>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => openCamera(slot, 'photo')} className={button}>
+                    <Camera className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    {isEn ? 'Take photo' : 'फ़ोटो खींचें'}
+                  </button>
+                  <button type="button" onClick={() => openCamera(slot, 'video')} className={button}>
+                    <Video className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    {isEn ? 'Make video' : 'वीडियो बनाएँ'}
+                  </button>
+                  <button type="button" onClick={() => setChoosing(null)} aria-label={isEn ? 'Go back' : 'वापस'} className="w-11 min-h-[44px] shrink-0 inline-flex items-center justify-center rounded-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <X className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <button type="button" disabled={busy !== null} onClick={() => setChoosing(slot)} className={button}>
+                  <Camera className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  {isEn ? 'Use camera' : 'कैमरे से लें'}
+                </button>
+                <button type="button" disabled={busy !== null} onClick={() => gallery.current[slot]?.click()} className={button}>
+                  <Images className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  {isEn ? 'From gallery' : 'गैलरी से चुनें'}
+                </button>
+              </div>
+            )}
           </div>
         );
       })}
@@ -251,8 +307,13 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
         createPortal(
           <CameraDialog
             isEn={isEn}
-            tip={(isEn ? completenessOf(webcam, current(webcam)?.result).askEn : completenessOf(webcam, current(webcam)?.result).askHi) ?? (isEn ? ROWS[webcam].tipEn : ROWS[webcam].tipHi)}
-            onPhoto={(file) => void pick(webcam, [file])}
+            mode={webcam.mode}
+            tip={
+              webcam.mode === 'video'
+                ? VIDEO_TIP[slotKind(webcam.slot)][isEn ? 1 : 0]
+                : completenessOf(webcam.slot, current(webcam.slot)?.result)[isEn ? 'askEn' : 'askHi'] ?? ROWS[webcam.slot][isEn ? 'tipEn' : 'tipHi']
+            }
+            onFiles={(files) => void pick(webcam.slot, files)}
             onClose={() => setWebcam(null)}
           />,
           document.body

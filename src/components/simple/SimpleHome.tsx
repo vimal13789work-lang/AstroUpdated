@@ -14,6 +14,7 @@ import { SimplePrashnaCard } from './SimplePrashnaCard';
 import { SimpleTarotCard } from './SimpleTarotCard';
 import { SimpleTimeCard } from './SimpleTimeCard';
 import { SimpleFeedbackCard } from './SimpleFeedbackCard';
+import { PersonSwitcher } from '../common/PersonSwitcher';
 import { KundaliAddModal } from '../kundali/KundaliAddModal';
 import { CityLocation, INDIAN_CITIES } from '../../data/indianCities';
 import { calculateVedicPanchang, formatTimeShortHi, PanchangData } from '../../lib/vedicPanchang';
@@ -100,8 +101,6 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
     ashtakavargaReport,
     birthCity,
     savedProfiles,
-    activeProfileId,
-    selectFamilyProfile,
   } = useUserProfile();
 
   const [pickedRashiIdx, setPickedRashiIdx] = useState<number | null>(() => {
@@ -289,33 +288,40 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
     ).slice(0, 20);
   }, [citySearchQuery]);
 
+  const showPerson = !isFirstVisit && (hasRealBirthDetails || savedProfiles.length > 1);
+
   return (
     <div className="min-h-screen bg-background text-foreground antialiased selection:bg-theme-500/20">
       {/* Centered Mobile-First Container (max 720px on desktop) */}
       <div className="w-full max-w-[820px] mx-auto px-3 sm:px-4 py-3 sm:py-5 flex flex-col gap-4">
         {/* Top Bar: Date, City (tap to change), Mode Toggle */}
-        <header className="flex items-center justify-between gap-2 border-b border-border/80 pb-3 pt-1">
-          <div className="flex flex-col min-w-0">
-            <span className="text-xs font-medium text-muted-foreground">
+        <header className="flex items-center justify-between gap-1.5 sm:gap-2 border-b border-border/80 pb-3 pt-1">
+          <div className="flex flex-col min-w-0 max-w-[92px] sm:max-w-none shrink-0">
+            <span className="text-xs font-medium text-muted-foreground truncate">
               {formatHindiDate(todayDate)}
             </span>
             <button
               type="button"
               onClick={() => setCityPickerOpen(true)}
-              className="flex items-center gap-1.5 text-base font-bold text-foreground hover:text-theme-600 dark:hover:text-theme-400 text-left transition-colors min-h-[44px] -my-1"
+              className="flex items-center gap-1 sm:gap-1.5 text-sm sm:text-base font-bold text-foreground hover:text-theme-600 dark:hover:text-theme-400 text-left transition-colors min-h-[44px] -my-1"
               aria-label={`शहर बदलें, वर्तमान शहर ${currentCity.nameHi}`}
             >
               <MapPin className="w-4 h-4 text-theme-600 dark:text-theme-400 shrink-0" />
-              <span className="truncate">{currentCity.nameHi}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <span className="truncate">
+                {currentCity.nameHi.split(' (')[0]}
+                <span className="hidden sm:inline">{currentCity.nameHi.slice(currentCity.nameHi.split(' (')[0].length)}</span>
+              </span>
+              <ChevronDown className="hidden sm:block w-3.5 h-3.5 text-muted-foreground shrink-0" />
             </button>
           </div>
 
+          {showPerson && <PersonSwitcher className="flex-1 justify-end sm:max-w-[320px]" onEdit={() => openBirthForm(hasRealBirthDetails ? 'edit' : 'single')} />}
+
           <div className="flex items-center gap-2 shrink-0">
           {/* Mode Switch Toggle: "सरल | एडवांस" */}
-          <div className="flex items-center rounded-full p-1 bg-muted/80 border border-border shadow-2xs shrink-0">
+          <div className="flex items-center rounded-full p-0.5 sm:p-1 bg-muted/80 border border-border shadow-2xs shrink-0">
             <span
-              className="px-3 py-1.5 rounded-full text-xs font-bold bg-theme-700 text-white shadow-xs min-h-[36px] inline-flex items-center"
+              className="px-1.5 sm:px-3 py-1.5 rounded-full text-xs font-bold bg-theme-700 text-white shadow-xs min-h-[36px] inline-flex items-center"
               aria-current="page"
             >
               {isEn ? 'Simple' : 'सरल'}
@@ -323,7 +329,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
             <button
               type="button"
               onClick={onSwitchToAdvanced}
-              className="px-3 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-background/60 transition-colors min-h-[36px]"
+              className="px-1.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-background/60 transition-colors min-h-[36px]"
               title="एडवांस मोड में संपूर्ण पंचांग, ३D वेधशाला, विस्तृत कुंडली व साधना खोलें"
             >
               {isEn ? 'Advanced' : 'एडवांस'}
@@ -335,48 +341,17 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
         {/* Section 1: आज का सही समय (बाएँ टालने वाले, दाएँ अच्छे समय) */}
         <SimpleTimeCard city={currentCity} today={todayDate} nowMinutes={nowMinutes} />
 
-        {/* एक ही लाइन: किसकी कुंडली चल रही है (ड्रॉपडाउन) और आगे पेंसिल; नया व्यक्ति उसी पॉपअप में जुड़ता है */}
-        {!isFirstVisit && (
-          <section
-            aria-label={isEn ? 'Birth details' : 'जन्म विवरण'}
-            data-birth-bar
-            className="flex items-center gap-2"
-          >
-            {hasRealBirthDetails || savedProfiles.length > 1 ? (
-              <>
-                <select
-                  aria-label={isEn ? 'Choose person' : 'व्यक्ति चुनें'}
-                  value={activeProfileId}
-                  onChange={(e) => selectFamilyProfile(e.target.value)}
-                  className="flex-1 min-w-0 min-h-[48px] px-3 rounded-xl border border-border bg-card text-base font-bold text-foreground truncate cursor-pointer"
-                >
-                  {savedProfiles.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name || p.relationHi}
-                      {p.isDefault ? '' : ` (${p.birthDateStr.split('-').reverse().join('-')})`}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => openBirthForm(hasRealBirthDetails ? 'edit' : 'single')}
-                  aria-label={isEn ? 'Change birth details or add a person' : 'जन्म विवरण बदलें या नया व्यक्ति जोड़ें'}
-                  title={isEn ? 'Change birth details or add a person' : 'जन्म विवरण बदलें या नया व्यक्ति जोड़ें'}
-                  className="w-12 h-12 shrink-0 rounded-xl bg-theme-700 hover:bg-theme-800 text-white inline-flex items-center justify-center transition-colors"
-                >
-                  <Edit3 className="w-5 h-5" />
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => openBirthForm('single')}
-                className="w-full min-h-[48px] px-3 rounded-xl bg-theme-700 hover:bg-theme-800 text-white text-base font-bold inline-flex items-center justify-center gap-2 transition-colors"
-              >
-                <Edit3 className="w-5 h-5" />
-                <span>{isEn ? 'Add birth details' : 'जन्म विवरण जोड़ें'}</span>
-              </button>
-            )}
+        {/* जन्म विवरण अभी नहीं है; डालने के बाद नाम और पेंसिल ऊपर हेडर में दिखते हैं */}
+        {!isFirstVisit && !showPerson && (
+          <section aria-label={isEn ? 'Birth details' : 'जन्म विवरण'} data-birth-bar>
+            <button
+              type="button"
+              onClick={() => openBirthForm('single')}
+              className="w-full min-h-[48px] px-3 rounded-xl bg-theme-700 hover:bg-theme-800 text-white text-base font-bold inline-flex items-center justify-center gap-2 transition-colors"
+            >
+              <Edit3 className="w-5 h-5" />
+              <span>{isEn ? 'Add birth details' : 'जन्म विवरण जोड़ें'}</span>
+            </button>
           </section>
         )}
 

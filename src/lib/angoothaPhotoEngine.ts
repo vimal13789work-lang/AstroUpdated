@@ -136,11 +136,11 @@ const jointPart = (r: AngoothaAnalysisResult): ThumbJointPart => ({
   logicPct: r.logicPct, phalanxSummary: r.phalanxSummary, structureSummary: r.structureSummary,
 });
 
-export const MAX_THUMB_PHOTOS = 8;
+export const MAX_THUMB_PHOTOS = 10;
 
 /** एक ही अंगूठे की कई फ़ोटो: पैटर्न साफ़ छाप वाली फ़ोटो के वोट से, जोड़ और यव उस फ़ोटो से जिसमें जोड़ दिखे */
 export function mergeThumbPhotos(list: AngoothaAnalysisResult[]): AngoothaAnalysisResult {
-  const samples = uniqueSamples(list.flatMap((r) => r.samples ?? []), MAX_THUMB_PHOTOS);
+  const samples = uniqueSamples(list.flatMap((r) => r.samples ?? []), MAX_THUMB_PHOTOS, (x) => [x.joint ? 'joint' : '', x.tip ? 'tip' : '', x.ridges ? `ridges ${x.pattern}` : ''].filter(Boolean));
   if (samples.length < 2) return { ...list[0], samples };
   const tally = new Map<ThumbPatternId, number>();
   for (const s of samples) if (s.ridges) tally.set(s.pattern, (tally.get(s.pattern) ?? 0) + s.confidence);

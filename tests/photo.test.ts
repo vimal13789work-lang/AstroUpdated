@@ -5,6 +5,7 @@ import { readThumbRidges } from '../src/lib/thumbRidges';
 import { buildPalmRidgeFieldFromRgba, tracePalmLine } from '../src/lib/cvCalibration';
 import { computeHandGeometry, type PalmPart } from '../src/lib/handPhotoEngine';
 import { faceCompleteness, palmCompleteness, thumbCompleteness } from '../src/lib/photoCompleteness';
+import { chooseFrames, isVideo, sharpnessOf } from '../src/lib/videoVerificationEngine';
 import { photoId, uniqueSamples } from '../src/lib/scanOwner';
 
 const W = 256;
@@ -104,4 +105,26 @@ test('The same photo given twice counts once', () => {
   assert.deepEqual(uniqueSamples([{ id: 'x', n: 1 }, { id: 'x', n: 2 }, { id: 'y', n: 3 }], 8).map((x) => x.n), [1, 3]);
   assert.equal(photoId({ src: 'data:abc' }), photoId({ src: 'data:abc' }));
   assert.notEqual(photoId({ src: 'data:abc' }), photoId({ src: 'data:abd' }));
+});
+
+test('Video engine: one sharp frame from each part of the video, blurred ones dropped', () => {
+  const frames = Array.from({ length: 30 }, (_, i) => ({ t: i / 3, sharp: i % 5 === 2 ? 100 : 60, i }));
+  const picked = chooseFrames(frames, 6);
+  assert.deepEqual(picked.map((f) => f.sharp), [100, 100, 100, 100, 100, 100]);
+  assert.ok(picked.every((f, k) => k === 0 || f.t > picked[k - 1].t));
+  assert.equal(chooseFrames(frames.map((f) => ({ ...f, sharp: f.t < 5 ? 100 : 5 })), 6).length, 3);
+  assert.deepEqual(chooseFrames([], 6), []);
+  const w = 60;
+  const stripes = Float32Array.from({ length: w * w }, (_, i) => ((i % w) % 4 < 2 ? 200 : 50));
+  const soft = Float32Array.from({ length: w * w }, (_, i) => 125 + 75 * Math.sin((i % w) / 10));
+  assert.ok(sharpnessOf(stripes, w, w) > 20 * sharpnessOf(soft, w, w));
+  assert.ok(isVideo({ type: 'video/mp4' }) && isVideo({ type: '', name: 'a.MOV' }) && !isVideo({ type: 'image/jpeg' }));
+});
+
+test('A part found earlier is not lost when many new photos arrive', () => {
+  const thumb = { id: 'old', k: ['thumb'] };
+  const many = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, k: ['life'] }));
+  const kept = uniqueSamples([...many, thumb], 10, (s) => s.k);
+  assert.equal(kept.length, 10);
+  assert.ok(kept.includes(thumb));
 });

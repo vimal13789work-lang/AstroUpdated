@@ -68,8 +68,8 @@ export function thumbCompleteness(a?: Pick<AngoothaAnalysisResult, 'samples'> | 
   const best = Math.max(0, ...votes.values());
   return settle(
     [
-      { id: 'ridges', hi: 'महीन रेखाएँ', en: 'Fine ridges', done: clear.length > 0, askHi: 'अंगूठे के पोर की महीन रेखाएँ नहीं दिखीं। बहुत पास से, साफ़ फ़ोकस में लें; या स्याही की छाप की फ़ोटो दें।', askEn: 'The fine ridges are not visible. Come very close with sharp focus, or give a photo of an ink print.' },
-      { id: 'sure', hi: 'आकार की पुष्टि', en: 'Pattern confirmed', done: best >= 2 && best > clear.length / 2, askHi: 'आकार पक्का करने के लिए उसी अंगूठे की एक और पास की फ़ोटो दें।', askEn: 'Give one more close-up of the same thumb to confirm the pattern.' },
+      { id: 'ridges', hi: 'महीन रेखाएँ', en: 'Fine ridges', done: clear.length > 0, askHi: 'अंगूठे के अंदर वाली तरफ़ (नाखून वाली नहीं) की महीन रेखाएँ नहीं दिखीं। बहुत पास से, साफ़ फ़ोकस में लें; या स्याही की छाप की फ़ोटो दें।', askEn: 'The fine ridges on the inner side (not the nail side) are not visible. Come very close with sharp focus, or give a photo of an ink print.' },
+      { id: 'sure', hi: 'छाप का पैटर्न पक्का', en: 'Pattern confirmed', done: best >= 2 && best > clear.length / 2, askHi: 'छाप चक्र है, शंख है या सीप, यह पक्का करने के लिए उसी अंगूठे की एक और पास की फ़ोटो दें।', askEn: 'Give one more close-up of the same thumb to confirm the pattern.' },
       { id: 'tip', hi: 'अंगूठे का सिरा', en: 'Thumb tip', done: samples.some((s) => s.tip), askHi: 'अंगूठे का सिरा कट गया है। पूरा सिरा फ़ोटो में आए।', askEn: 'The tip is cut off. Keep the whole tip in the photo.' },
       { id: 'joint', hi: 'बीच का जोड़ और यव', en: 'Middle joint', done: samples.some((s) => s.joint), askHi: 'एक फ़ोटो थोड़ी दूर से दें, जिसमें अंगूठा बीच के जोड़ के नीचे तक दिखे।', askEn: 'Give one photo from a little further back, showing the thumb to below the middle joint.' },
     ],

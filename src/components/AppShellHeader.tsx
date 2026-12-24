@@ -45,6 +45,7 @@ import { useTodayCautions } from '../hooks/useTodayCautions';
 import { useAppSettings } from '../context/AppSettingsContext';
 import { useCloudSync } from '../context/CloudSyncContext';
 import { useUserProfile } from '../context/UserProfileContext';
+import { PersonSwitcher } from './common/PersonSwitcher';
 import { PWAInstallButton } from './PWAInstallButton';
 import { CloudSyncPopover } from './CloudSyncPopover';
 import { CLOUD_LOGIN_ENABLED } from '../lib/featureFlags';
@@ -727,6 +728,9 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
               </Button>
             )}
           </div>
+
+          {/* किसकी कुंडली चल रही है; छोटी स्क्रीन पर यह सबसे दाएँ वाले खाते के बटन में है */}
+          <PersonSwitcher className="hidden xl:flex flex-1 justify-end max-w-[260px]" />
 
           {/* Right Zone: Search Command, Theme, Language, Fullscreen, Sync, Profile Drawer */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">

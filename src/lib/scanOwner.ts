@@ -51,7 +51,21 @@ export function photoId(img: { src: string }): string {
   return `${h.toString(36)}${src.length.toString(36)}`;
 }
 
-/** नई फ़ोटो पहले; वही फ़ोटो दोबारा हो तो नई वाली पढ़ाई रहे */
-export function uniqueSamples<T extends { id: string }>(samples: T[], max: number): T[] {
-  return samples.filter((s, i) => samples.findIndex((x) => x.id === s.id) === i).slice(0, max);
+/**
+ * नई फ़ोटो पहले; वही फ़ोटो दोबारा हो तो नई वाली पढ़ाई रहे। `max` से ज़्यादा हों तो पहले वे हटें जिनकी हर चीज़
+ * (`gives`) किसी और फ़ोटो में भी मिली हो, ताकि मिल चुका हिस्सा नई फ़ोटो आने से न खोए।
+ */
+export function uniqueSamples<T extends { id: string }>(samples: T[], max: number, gives: (s: T) => string[] = () => []): T[] {
+  const out = samples.filter((s, i) => samples.findIndex((x) => x.id === s.id) === i);
+  while (out.length > max) {
+    let drop = out.length - 1;
+    for (let i = out.length - 1; i >= 0; i--) {
+      if (gives(out[i]).every((k) => out.some((o, j) => j !== i && gives(o).includes(k)))) {
+        drop = i;
+        break;
+      }
+    }
+    out.splice(drop, 1);
+  }
+  return out;
 }

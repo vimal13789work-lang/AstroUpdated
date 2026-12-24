@@ -2363,14 +2363,14 @@ export function loadHandPhotoReadings(profileId: string = readActiveProfileId())
   return ownedBy(readAllHandPhotoReadings(), profileId);
 }
 
-export const MAX_PALM_PHOTOS = 8;
+export const MAX_PALM_PHOTOS = 10;
 
 /**
  * एक ही हाथ की कई फ़ोटो से एक नतीजा: हर रेखा उन्हीं फ़ोटो से जिनमें वह साफ़ दिखी, साफ़ फ़ोटो का वोट भारी।
  * चिह्न वही जो आधी से ज़्यादा फ़ोटो में दिखे। एक फ़ोटो की छाया या मोड़ नतीजा नहीं बदल पाता।
  */
 export function mergePalmPhotos(list: HandPhotoAnalysisResponse[], languageMode: AppLanguageMode): HandPhotoAnalysisResponse {
-  const samples = uniqueSamples(list.flatMap((a) => a.samples ?? []), MAX_PALM_PHOTOS);
+  const samples = uniqueSamples(list.flatMap((a) => a.samples ?? []), MAX_PALM_PHOTOS, (x) => x.clear);
   if (samples.length < 2) return { ...list[0], samples };
   const weight = (s: PalmSample) => Math.max(1, s.quality - 30);
   const total = samples.reduce((t, s) => t + weight(s), 0);

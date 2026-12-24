@@ -160,7 +160,8 @@ export async function checkPhotos(slot: PhotoSlot, files: File[], kundali: Kunda
       const img = await loadImageElement(payload.dataUrl);
       const face = await analyzeSamudrikaPhotoOffline({ img, scanMode: 'auto', languageMode, kundali, dismissedMoleLocations: [] }).catch(() => null);
       let result: AngoothaAnalysisResult | SamudrikaPhotoAnalysisResult | null = null;
-      if (kind === 'face') result = face && (face.facial.faceDetected || face.samples?.[0].body) ? face : null;
+      // चेहरा न दिखे तो पूरे शरीर की फ़ोटो भी चलती है, पर हथेली को शरीर न समझ लें
+      if (kind === 'face') result = face && (face.facial.faceDetected || (face.samples?.[0].body && !(await showsWholeHand(img)))) ? face : null;
       else if (!face?.facial.faceDetected && !(await showsWholeHand(img))) {
         const thumb = await analyzeThumbprintOfflineAsync({ img, sourceMode: 'auto', thumbSide: sideOf(slot), flexibility: 'unspecified', languageMode, kundali });
         // महीन रेखाएँ न दिखें तब भी जोड़ वाली फ़ोटो काम की है

@@ -191,14 +191,14 @@ export interface FaceSample {
   body?: SamudrikaBodyMetrics;
 }
 
-export const MAX_FACE_PHOTOS = 8;
+export const MAX_FACE_PHOTOS = 10;
 
 /**
  * एक ही चेहरे की कई फ़ोटो: बनावट सिर्फ़ सीधी, सहज फ़ोटो के वोट से; तिल वही जो दो अलग फ़ोटो में दिखे,
  * ताकि छाया या दाग तिल न बन जाए; देह की नाप पूरे शरीर वाली फ़ोटो से।
  */
 export function mergeFacePhotos(list: SamudrikaPhotoAnalysisResult[]): SamudrikaPhotoAnalysisResult {
-  const samples = uniqueSamples(list.flatMap((r) => r.samples ?? []), MAX_FACE_PHOTOS);
+  const samples = uniqueSamples(list.flatMap((r) => r.samples ?? []), MAX_FACE_PHOTOS, (x) => [isFrontFace(x) ? 'front' : '', isFrontFace(x) && x.hairline ? 'hairline' : '', x.yaw >= 15 ? 'side+' : '', x.yaw <= -15 ? 'side-' : '', x.body ? 'body' : ''].filter(Boolean));
   if (samples.length < 2) return { ...list[0], samples };
   const front = samples.filter(isFrontFace);
   const pool = front.length > 0 ? front : samples;
