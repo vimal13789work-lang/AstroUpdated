@@ -883,3 +883,36 @@ export function calculatePrashnaKundali(
 ): ReturnType<typeof calculatePrashnaKundaliCore> {
   return withPlain(attachPrashnaPlain, calculatePrashnaKundaliCore(...args));
 }
+
+export interface PrashnaValidity {
+  untilMs: number;
+  /** प्रश्न वाले शहर की घड़ी में, HH:MM */
+  untilStr: string;
+}
+
+/** यही जवाब कब तक रहेगा: मिनट-मिनट तक जाँचकर, जब तक उसी विषय का नतीजा न बदले (ज़्यादा से ज़्यादा 4 घंटे) */
+export function prashnaValidity(r: PrashnaReading, city: CityLocation): PrashnaValidity {
+  const at = (ms: number) => calculatePrashnaKundaliCore({ topicId: r.topic.id, city, moment: new Date(ms) });
+  const same = (ms: number) => {
+    const n = at(ms);
+    return n.verdictLevel === r.verdictLevel && n.prashnaKundali.lagnaRashiIndex === r.prashnaKundali.lagnaRashiIndex;
+  };
+  const MIN = 60_000;
+  const start = r.castAt.getTime();
+  let ok = start;
+  let bad = start + 240 * MIN;
+  for (let t = start + 10 * MIN; t <= start + 240 * MIN; t += 10 * MIN) {
+    if (!same(t)) {
+      bad = t;
+      break;
+    }
+    ok = t;
+  }
+  while (bad - ok > MIN) {
+    const mid = ok + Math.floor((bad - ok) / 2 / MIN) * MIN || ok + MIN;
+    if (mid <= ok || mid >= bad) break;
+    if (same(mid)) ok = mid;
+    else bad = mid;
+  }
+  return { untilMs: ok, untilStr: at(ok).castTimeStr };
+}

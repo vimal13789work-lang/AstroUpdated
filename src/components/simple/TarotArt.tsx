@@ -1,7 +1,5 @@
 import React from 'react';
-import type { MysticTarotCard } from '../../lib/ramalAndOraclesEngine';
-
-type CardKey = MysticTarotCard['symbolKey'];
+import type { TarotArtRef, TarotMajor, TarotSuit } from '../../lib/easyTarotDeck';
 
 const SKIN = '#E8B98F';
 const INK = '#3B2416';
@@ -19,7 +17,7 @@ const Crown: React.FC<{ x: number; y: number; s?: number }> = ({ x, y, s = 1 }) 
 );
 
 /** हर पत्ते का पारंपरिक दृश्य (जैसे ऋषि के हाथ में लालटेन, शक्ति के साथ शेर), अपने अलग रंग में */
-const SCENES: Record<CardKey, { bg: string; art: React.ReactNode }> = {
+const SCENES: Record<TarotMajor, { bg: string; art: React.ReactNode }> = {
   // सूर्य: चेहरे वाला सूरज, सूरजमुखी, घोड़े पर बच्चा
   sun: {
     bg: '#8FD0EE',
@@ -239,11 +237,317 @@ const SCENES: Record<CardKey, { bg: string; art: React.ReactNode }> = {
       </>
     ),
   },
+  // नया मुसाफ़िर: चट्टान के किनारे पोटली लिए युवक, साथ में सफ़ेद कुत्ता
+  fool: {
+    bg: '#FBD34D',
+    art: (
+      <>
+        <circle cx="82" cy="20" r="12" fill="#FFF7D6" />
+        <polygon points="50,150 62,112 80,122 100,100 100,150" fill="#B9D3EA" />
+        <path d="M0,150 V122 H60 L66,134 L58,150 Z" fill="#7A5A3A" />
+        <path d="M36,122 L40,96 H52 L56,122" stroke="#D97706" strokeWidth="7" fill="none" />
+        <path d="M34,100 Q34,64 46,62 Q58,64 58,100 Z" fill="#16A34A" stroke={INK} strokeWidth="1" />
+        {[[42, 78], [50, 88], [43, 95]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2.5" fill="#FDE047" />)}
+        <circle cx="46" cy="52" r="9" fill={SKIN} /><path d="M36,49 Q46,34 57,48 Z" fill="#DC2626" /><path d="M54,44 L66,32" stroke="#FFF" strokeWidth="2.5" />
+        <path d="M22,82 L66,56" stroke="#7C2D12" strokeWidth="2.8" /><circle cx="20" cy="84" r="8" fill="#DC2626" stroke={INK} strokeWidth="0.8" />
+        <path d="M56,74 L70,82" stroke={SKIN} strokeWidth="4.5" strokeLinecap="round" /><polygon points={star(73, 80, 5, 6)} fill="#FFF" />
+        <path d="M8,122 V112 H20 L22,104 L28,108 L25,113 V122 M8,112 L4,105" stroke="#FFF" strokeWidth="4" fill="none" />
+      </>
+    ),
+  },
+  // रहस्य की देवी: काले-सफ़ेद खंभे, चाँद वाला मुकुट, गोद में ग्रंथ
+  priestess: {
+    bg: '#3B6EA8',
+    art: (
+      <>
+        <rect x="22" y="20" width="56" height="112" fill="#7C2D5B" />
+        {[[34, 36], [66, 36], [30, 60], [70, 60]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="5" fill="#E05A47" />)}
+        <rect x="6" y="14" width="15" height="122" fill="#1F2937" stroke="#FFF" strokeWidth="1" /><rect x="79" y="14" width="15" height="122" fill="#F8FAFC" stroke={INK} strokeWidth="1" />
+        <path d="M22,140 Q26,82 50,72 Q74,82 78,140 Z" fill="#2563EB" stroke={INK} strokeWidth="1.2" />
+        <path d="M37,66 Q36,46 50,45 Q64,46 63,66 L66,92 H34 Z" fill="#F8FAFC" />
+        <circle cx="50" cy="60" r="9" fill={SKIN} /><path d="M46,59 h2 M52,59 h2 M47,65 h6" stroke={INK} strokeWidth="1.2" />
+        <path d="M38,44 Q38,34 44,32 Q42,42 50,43 Q58,42 56,32 Q62,34 62,44 Z" fill={GOLD} /><circle cx="50" cy="36" r="6" fill="#FFF7D6" stroke={GOLD} strokeWidth="1.5" />
+        <rect x="38" y="98" width="24" height="15" rx="2" fill="#FDF3D3" stroke={INK} strokeWidth="1" /><path d="M42,103 h16 M42,108 h12" stroke="#A16207" strokeWidth="1.4" />
+        <path d="M26,142 Q46,152 62,138 Q46,144 34,132 Z" fill="#FDE68A" />
+      </>
+    ),
+  },
+  // महाराजा: पत्थर का सिंहासन, लंबी दाढ़ी, राजदंड, पीछे पहाड़
+  emperor: {
+    bg: '#F08A3C',
+    art: (
+      <>
+        <polygon points="0,96 20,58 40,92 62,54 82,90 100,64 100,150 0,150" fill="#B5502A" />
+        <path d="M18,140 V46 H30 V36 H70 V46 H82 V140 Z" fill="#B8BECB" stroke={INK} strokeWidth="1.2" />
+        <path d="M26,140 Q28,84 50,76 Q72,84 74,140 Z" fill="#B91C1C" stroke={INK} strokeWidth="1.2" />
+        <path d="M40,96 H60 V126 H40 Z" fill="#94A3B8" />
+        <circle cx="50" cy="60" r="10.5" fill={SKIN} /><path d="M39,60 Q42,94 50,94 Q58,94 61,60 Q50,74 39,60 Z" fill="#FFF" /><path d="M46,58 h2 M52,58 h2" stroke={INK} strokeWidth="1.4" />
+        <Crown x={50} y={51} s={1.3} />
+        <path d="M76,120 V74" stroke={GOLD} strokeWidth="3.5" /><circle cx="76" cy="69" r="5.5" fill="none" stroke={GOLD} strokeWidth="3" />
+        <circle cx="28" cy="108" r="7" fill={GOLD} stroke={INK} strokeWidth="1" />
+      </>
+    ),
+  },
+  // गुरु: तीन मुकुट वाले गुरु, आशीर्वाद का हाथ, सामने दो शिष्य, चाबियाँ
+  teacher: {
+    bg: '#8C95A8',
+    art: (
+      <>
+        <rect x="4" y="10" width="13" height="118" fill="#D7DCE6" /><rect x="83" y="10" width="13" height="118" fill="#D7DCE6" />
+        <path d="M26,132 Q28,74 50,64 Q72,74 74,132 Z" fill="#C81E1E" stroke={INK} strokeWidth="1.2" /><path d="M45,68 H55 V132 H45 Z" fill="#FFF" /><path d="M50,78 V96 M44,84 H56" stroke={GOLD} strokeWidth="2.5" />
+        <circle cx="50" cy="52" r="10" fill={SKIN} /><path d="M41,55 Q50,74 59,55 Q50,62 41,55 Z" fill="#FFF" /><path d="M46,50 h2 M52,50 h2" stroke={INK} strokeWidth="1.3" />
+        <path d="M39,45 Q50,38 61,45 L58,34 Q50,29 42,34 Z M43,33 Q50,28 57,33 L55,24 Q50,20 45,24 Z M46,23 L50,12 L54,23 Z" fill={GOLD} stroke={INK} strokeWidth="0.8" />
+        <path d="M34,84 L24,62" stroke="#C81E1E" strokeWidth="8" strokeLinecap="round" /><path d="M23,60 V48 M26,60 V48" stroke={SKIN} strokeWidth="3" strokeLinecap="round" />
+        <path d="M76,120 V42 M70,50 H82 M72,58 H80" stroke={GOLD} strokeWidth="3" />
+        {[24, 76].map((x) => <g key={x}><path d={`M${x - 14},150 Q${x},108 ${x + 14},150 Z`} fill={x < 50 ? '#F472B6' : '#60A5FA'} stroke={INK} strokeWidth="1" /><circle cx={x} cy="120" r="8" fill="#5B3A1E" /></g>)}
+        <path d="M44,142 L56,132 M56,142 L44,132" stroke={GOLD} strokeWidth="3" />
+      </>
+    ),
+  },
+  // प्रेमी जोड़ा: ऊपर सूरज, दो पेड़ों के बीच हाथ थामे जोड़ा
+  lovers: {
+    bg: '#F9B8C6',
+    art: (
+      <>
+        <polygon points={star(50, 26, 24, 14, 0.7)} fill="#FBBF24" /><circle cx="50" cy="26" r="13" fill="#FFE27A" />
+        <path d="M50,60 C38,46 26,58 50,76 C74,58 62,46 50,60 Z" fill="#DC2626" />
+        <rect y="122" width="100" height="28" fill="#6AA84F" />
+        {[10, 90].map((x) => <g key={x}><rect x={x - 2.5} y="76" width="5" height="50" fill="#6B4423" /><circle cx={x} cy="68" r="15" fill="#2F7A3D" />{[[-6, -4], [5, 2], [-2, 7]].map(([dx, dy]) => <circle key={dx} cx={x + dx} cy={68 + dy} r="2.6" fill={x < 50 ? '#DC2626' : '#F59E0B'} />)}</g>)}
+        <path d="M24,140 Q24,102 34,96 Q46,102 45,140 Z" fill="#9333EA" stroke={INK} strokeWidth="1" /><path d="M55,140 V102 Q58,96 66,96 Q76,98 76,140 Z" fill="#1D4ED8" stroke={INK} strokeWidth="1" />
+        <path d="M26,96 Q24,78 35,77 Q45,79 43,96 Z" fill="#3B2416" /><circle cx="35" cy="87" r="7.5" fill={SKIN} /><circle cx="65" cy="87" r="7.5" fill={SKIN} /><path d="M57,85 Q65,72 73,85 Z" fill="#3B2416" />
+        <path d="M43,110 L57,110" stroke={SKIN} strokeWidth="4.5" strokeLinecap="round" />
+      </>
+    ),
+  },
+  // ठहराव: पेड़ की डाल से एक पैर के सहारे उल्टा, शांत चेहरा, सिर पर प्रकाश
+  hanged: {
+    bg: '#A7D8C9',
+    art: (
+      <>
+        <path d="M14,150 V14 M86,150 V14 M6,20 H94" stroke="#7A5230" strokeWidth="8" strokeLinecap="round" />
+        {[[24, 14], [44, 12], [66, 13], [80, 30], [20, 34]].map(([x, y]) => <ellipse key={`${x}${y}`} cx={x} cy={y} rx="7" ry="4" fill="#3F8F4F" />)}
+        <path d="M52,24 V70" stroke="#2563EB" strokeWidth="8" /><path d="M50,68 L34,56 L50,46" stroke="#2563EB" strokeWidth="7" fill="none" strokeLinejoin="round" />
+        <path d="M38,66 H62 L60,100 H40 Z" fill="#DC2626" stroke={INK} strokeWidth="1" />
+        <path d="M40,96 L28,82 L42,74 M60,96 L72,82 L58,74" stroke="#DC2626" strokeWidth="6" fill="none" strokeLinejoin="round" />
+        <circle cx="50" cy="112" r="20" fill="#FDE68A" opacity="0.8" /><circle cx="50" cy="112" r="10" fill={SKIN} /><path d="M41,116 Q50,130 59,116 Z" fill={GOLD} />
+        <path d="M45,112 h3 M52,112 h3 M47,106 Q50,104 53,106" stroke={INK} strokeWidth="1.3" fill="none" />
+      </>
+    ),
+  },
+  // बदलाव: सफ़ेद घोड़े पर कवच वाला सवार, सफ़ेद फूल वाला झंडा, उगता सूरज
+  change: {
+    bg: '#C9B8DC',
+    art: (
+      <>
+        <polygon points={star(82, 98, 20, 12, 0.7)} fill="#FBBF24" /><path d="M66,72 V104 M96,72 V104" stroke="#64748B" strokeWidth="6" />
+        <rect y="102" width="100" height="48" fill="#7B9A5B" />
+        <path d="M14,142 V112 Q14,98 30,98 H56 L64,80 L76,84 L72,98 Q72,112 64,114 V142 H57 V116 H24 V142 Z" fill="#FFF" stroke={INK} strokeWidth="1.2" />
+        <circle cx="67" cy="86" r="1.6" fill={INK} />
+        <path d="M30,102 Q30,66 42,64 Q54,66 52,102 Z" fill="#1F2937" /><circle cx="41" cy="56" r="9.5" fill="#F1F5F9" stroke={INK} strokeWidth="1" /><path d="M37,55 h3 M43,55 h3 M39,61 h5" stroke={INK} strokeWidth="2" /><path d="M31,52 Q41,36 51,52 Z" fill="#1F2937" />
+        <path d="M22,106 V22" stroke="#6B4423" strokeWidth="2.8" /><path d="M22,22 H58 L52,34 L58,46 H22 Z" fill="#111827" />
+        {[0, 72, 144, 216, 288].map((a) => <circle key={a} cx={38 + Math.sin((a * Math.PI) / 180) * 5} cy={34 - Math.cos((a * Math.PI) / 180) * 5} r="4" fill="#FFF" />)}<circle cx="38" cy="34" r="2.5" fill={GOLD} />
+      </>
+    ),
+  },
+  // संतुलन: पंखों वाली देवदूत, दो प्यालों के बीच बहता पानी
+  temperance: {
+    bg: '#BFE3F5',
+    art: (
+      <>
+        <polygon points={star(86, 20, 12, 10, 0.6)} fill="#FBBF24" />
+        <path d="M0,150 V122 Q40,112 60,126 Q80,136 100,130 V150 Z" fill="#5BB5D9" /><path d="M0,150 V126 Q22,118 40,150 Z" fill="#7FB04E" />
+        <path d="M44,70 Q10,40 6,86 Q22,88 40,96 Z M56,70 Q90,40 94,86 Q78,88 60,96 Z" fill="#F97316" stroke={INK} strokeWidth="1" />
+        <path d="M32,140 Q34,78 50,68 Q66,78 68,140 Z" fill="#FFF" stroke={INK} strokeWidth="1.2" /><polygon points="50,84 57,96 43,96" fill={GOLD} />
+        <path d="M39,54 Q38,38 50,38 Q62,38 61,56 L58,64 H42 Z" fill={GOLD} /><circle cx="50" cy="53" r="9" fill={SKIN} /><path d="M46,52 h2 M52,52 h2 M47,57 Q50,60 53,57" stroke={INK} strokeWidth="1.2" fill="none" />
+        <path d="M36,84 L30,98 M64,84 L70,108" stroke={SKIN} strokeWidth="5" strokeLinecap="round" />
+        <path d="M34,104 L66,118" stroke="#38BDF8" strokeWidth="5" />
+        <path d="M22,96 H38 L34,108 H26 Z M62,112 H78 L74,124 H66 Z" fill={GOLD} stroke={INK} strokeWidth="1" />
+      </>
+    ),
+  },
+  // बंधन: सींग और चमगादड़ जैसे पंख, ज़ंजीर, मशाल
+  devil: {
+    bg: '#3A1D2E',
+    art: (
+      <>
+        <path d="M36,66 L4,38 L12,60 L2,72 L18,78 L16,92 L38,88 Z M64,66 L96,38 L88,60 L98,72 L82,78 L84,92 L62,88 Z" fill="#7F1D1D" stroke={INK} strokeWidth="1" />
+        <path d="M30,112 Q30,68 50,64 Q70,68 70,112 Z" fill="#B45309" stroke={INK} strokeWidth="1.2" />
+        <path d="M40,40 Q28,34 30,18 Q38,28 46,32 M60,40 Q72,34 70,18 Q62,28 54,32" fill="#F5E6C8" stroke={INK} strokeWidth="0.8" />
+        <circle cx="50" cy="46" r="13" fill="#D97706" stroke={INK} strokeWidth="1" /><path d="M42,42 l6,3 M58,42 l-6,3 M43,53 Q50,58 57,53" stroke={INK} strokeWidth="1.8" fill="none" /><path d="M46,58 L50,68 L54,58 Z" fill={INK} />
+        <polygon points={star(50, 24, 7, 5)} fill="#F8FAFC" />
+        <rect x="28" y="110" width="44" height="24" fill="#57534E" stroke={INK} strokeWidth="1.2" /><circle cx="50" cy="122" r="6" fill="none" stroke="#CBD5E1" strokeWidth="3" />
+        {[[40, 128], [31, 134], [22, 138], [60, 128], [69, 134], [78, 138]].map(([x, y]) => <ellipse key={x} cx={x} cy={y} rx="5.5" ry="3.6" fill="none" stroke="#CBD5E1" strokeWidth="2.4" />)}
+        <path d="M74,100 L82,112" stroke="#8A5A34" strokeWidth="4" /><path d="M78,112 Q88,112 86,128 Q74,126 78,112 Z" fill="#F97316" />
+      </>
+    ),
+  },
+  // अचानक बदलाव: बिजली गिरती मीनार, उड़ता मुकुट, लपटें
+  tower: {
+    bg: '#1F2A44',
+    art: (
+      <>
+        <path d="M4,30 q0,-10 9,-9 q5,-9 13,-1 q9,0 7,10 Z M66,24 q0,-10 9,-9 q5,-9 13,-1 q9,0 7,10 Z" fill="#64748B" />
+        <polygon points="0,150 22,122 78,122 100,150" fill="#57534E" />
+        <path d="M32,132 L36,48 H64 L68,132 Z" fill="#C9CDD8" stroke={INK} strokeWidth="1.4" /><path d="M32,48 V38 H40 V44 H46 V38 H54 V44 H60 V38 H68 V48 Z" fill="#C9CDD8" stroke={INK} strokeWidth="1" />
+        {[[46, 62], [46, 90]].map(([x, y]) => <path key={y} d={`M${x},${y + 14} V${y + 4} Q${x + 4},${y - 3} ${x + 8},${y + 4} V${y + 14} Z`} fill="#F97316" />)}
+        <path d="M38,38 Q34,22 44,14 Q44,26 50,20 Q52,10 60,8 Q56,20 64,26 Q66,34 62,38 Z" fill="#F97316" /><path d="M46,38 Q44,30 52,24 Q58,32 55,38 Z" fill="#FDE047" />
+        <g transform="rotate(28 26 32)"><Crown x={26} y={40} s={1.1} /></g>
+        <polygon points="96,34 72,54 82,58 62,80 92,60 82,56" fill="#FDE047" stroke="#CA8A04" strokeWidth="0.8" />
+        {[[20, 70], [80, 96], [18, 100], [84, 116], [24, 116]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2.4" fill="#F97316" />)}
+      </>
+    ),
+  },
+  // जागने का बुलावा: बादल में तुरही बजाता देवदूत, नीचे उठे हाथ वाले लोग
+  judgement: {
+    bg: '#7DB9E8',
+    art: (
+      <>
+        <path d="M46,40 Q14,18 10,52 Q28,50 44,56 Z M58,40 Q88,18 92,52 Q74,50 58,56 Z" fill="#F59E0B" stroke={INK} strokeWidth="1" />
+        <circle cx="52" cy="32" r="10" fill={SKIN} /><path d="M41,30 Q44,18 54,20 Q64,22 62,32 Q54,25 41,30 Z" fill={GOLD} /><path d="M38,62 Q40,44 52,43 Q64,44 66,62 Z" fill="#FFF" stroke={INK} strokeWidth="1" />
+        <path d="M46,38 L22,66" stroke={GOLD} strokeWidth="4" /><polygon points="26,58 14,66 24,78 30,66" fill={GOLD} stroke={INK} strokeWidth="1" />
+        <rect x="34" y="50" width="16" height="16" fill="#FFF" stroke={INK} strokeWidth="0.8" /><path d="M42,51 V65 M35,58 H49" stroke="#DC2626" strokeWidth="3.4" />
+        <path d="M8,78 q2,-13 14,-10 q8,-10 18,-2 q10,-9 20,0 q12,-8 18,3 q14,-2 14,9 Z" fill="#F8FAFC" />
+        <path d="M0,150 V122 L24,108 L48,120 L74,106 L100,122 V150 Z" fill="#5E8FB0" />
+        {[[24, '#A855F7'], [50, '#16A34A'], [76, '#DC2626']].map(([x, c]) => <g key={String(x)} transform={`translate(${x} 0)`}><path d="M-6,120 L-12,102 M6,120 L12,102" stroke={SKIN} strokeWidth="4" strokeLinecap="round" /><path d="M-9,150 Q-8,118 0,116 Q8,118 9,150 Z" fill={String(c)} stroke={INK} strokeWidth="0.8" /><circle cy="110" r="7" fill={SKIN} /><path d="M-7,108 Q0,98 7,108 Z" fill="#5B3A1E" /></g>)}
+      </>
+    ),
+  },
 };
 
-export const TarotArt: React.FC<{ symbolKey: CardKey; className?: string }> = ({ symbolKey, className }) => (
+/* ---------------- 56 छोटे पत्ते: चार रंग, हर रंग का अपना निशान ---------------- */
+
+const SUIT_BG: Record<TarotSuit, [string, string]> = {
+  wands: ['#F9A95B', '#E8743B'],
+  cups: ['#9BD3F0', '#5AA4D8'],
+  swords: ['#D5D3EC', '#A7A3D6'],
+  coins: ['#BFE3A0', '#7FBF6A'],
+};
+
+/** निशान, 20x30 के डिब्बे में, बीच 0,0 पर */
+const SuitMark: React.FC<{ suit: TarotSuit }> = ({ suit }) => {
+  if (suit === 'wands')
+    return (
+      <>
+        <path d="M0,14 V-13" stroke="#7A4A1E" strokeWidth="4.5" strokeLinecap="round" />
+        <path d="M0,-6 q8,-1 8,-8 q-8,0 -8,8 M0,3 q-8,-1 -8,-8 q8,0 8,8" fill="#2F8F3D" />
+      </>
+    );
+  if (suit === 'cups')
+    return (
+      <>
+        <path d="M-9,-11 H9 Q9,3 1.5,4 V10 H7 V13 H-7 V10 H-1.5 V4 Q-9,3 -9,-11 Z" fill={GOLD} stroke={INK} strokeWidth="1" />
+        <ellipse cy="-11" rx="9" ry="2.6" fill="#2563EB" stroke={INK} strokeWidth="0.8" />
+      </>
+    );
+  if (suit === 'swords')
+    return (
+      <>
+        <path d="M-2.4,6 V-10 L0,-15 L2.4,-10 V6 Z" fill="#F8FAFC" stroke={INK} strokeWidth="0.9" />
+        <path d="M-7,6 H7" stroke={GOLD} strokeWidth="3" strokeLinecap="round" /><path d="M0,7 V13" stroke="#7C2D12" strokeWidth="3.2" strokeLinecap="round" />
+      </>
+    );
+  return (
+    <>
+      <circle r="10" fill={GOLD} stroke={INK} strokeWidth="1.1" /><circle r="7.6" fill="none" stroke="#B45309" strokeWidth="0.9" /><polygon points={star(0, 0, 6.6, 5)} fill="#B45309" />
+    </>
+  );
+};
+
+/** 2 से 10: ताश की तरह गिनती भर निशान [x, y] */
+const PIPS: Record<number, [number, number][]> = {
+  2: [[50, 42], [50, 108]],
+  3: [[50, 34], [28, 100], [72, 100]],
+  4: [[28, 42], [72, 42], [28, 108], [72, 108]],
+  5: [[27, 36], [73, 36], [50, 75], [27, 114], [73, 114]],
+  6: [[29, 32], [71, 32], [29, 75], [71, 75], [29, 118], [71, 118]],
+  7: [[29, 30], [71, 30], [50, 53], [29, 78], [71, 78], [29, 120], [71, 120]],
+  8: [[29, 27], [71, 27], [50, 49], [29, 72], [71, 72], [50, 96], [29, 121], [71, 121]],
+  9: [[20, 32], [50, 32], [80, 32], [20, 75], [50, 75], [80, 75], [20, 118], [50, 118], [80, 118]],
+  10: [[29, 24], [71, 24], [50, 42], [29, 58], [71, 58], [29, 92], [71, 92], [50, 108], [29, 126], [71, 126]],
+};
+
+const COURT_ROBE: Record<TarotSuit, string> = { wands: '#B91C1C', cups: '#1D4ED8', swords: '#5B4B9A', coins: '#2F7A3D' };
+
+const Court: React.FC<{ suit: TarotSuit; rank: number }> = ({ suit, rank }) => {
+  const robe = COURT_ROBE[suit];
+  const mark = (x: number, y: number, s: number) => <g transform={`translate(${x} ${y}) scale(${s})`}><SuitMark suit={suit} /></g>;
+  // सवार: घोड़े पर
+  if (rank === 12)
+    return (
+      <>
+        <rect y="124" width="100" height="26" fill="#8A7A4B" />
+        <path d="M12,144 L18,116 Q16,98 34,98 H58 L66,74 L82,82 L76,96 Q76,110 70,114 L82,138 M62,116 L66,144 M26,114 L30,144" fill={suit === 'swords' ? '#F8FAFC' : '#8A4B1C'} stroke={suit === 'swords' ? '#94A3B8' : '#5B2F10'} strokeWidth="6" strokeLinejoin="round" />
+        <circle cx="71" cy="84" r="1.8" fill={suit === 'swords' ? INK : '#FFF'} />
+        <path d="M32,104 Q32,64 43,62 Q55,64 54,104 Z" fill="#B4C4D9" stroke={INK} strokeWidth="1" /><path d="M32,72 Q14,84 18,108 L34,100 Z" fill={robe} />
+        <circle cx="43" cy="52" r="9" fill={SKIN} /><path d="M33,51 Q34,38 43,38 Q53,38 53,51 Z" fill="#94A3B8" stroke={INK} strokeWidth="0.8" /><path d="M43,38 Q50,22 62,30 Q52,32 48,40 Z" fill="#DC2626" />
+        <path d="M52,74 L68,58" stroke={SKIN} strokeWidth="5" strokeLinecap="round" />{mark(74, 42, 1.25)}
+      </>
+    );
+  const page = rank === 11;
+  const queen = rank === 13;
+  return (
+    <>
+      <rect y="126" width="100" height="24" fill="#8A7A4B" />
+      {!page && <path d={queen ? 'M20,138 V58 Q50,26 80,58 V138 Z' : 'M18,138 V44 L30,34 H70 L82,44 V138 Z'} fill={queen ? '#F5E6C8' : '#9AA3B5'} stroke={INK} strokeWidth="1.2" />}
+      <path d={page ? 'M36,126 Q34,82 48,76 Q62,82 60,126 Z' : 'M26,142 Q28,86 50,78 Q72,86 74,142 Z'} fill={robe} stroke={INK} strokeWidth="1.2" />
+      {page && <path d="M42,124 V142 M54,124 V142" stroke="#4B3621" strokeWidth="6" />}
+      {!page && <path d="M45,82 H55 V142 H45 Z" fill={queen ? '#FFF' : GOLD} />}
+      {queen && <path d="M36,64 Q34,46 50,45 Q66,46 64,64 L66,86 H34 Z" fill="#6B4423" />}
+      <circle cx={page ? 48 : 50} cy="62" r="10" fill={SKIN} />
+      {rank === 14 && <path d="M40,64 Q42,86 50,86 Q58,86 60,64 Q50,74 40,64 Z" fill="#5B3A1E" />}
+      <path d={page ? 'M44,61 h2 M50,61 h2 M45,66 Q48,69 51,66' : 'M46,61 h2 M52,61 h2 M47,67 Q50,69 53,67'} stroke={INK} strokeWidth="1.3" fill="none" />
+      {page ? <path d="M36,58 Q38,46 50,46 Q62,48 60,58 Q48,52 36,58 Z M58,50 Q68,40 72,46" fill="#DC2626" stroke="#DC2626" strokeWidth="1.5" /> : <Crown x={50} y={53} s={1.25} />}
+      <path d={page ? 'M58,88 L70,84' : 'M66,98 L76,94'} stroke={SKIN} strokeWidth="5.5" strokeLinecap="round" />
+      {mark(page ? 77 : 82, page ? 68 : 78, 1.35)}
+    </>
+  );
+};
+
+const Minor: React.FC<{ suit: TarotSuit; rank: number }> = ({ suit, rank }) => {
+  const [light, deep] = SUIT_BG[suit];
+  const mark = (x: number, y: number, s: number, r = 0) => (
+    <g key={`${x}-${y}-${r}`} transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`}><SuitMark suit={suit} /></g>
+  );
+  let art: React.ReactNode;
+  if (rank >= 11) art = <Court suit={suit} rank={rank} />;
+  else if (rank === 1)
+    // इक्का: बादल से निकला हाथ, चमकता बड़ा निशान
+    art = (
+      <>
+        <polygon points={star(50, 58, 46, 16, 0.72)} fill="#FFF7D6" />
+        {mark(50, 58, 2.7)}
+        <path d="M54,104 Q46,92 38,96 Q34,104 44,112 L62,122 H78 V106 Z" fill={SKIN} stroke={INK} strokeWidth="1" />
+        <path d="M66,136 q-10,-12 2,-18 q2,-16 16,-12 q14,-4 16,10 V140 H70 Z" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="1" />
+      </>
+    );
+  else if (suit === 'swords' && rank === 3)
+    // तलवार की तिग्गी: दिल और तीन तलवारें
+    art = (
+      <>
+        <path d="M10,24 q0,-10 9,-9 q5,-9 13,-1 q9,0 7,10 Z M62,24 q0,-10 9,-9 q5,-9 13,-1 q9,0 7,10 Z" fill="#7C86A2" />
+        <path d="M50,68 C30,40 4,62 50,112 C96,62 70,40 50,68 Z" fill="#DC2626" stroke={INK} strokeWidth="1.2" />
+        {mark(50, 80, 1.9, 180)}{mark(38, 80, 1.8, 140)}{mark(62, 80, 1.8, 220)}
+      </>
+    );
+  else art = PIPS[rank].map(([x, y]) => mark(x, y, rank <= 3 ? 1.75 : rank <= 6 ? 1.35 : 1.05));
+  return (
+    <>
+      <rect width="100" height="150" fill={rank % 2 ? light : deep} />
+      {rank > 1 && rank < 11 && <rect x="5" y="5" width="90" height="140" rx="6" fill={rank % 2 ? deep : light} opacity="0.55" />}
+      {art}
+    </>
+  );
+};
+
+export const TarotArt: React.FC<{ art: TarotArtRef; className?: string }> = ({ art, className }) => (
   <svg viewBox="0 0 100 150" className={className} aria-hidden="true" preserveAspectRatio="xMidYMid slice">
-    <rect width="100" height="150" fill={SCENES[symbolKey].bg} />
-    {SCENES[symbolKey].art}
+    {'major' in art ? (
+      <>
+        <rect width="100" height="150" fill={SCENES[art.major].bg} />
+        {SCENES[art.major].art}
+      </>
+    ) : (
+      <Minor suit={art.suit} rank={art.rank} />
+    )}
   </svg>
 );
