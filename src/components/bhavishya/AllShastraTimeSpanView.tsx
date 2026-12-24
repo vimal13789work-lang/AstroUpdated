@@ -59,19 +59,8 @@ function toIsoDateOnly(d: Date): string {
 
 type PresetId = '3h' | 'today' | '7d' | '30d' | '3m' | '1y';
 
-const STORAGE_SIMPLE_SPAN_KEY = 'astropi_simple_span_v1';
-const PRESET_IDS: PresetId[] = ['3h', 'today', '7d', '30d', '3m', '1y'];
-
-/** सिंपल मोड में पिछली बार चुनी अवधि; तारीखें हमेशा आज से गिनी जाती हैं */
-function loadSavedPreset(): PresetId {
-  try {
-    const raw = localStorage.getItem(STORAGE_SIMPLE_SPAN_KEY) as PresetId | null;
-    if (raw && PRESET_IDS.includes(raw)) return raw;
-  } catch {
-    // ignore
-  }
-  return '7d';
-}
+/** सिंपल मोड हमेशा आज से खुलता है */
+const SIMPLE_DEFAULT_PRESET: PresetId = 'today';
 
 function presetSpan(preset: PresetId, selectedDate: Date): { startStr: string; endStr: string } {
   const now = new Date();
@@ -109,7 +98,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
 
   // Default span: selectedDate start (06:00) to +7 days (21:00)
   const initialSpan = useMemo(() => {
-    if (compact) return presetSpan(loadSavedPreset(), selectedDate);
+    if (compact) return presetSpan(SIMPLE_DEFAULT_PRESET, selectedDate);
     const start = new Date(
       selectedDate.getFullYear(),
       selectedDate.getMonth(),
@@ -129,7 +118,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
   const [draftEndStr, setDraftEndStr] = useState<string>(initialSpan.endStr);
   const [appliedStartStr, setAppliedStartStr] = useState<string>(initialSpan.startStr);
   const [appliedEndStr, setAppliedEndStr] = useState<string>(initialSpan.endStr);
-  const [activePreset, setActivePreset] = useState<PresetId | null>(() => (compact ? loadSavedPreset() : '7d'));
+  const [activePreset, setActivePreset] = useState<PresetId | null>(compact ? SIMPLE_DEFAULT_PRESET : '7d');
   const [categoryFilter, setCategoryFilter] = useState<'all' | ShastraCategoryGroup>('all');
   const [selectedCheckpointIdx, setSelectedCheckpointIdx] = useState<number>(0);
   const [justSaved, setJustSaved] = useState<boolean>(false);
@@ -140,7 +129,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
     setDraftEndStr(initialSpan.endStr);
     setAppliedStartStr(initialSpan.startStr);
     setAppliedEndStr(initialSpan.endStr);
-    setActivePreset(compact ? loadSavedPreset() : '7d');
+    setActivePreset(compact ? SIMPLE_DEFAULT_PRESET : '7d');
     setSelectedCheckpointIdx(0);
   }, [initialSpan.startStr, initialSpan.endStr, compact]);
 
@@ -149,13 +138,6 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
 
   const applyPreset = (preset: PresetId) => {
     const { startStr: sStr, endStr: eStr } = presetSpan(preset, selectedDate);
-    if (compact) {
-      try {
-        localStorage.setItem(STORAGE_SIMPLE_SPAN_KEY, preset);
-      } catch {
-        // ignore
-      }
-    }
     setDraftStartStr(sStr);
     setDraftEndStr(eStr);
     setAppliedStartStr(sStr);
