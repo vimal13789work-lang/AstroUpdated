@@ -29,7 +29,7 @@ const MIX = [
   { x: 36, y: 10, r: 4 }, { x: -48, y: 9, r: 13 }, { x: 116, y: -5, r: -10 },
 ];
 
-const CARD_BACK = 'border-2 border-amber-300 bg-amber-800 text-amber-200 rounded-lg flex items-center justify-center';
+const CARD_BACK = 'border-2 border-theme-300 bg-theme-800 text-theme-200 rounded-lg flex items-center justify-center';
 
 /** आज का टैरो: 78 पत्तों में से फेंटे हुए सात बंद पत्ते, कोई भी तीन चुनें; हर पत्ते का नतीजा नीचे एक रो में */
 export const SimpleTarotCard: React.FC = () => {
@@ -61,7 +61,7 @@ export const SimpleTarotCard: React.FC = () => {
           <button
             type="button"
             onClick={shuffle}
-            className="min-h-[36px] px-2 text-xs font-bold text-amber-800 dark:text-amber-300 inline-flex items-center gap-1"
+            className="min-h-[36px] px-2 text-xs font-bold text-theme-800 dark:text-theme-300 inline-flex items-center gap-1"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             {isEn ? 'Shuffle again' : 'फिर से फेंटें'}
@@ -74,7 +74,7 @@ export const SimpleTarotCard: React.FC = () => {
       </div>
 
       {shuffling ? (
-        <div data-shuffling className="relative h-16 sm:h-24 rounded-lg bg-amber-500/15 overflow-hidden" aria-hidden="true">
+        <div data-shuffling className="relative h-16 sm:h-24 rounded-lg bg-theme-500/15 overflow-hidden" aria-hidden="true">
           {MIX.map((m, i) => (
             <span
               key={i}
@@ -105,7 +105,7 @@ export const SimpleTarotCard: React.FC = () => {
                 onClick={() => setPicked((p) => (p.length < SLOTS.length && !p.includes(i) ? [...p, i] : p))}
                 aria-label={open ? card.name[lang] : isEn ? `Card ${i + 1}` : `पत्ता ${i + 1}`}
                 className={`h-16 sm:h-24 overflow-hidden transition-colors ${
-                  open ? 'rounded-lg border-2 border-yellow-400' : `${CARD_BACK} ${done ? 'opacity-40' : 'hover:bg-amber-700'}`
+                  open ? 'rounded-lg border-2 border-yellow-400' : `${CARD_BACK} ${done ? 'opacity-40' : 'hover:bg-theme-700'}`
                 }`}
               >
                 {open ? <TarotArt art={card.art} className="w-full h-full" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
@@ -120,7 +120,7 @@ export const SimpleTarotCard: React.FC = () => {
           {picked.map((deckIdx, slot) => {
             const card = deck[deckIdx];
             return (
-              <li key={card.id} className="py-2 last:pb-0 flex items-center gap-3 text-[13px] leading-snug">
+              <li key={card.id} className="py-2 last:pb-0 flex items-center gap-3 text-sm leading-snug">
                 <TarotArt art={card.art} className="w-14 h-[84px] shrink-0 rounded-md border border-border" />
                 <div className="min-w-0">
                   <p className={`font-bold ${SLOTS[slot].tone}`}>

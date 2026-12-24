@@ -287,7 +287,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
       }
     };
     const inputClass =
-      'w-full min-w-0 h-11 px-1.5 sm:px-3 rounded-lg border border-border bg-background text-[11px] tracking-tight sm:tracking-normal sm:text-sm tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-amber-500 max-sm:[&::-webkit-calendar-picker-indicator]:hidden';
+      'w-full min-w-0 h-11 px-1 sm:px-3 rounded-lg border border-border bg-background text-xs tracking-tighter sm:tracking-normal sm:text-sm tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-theme-500 max-sm:[&::-webkit-calendar-picker-indicator]:hidden';
     const lists = [
       {
         id: 'do',
@@ -347,71 +347,16 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
 
     return (
       <div className="flex flex-col gap-4">
-        {/* तारीख़-समय: सब कुछ एक ही रो में */}
-        <section className="bg-card border border-border rounded-xl p-3 flex flex-col gap-2">
-          <h2 className="text-base font-bold text-foreground">
-            {isEn ? 'Choose start and end date-time' : 'आरंभ से समाप्ति तिथि-समय चुनें'}
-          </h2>
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-1.5 items-center">
-            <input
-              type="datetime-local"
-              aria-label={isEn ? 'Start' : 'आरंभ'}
-              value={draftStartStr}
-              onClick={openPicker}
-              onChange={(e) => setDraftStartStr(e.target.value)}
-              className={inputClass}
-            />
-            <input
-              type="datetime-local"
-              aria-label={isEn ? 'End' : 'समाप्ति'}
-              value={draftEndStr}
-              onClick={openPicker}
-              onChange={(e) => setDraftEndStr(e.target.value)}
-              className={inputClass}
-            />
-            <button
-              type="button"
-              onClick={handleAnalyzeClick}
-              className={`h-11 px-3 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-sm font-bold whitespace-nowrap ${
-                hasUnappliedChanges ? 'ring-2 ring-amber-500 ring-offset-1 ring-offset-card' : ''
-              }`}
-            >
-              {isEn ? 'Show' : 'देखें'}
-            </button>
-          </div>
-          <div className="flex gap-1.5">
-            {(
-              [
-                { id: '3h', hi: '3 घंटे', en: '3 hr' },
-                { id: 'today', hi: 'आज', en: 'Today' },
-                { id: '7d', hi: '7 दिन', en: '7 d' },
-                { id: '30d', hi: '30 दिन', en: '30 d' },
-                { id: '3m', hi: '3 माह', en: '3 mo' },
-                { id: '1y', hi: '1 वर्ष', en: '1 yr' },
-              ] as { id: PresetId; hi: string; en: string }[]
-            ).map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                aria-pressed={activePreset === p.id}
-                onClick={() => applyPreset(p.id)}
-                className={`flex-1 min-h-[36px] rounded-full border text-xs font-semibold whitespace-nowrap ${
-                  activePreset === p.id
-                    ? 'border-amber-600 bg-amber-500/15 text-amber-900 dark:text-amber-200'
-                    : 'border-border text-muted-foreground'
-                }`}
-              >
-                {isEn ? p.en : p.hi}
-              </button>
-            ))}
-          </div>
-        </section>
-
         {/* सारे नतीजे एक ही कार्ड में */}
         <section className="bg-card border border-border rounded-xl overflow-hidden">
           <div className="flex items-center justify-between gap-2 pl-3 pr-1 pt-1">
             <h2 className="text-base font-bold text-foreground">
               {isEn ? 'All-Shastra time-span result' : 'सर्व-शास्त्र कालखंड निर्णय'}
+              {!profile.isDefault && (
+                <span className="block text-xs font-semibold text-theme-800 dark:text-theme-300">
+                  {isEn ? `Moon sign: ${kundali.avakahada.janmaRashiHi}` : `आपकी राशि: ${kundali.avakahada.janmaRashiHi}`}
+                </span>
+              )}
             </h2>
             <button
               type="button"
@@ -423,6 +368,84 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
             </button>
           </div>
 
+          {/* तारीख़-समय: सब कुछ एक ही रो में */}
+          <div role="group" aria-label={isEn ? 'Choose start and end date-time' : 'आरंभ से समाप्ति तिथि-समय चुनें'} className="px-3 pt-1 pb-3 flex flex-col gap-2">
+            <p className="text-xs text-foreground/75">
+              {isEn ? 'Choose start and end date-time' : 'आरंभ से समाप्ति तिथि-समय चुनें'}
+            </p>
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-1.5 items-center">
+              <input
+                type="datetime-local"
+                aria-label={isEn ? 'Start' : 'आरंभ'}
+                value={draftStartStr}
+                onClick={openPicker}
+                onChange={(e) => setDraftStartStr(e.target.value)}
+                className={inputClass}
+              />
+              <input
+                type="datetime-local"
+                aria-label={isEn ? 'End' : 'समाप्ति'}
+                value={draftEndStr}
+                onClick={openPicker}
+                onChange={(e) => setDraftEndStr(e.target.value)}
+                className={inputClass}
+              />
+              <button
+                type="button"
+                onClick={handleAnalyzeClick}
+                className={`h-11 px-3 rounded-lg bg-theme-700 hover:bg-theme-800 text-white text-sm font-bold whitespace-nowrap ${
+                  hasUnappliedChanges ? 'ring-2 ring-theme-500 ring-offset-1 ring-offset-card' : ''
+                }`}
+              >
+                {isEn ? 'Show' : 'देखें'}
+              </button>
+            </div>
+            <div className="flex gap-1.5">
+              {(
+                [
+                  { id: '3h', hi: '3 घंटे', en: '3 hr' },
+                  { id: 'today', hi: 'आज', en: 'Today' },
+                  { id: '7d', hi: '7 दिन', en: '7 d' },
+                  { id: '30d', hi: '30 दिन', en: '30 d' },
+                  { id: '3m', hi: '3 माह', en: '3 mo' },
+                  { id: '1y', hi: '1 वर्ष', en: '1 yr' },
+                ] as { id: PresetId; hi: string; en: string }[]
+              ).map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={activePreset === p.id}
+                  onClick={() => applyPreset(p.id)}
+                  className={`flex-1 min-h-[36px] rounded-full border text-xs font-semibold whitespace-nowrap ${
+                    activePreset === p.id
+                      ? 'border-theme-600 bg-theme-500/15 text-theme-900 dark:text-theme-200'
+                      : 'border-border text-muted-foreground'
+                  }`}
+                >
+                  {isEn ? p.en : p.hi}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <ul data-span-areas className="mx-3 mb-3 rounded-lg border border-border divide-y divide-border">
+            {easy.areas.map((a) => {
+              const tone =
+                a.score >= 68
+                  ? 'text-emerald-800 dark:text-emerald-300'
+                  : a.score >= 56
+                    ? 'text-amber-800 dark:text-amber-300'
+                    : 'text-rose-800 dark:text-rose-300';
+              return (
+                <li key={a.id} className="px-2.5 py-2 grid grid-cols-[3.75rem_minmax(0,1fr)_auto] items-center gap-2 text-sm leading-snug">
+                  <span className={`font-bold ${tone}`}>{a.name}</span>
+                  <span className="text-foreground">{a.text}</span>
+                  <span className={`font-bold tabular-nums ${tone}`}>{fmt(a.score)}%</span>
+                </li>
+              );
+            })}
+          </ul>
+
           <div className="px-3 pb-3 grid sm:grid-cols-3 gap-x-4 gap-y-2.5">
             {lists.map((l) => (
               <div key={l.id}>
@@ -430,7 +453,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
                   <l.icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                   {l.title}
                 </h3>
-                <ul className="mt-0.5 pl-[21px] flex flex-col gap-0.5 text-[13px] leading-snug text-foreground">
+                <ul className="mt-0.5 pl-[21px] flex flex-col gap-0.5 text-sm leading-snug text-foreground">
                   {l.lines.map((line) => (
                     <li key={line}>{fmt(line)}</li>
                   ))}
@@ -444,7 +467,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
               <div key={w.id} className={`min-w-0 px-2 sm:px-3 py-2 ${w.box}`}>
                 <h3 className={`text-xs font-bold leading-snug min-h-[2lh] sm:min-h-0 ${w.tone}`}>{w.title}</h3>
                 <p className={`text-lg font-bold leading-tight tabular-nums ${w.tone}`}>{fmt(w.score)}%</p>
-                <p className="text-[13px] font-bold leading-snug text-foreground">{fmt(w.when)}</p>
+                <p className="text-sm font-bold leading-snug text-foreground">{fmt(w.when)}</p>
                 <p className="mt-0.5 text-xs leading-snug text-foreground/80">{fmt(w.use)}</p>
               </div>
             ))}
@@ -462,7 +485,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
                   aria-pressed={idx === selectedCheckpointIdx}
                   aria-label={`${formatEasyMoment(cp.isoDateTime, intraday, isEn)}: ${cp.score}%`}
                   onClick={() => setSelectedCheckpointIdx(idx)}
-                  className="flex-1 min-w-0 flex flex-col items-center gap-0.5 text-[11px] tabular-nums text-foreground"
+                  className="flex-1 min-w-0 flex flex-col items-center gap-0.5 text-xs tabular-nums text-foreground"
                 >
                   <span className="font-bold">{fmt(cp.score)}</span>
                   <span className="w-full h-12 flex items-end">

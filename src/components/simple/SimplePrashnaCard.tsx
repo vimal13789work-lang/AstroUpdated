@@ -117,9 +117,9 @@ export const SimplePrashnaCard: React.FC<{ city: CityLocation }> = ({ city }) =>
             type="button"
             aria-pressed={open === t.id}
             onClick={() => onTopic(t.id)}
-            className={`min-h-[44px] px-1 rounded-full border text-[13px] font-semibold ${
+            className={`min-h-[44px] px-1 rounded-full border text-sm font-semibold ${
               open === t.id
-                ? 'border-amber-600 bg-amber-500/15 text-amber-900 dark:text-amber-200'
+                ? 'border-theme-600 bg-theme-500/15 text-theme-900 dark:text-theme-200'
                 : 'border-border text-foreground hover:bg-muted'
             }`}
           >
@@ -129,16 +129,16 @@ export const SimplePrashnaCard: React.FC<{ city: CityLocation }> = ({ city }) =>
       </div>
       {answer && reading && plain && (
         <div aria-live="polite" className={expired ? 'opacity-60' : ''}>
-          <ul className="grid grid-cols-3 rounded-lg overflow-hidden border border-border divide-x divide-border text-center text-[13px] font-bold">
+          <ul className="grid grid-cols-3 rounded-lg overflow-hidden border border-border divide-x divide-border text-center text-sm font-bold">
             {CHOICES.map((c) => (
-              <li key={c.id} aria-current={choice === c.id} className={`py-2 px-1 ${choice === c.id ? c.on : 'bg-muted/50 text-foreground/50 font-semibold'}`}>
+              <li key={c.id} aria-current={choice === c.id} className={`py-2 px-1 ${choice === c.id ? c.on : 'bg-muted/50 text-foreground/70 font-semibold'}`}>
                 {isEn ? c.en : c.hi}
               </li>
             ))}
           </ul>
           <ul className="flex flex-col divide-y divide-border">
             {rows.map((r) => (
-              <li key={r.id} className="py-2 flex gap-2.5 text-[13px] leading-snug">
+              <li key={r.id} className="py-2 flex gap-2.5 text-sm leading-snug">
                 <span className={`w-[72px] shrink-0 font-bold ${r.tone}`}>{r.name}</span>
                 <span className="text-foreground">{fmt(r.text)}</span>
               </li>

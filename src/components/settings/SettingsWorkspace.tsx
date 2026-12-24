@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AutoThemeOption } from '../common/ThemeEngine';
 import { CityLocation, INDIAN_CITIES } from '../../data/indianCities';
 import { PanchangData, formatTimeShortHi } from '../../lib/vedicPanchang';
 import { AppLanguageMode, LANGUAGE_MODE_META } from '../../lib/i18n';
@@ -118,6 +119,8 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
     toggleNarrationStyle,
     accentPalette,
     setAccentPalette,
+    autoTheme,
+    setAutoTheme,
     uiDensity,
     setUiDensity,
     readingComfort,
@@ -284,6 +287,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
 
   const handleResetVisualPreferences = () => {
     setAccentPalette('classic');
+    setAutoTheme(true);
     setUiDensity('comfortable');
     setReadingComfort('standard');
     setTextScale('100');
@@ -815,10 +819,12 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
               </button>
             </div>
 
+            <AutoThemeOption />
+
             {/* 4 Accent Palettes */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               {ACCENT_PALETTES.map((p) => {
-                const active = accentPalette === p.id;
+                const active = !autoTheme && accentPalette === p.id;
                 return (
                   <button
                     key={p.id}

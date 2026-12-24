@@ -62,8 +62,8 @@ export const SimpleNumberCard: React.FC<{ today: Date }> = ({ today }) => {
       </div>
       {data && (
         <div className="flex gap-3">
-          <div className="shrink-0 w-[88px] flex flex-col items-center justify-center rounded-lg bg-amber-500/10 border border-amber-500/40 py-2">
-            <span className="text-4xl font-bold leading-none tabular-nums text-amber-800 dark:text-amber-300">
+          <div className="shrink-0 w-[88px] flex flex-col items-center justify-center rounded-lg bg-theme-500/10 border border-theme-500/40 py-2">
+            <span className="text-4xl font-bold leading-none tabular-nums text-theme-800 dark:text-theme-300">
               {formatDigits(data.dayNumber, numeralStyle)}
             </span>
             <span className="mt-1.5 text-xs text-foreground/80">
@@ -75,7 +75,7 @@ export const SimpleNumberCard: React.FC<{ today: Date }> = ({ today }) => {
           </div>
           <ul className="flex-1 min-w-0 flex flex-col divide-y divide-border">
             {ROWS.map((r) => (
-              <li key={r.key} className="py-1.5 first:pt-0 last:pb-0 text-[13px] leading-snug">
+              <li key={r.key} className="py-1.5 first:pt-0 last:pb-0 text-sm leading-snug">
                 <span className={`font-bold ${r.tone}`}>{isEn ? r.en : r.hi}: </span>
                 <span className="text-foreground">{EASY_DAY_NUMBER[data.dayNumber][r.key][isEn ? 1 : 0]}</span>
               </li>

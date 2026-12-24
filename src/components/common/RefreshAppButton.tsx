@@ -26,7 +26,7 @@ export const RefreshAppButton: React.FC<{ className?: string }> = ({ className =
         disabled={state === 'busy'}
         aria-label={label}
         title={label}
-        className={`${className} shrink-0 rounded-full border border-border bg-card text-amber-700 dark:text-amber-300 hover:bg-muted inline-flex items-center justify-center transition-colors`}
+        className={`${className} shrink-0 rounded-full border border-border bg-card text-theme-700 dark:text-theme-300 hover:bg-muted inline-flex items-center justify-center transition-colors`}
       >
         <RefreshCw className={`w-[18px] h-[18px] ${state === 'busy' ? 'animate-spin' : ''}`} aria-hidden="true" />
       </button>

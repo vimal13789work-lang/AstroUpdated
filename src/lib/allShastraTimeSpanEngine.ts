@@ -172,7 +172,44 @@ export interface AllShastraTimeSpanReport {
   };
 }
 
+export interface EasyArea {
+  id: 'career' | 'wealth' | 'relationships' | 'health';
+  name: string;
+  score: number;
+  text: string;
+}
+
+/** हर हिस्से की तीन हालत: अच्छा (68+), ठीक-ठाक (56+), संभलकर */
+const EASY_AREAS: Record<EasyArea['id'], { name: [string, string]; good: [string, string]; mixed: [string, string]; care: [string, string] }> = {
+  career: {
+    name: ['काम', 'Work'],
+    good: ['काम आगे बढ़ेगा, आपकी बात मानी जाएगी।', 'Work moves ahead and your word counts.'],
+    mixed: ['काम चलता रहेगा, नतीजा थोड़ी देर से दिखेगा।', 'Work continues; results may come a bit late.'],
+    care: ['रुकावट आ सकती है, एक समय में एक ही काम करें।', 'Expect some blocks; do one thing at a time.'],
+  },
+  wealth: {
+    name: ['पैसा', 'Money'],
+    good: ['पैसे की स्थिति अच्छी है, रुका पैसा मिल सकता है।', 'Money looks good; dues may come in.'],
+    mixed: ['कमाई और खर्च बराबर रहेंगे, हिसाब रखें।', 'Income and spending balance out; keep track.'],
+    care: ['खर्च बढ़ सकता है, उधार और बड़ी खरीदारी टालें।', 'Spending may rise; avoid loans and big buys.'],
+  },
+  relationships: {
+    name: ['परिवार', 'Family'],
+    good: ['घर में साथ और अपनापन मिलेगा।', 'Warmth and support at home.'],
+    mixed: ['माहौल सामान्य है, बात करते रहें।', 'Things are normal; keep talking.'],
+    care: ['छोटी बात बढ़ सकती है, नरमी से बोलें।', 'Small things may grow; speak gently.'],
+  },
+  health: {
+    name: ['सेहत', 'Health'],
+    good: ['शरीर में ताज़गी और ताकत रहेगी।', 'You should feel fresh and strong.'],
+    mixed: ['सेहत ठीक है, नींद और खाना समय पर रखें।', 'Health is fine; keep sleep and meals on time.'],
+    care: ['थकान हो सकती है, आराम को पहले रखें।', 'You may feel tired; put rest first.'],
+  },
+};
+
 export interface EasySpanReading {
+  /** चुनी हुई अवधि में काम, पैसा, परिवार, सेहत */
+  areas: EasyArea[];
   verdict: string;
   dos: string[];
   donts: string[];
@@ -1319,8 +1356,15 @@ export function evaluateAllShastrasForTimeSpan(
     const peakWhen = formatEasyMoment(peakWindow.isoDateTime, isIntraday, isEn);
     const cautionWhen = formatEasyMoment(cautionWindow.isoDateTime, isIntraday, isEn);
     const nums = [...new Set(personalLuckyNums)].join(', ');
+    const lang = isEn ? 1 : 0;
+    const areas = (['career', 'wealth', 'relationships', 'health'] as const).map((id): EasyArea => {
+      const score = domains.find((d) => d.id === id)?.score ?? overallScore;
+      const a = EASY_AREAS[id];
+      return { id, score, name: a.name[lang], text: (score >= 68 ? a.good : score >= 56 ? a.mixed : a.care)[lang] };
+    });
     if (isEn) {
       return {
+        areas,
         verdict:
           verdictTier === 'ati-uttam' || verdictTier === 'uttam'
             ? 'A good time; go ahead with your plans.'
@@ -1350,6 +1394,7 @@ export function evaluateAllShastrasForTimeSpan(
       };
     }
     return {
+      areas,
       verdict:
         verdictTier === 'ati-uttam' || verdictTier === 'uttam'
           ? 'समय अच्छा है, सोचा हुआ काम आगे बढ़ाएँ।'

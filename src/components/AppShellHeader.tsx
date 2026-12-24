@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { AutoThemeOption } from './common/ThemeEngine';
 import { RefreshAppButton } from './common/RefreshAppButton';
 import { motion, useReducedMotion } from 'motion/react';
 import {
@@ -502,6 +503,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
     toggleNarrationStyle,
     accentPalette,
     setAccentPalette,
+    autoTheme,
     isPageFullscreen,
     togglePageFullscreen,
     appMode,
@@ -738,7 +740,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                 className={cn(
                   'px-2.5 py-1 rounded-full text-xs font-bold transition-colors min-h-[32px]',
                   displayAppMode === 'simple'
-                    ? 'bg-amber-500 text-white shadow-xs'
+                    ? 'bg-theme-700 text-white shadow-xs'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
                 title={isEn ? 'Switch to Simple Mode' : 'सरल मोड (सरल १-पेज)'}
@@ -751,7 +753,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                 className={cn(
                   'px-2.5 py-1 rounded-full text-xs font-bold transition-colors min-h-[32px]',
                   displayAppMode === 'advanced'
-                    ? 'bg-amber-500 text-white shadow-xs'
+                    ? 'bg-theme-700 text-white shadow-xs'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
                 title={isEn ? 'Advanced Mode Active' : 'एडवांस मोड सक्रिय'}
@@ -1039,7 +1041,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                   className={cn(
                     'px-2.5 py-1 rounded-full text-xs font-bold transition-colors min-h-[32px]',
                     displayAppMode === 'simple'
-                      ? 'bg-amber-500 text-white shadow-xs'
+                      ? 'bg-theme-700 text-white shadow-xs'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
@@ -1054,7 +1056,7 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
                   className={cn(
                     'px-2.5 py-1 rounded-full text-xs font-bold transition-colors min-h-[32px]',
                     displayAppMode === 'advanced'
-                      ? 'bg-amber-500 text-white shadow-xs'
+                      ? 'bg-theme-700 text-white shadow-xs'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
@@ -1095,11 +1097,12 @@ export const AppShellHeader: React.FC<AppShellHeaderProps> = ({
               <div className="flex flex-col gap-1.5">
                 <span className="text-xs font-bold flex items-center gap-1.5 text-muted-foreground">
                   <Palette className="h-3.5 w-3.5" />
-                  {isEn ? 'Color Palette' : 'रंग पैलेट'}
+                  {isEn ? 'Theme' : 'थीम'}
                 </span>
+                <AutoThemeOption />
                 <div className="grid grid-cols-4 gap-1.5">
                   {ACCENT_PALETTES.map((pal) => {
-                    const active = accentPalette === pal.id;
+                    const active = !autoTheme && accentPalette === pal.id;
                     return (
                       <button
                         key={pal.id}

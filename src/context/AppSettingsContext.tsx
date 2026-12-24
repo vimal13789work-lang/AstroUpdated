@@ -83,6 +83,7 @@ const STORAGE_ZEN_READING_KEY = 'ui.zenReading';
 const STORAGE_NUMERAL_STYLE_KEY = 'ui.numeralStyle';
 const STORAGE_NARRATION_STYLE_KEY = 'ui.narrationStyle';
 const STORAGE_ACCENT_PALETTE_KEY = 'ui.accentPalette';
+const STORAGE_AUTO_THEME_KEY = 'ui.autoTheme';
 const STORAGE_UI_DENSITY_KEY = 'ui.density';
 const STORAGE_READING_COMFORT_KEY = 'ui.readingComfort';
 const STORAGE_HAPTICS_KEY = 'ui.hapticsEnabled';
@@ -172,6 +173,17 @@ function loadInitialNarrationStyle(): NarrationStyleOption {
   } catch {
     return 'layman';
   }
+}
+
+/** पहली बार चालू; जिसने पहले से कोई रंग चुन रखा है, उसका रंग न बदले */
+function loadInitialAutoTheme(): boolean {
+  try {
+    const raw = localStorage.getItem(STORAGE_AUTO_THEME_KEY);
+    if (raw === 'true' || raw === 'false') return raw === 'true';
+  } catch {
+    // ignore
+  }
+  return loadInitialAccentPalette() === 'classic';
 }
 
 function loadInitialAccentPalette(): AccentPaletteId {
@@ -321,6 +333,9 @@ interface AppSettingsContextValue {
   narrationStyle: NarrationStyleOption;
   toggleNarrationStyle: () => void;
   accentPalette: AccentPaletteId;
+  /** कुंडली के शुभ रंगों से थीम */
+  autoTheme: boolean;
+  setAutoTheme: (on: boolean) => void;
   setAccentPalette: (palette: AccentPaletteId) => void;
   uiDensity: UiDensityId;
   setUiDensity: (density: UiDensityId) => void;
@@ -415,6 +430,7 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   const [narrationStyle, setNarrationStyle] = useState<NarrationStyleOption>(() =>
     loadInitialNarrationStyle()
   );
+  const [autoTheme, setAutoTheme] = useState<boolean>(loadInitialAutoTheme);
   const [accentPalette, setAccentPaletteState] = useState<AccentPaletteId>(() =>
     loadInitialAccentPalette()
   );
@@ -724,6 +740,7 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       setNumeralStyle(loadInitialNumeralStyle());
       setNarrationStyle(loadInitialNarrationStyle());
       setAccentPaletteState(loadInitialAccentPalette());
+      setAutoTheme(loadInitialAutoTheme());
       setUiDensityState(loadInitialUiDensity());
       setReadingComfortState(loadInitialReadingComfort());
       setHomepageConfig(loadHomepageConfig());
@@ -925,6 +942,14 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   }, [accentPalette]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_AUTO_THEME_KEY, String(autoTheme));
+    } catch {
+      // ignore
+    }
+  }, [autoTheme]);
+
+  useEffect(() => {
     const root = document.documentElement;
     if (uiDensity === 'comfortable') root.removeAttribute('data-ui-density');
     else root.setAttribute('data-ui-density', uiDensity);
@@ -964,6 +989,8 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
 
   const setAccentPalette = useCallback((palette: AccentPaletteId) => {
     setAccentPaletteState(palette);
+    // खुद रंग चुना, तो वही रहे
+    setAutoTheme(false);
   }, []);
 
   const setUiDensity = useCallback((density: UiDensityId) => {
@@ -1334,6 +1361,8 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       narrationStyle,
       toggleNarrationStyle,
       accentPalette,
+      autoTheme,
+      setAutoTheme,
       setAccentPalette,
       uiDensity,
       setUiDensity,
@@ -1404,6 +1433,8 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       narrationStyle,
       toggleNarrationStyle,
       accentPalette,
+      autoTheme,
+      setAutoTheme,
       setAccentPalette,
       uiDensity,
       setUiDensity,

@@ -1,16 +1,7 @@
 import React from 'react';
 import type { TarotArtRef, TarotMajor, TarotSuit } from '../../lib/easyTarotDeck';
-
-const SKIN = '#E8B98F';
-const INK = '#3B2416';
-const GOLD = '#F2B632';
-
-const star = (cx: number, cy: number, r: number, n = 8, inner = 0.42) =>
-  Array.from({ length: n * 2 }, (_, i) => {
-    const a = (Math.PI * i) / n - Math.PI / 2;
-    const d = i % 2 ? r * inner : r;
-    return `${(cx + Math.cos(a) * d).toFixed(1)},${(cy + Math.sin(a) * d).toFixed(1)}`;
-  }).join(' ');
+import { MINOR_SCENES } from './TarotMinorScenes';
+import { GOLD, INK, SKIN, SuitMark, star } from './TarotShapes';
 
 const Crown: React.FC<{ x: number; y: number; s?: number }> = ({ x, y, s = 1 }) => (
   <path transform={`translate(${x} ${y}) scale(${s})`} d="M-9,0 L-10,-10 L-4,-5 L0,-12 L4,-5 L10,-10 L9,0 Z" fill={GOLD} stroke={INK} strokeWidth="0.8" />
@@ -423,49 +414,6 @@ const SUIT_BG: Record<TarotSuit, [string, string]> = {
   coins: ['#BFE3A0', '#7FBF6A'],
 };
 
-/** निशान, 20x30 के डिब्बे में, बीच 0,0 पर */
-const SuitMark: React.FC<{ suit: TarotSuit }> = ({ suit }) => {
-  if (suit === 'wands')
-    return (
-      <>
-        <path d="M0,14 V-13" stroke="#7A4A1E" strokeWidth="4.5" strokeLinecap="round" />
-        <path d="M0,-6 q8,-1 8,-8 q-8,0 -8,8 M0,3 q-8,-1 -8,-8 q8,0 8,8" fill="#2F8F3D" />
-      </>
-    );
-  if (suit === 'cups')
-    return (
-      <>
-        <path d="M-9,-11 H9 Q9,3 1.5,4 V10 H7 V13 H-7 V10 H-1.5 V4 Q-9,3 -9,-11 Z" fill={GOLD} stroke={INK} strokeWidth="1" />
-        <ellipse cy="-11" rx="9" ry="2.6" fill="#2563EB" stroke={INK} strokeWidth="0.8" />
-      </>
-    );
-  if (suit === 'swords')
-    return (
-      <>
-        <path d="M-2.4,6 V-10 L0,-15 L2.4,-10 V6 Z" fill="#F8FAFC" stroke={INK} strokeWidth="0.9" />
-        <path d="M-7,6 H7" stroke={GOLD} strokeWidth="3" strokeLinecap="round" /><path d="M0,7 V13" stroke="#7C2D12" strokeWidth="3.2" strokeLinecap="round" />
-      </>
-    );
-  return (
-    <>
-      <circle r="10" fill={GOLD} stroke={INK} strokeWidth="1.1" /><circle r="7.6" fill="none" stroke="#B45309" strokeWidth="0.9" /><polygon points={star(0, 0, 6.6, 5)} fill="#B45309" />
-    </>
-  );
-};
-
-/** 2 से 10: ताश की तरह गिनती भर निशान [x, y] */
-const PIPS: Record<number, [number, number][]> = {
-  2: [[50, 42], [50, 108]],
-  3: [[50, 34], [28, 100], [72, 100]],
-  4: [[28, 42], [72, 42], [28, 108], [72, 108]],
-  5: [[27, 36], [73, 36], [50, 75], [27, 114], [73, 114]],
-  6: [[29, 32], [71, 32], [29, 75], [71, 75], [29, 118], [71, 118]],
-  7: [[29, 30], [71, 30], [50, 53], [29, 78], [71, 78], [29, 120], [71, 120]],
-  8: [[29, 27], [71, 27], [50, 49], [29, 72], [71, 72], [50, 96], [29, 121], [71, 121]],
-  9: [[20, 32], [50, 32], [80, 32], [20, 75], [50, 75], [80, 75], [20, 118], [50, 118], [80, 118]],
-  10: [[29, 24], [71, 24], [50, 42], [29, 58], [71, 58], [29, 92], [71, 92], [50, 108], [29, 126], [71, 126]],
-};
-
 const COURT_ROBE: Record<TarotSuit, string> = { wands: '#B91C1C', cups: '#1D4ED8', swords: '#5B4B9A', coins: '#2F7A3D' };
 
 const Court: React.FC<{ suit: TarotSuit; rank: number }> = ({ suit, rank }) => {
@@ -520,20 +468,10 @@ const Minor: React.FC<{ suit: TarotSuit; rank: number }> = ({ suit, rank }) => {
         <path d="M66,136 q-10,-12 2,-18 q2,-16 16,-12 q14,-4 16,10 V140 H70 Z" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="1" />
       </>
     );
-  else if (suit === 'swords' && rank === 3)
-    // तलवार की तिग्गी: दिल और तीन तलवारें
-    art = (
-      <>
-        <path d="M10,24 q0,-10 9,-9 q5,-9 13,-1 q9,0 7,10 Z M62,24 q0,-10 9,-9 q5,-9 13,-1 q9,0 7,10 Z" fill="#7C86A2" />
-        <path d="M50,68 C30,40 4,62 50,112 C96,62 70,40 50,68 Z" fill="#DC2626" stroke={INK} strokeWidth="1.2" />
-        {mark(50, 80, 1.9, 180)}{mark(38, 80, 1.8, 140)}{mark(62, 80, 1.8, 220)}
-      </>
-    );
-  else art = PIPS[rank].map(([x, y]) => mark(x, y, rank <= 3 ? 1.75 : rank <= 6 ? 1.35 : 1.05));
+  else art = MINOR_SCENES[suit][rank];
   return (
     <>
       <rect width="100" height="150" fill={rank % 2 ? light : deep} />
-      {rank > 1 && rank < 11 && <rect x="5" y="5" width="90" height="140" rx="6" fill={rank % 2 ? deep : light} opacity="0.55" />}
       {art}
     </>
   );

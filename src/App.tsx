@@ -24,6 +24,7 @@ import {
   saveBehaviourCheckIn,
 } from './lib/vedicBehaviour';
 import { AppSettingsProvider, useAppSettings } from './context/AppSettingsContext';
+import { ThemeEngine } from './components/common/ThemeEngine';
 import { AppUpdateNotice } from './components/common/AppUpdateNotice';
 import { UserProfileProvider, useUserProfile } from './context/UserProfileContext';
 import { CloudSyncProvider } from './context/CloudSyncContext';
@@ -1487,6 +1488,7 @@ export default function App() {
             }}
           >
             <UserProfileProvider selectedDate={selectedDate} fallbackCity={selectedCity}>
+              <ThemeEngine />
               <AppModeRouter
                 routeState={routeState}
                 updateRoute={updateRoute}

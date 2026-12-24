@@ -23,6 +23,19 @@
   --color-rahu: #8B5CF6;
   --color-ketu: #14B8A6;
 
+  /* साइट का मुख्य रंग: थीम इंजन (kundaliTheme.ts) यही बदलता है। amber "सावधानी" के लिए है, वह नहीं बदलता। */
+  --color-theme-50: oklch(0.987 0.022 95.277);
+  --color-theme-100: oklch(0.962 0.059 95.617);
+  --color-theme-200: oklch(0.924 0.12 95.746);
+  --color-theme-300: oklch(0.879 0.169 91.605);
+  --color-theme-400: oklch(0.828 0.189 84.429);
+  --color-theme-500: oklch(0.769 0.188 70.08);
+  --color-theme-600: oklch(0.666 0.179 58.318);
+  --color-theme-700: oklch(0.555 0.163 48.998);
+  --color-theme-800: oklch(0.473 0.137 46.201);
+  --color-theme-900: oklch(0.414 0.112 45.904);
+  --color-theme-950: oklch(0.279 0.077 45.635);
+
   /* Light Mode — Surya Utsav (Radiant Warm Ivory + Vivid Jewel Accents) */
   --color-light-primary: #C81E3A;
   --color-light-on-primary: #FFFFFF;

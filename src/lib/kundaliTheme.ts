@@ -1,0 +1,141 @@
+/**
+ * थीम इंजन: कुंडली के शुभ ग्रहों के रंगों से पूरी साइट के रंग बनाता है।
+ *
+ * शुभ ग्रह = लग्नेश (1), पंचमेश (5), भाग्येश (9) और योगकारक। चल रही महादशा का ग्रह (जो उम्र के साथ बदलता है)
+ * इनमें से हो तो वही मुख्य रंग देता है, नहीं तो लग्नेश। 6, 8, 12 भाव के स्वामी तभी आते हैं जब वे ऊपर वालों में भी हों।
+ * उम्र से रंगों की चमक तय होती है: 30 से कम में खिले हुए, 60 के बाद हल्के और शांत।
+ */
+import type { AccentPaletteId } from './uxEnhancements';
+import type { KundaliData, PlanetKey } from './vedicKundali';
+import { RASHI_LORD_KEY, analyzeLagnaFunctionalNature } from './advancedParashariEngine';
+
+type Pair = readonly [hi: string, en: string];
+/** h = रंग का कोण, c = गहराई (oklch) */
+interface Tone {
+  h: number;
+  c: number;
+}
+interface PlanetColor extends Tone {
+  planet: Pair;
+  color: Pair;
+}
+
+export const PLANET_THEME: Record<PlanetKey, PlanetColor> = {
+  sun: { h: 50, c: 0.165, planet: ['सूर्य', 'Sun'], color: ['केसरिया', 'saffron'] },
+  moon: { h: 235, c: 0.05, planet: ['चंद्र', 'Moon'], color: ['मोती जैसा सफ़ेद', 'pearl white'] },
+  mars: { h: 27, c: 0.19, planet: ['मंगल', 'Mars'], color: ['लाल', 'red'] },
+  mercury: { h: 155, c: 0.14, planet: ['बुध', 'Mercury'], color: ['हरा', 'green'] },
+  jupiter: { h: 82, c: 0.15, planet: ['गुरु', 'Jupiter'], color: ['पीला', 'yellow'] },
+  venus: { h: 355, c: 0.13, planet: ['शुक्र', 'Venus'], color: ['गुलाबी', 'pink'] },
+  saturn: { h: 268, c: 0.15, planet: ['शनि', 'Saturn'], color: ['गहरा नीला', 'deep blue'] },
+  rahu: { h: 250, c: 0.05, planet: ['राहु', 'Rahu'], color: ['स्लेटी नीला', 'slate blue'] },
+  ketu: { h: 125, c: 0.06, planet: ['केतु', 'Ketu'], color: ['धूसर हरा', 'sage'] },
+};
+
+export interface KundaliTheme {
+  planets: PlanetKey[];
+  /** रंग लगाने का क्रम: बटन, पन्ना, बाकी */
+  tones: PlanetKey[];
+  swatches: string[];
+  /** 30 से कम 1.1, 60 के बाद 0.75, बीच में 1 */
+  vividness: number;
+  reasonHi: string;
+  reasonEn: string;
+}
+
+export function ageOn(birthDateStr: string, today: Date): number {
+  const [y, m, d] = birthDateStr.split('-').map(Number);
+  const age = today.getFullYear() - y;
+  return today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d) ? age - 1 : age;
+}
+
+const swatch = (t: Tone, k: number) => `oklch(0.62 ${(t.c * k).toFixed(3)} ${t.h})`;
+
+export function buildKundaliTheme(kundali: KundaliData, mahadashaLord: PlanetKey, today: Date): KundaliTheme {
+  const lordOf = (house: number): PlanetKey => RASHI_LORD_KEY[(kundali.lagnaRashiIndex + house - 1) % 12];
+  const lagnesh = lordOf(1);
+  const good = [...new Set<PlanetKey>([lagnesh, ...analyzeLagnaFunctionalNature(kundali).yogakarakaKeys, lordOf(9), lordOf(5)])];
+  const lead = good.includes(mahadashaLord) ? mahadashaLord : lagnesh;
+  const planets = [lead, ...good.filter((p) => p !== lead)].slice(0, 3);
+  const age = ageOn(kundali.birthDateStr, today);
+  const vividness = age < 30 ? 1.1 : age >= 60 ? 0.75 : 1;
+
+  // चंद्र का रंग सफ़ेद है: वह बटन पर नहीं, पन्ने पर लगता है
+  const accent = planets.find((p) => p !== 'moon') ?? planets[0];
+  const page = planets.includes('moon') ? 'moon' : (planets.find((p) => p !== accent) ?? accent);
+  const tones = [accent, page, planets.find((p) => p !== accent && p !== page) ?? accent];
+
+  const list = (lang: 0 | 1) => planets.map((p) => `${PLANET_THEME[p].planet[lang]} (${PLANET_THEME[p].color[lang]})`).join(', ');
+  const byDasha = lead === mahadashaLord;
+  return {
+    planets,
+    tones,
+    swatches: planets.map((p) => swatch(PLANET_THEME[p], vividness)),
+    vividness,
+    reasonHi: `आपकी कुंडली के शुभ ग्रह: ${list(0)}। सबसे आगे ${PLANET_THEME[lead].planet[0]}, क्योंकि ${byDasha ? 'अभी उसी की महादशा चल रही है' : 'वह आपके लग्न का स्वामी है'}। बटन ${PLANET_THEME[accent].color[0]}, पन्ने पर हल्का-सा ${PLANET_THEME[page].color[0]}।`,
+    reasonEn: `Good planets in your chart: ${list(1)}. ${PLANET_THEME[lead].planet[1]} comes first because ${byDasha ? 'its Mahadasha is running now' : 'it rules your ascendant'}. Buttons are ${PLANET_THEME[accent].color[1]}, the page has a hint of ${PLANET_THEME[page].color[1]}.`,
+  };
+}
+
+/* ------------------------------ रंग से पूरी थीम ------------------------------ */
+
+/** [चमक, गहराई का हिस्सा]; 700 और उससे गहरे पर सफ़ेद अक्षर साफ़ पढ़े जाते हैं */
+const SCALE: [step: number, l: number, c: number][] = [
+  [50, 0.98, 0.12], [100, 0.95, 0.28], [200, 0.905, 0.5], [300, 0.85, 0.72], [400, 0.78, 0.92], [500, 0.69, 1],
+  [600, 0.57, 1], [700, 0.49, 0.92], [800, 0.42, 0.8], [900, 0.36, 0.65], [950, 0.26, 0.45],
+];
+
+const css = (l: number, c: number, h: number) => `oklch(${l} ${c.toFixed(4)} ${h})`;
+
+/** मुख्य, दूसरे और तीसरे रंग से CSS के सारे रंग। शुभ/अशुभ/सावधानी के हरे, लाल, पीले रंग नहीं बदलते। */
+function themeVars(tones: Tone[], k: number, dark: boolean, highContrast: boolean): Record<string, string> {
+  const main = { h: tones[0].h, c: tones[0].c * k };
+  const second = tones[1] ?? tones[0];
+  const third = tones[2] ?? second;
+  // मोती जैसे हल्के रंग में भी झलक दिखे, और गहरे रंग में पन्ना रंगीन न हो जाए
+  const tint = (t: Tone, amount: number) => Math.min(0.03, Math.max(0.008, t.c * amount * k));
+  const vars: Record<string, string> = {};
+  for (const [step, l, c] of SCALE) vars[`--color-theme-${step}`] = css(l, main.c * c, main.h);
+  Object.assign(vars, {
+    '--color-light-primary': css(0.47, main.c * 0.95, main.h),
+    '--color-light-primary-container': css(0.94, main.c * 0.3, main.h),
+    '--color-light-on-primary-container': css(0.28, main.c * 0.6, main.h),
+    '--color-light-secondary': css(0.47, second.c * k * 0.9, second.h),
+    '--color-dark-primary': css(0.8, main.c * 0.8, main.h),
+    '--color-dark-on-primary': css(0.2, main.c * 0.3, main.h),
+    '--color-dark-primary-container': css(0.36, main.c * 0.6, main.h),
+    '--color-dark-secondary': css(0.8, second.c * k * 0.7, second.h),
+    '--ui-primary': dark ? css(0.8, main.c * 0.8, main.h) : css(0.47, main.c * 0.95, main.h),
+    '--ui-primary-foreground': dark ? css(0.2, main.c * 0.3, main.h) : '#FFFFFF',
+    '--ui-ring': css(dark ? 0.8 : 0.6, main.c, main.h),
+    '--ui-background': dark ? css(0.17, tint(second, 0.2), second.h) : css(0.982, tint(second, 0.09), second.h),
+    '--ui-card': dark ? css(0.215, tint(second, 0.22), second.h) : '#FFFFFF',
+    '--ui-popover': dark ? css(0.225, tint(second, 0.22), second.h) : '#FFFFFF',
+    '--ui-secondary': dark ? css(0.29, tint(third, 0.22), third.h) : css(0.955, tint(third, 0.18), third.h),
+    '--ui-secondary-foreground': dark ? '#F8F5FF' : css(0.36, third.c * k * 0.7, third.h),
+    '--ui-muted': dark ? css(0.255, tint(second, 0.2), second.h) : css(0.955, tint(second, 0.15), second.h),
+  });
+  if (!highContrast) {
+    vars['--ui-border'] = dark ? css(0.37, tint(second, 0.25), second.h) : css(0.885, tint(second, 0.24), second.h);
+    vars['--ui-input'] = dark ? css(0.42, tint(second, 0.25), second.h) : css(0.84, tint(second, 0.28), second.h);
+  }
+  return vars;
+}
+
+/** हाथ से चुने रंग; 'classic' में साइट के मूल रंग */
+const MANUAL: Record<Exclude<AccentPaletteId, 'classic'>, Tone[]> = {
+  indigo: [{ h: 272, c: 0.17 }, { h: 260, c: 0.12 }],
+  emerald: [{ h: 160, c: 0.13 }, { h: 170, c: 0.1 }],
+  saffron: [{ h: 45, c: 0.17 }, { h: 65, c: 0.13 }],
+};
+
+export function resolveThemeVars(input: {
+  auto: KundaliTheme | null;
+  palette: AccentPaletteId;
+  dark: boolean;
+  highContrast: boolean;
+}): Record<string, string> {
+  if (input.auto) return themeVars(input.auto.tones.map((p) => PLANET_THEME[p]), input.auto.vividness, input.dark, input.highContrast);
+  if (input.palette === 'classic') return {};
+  return themeVars(MANUAL[input.palette], 1, input.dark, input.highContrast);
+}
