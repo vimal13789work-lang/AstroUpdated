@@ -16,6 +16,7 @@ import {
 import { RefreshAppButton } from '../common/RefreshAppButton';
 import { ReverseChartCard } from '../common/ReverseChartCard';
 import { SimpleNumberCard } from './SimpleNumberCard';
+import { SimplePrashnaCard } from './SimplePrashnaCard';
 import { SimpleTarotCard } from './SimpleTarotCard';
 import { KundaliAddModal } from '../kundali/KundaliAddModal';
 import { CityLocation, INDIAN_CITIES } from '../../data/indianCities';
@@ -771,6 +772,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
         {/* Section 4: रोज़ बदलने वाले दो नतीजे: आज का अंक और आज का टैरो */}
         <SimpleNumberCard today={todayDate} />
         <SimpleTarotCard />
+        <SimplePrashnaCard city={currentCity} />
 
         {/* Small Bottom Disclaimer */}
         <footer className="text-center pt-2 pb-6 flex flex-col items-center gap-2.5">

@@ -611,6 +611,23 @@ export const PRASHNA_TOPICS: PrashnaTopicMeta[] = [
   },
 ];
 
+/** सिंपल मोड: विषय के छोटे, बोलचाल वाले नाम */
+export const EASY_PRASHNA_TOPICS: { id: PrashnaTopicId; hi: string; en: string }[] = [
+  { id: 'career', hi: 'नौकरी, काम', en: 'Job, work' },
+  { id: 'wealth', hi: 'पैसा', en: 'Money' },
+  { id: 'marriage', hi: 'शादी, रिश्ता', en: 'Marriage' },
+  { id: 'travel', hi: 'यात्रा', en: 'Travel' },
+  { id: 'health', hi: 'सेहत', en: 'Health' },
+  { id: 'general', hi: 'कुछ और', en: 'Other' },
+];
+
+/** प्रश्न लग्न की राशि से: कितने समय में असर दिख सकता है */
+export function easyPrashnaTiming(r: PrashnaReading, isEn: boolean): string {
+  if (r.lagnaModalityHi.startsWith('चर')) return isEn ? 'In about 1 to 3 weeks.' : 'लगभग 1 से 3 हफ़्ते में।';
+  if (r.lagnaModalityHi.startsWith('द्विस्वभाव')) return isEn ? 'In about 1 to 3 months.' : 'लगभग 1 से 3 महीने में।';
+  return isEn ? 'In about 2 to 6 months.' : 'लगभग 2 से 6 महीने में।';
+}
+
 export interface PrashnaReading {
   /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
   plain?: PlainReading;
