@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Camera, Check, Circle, Images } from 'lucide-react';
+import { Camera, Check, Circle, CircleAlert, CircleCheck, Images } from 'lucide-react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
 import type { AppLanguageMode } from '../../lib/i18n';
@@ -125,26 +125,11 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
                     <span className="font-normal text-light-on-surface-variant dark:text-dark-on-surface-variant"> · {formatDigits(String(check.count), numeralStyle)} {isEn ? 'photo(s)' : 'फ़ोटो'}</span>
                   )}
                 </p>
-                <p role="status" className="text-xs leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {working ? (
-                    isEn ? 'Checking the photo…' : 'फ़ोटो जाँच रहे हैं…'
-                  ) : !shown ? (
-                    isEn ? row.tipEn : row.tipHi
-                  ) : old ? (
-                    isEn ? 'This is an older photo. Please give new ones so everything can be checked.' : 'यह पुरानी फ़ोटो है। सब कुछ जाँचने के लिए नई फ़ोटो दें।'
-                  ) : check.complete ? (
-                    <strong className="text-emerald-800 dark:text-emerald-300">
-                      {isEn ? 'Complete. No more photos needed.' : 'सब मिल गया। और फ़ोटो की ज़रूरत नहीं।'}
-                      {!savesNow && pending[slot] ? (isEn ? ' Press save.' : ' अब सेव दबाएँ।') : ''}
-                    </strong>
-                  ) : (
-                    <>
-                      <strong className="text-amber-800 dark:text-amber-300">{isEn ? 'Not complete yet, please give more photos. ' : 'अभी पूरा नहीं हुआ, और फ़ोटो दें। '}</strong>
-                      {ask}
-                    </>
-                  )}
-                </p>
-                {problem[slot] && <p role="alert" className="text-xs leading-relaxed text-light-error dark:text-dark-error">{problem[slot]}</p>}
+                {(working || !shown) && (
+                  <p role="status" className="text-xs leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {working ? (isEn ? 'Checking the photo…' : 'फ़ोटो जाँच रहे हैं…') : isEn ? row.tipEn : row.tipHi}
+                  </p>
+                )}
               </div>
               {shown && (
                 <button
@@ -224,6 +209,31 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
                 e.target.value = '';
               }}
             />
+            {/* लाल पट्टी: अभी क्या बाकी है। हरी पट्टी: सब मिल गया। */}
+            {!working && (problem[slot] || (shown && !check.complete)) && (
+              <div role="alert" data-photo-bar="red" className="flex items-start gap-2 rounded-lg border-l-4 border-red-700 bg-red-100 dark:border-red-400 dark:bg-red-950 px-3 py-2.5 text-sm leading-relaxed text-red-900 dark:text-red-100">
+                <CircleAlert className="w-5 h-5 mt-0.5 shrink-0" aria-hidden="true" />
+                <div className="min-w-0">
+                  {problem[slot] && <p>{problem[slot]}</p>}
+                  {shown && !check.complete && (
+                    <p>
+                      <strong>{isEn ? 'Not complete yet, please give more photos. ' : 'अभी पूरा नहीं हुआ, और फ़ोटो दें। '}</strong>
+                      {old ? (isEn ? 'This is an older photo, so new ones are needed.' : 'यह पुरानी फ़ोटो है, इसलिए नई फ़ोटो चाहिए।') : ask}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+            {!working && shown && check.complete && (
+              <div role="status" data-photo-bar="green" className="flex items-start gap-2 rounded-lg border-l-4 border-green-700 bg-green-100 dark:border-green-400 dark:bg-green-950 px-3 py-2.5 text-sm leading-relaxed text-green-900 dark:text-green-100">
+                <CircleCheck className="w-5 h-5 mt-0.5 shrink-0" aria-hidden="true" />
+                <p>
+                  <strong>{isEn ? 'All the information has been found.' : 'पूरी जानकारी मिल गई है।'}</strong>
+                  {isEn ? ' No more photos needed.' : ' और फ़ोटो की ज़रूरत नहीं।'}
+                  {!savesNow && pending[slot] ? (isEn ? ' Press save.' : ' अब सेव दबाएँ।') : ''}
+                </p>
+              </div>
+            )}
             <div className="flex gap-2">
               <button type="button" disabled={busy !== null} onClick={() => openCamera(slot)} className={button}>
                 <Camera className="w-4 h-4 shrink-0" aria-hidden="true" />
