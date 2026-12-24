@@ -8,7 +8,8 @@ import {
   buildPalmRidgeFieldFromRgba,
   computeThumbPixelMetricsFromRgba,
   sampleMountCircleStats,
-  tracePalmarCreasePath,
+  traceBand,
+  type PalmBand,
   type NormalizedPt,
 } from '../lib/cvCalibration';
 
@@ -20,7 +21,7 @@ type WorkerRequest =
       w: number;
       h: number;
       seedCoordsNorm: NormalizedPt[];
-      bands: Array<[NormalizedPt, NormalizedPt, NormalizedPt]>;
+      bands: PalmBand[];
       mounts: Array<{ id: string; x: number; y: number }>;
     }
   | {
@@ -39,7 +40,7 @@ self.onmessage = (evt: MessageEvent<WorkerRequest>) => {
     if (msg.type === 'palm-ridge') {
       const rgba = new Uint8ClampedArray(msg.rgbaBuffer);
       const field = buildPalmRidgeFieldFromRgba(rgba, msg.w, msg.h, msg.seedCoordsNorm);
-      const bandStats = msg.bands.map(([p0, p1, p2]) => tracePalmarCreasePath(field, p0, p1, p2));
+      const bandStats = msg.bands.map((b) => traceBand(field, b));
       const mountStats = msg.mounts.map((m) => ({
         id: m.id,
         stats: sampleMountCircleStats(field, m.x, m.y),

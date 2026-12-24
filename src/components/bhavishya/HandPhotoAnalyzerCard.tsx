@@ -116,6 +116,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
       showAgeMarkers,
       creaseFilter: showCreaseFilter,
       lineMappings: analysis?.lineMappings,
+      linePaths: analysis?.linePaths,
       isEn,
     });
   }, [

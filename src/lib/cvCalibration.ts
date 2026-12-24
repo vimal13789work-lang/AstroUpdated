@@ -49,7 +49,19 @@ export interface CreasePathTraceStats {
   breakCount: number;
   forkRatio: number; // 0..1
   curvatureRatio: number; // normalized arc sagitta / length
+  /** असली मिली रेखा के बिंदु (0..1); सिर्फ़ tracePalmLine से आते हैं */
+  path?: NormalizedPt[];
+  /** हर हिस्से की साफ़ी, त्वचा की आम बनावट के मुकाबले */
+  strengthAlong?: number[];
+  /** शुरू से अंत तक कितना ऊपर (+) या नीचे (-) गई, सीधी दूरी के मुकाबले */
+  rise?: number;
+  /** आख़िरी तिहाई हिस्सा कितना साफ़ है और उसमें शाखा कितनी है */
+  tailStrength?: number;
+  tailFork?: number;
 }
+
+/** अनुमानित रेखा; चौथा मान हो तो उतने पिक्सेल दोनों ओर असली रेखा ढूँढी जाती है */
+export type PalmBand = [NormalizedPt, NormalizedPt, NormalizedPt, number?];
 
 export interface MountCircleStats {
   meanLuma: number;
@@ -503,6 +515,162 @@ export function tracePalmarCreasePath(
     curvatureRatio,
   };
 }
+
+/**
+ * हथेली की असली रेखा: अनुमानित रेखा के दोनों ओर `reach` पिक्सेल तक वह लगातार गहरा रास्ता,
+ * जिसके दोनों ओर की त्वचा उजली हो (हाथ का किनारा या छाया रेखा नहीं मानी जाती)।
+ */
+export function tracePalmLine(field: RidgeFieldData, p0: NormalizedPt, p1: NormalizedPt, p2: NormalizedPt, reach: number): CreasePathTraceStats {
+  const { w, h, gray } = field;
+  const STEPS = 48;
+  const R = Math.round(reach);
+  const width = 2 * R + 1;
+  const at = (x: number, y: number) => {
+    const cx = Math.max(0, Math.min(w - 1.001, x));
+    const cy = Math.max(0, Math.min(h - 1.001, y));
+    const ix = Math.floor(cx);
+    const iy = Math.floor(cy);
+    const fx = cx - ix;
+    const fy = cy - iy;
+    const i = iy * w + ix;
+    return (gray[i] * (1 - fx) + gray[i + 1] * fx) * (1 - fy) + (gray[i + w] * (1 - fx) + gray[i + w + 1] * fx) * fy;
+  };
+  const base: { x: number; y: number; nx: number; ny: number }[] = [];
+  for (let s = 0; s < STEPS; s++) {
+    const t = s / (STEPS - 1);
+    const p = quadPoint(p0, p1, p2, t);
+    const a = quadPoint(p0, p1, p2, Math.max(0, t - 0.03));
+    const b = quadPoint(p0, p1, p2, Math.min(1, t + 0.03));
+    const tx = (b.x - a.x) * w;
+    const ty = (b.y - a.y) * h;
+    const len = Math.hypot(tx, ty) || 1;
+    base.push({ x: p.x * w, y: p.y * h, nx: -ty / len, ny: tx / len });
+  }
+
+  // दोनों ओर से गहरी घाटी; तीन कोणों में सबसे अच्छी
+  const resp = new Float32Array(STEPS * width);
+  for (let s = 0; s < STEPS; s++) {
+    const { x, y, nx, ny } = base[s];
+    for (let d = -R; d <= R; d++) {
+      const cx = x + nx * d;
+      const cy = y + ny * d;
+      let best = 0;
+      for (const turn of [-0.45, 0, 0.45]) {
+        const c = Math.cos(turn);
+        const q = Math.sin(turn);
+        const ax = nx * c - ny * q;
+        const ay = nx * q + ny * c;
+        let mid = 0;
+        let left = 0;
+        let right = 0;
+        for (let k = -4; k <= 4; k += 2) {
+          const px = cx - ay * k;
+          const py = cy + ax * k;
+          mid += (at(px, py) * 2 + at(px + ax, py + ay) + at(px - ax, py - ay)) / 4;
+          left += (at(px + ax * 4, py + ay * 4) + at(px + ax * 5, py + ay * 5)) / 2;
+          right += (at(px - ax * 4, py - ay * 4) + at(px - ax * 5, py - ay * 5)) / 2;
+        }
+        best = Math.max(best, (Math.min(left, right) - mid) / 5);
+      }
+      resp[s * width + d + R] = best;
+    }
+  }
+  const sorted = Float32Array.from(resp).sort();
+  const noise = Math.max(0.7, sorted[Math.floor(sorted.length * 0.75)]);
+  const z = (s: number, k: number) => Math.min(6, resp[s * width + k] / noise);
+
+  // सबसे मज़बूत लगातार रास्ता
+  const score = new Float32Array(STEPS * width);
+  const from = new Int16Array(STEPS * width);
+  for (let s = 0; s < STEPS; s++) {
+    for (let k = 0; k < width; k++) {
+      const off = (k - R) / Math.max(1, R);
+      const own = z(s, k) - 0.35 * off * off;
+      let best = -1e9;
+      let arg = k;
+      if (s > 0) {
+        for (let j = -3; j <= 3; j++) {
+          const m = k + j;
+          if (m < 0 || m >= width) continue;
+          const v = score[(s - 1) * width + m] - 0.14 * j * j;
+          if (v > best) {
+            best = v;
+            arg = m;
+          }
+        }
+      } else best = 0;
+      score[s * width + k] = best + own;
+      from[s * width + k] = arg;
+    }
+  }
+  let k = 0;
+  for (let i = 1; i < width; i++) if (score[(STEPS - 1) * width + i] > score[(STEPS - 1) * width + k]) k = i;
+  const at_ = new Array<number>(STEPS);
+  for (let s = STEPS - 1; s >= 0; s--) {
+    at_[s] = k;
+    k = from[s * width + k];
+  }
+
+  const raw = at_.map((o, s) => z(s, o));
+  const smooth = raw.map((_, s) => {
+    const part = raw.slice(Math.max(0, s - 1), s + 2);
+    return part.reduce((a, b) => a + b, 0) / part.length;
+  });
+  const mean = raw.reduce((a, b) => a + b, 0) / STEPS;
+  const std = Math.sqrt(raw.reduce((a, b) => a + (b - mean) ** 2, 0) / STEPS);
+  let breakCount = 0;
+  let weak = 0;
+  let run = 0;
+  for (const v of smooth) {
+    if (v < 1.1) {
+      weak++;
+      run++;
+      if (run === 4) breakCount++;
+    } else run = 0;
+  }
+  // शाखा: मुख्य रेखा के पास उतनी ही साफ़ दूसरी रेखा, कम से कम 5 पिक्सेल दूर
+  const forked = at_.map((o, s) => {
+    for (let i = Math.max(1, o - 12); i <= Math.min(width - 2, o + 12); i++) {
+      if (Math.abs(i - o) < 5) continue;
+      const v = z(s, i);
+      if (v > 1.8 && v >= raw[s] * 0.75 && v >= z(s, i - 1) && v >= z(s, i + 1)) return true;
+    }
+    return false;
+  });
+
+  const path = at_.map((o, s) => ({ x: (base[s].x + base[s].nx * (o - R)) / w, y: (base[s].y + base[s].ny * (o - R)) / h }));
+  const A = path[0];
+  const B = path[STEPS - 1];
+  const chord = Math.hypot((B.x - A.x) * w, (B.y - A.y) * h) || 1;
+  let sag = 0;
+  let horiz = 0;
+  let vert = 0;
+  path.forEach((p, s) => {
+    sag = Math.max(sag, Math.abs((B.y - A.y) * h * (p.x - A.x) * w - (B.x - A.x) * w * (p.y - A.y) * h) / chord);
+    if (s > 0) {
+      horiz += Math.abs((p.x - path[s - 1].x) * w);
+      vert += Math.abs((p.y - path[s - 1].y) * h);
+    }
+  });
+  return {
+    meanMag: mean * 13,
+    horizontalBias: horiz / (horiz + vert + 1e-4),
+    verticalBias: vert / (horiz + vert + 1e-4),
+    consistency: Math.max(0, Math.min(1, 1 - std / (mean * 1.35 + 0.01))),
+    continuityScore: Number((1 - weak / STEPS).toFixed(3)),
+    breakCount,
+    forkRatio: Number((forked.filter(Boolean).length / STEPS).toFixed(3)),
+    curvatureRatio: Number((sag / chord).toFixed(3)),
+    path,
+    strengthAlong: smooth.map((v) => Number(v.toFixed(2))),
+    rise: Number((((A.y - B.y) * h) / chord).toFixed(3)),
+    tailStrength: Number((smooth.slice(32).reduce((a, b) => a + b, 0) / (STEPS - 32)).toFixed(2)),
+    tailFork: Number((forked.slice(28).filter(Boolean).length / (STEPS - 28)).toFixed(3)),
+  };
+}
+
+export const traceBand = (field: RidgeFieldData, [p0, p1, p2, reach]: PalmBand): CreasePathTraceStats =>
+  reach ? tracePalmLine(field, p0, p1, p2, reach) : tracePalmarCreasePath(field, p0, p1, p2);
 
 export function sampleMountCircleStats(
   field: RidgeFieldData,

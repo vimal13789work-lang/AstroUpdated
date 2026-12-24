@@ -26,6 +26,7 @@ import { plainDayScore } from '../src/lib/plainReading';
 import { easyMuhuratMeaning } from '../src/lib/easyMuhurat';
 import { getUpcomingVedicFestivals } from '../src/lib/vedicFestivals';
 import { evaluateGrahanCatalog, scanVakriRetrogradeWindows } from '../src/lib/grahanAndVakri';
+import { romanName } from '../src/lib/romanName';
 import { chineseNewYear } from '../src/lib/bhavishyaVidyaEngine';
 import { getLalKitabVarshaphalHouse } from '../src/lib/lalKitabDeepEngine';
 import { deriveBirthPakshi, pakshiActivityAt } from '../src/lib/panchapakshi';
@@ -268,4 +269,12 @@ test('Lal Kitab year table and Panch Pakshi table follow the books', () => {
   assert.equal(deriveBirthPakshi(17, false), 'owl'); // ज्येष्ठा, कृष्ण पक्ष
   // शुक्ल रविवार का पहला दिन-याम: गिद्ध भोजन, उल्लू गमन, कौआ शासन, मुर्गा निद्रा, मोर मरण
   assert.deepEqual([0, 1, 2, 3, 4].map((b) => pakshiActivityAt(true, 'day', 0, b, 0)), ['eat', 'walk', 'rule', 'sleep', 'die']);
+});
+
+test('A name has one number whether written in Hindi or English', () => {
+  const pairs: [string, string][] = [
+    ['विमल', 'vimal'], ['सपना', 'sapna'], ['कृष्ण', 'krishna'], ['अनिल कुमार', 'anil kumar'], ['संजय', 'sanjay'], ['प्रिया', 'priya'],
+    ['राहुल', 'rahul'], ['सुनीता', 'sunita'], ['Vimal', 'Vimal'], ['ज्ञानेश', 'gyanesh'], ['अंकित', 'ankit'], ['नमन', 'naman'],
+  ];
+  for (const [hi, en] of pairs) assert.equal(romanName(hi), en);
 });

@@ -1,0 +1,60 @@
+/** फ़ोटो वाले इंजन: बनाई हुई तस्वीरों पर, जिनका सही जवाब पहले से मालूम है */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readThumbRidges } from '../src/lib/thumbRidges';
+import { buildPalmRidgeFieldFromRgba, tracePalmLine } from '../src/lib/cvCalibration';
+import { computeHandGeometry } from '../src/lib/handPhotoEngine';
+
+const W = 256;
+const H = 320;
+const print = (phase: (x: number, y: number) => number) => {
+  const g = new Float32Array(W * H);
+  const m = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      m[i] = ((x - W / 2) / (W * 0.46)) ** 2 + ((y - H / 2) / (H * 0.47)) ** 2 < 1 ? 1 : 0;
+      g[i] = m[i] ? 140 + 60 * Math.sin((2 * Math.PI * phase(x - W / 2, y - H / 2)) / 9) : 240;
+    }
+  }
+  return readThumbRidges(g, m, W, H);
+};
+
+test('Thumb: rings are chakra, gentle waves are seep, plain skin is refused', () => {
+  const ring = print((x, y) => Math.hypot(x, y * 0.8));
+  assert.ok(ring.visible);
+  assert.equal(ring.pattern, 'chakra');
+  const arch = print((x, y) => y + 22 * Math.exp(-((x / 60) ** 2)));
+  assert.ok(arch.visible);
+  assert.equal(arch.pattern, 'seep');
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 30;
+  const g = Float32Array.from({ length: W * H }, () => 150 + rnd());
+  assert.equal(readThumbRidges(g, new Uint8Array(W * H).fill(1), W, H).visible, false);
+});
+
+test('Palm: the tracer finds a line that is away from where it was expected', () => {
+  const w = 220;
+  const h = 200;
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  const lineY = (x: number) => 100 + 14 * Math.sin(x / 40);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const k = 1 - 0.35 * Math.exp(-(((y - lineY(x)) / 1.6) ** 2));
+      const o = (y * w + x) * 4;
+      rgba.set([210 * k, 165 * k, 135 * k, 255], o);
+    }
+  }
+  const field = buildPalmRidgeFieldFromRgba(rgba, w, h);
+  const r = tracePalmLine(field, { x: 0.1, y: 0.5 }, { x: 0.5, y: 0.5 }, { x: 0.9, y: 0.5 }, 22);
+  for (const p of r.path!) assert.ok(Math.abs(p.y * h - lineY(p.x * w)) < 3, `${p.x * w} ${p.y * h}`);
+  assert.equal(r.breakCount, 0);
+});
+
+test('Palm: the same hand measures the same in a wide or tall photo', () => {
+  const pts = Array.from({ length: 21 }, (_, i) => ({ x: 0.3 + 0.02 * i, y: 0.9 - 0.035 * ((i * 7) % 21), z: 0 }));
+  const square = computeHandGeometry(pts as never, 'Right', 0.9, 1);
+  const wide = computeHandGeometry(pts.map((p) => ({ ...p, x: p.x / 1.7 })) as never, 'Right', 0.9, 1.7);
+  assert.equal(square.palmAspectRatio, wide.palmAspectRatio);
+  assert.equal(square.element, wide.element);
+});

@@ -1,4 +1,5 @@
 import * as Astronomy from 'astronomy-engine';
+import { romanName } from './romanName';
 import { attachCyclePlain, attachLoShuPlain, attachNadiPlain, attachNamePlain, attachVibrationPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * Deterministic Future Prediction & Classical Vidya Calculation Engine
@@ -346,13 +347,11 @@ export function calculateGanitiyaNumerology(
     .reduce((acc, ch) => acc + (Number(ch) || 0), 0);
   const bhagyank = reduceToSingleDigit(allDigitsSum);
 
-  const cleanName = (name || 'साधक').trim();
+  const cleanName = romanName((name || 'साधक').trim());
   let nameSum = 0;
   for (const ch of cleanName.toLowerCase()) {
     if (CHALDEAN_MAP[ch]) {
       nameSum += CHALDEAN_MAP[ch];
-    } else if (ch >= '\u0900' && ch <= '\u097f') {
-      nameSum += ((ch.charCodeAt(0) - 0x0900) % 9) + 1;
     }
   }
   const nameNumber = nameSum > 0 ? reduceToSingleDigit(nameSum) : mulank;
@@ -634,7 +633,7 @@ function calculateDetailedNameAnalysisCore(
   mulank: number,
   bhagyank: number
 ): DetailedNameAnalysis {
-  const cleanName = (name || '').trim();
+  const cleanName = romanName((name || '').trim());
   const letters: NameLetterDetail[] = [];
   let totalCompound = 0;
   let soulUrgeCompound = 0;
@@ -650,16 +649,12 @@ function calculateDetailedNameAnalysisCore(
 
     if (CHALDEAN_MAP[lower]) {
       chalVal = CHALDEAN_MAP[lower];
-    } else if (ch >= '\u0900' && ch <= '\u097f') {
-      chalVal = ((ch.charCodeAt(0) - 0x0900) % 8) + 1;
     } else if (/[0-9]/.test(ch)) {
       chalVal = Number(ch);
     }
 
     if (PYTHAGOREAN_MAP[lower]) {
       pythVal = PYTHAGOREAN_MAP[lower];
-    } else if (ch >= '\u0900' && ch <= '\u097f') {
-      pythVal = ((ch.charCodeAt(0) - 0x0900) % 9) + 1;
     } else if (/[0-9]/.test(ch)) {
       pythVal = Number(ch);
     }

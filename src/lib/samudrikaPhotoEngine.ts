@@ -337,7 +337,8 @@ function extractHeadPoseAngles(
     if (sy > 1e-4) {
       yawDeg = (Math.atan2(-m20, sy) * 180) / Math.PI;
       pitchDeg = (Math.atan2(m21, m22) * 180) / Math.PI;
-      rollDeg = (Math.atan2(m10, m00) * 180) / Math.PI;
+      // मॉडल का y ऊपर की ओर है, चित्र का नीचे की ओर: चिह्न उलटना ज़रूरी, वरना तिरछा चेहरा सीधा होने की जगह दुगुना तिरछा होता है
+      rollDeg = (-Math.atan2(m10, m00) * 180) / Math.PI;
     }
   } else if (lm && lm.length >= 468) {
     // 2D geometric fallback

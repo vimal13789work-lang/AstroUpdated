@@ -33,6 +33,7 @@ import {
   type PureThumbPixelMetrics,
 } from './cvCalibration';
 import { runThumbPixelAnalysisInWorker } from './cvWorkerClient';
+import { readThumbRidges, type ThumbRidgeReading } from './thumbRidges';
 
 export type ThumbCaptureSource = 'auto' | 'photo' | 'ink-print';
 export type ThumbHandSide = 'auto' | 'left' | 'right';
@@ -206,163 +207,277 @@ function prepareAlignedThumbCanvas(
   tiltCorrectionDeg: number;
   autoCropped: boolean;
   skinRatio: number;
+  ridges: ThumbRidgeReading;
 } {
-  const w = 192;
-  const h = 240;
-  const n = w * h;
+  const OUT_W = 192;
+  const OUT_H = 240;
 
-  // Stage A: Draw raw image (or user-defined cropBox) onto probe canvas
-  const probeCanvas = document.createElement('canvas');
-  probeCanvas.width = w;
-  probeCanvas.height = h;
-  const pCtx = probeCanvas.getContext('2d');
-  if (!pCtx) {
-    throw new Error('Canvas unavailable for thumb analysis');
-  }
-
-  const nw = img.naturalWidth || w;
-  const nh = img.naturalHeight || h;
+  // असली फ़ोटो का चुना हुआ हिस्सा, अनुपात बिगाड़े बिना
+  const nw = img.naturalWidth || OUT_W;
+  const nh = img.naturalHeight || OUT_H;
   const sx = cropBox ? Math.max(0, Math.min(nw - 10, cropBox.x * nw)) : 0;
   const sy = cropBox ? Math.max(0, Math.min(nh - 10, cropBox.y * nh)) : 0;
   const sw = cropBox ? Math.max(10, Math.min(nw - sx, cropBox.size * nw)) : nw;
   const sh = cropBox ? Math.max(10, Math.min(nh - sy, cropBox.size * nh)) : nh;
+  const k = 260 / Math.max(sw, sh);
+  const w = Math.max(24, Math.round(sw * k));
+  const h = Math.max(24, Math.round(sh * k));
 
+  const probe = document.createElement('canvas');
+  probe.width = w;
+  probe.height = h;
+  const pCtx = probe.getContext('2d');
+  if (!pCtx) throw new Error('Canvas unavailable for thumb analysis');
   pCtx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
-  const rawImageData = pCtx.getImageData(0, 0, w, h);
-  const balancedData = applyGrayWorldWhiteBalance(rawImageData.data, w, h);
-  const skinModel = calibrateSkinChromaModel(balancedData, w, h, [{ x: 0.5, y: 0.44 }]);
-
-  let highLumaNeutral = 0;
-  let skinPixels = 0;
-
+  const rgba = applyGrayWorldWhiteBalance(pCtx.getImageData(0, 0, w, h).data, w, h);
+  const n = w * h;
+  const luma = new Float32Array(n);
+  let paper = 0;
   for (let i = 0; i < n; i++) {
-    const o = i * 4;
-    const r = balancedData[o];
-    const g = balancedData[o + 1];
-    const b = balancedData[o + 2];
-    const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-    if (luma > 185 && Math.abs(r - g) < 16 && Math.abs(g - b) < 16) {
-      highLumaNeutral++;
-    }
-    if (isAdaptiveSkinPixel(r, g, b, skinModel)) {
-      skinPixels++;
-    }
+    const r = rgba[i * 4];
+    const g = rgba[i * 4 + 1];
+    const b = rgba[i * 4 + 2];
+    luma[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+    if (luma[i] > 185 && Math.abs(r - g) < 16 && Math.abs(g - b) < 16) paper++;
   }
+  const detectedSource: 'photo' | 'ink-print' = sourceMode !== 'auto' ? sourceMode : paper / n > 0.34 ? 'ink-print' : 'photo';
 
-  const detectedSource: 'photo' | 'ink-print' =
-    sourceMode === 'ink-print'
-      ? 'ink-print'
-      : sourceMode === 'photo'
-        ? 'photo'
-        : highLumaNeutral / n > 0.34
-          ? 'ink-print'
-          : 'photo';
+  const skinModel = calibrateSkinChromaModel(rgba, w, h, [{ x: 0.5, y: 0.44 }]);
+  // धूसर दीवार भी कभी त्वचा जैसी लगती है; लाली दो साफ़ हिस्सों में बँटे तो लाल वाला हिस्सा ही अंगूठा है
+  const plain = pCtx.getImageData(0, 0, w, h).data;
+  const red = new Float32Array(n);
+  for (let i = 0; i < n; i++) red[i] = ((plain[i * 4] - plain[i * 4 + 1]) * 100) / Math.max(40, plain[i * 4] + plain[i * 4 + 1] + plain[i * 4 + 2]);
+  const redCut = detectedSource === 'photo' ? otsuCut(red) : null;
 
-  // Stage B: Foreground mask (adaptive skin pixels for photo, dark ink pixels for paper print)
-  let minX = w;
-  let maxX = 0;
-  let minY = h;
-  let maxY = 0;
-  let fgCount = 0;
-  let sumX = 0;
-  let sumY = 0;
-  const mask = new Uint8Array(n);
-
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = y * w + x;
-      const o = i * 4;
-      const r = balancedData[o];
-      const g = balancedData[o + 1];
-      const b = balancedData[o + 2];
-      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-
-      const isFg =
-        detectedSource === 'ink-print'
-          ? luma < 172
-          : isAdaptiveSkinPixel(r, g, b, skinModel);
-
-      if (isFg) {
-        mask[i] = 1;
-        fgCount++;
-        sumX += x;
-        sumY += y;
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      }
-    }
+  const raw = new Uint8Array(n);
+  let skinPixels = 0;
+  for (let i = 0; i < n; i++) {
+    const skin = isAdaptiveSkinPixel(rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2], skinModel);
+    if (skin) skinPixels++;
+    raw[i] = (detectedSource === 'ink-print' ? luma[i] < 172 : redCut !== null ? red[i] > redCut : skin) ? 1 : 0;
   }
+  // स्याही की लकीरों के बीच की ख़ाली जगह भरें, फिर बीच वाला सबसे बड़ा टुकड़ा लें
+  const mask = largestBlob(detectedSource === 'ink-print' ? closeMask(raw, w, h, 5) : closeMask(raw, w, h, 2), w, h);
 
-  const fgRatio = fgCount / n;
-  const bboxW = maxX - minX + 1;
-  const bboxH = maxY - minY + 1;
-  const canAutoCrop =
-    !cropBox && fgRatio > 0.1 && fgRatio < 0.78 && bboxW > w * 0.22 && bboxH > h * 0.26;
-
-  // Stage C: Principal-axis angle relative to vertical axis
+  let fg = 0;
+  let mx = 0;
+  let my = 0;
+  for (let i = 0; i < n; i++) {
+    if (!mask[i]) continue;
+    fg++;
+    mx += i % w;
+    my += Math.floor(i / w);
+  }
+  mx = fg ? mx / fg : w / 2;
+  my = fg ? my / fg : h / 2;
+  let mu20 = 0;
+  let mu02 = 0;
+  let mu11 = 0;
+  for (let i = 0; i < n; i++) {
+    if (!mask[i]) continue;
+    const dx = (i % w) - mx;
+    const dy = Math.floor(i / w) - my;
+    mu20 += dx * dx;
+    mu02 += dy * dy;
+    mu11 += dx * dy;
+  }
   let tiltDeg = 0;
-  if (fgCount > 250) {
-    const cx = sumX / fgCount;
-    const cy = sumY / fgCount;
-    let mu20 = 0;
-    let mu02 = 0;
-    let mu11 = 0;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        if (!mask[y * w + x]) continue;
-        const dx = x - cx;
-        const dy = y - cy;
-        mu20 += dx * dx;
-        mu02 += dy * dy;
-        mu11 += dx * dy;
-      }
-    }
-    // Angle of major axis from vertical (Y-axis)
-    const majorAngleRad = 0.5 * Math.atan2(2 * mu11, mu02 - mu20);
-    const deg = (majorAngleRad * 180) / Math.PI;
-    if (Math.abs(deg) > 2.5 && Math.abs(deg) <= 34) {
-      tiltDeg = Math.round(deg * 10) / 10;
-    }
+  // गोल छाप की कोई लंबाई की दिशा नहीं होती, वहाँ घुमाना ग़लत होगा
+  const spread = Math.hypot(mu20 - mu02, 2 * mu11) / Math.max(1, mu20 + mu02);
+  if (fg > 250 && spread > 0.16) {
+    const deg = (-0.5 * Math.atan2(2 * mu11, mu02 - mu20) * 180) / Math.PI;
+    if (Math.abs(deg) > 2.5 && Math.abs(deg) <= 40) tiltDeg = Math.round(deg * 10) / 10;
   }
 
-  // Stage D: Render upright & centered onto canonical output canvas
-  const alignedCanvas = document.createElement('canvas');
-  alignedCanvas.width = w;
-  alignedCanvas.height = h;
-  const aCtx = alignedCanvas.getContext('2d');
-  if (!aCtx) {
-    return {
-      canvas: probeCanvas,
-      detectedSource,
-      tiltCorrectionDeg: 0,
-      autoCropped: false,
-      skinRatio: skinPixels / n,
-    };
+  // सीधा करने के बाद अंगूठे का सिरा और चौड़ाई
+  const rad = (-tiltDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const turned = new Map<number, [number, number]>();
+  for (let i = 0; i < n; i++) {
+    if (!mask[i]) continue;
+    const dx = (i % w) - mx;
+    const dy = Math.floor(i / w) - my;
+    const X = dx * cos - dy * sin;
+    const Y = Math.round(dx * sin + dy * cos);
+    const row = turned.get(Y);
+    if (!row) turned.set(Y, [X, X]);
+    else {
+      if (X < row[0]) row[0] = X;
+      if (X > row[1]) row[1] = X;
+    }
+  }
+  const lines = [...turned.entries()].sort((a, b) => a[0] - b[0]);
+  const autoCropped = !cropBox && fg / n > 0.03 && fg / n < 0.92 && lines.length > 20;
+  // निकालने का चौकोर, अनुपात 192:240
+  let cropX = -w / 2 + (w / 2 - mx);
+  let cropY = -h / 2 + (h / 2 - my);
+  let cropW = Math.max(w, (h * OUT_W) / OUT_H);
+  if (autoCropped) {
+    const top = lines[0][0];
+    const bottom = lines[lines.length - 1][0];
+    const upper = lines.slice(0, Math.max(8, Math.round(lines.length * 0.6)));
+    const widths = upper.map(([, [a, b]]) => b - a).sort((a, b) => a - b);
+    const wide = Math.max(8, widths[Math.floor(widths.length * 0.75)]);
+    const body = upper.filter(([, [a, b]]) => b - a > wide * 0.75);
+    const midX = body.reduce((t, [, [a, b]]) => t + (a + b) / 2, 0) / Math.max(1, body.length);
+    if (detectedSource === 'ink-print') {
+      cropW = Math.max(wide * 1.12, (((bottom - top) * OUT_W) / OUT_H) * 1.1);
+      cropY = (top + bottom) / 2 - (cropW * OUT_H) / OUT_W / 2;
+    } else {
+      // सिरे से जोड़ के ज़रा नीचे तक: चौड़ाई का क़रीब 1.8 गुना
+      cropW = wide * 1.45;
+      cropY = top - wide * 0.08;
+    }
+    cropX = midX - cropW / 2;
   }
 
-  aCtx.fillStyle = detectedSource === 'ink-print' ? '#F8F7F4' : '#1A1614';
-  aCtx.fillRect(0, 0, w, h);
+  const cut = (outW: number, outH: number, boxX: number, boxY: number, boxW: number) => {
+    const c = document.createElement('canvas');
+    c.width = outW;
+    c.height = outH;
+    const x = c.getContext('2d');
+    if (!x) return null;
+    x.fillStyle = detectedSource === 'ink-print' ? '#F8F7F4' : '#1A1614';
+    x.fillRect(0, 0, outW, outH);
+    x.imageSmoothingQuality = 'high';
+    const z = outW / boxW; // probe पिक्सेल से output
+    x.translate(-boxX * z, -boxY * z);
+    x.rotate(rad);
+    x.scale(z, z);
+    x.translate(-mx, -my);
+    x.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+    return { c, x };
+  };
 
-  const srcBoxX = canAutoCrop ? Math.max(0, minX - bboxW * 0.12) : 0;
-  const srcBoxY = canAutoCrop ? Math.max(0, minY - bboxH * 0.08) : 0;
-  const srcBoxW = canAutoCrop ? Math.min(w - srcBoxX, bboxW * 1.24) : w;
-  const srcBoxH = canAutoCrop ? Math.min(h - srcBoxY, bboxH * 1.16) : h;
+  const main = cut(OUT_W, OUT_H, cropX, cropY, cropW);
 
-  aCtx.save();
-  aCtx.translate(w / 2, h / 2);
-  aCtx.rotate((-tiltDeg * Math.PI) / 180);
-  aCtx.drawImage(probeCanvas, srcBoxX, srcBoxY, srcBoxW, srcBoxH, -w / 2, -h / 2, w, h);
-  aCtx.restore();
+  // पैटर्न के लिए सिर्फ़ गद्दी (पहला पोर), असली फ़ोटो की बारीकी से
+  const PAD_W = 256;
+  const PAD_H = 320;
+  const pad = cut(PAD_W, PAD_H, cropX + cropW * (detectedSource === 'photo' ? 0.13 : 0), cropY, cropW * (detectedSource === 'photo' ? 0.74 : 1));
+  let ridges: ThumbRidgeReading = { visible: false, visibleRatio: 0, pattern: 'seep', confidence: 0, opens: 'none', doubleCore: false, points: [] };
+  if (pad) {
+    const px = applyGrayWorldWhiteBalance(pad.x.getImageData(0, 0, PAD_W, PAD_H).data, PAD_W, PAD_H);
+    const g = new Float32Array(PAD_W * PAD_H);
+    const m = new Uint8Array(PAD_W * PAD_H);
+    const local = calibrateSkinChromaModel(px, PAD_W, PAD_H, [{ x: 0.5, y: 0.44 }]);
+    for (let i = 0; i < g.length; i++) {
+      g[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+      m[i] = (detectedSource === 'ink-print' ? g[i] < 172 : isAdaptiveSkinPixel(px[i * 4], px[i * 4 + 1], px[i * 4 + 2], local)) ? 1 : 0;
+    }
+    // जोड़ की लकीर गद्दी में न आए
+    if (detectedSource === 'photo') m.fill(0, PAD_W * Math.round(PAD_H * 0.94));
+    ridges = readThumbRidges(g, largestBlob(closeMask(m, PAD_W, PAD_H, 7), PAD_W, PAD_H), PAD_W, PAD_H);
+    // बिंदु दिखाने वाली सीधी फ़ोटो के हिसाब से
+    const f = detectedSource === 'photo' ? 0.74 : 1;
+    const o = detectedSource === 'photo' ? 0.13 : 0;
+    ridges = { ...ridges, points: ridges.points.map((p) => ({ ...p, x: o + p.x * f, y: p.y * f })) };
+  }
 
   return {
-    canvas: alignedCanvas,
+    canvas: main?.c ?? probe,
     detectedSource,
     tiltCorrectionDeg: tiltDeg,
-    autoCropped: canAutoCrop,
-    skinRatio: skinPixels / n,
+    autoCropped,
+    skinRatio: Math.max(skinPixels, detectedSource === 'photo' ? fg : 0) / n,
+    ridges,
   };
+}
+
+/** मान दो साफ़ गुटों में बँटें तो बीच की सीमा, नहीं तो null */
+function otsuCut(v: Float32Array): number | null {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const x of v) {
+    if (x < lo) lo = x;
+    if (x > hi) hi = x;
+  }
+  if (hi - lo < 3) return null;
+  const bins = new Float64Array(64);
+  for (const x of v) bins[Math.min(63, Math.floor(((x - lo) / (hi - lo)) * 64))]++;
+  let sum = 0;
+  let sq = 0;
+  bins.forEach((c, i) => {
+    sum += c * i;
+    sq += c * i * i;
+  });
+  const mean = sum / v.length;
+  const variance = sq / v.length - mean * mean;
+  let w0 = 0;
+  let s0 = 0;
+  let best = 0;
+  let cut = 0;
+  for (let i = 0; i < 63; i++) {
+    w0 += bins[i];
+    s0 += bins[i] * i;
+    const w1 = v.length - w0;
+    if (!w0 || !w1) continue;
+    const between = (w0 * w1 * (s0 / w0 - (sum - s0) / w1) ** 2) / v.length ** 2;
+    if (between > best) {
+      best = between;
+      cut = i;
+    }
+  }
+  return best / Math.max(1e-6, variance) > 0.7 ? lo + ((cut + 1) / 64) * (hi - lo) : null;
+}
+
+function closeMask(m: Uint8Array, w: number, h: number, r: number): Uint8Array {
+  const pass = (src: Uint8Array, want: 0 | 1) => {
+    const run = (get: (i: number, j: number) => number, set: (i: number, j: number, v: number) => void, a: number, b: number) => {
+      for (let i = 0; i < a; i++) {
+        let last = -1e9;
+        const near = new Uint8Array(b);
+        for (let j = 0; j < b; j++) {
+          if (get(i, j) === want) last = j;
+          if (j - last <= r) near[j] = 1;
+        }
+        last = 1e9;
+        for (let j = b - 1; j >= 0; j--) {
+          if (get(i, j) === want) last = j;
+          if (last - j <= r) near[j] = 1;
+        }
+        for (let j = 0; j < b; j++) set(i, j, near[j] ? want : 1 - want);
+      }
+    };
+    const t = new Uint8Array(src.length);
+    run((y, x) => src[y * w + x], (y, x, v) => (t[y * w + x] = v), h, w);
+    const o = new Uint8Array(src.length);
+    run((x, y) => t[y * w + x], (x, y, v) => (o[y * w + x] = v), w, h);
+    return o;
+  };
+  return pass(pass(m, 1), 0);
+}
+
+/** सबसे बड़ा जुड़ा हुआ टुकड़ा; बीच के पास वाले को बढ़त */
+function largestBlob(m: Uint8Array, w: number, h: number): Uint8Array {
+  const label = new Int32Array(w * h);
+  const stack: number[] = [];
+  let best = 0;
+  let bestScore = 0;
+  let id = 0;
+  for (let i = 0; i < m.length; i++) {
+    if (!m[i] || label[i]) continue;
+    id++;
+    let score = 0;
+    label[i] = id;
+    stack.push(i);
+    while (stack.length) {
+      const p = stack.pop()!;
+      const x = p % w;
+      const y = (p - x) / w;
+      score += Math.abs(x / w - 0.5) < 0.25 && Math.abs(y / h - 0.5) < 0.3 ? 2 : 1;
+      if (x > 0 && m[p - 1] && !label[p - 1]) { label[p - 1] = id; stack.push(p - 1); }
+      if (x < w - 1 && m[p + 1] && !label[p + 1]) { label[p + 1] = id; stack.push(p + 1); }
+      if (y > 0 && m[p - w] && !label[p - w]) { label[p - w] = id; stack.push(p - w); }
+      if (y < h - 1 && m[p + w] && !label[p + w]) { label[p + w] = id; stack.push(p + w); }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = id;
+    }
+  }
+  return m.map((_, i) => (best && label[i] === best ? 1 : 0));
 }
 
 /**
@@ -983,7 +1098,7 @@ function synthesizeThumbAnalysisResult(params: {
     ridgeContrastAvg,
     gaborField,
     orientationGrid,
-    singularPoints,
+    singularPoints: gridPoints,
     coreDeltaRidgeCount,
     concentricIdx,
     spireIdx,
@@ -995,6 +1110,11 @@ function synthesizeThumbAnalysisResult(params: {
   } = metrics;
   const gaborDataUrl = buildGaborVisualDataUrl(gaborField, w, h);
 
+  const { ridges } = aligned;
+  // कोर-डेल्टा असली गद्दी की बारीक जाँच से; रिज न दिखें तो पुराना मोटा नक्शा सिर्फ़ दिखाने के लिए
+  const singularPoints: SingularPoint[] = ridges.visible
+    ? ridges.points.map((p) => ({ ...p, poincareIndex: p.type === 'core' ? 0.5 : -0.5 }))
+    : gridPoints;
   const cores = singularPoints.filter((p) => p.type === 'core');
   const deltas = singularPoints.filter((p) => p.type === 'delta');
 
@@ -1002,12 +1122,14 @@ function synthesizeThumbAnalysisResult(params: {
   const effectiveSide: 'left' | 'right' | 'unknown' =
     thumbSide === 'auto' ? inferredSide : thumbSide;
   const sideForLoop: 'left' | 'right' = effectiveSide === 'left' ? 'left' : 'right';
-  const opensLeft = leftSlopeScore > rightSlopeScore + 0.45;
-  const opensRight = rightSlopeScore > leftSlopeScore + 0.45;
+  const opensLeft = ridges.visible && ridges.opens === 'left';
+  const opensRight = ridges.visible && ridges.opens === 'right';
+  // काग़ज़ की छाप फ़ोटो की उल्टी (दर्पण जैसी) होती है, इसलिए दोनों में दिशा उलट कर पढ़ते हैं
+  const mirrored = aligned.detectedSource === 'photo';
   const loopDirection: AngoothaAnalysisResult['loopDirection'] =
     !opensLeft && !opensRight
       ? 'balanced'
-      : sideForLoop === 'left'
+      : (sideForLoop === 'left') !== mirrored
         ? opensRight
           ? 'radial'
           : 'ulnar'
@@ -1016,8 +1138,11 @@ function synthesizeThumbAnalysisResult(params: {
           : 'ulnar';
 
   // Willpower vs Logic ratio
-  const rawWillPct = Math.round(((yavaInfo.jointCenterY - h * 0.12) / (h * 0.82)) * 100);
-  const willpowerPct = Math.max(38, Math.min(68, rawWillPct));
+  // पहले पोर की लंबाई उसकी चौड़ाई के मुकाबले (आम 1.3 गुना = 50%); काग़ज़ की छाप में जोड़ नहीं दिखता
+  const willpowerPct =
+    aligned.detectedSource === 'photo' && aligned.autoCropped
+      ? Math.max(38, Math.min(62, Math.round(50 + (yavaInfo.jointCenterY / h * 1.81 - 0.08 - 1.3) * 70)))
+      : 50;
   const logicPct = 100 - willpowerPct;
 
   // Pattern Scoring
@@ -1056,16 +1181,20 @@ function synthesizeThumbAnalysisResult(params: {
   const ranked = (Object.entries(patternScores) as Array<[ThumbPatternId, number]>).sort(
     (a, b) => b[1] - a[1]
   );
-  const primaryPattern = ranked[0][0];
-  const secondaryPattern = ranked[1][0];
-  const patternConfidence = Math.max(58, Math.min(96, Math.round(ranked[0][1])));
+  // पैटर्न रिज से; यव जोड़ का अलग चिह्न है, इसलिए साफ़ हो तो दूसरा नाम वही
+  const primaryPattern: ThumbPatternId = ridges.visible ? ridges.pattern : ranked[0][0];
+  const secondaryPattern: ThumbPatternId =
+    yavaInfo.yavaStatus === 'clear' && primaryPattern !== 'yava'
+      ? 'yava'
+      : ranked.find(([id]) => id !== primaryPattern)![0];
+  const patternConfidence = ridges.visible ? ridges.confidence : Math.min(40, Math.round(ranked[0][1] / 2.4));
 
   // Classical Sub-Type Labels
   let patternSubTypeHi = THUMB_PATTERNS[primaryPattern].nameHi;
   let patternSubTypeEn = THUMB_PATTERNS[primaryPattern].nameEn;
 
   if (primaryPattern === 'chakra') {
-    if (cores.length >= 2) {
+    if (ridges.doubleCore) {
       patternSubTypeHi = 'द्वि-चक्र / सांख्य (Twin Whorl)';
       patternSubTypeEn = 'Twin-Loop Chakra (Double Whorl)';
     } else if (concentricIdx >= 0.34) {
@@ -1096,17 +1225,21 @@ function synthesizeThumbAnalysisResult(params: {
   if (meanLuma < 52 || meanLuma > 236) qualityScore -= 16;
   if (Math.abs(aligned.tiltCorrectionDeg) > 4) qualityScore += 4;
   const imageQualityScore = Math.max(32, Math.min(98, qualityScore));
-  const isValidThumb =
-    ridgeContrastAvg >= 2.0 &&
-    (aligned.detectedSource === 'ink-print' || aligned.skinRatio >= 0.14 || ridgeDensityScore >= 40);
+  // रिज साफ़ न हों तो पैटर्न का दावा नहीं: दूर की, धुंधली या अंगूठे के बिना फ़ोटो यहीं रुकती है
+  const isValidThumb = ridges.visible;
 
   const primaryMeta = THUMB_PATTERNS[primaryPattern];
   const recommendedByLagna = getRecommendedThumbPattern(kundali);
   const lagnaAligned =
     recommendedByLagna === primaryPattern || recommendedByLagna === secondaryPattern;
 
-  const qualityNote =
-    imageQualityScore >= 72
+  const qualityNote = !ridges.visible
+    ? pick(
+        languageMode,
+        'अंगूठे की महीन रेखाएँ साफ़ नहीं दिखीं। अंगूठे की गद्दी को पास से, अच्छी रोशनी में, बिना हिले फिर से खींचें।',
+        'The fine ridges are not visible. Retake a steady close-up of the thumb pad in good light.'
+      )
+    : imageQualityScore >= 72
       ? pick(
           languageMode,
           `उत्तम रिज स्पष्टता (${imageQualityScore}%)${

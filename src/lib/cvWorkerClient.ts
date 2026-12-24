@@ -7,7 +7,8 @@ import {
   buildPalmRidgeFieldFromRgba,
   computeThumbPixelMetricsFromRgba,
   sampleMountCircleStats,
-  tracePalmarCreasePath,
+  traceBand,
+  type PalmBand,
   type CreasePathTraceStats,
   type MountCircleStats,
   type NormalizedPt,
@@ -67,7 +68,7 @@ export async function runPalmRidgeAnalysisInWorker(params: {
   w: number;
   h: number;
   seedCoordsNorm: NormalizedPt[];
-  bands: Array<[NormalizedPt, NormalizedPt, NormalizedPt]>;
+  bands: PalmBand[];
   mounts: Array<{ id: string; x: number; y: number }>;
 }): Promise<PalmWorkerResult> {
   const { rgba, w, h, seedCoordsNorm, bands, mounts } = params;
@@ -115,7 +116,7 @@ export async function runPalmRidgeAnalysisInWorker(params: {
       sharpness: field.sharpness,
       skinRatio: field.skinRatio,
     },
-    bandStats: bands.map(([p0, p1, p2]) => tracePalmarCreasePath(field, p0, p1, p2)),
+    bandStats: bands.map((b) => traceBand(field, b)),
     mountStats: mounts.map((m) => ({
       id: m.id,
       stats: sampleMountCircleStats(field, m.x, m.y),

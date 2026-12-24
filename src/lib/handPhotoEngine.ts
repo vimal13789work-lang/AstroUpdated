@@ -25,7 +25,8 @@ import type { AppLanguageMode } from './i18n';
 import {
   buildPalmRidgeFieldFromRgba,
   sampleMountCircleStats,
-  tracePalmarCreasePath,
+  traceBand,
+  type PalmBand,
   type CreasePathTraceStats,
   type MountCircleStats,
   type NormalizedPt,
@@ -153,6 +154,8 @@ export interface HandPhotoAnalysisResponse {
   practicalRemedies: string[];
   kundaliCorrelation: string;
   lineMappings: PalmSelection;
+  /** फ़ोटो पर असली मिली रेखाएँ (0..1), ऊपर खींचकर दिखाने के लिए */
+  linePaths?: Record<'heart' | 'head' | 'life' | 'fate', { x: number; y: number }[]>;
   calibratedByUser?: boolean;
   disclaimer: string;
 }
@@ -369,8 +372,9 @@ function classifyElement(
   traitHi: string;
   traitEn: string;
 } {
-  const isRectangular = palmAspectRatio >= 1.08;
-  const isLongFingers = middleToPalmRatio >= 0.8;
+  // सीमाएँ असली हथेलियों के बीच के मान पर: जोड़ों के बिंदुओं से नापने पर यही "आम" हथेली है
+  const isRectangular = palmAspectRatio >= 1.56;
+  const isLongFingers = middleToPalmRatio >= 0.86;
 
   if (!isRectangular && !isLongFingers) {
     return {
@@ -416,11 +420,14 @@ function lerpPoint(
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
 }
 
+/** aspect = फ़ोटो की चौड़ाई ÷ ऊँचाई। नाप इसी से असली अनुपात में होती है, वरना लंबी या चौड़ी फ़ोटो में हथेली का आकार बदल जाता है। */
 export function computeHandGeometry(
-  landmarks: NormalizedLandmark[],
+  normalized: NormalizedLandmark[],
   handedness: 'Left' | 'Right' | 'Unknown',
-  confidence: number
+  confidence: number,
+  aspect: number
 ): HandGeometryResult {
+  const landmarks = normalized.map((p) => ({ ...p, x: p.x * aspect }));
   const wrist = landmarks[0];
   const thumbCmc = landmarks[1];
   const thumbMcp = landmarks[2];
@@ -458,7 +465,7 @@ export function computeHandGeometry(
   // Thumb set height relative to palm height
   const thumbSetRatio = dist2D(wrist, thumbMcp) / palmLengthNorm;
   const thumbSet: HandGeometryResult['thumbSet'] =
-    thumbSetRatio >= 0.45 ? 'high' : thumbSetRatio <= 0.34 ? 'low' : 'medium';
+    thumbSetRatio >= 0.87 ? 'high' : thumbSetRatio <= 0.77 ? 'low' : 'medium';
 
   const middleToPalmRatio = Number((middleLen / palmLengthNorm).toFixed(2));
   const digitRatio2D4D = Number((indexLen / Math.max(0.001, ringLen)).toFixed(2));
@@ -563,7 +570,7 @@ export function computeHandGeometry(
     engineStatus: 'ok',
     handedness,
     confidence: Math.round(confidence * 100),
-    landmarks,
+    landmarks: normalized,
     palmLengthNorm: Number(palmLengthNorm.toFixed(3)),
     palmWidthNorm: Number(palmWidthNorm.toFixed(3)),
     palmAspectRatio,
@@ -581,7 +588,7 @@ export function computeHandGeometry(
     elementTraitEn: elementMeta.traitEn,
     dominantSideFinger: indexLen >= ringLen ? 'index' : 'ring',
     fingers,
-    mounts,
+    mounts: mounts.map((m) => ({ ...m, x: m.x / aspect })),
   };
 }
 
@@ -607,7 +614,7 @@ export async function runMediaPipeHandDetection(
           ? 'Right'
           : 'Unknown';
     const confidence = typeof rawHand?.score === 'number' ? rawHand.score : 0.75;
-    return computeHandGeometry(landmarks, handedness, confidence);
+    return computeHandGeometry(landmarks, handedness, confidence, image.naturalWidth / Math.max(1, image.naturalHeight));
   } catch (err) {
     console.warn('[HandPhotoEngine] Landmark detection error:', err);
     return null;
@@ -809,6 +816,7 @@ export interface OverlayRenderOptions {
   showAgeMarkers?: boolean;
   creaseFilter: boolean;
   lineMappings?: PalmSelection;
+  linePaths?: HandPhotoAnalysisResponse['linePaths'];
   isEn: boolean;
 }
 
@@ -862,10 +870,24 @@ export function renderPalmOverlayCanvas(
       ctx.stroke();
     };
 
-    drawQuad(guides.heart, '#E11D48');
-    drawQuad(guides.head, '#2563EB');
-    drawQuad(guides.life, '#16A34A', options.lineMappings?.lifeLine === 'chained');
-    drawQuad(guides.fate, '#D97706', options.lineMappings?.fateLine === 'subtle');
+    const found = options.linePaths;
+    const draw = (key: 'heart' | 'head' | 'life' | 'fate', color: string, dashed = false) => {
+      const pts = found?.[key];
+      if (!pts?.length) return drawQuad(guides[key], color, dashed);
+      ctx.beginPath();
+      ctx.setLineDash(dashed ? [6, 5] : []);
+      pts.forEach((p, i) => (i ? ctx.lineTo(p.x * w, p.y * h) : ctx.moveTo(p.x * w, p.y * h)));
+      ctx.strokeStyle = 'rgba(15, 18, 38, 0.55)';
+      ctx.lineWidth = strokeWidth + 2;
+      ctx.stroke();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = strokeWidth;
+      ctx.stroke();
+    };
+    draw('heart', '#E11D48');
+    draw('head', '#2563EB');
+    draw('life', '#16A34A', options.lineMappings?.lifeLine === 'chained');
+    draw('fate', '#D97706', options.lineMappings?.fateLine === 'subtle');
 
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
@@ -891,7 +913,8 @@ export function renderPalmOverlayCanvas(
       { t: 0.94, label: '75y' },
     ];
     for (const ms of lifeMilestones) {
-      const pt = quadPoint(guides.life[0], guides.life[1], guides.life[2], ms.t);
+      const lp = options.linePaths?.life;
+      const pt = lp?.length ? lp[Math.round(ms.t * (lp.length - 1))] : quadPoint(guides.life[0], guides.life[1], guides.life[2], ms.t);
       const cx = pt.x * w;
       const cy = pt.y * h;
       ctx.fillStyle = '#15803D';
@@ -910,7 +933,8 @@ export function renderPalmOverlayCanvas(
       { t: 0.78, label: '52y' },
     ];
     for (const ms of fateMilestones) {
-      const pt = quadPoint(guides.fate[0], guides.fate[1], guides.fate[2], ms.t);
+      const fp = options.linePaths?.fate;
+      const pt = fp?.length ? fp[Math.round(ms.t * (fp.length - 1))] : quadPoint(guides.fate[0], guides.fate[1], guides.fate[2], ms.t);
       const cx = pt.x * w;
       const cy = pt.y * h;
       ctx.fillStyle = '#B45309';
@@ -1007,13 +1031,15 @@ interface RidgeField {
   skinRatio: number;
 }
 
-function alignPalmImageAndLandmarks(
+export function alignPalmImageAndLandmarks(
   img: HTMLImageElement,
   geometry: HandGeometryResult | null
 ): {
   canvas: HTMLCanvasElement;
   landmarks: NormalizedLandmark[];
   tiltCorrectedDeg: number;
+  /** सीधी की हुई हथेली का बिंदु वापस असली फ़ोटो पर */
+  toPhoto?: (p: { x: number; y: number }) => { x: number; y: number };
 } {
   const maxDim = 380;
   const largest = Math.max(img.naturalWidth, img.naturalHeight, 1);
@@ -1054,45 +1080,75 @@ function alignPalmImageAndLandmarks(
     return { canvas, landmarks: fallback, tiltCorrectedDeg: 0 };
   }
 
+  // हथेली को सीधा करके एक ही नाप (कलाई से मध्यमा की जड़ = PALM_PX) में काटते हैं,
+  // ताकि हाथ दूर हो, पास हो या तिरछा, रेखाओं की जाँच एक जैसी रहे।
+  const PALM_PX = 170;
+  const nw = img.naturalWidth;
+  const nh = img.naturalHeight;
   const wrist = geometry.landmarks[0];
   const middleMcp = geometry.landmarks[9];
-  const vx = (middleMcp.x - wrist.x) * w;
-  const vy = (middleMcp.y - wrist.y) * h;
-  // Rotate so (vx, vy) points straight up (0, -1)
+  const vx = (middleMcp.x - wrist.x) * nw;
+  const vy = (middleMcp.y - wrist.y) * nh;
   const rotRad = -(Math.atan2(vy, vx) + Math.PI / 2);
-  const tiltCorrectedDeg = Math.round((-rotRad * 180) / Math.PI);
-
-  if (ctx) {
-    if (Math.abs(tiltCorrectedDeg) >= 3) {
-      ctx.translate(w / 2, h / 2);
-      ctx.rotate(rotRad);
-      ctx.translate(-w / 2, -h / 2);
-    }
-    ctx.drawImage(img, 0, 0, w, h);
-  }
-
-  if (Math.abs(tiltCorrectedDeg) < 3) {
-    return { canvas, landmarks: geometry.landmarks, tiltCorrectedDeg: 0 };
-  }
-
-  const cosR = Math.cos(rotRad);
-  const sinR = Math.sin(rotRad);
-  const rotatedLandmarks = geometry.landmarks.map((pt) => {
-    const px = pt.x * w - w / 2;
-    const py = pt.y * h - h / 2;
-    const rx = px * cosR - py * sinR + w / 2;
-    const ry = px * sinR + py * cosR + h / 2;
-    return {
-      x: Math.max(0.01, Math.min(0.99, rx / w)),
-      y: Math.max(0.01, Math.min(0.99, ry / h)),
-      z: pt.z,
-    };
+  const tiltDeg = Math.round((-Math.atan2(Math.sin(rotRad), Math.cos(rotRad)) * 180) / Math.PI);
+  const zoom = PALM_PX / Math.max(8, Math.hypot(vx, vy));
+  const cosR = Math.cos(rotRad) * zoom;
+  const sinR = Math.sin(rotRad) * zoom;
+  const turned = geometry.landmarks.map((pt) => {
+    const px = pt.x * nw;
+    const py = pt.y * nh;
+    return { x: px * cosR - py * sinR, y: px * sinR + py * cosR, z: pt.z };
   });
+  const pad = PALM_PX * 0.22;
+  const minX = Math.min(...turned.map((p) => p.x)) - pad;
+  const minY = Math.min(...turned.map((p) => p.y)) - pad;
+  const cw = Math.min(900, Math.ceil(Math.max(...turned.map((p) => p.x)) + pad - minX));
+  const ch = Math.min(900, Math.ceil(Math.max(...turned.map((p) => p.y)) + pad - minY));
+  canvas.width = cw;
+  canvas.height = ch;
+  if (ctx) {
+    ctx.imageSmoothingQuality = 'high';
+    ctx.setTransform(cosR, sinR, -sinR, cosR, -minX, -minY);
+    ctx.drawImage(img, 0, 0, nw, nh);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
 
-  return { canvas, landmarks: rotatedLandmarks, tiltCorrectedDeg };
+  return {
+    canvas,
+    landmarks: turned.map((p) => ({
+      x: Math.max(0.01, Math.min(0.99, (p.x - minX) / cw)),
+      y: Math.max(0.01, Math.min(0.99, (p.y - minY) / ch)),
+      z: p.z,
+    })),
+    tiltCorrectedDeg: Math.abs(tiltDeg) < 3 ? 0 : tiltDeg,
+    toPhoto: (p) => {
+      const rx = p.x * cw + minX;
+      const ry = p.y * ch + minY;
+      const k = zoom * zoom;
+      return {
+        x: Number(((rx * cosR + ry * sinR) / k / nw).toFixed(4)),
+        y: Number(((-rx * sinR + ry * cosR) / k / nh).toFixed(4)),
+      };
+    },
+  };
 }
 
-function extractAlignedRgbaAndSetup(
+/** सीधी की हुई हथेली में मुख्य रेखाएँ कहाँ होती हैं (u = कनिष्ठा की ओर, v = ऊपर; इकाई = कलाई से मध्यमा की जड़) */
+function palmLineBands(lm: NormalizedLandmark[], w: number, h: number): { heart: PalmBand; head: PalmBand; life: PalmBand; fate: PalmBand } {
+  const L = Math.hypot((lm[9].x - lm[0].x) * w, (lm[9].y - lm[0].y) * h);
+  const side = lm[17].x >= lm[5].x ? 1 : -1;
+  const at = (u: number, v: number): NormalizedPt => ({ x: lm[0].x + (u * side * L) / w, y: lm[0].y - (v * L) / h });
+  const web = lerpPoint(lm[2], lm[5], 0.6);
+  const start = { x: web.x + (0.05 * side * L) / w, y: web.y };
+  return {
+    heart: [at(0.5, 0.66), at(0.15, 0.66), at(-0.1, 0.95), L * 0.13],
+    head: [start, at(0, 0.66), at(0.36, 0.46), L * 0.14],
+    life: [start, at(0.1, 0.47), at(-0.06, 0.08), L * 0.15],
+    fate: [at(0.07, 0.15), at(0.05, 0.5), at(0.02, 0.84), L * 0.06],
+  };
+}
+
+export function extractAlignedRgbaAndSetup(
   img: HTMLImageElement,
   geometry: HandGeometryResult | null,
   activeLm: NormalizedLandmark[],
@@ -1102,7 +1158,7 @@ function extractAlignedRgbaAndSetup(
   w: number;
   h: number;
   seedCoordsNorm: NormalizedPt[];
-  bands: Array<[NormalizedPt, NormalizedPt, NormalizedPt]>;
+  bands: PalmBand[];
   mountZones: MountZone[];
 } {
   const w = alignedCanvas.width;
@@ -1119,36 +1175,27 @@ function extractAlignedRgbaAndSetup(
   ];
 
   const guides = buildLandmarkLineGuides(activeLm);
-  const bands: Array<[NormalizedPt, NormalizedPt, NormalizedPt]> = [
-    [guides.heart[0], guides.heart[1], lerpPoint(activeLm[5], activeLm[0], 0.15)], // 0 heartCurved
-    [
-      guides.heart[0],
-      lerpPoint(guides.heart[0], lerpPoint(activeLm[5], activeLm[0], 0.27), 0.5),
-      lerpPoint(activeLm[5], activeLm[0], 0.27),
-    ], // 1 heartStraight
-    [guides.head[0], guides.head[1], lerpPoint(activeLm[17], activeLm[0], 0.42)], // 2 headStraight
-    [
-      guides.head[0],
-      lerpPoint(guides.head[0], lerpPoint(activeLm[17], activeLm[0], 0.64), 0.52),
-      lerpPoint(activeLm[17], activeLm[0], 0.64),
-    ], // 3 headSloping
-    [guides.life[0], guides.life[1], guides.life[2]], // 4 life
-    [guides.fate[0], guides.fate[1], guides.fate[2]], // 5 fate
-    [guides.sun[0], lerpPoint(guides.sun[0], guides.sun[1], 0.5), guides.sun[1]], // 6 sun
-    [guides.mercury[0], guides.mercury[1], guides.mercury[2]], // 7 mercury
+  const lines = palmLineBands(activeLm, w, h);
+  const bands: PalmBand[] = [
+    lines.heart, // 0 heart
+    lines.head, // 1 head
+    lines.life, // 2 life
+    lines.fate, // 3 fate
+    [guides.sun[0], lerpPoint(guides.sun[0], guides.sun[1], 0.5), guides.sun[1]], // 4 sun
+    [guides.mercury[0], guides.mercury[1], guides.mercury[2]], // 5 mercury
     [
       lerpPoint(activeLm[17], activeLm[0], 0.58),
       lerpPoint(activeLm[17], activeLm[0], 0.72),
       lerpPoint(activeLm[17], activeLm[0], 0.86),
-    ], // 8 travelEdge
+    ], // 6 travelEdge
     [
       lerpPoint(activeLm[17], activeLm[0], 0.08),
       lerpPoint(activeLm[17], activeLm[0], 0.14),
       lerpPoint(activeLm[17], activeLm[0], 0.2),
-    ], // 9 relationEdge
+    ], // 7 relationEdge
   ];
 
-  const mountZones = computeHandGeometry(activeLm, geometry?.handedness ?? 'Unknown', 0.7).mounts;
+  const mountZones = computeHandGeometry(activeLm, geometry?.handedness ?? 'Unknown', 0.7, w / h).mounts;
   return { rgba, w, h, seedCoordsNorm, bands, mountZones };
 }
 
@@ -1316,7 +1363,7 @@ export interface OfflineAnalysisInput {
 
 function analyzeHandPhotoOfflineCore(input: OfflineAnalysisInput): HandPhotoAnalysisResponse {
   const { img, geometry, handNote, languageMode, kundali } = input;
-  const { canvas: alignedCanvas, landmarks: activeLm, tiltCorrectedDeg } =
+  const { canvas: alignedCanvas, landmarks: activeLm, tiltCorrectedDeg, toPhoto } =
     alignPalmImageAndLandmarks(img, geometry);
   const setup = extractAlignedRgbaAndSetup(img, geometry, activeLm, alignedCanvas);
   const field = buildPalmRidgeFieldFromRgba(
@@ -1332,7 +1379,7 @@ function analyzeHandPhotoOfflineCore(input: OfflineAnalysisInput): HandPhotoAnal
       sharpness: field.sharpness,
       skinRatio: field.skinRatio,
     },
-    bandStats: setup.bands.map(([p0, p1, p2]) => tracePalmarCreasePath(field, p0, p1, p2)),
+    bandStats: setup.bands.map((b) => traceBand(field, b)),
     mountStats: setup.mountZones.map((m) => ({
       id: m.id,
       stats: sampleMountCircleStats(field, m.x, m.y),
@@ -1346,6 +1393,7 @@ function analyzeHandPhotoOfflineCore(input: OfflineAnalysisInput): HandPhotoAnal
     tiltCorrectedDeg,
     mountZones: setup.mountZones,
     workerRes,
+    toPhoto,
   });
 }
 
@@ -1356,7 +1404,7 @@ async function analyzeHandPhotoOfflineAsyncCore(
   input: OfflineAnalysisInput
 ): Promise<HandPhotoAnalysisResponse> {
   const { img, geometry, handNote, languageMode, kundali } = input;
-  const { canvas: alignedCanvas, landmarks: activeLm, tiltCorrectedDeg } =
+  const { canvas: alignedCanvas, landmarks: activeLm, tiltCorrectedDeg, toPhoto } =
     alignPalmImageAndLandmarks(img, geometry);
   const setup = extractAlignedRgbaAndSetup(img, geometry, activeLm, alignedCanvas);
   const workerRes = await runPalmRidgeAnalysisInWorker({
@@ -1375,6 +1423,7 @@ async function analyzeHandPhotoOfflineAsyncCore(
     tiltCorrectedDeg,
     mountZones: setup.mountZones,
     workerRes,
+    toPhoto,
   });
 }
 
@@ -1386,6 +1435,7 @@ function synthesizeHandPhotoResponse(params: {
   tiltCorrectedDeg: number;
   mountZones: MountZone[];
   workerRes: PalmWorkerResult;
+  toPhoto?: (p: { x: number; y: number }) => { x: number; y: number };
 }): HandPhotoAnalysisResponse {
   const {
     geometry,
@@ -1395,6 +1445,7 @@ function synthesizeHandPhotoResponse(params: {
     tiltCorrectedDeg,
     mountZones,
     workerRes,
+    toPhoto,
   } = params;
   const field = workerRes.summary;
   const hasLandmarks = Boolean(geometry && geometry.landmarks.length >= 21);
@@ -1437,7 +1488,8 @@ function synthesizeHandPhotoResponse(params: {
   }
 
   const imageQualityScore = Math.max(25, Math.min(98, Math.round(qualityScore)));
-  const isValidHand = hasLandmarks || field.skinRatio >= 0.16;
+  // पहचानने वाला मॉडल चल रहा हो और हाथ न मिले, तो सिर्फ़ त्वचा का रंग देखकर हाथ न मानें
+  const isValidHand = hasLandmarks || (lastEngineStatus !== 'ready' && field.skinRatio >= 0.16);
 
   const tiltNote =
     Math.abs(tiltCorrectedDeg) >= 3
@@ -1472,55 +1524,43 @@ function synthesizeHandPhotoResponse(params: {
     detectedSide = 'right';
   }
 
-  const [
-    heartCurvedStats,
-    heartStraightStats,
-    headStraightStats,
-    headSlopingStats,
-    lifeStats,
-    fateStats,
-    sunStats,
-    mercuryStats,
-    travelEdgeStats,
-    relationEdgeStats,
-  ] = workerRes.bandStats;
+  const [heartStats, headStats, lifeStats, fateStats, sunStats, mercuryStats, travelEdgeStats, relationEdgeStats] =
+    workerRes.bandStats;
 
-  // Classify each major line using traced polyline curvature, fork ratio & continuity
+  // असली मिली रेखा के आकार से वर्गीकरण (सीमाएँ खुली तस्वीरों पर परखी गईं)
   const heartLine: PalmSelection['heartLine'] =
-    heartCurvedStats.forkRatio >= 0.18 && heartCurvedStats.meanMag > 26
+    (heartStats.tailFork ?? 0) >= 0.35
       ? 'branched'
-      : heartCurvedStats.meanMag > heartStraightStats.meanMag * 1.05 ||
-          heartCurvedStats.curvatureRatio > heartStraightStats.curvatureRatio + 0.03
+      : (heartStats.rise ?? 0) >= 0.53 || heartStats.curvatureRatio >= 0.15
         ? 'curved-up'
-        : Math.abs(heartCurvedStats.meanMag - heartStraightStats.meanMag) < 4 &&
-            heartCurvedStats.meanMag > 30
-          ? 'branched'
-          : 'straight-deep';
+        : 'straight-deep';
 
   const headLine: PalmSelection['headLine'] =
-    headSlopingStats.meanMag > headStraightStats.meanMag * 1.04 ||
-    geometry?.element === 'water'
-      ? 'sloping'
-      : headStraightStats.continuityScore < 0.62 || headStraightStats.consistency < 0.45
-        ? 'short-sharp'
+    (headStats.tailStrength ?? 0) < 1.3
+      ? 'short-sharp'
+      : (headStats.rise ?? 0) <= -0.54
+        ? 'sloping'
         : 'straight';
 
   const lifeLine: PalmSelection['lifeLine'] =
-    lifeStats.breakCount >= 2 || lifeStats.continuityScore < 0.58 || lifeStats.consistency < 0.42
+    lifeStats.breakCount >= 2 || lifeStats.continuityScore < 0.8
       ? 'chained'
-      : (lifeStats.forkRatio >= 0.16 && lifeStats.meanMag > 30) ||
-          (lifeStats.meanMag > 36 && geometry && geometry.thumbSpreadDeg >= 44)
+      : (lifeStats.tailFork ?? 0) >= 0.4
         ? 'forked'
         : 'deep-long';
 
+  // भाग्य रेखा जहाँ जीवन रेखा पर ही चढ़ जाए, वहाँ उसे अलग रेखा नहीं गिनते
+  const fatePath = fateStats.path ?? [];
+  const lifePath = lifeStats.path ?? [];
+  const fateShared =
+    fatePath.filter((p) => lifePath.some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 0.012)).length / Math.max(1, fatePath.length);
+
   const fateLine: PalmSelection['fateLine'] =
-    fateStats.verticalBias > 0.44 &&
-    fateStats.meanMag > 25 &&
-    fateStats.continuityScore >= 0.65
-      ? 'clear-saturn'
-      : fateStats.meanMag > 18
-        ? 'broken-shift'
-        : 'subtle';
+    fateShared > 0.4 || fateStats.continuityScore < 0.6
+      ? 'subtle'
+      : fateStats.continuityScore >= 0.85 && fateStats.breakCount === 0
+        ? 'clear-saturn'
+        : 'broken-shift';
 
   // Mount prominence scan (from worker mount circle stats)
   const mountStatsMap = new Map<string, MountCircleStats>(
@@ -1671,14 +1711,14 @@ function synthesizeHandPhotoResponse(params: {
     Math.min(94, Math.round(50 + relationEdgeStats.meanMag * 0.74))
   );
 
-  const headAvg = Math.max(headStraightStats.meanMag, headSlopingStats.meanMag);
+  const headAvg = headStats.meanMag;
   const moneyTriangleScore = Math.max(
     42,
     Math.min(
       96,
       Math.round(
-        (Math.min(100, headAvg * 1.9) +
-          Math.min(100, fateStats.meanMag * 2.0) +
+        (Math.min(100, headAvg * 1.1) +
+          Math.min(100, fateStats.meanMag * 1.4) +
           mercuryLineStrength) /
           3
       )
@@ -1877,11 +1917,17 @@ function synthesizeHandPhotoResponse(params: {
     signs,
   };
 
+  const thin = (st: CreasePathTraceStats) => (st.path ?? []).filter((_, i) => i % 3 === 0 || i === 47).map((p) => toPhoto!(p));
+  const linePaths =
+    toPhoto && lifeStats.path
+      ? { heart: thin(heartStats), head: thin(headStats), life: thin(lifeStats), fate: thin(fateStats) }
+      : undefined;
+
   const rawScores = {
-    life: lifeStats.meanMag,
-    head: headAvg,
-    heart: Math.max(heartCurvedStats.meanMag, heartStraightStats.meanMag),
-    fate: fateStats.meanMag,
+    life: lifeStats.meanMag * 0.45,
+    head: headAvg * 0.45,
+    heart: heartStats.meanMag * 0.45,
+    fate: fateStats.meanMag * 0.45,
     sun: sunStats.meanMag,
   };
 
@@ -1993,6 +2039,7 @@ function synthesizeHandPhotoResponse(params: {
     practicalRemedies,
     kundaliCorrelation,
     lineMappings,
+    linePaths,
     disclaimer: pick(
       languageMode,
       'यह विश्लेषण 100% आपके डिवाइस पर ऑफ़लाइन चलता है (MediaPipe + DoG वैली स्कैनर)। हस्तरेखा आत्म-चिंतन व मार्गदर्शन का साधन है, चिकित्सा या अंतिम भविष्यवाणी नहीं।',
