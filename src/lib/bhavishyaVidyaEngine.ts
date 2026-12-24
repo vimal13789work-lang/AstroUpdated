@@ -2284,6 +2284,20 @@ export function calculateLoShuGrid(
   return withPlain(attachLoShuPlain, calculateLoShuGridCore(...args));
 }
 
+/** सिंपल मोड का "आज का अंक": पर्सनल डे अंक (1-9) का मतलब, आम बोलचाल में */
+type EasyDayPair = readonly [hi: string, en: string];
+export const EASY_DAY_NUMBER: Record<number, { day: EasyDayPair; care: EasyDayPair; advice: EasyDayPair }> = {
+  1: { day: ['नई शुरुआत के लिए अच्छा दिन है।', 'A good day for a new start.'], care: ['हर काम अकेले करने की ज़िद न करें।', 'Do not insist on doing it all alone.'], advice: ['जो काम टल रहा था, उसे आज शुरू करें।', 'Start the work you kept putting off.'] },
+  2: { day: ['मिल-जुलकर काम बनाने का दिन है।', 'A day to get things done together.'], care: ['छोटी बात दिल पर न लें।', 'Do not take small things to heart.'], advice: ['किसी अपने से खुलकर बात करें।', 'Talk openly with someone close.'] },
+  3: { day: ['बातचीत और नए विचारों का दिन है।', 'A day for talking and new ideas.'], care: ['एक साथ बहुत सारे काम न पकड़ें।', 'Do not take on too many things at once.'], advice: ['अपनी बात लोगों के सामने रखें।', 'Share your ideas with people.'] },
+  4: { day: ['मेहनत और काम व्यवस्थित करने का दिन है।', 'A day for hard work and order.'], care: ['जल्दी नतीजे की उम्मीद न करें।', 'Do not expect quick results.'], advice: ['कागज़ और हिसाब-किताब ठीक करें।', 'Set your papers and accounts right.'] },
+  5: { day: ['बदलाव और भाग-दौड़ वाला दिन है।', 'A day of change and movement.'], care: ['बिना सोचे हाँ न कहें।', 'Do not say yes without thinking.'], advice: ['नए लोगों से मिलें, फ़ोन और मैसेज निपटाएँ।', 'Meet new people; clear calls and messages.'] },
+  6: { day: ['घर-परिवार और रिश्तों का दिन है।', 'A day for home and relationships.'], care: ['दूसरों की चिंता में खुद को न भूलें।', 'Do not forget yourself while caring for others.'], advice: ['घर का कोई रुका काम पूरा करें।', 'Finish a pending task at home.'] },
+  7: { day: ['सोचने, पढ़ने और आराम का दिन है।', 'A day to think, read and rest.'], care: ['शक में आकर बात न बिगाड़ें।', 'Do not spoil things out of doubt.'], advice: ['थोड़ा समय अकेले, शांति से बिताएँ।', 'Spend some quiet time alone.'] },
+  8: { day: ['पैसे और ज़िम्मेदारी के काम का दिन है।', 'A day for money and responsibility.'], care: ['दिखावे में खर्च न करें।', 'Do not spend to impress.'], advice: ['बकाया पैसा और ज़रूरी हिसाब निपटाएँ।', 'Settle dues and important accounts.'] },
+  9: { day: ['अधूरे काम पूरे करने का दिन है।', 'A day to finish pending work.'], care: ['गुस्से में पुरानी बात न उठाएँ।', 'Do not raise old matters in anger.'], advice: ['एक पुराना काम पूरा करें और किसी की मदद करें।', 'Finish one old task and help someone.'] },
+};
+
 export function calculatePersonalCycle(
   ...args: Parameters<typeof calculatePersonalCycleCore>
 ): ReturnType<typeof calculatePersonalCycleCore> {

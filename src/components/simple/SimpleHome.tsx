@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { RefreshAppButton } from '../common/RefreshAppButton';
 import { ReverseChartCard } from '../common/ReverseChartCard';
+import { SimpleNumberCard } from './SimpleNumberCard';
 import { SimpleTarotCard } from './SimpleTarotCard';
 import { KundaliAddModal } from '../kundali/KundaliAddModal';
 import { CityLocation, INDIAN_CITIES } from '../../data/indianCities';
@@ -767,7 +768,8 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           />
         </section>
 
-        {/* Section 4: आज का टैरो */}
+        {/* Section 4: रोज़ बदलने वाले दो नतीजे: आज का अंक और आज का टैरो */}
+        <SimpleNumberCard today={todayDate} />
         <SimpleTarotCard />
 
         {/* Small Bottom Disclaimer */}
