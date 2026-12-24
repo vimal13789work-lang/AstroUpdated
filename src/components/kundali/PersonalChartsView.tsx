@@ -1,3 +1,4 @@
+import { BirthTimeNotice } from '../common/BirthTimeNotice';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
@@ -97,6 +98,7 @@ export const PersonalChartsView: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-gutter-xl">
+      <BirthTimeNotice />
       {/* Header & Style / Varga Controls */}
       <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-md">
         <div className="flex flex-col gap-gutter-xs">

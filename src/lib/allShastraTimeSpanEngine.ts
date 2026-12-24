@@ -25,8 +25,6 @@
 import { shastraReports } from './shastraHub';
 import type { AshtakavargaReport } from './ashtakavarga';
 import { faceSelectionFor, loadBodyScans } from './bodyScans';
-import { calculateAyurJyotish } from './ayurJyotishEngine';
-import { loadAngoothaReadings } from './angoothaPhotoEngine';
 import {
   computeChouganDestinyCross,
   computeDailyRealTimeSync,
@@ -36,9 +34,6 @@ import {
 import {
   analyzeHastarekha,
   analyzeSamudrikaVidya,
-  buildNandiNadiReport,
-  calculateChineseAstrology,
-  calculateGanitiyaNumerology,
   calculatePersonalCycle,
   getRecommendedPalmSelection,
   getRecommendedThumbPattern,
@@ -46,14 +41,12 @@ import {
 } from './bhavishyaVidyaEngine';
 import { computeDailyRashifal } from './dailyRashifal';
 import { buildUnifiedLifeForecastReport } from './dashaGocharAshtakavargaEngine';
-import { savedPalms } from './handPhotoEngine';
-import { loadSamudrikaReadings } from './samudrikaPhotoEngine';
 import type { AppLanguageMode } from './i18n';
 import { calculateJaiminiProfile } from './jaiminiSutramEngine';
-import { calculateKPAstrology } from './kpAstrologyEngine';
-import { buildLalKitabDeepSuite } from './lalKitabDeepEngine';
+import { jaiminiNow, KP_CAREER, kpNow, nadiNow, palmMeaning, vastuNow } from './shastraScores';
+import { yoginiAt } from './yoginiDasha';
+import { timeEffect, type TimeTrust } from './birthTimeTrust';
 import { buildPanchapakshiSchedule } from './panchapakshi';
-import { buildRamalPrashnavali } from './ramalAndOraclesEngine';
 import type { BhavishyaSubViewId } from '../types/navigation';
 import {
   getPersonalLagnaVastuDirection,
@@ -69,9 +62,9 @@ import {
 import type { CityLocation } from '../data/indianCities';
 import { clampScore, computeUnifiedShastraConsensus } from './jyotishCore';
 import { degreeTransits } from './gocharDegree';
-import { readThreeSigns, vargaStrength, vote, type ThreeSigns } from './threeSigns';
+import { readThreeSigns, vargaStrength, vote, type ThreeSigns, placed } from './threeSigns';
 import { calibrateScore, spreadOverall } from './scoreCalibration';
-import { learnedMultipliers, loadDayFeedback } from './dayFeedback';
+import { learnedMultipliers, loadDayFeedback, learnedAreaShift } from './dayFeedback';
 import { calculateVimshottariDasha } from './vimshottariDasha';
 
 export type ShastraCategoryGroup = 'vedic' | 'timing' | 'body' | 'remedy';
@@ -137,6 +130,9 @@ export interface TimeSpanDomainVerdict {
 export interface AllShastraTimeSpanReport {
   /** दशा, गोचर, वर्ग कुंडली कितने सहमत हैं */
   threeSigns: ThreeSigns;
+  /** जन्म समय कच्चा हो तो क्या ध्यान रखें */
+  timeNoteHi: string | null;
+  timeNoteEn: string | null;
   startDateIso: string;
   endDateIso: string;
   spanLabelHi: string;
@@ -314,10 +310,20 @@ export interface ComputeAllShastraTimeSpanParams {
     birthDateStr: string;
     birthTimeStr: string;
     isDefault?: boolean;
+    timeTrust?: TimeTrust;
   };
   birthCity: CityLocation;
   currentCity: CityLocation;
   languageMode: AppLanguageMode;
+}
+
+/** योगिनी दशा किस ओर है: योगिनी का स्वभाव और उसका स्वामी जन्म कुंडली में कितना मज़बूत है */
+function yoginiVote(kundali: KundaliData, at: Date) {
+  const [y, mo, d] = kundali.birthDateStr.split('-').map(Number);
+  const [h, m] = kundali.birthTimeStr.split(':').map(Number);
+  const now = yoginiAt(kundali.planets.find((p) => p.key === 'moon')?.siderealLon ?? 0, new Date(y, mo - 1, d, h, m).getTime(), at.getTime());
+  const worth = ({ lord, nature }: typeof now.main) => nature * 12 + (placed(lord, kundali.planets.find((p) => p.key === lord)?.rashiIndex ?? 0) - 62) * 0.6;
+  return { vote: vote(worth(now.main) * 0.6 + worth(now.sub) * 0.4, 5, -5), hi: `${now.main.hi}–${now.sub.hi}`, en: `${now.main.en}–${now.sub.en}` };
 }
 
 export function evaluateAllShastrasForTimeSpan(
@@ -378,12 +384,14 @@ export function evaluateAllShastrasForTimeSpan(
     personalCycle: ReturnType<typeof calculatePersonalCycle>;
     compositePointScore: number;
     degrees: ReturnType<typeof degreeTransits>;
+    /** उस समय का आकाश */
+    sky: KundaliData;
     /** इस हिस्से का कोई भाग राहु काल जैसे अशुभ समय में है */
     bad: boolean;
   }
 
   // ग्रह धीरे चलते हैं: भारी गणना हर 3 घंटे के खंड पर एक बार, समय वाली गणना हर हिस्से पर
-  const skyCache = new Map<string, Pick<CheckpointCalc, 'dasha' | 'triReport' | 'degrees'>>();
+  const skyCache = new Map<string, Pick<CheckpointCalc, 'dasha' | 'triReport' | 'degrees' | 'sky'>>();
   const skyAt = (dt: Date) => {
     const at = isIntraday ? new Date(Math.floor(dt.getTime() / 10_800_000) * 10_800_000 + 5_400_000) : dt;
     const key = at.toISOString();
@@ -399,6 +407,7 @@ export function evaluateAllShastrasForTimeSpan(
     const dasha = calculateVimshottariDasha(dashaConfig, at);
     const made = {
       dasha,
+      sky: transitChart,
       degrees: degreeTransits(kundali, transitChart),
       triReport: buildUnifiedLifeForecastReport({ kundali, transitKundali: transitChart, dasha, ashtakavargaReport, selectedDate: at }),
     };
@@ -430,7 +439,7 @@ export function evaluateAllShastrasForTimeSpan(
   const cpCalcs: CheckpointCalc[] = sampleDates.map((dt) => {
     const slotStart = dt.getHours() * 60 + dt.getMinutes();
     const minuteOfDay = isIntraday ? slotStart + slotMin / 2 : slotStart;
-    const { dasha, triReport, degrees } = skyAt(dt);
+    const { dasha, triReport, degrees, sky } = skyAt(dt);
     const panchang = panchangAt(dt);
     const bad =
       isIntraday &&
@@ -488,13 +497,12 @@ export function evaluateAllShastrasForTimeSpan(
       personalCycle,
       compositePointScore: pointScore,
       degrees,
+      sky,
       bad,
     };
   });
 
   const midCalc = cpCalcs[Math.floor(cpCalcs.length / 2)];
-  const startCalc = cpCalcs[0];
-  const endCalc = cpCalcs[cpCalcs.length - 1];
 
   // Track unique Dasha transitions across the span
   const uniqueDashas: string[] = [];
@@ -509,7 +517,6 @@ export function evaluateAllShastrasForTimeSpan(
   // Static + Mid-point Shastras
   const atStart = shastraReports(kundali, ashtakavargaReport, start);
   const atMid = shastraReports(kundali, ashtakavargaReport, midDate);
-  const kpStart = atStart.kp();
   const kpMid = atMid.kp();
   const lalKitabStart = atStart.lalKitab();
   const lalKitabEnd = shastraReports(kundali, ashtakavargaReport, end).lalKitab();
@@ -518,18 +525,9 @@ export function evaluateAllShastrasForTimeSpan(
   const nandiNadi = atMid.nadi();
   const ayurJyotish = atMid.ayur();
   const numerology = atMid.numerology();
-  const chineseStart = atMid.chinese();
   const chougan = computeChouganDestinyCross(kundali);
   const foreheadLines = computeForeheadLines(kundali);
   const samudrika = analyzeSamudrikaVidya(faceSelectionFor(kundali, loadBodyScans()));
-  const ramal = buildRamalPrashnavali(
-    [
-      (start.getDate() % 4) + 1,
-      (midDate.getMonth() % 4) + 1,
-      (end.getHours() % 4) + 1,
-    ],
-    ''
-  );
   const realTimeMid = computeDailyRealTimeSync(
     midDate.getHours() * 60 + midDate.getMinutes(),
     midCalc.panchang
@@ -540,7 +538,6 @@ export function evaluateAllShastrasForTimeSpan(
   const scans = loadBodyScans();
   const bothPalms = [scans.rightPalm, scans.leftPalm].filter((r) => r !== undefined);
   const latestPalm = bothPalms[0];
-  const palmLines = bothPalms.flatMap((r) => r.majorLines);
   const fallbackPalm = analyzeHastarekha(getRecommendedPalmSelection(kundali));
   const palmUsedReal = Boolean(latestPalm?.isValidHand);
 
@@ -590,14 +587,14 @@ export function evaluateAllShastrasForTimeSpan(
     }, 0) / cpCalcs.length
   ));
 
-  const kpScore = calibrateScore('kp-system', clamp(
-    Math.round(
-      ((kpStart.favorableYesNoVerdict ? 78 : 56) +
-        (kpMid.favorableYesNoVerdict ? 80 : 58) +
-        kpMid.confidenceScore) /
-        3
-    )
-  ));
+  // हर शास्त्र अपने नियम से, अवधि के हर अलग आकाश पर; फिर औसत
+  const skies = [...new Map(cpCalcs.map((c) => [c.sky, c])).values()];
+  const over = (pick: (c: CheckpointCalc) => number) => skies.reduce((t, c) => t + pick(c), 0) / skies.length;
+  const lordsOf = (c: CheckpointCalc) => [c.dasha.activeMahadasha.planet.key, c.dasha.activeAntardasha.planet.key, c.dasha.activePratyantardasha.planet.key];
+  const kpRaw = Math.round(over((c) => kpNow(kundali, kpMid, lordsOf(c), c.sky)));
+  const kpScore = calibrateScore('kp-system', kpRaw);
+  const kpCareer = calibrateScore('kp-career', over((c) => kpNow(kundali, kpMid, lordsOf(c), c.sky, KP_CAREER)));
+  const kpGood = kpScore >= 60;
 
   const lkNekStart = lalKitabStart.baseReport.planets.filter((p) => p.verdict === 'good').length;
   const lkVarshaStart = lalKitabStart.varshaphalShifts.filter(
@@ -612,13 +609,10 @@ export function evaluateAllShastrasForTimeSpan(
   ));
 
   const atmakaraka = jaimini.charaKarakas[0];
-  const jaiminiScore = calibrateScore('jaimini', clamp(
-    68 + (jaimini.arudhaPadas.length >= 3 ? 10 : 4) + (midCalc.triReport.overallScore >= 70 ? 8 : 0)
-  ));
+  const jaiminiAt = jaiminiNow(kundali, jaimini, midCalc.date);
+  const jaiminiScore = calibrateScore('jaimini', over((c) => jaiminiNow(kundali, jaimini, c.date).score));
 
-  const nadiScore = calibrateScore('nandi-nadi', clamp(
-    Math.round(nandiNadi.verdict.goodPct * 0.8 + (midCalc.triReport.pillars[1].score >= 68 ? 14 : 6))
-  ));
+  const nadiScore = calibrateScore('nandi-nadi', over((c) => nadiNow(kundali, c.sky)));
 
   const avgNumScore = calibrateScore('numerology', Math.round(
     cpCalcs.reduce((s, c) => {
@@ -636,13 +630,9 @@ export function evaluateAllShastrasForTimeSpan(
   );
   const microTimingScore = calibrateScore('micro-timing', clamp(Math.round((avgPakshiScore + realTimeMid.resonancePct) / 2)));
 
-  const palmScore = calibrateScore('hastarekha', palmUsedReal
-    ? clamp(
-        Math.round(
-          palmLines.reduce((acc, l) => acc + l.strength, 0) / Math.max(1, palmLines.length)
-        )
-      )
-    : clamp(fallbackPalm.verdict.goodPct));
+  const palmScore = calibrateScore('hastarekha', bothPalms.length > 0
+    ? bothPalms.reduce((t, p) => t + palmMeaning(p.lineMappings, p.majorLines), 0) / bothPalms.length
+    : palmMeaning(getRecommendedPalmSelection(kundali)));
 
   const thumbScore = calibrateScore('angootha', thumbUsedReal
     ? clamp(
@@ -681,18 +671,14 @@ export function evaluateAllShastrasForTimeSpan(
     )
   ));
 
-  // Vastu & Chinese
+  // वास्तु: सिर्फ़ दिशा और भावों का संतुलन; रमल और चीनी राशि इसमें नहीं मिलाए जाते
   const personalDirId = getPersonalLagnaVastuDirection(kundali.lagnaRashiIndex);
   const personalDirObj = VASTU_SECTORS.find((v) => v.id === personalDirId);
   // कितने प्रतिशत दिन दिशा-शूल है (एक ही दिन के कई हिस्से अलग-अलग दिन न गिने जाएँ)
-  const dishaShoolMatches =
-    (cpCalcs.filter((c) => WEEKDAY_DISHA_SHOOL_ID[c.panchang.weekdayIndex] === personalDirId).length / cpCalcs.length) * 3;
-  const globalVastuScore = calibrateScore('global-vastu', clamp(
-    Math.round(
-      (chineseStart.verdict.goodPct + chougan.overallBalanceScore + ramal.verdict.goodPct) / 3 -
-        dishaShoolMatches * 3
-    )
-  ));
+  const dishaShoolMatches = Math.round(
+    (cpCalcs.filter((c) => WEEKDAY_DISHA_SHOOL_ID[c.panchang.weekdayIndex] === personalDirId).length / cpCalcs.length) * 100
+  );
+  const globalVastuScore = calibrateScore('global-vastu', vastuNow(kundali, chougan.overallBalanceScore, dishaShoolMatches / 100));
 
   // Build 14 Shastra Span Readings
   const shastras: ShastraSpanReading[] = [
@@ -809,26 +795,26 @@ export function evaluateAllShastrasForTimeSpan(
       status: toStatus(kpScore),
       statusLabelHi: kpScore >= 68 ? 'सकारात्मक' : kpScore >= 54 ? 'संतुलित' : 'सावधानी',
       statusLabelEn: kpScore >= 68 ? 'Favorable' : kpScore >= 54 ? 'Balanced' : 'Caution',
-      headlineHi: kpMid.favorableYesNoVerdict
+      headlineHi: kpGood
         ? 'कार्येश उपनक्षत्र स्वामी कार्य-सिद्धि के पक्ष में'
         : 'मिश्रित उपनक्षत्र संकेत — स्पष्ट शर्तें लाभकारी',
-      headlineEn: kpMid.favorableYesNoVerdict
+      headlineEn: kpGood
         ? 'Ruling Sub-Lords signal fruitful execution'
         : 'Mixed Sub-Lord significators — verify fine print',
-      detailHi: `अवधि के आरंभ से मध्य तक भाव २, १० व ११ के KP कार्येश ग्रहों का औसत फल-बल ${kpScore}% है।`,
-      detailEn: `Across this window, KP cuspal sub-lord links for Houses 2, 10 & 11 evaluate to ${kpScore}% overall promise.`,
-      keyFactorHi: `KP समग्र फल-बल: ${kpMid.confidenceScore}%`,
-      keyFactorEn: `KP Overall Promise: ${kpMid.confidenceScore}%`,
-      plainLanguageHi: kpMid.favorableYesNoVerdict
+      detailHi: `अवधि के आरंभ से मध्य तक भाव २, १० व ११ के KP कार्येश, चल रही दशा और गोचर चन्द्र मिलाकर फल-बल ${kpScore}% है।`,
+      detailEn: `Across this window, KP significators, the running dasha and the transiting Moon together give ${kpScore}%.`,
+      keyFactorHi: `KP समग्र फल-बल: ${kpScore}%`,
+      keyFactorEn: `KP Overall Promise: ${kpScore}%`,
+      plainLanguageHi: kpGood
         ? 'आम भाषा में: KP पद्धति सीधे "हाँ या ना" के करीब परिणाम दिखाती है—इस अवधि में आपके ठोस काम, आवेदन या सौदे परिणाम देने के मूड में हैं।'
         : 'आम भाषा में: परिणाम मिलने में एक अतिरिक्त चरण या शर्त जुड़ सकती है—पहली बार में स्पष्ट नियम लिखकर काम करना सुरक्षित रहेगा।',
-      plainLanguageEn: kpMid.favorableYesNoVerdict
+      plainLanguageEn: kpGood
         ? 'In plain words: KP checks crisp yes/no outcome odds—your practical efforts, negotiations, and filings lean toward measurable delivery.'
         : 'In plain words: outcomes may require one extra verification loop—clear terms and written follow-ups prevent last-minute rework.',
-      dailyLifeActionHi: kpMid.favorableYesNoVerdict
+      dailyLifeActionHi: kpGood
         ? 'दस्तावेज़ जमा करने, वेतन/फीस वार्ता करने या किसी स्पष्ट निर्णय पर अंतिम मोहर लगाने के लिए कदम बढ़ाएँ।'
         : 'ईमेल, एग्रीमेंट और बिल के बारीक नियम पढ़कर ही हामी भरें; मौखिक वादे पर निर्भर न रहें।',
-      dailyLifeActionEn: kpMid.favorableYesNoVerdict
+      dailyLifeActionEn: kpGood
         ? 'Move ahead with submitting applications, pricing discussions, or finalizing clear decisions.'
         : 'Read contract fine print, invoice terms, and deadlines twice before signing off.',
     },
@@ -867,17 +853,17 @@ export function evaluateAllShastrasForTimeSpan(
       id: 'jaimini',
       targetSubView: 'kundali-jyotish',
       category: 'vedic',
-      nameHi: 'महर्षि जैमिनी सूत्र (आत्मकारक)',
-      nameEn: 'Jaimini Sutram (Chara Karakas)',
+      nameHi: 'महर्षि जैमिनी सूत्र (चर दशा)',
+      nameEn: 'Jaimini Sutram (Chara Dasha)',
       weightPct: 5,
       score: jaiminiScore,
       status: toStatus(jaiminiScore),
-      statusLabelHi: jaiminiScore >= 68 ? 'उन्नत' : 'संतुलित',
-      statusLabelEn: jaiminiScore >= 68 ? 'Strong' : 'Balanced',
-      headlineHi: `आत्मकारक: ${atmakaraka?.planetHi ?? 'सूर्य'} · कारकांश ${jaimini.karakamshaRashiHi}`,
-      headlineEn: `Atmakaraka: ${atmakaraka?.planetKey ?? 'sun'} · Karakamsa active`,
-      detailHi: 'आत्मकारक व अमात्यकारक ग्रहों का स्वांश-पद संबंध इस अवधि में आत्म-विकास व निर्णय स्पष्टता को दिशा देता है।',
-      detailEn: 'Atmakaraka & Amatyakaraka dignity steer inner purpose and career authority across this timeframe.',
+      statusLabelHi: jaiminiScore >= 68 ? 'उन्नत' : jaiminiScore >= 54 ? 'संतुलित' : 'सावधानी',
+      statusLabelEn: jaiminiScore >= 68 ? 'Strong' : jaiminiScore >= 54 ? 'Balanced' : 'Caution',
+      headlineHi: `चर दशा: ${jaiminiAt.labelHi} · आत्मकारक ${atmakaraka?.planetHi ?? 'सूर्य'}`,
+      headlineEn: `Chara Dasha: ${jaiminiAt.labelEn} · Atmakaraka ${atmakaraka?.planetKey ?? 'sun'}`,
+      detailHi: `इस अवधि में ${jaiminiAt.labelHi} राशि की चर दशा है। इन राशियों पर बैठे और उन्हें देखने वाले ग्रहों से फल-बल ${jaiminiScore}% बनता है।`,
+      detailEn: `The Chara Dasha of ${jaiminiAt.labelEn} runs in this period. Planets in or aspecting these signs give ${jaiminiScore}%.`,
       keyFactorHi: `कारकांश व ${jaimini.arudhaPadas.length} आरूढ़ पद सक्रिय`,
       keyFactorEn: `Karakamsa & ${jaimini.arudhaPadas.length} Arudha Padas active`,
       plainLanguageHi: `सरल भाषा में: आत्मकारक (${atmakaraka?.planetHi ?? 'सूर्य'}) बताता है कि आपका मन अंदर से क्या चाहता है और समाज में आपकी छवि (आरूढ़ पद) कैसे बनेगी।`,
@@ -894,8 +880,8 @@ export function evaluateAllShastrasForTimeSpan(
       weightPct: 6,
       score: nadiScore,
       status: toStatus(nadiScore),
-      statusLabelHi: nadiScore >= 68 ? 'शुभ संयोग' : 'संतुलित',
-      statusLabelEn: nadiScore >= 68 ? 'Auspicious' : 'Balanced',
+      statusLabelHi: nadiScore >= 68 ? 'शुभ संयोग' : nadiScore >= 54 ? 'संतुलित' : 'सावधानी',
+      statusLabelEn: nadiScore >= 68 ? 'Auspicious' : nadiScore >= 54 ? 'Balanced' : 'Caution',
       headlineHi: nandiNadi.verdict.titleHi,
       headlineEn: nandiNadi.verdict.titleEn,
       detailHi: nandiNadi.verdict.lifeStoryHi,
@@ -967,8 +953,8 @@ export function evaluateAllShastrasForTimeSpan(
       score: palmScore,
       status: toStatus(palmScore),
       usesRealScan: palmUsedReal,
-      statusLabelHi: palmScore >= 68 ? 'सबल रेखाएँ' : 'संतुलित',
-      statusLabelEn: palmScore >= 68 ? 'Strong Lines' : 'Balanced',
+      statusLabelHi: palmScore >= 68 ? 'सबल रेखाएँ' : palmScore >= 54 ? 'संतुलित' : 'सावधानी',
+      statusLabelEn: palmScore >= 68 ? 'Strong Lines' : palmScore >= 54 ? 'Balanced' : 'Caution',
       headlineHi: latestPalm ? latestPalm.headline : fallbackPalm.verdict.titleHi,
       headlineEn: latestPalm ? latestPalm.headline : fallbackPalm.verdict.titleEn,
       detailHi: latestPalm ? latestPalm.overallSummary : fallbackPalm.summaryHi,
@@ -1072,17 +1058,17 @@ export function evaluateAllShastrasForTimeSpan(
       id: 'global-vastu',
       targetSubView: 'vastu',
       category: 'remedy',
-      nameHi: 'वास्तु दिशा, चौगान व चीनी वर्ष-चक्र',
-      nameEn: 'Vastu, Chougan & Chinese Cycle',
+      nameHi: 'वास्तु दिशा व चौगान',
+      nameEn: 'Vastu Direction & Chougan',
       weightPct: 3,
       score: globalVastuScore,
       status: toStatus(globalVastuScore),
       statusLabelHi: dishaShoolMatches === 0 ? 'दिशा अनुकूल' : 'दिशा सावधानी',
       statusLabelEn: dishaShoolMatches === 0 ? 'Aligned' : 'Watch Direction',
-      headlineHi: `शुभ लग्न दिशा: ${personalDirObj?.nameHi ?? 'उत्तर-पूर्व'} · चीनी राशि: ${chineseStart.animal.nameHi}`,
-      headlineEn: `Favorable Direction: ${personalDirObj?.nameEn ?? 'North-East'} · Zodiac: ${chineseStart.animal.nameEn}`,
-      detailHi: `${chougan.synthesisHi} (अवधि में दिशा-शूल टकराव बिंदु: ${dishaShoolMatches})`,
-      detailEn: `${chougan.synthesisEn} (Disha-Shool overlap points in span: ${dishaShoolMatches})`,
+      headlineHi: `शुभ लग्न दिशा: ${personalDirObj?.nameHi ?? 'उत्तर-पूर्व'}`,
+      headlineEn: `Favorable Direction: ${personalDirObj?.nameEn ?? 'North-East'}`,
+      detailHi: `${chougan.synthesisHi} (अवधि के ${dishaShoolMatches}% समय इसी दिशा में दिशा-शूल है)`,
+      detailEn: `${chougan.synthesisEn} (Disha-Shool falls in this direction for ${dishaShoolMatches}% of the span)`,
       keyFactorHi: `दिशा: ${personalDirObj?.nameHi ?? 'पूर्व/उत्तर'}`,
       keyFactorEn: `Focus Dir: ${personalDirObj?.nameEn ?? 'East/North'}`,
       plainLanguageHi: `सरल शब्दों में: आपके बैठने-काम करने की दिशा (${personalDirObj?.nameHi ?? 'उत्तर-पूर्व'}) और आसपास के वातावरण की व्यवस्था मन की एकाग्रता बढ़ाती है।`,
@@ -1093,7 +1079,10 @@ export function evaluateAllShastrasForTimeSpan(
   ];
 
   // "क्या यह सही निकला?" के जवाबों से सीखा हुआ वज़न; जवाब कम हों तो सब जैसा था
-  const learned = learnedMultipliers(loadDayFeedback());
+  const learnedRaw = learnedMultipliers(loadDayFeedback());
+  // जन्म समय कच्चा हो तो लग्न और भाव पर टिके शास्त्र कम गिने जाते हैं
+  const time = timeEffect(kundali, profile.isDefault ? null : profile.timeTrust);
+  const learned = Object.fromEntries(shastras.map((x) => [x.id, (learnedRaw[x.id] ?? 1) * (time.weights[x.id] ?? 1)]));
   const learnedTotal = shastras.reduce((t, x) => t + x.weightPct * (learned[x.id] ?? 1), 0);
   for (const x of shastras) x.weightPct = Number(((x.weightPct * (learned[x.id] ?? 1) * 100) / learnedTotal).toFixed(1));
 
@@ -1120,7 +1109,8 @@ export function evaluateAllShastrasForTimeSpan(
       ]),
       71,
       57
-    )
+    ),
+    { yogini: yoginiVote(kundali, midDate), timeUnsure: time.lagnaMayChange }
   );
   const spreadScore = clamp(Math.round(spreadOverall(shastras)));
   const overallScore =
@@ -1260,8 +1250,10 @@ export function evaluateAllShastrasForTimeSpan(
   const peakWindow = { ...peakRaw, score: Math.max(overallScore, peakRaw.score) };
   const cautionWindow = { ...cautionRaw, score: Math.min(overallScore, cautionRaw.score) };
 
+  // हर हिस्से के अलग जवाबों से सीखा हुआ सुधार
+  const areaShift = learnedAreaShift(loadDayFeedback());
   // 5 Domain Breakdowns averaging Dasha×Gochar×SAV + Nadi + Numerology + Palmistry + Ayur
-  const avgDomain = (domainId: 'career' | 'wealth' | 'relationships' | 'health' | 'spiritual') => calibrateScore(`area-${domainId}`, rawDomain(domainId));
+  const avgDomain = (domainId: 'career' | 'wealth' | 'relationships' | 'health' | 'spiritual') => clamp(calibrateScore(`area-${domainId}`, rawDomain(domainId)) + (areaShift[domainId] ?? 0));
   const rawDomain = (domainId: 'career' | 'wealth' | 'relationships' | 'health' | 'spiritual') => {
     if (domainId === 'spiritual') {
       return clamp(Math.round((nadiScore + kpScore + avgPanchangScore + thumbScore) / 4));
@@ -1273,7 +1265,7 @@ export function evaluateAllShastrasForTimeSpan(
           (c.triReport.domainForecasts.find((d) => d.id === domainId)?.unifiedScore ?? overallScore),
         0
       ) / cpCalcs.length;
-    if (domainId === 'career') return clamp(Math.round((triAvg * 0.6 + kpScore * 0.25 + palmScore * 0.15)));
+    if (domainId === 'career') return clamp(Math.round((triAvg * 0.6 + kpCareer * 0.25 + palmScore * 0.15)));
     if (domainId === 'wealth') return clamp(Math.round((triAvg * 0.6 + lkScore * 0.25 + avgNumScore * 0.15)));
     if (domainId === 'relationships') return clamp(Math.round((triAvg * 0.65 + samudrikaScore * 0.2 + nadiScore * 0.15)));
     return clamp(Math.round((triAvg * 0.55 + ayurScore * 0.3 + microTimingScore * 0.15)));
@@ -1577,6 +1569,8 @@ export function evaluateAllShastrasForTimeSpan(
 
   return {
     threeSigns,
+    timeNoteHi: time.noteHi,
+    timeNoteEn: time.noteEn,
     startDateIso: start.toISOString(),
     endDateIso: end.toISOString(),
     spanLabelHi: spanMeta.hi,

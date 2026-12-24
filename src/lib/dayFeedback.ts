@@ -10,6 +10,10 @@ import { addOwned, ownedBy, readActiveProfileId } from './scanOwner';
 export type DayAnswer = 'yes' | 'better' | 'worse';
 export type Tone = 1 | 0 | -1;
 
+/** दिन के हिस्से, जिनका जवाब अलग से भी दिया जा सकता है */
+export const FEEDBACK_AREAS = ['career', 'wealth', 'relationships', 'health'] as const;
+export type FeedbackArea = (typeof FEEDBACK_AREAS)[number];
+
 export interface DayFeedback {
   id: string;
   profileId: string;
@@ -20,6 +24,8 @@ export interface DayFeedback {
   told: Tone;
   /** उस दिन हर शास्त्र का अंक */
   scores: Record<string, number>;
+  /** हर हिस्से के लिए ऐप ने क्या कहा था, और असल में कैसा रहा */
+  areas?: Partial<Record<FeedbackArea, { told: Tone; real: Tone }>>;
 }
 
 const KEY = 'astropi_day_feedback_v1';
@@ -41,6 +47,12 @@ function readAll(): DayFeedback[] {
 }
 
 export const loadDayFeedback = (profileId: string = readActiveProfileId()): DayFeedback[] => ownedBy(readAll(), profileId);
+
+/** उसी दिन के जवाब में किसी हिस्से का जवाब जोड़ें */
+export function saveAreaAnswer(profileId: string, date: string, area: FeedbackArea, told: Tone, real: Tone): void {
+  const day = loadDayFeedback(profileId).find((f) => f.date === date);
+  if (day) saveDayFeedback({ ...day, areas: { ...day.areas, [area]: { told, real } } });
+}
 
 export function saveDayFeedback(entry: Omit<DayFeedback, 'id'>): void {
   const id = `${entry.profileId}:${entry.date}`;
@@ -80,6 +92,21 @@ export function learnedMultipliers(list: DayFeedback[]): Record<string, number> 
   for (const id of ids) {
     const acc = (hit[id].sum + PRIOR * avg) / (hit[id].n + PRIOR);
     out[id] = Number(Math.max(0.5, Math.min(1.75, 1 + (acc - avg) * 3.5)).toFixed(3));
+  }
+  return out;
+}
+
+/**
+ * किसी हिस्से का नतीजा लगातार ऊँचा या नीचा निकलता हो तो उतना झुकाव ठीक करें (ज़्यादा से ज़्यादा ±8)।
+ * थोड़े जवाबों पर कुछ नहीं बदलता।
+ */
+export function learnedAreaShift(list: DayFeedback[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const area of FEEDBACK_AREAS) {
+    const rows = list.flatMap((f) => (f.areas?.[area] ? [f.areas[area]] : []));
+    if (rows.length < LEARN_AFTER) continue;
+    const gap = rows.reduce((t, r) => t + r.real - r.told, 0) / (rows.length + PRIOR);
+    out[area] = Math.round(Math.max(-8, Math.min(8, gap * 12)));
   }
   return out;
 }

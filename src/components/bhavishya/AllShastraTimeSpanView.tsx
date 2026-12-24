@@ -10,6 +10,7 @@ import {
   type ShastraCategoryGroup,
 } from '../../lib/allShastraTimeSpanEngine';
 import type { AppLanguageMode } from '../../lib/i18n';
+import type { TimeTrust } from '../../lib/birthTimeTrust';
 import { formatDigits } from '../../lib/numeralUtils';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import type { KundaliData } from '../../lib/vedicKundali';
@@ -26,6 +27,7 @@ interface AllShastraTimeSpanViewProps {
     birthDateStr: string;
     birthTimeStr: string;
     isDefault?: boolean;
+    timeTrust?: TimeTrust;
   };
   birthCity: CityLocation;
   currentCity: CityLocation;
@@ -469,6 +471,9 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
           <p data-three-signs className="px-3 pt-2.5 text-sm font-semibold leading-snug text-foreground">
             {isEn ? report.threeSigns.lineEn : report.threeSigns.lineHi}
           </p>
+          {report.timeNoteHi && (
+            <p data-time-note className="px-3 pt-1.5 text-sm leading-snug text-foreground/80">{isEn ? report.timeNoteEn : report.timeNoteHi}</p>
+          )}
           <div className="px-3 pt-2.5 pb-2">
             <h3 className="text-xs font-bold text-foreground">
               {isEn ? 'Ups and downs in this period' : 'संयुक्त ग्रह-बल व मुहूर्त उतार-चढ़ाव ग्राफ़'}

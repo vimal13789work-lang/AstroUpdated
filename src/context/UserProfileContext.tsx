@@ -36,6 +36,7 @@ import {
 } from '../types/navigation';
 import { useAppSettings } from './AppSettingsContext';
 import { loadBodyScans, type BodyScans } from '../lib/bodyScans';
+import { isTimeTrust, type TimeTrust } from '../lib/birthTimeTrust';
 import { BODY_SCANS_CHANGED_EVENT } from '../lib/scanOwner';
 
 export const STORAGE_USER_PROFILE_KEY = 'surya_panchang_kundali_v1';
@@ -66,6 +67,8 @@ export interface SavedFamilyProfile {
   cityId: string;
   gotra?: string;
   isDefault?: boolean;
+  /** जन्म समय कितना पक्का है; न बताया हो तो खाली */
+  timeTrust?: TimeTrust;
 }
 
 function loadCompletedRemedyIds(): string[] {
@@ -169,6 +172,8 @@ export interface UserBirthProfile {
   cityId: string;
   gotra?: string;
   isDefault?: boolean;
+  /** जन्म समय कितना पक्का है; न बताया हो तो खाली */
+  timeTrust?: TimeTrust;
 }
 
 export interface MilanPersonProfile {
@@ -352,6 +357,7 @@ function loadInitialFamilyProfiles(
           : initialPrimary.cityId,
         gotra: typeof p.gotra === 'string' ? p.gotra : '',
         isDefault: Boolean(p.isDefault),
+        timeTrust: isTimeTrust(p.timeTrust) ? p.timeTrust : undefined,
       }));
 
     if (valid.length === 0) {
@@ -485,6 +491,7 @@ export const UserProfileProvider: React.FC<UserProfileProviderProps> = ({
       cityId: activeSaved.cityId,
       gotra: activeSaved.gotra || '',
       isDefault: activeSaved.isDefault,
+      timeTrust: activeSaved.timeTrust,
     }),
     [activeSaved]
   );

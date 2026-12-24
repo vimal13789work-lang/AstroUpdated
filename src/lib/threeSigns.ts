@@ -27,7 +27,8 @@ const dashamsha = (lon: number) => {
   return (sign % 2 === 0 ? sign + part : sign + 8 + part) % 12;
 };
 
-function placed(key: PlanetKey, sign: number): number {
+/** ग्रह किसी राशि में कितना मज़बूत है (0..100) */
+export function placed(key: PlanetKey, sign: number): number {
   const ex = EXALTED[key];
   if (ex === sign) return 92;
   if (ex !== undefined && (ex + 6) % 12 === sign) return 34;
@@ -54,13 +55,23 @@ export function vargaStrength(kundali: KundaliData, lords: PlanetKey[]): number 
 
 export const vote = (score: number, good: number, bad: number): Vote => (score >= good ? 1 : score <= bad ? -1 : 0);
 
-export function readThreeSigns(dasha: Vote, gochar: Vote, varga: Vote): ThreeSigns {
+/** योगिनी दशा और कच्चा जन्म समय: ये नतीजे की ओर नहीं बदलते, सिर्फ़ भरोसा घटा-बढ़ा सकते हैं */
+export interface Doubts { yogini?: { vote: Vote; hi: string; en: string }; timeUnsure?: boolean }
+
+export function readThreeSigns(dasha: Vote, gochar: Vote, varga: Vote, doubts: Doubts = {}): ThreeSigns {
   const all = [dasha, gochar, varga];
   const good = all.filter((v) => v === 1).length;
   const bad = all.filter((v) => v === -1).length;
   const side: Vote = good > bad ? 1 : bad > good ? -1 : 0;
-  const level: ThreeSigns['level'] = good === 3 || bad === 3 || (good + bad === 0) ? 'sure' : good > 0 && bad > 0 ? 'unsure' : 'leaning';
+  const three: ThreeSigns['level'] = good === 3 || bad === 3 || (good + bad === 0) ? 'sure' : good > 0 && bad > 0 ? 'unsure' : 'leaning';
+  const { yogini, timeUnsure } = doubts;
+  // पक्की बात तभी, जब योगिनी दशा भी उलटी न बोले और जन्म समय पर शक न हो
+  const against = yogini !== undefined && side !== 0 && yogini.vote === -side;
+  const level: ThreeSigns['level'] = three === 'sure' && (against || timeUnsure) ? 'leaning' : three;
   const word = (v: Vote, en: boolean) => (en ? (v > 0 ? 'good' : v < 0 ? 'weak' : 'average') : v > 0 ? 'अच्छी' : v < 0 ? 'कमज़ोर' : 'सामान्य');
+  const yHi = !yogini || side === 0 ? '' : against ? ` योगिनी दशा (${yogini.hi}) इससे अलग कहती है।` : yogini.vote === side ? ` योगिनी दशा (${yogini.hi}) भी यही कहती है।` : '';
+  const yEn = !yogini || side === 0 ? '' : against ? ` Yogini dasha (${yogini.en}) says otherwise.` : yogini.vote === side ? ` Yogini dasha (${yogini.en}) agrees.` : '';
+  const matched = three === 'sure';
   const detailHi = `दशा ${word(dasha, false)}, गोचर ${word(gochar, false).replace('अच्छी', 'अच्छा')}, वर्ग कुंडली ${word(varga, false)}`;
   const detailEn = `dasha ${word(dasha, true)}, transits ${word(gochar, true)}, divisional charts ${word(varga, true)}`;
   return {
@@ -69,17 +80,15 @@ export function readThreeSigns(dasha: Vote, gochar: Vote, varga: Vote): ThreeSig
     varga,
     level,
     side,
-    lineHi:
-      level === 'sure'
+    lineHi: (level === 'sure'
         ? `भरोसा ज़्यादा: तीनों संकेत एक जैसे हैं (${detailHi})।`
         : level === 'leaning'
-          ? `भरोसा ठीक-ठाक: तीनों संकेत पूरे एक जैसे नहीं (${detailHi})।`
-          : `पक्की बात नहीं: संकेत आपस में अलग हैं (${detailHi})।`,
-    lineEn:
-      level === 'sure'
+          ? `भरोसा ठीक-ठाक: ${matched ? 'तीनों संकेत मिलते हैं, फिर भी पक्का नहीं कह सकते' : 'तीनों संकेत पूरे एक जैसे नहीं'} (${detailHi})।`
+          : `पक्की बात नहीं: संकेत आपस में अलग हैं (${detailHi})।`) + yHi,
+    lineEn: (level === 'sure'
         ? `High confidence: all three signs match (${detailEn}).`
         : level === 'leaning'
-          ? `Fair confidence: the three signs do not fully match (${detailEn}).`
-          : `Not certain: the signs disagree (${detailEn}).`,
+          ? `Fair confidence: ${matched ? 'the three signs match, but it is not certain' : 'the three signs do not fully match'} (${detailEn}).`
+          : `Not certain: the signs disagree (${detailEn}).`) + yEn,
   };
 }

@@ -8,6 +8,7 @@ import {
 import type { AppLanguageMode } from '../../lib/i18n';
 import { hasAnyPhoto, removeAllPhotosOf, removePhotosOf, type PhotoSlot } from '../../lib/scanPhoto';
 import { loadBirthYear, saveBirthYear } from '../../lib/reverseChart';
+import { TIME_TRUST, type TimeTrust } from '../../lib/birthTimeTrust';
 import { BodyPhotoPicker, type PendingPhotos } from '../common/BodyPhotoPicker';
 
 export type KundaliModalMode = 'single' | 'matchmaking' | 'edit';
@@ -109,6 +110,11 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
   const [editPhotos, setEditPhotos] = useState<PendingPhotos>({});
   // जन्म तारीख और समय न पता हो: सिर्फ़ फ़ोटो (और चाहें तो साल) से अंदाज़ा
   const [birthUnknown, setBirthUnknown] = useState(false);
+  /** नई कुंडली और संपादन के जवाब अलग रहें */
+  const [trusts, setTrusts] = useState<Partial<Record<'edit' | 'new', TimeTrust>>>({});
+  const trustOf = mode === 'edit' ? 'edit' : 'new';
+  const timeTrust = trusts[trustOf];
+  const setTimeTrust = (t: TimeTrust) => setTrusts((p) => ({ ...p, [trustOf]: t }));
   const [yearOnly, setYearOnly] = useState('');
   const [photoBusy, setPhotoBusy] = useState(false);
   const activeIsPlaceholder = Boolean(savedProfiles.find((p) => p.id === activeProfileId)?.isDefault);
@@ -126,6 +132,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
     setSinglePhotos({});
     setEditPhotos({});
     setBirthUnknown(false);
+    setTrusts((p) => ({ ...p, new: undefined }));
     setYearOnly('');
     setSingleCityId(birthCity.id);
     setSingleGotra('');
@@ -147,6 +154,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
     setEditDate(target.isDefault ? '' : target.birthDateStr);
     setEditTime(target.isDefault ? '' : target.birthTimeStr);
     setEditCityId(target.cityId);
+    setTrusts((p) => ({ ...p, edit: target.timeTrust }));
     setEditGotra(target.gotra || '');
     const year = loadBirthYear(target.id);
     setBirthUnknown(Boolean(target.isDefault && (hasAnyPhoto(target.id) || year)));
@@ -182,6 +190,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
       cityId: singleCityId,
       gotra: singleGotra.trim(),
       isDefault: birthUnknown,
+      timeTrust: birthUnknown ? undefined : timeTrust,
     };
     let savedId = activeProfileId;
     if (activeIsPlaceholder && singleTarget === 'primary') {
@@ -228,6 +237,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
       birthDateStr: birthUnknown ? SAMPLE_BIRTH.date : editDate,
       birthTimeStr: birthUnknown ? SAMPLE_BIRTH.time : editTime,
       isDefault: birthUnknown,
+      timeTrust: birthUnknown ? undefined : timeTrust,
       cityId: editCityId,
       gotra: editGotra.trim(),
     });
@@ -250,6 +260,20 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
     >
       {isEn ? 'Birth time not known? Pick your Rashi instead' : 'जन्म समय नहीं पता? अपनी राशि चुनकर राशिफल देखें'}
     </button>
+  );
+
+  const timeTrustBlock = !birthUnknown && (
+    <fieldset data-time-trust className="flex flex-col gap-1.5">
+      <legend className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant pb-1.5">
+        {isEn ? 'How sure is this birth time?' : 'यह जन्म समय कितना पक्का है?'}
+      </legend>
+      {(Object.keys(TIME_TRUST) as TimeTrust[]).map((t) => (
+        <label key={t} className="flex items-center gap-2.5 min-h-[44px] cursor-pointer text-body-sm text-light-on-surface dark:text-dark-on-surface">
+          <input type="radio" name="time-trust" checked={timeTrust === t} onChange={() => setTimeTrust(t)} className="w-5 h-5 shrink-0" />
+          <span>{isEn ? TIME_TRUST[t].en : TIME_TRUST[t].hi}</span>
+        </label>
+      ))}
+    </fieldset>
   );
 
   const birthUnknownBlock = (
@@ -452,6 +476,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                 </>)}
               </div>
 
+              {timeTrustBlock}
               {birthUnknownBlock}
               {timeUnknownLink}
               <BodyPhotoPicker languageMode={languageMode} pending={singlePhotos} onChange={setSinglePhotos} onBusyChange={setPhotoBusy} />
@@ -688,6 +713,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
                 </>)}
               </div>
 
+              {timeTrustBlock}
               {birthUnknownBlock}
               {timeUnknownLink}
               <BodyPhotoPicker key={editProfileId} languageMode={languageMode} profileId={editProfileId} pending={editPhotos} onChange={setEditPhotos} onBusyChange={setPhotoBusy} />

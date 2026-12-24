@@ -3,7 +3,7 @@ import type { CityLocation } from '../../data/indianCities';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { evaluateAllShastrasForTimeSpan, todaySpan } from '../../lib/allShastraTimeSpanEngine';
-import { feedbackSummary, loadDayFeedback, saveDayFeedback, toneOf, type DayAnswer } from '../../lib/dayFeedback';
+import { FEEDBACK_AREAS, feedbackSummary, loadDayFeedback, saveAreaAnswer, saveDayFeedback, toneOf, type DayAnswer, type FeedbackArea, type Tone } from '../../lib/dayFeedback';
 import { formatDigits } from '../../lib/numeralUtils';
 
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -13,6 +13,13 @@ const SAID = {
   0: ['दिन मिला-जुला रहेगा', 'a mixed day'],
   '-1': ['दिन थोड़ा धीमा रहेगा', 'a slow day'],
 } as const;
+
+const AREA: Record<FeedbackArea, readonly [string, string]> = {
+  career: ['काम', 'Work'], wealth: ['पैसा', 'Money'], relationships: ['परिवार', 'Family'], health: ['सेहत', 'Health'],
+};
+const FELT: { tone: Tone; hi: string; en: string }[] = [
+  { tone: 1, hi: 'अच्छा', en: 'Good' }, { tone: 0, hi: 'ठीक-ठाक', en: 'Okay' }, { tone: -1, hi: 'ख़राब', en: 'Bad' },
+];
 
 /** "क्या यह सही निकला?" शाम 7 के बाद आज के लिए, उससे पहले बीते कल के लिए */
 export const SimpleFeedbackCard: React.FC<{ city: CityLocation; today: Date; nowMinutes: number }> = ({ city, today, nowMinutes }) => {
@@ -42,7 +49,7 @@ export const SimpleFeedbackCard: React.FC<{ city: CityLocation; today: Date; now
       currentCity: city,
       languageMode,
     });
-    return { tone: toneOf(r.overallScore), scores: Object.fromEntries(r.shastras.map((s) => [s.id, s.score])) };
+    return { tone: toneOf(r.overallScore), scores: Object.fromEntries(r.shastras.map((s) => [s.id, s.score])), areas: Object.fromEntries(r.domains.map((d) => [d.id, toneOf(d.score)])) };
   }, [day, kundali, ashtakavargaReport, profile, birthCity, city, languageMode]);
 
   if (profile.isDefault) return null;
@@ -60,7 +67,34 @@ export const SimpleFeedbackCard: React.FC<{ city: CityLocation; today: Date; now
     <section data-simple-feedback className="bg-card border border-border rounded-xl p-3 flex flex-col gap-2">
       <h2 className="text-base font-bold text-foreground">{isEn ? 'Did it turn out right?' : 'क्या यह सही निकला?'}</h2>
       {answered ? (
-        <p className="text-sm text-foreground">{isEn ? `Thank you, your answer for ${when.toLowerCase()} is saved.` : `धन्यवाद, ${when} का जवाब सहेज लिया।`}</p>
+        <>
+          <p className="text-sm text-foreground">{isEn ? `Thank you, your answer for ${when.toLowerCase()} is saved.` : `धन्यवाद, ${when} का जवाब सहेज लिया।`}</p>
+          <div data-area-feedback className="flex flex-col gap-1.5">
+            <p className="text-sm font-bold text-foreground">{isEn ? 'How was each part? (optional)' : 'हर हिस्सा कैसा रहा? (चाहें तो)'}</p>
+            {FEEDBACK_AREAS.map((area) => (
+              <div key={area} role="group" aria-label={AREA[area][lang]} className="flex items-center gap-2">
+                <span className="w-16 shrink-0 text-sm text-foreground">{AREA[area][lang]}</span>
+                {FELT.map((f) => {
+                  const on = answered.areas?.[area]?.real === f.tone;
+                  return (
+                    <button
+                      key={f.tone}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => {
+                        saveAreaAnswer(activeProfileId, date, area, said.areas[area], f.tone);
+                        setVersion((v) => v + 1);
+                      }}
+                      className={`flex-1 min-h-[44px] rounded-lg border text-sm font-bold ${on ? 'bg-theme-700 border-theme-700 text-white' : 'border-border bg-background text-foreground hover:bg-muted'}`}
+                    >
+                      {isEn ? f.en : f.hi}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </>
       ) : (
         <>
           <p className="text-sm leading-snug text-foreground">

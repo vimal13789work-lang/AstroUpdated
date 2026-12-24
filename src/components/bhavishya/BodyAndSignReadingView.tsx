@@ -22,6 +22,7 @@ import { BodyChartCard } from '../common/BodyChartCard';
 import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
 import { SmallResultPill } from '../common/SmallResultPill';
 import { savedPhotoOf, type PhotoSlot } from '../../lib/scanPhoto';
+import { BirthTimeNotice } from '../common/BirthTimeNotice';
 import { PhotoIntake } from '../common/PhotoIntake';
 import { HandPhotoAnalyzerCard } from './HandPhotoAnalyzerCard';
 import { AngoothaPhotoAnalyzerCard } from './AngoothaPhotoAnalyzerCard';
@@ -463,6 +464,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
     const jn = nakshatraKpReport.janmaNakshatra;
     return (
       <div className="flex flex-col gap-5">
+        <BirthTimeNotice />
         <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
             <div className="flex flex-col gap-1 max-w-3xl">

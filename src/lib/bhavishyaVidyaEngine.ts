@@ -15,6 +15,9 @@ import { attachCyclePlain, attachLoShuPlain, attachNadiPlain, attachNamePlain, a
 
 import type { LaymanVerdictBundle } from './lalKitabDeepEngine';
 import type { KundaliData, KundaliPlanetPosition, PlanetKey } from './vedicKundali';
+import { RASHI_LORD_KEY } from './jyotishCore';
+import { kpShift } from './kpAstrologyEngine';
+import { placed } from './threeSigns';
 
 /* ============================================================================
  * 1. GANITIYA JYOTISH / ANK VIDYA (NUMEROLOGY)
@@ -1263,6 +1266,11 @@ function buildNandiNadiReportCore(kundali: KundaliData): NandiNadiReport {
     });
   }
 
+  // भाव का स्वामी अपनी जगह पर कितना मज़बूत है
+  const lordStrength = (sign: number) => {
+    const lord = getP(RASHI_LORD_KEY[sign]);
+    return placed(lord.key, lord.rashiIndex);
+  };
   const kandams: NandiNadiKandam[] = KANDAM_META.map((m, idx) => {
     const houseNo = idx + 1;
     const hInfo = kundali.houses[idx];
@@ -1270,7 +1278,9 @@ function buildNandiNadiReportCore(kundali: KundaliData): NandiNadiReport {
     const occNamesHi = occupants.map((p) => p.nameHi).join(', ');
     const hasBenefic = occupants.some((p) => ['jupiter', 'venus', 'mercury', 'moon'].includes(p.key));
     const hasHeavy = occupants.some((p) => ['saturn', 'rahu', 'ketu', 'mars'].includes(p.key));
-    const strengthPct = Math.min(95, Math.max(46, 66 + (hasBenefic ? 16 : 0) - (hasHeavy ? 8 : 0) + ((idx * 7 + kundali.lagnaRashiIndex * 5) % 15)));
+    const strengthPct = Math.min(95, Math.max(46, Math.round(
+      66 + (hasBenefic ? 12 : 0) - (hasHeavy ? 8 : 0) + (lordStrength((kundali.lagnaRashiIndex + idx) % 12) - 62) * 0.4
+    )));
 
     return {
       kandamNumber: houseNo,
@@ -1455,7 +1465,9 @@ function resolveKpSignStarSub(siderealLon: number) {
 }
 
 export function buildNakshatraKpReport(kundali: KundaliData): NakshatraKpReport {
-  const lagnaKp = resolveKpSignStarSub(kundali.lagnaLon);
+  // उप-स्वामी केपी के अपने अयनांश पर; जन्म नक्षत्र नीचे लाहिरी पर ही रहता है
+  const shift = kpShift(kundali);
+  const lagnaKp = resolveKpSignStarSub(kundali.lagnaLon + shift);
   const rows: KpBodyRow[] = [
     {
       labelHi: 'लग्न (Ascendant)',
@@ -1482,7 +1494,7 @@ export function buildNakshatraKpReport(kundali: KundaliData): NakshatraKpReport 
   };
 
   for (const p of kundali.planets) {
-    const kp = resolveKpSignStarSub(p.siderealLon);
+    const kp = resolveKpSignStarSub(p.siderealLon + shift);
     const sameLord = kp.starLord.key === kp.subLord.key;
     rows.push({
       labelHi: p.nameHi,
@@ -1508,7 +1520,7 @@ export function buildNakshatraKpReport(kundali: KundaliData): NakshatraKpReport 
   }
 
   const moon = kundali.planets.find((p) => p.key === 'moon') ?? kundali.planets[0];
-  const moonKp = resolveKpSignStarSub(moon.siderealLon);
+  const moonKp = { ...resolveKpSignStarSub(moon.siderealLon), subLord: resolveKpSignStarSub(moon.siderealLon + shift).subLord };
 
   const verdict: LaymanVerdictBundle = {
     titleHi: `जन्म नक्षत्र ${moonKp.nakMeta.hi} (पाद ${moonKp.pada}) व KP उप-स्वामी विश्लेषण`,

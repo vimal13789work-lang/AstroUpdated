@@ -211,11 +211,19 @@ function resolveKPCuspalHouse(lonDeg: number, cuspsDeg: number[]): number {
   return 1;
 }
 
+/** ऐप लाहिरी (या चुने हुए) अयनांश पर चलती है; केपी अपने अयनांश पर। इतने अंश जोड़ने से केपी वाली जगह मिलती है। */
+export function kpShift(kundali: KundaliData): number {
+  const [y, m, d] = (kundali.birthDateStr ?? '').split('-').map(Number);
+  if (!Number.isFinite(kundali.ayanamsa) || !y || !m || !d) return 0;
+  return kundali.ayanamsa - getTrueLahiriAyanamsa(toJulianDayUTC(y, m, d, 12), 'kp');
+}
+
 export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new Date()): KPAnalysisReport {
+  const shift = kpShift(kundali);
   const baseLagnaLon =
     typeof kundali.lagnaLon === 'number' && !Number.isNaN(kundali.lagnaLon)
-      ? norm360(kundali.lagnaLon)
-      : norm360(kundali.lagnaRashiIndex * 30 + (kundali.lagnaDegreeInRashi || 15));
+      ? norm360(kundali.lagnaLon + shift)
+      : norm360(shift + kundali.lagnaRashiIndex * 30 + (kundali.lagnaDegreeInRashi || 15));
 
   // Compute authentic Placidus house cusps when birth date/time/city are present
   let placidusCuspsDeg: number[] | null = null;
@@ -231,16 +239,11 @@ export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new D
     if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)) {
       const utcHours = hh + mm / 60 + ss / 3600 - kundali.city.tzOffset;
       const jd = toJulianDayUTC(y, m, d, utcHours);
-      // KP traditionally uses KP Krishnamurti Ayanamsa or chart ayanamsa
-      const kpAyan =
-        typeof kundali.ayanamsa === 'number' && Number.isFinite(kundali.ayanamsa)
-          ? kundali.ayanamsa
-          : getTrueLahiriAyanamsa(jd, 'kp');
       placidusCuspsDeg = calculatePlacidusSiderealCusps(
         jd,
         kundali.city.lat,
         kundali.city.lon,
-        kpAyan
+        kundali.ayanamsa - shift
       ).cusps;
     }
   }
@@ -294,8 +297,8 @@ export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new D
   };
 
   kundali.planets.forEach((p) => {
-    planetHouseMap[p.key] = resolveKPCuspalHouse(p.siderealLon, finalCuspsDeg);
-    const pSub = getExactKPSubLords(p.siderealLon);
+    planetHouseMap[p.key] = resolveKPCuspalHouse(p.siderealLon + shift, finalCuspsDeg);
+    const pSub = getExactKPSubLords(p.siderealLon + shift);
     planetStarLordMap[p.key] = pSub.nakshatraLord;
   });
 
@@ -316,7 +319,7 @@ export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new D
     // Rahu & Ketu additionally act as agents of their sign dispositor
     if (pKey === 'rahu' || pKey === 'ketu') {
       const node = kundali.planets.find((p) => p.key === pKey);
-      const disp = node ? RASHI_LORD_KEY[node.rashiIndex] : 'saturn';
+      const disp = node ? RASHI_LORD_KEY[Math.floor(norm360(node.siderealLon + shift) / 30) % 12] : 'saturn';
       if (!levelD.includes(planetHouseMap[disp])) levelD.push(planetHouseMap[disp]);
       ownedHousesByPlanet[disp].forEach((h) => {
         if (!levelD.includes(h)) levelD.push(h);
@@ -343,7 +346,7 @@ export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new D
   // Exact KP Ruling Planets
   const lagnaSub = getExactKPSubLords(baseLagnaLon);
   const moonPlanet = kundali.planets.find((p) => p.key === 'moon');
-  const moonLon = moonPlanet ? moonPlanet.siderealLon : baseLagnaLon;
+  const moonLon = moonPlanet ? norm360(moonPlanet.siderealLon + shift) : baseLagnaLon;
   const moonSub = getExactKPSubLords(moonLon);
 
   const dayOfWeek = refDate.getDay();

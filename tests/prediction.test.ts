@@ -8,7 +8,12 @@ import { calculateAshtakavarga } from '../src/lib/ashtakavarga';
 import { evaluateAllShastrasForTimeSpan, todaySpan } from '../src/lib/allShastraTimeSpanEngine';
 import { degreeTransits } from '../src/lib/gocharDegree';
 import { readThreeSigns } from '../src/lib/threeSigns';
-import { learnedMultipliers, type DayFeedback } from '../src/lib/dayFeedback';
+import { learnedAreaShift, learnedMultipliers, type DayFeedback } from '../src/lib/dayFeedback';
+import { calculateKPAstrology, kpShift } from '../src/lib/kpAstrologyEngine';
+import { calculateJaiminiCharaDasha } from '../src/lib/jaiminiSutramEngine';
+import { charaDashaAt, palmMeaning, rashiSees } from '../src/lib/shastraScores';
+import { yoginiAt } from '../src/lib/yoginiDasha';
+import { timeEffect } from '../src/lib/birthTimeTrust';
 import { dashaLordsAt, rateBirthTimes } from '../src/lib/birthTimeFromEvents';
 import { calculateVimshottariDasha } from '../src/lib/vimshottariDasha';
 
@@ -107,4 +112,82 @@ test('Birth time check uses the same dasha as the app and refuses random dates',
   }
   assert.ok(trusted <= 5, String(trusted));
   assert.equal(rateBirthTimes({ birthDateStr: d, birthTimeStr: t, city: DELHI, events: [] }), null);
+});
+
+const chartOf = (birthDateStr: string, birthTimeStr: string) => calculateVedicKundali({ name: 'x', birthDateStr, birthTimeStr, city: DELHI });
+
+test('Jaimini, KP and Nadi scores follow their own rules: they differ by person and move with time', () => {
+  const seen: Record<string, Set<number>> = { jaimini: new Set(), 'kp-system': new Set(), 'nandi-nadi': new Set() };
+  const moved: Record<string, number> = { jaimini: 0, 'kp-system': 0, 'nandi-nadi': 0 };
+  for (let i = 0; i < 14; i++) {
+    const p = person(`${1955 + i * 4}-0${(i % 9) + 1}-1${i % 10}`, `${String((i * 5) % 24).padStart(2, '0')}:20`);
+    const [a, b] = [p(new Date(2026, 0, 10)), p(new Date(2029, 6, 21))];
+    for (const id of Object.keys(seen)) {
+      const x = a.shastras.find((s) => s.id === id)!.score;
+      seen[id].add(x);
+      if (x !== b.shastras.find((s) => s.id === id)!.score) moved[id]++;
+    }
+  }
+  for (const id of Object.keys(seen)) {
+    assert.ok(seen[id].size >= 8, `${id} gives only ${seen[id].size} values`);
+    assert.ok(moved[id] >= 8, `${id} hardly moves in three years (${moved[id]})`);
+  }
+});
+
+test('KP uses its own ayanamsa', () => {
+  const k = chartOf('1990-05-15', '08:15');
+  const arcmin = kpShift(k) * 60;
+  assert.ok(arcmin > 5 && arcmin < 6.5, String(arcmin));
+  assert.ok(Math.abs(calculateKPAstrology(k).cusps[0].cuspDegree - k.lagnaLon - kpShift(k)) < 0.01);
+});
+
+test('Sign aspects and Chara dasha: aspects are mutual, sub-periods end in the sign itself', () => {
+  for (let a = 0; a < 12; a++) {
+    let n = 0;
+    for (let b = 0; b < 12; b++) {
+      assert.equal(rashiSees(a, b), rashiSees(b, a));
+      if (rashiSees(a, b)) n++;
+    }
+    assert.equal(n, 3);
+  }
+  const k = chartOf('1990-05-15', '08:15');
+  const first = calculateJaiminiCharaDasha(k, 1)[0];
+  const at = new Date(1990, 4, 15, 8, 15).getTime() + (first.years - 0.01) * 365.2425 * 86_400_000;
+  assert.deepEqual(charaDashaAt(k, new Date(at)), { main: k.lagnaRashiIndex, sub: k.lagnaRashiIndex });
+});
+
+test('Yogini dasha: starts from the birth star and repeats after 36 years', () => {
+  const year = 365.2425 * 86_400_000;
+  // अश्विनी = भ्रामरी, आर्द्रा = मंगला
+  assert.equal(yoginiAt(0.01, 0, 0).main.en, 'Bhramari');
+  assert.equal(yoginiAt(67, 0, 0).main.en, 'Mangala');
+  assert.deepEqual(yoginiAt(100, 0, 10 * year), yoginiAt(100, 0, 46 * year));
+  assert.equal(yoginiAt(0.0001, 0, 0.01 * year).sub.en, 'Bhramari');
+});
+
+test('Birth time in doubt: fine parts count less and nothing is called sure if the Lagna may change', () => {
+  const k = chartOf('1990-05-15', '08:15');
+  assert.deepEqual(timeEffect(k, undefined).weights, {});
+  assert.equal(timeEffect(k, 'exact').noteHi, null);
+  assert.ok(timeEffect(k, 'near').weights['kp-system'] < 1);
+  const rough = timeEffect(k, 'rough');
+  assert.ok(rough.lagnaMayChange && rough.noteHi && rough.weights.jaimini < 1);
+  assert.equal(readThreeSigns(1, 1, 1).level, 'sure');
+  assert.equal(readThreeSigns(1, 1, 1, { timeUnsure: true }).level, 'leaning');
+  assert.equal(readThreeSigns(1, 1, 1, { yogini: { vote: -1, hi: 'क', en: 'a' } }).level, 'leaning');
+  assert.equal(readThreeSigns(1, 1, 1, { yogini: { vote: 1, hi: 'क', en: 'a' } }).level, 'sure');
+});
+
+test('Palm score comes from what the lines mean, not from how dark they are', () => {
+  const good = { lifeLine: 'deep-long', headLine: 'straight', heartLine: 'curved-up', fateLine: 'clear-saturn', signs: [] } as const;
+  const weak = { lifeLine: 'chained', headLine: 'short-sharp', heartLine: 'straight-deep', fateLine: 'broken-shift', signs: ['island'] } as const;
+  assert.ok(palmMeaning(good as never, [{ strength: 60 }]) > palmMeaning(weak as never, [{ strength: 95 }]) + 15);
+});
+
+test('Answers for one part of life correct only that part, and only after enough answers', () => {
+  const day = (i: number) => ({ id: String(i), profileId: 'x', date: String(i), answer: 'yes', told: 1, scores: {}, areas: { career: { told: 1, real: -1 } } }) as DayFeedback;
+  assert.deepEqual(learnedAreaShift([1, 2, 3].map(day)), {});
+  const s = learnedAreaShift(Array.from({ length: 20 }, (_, i) => day(i)));
+  assert.ok(s.career < -3 && s.career >= -8);
+  assert.equal(s.wealth, undefined);
 });
