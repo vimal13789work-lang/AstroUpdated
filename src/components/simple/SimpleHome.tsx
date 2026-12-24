@@ -456,7 +456,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           </div>
 
           {/* पतली पिल्स: निशान + नाम + समय। लाल = अशुभ, पीला = सावधानी, हरा = शुभ, गहरा हरा = अति शुभ */}
-          <ul className="flex flex-wrap gap-1.5" aria-label="आज के शुभ-अशुभ समय">
+          <ul className="flex flex-wrap items-center gap-1.5" aria-label="आज के शुभ-अशुभ समय">
             {daytimeKaalList.map((row) => {
               const isActive = nowMinutes >= row.startMinutes && nowMinutes < row.endMinutes;
               const isPassed = nowMinutes >= row.endMinutes;
@@ -466,23 +466,23 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
                 <li
                   key={row.id}
                   title={`${style.labelHi}: ${row.guidanceHi}`}
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs leading-tight whitespace-nowrap ${style.className} ${
-                    isActive
-                      ? 'mx-1 my-0.5 shadow-[0_0_0_4px_#facc15,0_0_0_5px_#854d0e,0_0_12px_4px_rgba(250,204,21,0.6)]'
-                      : ''
-                  } ${isPassed ? 'opacity-60' : ''}`}
+                  className={isActive ? 'inline-flex items-center gap-1.5 rounded-md bg-yellow-400 p-1.5' : 'inline-flex'}
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span className="sr-only">{style.labelHi}:</span>
-                  <span className="font-bold">{pillName(row.nameHi)}</span>
-                  <span className="font-semibold tabular-nums">
-                    {pillTime(row.startMinutes)}–{pillTime(row.endMinutes)}
-                  </span>
-                  {isActive && (
-                    <span className="rounded-full bg-yellow-400 px-1.5 font-extrabold text-black">
-                      अभी
+                  <span className="inline-flex rounded-full bg-card">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs leading-tight whitespace-nowrap ${style.className} ${
+                      isPassed ? 'opacity-60' : ''
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span className="sr-only">{style.labelHi}:</span>
+                    <span className="font-bold">{pillName(row.nameHi)}</span>
+                    <span className="font-semibold tabular-nums">
+                      {pillTime(row.startMinutes)}–{pillTime(row.endMinutes)}
                     </span>
-                  )}
+                  </span>
+                  </span>
+                  {isActive && <span className="pr-1 text-xs font-extrabold text-black">अभी</span>}
                 </li>
               );
             })}
