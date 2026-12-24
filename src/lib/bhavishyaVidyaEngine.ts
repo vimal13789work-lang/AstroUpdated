@@ -2298,6 +2298,19 @@ export const EASY_DAY_NUMBER: Record<number, { day: EasyDayPair; care: EasyDayPa
   9: { day: ['अधूरे काम पूरे करने का दिन है।', 'A day to finish pending work.'], care: ['गुस्से में पुरानी बात न उठाएँ।', 'Do not raise old matters in anger.'], advice: ['एक पुराना काम पूरा करें और किसी की मदद करें।', 'Finish one old task and help someone.'] },
 };
 
+/** आज के अंक का रंग: अंक के ग्रह का मुख्य रंग (ANK_PLANET_TABLE के शुभ रंगों में से); ink = उस पर साफ़ दिखने वाला अक्षर */
+export const DAY_NUMBER_COLOR: Record<number, { name: EasyDayPair; hex: string; ink: string }> = {
+  1: { name: ['सुनहरा', 'Gold'], hex: '#E9A820', ink: '#2A1A00' },
+  2: { name: ['सफ़ेद', 'White'], hex: '#FFFFFF', ink: '#1A1423' },
+  3: { name: ['पीला', 'Yellow'], hex: '#FFD93B', ink: '#2A1F00' },
+  4: { name: ['नीला', 'Blue'], hex: '#1D5FD1', ink: '#FFFFFF' },
+  5: { name: ['हरा', 'Green'], hex: '#15803D', ink: '#FFFFFF' },
+  6: { name: ['गुलाबी', 'Pink'], hex: '#F9A8D4', ink: '#3B0A24' },
+  7: { name: ['हल्का पीला', 'Pale yellow'], hex: '#FFF3B0', ink: '#2A1F00' },
+  8: { name: ['गहरा नीला', 'Deep blue'], hex: '#1E2A5E', ink: '#FFFFFF' },
+  9: { name: ['लाल', 'Red'], hex: '#C81E1E', ink: '#FFFFFF' },
+};
+
 export function calculatePersonalCycle(
   ...args: Parameters<typeof calculatePersonalCycleCore>
 ): ReturnType<typeof calculatePersonalCycleCore> {
