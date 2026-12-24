@@ -17,6 +17,18 @@ export const ChartOnlyNotice: React.FC<{ kind: BodyPhotoKind }> = ({ kind }) => 
   const scans = useBodyScans();
   const isEn = languageMode === 'en';
   if (kind === 'face' ? scans.face?.facial.faceDetected : scans[kind]) return null;
+  if (scans.partial?.[kind])
+    return (
+      <p
+        role="note"
+        data-photo-partial={kind}
+        className="rounded-md border border-amber-600/50 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-sm leading-relaxed text-amber-950 dark:text-amber-100"
+      >
+        {isEn
+          ? `The ${PART[kind][1]} photos are not complete yet, so they are not counted. ${profile.isDefault ? 'The result below is a sample.' : 'The result below is from the kundali.'}`
+          : `${PART[kind][0]} की फ़ोटो अभी पूरी नहीं हुईं, इसलिए उनसे नतीजा नहीं बनाया। नीचे का नतीजा ${profile.isDefault ? 'नमूने की कुंडली का है' : 'कुंडली से है'}।`}
+      </p>
+    );
   if (profile.isDefault) return <SampleChartNotice />;
   return (
     <p

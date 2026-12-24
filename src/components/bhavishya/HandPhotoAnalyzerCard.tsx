@@ -3,36 +3,32 @@ import { plainHandReading } from '../../lib/plainReading';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
-  Camera,
   Check,
   Clock,
   Eye,
   Hand,
   Layers,
-  RefreshCw,
   ShieldCheck,
   Sliders,
   Trash2,
-  Upload,
 } from 'lucide-react';
 import type { AppLanguageMode } from '../../lib/i18n';
 import type { PalmSelection } from '../../lib/bhavishyaVidyaEngine';
 import type { KundaliData } from '../../lib/vedicKundali';
 import { formatDigits } from '../../lib/numeralUtils';
 import { useAppSettings } from '../../context/AppSettingsContext';
+import { palmCompleteness } from '../../lib/photoCompleteness';
+import { fullPhotoOf } from '../../lib/scanPhoto';
 import { useUserProfile } from '../../context/UserProfileContext';
 import {
-  analyzeHandPhotoOfflineAsync,
   compareHandsOffline,
-  compressHandImage,
   deleteHandPhotoReading,
   loadHandPhotoReadings,
+  savedPalms,
   loadImageElement,
   OPEN_SOURCE_ENGINES,
   recalculateAnalysisWithCalibration,
   renderPalmOverlayCanvas,
-  runMediaPipeHandDetection,
-  saveHandPhotoReading,
   warmOfflineHandEngine,
   type HandGeometryResult,
   type HandPhotoAnalysisResponse,
@@ -51,6 +47,9 @@ interface DualSlotState {
   analysis: HandPhotoAnalysisResponse | null;
 }
 
+/** अधूरी फ़ोटो वाले स्कैन यहाँ नहीं दिखते */
+const completeOnly = (list: SavedHandPhotoReading[]) => list.filter((r) => palmCompleteness(r.analysis).complete);
+
 const EMPTY_DUAL_SLOT: DualSlotState = {
   imageDataUrl: '',
   geometry: null,
@@ -67,31 +66,28 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
   const { activeProfileId: profileId } = useUserProfile();
   const fmt = useCallback((v: string | number) => formatDigits(v, numeralStyle), [numeralStyle]);
 
-  const uploadInputRef = useRef<HTMLInputElement | null>(null);
-  const cameraInputRef = useRef<HTMLInputElement | null>(null);
-  const leftInputRef = useRef<HTMLInputElement | null>(null);
-  const rightInputRef = useRef<HTMLInputElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const loadedImageRef = useRef<HTMLImageElement | null>(null);
 
   const [scanMode, setScanMode] = useState<'single' | 'compare'>('single');
-  const [handNote, setHandNote] = useState<'auto' | 'left' | 'right'>('auto');
   const [imageDataUrl, setImageDataUrl] = useState<string>('');
   const [geometry, setGeometry] = useState<HandGeometryResult | null>(null);
   const [savedGeoSummary, setSavedGeoSummary] = useState<
     SavedHandPhotoReading['geometrySummary'] | null
   >(null);
   const [analysis, setAnalysis] = useState<HandPhotoAnalysisResponse | null>(null);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const [appliedNotice, setAppliedNotice] = useState(false);
   const [calibrationOpen, setCalibrationOpen] = useState(false);
 
   // Dual-hand Left (Innate) vs Right (Karma) comparison slots
-  const [leftSlot, setLeftSlot] = useState<DualSlotState>(EMPTY_DUAL_SLOT);
-  const [rightSlot, setRightSlot] = useState<DualSlotState>(EMPTY_DUAL_SLOT);
-  const [dualBusy, setDualBusy] = useState<'left' | 'right' | null>(null);
+  // कुंडली के साथ सेव हुई बाईं और दाईं हथेली यहाँ अपने आप आ जाती हैं
+  const savedSlot = (side: 'left' | 'right'): DualSlotState => {
+    const r = savedPalms(profileId)[side];
+    return r && palmCompleteness(r.analysis).complete ? { imageDataUrl: r.thumbnailDataUrl, geometry: null, analysis: r.analysis } : EMPTY_DUAL_SLOT;
+  };
+  const [leftSlot] = useState<DualSlotState>(() => savedSlot('left'));
+  const [rightSlot] = useState<DualSlotState>(() => savedSlot('right'));
 
   // Canvas overlay toggles
   const [showCreaseFilter, setShowCreaseFilter] = useState(false);
@@ -101,9 +97,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
   const [showMounts, setShowMounts] = useState(true);
 
   const [modelState, setModelState] = useState<'idle' | 'caching' | 'ready' | 'fallback'>('idle');
-  const [savedReadings, setSavedReadings] = useState<SavedHandPhotoReading[]>(() =>
-    loadHandPhotoReadings(profileId)
-  );
+  const [savedReadings, setSavedReadings] = useState<SavedHandPhotoReading[]>(() => completeOnly(loadHandPhotoReadings(profileId)));
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -148,176 +142,10 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
     setModelState(ok ? 'ready' : 'fallback');
   };
 
-  const runFullAnalysis = useCallback(
-    async (
-      img: HTMLImageElement,
-      thumbnailDataUrl: string,
-      sideNote: 'auto' | 'left' | 'right',
-      saveToHistory: boolean,
-      fullDataUrl?: string
-    ) => {
-      setIsAnalyzing(true);
-      setErrorMsg(null);
-      try {
-        const detectedGeo = await runMediaPipeHandDetection(img);
-        setGeometry(detectedGeo);
-        setSavedGeoSummary(null);
-        setModelState(detectedGeo ? 'ready' : (prev) => (prev === 'idle' ? 'fallback' : prev));
-
-        const result = await analyzeHandPhotoOfflineAsync({
-          img,
-          geometry: detectedGeo,
-          handNote: sideNote,
-          languageMode,
-          kundali,
-        });
-        setAnalysis(result);
-
-        // Auto-populate matching side in Dual-Hand Comparison
-        if (result.isValidHand && fullDataUrl) {
-          if (result.detectedSide === 'left') {
-            setLeftSlot({ imageDataUrl: fullDataUrl, geometry: detectedGeo, analysis: result });
-          } else if (result.detectedSide === 'right') {
-            setRightSlot({ imageDataUrl: fullDataUrl, geometry: detectedGeo, analysis: result });
-          }
-        }
-
-        if (saveToHistory && result.isValidHand) {
-          const entry: SavedHandPhotoReading = {
-            profileId,
-            id: `palm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            createdAt: new Date().toISOString(),
-            handNote: sideNote,
-            languageMode,
-            thumbnailDataUrl,
-            geometrySummary: detectedGeo
-              ? {
-                  element: detectedGeo.element,
-                  elementLabelHi: detectedGeo.elementLabelHi,
-                  elementLabelEn: detectedGeo.elementLabelEn,
-                  palmAspectRatio: detectedGeo.palmAspectRatio,
-                  digitRatio2D4D: detectedGeo.digitRatio2D4D,
-                  thumbSpreadDeg: detectedGeo.thumbSpreadDeg,
-                  handedness: detectedGeo.handedness,
-                }
-              : undefined,
-            analysis: result,
-          };
-          setSavedReadings(saveHandPhotoReading(entry));
-        }
-      } catch (err) {
-        setErrorMsg(
-          err instanceof Error
-            ? err.message
-            : isEn
-              ? 'Unable to analyze this image locally.'
-              : 'इस फ़ोटो का स्थानीय विश्लेषण नहीं हो सका।'
-        );
-      } finally {
-        setIsAnalyzing(false);
-      }
-    },
-    [isEn, kundali, languageMode, profileId]
-  );
-
-  const handleFileSelected = async (file: File | null | undefined) => {
-    if (!file) return;
-    setErrorMsg(null);
-    setAppliedNotice(false);
-    setIsAnalyzing(true);
-
-    try {
-      const payload = await compressHandImage(file, 1024, 0.85);
-      const img = await loadImageElement(payload.dataUrl);
-      loadedImageRef.current = img;
-      setImageDataUrl(payload.dataUrl);
-      await runFullAnalysis(img, payload.thumbnailDataUrl, handNote, true, payload.dataUrl);
-    } catch (err) {
-      setIsAnalyzing(false);
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isEn
-            ? 'Could not open image file.'
-            : 'फ़ोटो फ़ाइल खोली नहीं जा सकी।'
-      );
-    }
-  };
-
-  const handleDualFileSelected = async (
-    side: 'left' | 'right',
-    file: File | null | undefined
-  ) => {
-    if (!file) return;
-    setDualBusy(side);
-    setErrorMsg(null);
-    try {
-      const payload = await compressHandImage(file, 1024, 0.85);
-      const img = await loadImageElement(payload.dataUrl);
-      const detectedGeo = await runMediaPipeHandDetection(img);
-      const result = await analyzeHandPhotoOfflineAsync({
-        img,
-        geometry: detectedGeo,
-        handNote: side,
-        languageMode,
-        kundali,
-      });
-      const slotData: DualSlotState = {
-        imageDataUrl: payload.dataUrl,
-        geometry: detectedGeo,
-        analysis: result,
-      };
-      if (side === 'left') setLeftSlot(slotData);
-      else setRightSlot(slotData);
-
-      if (result.isValidHand) {
-        setSavedReadings(
-          saveHandPhotoReading({
-            profileId,
-            id: `palm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            createdAt: new Date().toISOString(),
-            handNote: side,
-            languageMode,
-            thumbnailDataUrl: payload.thumbnailDataUrl,
-            geometrySummary: detectedGeo
-              ? {
-                  element: detectedGeo.element,
-                  elementLabelHi: detectedGeo.elementLabelHi,
-                  elementLabelEn: detectedGeo.elementLabelEn,
-                  palmAspectRatio: detectedGeo.palmAspectRatio,
-                  digitRatio2D4D: detectedGeo.digitRatio2D4D,
-                  thumbSpreadDeg: detectedGeo.thumbSpreadDeg,
-                  handedness: detectedGeo.handedness,
-                }
-              : undefined,
-            analysis: result,
-          })
-        );
-      }
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isEn
-            ? 'Could not process hand image.'
-            : 'फ़ोटो का विश्लेषण नहीं हो सका।'
-      );
-    } finally {
-      setDualBusy(null);
-    }
-  };
-
   const dualComparison = useMemo(() => {
     if (!leftSlot.analysis || !rightSlot.analysis) return null;
     return compareHandsOffline(leftSlot.analysis, rightSlot.analysis, languageMode);
   }, [leftSlot.analysis, rightSlot.analysis, languageMode]);
-
-  const handleReanalyze = async (nextHandNote?: 'auto' | 'left' | 'right') => {
-    const img = loadedImageRef.current;
-    if (!img) return;
-    const effectiveSide = nextHandNote ?? handNote;
-    await runFullAnalysis(img, '', effectiveSide, false);
-  };
 
   const handleCalibrateLine = <K extends keyof Omit<PalmSelection, 'signs'>>(
     key: K,
@@ -338,30 +166,19 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
     setTimeout(() => setAppliedNotice(false), 3000);
   };
 
-  const handleReset = () => {
-    loadedImageRef.current = null;
-    setImageDataUrl('');
-    setGeometry(null);
-    setSavedGeoSummary(null);
-    setAnalysis(null);
-    setErrorMsg(null);
-    setAppliedNotice(false);
-    setCalibrationOpen(false);
-  };
-
   const handleLoadSaved = (item: SavedHandPhotoReading) => {
     setScanMode('single');
     setErrorMsg(null);
     setAppliedNotice(false);
-    setHandNote(item.handNote);
     setAnalysis(item.analysis);
-    setGeometry(null);
+    const full = fullPhotoOf(item.thumbnailDataUrl);
+    setGeometry(full?.geometry ?? null);
     setSavedGeoSummary(item.geometrySummary ?? null);
     if (item.thumbnailDataUrl) {
-      loadImageElement(item.thumbnailDataUrl)
+      loadImageElement(full?.dataUrl ?? item.thumbnailDataUrl)
         .then((img) => {
           loadedImageRef.current = img;
-          setImageDataUrl(item.thumbnailDataUrl);
+          setImageDataUrl(full?.dataUrl ?? item.thumbnailDataUrl);
         })
         .catch(() => {
           setImageDataUrl('');
@@ -378,7 +195,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
   }, []);
 
   const handleDeleteSaved = (id: string) => {
-    setSavedReadings(deleteHandPhotoReading(id, profileId));
+    setSavedReadings(completeOnly(deleteHandPhotoReading(id, profileId)));
   };
 
   return (
@@ -436,40 +253,6 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
             </button>
           </div>
 
-          {scanMode === 'single' && (
-            <div
-              className="inline-flex items-center p-0.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container"
-              role="group"
-              aria-label={isEn ? 'Hand selection' : 'हाथ चुनें'}
-            >
-              {(
-                [
-                  { id: 'auto', hi: 'स्वतः', en: 'Auto' },
-                  { id: 'left', hi: 'बायाँ', en: 'Left' },
-                  { id: 'right', hi: 'दायाँ', en: 'Right' },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => {
-                    setHandNote(opt.id);
-                    if (loadedImageRef.current) {
-                      void handleReanalyze(opt.id);
-                    }
-                  }}
-                  className={`px-2.5 py-1.5 rounded text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
-                    handNote === opt.id
-                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
-                  }`}
-                >
-                  {isEn ? opt.en : opt.hi}
-                </button>
-              ))}
-            </div>
-          )}
-
           <button
             type="button"
             onClick={handlePrepareOffline}
@@ -499,49 +282,6 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
         </div>
       </div>
 
-      {/* Hidden File Inputs */}
-      <input
-        ref={uploadInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          void handleFileSelected(e.target.files?.[0]);
-          e.target.value = '';
-        }}
-      />
-      <input
-        ref={cameraInputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="hidden"
-        onChange={(e) => {
-          void handleFileSelected(e.target.files?.[0]);
-          e.target.value = '';
-        }}
-      />
-      <input
-        ref={leftInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          void handleDualFileSelected('left', e.target.files?.[0]);
-          e.target.value = '';
-        }}
-      />
-      <input
-        ref={rightInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          void handleDualFileSelected('right', e.target.files?.[0]);
-          e.target.value = '';
-        }}
-      />
-
       {scanMode === 'compare' ? (
         /* -------------------------------------------------------------------
          * DUAL-HAND COMPARISON MODE (Left Innate vs Right Karma)
@@ -555,14 +295,12 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
                   slot: leftSlot,
                   titleHi: 'बायाँ हाथ (जन्मजात / स्वाभाविक प्रवृत्ति)',
                   titleEn: 'Left Hand (Innate / Birth Potential)',
-                  inputRef: leftInputRef,
                 },
                 {
                   side: 'right' as const,
                   slot: rightSlot,
                   titleHi: 'दायाँ हाथ (कर्म / वर्तमान जीवन दिशा)',
                   titleEn: 'Right Hand (Active Karma / Current Path)',
-                  inputRef: rightInputRef,
                 },
               ] as const
             ).map((cfg) => (
@@ -574,26 +312,6 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
                   <span className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
                     {isEn ? cfg.titleEn : cfg.titleHi}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => cfg.inputRef.current?.click()}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0"
-                  >
-                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>
-                      {dualBusy === cfg.side
-                        ? isEn
-                          ? 'Scanning...'
-                          : 'स्कैन...'
-                        : cfg.slot.analysis
-                          ? isEn
-                            ? 'Replace'
-                            : 'बदलें'
-                          : isEn
-                            ? 'Upload Photo'
-                            : 'फ़ोटो अपलोड'}
-                    </span>
-                  </button>
                 </div>
 
                 {cfg.slot.imageDataUrl && cfg.slot.analysis ? (
@@ -621,8 +339,8 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
                 ) : (
                   <div className="py-6 text-center text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant border border-dashed border-light-outline-variant/70 dark:border-dark-outline-variant/70 rounded">
                     {isEn
-                      ? 'Upload this palm to compare innate tendencies vs. active karma.'
-                      : 'तुलना के लिए इस हाथ की फ़ोटो अपलोड करें।'}
+                      ? 'Complete the photos of this hand above to see the comparison.'
+                      : 'ऊपर इस हाथ की फ़ोटो पूरी करें, तब तुलना दिखेगी।'}
                   </div>
                 )}
               </div>
@@ -724,81 +442,9 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
           {/* Left: Guided Framing Dropzone OR Live Canvas */}
           <div className="lg:col-span-6 flex flex-col gap-3">
             {!imageDataUrl ? (
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDragging(true);
-                }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setIsDragging(false);
-                  void handleFileSelected(e.dataTransfer.files?.[0]);
-                }}
-                className={`flex-1 min-h-[300px] rounded-md border border-dashed p-5 flex flex-col items-center justify-center text-center gap-4 transition-colors ${
-                  isDragging
-                    ? 'border-light-primary dark:border-dark-primary bg-light-surface-container dark:bg-dark-surface-container'
-                    : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/40'
-                }`}
-              >
-                {/* Guided Palm Alignment Silhouette */}
-                <svg
-                  viewBox="0 0 140 160"
-                  className="w-24 h-28 text-light-primary/70 dark:text-dark-primary/70"
-                  aria-hidden="true"
-                >
-                  <rect
-                    x="6"
-                    y="6"
-                    width="128"
-                    height="148"
-                    rx="10"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                    strokeDasharray="4 4"
-                    opacity="0.45"
-                  />
-                  <path
-                    d="M46,142 L43,108 C34,100 28,89 24,79 C21,72 26,67 31,71 L40,79 L40,44 C40,39 48,39 48,44 L49,70 L54,30 C55,25 63,25 63,30 L64,67 L71,25 C72,20 80,20 80,25 L79,68 L87,35 C89,30 97,31 96,36 L92,76 L102,52 C104,47 110,49 108,54 L99,94 C98,114 92,131 86,142 Z"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                  />
-                </svg>
-
-                <div className="flex flex-col gap-1 max-w-sm">
-                  <p className="text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
-                    {isEn
-                      ? 'Frame Open Palm Inside Guide'
-                      : 'गाइड फ्रेम अनुसार खुली हथेली की फ़ोटो लें'}
-                  </p>
-                  <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-                    {isEn
-                      ? 'Even daylight · Plain backdrop · Fingers slightly relaxed · Zero cloud upload.'
-                      : 'साफ दिन की रोशनी · सादा बैकग्राउंड · पाँचों उंगलियाँ सीधी व स्पष्ट · १००% ऑफ़लाइन।'}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => uploadInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity"
-                  >
-                    <Upload className="w-4 h-4" aria-hidden="true" />
-                    <span>{isEn ? 'Upload Photo' : 'फ़ोटो चुनें'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => cameraInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface text-xs font-semibold whitespace-nowrap shrink-0 hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
-                  >
-                    <Camera className="w-4 h-4" aria-hidden="true" />
-                    <span>{isEn ? 'Take Photo' : 'कैमरा खोलें'}</span>
-                  </button>
-                </div>
-              </div>
+              <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isEn ? 'The photo picture is not stored; the result is on the side.' : 'फ़ोटो की तस्वीर सेव नहीं है; नतीजा साथ में दिया है।'}
+              </p>
             ) : (
               <div className="flex flex-col gap-3 h-full">
                 {/* Overlay Layer Toggles */}
@@ -865,22 +511,6 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => uploadInputRef.current?.click()}
-                      className="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0"
-                    >
-                      {isEn ? 'Retake' : 'बदलें'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleReset}
-                      className="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error dark:hover:text-dark-error whitespace-nowrap shrink-0"
-                    >
-                      {isEn ? 'Clear' : 'हटाएँ'}
-                    </button>
-                  </div>
                 </div>
 
                 {/* Rendered Palm Canvas */}
@@ -889,16 +519,6 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
                     ref={canvasRef}
                     className="max-w-full max-h-[400px] w-auto h-auto object-contain block"
                   />
-                  {isAnalyzing && (
-                    <div className="absolute inset-0 bg-black/55 flex flex-col items-center justify-center gap-2 text-white text-xs font-medium">
-                      <RefreshCw className="w-5 h-5 animate-spin" aria-hidden="true" />
-                      <span>
-                        {isEn
-                          ? 'Aligning palm & running DoG valley crease scan...'
-                          : 'हथेली सीधी कर DoG वैली क्रीज़ स्कैन जारी...'}
-                      </span>
-                    </div>
-                  )}
                 </div>
 
                 {/* Line Legend + Quality Gate Readout */}
@@ -930,22 +550,6 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
                   )}
                 </div>
 
-                {analysis && analysis.imageQualityScore < 65 && (
-                  <div className="rounded border border-light-secondary/60 dark:border-dark-secondary/60 bg-light-secondary-container/40 dark:bg-dark-secondary-container/25 px-3 py-2 text-xs text-light-on-surface dark:text-dark-on-surface flex items-center justify-between gap-2">
-                    <span>
-                      {isEn
-                        ? 'Low lighting/blur detected. Retaking in daylight improves crease accuracy.'
-                        : 'रोशनी या स्पष्टता कम है — दिन की रोशनी में पुनः फ़ोटो लेने से सटीकता बढ़ेगी।'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => cameraInputRef.current?.click()}
-                      className="px-2.5 py-1 rounded bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary font-semibold whitespace-nowrap shrink-0"
-                    >
-                      {isEn ? 'Retake' : 'पुनः लें'}
-                    </button>
-                  </div>
-                )}
               </div>
             )}
 

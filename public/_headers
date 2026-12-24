@@ -2,7 +2,7 @@
   X-Content-Type-Options: nosniff
   X-DNS-Prefetch-Control: off
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), payment=()
+  Permissions-Policy: camera=(self), microphone=(), payment=()
 
 /assets/*.js
   Cache-Control: public, max-age=31536000, immutable

@@ -46,7 +46,7 @@ import {
 } from './bhavishyaVidyaEngine';
 import { computeDailyRashifal } from './dailyRashifal';
 import { buildUnifiedLifeForecastReport } from './dashaGocharAshtakavargaEngine';
-import { loadHandPhotoReadings } from './handPhotoEngine';
+import { savedPalms } from './handPhotoEngine';
 import { loadSamudrikaReadings } from './samudrikaPhotoEngine';
 import type { AppLanguageMode } from './i18n';
 import { calculateJaiminiProfile } from './jaiminiSutramEngine';
@@ -536,22 +536,23 @@ export function evaluateAllShastrasForTimeSpan(
   );
 
   // Check if user has real saved Palm / Thumb scans on device
-  const savedPalms = loadHandPhotoReadings();
-  const latestPalm = savedPalms[0];
+  // दोनों हाथ हों तो दोनों का औसत; लिखा हुआ नतीजा दाएँ (कर्म वाले) हाथ का
+  const scans = loadBodyScans();
+  const bothPalms = [scans.rightPalm, scans.leftPalm].filter((r) => r !== undefined);
+  const latestPalm = bothPalms[0];
+  const palmLines = bothPalms.flatMap((r) => r.majorLines);
   const fallbackPalm = analyzeHastarekha(getRecommendedPalmSelection(kundali));
-  const palmUsedReal = Boolean(latestPalm?.analysis?.isValidHand);
+  const palmUsedReal = Boolean(latestPalm?.isValidHand);
 
-  const savedThumbs = loadAngoothaReadings();
-  const latestThumb = savedThumbs[0];
+  const latestThumb = scans.thumb ? { result: scans.thumb } : undefined;
   const fallbackThumbId = getRecommendedThumbPattern(kundali);
-  const thumbUsedReal = Boolean(latestThumb?.result?.isValidThumb);
+  const thumbUsedReal = latestThumb !== undefined;
   const effectiveThumbMeta = latestThumb
     ? THUMB_PATTERNS[latestThumb.result.primaryPattern]
     : THUMB_PATTERNS[fallbackThumbId];
 
-  const savedSamudrika = loadSamudrikaReadings();
-  const latestSamudrika = savedSamudrika[0];
-  const samudrikaUsedReal = Boolean(latestSamudrika?.result?.isValidSubject);
+  const latestSamudrika = scans.face ? { result: scans.face } : undefined;
+  const samudrikaUsedReal = latestSamudrika !== undefined;
 
   // Aggregate scores per Shastra across checkpoints
   const avgDashaScore = calibrateScore('parashari-dasha', Math.round(
@@ -638,8 +639,7 @@ export function evaluateAllShastrasForTimeSpan(
   const palmScore = calibrateScore('hastarekha', palmUsedReal
     ? clamp(
         Math.round(
-          latestPalm.analysis.majorLines.reduce((acc, l) => acc + l.strength, 0) /
-            Math.max(1, latestPalm.analysis.majorLines.length)
+          palmLines.reduce((acc, l) => acc + l.strength, 0) / Math.max(1, palmLines.length)
         )
       )
     : clamp(fallbackPalm.verdict.goodPct));
@@ -969,10 +969,10 @@ export function evaluateAllShastrasForTimeSpan(
       usesRealScan: palmUsedReal,
       statusLabelHi: palmScore >= 68 ? 'सबल रेखाएँ' : 'संतुलित',
       statusLabelEn: palmScore >= 68 ? 'Strong Lines' : 'Balanced',
-      headlineHi: palmUsedReal ? latestPalm.analysis.headline : fallbackPalm.verdict.titleHi,
-      headlineEn: palmUsedReal ? latestPalm.analysis.headline : fallbackPalm.verdict.titleEn,
-      detailHi: palmUsedReal ? latestPalm.analysis.overallSummary : fallbackPalm.summaryHi,
-      detailEn: palmUsedReal ? latestPalm.analysis.overallSummary : fallbackPalm.summaryEn,
+      headlineHi: latestPalm ? latestPalm.headline : fallbackPalm.verdict.titleHi,
+      headlineEn: latestPalm ? latestPalm.headline : fallbackPalm.verdict.titleEn,
+      detailHi: latestPalm ? latestPalm.overallSummary : fallbackPalm.summaryHi,
+      detailEn: latestPalm ? latestPalm.overallSummary : fallbackPalm.summaryEn,
       keyFactorHi: palmUsedReal ? 'डिवाइस पर सहेजे गए हस्त स्कैन से लिया गया' : 'कुंडली पर्वत समन्वय आधारित',
       keyFactorEn: palmUsedReal ? 'Using your saved on-device palm scan' : 'Synced to natal palm mounts',
       plainLanguageHi: palmUsedReal

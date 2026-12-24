@@ -932,7 +932,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-DNS-Prefetch-Control', 'off');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), payment=()');
+    res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), payment=()');
     next();
   });
 

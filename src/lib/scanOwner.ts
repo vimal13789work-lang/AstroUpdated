@@ -42,3 +42,16 @@ export function addOwned<T extends { id: string; profileId?: string }>(all: T[],
 export function announceScansChanged(): void {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(BODY_SCANS_CHANGED_EVENT));
 }
+
+/** फ़ोटो की पहचान, ताकि वही फ़ोटो दोबारा देने पर दो न गिनी जाए */
+export function photoId(img: { src: string }): string {
+  let h = 5381;
+  const { src } = img;
+  for (let i = 0; i < src.length; i++) h = ((h * 33) ^ src.charCodeAt(i)) >>> 0;
+  return `${h.toString(36)}${src.length.toString(36)}`;
+}
+
+/** नई फ़ोटो पहले; वही फ़ोटो दोबारा हो तो नई वाली पढ़ाई रहे */
+export function uniqueSamples<T extends { id: string }>(samples: T[], max: number): T[] {
+  return samples.filter((s, i) => samples.findIndex((x) => x.id === s.id) === i).slice(0, max);
+}

@@ -1,4 +1,5 @@
-import { addOwned, announceScansChanged, ownedBy, readActiveProfileId } from './scanOwner';
+import { addOwned, announceScansChanged, ownedBy, photoId, readActiveProfileId, uniqueSamples } from './scanOwner';
+import { isFrontFace } from './photoCompleteness';
 import { attachFacePlain, type PlainReading, withPlain } from './plainReading';
 /**
  * ============================================================================
@@ -168,6 +169,72 @@ export interface SamudrikaPhotoAnalysisResult {
   highlightsEn: string[];
   overlayFaceLandmarks?: NormalizedLandmark[];
   overlayPoseLandmarks?: NormalizedLandmark[];
+  /** जितनी फ़ोटो मिलाकर यह नतीजा बना, उन सबका सार */
+  samples?: FaceSample[];
+}
+
+export interface FaceSample {
+  id: string;
+  /** ऊपर-नीचे और बाएँ-दाएँ कितना मुड़ा है; + यानी बायाँ गाल सामने */
+  yaw: number;
+  pitch: number;
+  neutral: number;
+  light: number;
+  glare: boolean;
+  hairline: boolean;
+  quality: number;
+  /** चेहरे की चौड़ाई पिक्सेल में, जब फ़ोटो की लंबी भुजा 640 हो */
+  width: number;
+  moles: SamudrikaDetectedMole[];
+  selection: SamudrikaSelection;
+  /** पूरा शरीर दिखा हो तो उसकी नाप */
+  body?: SamudrikaBodyMetrics;
+}
+
+export const MAX_FACE_PHOTOS = 8;
+
+/**
+ * एक ही चेहरे की कई फ़ोटो: बनावट सिर्फ़ सीधी, सहज फ़ोटो के वोट से; तिल वही जो दो अलग फ़ोटो में दिखे,
+ * ताकि छाया या दाग तिल न बन जाए; देह की नाप पूरे शरीर वाली फ़ोटो से।
+ */
+export function mergeFacePhotos(list: SamudrikaPhotoAnalysisResult[]): SamudrikaPhotoAnalysisResult {
+  const samples = uniqueSamples(list.flatMap((r) => r.samples ?? []), MAX_FACE_PHOTOS);
+  if (samples.length < 2) return { ...list[0], samples };
+  const front = samples.filter(isFrontFace);
+  const pool = front.length > 0 ? front : samples;
+  const vote = <K extends 'faceShape' | 'eyes' | 'nose' | 'foreheadLines'>(key: K): SamudrikaSelection[K] => {
+    const tally = new Map<SamudrikaSelection[K], number>();
+    for (const s of pool) tally.set(s.selection[key], (tally.get(s.selection[key]) ?? 0) + s.quality);
+    return [...tally.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  };
+  const seenIn = (label: string) => samples.filter((s) => s.moles.some((m) => m.labelEn === label)).length;
+  const moles = samples
+    .flatMap((s) => s.moles)
+    .filter((m, i, all) => all.findIndex((x) => x.labelEn === m.labelEn) === i && seenIn(m.labelEn) >= 2)
+    .sort((a, b) => b.contrastStrength - a.contrastStrength);
+  const selection: SamudrikaSelection = {
+    foreheadLines: vote('foreheadLines'), faceShape: vote('faceShape'), eyes: vote('eyes'), nose: vote('nose'), moleLocation: moles[0]?.location ?? 'none',
+  };
+  // दिखाने के लिए सीधी फ़ोटो, जो मिले-जुले नतीजे के सबसे पास हो
+  const rank = (r: SamudrikaPhotoAnalysisResult) => {
+    const v = r.facial.validity;
+    const own = { yaw: v.yawDeg, pitch: v.pitchDeg, neutral: v.expressionNeutralityPct, light: v.lightingUniformityPct, glare: v.glassesGlareDetected, width: 999 };
+    const same = (['foreheadLines', 'faceShape', 'eyes', 'nose'] as const).filter((k) => r.recommendedSelection[k] === selection[k]).length;
+    return (r.facial.faceDetected ? 200 : 0) + (isFrontFace(own as FaceSample) ? 100 : 0) - Math.abs(v.yawDeg) + same * 5;
+  };
+  const base = [...list].sort((a, b) => rank(b) - rank(a))[0];
+  const moleHi = moles.length > 0 ? `दो फ़ोटो में मिला तिल: ${moles[0].labelHi}।` : 'मुख पर कोई पक्का तिल नहीं मिला।';
+  const moleEn = moles.length > 0 ? `Mole seen in two photos: ${moles[0].labelEn}.` : 'No mole confirmed in two photos.';
+  return {
+    ...base,
+    samples,
+    recommendedSelection: selection,
+    facial: { ...base.facial, detectedMoles: moles },
+    body: samples.find((s) => s.body)?.body ?? base.body,
+    summaryHi: base.summaryHi.replace(/(त्वचा-सत्यापित तिल: [^।]*।|दो फ़ोटो में मिला तिल: [^।]*।|मुख पर कोई [^।]*।)$/, moleHi),
+    summaryEn: base.summaryEn.replace(/(Verified Til: [^.]*\.|Clear facial skin [^.]*\.|Mole seen [^.]*\.|No mole [^.]*\.)$/, moleEn),
+    plain: undefined,
+  };
 }
 
 export interface SavedSamudrikaPhotoReading {
@@ -1448,7 +1515,7 @@ async function analyzeSamudrikaPhotoOfflineCore(params: {
         : `Forehead Planetary Lines: ${foreheadScan.planetaryLines.filter((l) => l.status === 'clear').length}/7 clear`,
   ];
 
-  return {
+  const out: SamudrikaPhotoAnalysisResult = {
     isValidSubject,
     detectedScope: scope,
     engineStatus: engineReady ? 'mediapipe-ready' : 'canvas-fallback',
@@ -1527,6 +1594,23 @@ async function analyzeSamudrikaPhotoOfflineCore(params: {
     overlayFaceLandmarks: faceLms,
     overlayPoseLandmarks: poseLms,
   };
+  out.samples = [
+    {
+      id: photoId(img),
+      yaw: faceDetected ? poseAngles.yawDeg : 0,
+      pitch: poseAngles.pitchDeg,
+      neutral: blendEval.neutralityPct,
+      light: lightEval.lightingUniformityPct,
+      glare: lightEval.glassesGlareDetected,
+      hairline: triBhag.hairlineSource !== 'estimated',
+      quality: imageQualityScore,
+      width: faceLms && faceDetected ? Math.round(distLm(faceLms[234], faceLms[454], w, h)) : 0,
+      moles: detectedMoles,
+      selection: recommendedSelection,
+      body: poseDetected && fullBodyVisible ? out.body : undefined,
+    },
+  ];
+  return out;
 }
 
 /**

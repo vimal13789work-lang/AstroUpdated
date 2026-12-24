@@ -98,7 +98,11 @@ const VerdictBody: React.FC = () => {
       </div>
       {!bodyScans.palm && !bodyScans.thumb && !bodyScans.face && (
         <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          {isEn
+          {Object.values(bodyScans.partial ?? {}).some(Boolean)
+            ? isEn
+              ? 'The photos given are not complete yet, so the body result is from the kundali. Add the missing photos where you save the kundali.'
+              : 'दी हुई फ़ोटो अभी पूरी नहीं हुईं, इसलिए शरीर वाला नतीजा कुंडली से बना है। कुंडली वाले पॉपअप में देखें कि कौन सी फ़ोटो बाकी है।'
+            : isEn
             ? 'No palm, thumb or face photo has been given; the body result is from the kundali. Add photos where you save the kundali and they will count here.'
             : 'हथेली, अंगूठे या चेहरे की फ़ोटो नहीं दी गई है, इसलिए शरीर वाला नतीजा कुंडली से बना है। कुंडली सेव करने वाले पॉपअप में फ़ोटो जोड़ेंगे तो वह भी यहाँ गिनी जाएगी।'}
         </p>

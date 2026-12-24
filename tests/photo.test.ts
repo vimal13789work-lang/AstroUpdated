@@ -3,7 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readThumbRidges } from '../src/lib/thumbRidges';
 import { buildPalmRidgeFieldFromRgba, tracePalmLine } from '../src/lib/cvCalibration';
-import { computeHandGeometry } from '../src/lib/handPhotoEngine';
+import { computeHandGeometry, type PalmPart } from '../src/lib/handPhotoEngine';
+import { faceCompleteness, palmCompleteness, thumbCompleteness } from '../src/lib/photoCompleteness';
+import { photoId, uniqueSamples } from '../src/lib/scanOwner';
 
 const W = 256;
 const H = 320;
@@ -57,4 +59,49 @@ test('Palm: the same hand measures the same in a wide or tall photo', () => {
   const wide = computeHandGeometry(pts.map((p) => ({ ...p, x: p.x / 1.7 })) as never, 'Right', 0.9, 1.7);
   assert.equal(square.palmAspectRatio, wide.palmAspectRatio);
   assert.equal(square.element, wide.element);
+});
+
+const palmSample = (id: string, clear: PalmPart[], close = true, quality = 80) => ({
+  id, clear, close, quality,
+  mappings: { lifeLine: 'long-deep', headLine: 'straight', heartLine: 'curved', fateLine: 'absent' } as never,
+  signs: [], strengths: { heart: 70, head: 60, life: 65, fate: 40, sun: 40 },
+});
+
+test('Palm list: every part must be found, a faint line is accepted only after more clear photos', () => {
+  const most: PalmPart[] = ['heart', 'head', 'life', 'thumb', 'fingers'];
+  assert.equal(palmCompleteness(null).complete, false);
+  assert.equal(palmCompleteness({ samples: undefined }).complete, false);
+  assert.ok(palmCompleteness({ samples: [palmSample('a', [...most, 'fate', 'sun'])] }).complete, 'one photo with everything is enough');
+  const one = palmCompleteness({ samples: [palmSample('a', most)] });
+  assert.equal(one.complete, false);
+  assert.ok(one.askHi);
+  assert.equal(palmCompleteness({ samples: [palmSample('a', most, false), palmSample('b', most, false)] }).complete, false, 'far photos settle nothing');
+  const two = palmCompleteness({ samples: [palmSample('a', most), palmSample('b', most)] });
+  assert.ok(two.complete);
+  assert.ok(two.parts.find((p) => p.id === 'fate')!.faint);
+  const noThumb = [1, 2, 3, 4, 5].map((n) => palmSample(String(n), ['heart', 'head', 'life', 'fate', 'sun', 'fingers']));
+  assert.equal(palmCompleteness({ samples: noThumb }).complete, false, 'the thumb is never skipped');
+});
+
+test('Thumb list: the pattern needs two agreeing photos, plus tip and joint', () => {
+  const s = (id: string, pattern: string, joint: boolean) => ({ id, quality: 80, ridges: true, pattern, confidence: 80, tip: true, joint: joint ? {} : null }) as never;
+  assert.equal(thumbCompleteness({ samples: [s('a', 'shankh', true)] }).complete, false);
+  assert.equal(thumbCompleteness({ samples: [s('a', 'shankh', true), s('b', 'chakra', false)] }).complete, false);
+  assert.equal(thumbCompleteness({ samples: [s('a', 'shankh', false), s('b', 'shankh', false)] }).complete, false);
+  assert.ok(thumbCompleteness({ samples: [s('a', 'shankh', true), s('b', 'shankh', false)] }).complete);
+});
+
+test('Face list: front, forehead and both sides are needed; full body is optional', () => {
+  const s = (id: string, yaw: number, extra = {}) => ({ id, yaw, pitch: 0, neutral: 85, light: 80, glare: false, hairline: true, quality: 80, width: 300, moles: [], selection: {}, ...extra }) as never;
+  assert.equal(faceCompleteness({ samples: [s('a', 0)] }).complete, false);
+  assert.equal(faceCompleteness({ samples: [s('a', 0), s('b', 25), s('c', 30)] }).complete, false, 'both photos from the same side');
+  assert.ok(faceCompleteness({ samples: [s('a', 0), s('b', 25), s('c', -25)] }).complete);
+  assert.equal(faceCompleteness({ samples: [s('a', 0, { hairline: false }), s('b', 25), s('c', -25)] }).complete, false);
+  assert.equal(faceCompleteness({ samples: [s('a', 0, { width: 60 }), s('b', 25), s('c', -25)] }).complete, false, 'face too small');
+});
+
+test('The same photo given twice counts once', () => {
+  assert.deepEqual(uniqueSamples([{ id: 'x', n: 1 }, { id: 'x', n: 2 }, { id: 'y', n: 3 }], 8).map((x) => x.n), [1, 3]);
+  assert.equal(photoId({ src: 'data:abc' }), photoId({ src: 'data:abc' }));
+  assert.notEqual(photoId({ src: 'data:abc' }), photoId({ src: 'data:abd' }));
 });

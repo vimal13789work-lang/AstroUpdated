@@ -6,9 +6,8 @@ import {
   type FamilyRelationHi,
 } from '../../context/UserProfileContext';
 import type { AppLanguageMode } from '../../lib/i18n';
-import { removeAllPhotosOf, removePhotosOf, type BodyPhotoKind } from '../../lib/scanPhoto';
+import { hasAnyPhoto, removeAllPhotosOf, removePhotosOf, type PhotoSlot } from '../../lib/scanPhoto';
 import { loadBirthYear, saveBirthYear } from '../../lib/reverseChart';
-import { loadBodyScans } from '../../lib/bodyScans';
 import { BodyPhotoPicker, type PendingPhotos } from '../common/BodyPhotoPicker';
 
 export type KundaliModalMode = 'single' | 'matchmaking' | 'edit';
@@ -30,7 +29,7 @@ const SAMPLE_BIRTH = { date: '1995-08-15', time: '07:30' };
 
 /** सेव होते ही रुकी हुई फ़ोटो उसी व्यक्ति के नाम लगें */
 function applyPhotos(pending: PendingPhotos, profileId: string): void {
-  (Object.keys(pending) as BodyPhotoKind[]).forEach((kind) => {
+  (Object.keys(pending) as PhotoSlot[]).forEach((kind) => {
     const item = pending[kind];
     if (item === 'remove') removePhotosOf(kind, profileId);
     else item?.save(profileId);
@@ -149,9 +148,8 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
     setEditTime(target.isDefault ? '' : target.birthTimeStr);
     setEditCityId(target.cityId);
     setEditGotra(target.gotra || '');
-    const scans = loadBodyScans(target.id);
     const year = loadBirthYear(target.id);
-    setBirthUnknown(Boolean(target.isDefault && (scans.palm || scans.thumb || scans.face || year)));
+    setBirthUnknown(Boolean(target.isDefault && (hasAnyPhoto(target.id) || year)));
     setYearOnly(year ? String(year) : '');
   }, [isOpen, editProfileId, savedProfiles]);
 

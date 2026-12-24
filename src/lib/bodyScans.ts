@@ -3,8 +3,8 @@
  * सारी स्क्रीनें और ‘सब मिलाकर नतीजा’ यहीं से पढ़ते हैं, इसलिए हर जगह एक ही स्कैन लगता है।
  */
 import type { KundaliData } from './vedicKundali';
-import { loadHandPhotoReadings, type HandPhotoAnalysisResponse } from './handPhotoEngine';
-import { loadAngoothaReadings, type AngoothaAnalysisResult } from './angoothaPhotoEngine';
+import { savedPalms, type HandPhotoAnalysisResponse } from './handPhotoEngine';
+import { savedThumbs, type AngoothaAnalysisResult } from './angoothaPhotoEngine';
 import { loadSamudrikaReadings, type SamudrikaPhotoAnalysisResult } from './samudrikaPhotoEngine';
 import {
   getRecommendedPalmSelection,
@@ -15,19 +15,34 @@ import {
   type ThumbPatternId,
 } from './bhavishyaVidyaEngine';
 import { readActiveProfileId } from './scanOwner';
+import { faceCompleteness, palmCompleteness, thumbCompleteness } from './photoCompleteness';
 
 export interface BodyScans {
+  /** मुख्य हथेली: दायाँ (कर्म वाला) हाथ हो तो वही, नहीं तो बायाँ */
   palm?: HandPhotoAnalysisResponse;
+  leftPalm?: HandPhotoAnalysisResponse;
+  rightPalm?: HandPhotoAnalysisResponse;
   thumb?: AngoothaAnalysisResult;
   face?: SamudrikaPhotoAnalysisResult;
+  /** फ़ोटो दी है पर सूची पूरी नहीं हुई, इसलिए नतीजे में अभी नहीं गिनी */
+  partial?: { palm: boolean; thumb: boolean; face: boolean };
 }
 
-/** इस व्यक्ति का सबसे नया सही स्कैन; स्कैन न हो तो खाली। */
+/** इस व्यक्ति के वे स्कैन जिनकी सूची पूरी है। अधूरी फ़ोटो से कोई नतीजा नहीं बनता। */
 export function loadBodyScans(profileId: string = readActiveProfileId()): BodyScans {
+  const hands = savedPalms(profileId);
+  const thumbs = savedThumbs(profileId);
+  const latestFace = loadSamudrikaReadings(profileId)[0]?.result;
+  const ready = (a?: HandPhotoAnalysisResponse) => (a && palmCompleteness(a).complete ? a : undefined);
+  const readyThumb = (a?: AngoothaAnalysisResult) => (a && thumbCompleteness(a).complete ? a : undefined);
+  const leftPalm = ready(hands.left?.analysis);
+  const rightPalm = ready(hands.right?.analysis);
+  const palm = rightPalm ?? leftPalm;
+  const thumb = readyThumb(thumbs.right?.result) ?? readyThumb(thumbs.left?.result);
+  const face = latestFace && faceCompleteness(latestFace).complete ? latestFace : undefined;
   return {
-    palm: loadHandPhotoReadings(profileId).find((r) => r.analysis?.isValidHand)?.analysis,
-    thumb: loadAngoothaReadings(profileId).find((r) => r.result?.isValidThumb)?.result,
-    face: loadSamudrikaReadings(profileId).find((r) => r.result?.isValidSubject)?.result,
+    palm, leftPalm, rightPalm, thumb, face,
+    partial: { palm: !palm && Boolean(hands.left || hands.right), thumb: !thumb && Boolean(thumbs.left || thumbs.right), face: !face && Boolean(latestFace) },
   };
 }
 

@@ -2,14 +2,12 @@ import { PlainMeaning } from '../common/PlainMeaning';
 import { plainFaceReading } from '../../lib/plainReading';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Camera,
   Check,
   RefreshCw,
   ScanFace,
   ShieldCheck,
   Sliders,
   Trash2,
-  Upload,
   X,
 } from 'lucide-react';
 import type { AppLanguageMode } from '../../lib/i18n';
@@ -18,14 +16,16 @@ import type { SamudrikaSelection } from '../../lib/bhavishyaVidyaEngine';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { formatDigits } from '../../lib/numeralUtils';
-import { compressHandImage, loadImageElement } from '../../lib/handPhotoEngine';
+import { loadImageElement } from '../../lib/handPhotoEngine';
+import { faceCompleteness } from '../../lib/photoCompleteness';
+import { fullPhotoOf } from '../../lib/scanPhoto';
 import {
   analyzeSamudrikaPhotoOffline,
   deleteSamudrikaReading,
   loadSamudrikaReadings,
+  mergeFacePhotos,
   renderSamudrikaOverlayCanvas,
   SAMUDRIKA_ENGINE_CATALOG,
-  saveSamudrikaReading,
   warmSamudrikaEngines,
   type SamudrikaPhotoAnalysisResult,
   type SamudrikaScanMode,
@@ -38,6 +38,9 @@ interface SamudrikaPhotoAnalyzerCardProps {
   onApplySamudrikaSelection: (sel: SamudrikaSelection) => void;
 }
 
+/** अधूरी फ़ोटो वाले स्कैन यहाँ नहीं दिखते */
+const completeOnly = (list: SavedSamudrikaPhotoReading[]) => list.filter((r) => faceCompleteness(r.result).complete);
+
 export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProps> = ({
   languageMode,
   kundali,
@@ -48,16 +51,15 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
   const { activeProfileId: profileId } = useUserProfile();
   const fmt = useCallback((v: string | number) => formatDigits(v, numeralStyle), [numeralStyle]);
 
-  const uploadInputRef = useRef<HTMLInputElement | null>(null);
-  const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const loadedImgRef = useRef<HTMLImageElement | null>(null);
 
+  /** बड़ी फ़ोटो पास हो तभी दोबारा जाँच हो सकती है; सेव सिर्फ़ छोटी तस्वीर होती है */
+  const [canRescan, setCanRescan] = useState(false);
   const [scanMode, setScanMode] = useState<SamudrikaScanMode>('auto');
   const [imageDataUrl, setImageDataUrl] = useState<string>('');
   const [result, setResult] = useState<SamudrikaPhotoAnalysisResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
-  const [isDragging, setIsDragging] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [appliedNotice, setAppliedNotice] = useState<boolean>(false);
 
@@ -72,9 +74,7 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
   const [showMoleMarkers, setShowMoleMarkers] = useState<boolean>(true);
   const [showTriBhagGuides, setShowTriBhagGuides] = useState<boolean>(true);
 
-  const [savedReadings, setSavedReadings] = useState<SavedSamudrikaPhotoReading[]>(() =>
-    loadSamudrikaReadings(profileId)
-  );
+  const [savedReadings, setSavedReadings] = useState<SavedSamudrikaPhotoReading[]>(() => completeOnly(loadSamudrikaReadings(profileId)));
 
   // Warm MediaPipe FaceLandmarker + PoseLandmarker silently in background
   useEffect(() => {
@@ -97,9 +97,8 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
   const runAnalysis = useCallback(
     async (
       img: HTMLImageElement,
-      thumbnailDataUrl: string,
+      current: SamudrikaPhotoAnalysisResult | null,
       nextMode: SamudrikaScanMode,
-      shouldSave: boolean,
       hairlineFracOverride?: number | null,
       dismissedOverride?: SamudrikaSelection['moleLocation'][]
     ) => {
@@ -115,20 +114,17 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
           manualHairlineFrac: hairlineFracOverride ?? undefined,
           dismissedMoleLocations: dismissedOverride ?? [],
         });
-        setResult(analyzed);
-        if (analyzed.isValidSubject) {
-          onApplySamudrikaSelection(analyzed.recommendedSelection);
-          if (shouldSave) {
-            const updated = saveSamudrikaReading({
-              profileId,
-              scanMode: nextMode,
-              languageMode,
-              thumbnailDataUrl,
-              result: analyzed,
-            });
-            setSavedReadings(updated);
-          }
-        }
+        if (!analyzed.facial.faceDetected) throw new Error('no face');
+        const merged = mergeFacePhotos(current ? [analyzed, current] : [analyzed]);
+        // हटाया हुआ तिल दूसरी फ़ोटो से वापस न आए
+        const moles = merged.facial.detectedMoles.filter((m) => !(dismissedOverride ?? []).includes(m.location));
+        const next = {
+          ...merged,
+          facial: { ...merged.facial, detectedMoles: moles },
+          recommendedSelection: { ...merged.recommendedSelection, moleLocation: moles[0]?.location ?? ('none' as const) },
+        };
+        setResult(next);
+        onApplySamudrikaSelection(next.recommendedSelection);
       } catch (err) {
         console.error('[SamudrikaPhotoAnalyzerCard]', err);
         setErrorMsg(
@@ -140,33 +136,7 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
         setIsAnalyzing(false);
       }
     },
-    [languageMode, kundali, onApplySamudrikaSelection, isEn, profileId]
-  );
-
-  const handleFile = useCallback(
-    async (file: File) => {
-      if (!file.type.startsWith('image/')) {
-        setErrorMsg(
-          isEn
-            ? 'Please choose a valid image file (JPG, PNG, WEBP).'
-            : 'कृपया एक मान्य छवि फ़ाइल (JPG, PNG, WEBP) चुनें।'
-        );
-        return;
-      }
-      setErrorMsg(null);
-      setManualHairlinePct(null);
-      setDismissedMoles([]);
-      try {
-        const compressed = await compressHandImage(file, 960);
-        const img = await loadImageElement(compressed.dataUrl);
-        loadedImgRef.current = img;
-        setImageDataUrl(compressed.dataUrl);
-        await runAnalysis(img, compressed.thumbnailDataUrl, scanMode, true, null, []);
-      } catch {
-        setErrorMsg(isEn ? 'Failed to load image file.' : 'छवि लोड करने में समस्या आई।');
-      }
-    },
-    [isEn, runAnalysis, scanMode]
+    [languageMode, kundali, onApplySamudrikaSelection, isEn]
   );
 
   const handleReAnalyze = async (
@@ -178,9 +148,8 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
     if (loadedImgRef.current && imageDataUrl) {
       await runAnalysis(
         loadedImgRef.current,
-        imageDataUrl,
+        result,
         nextMode,
-        false,
         hairPct !== null ? hairPct / 100 : null,
         dismissed
       );
@@ -201,13 +170,15 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
   };
 
   const handleLoadSaved = (saved: SavedSamudrikaPhotoReading) => {
-    setImageDataUrl(saved.thumbnailDataUrl);
+    const full = fullPhotoOf(saved.thumbnailDataUrl)?.dataUrl;
+    setCanRescan(Boolean(full));
+    setImageDataUrl(full ?? saved.thumbnailDataUrl);
     setResult(saved.result);
     setScanMode(saved.scanMode);
     setManualHairlinePct(null);
     setDismissedMoles([]);
     onApplySamudrikaSelection(saved.result.recommendedSelection);
-    loadImageElement(saved.thumbnailDataUrl)
+    loadImageElement(full ?? saved.thumbnailDataUrl)
       .then((img) => {
         loadedImgRef.current = img;
         if (canvasRef.current) {
@@ -231,7 +202,7 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
   }, []);
 
   const handleDeleteSaved = (id: string) => {
-    setSavedReadings(deleteSamudrikaReading(id, profileId));
+    setSavedReadings(completeOnly(deleteSamudrikaReading(id, profileId)));
   };
 
   return (
@@ -259,29 +230,6 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
           </p>
         </div>
 
-        {/* Scan Mode Selector */}
-        <div className="flex flex-wrap gap-1.5 shrink-0">
-          {(
-            [
-              { id: 'auto', hi: 'स्वतः (मुख + शरीर)', en: 'Auto (Face + Body)' },
-              { id: 'face', hi: 'मुख व ललाट', en: 'Face & Forehead' },
-              { id: 'body', hi: 'शरीर मुद्रा', en: 'Body Frame' },
-            ] as { id: SamudrikaScanMode; hi: string; en: string }[]
-          ).map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => void handleReAnalyze(m.id)}
-              className={`px-2.5 py-1.5 rounded-md border text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                scanMode === m.id
-                  ? 'border-light-primary dark:border-dark-primary bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary'
-                  : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface-variant dark:text-dark-on-surface-variant'
-              }`}
-            >
-              {isEn ? m.en : m.hi}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* Upload / Camera Dropzone + Live Canvas Preview */}
@@ -289,22 +237,7 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
         {/* Left: Dropzone / Canvas Preview */}
         <div className="lg:col-span-5 flex flex-col gap-3">
           <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragging(false);
-              const f = e.dataTransfer.files?.[0];
-              if (f) void handleFile(f);
-            }}
-            className={`rounded-xl border-2 border-dashed p-3 flex flex-col items-center justify-center gap-3 min-h-[240px] transition-colors ${
-              isDragging
-                ? 'border-light-primary dark:border-dark-primary bg-light-primary/5 dark:bg-dark-primary/10'
-                : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface'
-            }`}
+            className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-3 flex flex-col items-center justify-center gap-3"
           >
             {imageDataUrl ? (
               <div className="w-full flex flex-col items-center gap-2">
@@ -360,65 +293,13 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
                 </div>
               </div>
             ) : (
-              <div className="text-center flex flex-col items-center gap-2 py-6 px-3">
-                <ScanFace className="w-10 h-10 text-light-primary dark:text-dark-primary opacity-85" />
-                <p className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
-                  {isEn
-                    ? 'Drop portrait or full-body photo here'
-                    : 'यहाँ फ्रंट फेस या पूरे शरीर का साफ़ फ़ोटो चुनें या खींचें'}
-                </p>
-                <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xs">
-                  {isEn
-                    ? 'Neutral face without glasses and front daylight yield peak 3D & Tri-Bhag accuracy.'
-                    : 'बिना चश्मे, तटस्थ मुद्रा और सामने की रोशनी से ३D व त्रिभाग गणना सर्वाधिक सटीक होती है।'}
-                </p>
-              </div>
+              <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isEn ? 'The photo picture is not stored; the result is on the side.' : 'फ़ोटो की तस्वीर सेव नहीं है; नतीजा साथ में दिया है।'}
+              </p>
             )}
 
-            <input
-              ref={uploadInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void handleFile(f);
-                e.target.value = '';
-              }}
-            />
-            <input
-              ref={cameraInputRef}
-              type="file"
-              accept="image/*"
-              capture="user"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void handleFile(f);
-                e.target.value = '';
-              }}
-            />
-
             <div className="flex flex-wrap items-center justify-center gap-2 w-full">
-              <button
-                type="button"
-                onClick={() => uploadInputRef.current?.click()}
-                disabled={isAnalyzing}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-              >
-                <Upload className="w-3.5 h-3.5" />
-                <span>{isEn ? 'Upload Photo' : 'फ़ोटो चुनें'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => cameraInputRef.current?.click()}
-                disabled={isAnalyzing}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-semibold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-              >
-                <Camera className="w-3.5 h-3.5" />
-                <span>{isEn ? 'Use Camera' : 'कैमरा खोलें'}</span>
-              </button>
-              {imageDataUrl && loadedImgRef.current && (
+              {canRescan && imageDataUrl && (
                 <>
                   <button
                     type="button"

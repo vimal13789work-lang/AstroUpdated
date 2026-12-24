@@ -415,7 +415,8 @@ test('A real palm or thumb scan counts, belongs to one person, and a guess never
   };
   try {
     const line = (key: string, strength: number) => ({ key, nameHi: key, nameEn: key, appearance: '', strength, interpretation: '' });
-    const palm = (s: number) => ({ isValidHand: true, majorLines: ['life', 'head', 'heart', 'fate', 'sun'].map((k) => line(k, s)), lineMappings: {} });
+    const all = ['life', 'head', 'heart', 'fate', 'sun', 'thumb', 'fingers'];
+    const palm = (s: number, clear = all) => ({ isValidHand: true, majorLines: ['life', 'head', 'heart', 'fate', 'sun'].map((k) => line(k, s)), lineMappings: {}, samples: [{ clear }] });
     const base = { createdAt: '', handNote: 'auto', languageMode: 'hi', thumbnailDataUrl: '' };
     store.set('surya_panchang_active_family_id_v1', 'a');
     store.set('surya_panchang_family_profiles_v1', JSON.stringify([{ id: 'a', relationHi: 'स्वयं' }, { id: 'b' }]));
@@ -426,6 +427,11 @@ test('A real palm or thumb scan counts, belongs to one person, and a guess never
     saveHandPhotoReading({ ...base, id: 'new-b', profileId: 'b', analysis: palm(30) } as never);
     assert.equal(loadBodyScans('a').palm?.majorLines[0].strength, 60);
     assert.equal(loadBodyScans('b').palm?.majorLines[0].strength, 30);
+
+    // अधूरी फ़ोटो से नतीजा नहीं बनता, सिर्फ़ बताया जाता है कि बाकी है
+    saveHandPhotoReading({ ...base, id: 'half-c', profileId: 'c', analysis: palm(50, all.slice(1)) } as never);
+    assert.equal(loadBodyScans('c').palm, undefined);
+    assert.equal(loadBodyScans('c').partial?.palm, true);
 
     const p = setup(0);
     const none = buildCombinedVerdict(p);

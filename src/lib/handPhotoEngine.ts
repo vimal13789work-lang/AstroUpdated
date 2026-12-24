@@ -1,4 +1,4 @@
-import { addOwned, announceScansChanged, ownedBy, readActiveProfileId } from './scanOwner';
+import { addOwned, announceScansChanged, ownedBy, photoId, readActiveProfileId, uniqueSamples } from './scanOwner';
 import { attachHandPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * 100% Offline Client-Side Hand Geometry, Valley-Crease & Palmistry Engine
@@ -157,8 +157,25 @@ export interface HandPhotoAnalysisResponse {
   /** फ़ोटो पर असली मिली रेखाएँ (0..1), ऊपर खींचकर दिखाने के लिए */
   linePaths?: Record<'heart' | 'head' | 'life' | 'fate', { x: number; y: number }[]>;
   calibratedByUser?: boolean;
+  /** एक ही हाथ की जितनी फ़ोटो मिलाकर यह नतीजा बना, उन सबका सार */
+  samples?: PalmSample[];
   disclaimer: string;
 }
+
+export type PalmPart = 'heart' | 'head' | 'life' | 'fate' | 'sun' | 'thumb' | 'fingers';
+
+export interface PalmSample {
+  id: string;
+  quality: number;
+  /** इस फ़ोटो में कौन-कौन सा हिस्सा साफ़ मिला */
+  clear: PalmPart[];
+  /** हथेली काफ़ी पास और फ़ोटो साफ़ है, यानी न दिखी रेखा सच में हल्की हो सकती है */
+  close: boolean;
+  mappings: Omit<PalmSelection, 'signs'>;
+  signs: PalmSelection['signs'];
+  strengths: Record<string, number>;
+}
+
 
 export interface SavedHandPhotoReading {
   id: string;
@@ -1134,10 +1151,11 @@ export function alignPalmImageAndLandmarks(
 }
 
 /** सीधी की हुई हथेली में मुख्य रेखाएँ कहाँ होती हैं (u = कनिष्ठा की ओर, v = ऊपर; इकाई = कलाई से मध्यमा की जड़) */
-function palmLineBands(lm: NormalizedLandmark[], w: number, h: number): { heart: PalmBand; head: PalmBand; life: PalmBand; fate: PalmBand } {
+function palmLineBands(lm: NormalizedLandmark[], w: number, h: number): { heart: PalmBand; head: PalmBand; life: PalmBand; fate: PalmBand; sun: PalmBand } {
   const L = Math.hypot((lm[9].x - lm[0].x) * w, (lm[9].y - lm[0].y) * h);
   const side = lm[17].x >= lm[5].x ? 1 : -1;
   const at = (u: number, v: number): NormalizedPt => ({ x: lm[0].x + (u * side * L) / w, y: lm[0].y - (v * L) / h });
+  const ringU = (((lm[13].x - lm[0].x) * w) / L) * side;
   const web = lerpPoint(lm[2], lm[5], 0.6);
   const start = { x: web.x + (0.05 * side * L) / w, y: web.y };
   return {
@@ -1145,6 +1163,7 @@ function palmLineBands(lm: NormalizedLandmark[], w: number, h: number): { heart:
     head: [start, at(0, 0.66), at(0.36, 0.46), L * 0.14],
     life: [start, at(0.1, 0.47), at(-0.06, 0.08), L * 0.15],
     fate: [at(0.07, 0.15), at(0.05, 0.5), at(0.02, 0.84), L * 0.06],
+    sun: [at(ringU * 0.9, 0.5), at(ringU * 0.95, 0.7), at(ringU, 0.88), L * 0.05],
   };
 }
 
@@ -1181,7 +1200,7 @@ export function extractAlignedRgbaAndSetup(
     lines.head, // 1 head
     lines.life, // 2 life
     lines.fate, // 3 fate
-    [guides.sun[0], lerpPoint(guides.sun[0], guides.sun[1], 0.5), guides.sun[1]], // 4 sun
+    lines.sun, // 4 sun
     [guides.mercury[0], guides.mercury[1], guides.mercury[2]], // 5 mercury
     [
       lerpPoint(activeLm[17], activeLm[0], 0.58),
@@ -1393,6 +1412,8 @@ function analyzeHandPhotoOfflineCore(input: OfflineAnalysisInput): HandPhotoAnal
     tiltCorrectedDeg,
     mountZones: setup.mountZones,
     workerRes,
+    palmPx: palmPixels(img, geometry),
+    photo: photoId(img),
     toPhoto,
   });
 }
@@ -1423,9 +1444,14 @@ async function analyzeHandPhotoOfflineAsyncCore(
     tiltCorrectedDeg,
     mountZones: setup.mountZones,
     workerRes,
+    palmPx: palmPixels(img, geometry),
+    photo: photoId(img),
     toPhoto,
   });
 }
+
+const palmPixels = (img: HTMLImageElement, g: HandGeometryResult | null) =>
+  g ? Math.hypot((g.landmarks[9].x - g.landmarks[0].x) * img.naturalWidth, (g.landmarks[9].y - g.landmarks[0].y) * img.naturalHeight) : 0;
 
 function synthesizeHandPhotoResponse(params: {
   geometry: HandGeometryResult | null;
@@ -1435,6 +1461,9 @@ function synthesizeHandPhotoResponse(params: {
   tiltCorrectedDeg: number;
   mountZones: MountZone[];
   workerRes: PalmWorkerResult;
+  /** फ़ोटो में कलाई से मध्यमा की जड़ तक कितने पिक्सेल */
+  palmPx: number;
+  photo: string;
   toPhoto?: (p: { x: number; y: number }) => { x: number; y: number };
 }): HandPhotoAnalysisResponse {
   const {
@@ -1445,6 +1474,8 @@ function synthesizeHandPhotoResponse(params: {
     tiltCorrectedDeg,
     mountZones,
     workerRes,
+    palmPx,
+    photo,
     toPhoto,
   } = params;
   const field = workerRes.summary;
@@ -1917,6 +1948,19 @@ function synthesizeHandPhotoResponse(params: {
     signs,
   };
 
+  // "साफ़ मिली" की सीमाएँ: असली हथेलियों पर बिना रेखा वाली त्वचा इतना नहीं देती
+  const found = (st: CreasePathTraceStats, mag: number, unbroken: number) => st.meanMag >= mag && st.continuityScore >= unbroken;
+  const inFrame = (ids: number[]) =>
+    Boolean(geometry) && ids.every((i) => { const q = geometry!.landmarks[i]; return q.x > 0.01 && q.x < 0.99 && q.y > 0.01 && q.y < 0.99; });
+  const clearParts: PalmPart[] = [];
+  if (found(heartStats, 55, 0.9)) clearParts.push('heart');
+  if (found(headStats, 50, 0.85)) clearParts.push('head');
+  if (found(lifeStats, 52, 0.88)) clearParts.push('life');
+  if (fateShared <= 0.4 && found(fateStats, 47, 0.88)) clearParts.push('fate');
+  if (found(sunStats, 42, 0.88)) clearParts.push('sun');
+  if (inFrame([1, 2, 3, 4])) clearParts.push('thumb');
+  if (inFrame([0, 8, 12, 16, 20])) clearParts.push('fingers');
+
   const thin = (st: CreasePathTraceStats) => (st.path ?? []).filter((_, i) => i % 3 === 0 || i === 47).map((p) => toPhoto!(p));
   const linePaths =
     toPhoto && lifeStats.path
@@ -2040,6 +2084,19 @@ function synthesizeHandPhotoResponse(params: {
     kundaliCorrelation,
     lineMappings,
     linePaths,
+    samples: geometry
+      ? [
+          {
+            id: photo,
+            quality: imageQualityScore,
+            clear: clearParts,
+            close: palmPx >= 150 && imageQualityScore >= 60,
+            mappings: { lifeLine, headLine, heartLine, fateLine },
+            signs,
+            strengths: Object.fromEntries(majorLines.map((l) => [l.key, l.strength])),
+          },
+        ]
+      : undefined,
     disclaimer: pick(
       languageMode,
       'यह विश्लेषण 100% आपके डिवाइस पर ऑफ़लाइन चलता है (MediaPipe + DoG वैली स्कैनर)। हस्तरेखा आत्म-चिंतन व मार्गदर्शन का साधन है, चिकित्सा या अंतिम भविष्यवाणी नहीं।',
@@ -2304,6 +2361,64 @@ function writeAllHandPhotoReadings(next: SavedHandPhotoReading[]): void {
 
 export function loadHandPhotoReadings(profileId: string = readActiveProfileId()): SavedHandPhotoReading[] {
   return ownedBy(readAllHandPhotoReadings(), profileId);
+}
+
+export const MAX_PALM_PHOTOS = 8;
+
+/**
+ * एक ही हाथ की कई फ़ोटो से एक नतीजा: हर रेखा उन्हीं फ़ोटो से जिनमें वह साफ़ दिखी, साफ़ फ़ोटो का वोट भारी।
+ * चिह्न वही जो आधी से ज़्यादा फ़ोटो में दिखे। एक फ़ोटो की छाया या मोड़ नतीजा नहीं बदल पाता।
+ */
+export function mergePalmPhotos(list: HandPhotoAnalysisResponse[], languageMode: AppLanguageMode): HandPhotoAnalysisResponse {
+  const samples = uniqueSamples(list.flatMap((a) => a.samples ?? []), MAX_PALM_PHOTOS);
+  if (samples.length < 2) return { ...list[0], samples };
+  const weight = (s: PalmSample) => Math.max(1, s.quality - 30);
+  const total = samples.reduce((t, s) => t + weight(s), 0);
+  const seen = (part: PalmPart) => {
+    const ok = samples.filter((s) => s.clear.includes(part));
+    return ok.length > 0 ? ok : samples;
+  };
+  const vote = <K extends keyof PalmSample['mappings']>(key: K, part: PalmPart): PalmSample['mappings'][K] => {
+    const tally = new Map<PalmSample['mappings'][K], number>();
+    for (const s of seen(part)) tally.set(s.mappings[key], (tally.get(s.mappings[key]) ?? 0) + weight(s));
+    return [...tally.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  };
+  const mappings = {
+    lifeLine: vote('lifeLine', 'life'),
+    headLine: vote('headLine', 'head'),
+    heartLine: vote('heartLine', 'heart'),
+    fateLine: vote('fateLine', 'fate'),
+  };
+  const signs = [...new Set(samples.flatMap((s) => s.signs))].filter(
+    (x) => samples.reduce((t, s) => t + (s.signs.includes(x) ? weight(s) : 0), 0) > total / 2
+  );
+  // दिखाने के लिए वह फ़ोटो जो मिले-जुले नतीजे के सबसे पास हो
+  const same = (a: HandPhotoAnalysisResponse) => (Object.keys(mappings) as (keyof typeof mappings)[]).filter((k) => a.lineMappings[k] === mappings[k]).length;
+  const base = [...list].sort((a, b) => same(b) - same(a) || b.imageQualityScore - a.imageQualityScore)[0];
+  const merged = recalculateAnalysisWithCalibrationCore(base, { ...mappings, signs }, languageMode);
+  const note = pick(languageMode, `${samples.length} फ़ोटो मिलाकर`, `${samples.length} photos combined`);
+  return {
+    ...merged,
+    calibratedByUser: base.calibratedByUser,
+    samples,
+    qualityNote: `${note} · ${base.qualityNote.replace(/^\d+ (फ़ोटो मिलाकर|photos combined) · /, '')}`,
+    majorLines: merged.majorLines.map((l) => {
+      const from = seen(l.key as PalmPart);
+      const w = from.reduce((t, s) => t + weight(s), 0);
+      return { ...l, strength: Math.round(from.reduce((t, s) => t + (s.strengths[l.key] ?? l.strength) * weight(s), 0) / w) };
+    }),
+    plain: undefined,
+  };
+}
+
+/** यह स्कैन किस हाथ का है; पुराने स्कैन जिनमें पता न चला हो, दायाँ माने जाते हैं */
+export const palmSideOf = (r: SavedHandPhotoReading): 'left' | 'right' =>
+  (r.handNote !== 'auto' ? r.handNote : r.analysis?.detectedSide) === 'left' ? 'left' : 'right';
+
+/** इस व्यक्ति के हर हाथ का सबसे नया स्कैन, पूरा हो या अधूरा */
+export function savedPalms(profileId: string = readActiveProfileId()): { left?: SavedHandPhotoReading; right?: SavedHandPhotoReading } {
+  const ok = loadHandPhotoReadings(profileId).filter((r) => r.analysis?.isValidHand);
+  return { left: ok.find((r) => palmSideOf(r) === 'left'), right: ok.find((r) => palmSideOf(r) === 'right') };
 }
 
 export function saveHandPhotoReading(entry: SavedHandPhotoReading): SavedHandPhotoReading[] {

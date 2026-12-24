@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
 import type { KundaliSubViewId } from '../../types/navigation';
 import { useBodyScans, useOnChartChange, useUserProfile } from '../../context/UserProfileContext';
@@ -21,6 +21,8 @@ import { ChartOnlyNotice } from '../common/ChartOnlyNotice';
 import { BodyChartCard } from '../common/BodyChartCard';
 import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
 import { SmallResultPill } from '../common/SmallResultPill';
+import { savedPhotoOf, type PhotoSlot } from '../../lib/scanPhoto';
+import { PhotoIntake } from '../common/PhotoIntake';
 import { HandPhotoAnalyzerCard } from './HandPhotoAnalyzerCard';
 import { AngoothaPhotoAnalyzerCard } from './AngoothaPhotoAnalyzerCard';
 import { SamudrikaPhotoAnalyzerCard } from './SamudrikaPhotoAnalyzerCard';
@@ -70,6 +72,20 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
     setSamudrikaSel(faceSelectionFor(kundali, scans));
   });
 
+  // नई फ़ोटो पूरी होते ही नतीजा उसी से
+  useEffect(() => {
+    setPalmSel(palmSelectionFor(kundali, scans));
+    setThumbPattern(thumbPatternFor(kundali, scans));
+    setSamudrikaSel(faceSelectionFor(kundali, scans));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scans]);
+
+  /** फ़ोटो वाला कार्ड हर नए स्कैन पर नए सिरे से खुले */
+  const scanKey = (slots: PhotoSlot[]) => [activeProfileId, ...slots.map((s) => savedPhotoOf(s, activeProfileId)?.id ?? '')].join('|');
+  // फ़ोटो पूरी न हों तो फ़ोटो वाला कार्ड नहीं, कुंडली वाला नक्शा दिखे
+  const palmMode = scans.palm ? hastarekhaMode : 'diagram';
+  const thumbMode = scans.thumb ? angoothaMode : 'diagram';
+
   const palmReport = useMemo(() => analyzeHastarekha(palmSel), [palmSel]);
   const nakshatraKpReport = useMemo(() => buildNakshatraKpReport(kundali), [kundali]);
   const samudrikaReport = useMemo(() => analyzeSamudrikaVidya(samudrikaSel), [samudrikaSel]);
@@ -89,6 +105,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
 
     return (
       <div className="flex flex-col gap-5">
+        <PhotoIntake slots={['palm-left', 'palm-right']} />
         <ChartOnlyNotice kind="palm" />
         <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
@@ -103,6 +120,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {scans.palm && (
               <div
                 className="inline-flex items-center p-0.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container"
                 role="tablist"
@@ -135,6 +153,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
                   {isEn ? 'Interactive Diagram' : 'रेखा मानचित्र'}
                 </button>
               </div>
+              )}
               <button
                 type="button"
                 onClick={() => setPalmSel(getRecommendedPalmSelection(kundali))}
@@ -145,9 +164,9 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
             </div>
           </div>
 
-          {hastarekhaMode === 'photo' ? (
+          {palmMode === 'photo' ? (
             <HandPhotoAnalyzerCard
-              key={activeProfileId}
+              key={scanKey(['palm-left', 'palm-right'])}
               languageMode={languageMode}
               kundali={kundali}
               onApplyLineMappings={(mappings) => {
@@ -523,6 +542,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
     const activeThumb = THUMB_PATTERNS[thumbPattern];
     return (
       <div className="flex flex-col gap-5">
+        <PhotoIntake slots={['thumb-left', 'thumb-right']} />
         <ChartOnlyNotice kind="thumb" />
         <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
@@ -537,6 +557,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {scans.thumb && (
               <div
                 className="inline-flex items-center p-0.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container"
                 role="tablist"
@@ -569,6 +590,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
                   {isEn ? 'Pattern Guide' : 'छाप गाइड'}
                 </button>
               </div>
+              )}
               <button
                 type="button"
                 onClick={() => setThumbPattern(getRecommendedThumbPattern(kundali))}
@@ -579,9 +601,9 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
             </div>
           </div>
 
-          {angoothaMode === 'photo' ? (
+          {thumbMode === 'photo' ? (
             <AngoothaPhotoAnalyzerCard
-              key={activeProfileId}
+              key={scanKey(['thumb-left', 'thumb-right'])}
               languageMode={languageMode}
               kundali={kundali}
               activePattern={thumbPattern}
@@ -706,13 +728,16 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
    * ----------------------------------------------------------------------- */
   return (
     <div className="flex flex-col gap-5">
+        <PhotoIntake slots={['face']} />
         <ChartOnlyNotice kind="face" />
+      {scans.face && (
       <SamudrikaPhotoAnalyzerCard
-              key={activeProfileId}
+        key={scanKey(['face'])}
         languageMode={languageMode}
         kundali={kundali}
         onApplySamudrikaSelection={(sel) => setSamudrikaSel(sel)}
       />
+      )}
 
       <BodyChartCard group="face" />
 

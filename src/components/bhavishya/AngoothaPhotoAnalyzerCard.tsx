@@ -3,7 +3,6 @@ import { plainThumbReading } from '../../lib/plainReading';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
-  Camera,
   Check,
   Compass,
   Crop,
@@ -12,7 +11,6 @@ import {
   ShieldCheck,
   Sliders,
   Trash2,
-  Upload,
 } from 'lucide-react';
 import type { AppLanguageMode } from '../../lib/i18n';
 import type { KundaliData } from '../../lib/vedicKundali';
@@ -20,7 +18,9 @@ import { THUMB_PATTERNS, type ThumbPatternId } from '../../lib/bhavishyaVidyaEng
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { formatDigits } from '../../lib/numeralUtils';
-import { compressHandImage, loadImageElement } from '../../lib/handPhotoEngine';
+import { loadImageElement } from '../../lib/handPhotoEngine';
+import { thumbCompleteness } from '../../lib/photoCompleteness';
+import { fullPhotoOf } from '../../lib/scanPhoto';
 import {
   analyzeThumbprintOfflineAsync,
   ANGOOTHA_ENGINE_INFO,
@@ -28,7 +28,8 @@ import {
   deleteAngoothaReading,
   loadAngoothaReadings,
   renderAngoothaOverlayCanvas,
-  saveAngoothaReading,
+  mergeThumbPhotos,
+  savedThumbs,
   type AngoothaAnalysisResult,
   type SavedAngoothaReading,
   type ThumbCaptureSource,
@@ -50,6 +51,9 @@ interface DualThumbSlot {
   result: AngoothaAnalysisResult | null;
 }
 
+/** अधूरी फ़ोटो वाले स्कैन यहाँ नहीं दिखते */
+const completeOnly = (list: SavedAngoothaReading[]) => list.filter((r) => thumbCompleteness(r.result).complete);
+
 const EMPTY_SLOT: DualThumbSlot = {
   imageDataUrl: '',
   result: null,
@@ -67,15 +71,13 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
   const { activeProfileId: profileId } = useUserProfile();
   const fmt = useCallback((v: string | number) => formatDigits(v, numeralStyle), [numeralStyle]);
 
-  const uploadInputRef = useRef<HTMLInputElement | null>(null);
-  const cameraInputRef = useRef<HTMLInputElement | null>(null);
-  const leftInputRef = useRef<HTMLInputElement | null>(null);
-  const rightInputRef = useRef<HTMLInputElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const loadedImageRef = useRef<HTMLImageElement | null>(null);
 
   const [scanMode, setScanMode] = useState<'single' | 'compare'>('single');
   const [sourceMode, setSourceMode] = useState<ThumbCaptureSource>('auto');
+  /** बड़ी फ़ोटो पास हो तभी दोबारा जाँच हो सकती है; सेव सिर्फ़ छोटी तस्वीर होती है */
+  const [canRescan, setCanRescan] = useState(false);
   const [thumbSide, setThumbSide] = useState<ThumbHandSide>('auto');
   const [flexibility, setFlexibility] = useState<ThumbFlexibility>('unspecified');
 
@@ -83,7 +85,6 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
   const [result, setResult] = useState<AngoothaAnalysisResult | null>(null);
   const [confirmedPattern, setConfirmedPattern] = useState<ThumbPatternId | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [appliedNotice, setAppliedNotice] = useState(false);
 
@@ -94,18 +95,19 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
   const [cropOffsetY, setCropOffsetY] = useState(50);
 
   // Dual Left vs Right Thumb Comparison Slots
-  const [leftSlot, setLeftSlot] = useState<DualThumbSlot>(EMPTY_SLOT);
-  const [rightSlot, setRightSlot] = useState<DualThumbSlot>(EMPTY_SLOT);
-  const [dualBusy, setDualBusy] = useState<'left' | 'right' | null>(null);
+  const savedSlot = (side: 'left' | 'right'): DualThumbSlot => {
+    const r = savedThumbs(profileId)[side];
+    return r && thumbCompleteness(r.result).complete ? { imageDataUrl: r.thumbnailDataUrl, result: r.result } : EMPTY_SLOT;
+  };
+  const [leftSlot] = useState<DualThumbSlot>(() => savedSlot('left'));
+  const [rightSlot] = useState<DualThumbSlot>(() => savedSlot('right'));
 
   // Canvas overlay layer controls
   const [ridgeFilter, setRidgeFilter] = useState(true);
   const [showOrientation, setShowOrientation] = useState(true);
   const [showSingularPoints, setShowSingularPoints] = useState(true);
 
-  const [savedReadings, setSavedReadings] = useState<SavedAngoothaReading[]>(() =>
-    loadAngoothaReadings(profileId)
-  );
+  const [savedReadings, setSavedReadings] = useState<SavedAngoothaReading[]>(() => completeOnly(loadAngoothaReadings(profileId)));
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -133,13 +135,10 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
   const runAnalysis = useCallback(
     async (
       img: HTMLImageElement,
-      thumbnailDataUrl: string,
       nextSource: ThumbCaptureSource,
       nextSide: ThumbHandSide,
       nextFlex: ThumbFlexibility,
-      shouldSave: boolean,
-      cropBox?: ThumbCropBox,
-      fullDataUrl?: string
+      cropBox?: ThumbCropBox
     ) => {
       setIsAnalyzing(true);
       setErrorMsg(null);
@@ -153,29 +152,13 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
           kundali,
           cropBox,
         });
-        setResult(analyzed);
+        if (!analyzed.isValidThumb) {
+          setErrorMsg(isEn ? 'The ridges are not clear this way; the earlier result is kept.' : 'ऐसे महीन रेखाएँ साफ़ नहीं दिखीं; पहले वाला नतीजा ही रखा है।');
+          return;
+        }
+        setResult((prev) => ({ ...analyzed, samples: mergeThumbPhotos(prev ? [analyzed, prev] : [analyzed]).samples }));
         setConfirmedPattern(analyzed.primaryPattern);
-        if (analyzed.isValidThumb) {
-          onDetectedPattern(analyzed.primaryPattern);
-          if (fullDataUrl) {
-            if (nextSide === 'left') setLeftSlot({ imageDataUrl: fullDataUrl, result: analyzed });
-            else if (nextSide === 'right')
-              setRightSlot({ imageDataUrl: fullDataUrl, result: analyzed });
-          }
-        }
-        if (shouldSave && analyzed.isValidThumb) {
-          const entry: SavedAngoothaReading = {
-            profileId,
-            id: `angootha_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            createdAt: new Date().toISOString(),
-            sourceMode: nextSource,
-            thumbSide: nextSide,
-            languageMode,
-            thumbnailDataUrl,
-            result: analyzed,
-          };
-          setSavedReadings(saveAngoothaReading(entry));
-        }
+        onDetectedPattern(analyzed.primaryPattern);
       } catch (err) {
         setErrorMsg(
           err instanceof Error
@@ -188,93 +171,8 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
         setIsAnalyzing(false);
       }
     },
-    [isEn, kundali, languageMode, onDetectedPattern, profileId]
+    [isEn, kundali, languageMode, onDetectedPattern]
   );
-
-  const handleFileSelected = async (file: File | null | undefined) => {
-    if (!file) return;
-    setErrorMsg(null);
-    setAppliedNotice(false);
-    setCropZoom(100);
-    setCropOffsetX(50);
-    setCropOffsetY(50);
-    setIsAnalyzing(true);
-
-    try {
-      const payload = await compressHandImage(file, 900, 0.88);
-      const img = await loadImageElement(payload.dataUrl);
-      loadedImageRef.current = img;
-      setImageDataUrl(payload.dataUrl);
-      runAnalysis(
-        img,
-        payload.thumbnailDataUrl,
-        sourceMode,
-        thumbSide,
-        flexibility,
-        true,
-        undefined,
-        payload.dataUrl
-      );
-    } catch (err) {
-      setIsAnalyzing(false);
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isEn
-            ? 'Could not open image file.'
-            : 'छवि फ़ाइल खोली नहीं जा सकी।'
-      );
-    }
-  };
-
-  const handleDualFileSelected = async (
-    side: 'left' | 'right',
-    file: File | null | undefined
-  ) => {
-    if (!file) return;
-    setDualBusy(side);
-    setErrorMsg(null);
-    try {
-      const payload = await compressHandImage(file, 900, 0.88);
-      const img = await loadImageElement(payload.dataUrl);
-      const analyzed = await analyzeThumbprintOfflineAsync({
-        img,
-        sourceMode,
-        thumbSide: side,
-        flexibility,
-        languageMode,
-        kundali,
-      });
-      const slotData: DualThumbSlot = { imageDataUrl: payload.dataUrl, result: analyzed };
-      if (side === 'left') setLeftSlot(slotData);
-      else setRightSlot(slotData);
-
-      if (analyzed.isValidThumb) {
-        setSavedReadings(
-          saveAngoothaReading({
-            profileId,
-            id: `angootha_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            createdAt: new Date().toISOString(),
-            sourceMode,
-            thumbSide: side,
-            languageMode,
-            thumbnailDataUrl: payload.thumbnailDataUrl,
-            result: analyzed,
-          })
-        );
-      }
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isEn
-            ? 'Unable to process thumb image.'
-            : 'अंगूठे की छवि का विश्लेषण नहीं हो सका।'
-      );
-    } finally {
-      setDualBusy(null);
-    }
-  };
 
   const dualComparison = useMemo(() => {
     if (!leftSlot.result || !rightSlot.result) return null;
@@ -286,26 +184,9 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
     if (loadedImageRef.current) {
       runAnalysis(
         loadedImageRef.current,
-        '',
         nextMode,
         thumbSide,
         flexibility,
-        false,
-        buildCropBox(cropZoom, cropOffsetX, cropOffsetY)
-      );
-    }
-  };
-
-  const handleThumbSideChange = (nextSide: ThumbHandSide) => {
-    setThumbSide(nextSide);
-    if (loadedImageRef.current) {
-      runAnalysis(
-        loadedImageRef.current,
-        '',
-        sourceMode,
-        nextSide,
-        flexibility,
-        false,
         buildCropBox(cropZoom, cropOffsetX, cropOffsetY)
       );
     }
@@ -316,11 +197,9 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
     if (loadedImageRef.current) {
       runAnalysis(
         loadedImageRef.current,
-        '',
         sourceMode,
         thumbSide,
         nextFlex,
-        false,
         buildCropBox(cropZoom, cropOffsetX, cropOffsetY)
       );
     }
@@ -333,11 +212,9 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
     if (loadedImageRef.current) {
       runAnalysis(
         loadedImageRef.current,
-        '',
         sourceMode,
         thumbSide,
         flexibility,
-        false,
         buildCropBox(nextZoom, nextX, nextY)
       );
     }
@@ -356,17 +233,6 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
     setTimeout(() => setAppliedNotice(false), 3000);
   };
 
-  const handleReset = () => {
-    loadedImageRef.current = null;
-    setImageDataUrl('');
-    setResult(null);
-    setConfirmedPattern(null);
-    setCropOpen(false);
-    setCropZoom(100);
-    setErrorMsg(null);
-    setAppliedNotice(false);
-  };
-
   const handleLoadSaved = (item: SavedAngoothaReading) => {
     setScanMode('single');
     setErrorMsg(null);
@@ -377,11 +243,13 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
     setResult(item.result);
     setConfirmedPattern(item.result.primaryPattern);
     onDetectedPattern(item.result.primaryPattern);
+    const full = fullPhotoOf(item.thumbnailDataUrl)?.dataUrl;
+    setCanRescan(Boolean(full));
     if (item.thumbnailDataUrl) {
-      loadImageElement(item.thumbnailDataUrl)
+      loadImageElement(full ?? item.thumbnailDataUrl)
         .then((img) => {
           loadedImageRef.current = img;
-          setImageDataUrl(item.thumbnailDataUrl);
+          setImageDataUrl(full ?? item.thumbnailDataUrl);
         })
         .catch(() => {
           setImageDataUrl('');
@@ -398,7 +266,7 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
   }, []);
 
   const handleDeleteSaved = (id: string) => {
-    setSavedReadings(deleteAngoothaReading(id, profileId));
+    setSavedReadings(completeOnly(deleteAngoothaReading(id, profileId)));
   };
 
   const effectivePattern = confirmedPattern ?? result?.primaryPattern ?? activePattern;
@@ -460,6 +328,7 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
           </div>
 
           {/* Capture Source Switcher */}
+          {canRescan && (
           <div
             className="inline-flex items-center p-0.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container"
             role="group"
@@ -486,34 +355,6 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
               </button>
             ))}
           </div>
-
-          {scanMode === 'single' && (
-            <div
-              className="inline-flex items-center p-0.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container"
-              role="group"
-              aria-label={isEn ? 'Thumb side' : 'अंगूठे का हाथ'}
-            >
-              {(
-                [
-                  { id: 'auto', hi: 'स्वतः', en: 'Auto' },
-                  { id: 'left', hi: 'बायाँ', en: 'Left' },
-                  { id: 'right', hi: 'दायाँ', en: 'Right' },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => handleThumbSideChange(opt.id)}
-                  className={`px-2.5 py-1.5 rounded text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
-                    thumbSide === opt.id
-                      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
-                  }`}
-                >
-                  {isEn ? opt.en : opt.hi}
-                </button>
-              ))}
-            </div>
           )}
 
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface whitespace-nowrap shrink-0">
@@ -522,49 +363,6 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
           </span>
         </div>
       </div>
-
-      {/* Hidden File Inputs */}
-      <input
-        ref={uploadInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          void handleFileSelected(e.target.files?.[0]);
-          e.target.value = '';
-        }}
-      />
-      <input
-        ref={cameraInputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="hidden"
-        onChange={(e) => {
-          void handleFileSelected(e.target.files?.[0]);
-          e.target.value = '';
-        }}
-      />
-      <input
-        ref={leftInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          void handleDualFileSelected('left', e.target.files?.[0]);
-          e.target.value = '';
-        }}
-      />
-      <input
-        ref={rightInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          void handleDualFileSelected('right', e.target.files?.[0]);
-          e.target.value = '';
-        }}
-      />
 
       {scanMode === 'compare' ? (
         /* -------------------------------------------------------------------
@@ -579,14 +377,12 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
                   slot: leftSlot,
                   titleHi: 'बायाँ अंगूठा (जन्मजात / नाड़ी मूल स्वभाव)',
                   titleEn: 'Left Thumb (Innate / Birth Nadi Class)',
-                  inputRef: leftInputRef,
                 },
                 {
                   side: 'right' as const,
                   slot: rightSlot,
                   titleHi: 'दायाँ अंगूठा (वर्तमान कर्म / अर्जित दिशा)',
                   titleEn: 'Right Thumb (Active Karma / Current Path)',
-                  inputRef: rightInputRef,
                 },
               ] as const
             ).map((cfg) => (
@@ -598,26 +394,6 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
                   <span className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
                     {isEn ? cfg.titleEn : cfg.titleHi}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => cfg.inputRef.current?.click()}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0"
-                  >
-                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>
-                      {dualBusy === cfg.side
-                        ? isEn
-                          ? 'Scanning...'
-                          : 'स्कैन...'
-                        : cfg.slot.result
-                          ? isEn
-                            ? 'Replace'
-                            : 'बदलें'
-                          : isEn
-                            ? 'Upload Thumb'
-                            : 'फ़ोटो अपलोड'}
-                    </span>
-                  </button>
                 </div>
 
                 {cfg.slot.imageDataUrl && cfg.slot.result ? (
@@ -686,110 +462,9 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
           {/* Left: Guided Dropzone OR Interactive Canvas */}
           <div className="lg:col-span-6 flex flex-col gap-3">
             {!imageDataUrl ? (
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDragging(true);
-                }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setIsDragging(false);
-                  void handleFileSelected(e.dataTransfer.files?.[0]);
-                }}
-                className={`flex-1 min-h-[300px] rounded-md border border-dashed p-5 flex flex-col items-center justify-center text-center gap-4 transition-colors ${
-                  isDragging
-                    ? 'border-light-primary dark:border-dark-primary bg-light-surface-container dark:bg-dark-surface-container'
-                    : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/40'
-                }`}
-              >
-                {/* Guided Thumb + Yava Joint Silhouette */}
-                <svg
-                  viewBox="0 0 140 165"
-                  className="w-24 h-28 text-light-primary/75 dark:text-dark-primary/75"
-                  aria-hidden="true"
-                >
-                  <rect
-                    x="10"
-                    y="8"
-                    width="120"
-                    height="149"
-                    rx="10"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                    strokeDasharray="4 4"
-                    opacity="0.45"
-                  />
-                  <path
-                    d="M40,148 L40,66 C40,34 100,34 100,66 L100,148"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                  />
-                  <ellipse
-                    cx="70"
-                    cy="74"
-                    rx="18"
-                    ry="24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                    strokeDasharray="3 3"
-                    opacity="0.7"
-                  />
-                  <ellipse
-                    cx="70"
-                    cy="74"
-                    rx="9"
-                    ry="13"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1"
-                    opacity="0.55"
-                  />
-                  <path
-                    d="M45,118 Q70,108 95,118 Q70,128 45,118 Z"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.3"
-                    opacity="0.85"
-                  />
-                </svg>
-
-                <div className="flex flex-col gap-1 max-w-sm">
-                  <p className="text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
-                    {isEn
-                      ? 'Frame Close-Up Thumb & Joint — or Ink Print on Paper'
-                      : 'अंगूठे व जोड़ की क्लोज़-अप फ़ोटो या कागज़ पर स्याही छाप डालें'}
-                  </p>
-                  <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-                    {isEn
-                      ? 'Auto-crops background & aligns tilted thumbs. Use side light or stamp-pad ink print.'
-                      : 'बैकग्राउंड स्वतः क्रॉप कर झुके अंगूठे को सीधा करता है। साफ़ साइड लाइट या स्याही छाप डालें।'}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => uploadInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity"
-                  >
-                    <Upload className="w-4 h-4" aria-hidden="true" />
-                    <span>{isEn ? 'Upload Photo / Print' : 'फ़ोटो / छाप चुनें'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => cameraInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface text-xs font-semibold whitespace-nowrap shrink-0 hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
-                  >
-                    <Camera className="w-4 h-4" aria-hidden="true" />
-                    <span>{isEn ? 'Take Photo' : 'कैमरा खोलें'}</span>
-                  </button>
-                </div>
-              </div>
+              <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isEn ? 'The photo picture is not stored; the result is on the side.' : 'फ़ोटो की तस्वीर सेव नहीं है; नतीजा साथ में दिया है।'}
+              </p>
             ) : (
               <div className="flex flex-col gap-3 h-full">
                 {/* Overlay Layer Toggles + Crop Adjust */}
@@ -831,6 +506,7 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
                       <Fingerprint className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{isEn ? 'Core/Delta/Yava' : 'कोर/डेल्टा/यव'}</span>
                     </button>
+                    {canRescan && (
                     <button
                       type="button"
                       onClick={() => setCropOpen((v) => !v)}
@@ -843,24 +519,9 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
                       <Crop className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{isEn ? 'Zoom Crop' : 'ज़ूम क्रॉप'}</span>
                     </button>
+                    )}
                   </div>
 
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => uploadInputRef.current?.click()}
-                      className="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0"
-                    >
-                      {isEn ? 'Retake' : 'बदलें'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleReset}
-                      className="px-2.5 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error dark:hover:text-dark-error whitespace-nowrap shrink-0"
-                    >
-                      {isEn ? 'Clear' : 'हटाएँ'}
-                    </button>
-                  </div>
                 </div>
 
                 {/* Zoom / Crop Framing Drawer */}
@@ -975,22 +636,6 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
                   )}
                 </div>
 
-                {result && (result.imageQualityScore < 60 || !result.isValidThumb) && (
-                  <div className="rounded border border-light-secondary/60 dark:border-dark-secondary/60 bg-light-secondary-container/40 dark:bg-dark-secondary-container/25 px-3 py-2 text-xs text-light-on-surface dark:text-dark-on-surface flex items-center justify-between gap-2">
-                    <span>
-                      {isEn
-                        ? 'Ridges appear faint. Use Zoom Crop above, stronger side lighting, or an ink-on-paper print.'
-                        : 'रेखाएँ हल्की दिख रही हैं — ऊपर "ज़ूम क्रॉप" मिलाएँ या साफ़ साइड रोशनी में फ़ोटो लें।'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setCropOpen(true)}
-                      className="px-2.5 py-1 rounded bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary font-semibold whitespace-nowrap shrink-0"
-                    >
-                      {isEn ? 'Adjust Crop' : 'क्रॉप मिलाएँ'}
-                    </button>
-                  </div>
-                )}
               </div>
             )}
 

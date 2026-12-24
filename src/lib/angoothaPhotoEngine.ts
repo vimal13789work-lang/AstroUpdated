@@ -1,4 +1,4 @@
-import { addOwned, announceScansChanged, ownedBy, readActiveProfileId } from './scanOwner';
+import { addOwned, announceScansChanged, ownedBy, photoId, readActiveProfileId, uniqueSamples } from './scanOwner';
 import { attachThumbPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * 100% Offline Pure-TypeScript Angootha Shastra (Thumbprint Ridge & Yava) Engine
@@ -104,8 +104,54 @@ export interface AngoothaAnalysisResult {
   yavaSummary: string;
   phalanxSummary: string;
   structureSummary: string;
+  /** जितनी फ़ोटो मिलाकर यह नतीजा बना, उन सबका सार */
+  samples?: ThumbSample[];
   kundaliCorrelation: string;
   disclaimer: string;
+}
+
+/** जोड़ और बनावट वाला हिस्सा: जिस फ़ोटो में जोड़ साफ़ दिखे, वहीं से लिया जाता है */
+export type ThumbJointPart = Pick<
+  AngoothaAnalysisResult,
+  | 'yavaStatus' | 'yavaEyeShape' | 'yavaScore' | 'yavaUpperArc' | 'yavaLowerArc' | 'yavaSummary' | 'tipShape' | 'waistType'
+  | 'baseLinesType' | 'willpowerPct' | 'logicPct' | 'phalanxSummary' | 'structureSummary'
+>;
+
+export interface ThumbSample {
+  id: string;
+  quality: number;
+  /** महीन रेखाएँ दिखीं */
+  ridges: boolean;
+  pattern: ThumbPatternId;
+  confidence: number;
+  /** जोड़ के नीचे तक पूरा अंगूठा दिखा */
+  joint: ThumbJointPart | null;
+  /** अंगूठे का सिरा कटा नहीं है */
+  tip: boolean;
+}
+
+const jointPart = (r: AngoothaAnalysisResult): ThumbJointPart => ({
+  yavaStatus: r.yavaStatus, yavaEyeShape: r.yavaEyeShape, yavaScore: r.yavaScore, yavaUpperArc: r.yavaUpperArc, yavaLowerArc: r.yavaLowerArc,
+  yavaSummary: r.yavaSummary, tipShape: r.tipShape, waistType: r.waistType, baseLinesType: r.baseLinesType, willpowerPct: r.willpowerPct,
+  logicPct: r.logicPct, phalanxSummary: r.phalanxSummary, structureSummary: r.structureSummary,
+});
+
+export const MAX_THUMB_PHOTOS = 8;
+
+/** एक ही अंगूठे की कई फ़ोटो: पैटर्न साफ़ छाप वाली फ़ोटो के वोट से, जोड़ और यव उस फ़ोटो से जिसमें जोड़ दिखे */
+export function mergeThumbPhotos(list: AngoothaAnalysisResult[]): AngoothaAnalysisResult {
+  const samples = uniqueSamples(list.flatMap((r) => r.samples ?? []), MAX_THUMB_PHOTOS);
+  if (samples.length < 2) return { ...list[0], samples };
+  const tally = new Map<ThumbPatternId, number>();
+  for (const s of samples) if (s.ridges) tally.set(s.pattern, (tally.get(s.pattern) ?? 0) + s.confidence);
+  const pattern = [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const base = [...list].sort(
+    (a, b) =>
+      Number(b.isValidThumb && b.primaryPattern === pattern) - Number(a.isValidThumb && a.primaryPattern === pattern) ||
+      b.patternConfidence - a.patternConfidence
+  )[0];
+  const joint = [...samples].filter((s) => s.joint).sort((a, b) => b.quality - a.quality)[0]?.joint;
+  return { ...base, ...(joint ?? {}), samples, plain: undefined };
 }
 
 export interface SavedAngoothaReading {
@@ -208,6 +254,9 @@ function prepareAlignedThumbCanvas(
   autoCropped: boolean;
   skinRatio: number;
   ridges: ThumbRidgeReading;
+  jointVisible: boolean;
+  tipVisible: boolean;
+  photo: string;
 } {
   const OUT_W = 192;
   const OUT_H = 240;
@@ -310,6 +359,11 @@ function prepareAlignedThumbCanvas(
   const lines = [...turned.entries()].sort((a, b) => a[0] - b[0]);
   const autoCropped = !cropBox && fg / n > 0.03 && fg / n < 0.92 && lines.length > 20;
   // निकालने का चौकोर, अनुपात 192:240
+  let jointVisible = false;
+  // सबसे ऊपर की कतार में कुछ ही पिक्सेल हों तो सिरा फ़्रेम के अंदर है
+  let topEdge = 0;
+  for (let x = 0; x < w; x++) if (mask[w + x]) topEdge++;
+  const tipVisible = fg > 0 && topEdge < w * 0.05;
   let cropX = -w / 2 + (w / 2 - mx);
   let cropY = -h / 2 + (h / 2 - my);
   let cropW = Math.max(w, (h * OUT_W) / OUT_H);
@@ -326,6 +380,8 @@ function prepareAlignedThumbCanvas(
       cropY = (top + bottom) / 2 - (cropW * OUT_H) / OUT_W / 2;
     } else {
       // सिरे से जोड़ के ज़रा नीचे तक: चौड़ाई का क़रीब 1.8 गुना
+      // पहले पोर की लंबाई चौड़ाई की क़रीब 1.3 गुना; जोड़ दिखने के लिए इससे आगे तक चाहिए
+      jointVisible = bottom - top >= wide * 1.55;
       cropW = wide * 1.45;
       cropY = top - wide * 0.08;
     }
@@ -382,6 +438,9 @@ function prepareAlignedThumbCanvas(
     autoCropped,
     skinRatio: Math.max(skinPixels, detectedSource === 'photo' ? fg : 0) / n,
     ridges,
+    jointVisible,
+    tipVisible,
+    photo: photoId(img),
   };
 }
 
@@ -1344,7 +1403,7 @@ function synthesizeThumbAnalysisResult(params: {
         `Your ${patternSubTypeEn} imprint alongside natal Lagna (${kundali.avakahada.lagnaRashiHi} → ${THUMB_PATTERNS[recommendedByLagna].nameEn}) reflects evolved karmic adaptability.`
       );
 
-  return {
+  const out: AngoothaAnalysisResult = {
     isValidThumb,
     detectedSource: aligned.detectedSource,
     thumbSide: effectiveSide,
@@ -1427,6 +1486,18 @@ function synthesizeThumbAnalysisResult(params: {
       'Runs 100% offline on your device. For biometric privacy, thumb images never leave your browser.'
     ),
   };
+  out.samples = [
+    {
+      id: aligned.photo,
+      quality: imageQualityScore,
+      ridges: ridges.visible,
+      pattern: primaryPattern,
+      confidence: patternConfidence,
+      joint: aligned.jointVisible ? jointPart(out) : null,
+      tip: aligned.tipVisible,
+    },
+  ];
+  return out;
 }
 
 /**
@@ -1693,6 +1764,15 @@ function writeAllAngoothaReadings(next: SavedAngoothaReading[]): void {
 
 export function loadAngoothaReadings(profileId: string = readActiveProfileId()): SavedAngoothaReading[] {
   return ownedBy(readAllAngoothaReadings(), profileId);
+}
+
+/** किस अंगूठे का स्कैन; साफ़ न लिखा हो तो दायाँ माना जाता है */
+export const thumbSideOf = (r: SavedAngoothaReading): 'left' | 'right' => (r.thumbSide === 'left' ? 'left' : 'right');
+
+/** हर अंगूठे का सबसे नया स्कैन, पूरा हो या अधूरा */
+export function savedThumbs(profileId: string = readActiveProfileId()): { left?: SavedAngoothaReading; right?: SavedAngoothaReading } {
+  const all = loadAngoothaReadings(profileId);
+  return { left: all.find((r) => thumbSideOf(r) === 'left'), right: all.find((r) => thumbSideOf(r) === 'right') };
 }
 
 export function saveAngoothaReading(entry: SavedAngoothaReading): SavedAngoothaReading[] {

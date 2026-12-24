@@ -1,0 +1,76 @@
+import React, { useEffect, useRef, useState } from 'react';
+
+/** लैपटॉप पर वेबकैम से फ़ोटो। मोबाइल पर इसकी जगह फ़ोन का अपना कैमरा खुलता है। */
+export const CameraDialog: React.FC<{ isEn: boolean; tip: string; onPhoto: (file: File) => void; onClose: () => void }> = ({ isEn, tip, onPhoto, onClose }) => {
+  const video = useRef<HTMLVideoElement | null>(null);
+  const [state, setState] = useState<'opening' | 'ready' | 'failed'>('opening');
+
+  useEffect(() => {
+    let stream: MediaStream | null = null;
+    let closed = false;
+    const open = navigator.mediaDevices?.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 } } }) ?? Promise.reject(new Error('no camera'));
+    open
+      .then((s) => {
+        if (closed) return s.getTracks().forEach((t) => t.stop());
+        stream = s;
+        if (video.current) video.current.srcObject = s;
+      })
+      .catch(() => setState('failed'));
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      closed = true;
+      stream?.getTracks().forEach((t) => t.stop());
+      window.removeEventListener('keydown', onKey, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const shoot = () => {
+    const v = video.current;
+    if (!v) return;
+    const c = document.createElement('canvas');
+    c.width = v.videoWidth;
+    c.height = v.videoHeight;
+    c.getContext('2d')?.drawImage(v, 0, 0);
+    c.toBlob(
+      (b) => {
+        if (b) onPhoto(new File([b], 'camera.jpg', { type: 'image/jpeg' }));
+        onClose();
+      },
+      'image/jpeg',
+      0.92
+    );
+  };
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={isEn ? 'Take a photo' : 'कैमरे से फ़ोटो'} className="fixed inset-0 z-[200] bg-black/80 flex items-center justify-center p-4">
+      <div className="w-full max-w-2xl rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 flex flex-col gap-3">
+        <p className="text-sm text-light-on-surface dark:text-dark-on-surface">
+          {state === 'failed'
+            ? isEn
+              ? 'The camera did not open. Allow the camera for this site, or choose a photo from the gallery.'
+              : 'कैमरा नहीं खुला। ब्राउज़र में इस साइट को कैमरे की अनुमति दें, या गैलरी से फ़ोटो चुनें।'
+            : tip}
+        </p>
+        {state !== 'failed' && (
+          <video ref={video} autoPlay playsInline muted onLoadedData={() => setState('ready')} className="w-full max-h-[60dvh] rounded-lg bg-black object-contain -scale-x-100" />
+        )}
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="min-h-[44px] px-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-sm text-light-on-surface dark:text-dark-on-surface">
+            {isEn ? 'Close' : 'बंद करें'}
+          </button>
+          {state !== 'failed' && (
+            <button type="button" disabled={state !== 'ready'} onClick={shoot} className="min-h-[44px] px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-sm font-semibold disabled:opacity-50">
+              {isEn ? 'Take photo' : 'फ़ोटो खींचें'}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
