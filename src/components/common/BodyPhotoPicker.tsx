@@ -139,7 +139,7 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
                     </strong>
                   ) : (
                     <>
-                      <strong className="text-amber-800 dark:text-amber-300">{isEn ? 'Not complete yet. ' : 'अभी पूरा नहीं हुआ। '}</strong>
+                      <strong className="text-amber-800 dark:text-amber-300">{isEn ? 'Not complete yet, please give more photos. ' : 'अभी पूरा नहीं हुआ, और फ़ोटो दें। '}</strong>
                       {ask}
                     </>
                   )}
