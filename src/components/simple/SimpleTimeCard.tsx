@@ -1,5 +1,8 @@
-import React, { useState } from 'react';
-import { AlertCircle, Ban, CheckCircle2, Clock, Sparkles, XCircle } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { AlertCircle, Ban, CheckCircle2, ChevronLeft, ChevronRight, Clock, Sparkles, XCircle } from 'lucide-react';
+import type { CityLocation } from '../../data/indianCities';
+import { easyMuhuratMeaning } from '../../lib/easyMuhurat';
+import { calculateVedicPanchang } from '../../lib/vedicPanchang';
 
 type TimePillLevel = 'ati-shubh' | 'shubh' | 'samanya' | 'ashubh';
 
@@ -46,7 +49,7 @@ const pillTime = (min: number): string => {
 const pillName = (nameHi: string): string =>
   nameHi === 'राहुकाल' ? 'राहु काल' : nameHi.replace(/ \(विष्टि करण\)$/, '').replace(/ (काल|मुहूर्त)$/, '');
 
-export interface TimeRow {
+interface TimeRow {
   id: string;
   nameHi: string;
   level: TimePillLevel;
@@ -80,20 +83,111 @@ function placeRows(rows: TimeRow[]): Array<{ row: TimeRow; col: 1 | 2; line: num
     });
 }
 
+/** उस दिन के सूर्योदय से सूर्यास्त तक के शुभ-अशुभ समय */
+function dayRows(day: Date, city: CityLocation): TimeRow[] {
+  const panchang = calculateVedicPanchang(day, city);
+  const sunriseMin = panchang.sunriseMinutes || 360;
+  const sunsetMin = panchang.sunsetMinutes || 1080;
+  const list: TimeRow[] = [];
+
+  // Ashubh kaals falling in daytime
+  panchang.ashubhKaals.forEach((k) => {
+    if (k.startMinutes < sunsetMin && k.endMinutes > sunriseMin) {
+      const isSamanya = k.quality === 'samanya' || k.id === 'gulika';
+      list.push({
+        id: k.id,
+        nameHi: k.nameHi,
+        level: isSamanya ? 'samanya' : 'ashubh',
+        startMinutes: Math.max(sunriseMin, k.startMinutes),
+        endMinutes: Math.min(sunsetMin, k.endMinutes),
+        meaningHi: easyMuhuratMeaning(k.id, k.quality),
+      });
+    }
+  });
+
+  // Shubh muhurats falling in daytime
+  panchang.shubhMuhurats.forEach((m) => {
+    if (m.id === 'brahma' || m.id === 'pratah-sandhya' || m.id === 'nishita') return;
+    if (m.startMinutes < sunsetMin && m.endMinutes > sunriseMin) {
+      list.push({
+        id: m.id,
+        nameHi: m.nameHi,
+        level: m.quality === 'ati-shubh' ? 'ati-shubh' : 'shubh',
+        startMinutes: Math.max(sunriseMin, m.startMinutes),
+        endMinutes: Math.min(sunsetMin, m.endMinutes),
+        meaningHi: easyMuhuratMeaning(m.id, m.quality),
+      });
+    }
+  });
+
+  list.sort((a, b) => a.startMinutes - b.startMinutes);
+  return list;
+}
+
+const WEEKDAYS = ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'];
+const MONTHS = ['जन', 'फ़र', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुल', 'अग', 'सित', 'अक्टू', 'नव', 'दिस'];
+
 /** आज का सही समय: बाएँ टालने वाले, दाएँ अच्छे समय, ऊपर से नीचे घड़ी के क्रम में; दबाने पर नीचे मतलब */
-export const SimpleTimeCard: React.FC<{ rows: TimeRow[]; nowMinutes: number }> = ({ rows, nowMinutes }) => {
+export const SimpleTimeCard: React.FC<{ city: CityLocation; today: Date; nowMinutes: number }> = ({
+  city,
+  today,
+  nowMinutes: clockMinutes,
+}) => {
   const [openId, setOpenId] = useState<string | null>(null);
+  // आज से कितने दिन आगे (+) या पीछे (-); पेज खुलने पर हमेशा आज
+  const [offset, setOffset] = useState(0);
+  const day = useMemo(
+    () => (offset === 0 ? today : new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset, 12)),
+    [today, offset],
+  );
+  const rows = useMemo(() => dayRows(day, city), [day, city]);
+  // बीता दिन पूरा हल्का, आने वाला दिन पूरा गहरा
+  const nowMinutes = offset === 0 ? clockMinutes : offset < 0 ? Infinity : -1;
   const running = rows.some((r) => nowMinutes >= r.startMinutes && nowMinutes < r.endMinutes);
-  const next = running
+  const next = running || offset !== 0
     ? undefined
     : [...rows].sort((a, b) => a.startMinutes - b.startMinutes).find((r) => r.startMinutes > nowMinutes);
   const open = rows.find((r) => r.id === openId) ?? null;
 
   return (
     <section data-simple-time className="bg-card border border-border rounded-xl p-3 sm:p-4 shadow-xs space-y-2.5">
-      <div className="flex items-center gap-2 min-w-0">
-        <Clock className="w-4 h-4 text-theme-600 dark:text-theme-400 shrink-0" />
-        <h2 className="text-base sm:text-lg font-bold text-foreground">आज का सही समय</h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <div className="flex items-center gap-2 min-w-0">
+          <Clock className="w-4 h-4 text-theme-600 dark:text-theme-400 shrink-0" />
+          <h2 className="text-base sm:text-lg font-bold text-foreground whitespace-nowrap">
+            {offset === 0 ? 'आज का' : Math.abs(offset) === 1 ? 'कल का' : 'इस दिन का'} सही समय
+          </h2>
+        </div>
+        <div className="flex items-center rounded-lg border border-border">
+          <button
+            type="button"
+            aria-label="पिछला दिन"
+            onClick={() => setOffset(offset - 1)}
+            className="w-10 h-10 inline-flex items-center justify-center rounded-l-lg text-theme-700 dark:text-theme-300 hover:bg-muted"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            data-time-day
+            disabled={offset === 0}
+            title={offset === 0 ? undefined : 'आज पर लौटें'}
+            onClick={() => setOffset(0)}
+            className={`h-10 min-w-[5.25rem] px-1 text-sm font-bold whitespace-nowrap text-foreground ${
+              offset === 0 ? '' : 'underline underline-offset-4 decoration-2 decoration-yellow-500 cursor-pointer'
+            }`}
+          >
+            {WEEKDAYS[day.getDay()]}, {day.getDate()} {MONTHS[day.getMonth()]}
+          </button>
+          <button
+            type="button"
+            aria-label="अगला दिन"
+            onClick={() => setOffset(offset + 1)}
+            className="w-10 h-10 inline-flex items-center justify-center rounded-r-lg text-theme-700 dark:text-theme-300 hover:bg-muted"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-x-2.5 gap-y-1.5 items-center">
@@ -163,6 +257,7 @@ export const SimpleTimeCard: React.FC<{ rows: TimeRow[]; nowMinutes: number }> =
           <>
             {next && `अभी इनमें से कोई समय नहीं चल रहा, अगला ${pillName(next.nameHi)} ${pillTime(next.startMinutes)} पर है। `}
             किसी भी समय को दबाएँ, उसका मतलब यहाँ दिखेगा।
+            {offset !== 0 && ' आज पर लौटने के लिए ऊपर तारीख दबाएँ।'}
           </>
         )}
       </p>

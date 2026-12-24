@@ -12,11 +12,10 @@ import { ReverseChartCard } from '../common/ReverseChartCard';
 import { SimpleNumberCard } from './SimpleNumberCard';
 import { SimplePrashnaCard } from './SimplePrashnaCard';
 import { SimpleTarotCard } from './SimpleTarotCard';
-import { SimpleTimeCard, type TimeRow } from './SimpleTimeCard';
+import { SimpleTimeCard } from './SimpleTimeCard';
 import { KundaliAddModal } from '../kundali/KundaliAddModal';
 import { CityLocation, INDIAN_CITIES } from '../../data/indianCities';
 import { calculateVedicPanchang, formatTimeShortHi, PanchangData } from '../../lib/vedicPanchang';
-import { easyMuhuratMeaning } from '../../lib/easyMuhurat';
 import { computeDailyRashifal } from '../../lib/dailyRashifal';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useOnChartChange, useUserProfile } from '../../context/UserProfileContext';
@@ -289,48 +288,6 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
     ).slice(0, 20);
   }, [citySearchQuery]);
 
-  // Daytime boundaries
-  const sunriseMin = panchang.sunriseMinutes || 360;
-  const sunsetMin = panchang.sunsetMinutes || 1080;
-
-  // Major daytime auspicious & inauspicious Kaals (सूर्योदय से सूर्यास्त तक)
-  const daytimeKaalList = useMemo(() => {
-    const list: TimeRow[] = [];
-
-    // Ashubh kaals falling in daytime
-    panchang.ashubhKaals.forEach((k) => {
-      if (k.startMinutes < sunsetMin && k.endMinutes > sunriseMin) {
-        const isSamanya = k.quality === 'samanya' || k.id === 'gulika';
-        list.push({
-          id: k.id,
-          nameHi: k.nameHi,
-          level: isSamanya ? 'samanya' : 'ashubh',
-          startMinutes: Math.max(sunriseMin, k.startMinutes),
-          endMinutes: Math.min(sunsetMin, k.endMinutes),
-          meaningHi: easyMuhuratMeaning(k.id, k.quality),
-        });
-      }
-    });
-
-    // Shubh muhurats falling in daytime
-    panchang.shubhMuhurats.forEach((m) => {
-      if (m.id === 'brahma' || m.id === 'pratah-sandhya' || m.id === 'nishita') return;
-      if (m.startMinutes < sunsetMin && m.endMinutes > sunriseMin) {
-        list.push({
-          id: m.id,
-          nameHi: m.nameHi,
-          level: m.quality === 'ati-shubh' ? 'ati-shubh' : 'shubh',
-          startMinutes: Math.max(sunriseMin, m.startMinutes),
-          endMinutes: Math.min(sunsetMin, m.endMinutes),
-          meaningHi: easyMuhuratMeaning(m.id, m.quality),
-        });
-      }
-    });
-
-    list.sort((a, b) => a.startMinutes - b.startMinutes);
-    return list;
-  }, [panchang.ashubhKaals, panchang.shubhMuhurats, sunriseMin, sunsetMin]);
-
   return (
     <div className="min-h-screen bg-background text-foreground antialiased selection:bg-theme-500/20">
       {/* Centered Mobile-First Container (max 720px on desktop) */}
@@ -375,7 +332,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
         </header>
 
         {/* Section 1: आज का सही समय (बाएँ टालने वाले, दाएँ अच्छे समय) */}
-        <SimpleTimeCard rows={daytimeKaalList} nowMinutes={nowMinutes} />
+        <SimpleTimeCard city={currentCity} today={todayDate} nowMinutes={nowMinutes} />
 
         {/* एक ही लाइन: किसकी कुंडली चल रही है (ड्रॉपडाउन) और आगे पेंसिल; नया व्यक्ति उसी पॉपअप में जुड़ता है */}
         {!isFirstVisit && (
