@@ -14,12 +14,6 @@ const loadTypedDob = (): string => {
   }
 };
 
-const ROWS = [
-  { key: 'day', hi: 'आज का हाल', en: 'Your day', tone: 'text-emerald-700 dark:text-emerald-300' },
-  { key: 'care', hi: 'किससे संभलें', en: 'Be careful', tone: 'text-rose-700 dark:text-rose-300' },
-  { key: 'advice', hi: 'क्या करें', en: 'What to do', tone: 'text-amber-800 dark:text-amber-300' },
-] as const;
-
 /** आज का अंक और रंग: जन्म तारीख और आज की तारीख से, हर दिन बदलता है */
 export const SimpleNumberCard: React.FC<{ today: Date }> = ({ today }) => {
   const { languageMode, numeralStyle } = useAppSettings();
@@ -77,14 +71,9 @@ export const SimpleNumberCard: React.FC<{ today: Date }> = ({ today }) => {
               {isEn ? 'Destiny' : 'भाग्यांक'} <b>{formatDigits(data.bhagyank, numeralStyle)}</b>
             </p>
           </div>
-          <ul className="flex-1 min-w-0 flex flex-col divide-y divide-border">
-            {ROWS.map((r) => (
-              <li key={r.key} className="py-1.5 first:pt-0 last:pb-0 text-sm leading-snug">
-                <span className={`font-bold ${r.tone}`}>{isEn ? r.en : r.hi}: </span>
-                <span className="text-foreground">{EASY_DAY_NUMBER[data.dayNumber][r.key][isEn ? 1 : 0]}</span>
-              </li>
-            ))}
-          </ul>
+          <p data-day-result className="flex-1 min-w-0 self-center text-[0.9375rem] leading-relaxed text-foreground">
+            {formatDigits(EASY_DAY_NUMBER[data.dayNumber][isEn ? 1 : 0], numeralStyle)}
+          </p>
         </div>
       )}
     </section>

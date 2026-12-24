@@ -11,7 +11,6 @@ import {
   AlertCircle,
   ChevronDown,
 } from 'lucide-react';
-import { RefreshAppButton } from '../common/RefreshAppButton';
 import { ReverseChartCard } from '../common/ReverseChartCard';
 import { SimpleNumberCard } from './SimpleNumberCard';
 import { SimplePrashnaCard } from './SimplePrashnaCard';
@@ -424,7 +423,6 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <RefreshAppButton />
           {/* Mode Switch Toggle: "सरल | एडवांस" */}
           <div className="flex items-center rounded-full p-1 bg-muted/80 border border-border shadow-2xs shrink-0">
             <span

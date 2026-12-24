@@ -2284,18 +2284,45 @@ export function calculateLoShuGrid(
   return withPlain(attachLoShuPlain, calculateLoShuGridCore(...args));
 }
 
-/** सिंपल मोड का "आज का अंक": पर्सनल डे अंक (1-9) का मतलब, आम बोलचाल में */
+/** सिंपल मोड का "आज का अंक और रंग": पर्सनल डे अंक (1-9) और उसके रंग (DAY_NUMBER_COLOR) का मिला-जुला नतीजा, एक ही वाक्य में */
 type EasyDayPair = readonly [hi: string, en: string];
-export const EASY_DAY_NUMBER: Record<number, { day: EasyDayPair; care: EasyDayPair; advice: EasyDayPair }> = {
-  1: { day: ['नई शुरुआत के लिए अच्छा दिन है।', 'A good day for a new start.'], care: ['हर काम अकेले करने की ज़िद न करें।', 'Do not insist on doing it all alone.'], advice: ['जो काम टल रहा था, उसे आज शुरू करें।', 'Start the work you kept putting off.'] },
-  2: { day: ['मिल-जुलकर काम बनाने का दिन है।', 'A day to get things done together.'], care: ['छोटी बात दिल पर न लें।', 'Do not take small things to heart.'], advice: ['किसी अपने से खुलकर बात करें।', 'Talk openly with someone close.'] },
-  3: { day: ['बातचीत और नए विचारों का दिन है।', 'A day for talking and new ideas.'], care: ['एक साथ बहुत सारे काम न पकड़ें।', 'Do not take on too many things at once.'], advice: ['अपनी बात लोगों के सामने रखें।', 'Share your ideas with people.'] },
-  4: { day: ['मेहनत और काम व्यवस्थित करने का दिन है।', 'A day for hard work and order.'], care: ['जल्दी नतीजे की उम्मीद न करें।', 'Do not expect quick results.'], advice: ['कागज़ और हिसाब-किताब ठीक करें।', 'Set your papers and accounts right.'] },
-  5: { day: ['बदलाव और भाग-दौड़ वाला दिन है।', 'A day of change and movement.'], care: ['बिना सोचे हाँ न कहें।', 'Do not say yes without thinking.'], advice: ['नए लोगों से मिलें, फ़ोन और मैसेज निपटाएँ।', 'Meet new people; clear calls and messages.'] },
-  6: { day: ['घर-परिवार और रिश्तों का दिन है।', 'A day for home and relationships.'], care: ['दूसरों की चिंता में खुद को न भूलें।', 'Do not forget yourself while caring for others.'], advice: ['घर का कोई रुका काम पूरा करें।', 'Finish a pending task at home.'] },
-  7: { day: ['सोचने, पढ़ने और आराम का दिन है।', 'A day to think, read and rest.'], care: ['शक में आकर बात न बिगाड़ें।', 'Do not spoil things out of doubt.'], advice: ['थोड़ा समय अकेले, शांति से बिताएँ।', 'Spend some quiet time alone.'] },
-  8: { day: ['पैसे और ज़िम्मेदारी के काम का दिन है।', 'A day for money and responsibility.'], care: ['दिखावे में खर्च न करें।', 'Do not spend to impress.'], advice: ['बकाया पैसा और ज़रूरी हिसाब निपटाएँ।', 'Settle dues and important accounts.'] },
-  9: { day: ['अधूरे काम पूरे करने का दिन है।', 'A day to finish pending work.'], care: ['गुस्से में पुरानी बात न उठाएँ।', 'Do not raise old matters in anger.'], advice: ['एक पुराना काम पूरा करें और किसी की मदद करें।', 'Finish one old task and help someone.'] },
+export const EASY_DAY_NUMBER: Record<number, EasyDayPair> = {
+  1: [
+    'आज अंक 1 और सुनहरा रंग आपका आत्मविश्वास बढ़ा रहे हैं, इसलिए कुछ सुनहरा पहनकर टलता हुआ काम शुरू करें, बस हर काम अकेले करने की ज़िद न करें।',
+    'Number 1 and gold lift your confidence today, so wear a touch of gold and start what you kept putting off; just do not insist on doing it all alone.',
+  ],
+  2: [
+    'आज अंक 2 और सफ़ेद रंग मन को शांत रख रहे हैं, इसलिए कुछ सफ़ेद पहनें और किसी अपने के साथ मिलकर काम करें, बस छोटी बात दिल पर न लें।',
+    'Number 2 and white keep your mind calm today, so wear white and work together with someone close; just do not take small things to heart.',
+  ],
+  3: [
+    'आज अंक 3 और पीला रंग आपकी समझ बढ़ा रहे हैं, इसलिए कुछ पीला पहनकर अपनी बात लोगों के सामने रखें, बस एक साथ बहुत सारे काम न पकड़ें।',
+    'Number 3 and yellow sharpen your thinking today, so wear yellow and share your ideas; just do not take on too much at once.',
+  ],
+  4: [
+    'आज अंक 4 और नीला रंग टिककर मेहनत करने की ताकत दे रहे हैं, इसलिए कुछ नीला पहनकर कागज़ और हिसाब-किताब ठीक करें, बस जल्दी नतीजे की उम्मीद न करें।',
+    'Number 4 and blue give you staying power today, so wear blue and set your papers and accounts right; just do not expect quick results.',
+  ],
+  5: [
+    'आज अंक 5 और हरा रंग ताज़गी और बदलाव ला रहे हैं, इसलिए कुछ हरा पहनकर नए लोगों से मिलें और रुके फ़ोन-मैसेज निपटाएँ, बस बिना सोचे हाँ न कहें।',
+    'Number 5 and green bring freshness and change today, so wear green, meet new people and clear pending calls; just do not say yes without thinking.',
+  ],
+  6: [
+    'आज अंक 6 और गुलाबी रंग घर में प्यार बढ़ा रहे हैं, इसलिए कुछ गुलाबी पहनें और घर का रुका काम पूरा करें, बस दूसरों की चिंता में खुद को न भूलें।',
+    'Number 6 and pink add warmth at home today, so wear pink and finish a pending task at home; just do not forget yourself while caring for others.',
+  ],
+  7: [
+    'आज अंक 7 और हल्का पीला रंग मन को गहराई दे रहे हैं, इसलिए हल्के पीले कपड़े पहनकर थोड़ा समय शांति से सोचने में बिताएँ, बस शक में बात न बिगाड़ें।',
+    'Number 7 and pale yellow deepen your thoughts today, so wear pale yellow and spend some quiet time thinking; just do not spoil things out of doubt.',
+  ],
+  8: [
+    'आज अंक 8 और गहरा नीला रंग धैर्य दे रहे हैं, इसलिए कुछ गहरा नीला पहनकर पैसे और ज़रूरी हिसाब के काम निपटाएँ, बस दिखावे में खर्च न करें।',
+    'Number 8 and deep blue give you patience today, so wear deep blue and settle money matters; just do not spend to impress.',
+  ],
+  9: [
+    'आज अंक 9 और लाल रंग आपकी हिम्मत बढ़ा रहे हैं, इसलिए कुछ लाल पहनकर अधूरा काम पूरा करें और किसी की मदद करें, बस जोश को गुस्सा न बनने दें।',
+    'Number 9 and red build your courage today, so wear red, finish pending work and help someone; just do not let energy turn to anger.',
+  ],
 };
 
 /** आज के अंक का रंग: अंक के ग्रह का मुख्य रंग (ANK_PLANET_TABLE के शुभ रंगों में से); ink = उस पर साफ़ दिखने वाला अक्षर */
