@@ -16,6 +16,7 @@ import { SimpleTimeCard, type TimeRow } from './SimpleTimeCard';
 import { KundaliAddModal } from '../kundali/KundaliAddModal';
 import { CityLocation, INDIAN_CITIES } from '../../data/indianCities';
 import { calculateVedicPanchang, formatTimeShortHi, PanchangData } from '../../lib/vedicPanchang';
+import { easyMuhuratMeaning } from '../../lib/easyMuhurat';
 import { computeDailyRashifal } from '../../lib/dailyRashifal';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useOnChartChange, useUserProfile } from '../../context/UserProfileContext';
@@ -306,14 +307,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           level: isSamanya ? 'samanya' : 'ashubh',
           startMinutes: Math.max(sunriseMin, k.startMinutes),
           endMinutes: Math.min(sunsetMin, k.endMinutes),
-          guidanceHi:
-            k.id === 'rahu-kaal'
-              ? 'नया काम, सौदा और सफ़र शुरू न करें'
-              : k.id === 'yamaganda'
-                ? 'पैसे का बड़ा फ़ैसला टालें'
-                : k.id === 'gulika'
-                  ? 'रोज़ के काम करें, जोखिम न लें'
-                  : 'शुभ काम और सफ़र टालें',
+          meaningHi: easyMuhuratMeaning(k.id, k.quality),
         });
       }
     });
@@ -328,16 +322,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           level: m.quality === 'ati-shubh' ? 'ati-shubh' : 'shubh',
           startMinutes: Math.max(sunriseMin, m.startMinutes),
           endMinutes: Math.min(sunsetMin, m.endMinutes),
-          guidanceHi:
-            m.id === 'abhijit'
-              ? 'नया काम शुरू करने का सबसे अच्छा समय'
-              : m.id === 'vijay'
-                ? 'मीटिंग, सौदा या इंटरव्यू के लिए अच्छा'
-                : m.id === 'amrit-kaal'
-                  ? 'बचत, निवेश या शुभ काम करें'
-                  : m.id === 'godhuli'
-                    ? 'दीया जलाएँ, आरती करें'
-                    : 'पूजा या शांत काम करें',
+          meaningHi: easyMuhuratMeaning(m.id, m.quality),
         });
       }
     });
@@ -389,13 +374,8 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           </div>
         </header>
 
-        {/* Section 1: आज का सही समय (छोटा, टाइमलाइन या सूची) */}
-        <SimpleTimeCard
-          rows={daytimeKaalList}
-          nowMinutes={nowMinutes}
-          sunriseMin={sunriseMin}
-          sunsetMin={sunsetMin}
-        />
+        {/* Section 1: आज का सही समय (बाएँ टालने वाले, दाएँ अच्छे समय) */}
+        <SimpleTimeCard rows={daytimeKaalList} nowMinutes={nowMinutes} />
 
         {/* एक ही लाइन: किसकी कुंडली चल रही है (ड्रॉपडाउन) और आगे पेंसिल; नया व्यक्ति उसी पॉपअप में जुड़ता है */}
         {!isFirstVisit && (
