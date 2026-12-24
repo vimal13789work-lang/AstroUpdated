@@ -577,8 +577,8 @@ export const PRASHNA_TOPICS: PrashnaTopicMeta[] = [
   {
     id: 'wealth',
     labelHi: 'धन, निवेश व व्यापार',
-    targetHouse: 11,
-    targetHouseLabelHi: 'एकादश भाव (लाभ)',
+    targetHouse: 2,
+    targetHouseLabelHi: 'द्वितीय भाव (धन)',
     sampleQuestionHi: 'क्या यह आर्थिक निर्णय या नया व्यापार लाभदायक रहेगा?',
   },
   {

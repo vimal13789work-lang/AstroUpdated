@@ -1071,6 +1071,22 @@ export function evaluateAllShastrasForTimeSpan(
           ? 'Balanced / Mixed Time Span'
           : 'Restraint & Remedy Recommended';
 
+  // राहु काल, यमगण्ड जैसे अशुभ समय में पड़ा बिंदु दिन का "सबसे अच्छा समय" न बने: बाकी बिंदुओं के औसत से नीचे रखें
+  const inBadKaal = (cp: CheckpointCalc) => isIntraday && cp.moment.activeAshubh.some((a) => a.quality === 'ashubh');
+  const clean = cpCalcs.filter((cp) => !inBadKaal(cp));
+  // पूरी अवधि ही भद्रा जैसे अशुभ समय में हो, तो "मीटिंग के लिए अच्छा" न लिखें
+  const noCleanTime = isIntraday && clean.length === 0;
+  if (clean.length > 0) {
+    const cleanAvg = clean.reduce((s, cp) => s + cp.compositePointScore, 0) / clean.length;
+    for (const cp of cpCalcs) {
+      if (inBadKaal(cp)) cp.compositePointScore = Math.min(cp.compositePointScore, Math.floor(cleanAvg) - 1);
+    }
+  }
+  // बिंदुओं का अंक सिर्फ़ रोज़ बदलने वाली विद्याओं से बनता है, पूरी अवधि का सभी १४ से। दोनों एक ही पैमाने पर रहें,
+  // इसलिए हर बिंदु = पूरी अवधि का अंक + उस बिंदु का औसत से अंतर (सबसे अच्छा समय कभी पूरी अवधि से कम नहीं)।
+  const pointAvg = cpCalcs.reduce((s, cp) => s + cp.compositePointScore, 0) / cpCalcs.length;
+  for (const cp of cpCalcs) cp.compositePointScore = clamp(Math.round(overallScore + cp.compositePointScore - pointAvg));
+
   // Build Timeline Checkpoints + identify Peak & Caution windows
   const checkpoints: TimeSpanCheckpoint[] = cpCalcs.map((cp) => {
     const lbl = formatLocalLabel(cp.date, isIntraday);
@@ -1388,7 +1404,9 @@ export function evaluateAllShastrasForTimeSpan(
           'Breathe slowly for 5 minutes before important work.',
         ],
         peakWhen,
-        peakUse: 'Good for meetings, decisions and new starts.',
+        peakUse: noCleanTime
+          ? 'Best of this span, but not a clean good time; keep new starts for later.'
+          : 'Good for meetings, decisions and new starts.',
         cautionWhen,
         cautionUse: 'Do only routine work; do not promise in a hurry.',
       };
@@ -1418,7 +1436,9 @@ export function evaluateAllShastrasForTimeSpan(
         'ज़रूरी काम से पहले 5 मिनट धीरे-धीरे गहरी साँस लें।',
       ],
       peakWhen,
-      peakUse: 'मीटिंग, बड़ा फ़ैसला या नई शुरुआत के लिए अच्छा।',
+      peakUse: noCleanTime
+        ? 'बाकी से ठीक है, पर पूरा शुभ समय नहीं; नया काम बाद में शुरू करें।'
+        : 'मीटिंग, बड़ा फ़ैसला या नई शुरुआत के लिए अच्छा।',
       cautionWhen,
       cautionUse: 'सिर्फ़ रोज़ के काम करें, जल्दी में वादा न करें।',
     };

@@ -634,6 +634,30 @@ test('12. Vimshottari Level-4 Sookshma, Historical Year Range, Upapada Marriage,
   }
 });
 
+test('Best time is never rated below the whole span, and matches the top of the graph', () => {
+  const kundali = calculateVedicKundali({ name: 'Span', birthDateStr: '1990-05-15', birthTimeStr: '08:15:00', city: DELHI });
+  const ashtakavargaReport = calculateAshtakavarga(kundali);
+  const profile = { name: 'Span', birthDateStr: '1990-05-15', birthTimeStr: '08:15:00' };
+  for (let day = 0; day < 7; day++) {
+    for (const hours of [3, 17.5, 168, 720]) {
+      const start = new Date(2026, 11, 24 + day, 6);
+      const r = evaluateAllShastrasForTimeSpan({
+        startDateTime: start,
+        endDateTime: new Date(start.getTime() + hours * 3_600_000),
+        kundali,
+        ashtakavargaReport,
+        profile,
+        birthCity: DELHI,
+        currentCity: DELHI,
+        languageMode: 'hi',
+      });
+      assert.ok(r.peakWindow.score >= r.overallScore, `peak ${r.peakWindow.score} < overall ${r.overallScore}`);
+      assert.ok(r.cautionWindow.score <= r.overallScore);
+      assert.equal(r.peakWindow.score, Math.max(...r.checkpoints.map((c) => c.score)));
+    }
+  }
+});
+
 test('13. All-Shastra Time-Span plain-language verdict fields & plainLanguageGuidance helpers', () => {
   const kundali = calculateVedicKundali({
     name: 'Plain Guide Test',
