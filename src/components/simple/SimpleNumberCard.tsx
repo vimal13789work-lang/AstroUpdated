@@ -14,6 +14,12 @@ const loadTypedDob = (): string => {
   }
 };
 
+/** आज की तारीख के सारे अंकों का जोड़, 1 से 9 तक */
+const dateNumber = (d: Date): number => {
+  const sum = `${d.getDate()}${d.getMonth() + 1}${d.getFullYear()}`.split('').reduce((a, c) => a + Number(c), 0);
+  return ((sum - 1) % 9) + 1;
+};
+
 /** आज का अंक और रंग: जन्म तारीख और आज की तारीख से, हर दिन बदलता है */
 export const SimpleNumberCard: React.FC<{ today: Date }> = ({ today }) => {
   const { languageMode, numeralStyle } = useAppSettings();
@@ -23,7 +29,8 @@ export const SimpleNumberCard: React.FC<{ today: Date }> = ({ today }) => {
   const dob = profile.isDefault ? typed : profile.birthDateStr;
 
   const data = useMemo(() => {
-    if (!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(dob)) return null;
+    // जन्म तारीख न हो तो भी डिब्बा दिखे: आज की तारीख का अंक, जो सबके लिए एक है
+    if (!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(dob)) return { mulank: null, bhagyank: null, dayNumber: dateNumber(today) };
     const num = calculateGanitiyaNumerology(dob, '', today.getFullYear());
     return { mulank: num.mulank, bhagyank: num.bhagyank, dayNumber: calculatePersonalCycle(dob, today).personalDay };
   }, [dob, today]);
@@ -54,28 +61,31 @@ export const SimpleNumberCard: React.FC<{ today: Date }> = ({ today }) => {
           </label>
         )}
       </div>
-      {data && (
-        <div className="flex gap-3">
-          <div className="shrink-0 w-[92px] flex flex-col gap-1.5">
-            <div
-              data-day-color
-              className="flex-1 min-h-[76px] flex flex-col items-center justify-center rounded-lg border border-black/20 dark:border-white/30 py-2 px-1 text-center"
-              style={{ backgroundColor: DAY_NUMBER_COLOR[data.dayNumber].hex, color: DAY_NUMBER_COLOR[data.dayNumber].ink }}
-            >
-              <span className="text-4xl font-bold leading-none tabular-nums">{formatDigits(data.dayNumber, numeralStyle)}</span>
-              <span className="mt-1 text-sm font-bold leading-tight">{DAY_NUMBER_COLOR[data.dayNumber].name[isEn ? 1 : 0]}</span>
-            </div>
-            <p className="text-xs leading-snug text-center text-foreground/80">
-              {isEn ? 'Birth' : 'मूलांक'} <b>{formatDigits(data.mulank, numeralStyle)}</b>
-              <br />
-              {isEn ? 'Destiny' : 'भाग्यांक'} <b>{formatDigits(data.bhagyank, numeralStyle)}</b>
-            </p>
-          </div>
-          <p data-day-result className="flex-1 min-w-0 self-center text-[0.9375rem] leading-relaxed text-foreground">
-            {formatDigits(EASY_DAY_NUMBER[data.dayNumber][isEn ? 1 : 0], numeralStyle)}
-          </p>
+      <div className="flex items-stretch gap-3">
+        <div
+          data-day-color
+          className="shrink-0 w-[92px] min-h-[76px] flex flex-col items-center justify-center rounded-lg border border-black/20 dark:border-white/30 py-2 px-1 text-center"
+          style={{ backgroundColor: DAY_NUMBER_COLOR[data.dayNumber].hex, color: DAY_NUMBER_COLOR[data.dayNumber].ink }}
+        >
+          <span className="text-4xl font-bold leading-none tabular-nums">{formatDigits(data.dayNumber, numeralStyle)}</span>
+          <span className="mt-1 text-sm font-bold leading-tight">{DAY_NUMBER_COLOR[data.dayNumber].name[isEn ? 1 : 0]}</span>
         </div>
-      )}
+        <p data-day-result className="flex-1 min-w-0 self-center text-[0.9375rem] leading-relaxed text-foreground">
+          {formatDigits(EASY_DAY_NUMBER[data.dayNumber][isEn ? 1 : 0], numeralStyle)}
+        </p>
+      </div>
+      <p className="text-xs leading-snug text-foreground/80">
+        {data.mulank === null || data.bhagyank === null
+          ? isEn
+            ? 'This is the number of today’s date, the same for everyone. Add your birth date to see your own.'
+            : 'यह आज की तारीख का अंक है, जो सबके लिए एक है। अपना अंक देखने के लिए जन्म तारीख डालें।'
+          : formatDigits(
+              isEn
+                ? `Birth number ${data.mulank} · Destiny number ${data.bhagyank}`
+                : `आपका मूलांक ${data.mulank} · भाग्यांक ${data.bhagyank}`,
+              numeralStyle,
+            )}
+      </p>
     </section>
   );
 };

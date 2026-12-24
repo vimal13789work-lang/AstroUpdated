@@ -621,11 +621,41 @@ export const EASY_PRASHNA_TOPICS: { id: PrashnaTopicId; hi: string; en: string }
   { id: 'general', hi: 'कुछ और', en: 'Other' },
 ];
 
-/** प्रश्न लग्न की राशि से: कितने समय में असर दिख सकता है */
+// जल्दी से देर तक
+const PRASHNA_TIME_STEPS: [string, string][] = [
+  ['3 से 7 दिन', '3 to 7 days'],
+  ['1 से 2 हफ़्ते', '1 to 2 weeks'],
+  ['2 से 3 हफ़्ते', '2 to 3 weeks'],
+  ['3 से 5 हफ़्ते', '3 to 5 weeks'],
+  ['1 से 2 महीने', '1 to 2 months'],
+  ['2 से 3 महीने', '2 to 3 months'],
+  ['3 से 4 महीने', '3 to 4 months'],
+  ['4 से 6 महीने', '4 to 6 months'],
+  ['6 से 9 महीने', '6 to 9 months'],
+];
+
+/**
+ * कितना समय: प्रश्न लग्न की राशि (सब विषयों में एक) और विषय के स्वामी की राशि व भाव (हर विषय में अलग)।
+ * चन्द्रमा को विषय के स्वामी से अगली दृष्टि तक जितने अंश चलना बाकी है, उतनी और देर।
+ * चर राशि जल्दी, द्विस्वभाव बीच में, स्थिर देर से; केंद्र भाव जल्दी, पणफर बीच में, आपोक्लिम देर से।
+ */
+function prashnaTimeStep(
+  lagnaIdx: number,
+  karyesh: KundaliPlanetPosition,
+  moon: KundaliPlanetPosition,
+  lagnesh: KundaliPlanetPosition,
+): number {
+  const from = karyesh.key === moon.key ? lagnesh : moon;
+  const toNextAspect = (((karyesh.siderealLon - from.siderealLon) % 30) + 30) % 30;
+  const slow = (rashiIdx: number) => [0, 2, 1][rashiIdx % 3];
+  return slow(lagnaIdx) + slow(karyesh.rashiIndex) + ((karyesh.house - 1) % 3) + Math.min(2, Math.floor(toNextAspect / 10));
+}
+
+/** सिंपल मोड का "कब तक" */
 export function easyPrashnaTiming(r: PrashnaReading, isEn: boolean): string {
-  if (r.lagnaModalityHi.startsWith('चर')) return isEn ? 'In about 1 to 3 weeks.' : 'लगभग 1 से 3 हफ़्ते में।';
-  if (r.lagnaModalityHi.startsWith('द्विस्वभाव')) return isEn ? 'In about 1 to 3 months.' : 'लगभग 1 से 3 महीने में।';
-  return isEn ? 'In about 2 to 6 months.' : 'लगभग 2 से 6 महीने में।';
+  const [hi, en] = PRASHNA_TIME_STEPS[prashnaTimeStep(r.prashnaKundali.lagnaRashiIndex, r.karyesh, r.moon, r.lagnesh)];
+  if (r.verdictLevel === 'wait') return isEn ? `Things may change in about ${en}.` : `लगभग ${hi} में हालात बदल सकते हैं।`;
+  return isEn ? `In about ${en}.` : `लगभग ${hi} में।`;
 }
 
 export interface PrashnaReading {
@@ -842,12 +872,8 @@ function calculatePrashnaKundaliCore(params: {
       'योजना की कमज़ोर कड़ियों को सुधारें, भगवान गणेश या इष्टदेव का स्मरण करें और अनुकूल समय आने पर पुनः विचार करें।';
   }
 
-  const timingEstimateHi =
-    modalityRem === 0
-      ? 'शीघ्र संकेत (लगभग ७ से २१ दिन के भीतर स्पष्ट हलचल)'
-      : modalityRem === 2
-      ? 'मध्यम अवधि (लगभग १ से ३ माह में चरणबद्ध प्रगति)'
-      : 'स्थायी परिणाम (लगभग २ से ६ माह में सुदृढ़ व दीर्घकालिक सिद्धि)';
+  const timeStep = prashnaTimeStep(lagnaIdx, karyesh, moon, lagnesh);
+  const timingEstimateHi = `${timeStep <= 3 ? 'शीघ्र संकेत' : timeStep <= 6 ? 'मध्यम अवधि' : 'देर से, पर स्थायी'} (लगभग ${PRASHNA_TIME_STEPS[timeStep][0]} में)`;
 
   return {
     castAt: moment,

@@ -83,6 +83,10 @@ function placeRows(rows: TimeRow[]): Array<{ row: TimeRow; col: 1 | 2; line: num
 /** आज का सही समय: बाएँ टालने वाले, दाएँ अच्छे समय, ऊपर से नीचे घड़ी के क्रम में; दबाने पर नीचे मतलब */
 export const SimpleTimeCard: React.FC<{ rows: TimeRow[]; nowMinutes: number }> = ({ rows, nowMinutes }) => {
   const [openId, setOpenId] = useState<string | null>(null);
+  const running = rows.some((r) => nowMinutes >= r.startMinutes && nowMinutes < r.endMinutes);
+  const next = running
+    ? undefined
+    : [...rows].sort((a, b) => a.startMinutes - b.startMinutes).find((r) => r.startMinutes > nowMinutes);
   const open = rows.find((r) => r.id === openId) ?? null;
 
   return (
@@ -111,7 +115,7 @@ export const SimpleTimeCard: React.FC<{ rows: TimeRow[]; nowMinutes: number }> =
             <div
               key={row.id}
               style={{ gridColumn: col, gridRow: line + 1 }}
-              className={active ? 'rounded-lg bg-yellow-400 p-1' : ''}
+              className={active ? 'rounded-lg bg-yellow-400 p-[5px]' : ''}
             >
               <button
                 type="button"
@@ -156,7 +160,10 @@ export const SimpleTimeCard: React.FC<{ rows: TimeRow[]; nowMinutes: number }> =
             {open.meaningHi}
           </>
         ) : (
-          'किसी भी समय को दबाएँ, उसका मतलब यहाँ दिखेगा।'
+          <>
+            {next && `अभी इनमें से कोई समय नहीं चल रहा, अगला ${pillName(next.nameHi)} ${pillTime(next.startMinutes)} पर है। `}
+            किसी भी समय को दबाएँ, उसका मतलब यहाँ दिखेगा।
+          </>
         )}
       </p>
     </section>

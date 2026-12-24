@@ -735,20 +735,152 @@ export function attachVarshaphalPlain(report: VarshaphalReport): VarshaphalRepor
   return report;
 }
 
+type PrashnaText = [Pair, Pair, Pair];
+/** विषय और नतीजे के हिसाब से: मतलब, असर, क्या करें */
+const PRASHNA_TEXT: Record<PrashnaReading['topic']['id'], Record<PrashnaReading['verdictLevel'], PrashnaText>> = {
+  career: {
+    'strong-yes': [
+      ['नौकरी या काम की बात बनने के अच्छे आसार हैं।', 'Your job or work matter looks likely to succeed.'],
+      ['बड़े लोग आपकी बात सुनेंगे और मौका मिल सकता है।', 'Seniors are likely to listen, and a chance may open.'],
+      ['आवेदन, इंटरव्यू या बॉस से बात अब टालें नहीं।', 'Do not put off the application, interview or talk with your boss.'],
+    ],
+    'yes-effort': [
+      ['नौकरी या काम बनेगा, पर मेहनत दिखानी पड़ेगी।', 'The job or work can happen, but you must show effort.'],
+      ['सिर्फ़ इंतज़ार से बात आगे नहीं बढ़ेगी।', 'Waiting alone will not move it.'],
+      ['बायोडाटा या काम की तैयारी पक्की करें और किसी जानकार से सिफ़ारिश माँगें।', 'Polish your CV or preparation and ask a contact to recommend you.'],
+    ],
+    delayed: [
+      ['नौकरी या काम में देर लग सकती है, रास्ता बंद नहीं है।', 'The job or work may take time, but the door is open.'],
+      ['जवाब आने में देर हो सकती है या दोबारा कोशिश करनी पड़ सकती है।', 'A reply may come late, or you may have to try again.'],
+      ['मौजूदा काम न छोड़ें और एक-दो जगह और कोशिश करें।', 'Keep your present work and try one or two more places.'],
+    ],
+    wait: [
+      ['अभी नौकरी बदलने या नया काम पकड़ने का समय नहीं दिखता।', 'This does not look like the time to change jobs or take on new work.'],
+      ['जल्दी की तो बना हुआ काम भी अटक सकता है।', 'Rushing may upset work that is already going well.'],
+      ['अभी जहाँ हैं वहीं टिकें और एक नया हुनर सीखें।', 'Stay where you are for now and learn a new skill.'],
+    ],
+  },
+  wealth: {
+    'strong-yes': [
+      ['पैसे के मामले में जवाब अच्छा है, फ़ायदे के आसार हैं।', 'The answer on money is good; a gain looks likely.'],
+      ['रुका पैसा मिल सकता है या कमाई बढ़ सकती है।', 'Stuck money may arrive or income may rise.'],
+      ['बकाया पैसा आज ही माँगें और हिसाब लिखकर रखें।', 'Ask for money owed to you today and keep written accounts.'],
+    ],
+    'yes-effort': [
+      ['पैसा आएगा, पर भाग-दौड़ के बाद।', 'Money can come, but after some running around.'],
+      ['बिना याद दिलाए पैसा अटका रह सकता है।', 'Without reminders, payment may stay stuck.'],
+      ['कागज़, रेट और शर्तें जाँचें, फिर ही पैसा लगाएँ।', 'Check papers, price and terms before putting money in.'],
+    ],
+    delayed: [
+      ['पैसा मिलने में देर हो सकती है।', 'Money may come late.'],
+      ['जितना सोचा है उससे कम या किस्तों में आ सकता है।', 'It may be less than expected, or come in parts.'],
+      ['बड़ा ख़र्च रोकें और कुछ पैसा अलग बचाकर रखें।', 'Hold big spending and keep some money aside.'],
+    ],
+    wait: [
+      ['अभी पैसा लगाने या उधार देने का समय नहीं दिखता।', 'This does not look like the time to invest or lend.'],
+      ['जल्दबाज़ी में पैसा फँस सकता है।', 'Haste may lock your money up.'],
+      ['नया निवेश और उधार रोकें, पहले पुराना हिसाब साफ़ करें।', 'Pause new investments and loans; clear old accounts first.'],
+    ],
+  },
+  marriage: {
+    'strong-yes': [
+      ['शादी या रिश्ते की बात आगे बढ़ने के अच्छे आसार हैं।', 'The marriage or relationship looks likely to move ahead.'],
+      ['दोनों तरफ़ से मन मिलने और घरवालों के साथ देने की उम्मीद है।', 'Both sides may agree, and families may support it.'],
+      ['मन की बात साफ़ कहें और परिवारों की मुलाक़ात तय करें।', 'Say what you feel clearly and fix a family meeting.'],
+    ],
+    'yes-effort': [
+      ['रिश्ता बनेगा, पर बातचीत से।', 'The relationship can work, through talking.'],
+      ['छोटी गलतफ़हमी बात रोक सकती है।', 'A small misunderstanding may hold things up.'],
+      ['खुद पहल करें और सामने वाले की बात पूरी सुनें।', 'Make the first move and hear the other person out.'],
+    ],
+    delayed: [
+      ['रिश्ते की बात बन सकती है, पर समय लेकर।', 'The relationship can work out, but slowly.'],
+      ['किसी एक तरफ़ से हाँ आने में देर हो सकती है।', 'One side may take time to say yes.'],
+      ['दबाव न डालें, मेल-जोल बनाए रखें।', 'Do not push; stay in touch.'],
+    ],
+    wait: [
+      ['अभी शादी या रिश्ते का पक्का फ़ैसला न करें।', 'Do not take a final decision on marriage or a relationship now.'],
+      ['इस समय बात बिगड़ सकती है या मन बदल सकता है।', 'Talks may go wrong now, or minds may change.'],
+      ['कुछ दिन रुकें, एक-दूसरे को और जानें।', 'Wait a while and get to know each other better.'],
+    ],
+  },
+  travel: {
+    'strong-yes': [
+      ['यात्रा या जगह बदलने का जवाब ‘हाँ’ है।', 'The answer on travel or moving is yes.'],
+      ['सफ़र आराम से होने और काम बनने के आसार हैं।', 'The trip looks smooth and useful.'],
+      ['तारीख तय करें और टिकट करा लें।', 'Fix the date and book your ticket.'],
+    ],
+    'yes-effort': [
+      ['यात्रा होगी, पर तैयारी करनी पड़ेगी।', 'The trip can happen, with preparation.'],
+      ['कागज़ या बुकिंग में छोटी अड़चन आ सकती है।', 'Papers or bookings may cause a small hitch.'],
+      ['पहचान पत्र, टिकट और ठहरने की जगह पहले जाँच लें।', 'Check ID, tickets and your stay in advance.'],
+    ],
+    delayed: [
+      ['यात्रा टल सकती है या तारीख बदल सकती है।', 'The trip may be postponed or its date may change.'],
+      ['छुट्टी, टिकट या पैसे की वजह से देर हो सकती है।', 'Leave, tickets or money may delay it.'],
+      ['ऐसा टिकट लें जो बदला या रद्द किया जा सके।', 'Book a ticket you can change or cancel.'],
+    ],
+    wait: [
+      ['अभी यात्रा या जगह बदलना टालना अच्छा रहेगा।', 'It is better to put off travel or moving for now.'],
+      ['इस समय थकान और ख़र्च ज़्यादा, फ़ायदा कम दिखता है।', 'It looks tiring and costly now, with little gain.'],
+      ['बहुत ज़रूरी न हो तो रुकें, फ़ोन या वीडियो कॉल से काम चलाएँ।', 'Unless it is essential, wait and manage by phone or video call.'],
+    ],
+  },
+  health: {
+    'strong-yes': [
+      ['सेहत के लिए जवाब अच्छा है, सुधार के आसार हैं।', 'The answer on health is good; improvement looks likely.'],
+      ['ताकत और मन की शांति बढ़ सकती है।', 'Strength and calm may grow.'],
+      ['अच्छी दिनचर्या जारी रखें, रोज़ थोड़ा टहलें।', 'Keep your good routine and walk a little daily.'],
+    ],
+    'yes-effort': [
+      ['सेहत सुधरेगी, पर अपना ध्यान रखना होगा।', 'Health can improve if you take care of yourself.'],
+      ['लापरवाही से सुधार रुक सकता है।', 'Carelessness may slow it down.'],
+      ['खाने और सोने का समय बाँधें, डॉक्टर की बताई बात पूरी मानें।', 'Fix your meal and sleep times and follow your doctor fully.'],
+    ],
+    delayed: [
+      ['सेहत में सुधार धीरे-धीरे होगा।', 'Health may improve slowly.'],
+      ['कभी ठीक, कभी थका हुआ लग सकता है।', 'Some days may feel fine, others tiring.'],
+      ['आराम बढ़ाएँ और जाँच या दवा बीच में न छोड़ें।', 'Rest more and do not stop tests or medicine midway.'],
+    ],
+    wait: [
+      ['अभी सेहत पर ज़्यादा ध्यान देने की ज़रूरत है।', 'Health needs more attention right now.'],
+      ['शरीर और मन दोनों थके रह सकते हैं।', 'Body and mind may both feel tired.'],
+      ['भारी काम कम करें, तकलीफ़ हो तो डॉक्टर को दिखाने में देर न करें।', 'Cut heavy work, and if something hurts, see a doctor soon.'],
+    ],
+  },
+  general: {
+    'strong-yes': [
+      ['मन में जो सोचा है, उसके पूरे होने के अच्छे आसार हैं।', 'What you have in mind looks likely to happen.'],
+      ['हालात और लोग, दोनों साथ देते दिखते हैं।', 'Both events and people seem to be with you.'],
+      ['अब देर न करें, पहला कदम उठाएँ।', 'Do not delay; take the first step.'],
+    ],
+    'yes-effort': [
+      ['सोचा हुआ काम बनेगा, पर कोशिश से।', 'What you have in mind can happen, with effort.'],
+      ['अपने आप कुछ नहीं होगा।', 'It will not happen by itself.'],
+      ['जिससे मदद चाहिए, आज ही उससे बात करें।', 'Talk today to the person whose help you need.'],
+    ],
+    delayed: [
+      ['सोचा हुआ काम हो सकता है, पर देर से।', 'What you have in mind can happen, but later.'],
+      ['इंतज़ार और दोबारा कोशिश करनी पड़ सकती है।', 'You may need to wait and try again.'],
+      ['दूसरा रास्ता भी तैयार रखें।', 'Keep a second option ready.'],
+    ],
+    wait: [
+      ['अभी जवाब ‘रुकिए’ है।', 'For now the answer is wait.'],
+      ['ज़ोर लगाने से थकान ज़्यादा, फ़ायदा कम होगा।', 'Pushing now may tire you with little gain.'],
+      ['कुछ समय बाद, बेहतर तैयारी के साथ फिर देखें।', 'Look again later with better preparation.'],
+    ],
+  },
+};
+const PRASHNA_TONE: Record<PrashnaReading['verdictLevel'], PlainTone> = {
+  'strong-yes': 'good',
+  'yes-effort': 'good',
+  delayed: 'mixed',
+  wait: 'care',
+};
+
 export function attachPrashnaPlain(r: PrashnaReading): PrashnaReading {
-  const map: Record<PrashnaReading['verdictLevel'], [PlainTone, Pair, Pair, Pair]> = {
-    'strong-yes': ['good', ['जवाब ‘हाँ’ की तरफ़ है।', 'The answer leans to yes.'], ['काम बनने के अच्छे आसार हैं।', 'Chances of success are good.'], ['अब देर न करें, पहला कदम उठाएँ।', 'Do not delay; take the first step.']],
-    'yes-effort': ['good', ['जवाब ‘हाँ’ है, पर मेहनत लगेगी।', 'Yes, but it needs effort.'], ['अपने आप नहीं होगा; कोशिश से बनेगा।', 'It will not happen by itself.'], ['किससे मदद चाहिए, आज ही उसकी सूची बनाएँ।', 'List today whose help you need.']],
-    delayed: ['mixed', ['काम हो सकता है, पर देर से।', 'It can happen, but later.'], ['अभी इंतज़ार और दोबारा कोशिश करनी पड़ सकती है।', 'You may need to wait and try again.'], ['दूसरा रास्ता भी तैयार रखें।', 'Keep a second option ready.']],
-    wait: ['care', ['अभी जवाब ‘रुकिए’ है।', 'For now the answer is wait.'], ['अभी ज़ोर लगाने से फ़ायदा कम और थकान ज़्यादा हो सकती है।', 'Pushing now may tire you with little gain.'], ['कुछ समय बाद, बेहतर तैयारी के साथ फिर देखें।', 'Look again later with better preparation.']],
-  };
-  const known: [PlainTone, Pair, Pair, Pair] | undefined = map[r.verdictLevel];
-  if (!known) {
-    r.plain = autoPlain(r);
-    return r;
-  }
-  const [tone, m, e, a] = known;
-  r.plain = make(tone, m, e, a);
+  const known: PrashnaText | undefined = PRASHNA_TEXT[r.topic.id]?.[r.verdictLevel];
+  r.plain = known ? make(PRASHNA_TONE[r.verdictLevel], ...known) : autoPlain(r);
   return r;
 }
 
