@@ -13,6 +13,7 @@ import { SimpleNumberCard } from './SimpleNumberCard';
 import { SimplePrashnaCard } from './SimplePrashnaCard';
 import { SimpleTarotCard } from './SimpleTarotCard';
 import { SimpleTimeCard } from './SimpleTimeCard';
+import { SimpleFeedbackCard } from './SimpleFeedbackCard';
 import { KundaliAddModal } from '../kundali/KundaliAddModal';
 import { CityLocation, INDIAN_CITIES } from '../../data/indianCities';
 import { calculateVedicPanchang, formatTimeShortHi, PanchangData } from '../../lib/vedicPanchang';
@@ -583,6 +584,8 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
             }
           />
         </section>
+
+        <SimpleFeedbackCard city={currentCity} today={todayDate} nowMinutes={nowMinutes} />
 
         {/* Section 4: रोज़ बदलने वाले दो नतीजे: आज का अंक और आज का टैरो */}
         <SimpleNumberCard today={todayDate} />

@@ -3,6 +3,7 @@ import { calculateVedicKundali } from '../../lib/vedicKundali';
 import { calculateVimshottariDasha } from '../../lib/vimshottariDasha';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
+import { LifeEventsBirthTimeCard } from './LifeEventsBirthTimeCard';
 
 function shiftDateAndTime(
   birthDateStr: string,
@@ -41,7 +42,7 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
   languageMode,
 }) => {
   const isEn = languageMode === 'en';
-  const { profile, birthCity, kundali, dasha, updateProfile } = useUserProfile();
+  const { profile, birthCity, kundali, dasha, updateProfile, activeProfileId } = useUserProfile();
 
   const [offsetMinutes, setOffsetMinutes] = useState<number>(0);
   const [appliedBanner, setAppliedBanner] = useState<string | null>(null);
@@ -257,6 +258,20 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
           )}
         </div>
       </section>
+
+      <LifeEventsBirthTimeCard
+        key={`${activeProfileId}|${profile.birthDateStr}|${profile.birthTimeStr}`}
+        profileId={activeProfileId}
+        birthDateStr={profile.birthDateStr}
+        birthTimeStr={profile.birthTimeStr}
+        city={birthCity}
+        isEn={isEn}
+        onTry={(off) => {
+          setAppliedBanner(null);
+          setOffsetMinutes(off);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
 
       {/* Cusp & Boundary Transitions */}
       <section className="rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col gap-3">

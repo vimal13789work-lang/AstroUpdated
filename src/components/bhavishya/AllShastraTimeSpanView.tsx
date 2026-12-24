@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { DAY_FEEDBACK_EVENT } from '../../lib/dayFeedback';
 import { Ban, Bookmark, BookmarkCheck, CheckCircle2, Flower2 } from 'lucide-react';
 import type { AshtakavargaReport } from '../../lib/ashtakavarga';
 import {
@@ -155,6 +156,15 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
     setJustSaved(false);
   };
 
+  // "क्या यह सही निकला?" का जवाब आते ही नए वज़न से दोबारा
+  const [learned, setLearned] = useState(0);
+  useEffect(() => {
+    const bump = () => setLearned((v) => v + 1);
+    window.addEventListener(DAY_FEEDBACK_EVENT, bump);
+    return () => window.removeEventListener(DAY_FEEDBACK_EVENT, bump);
+  }, []);
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const report: AllShastraTimeSpanReport = useMemo(() => {
     const startDt = parseDateTimeLocal(appliedStartStr, selectedDate);
     const endDt = parseDateTimeLocal(
@@ -181,6 +191,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
     birthCity,
     currentCity,
     languageMode,
+    learned,
   ]);
 
   const activeCheckpoint =
@@ -455,6 +466,9 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
             ))}
           </div>
 
+          <p data-three-signs className="px-3 pt-2.5 text-sm font-semibold leading-snug text-foreground">
+            {isEn ? report.threeSigns.lineEn : report.threeSigns.lineHi}
+          </p>
           <div className="px-3 pt-2.5 pb-2">
             <h3 className="text-xs font-bold text-foreground">
               {isEn ? 'Ups and downs in this period' : 'संयुक्त ग्रह-बल व मुहूर्त उतार-चढ़ाव ग्राफ़'}

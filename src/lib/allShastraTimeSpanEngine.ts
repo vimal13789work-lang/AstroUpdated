@@ -68,6 +68,10 @@ import {
 } from './vedicPanchang';
 import type { CityLocation } from '../data/indianCities';
 import { clampScore, computeUnifiedShastraConsensus } from './jyotishCore';
+import { degreeTransits } from './gocharDegree';
+import { readThreeSigns, vargaStrength, vote, type ThreeSigns } from './threeSigns';
+import { calibrateScore, spreadOverall } from './scoreCalibration';
+import { learnedMultipliers, loadDayFeedback } from './dayFeedback';
 import { calculateVimshottariDasha } from './vimshottariDasha';
 
 export type ShastraCategoryGroup = 'vedic' | 'timing' | 'body' | 'remedy';
@@ -98,6 +102,8 @@ export interface ShastraSpanReading {
 
 export interface TimeSpanCheckpoint {
   isoDateTime: string;
+  /** "सबसे अच्छा समय" जैसे टुकड़े का अंत */
+  untilIso?: string;
   labelHi: string;
   labelEn: string;
   score: number;
@@ -129,6 +135,8 @@ export interface TimeSpanDomainVerdict {
 }
 
 export interface AllShastraTimeSpanReport {
+  /** दशा, गोचर, वर्ग कुंडली कितने सहमत हैं */
+  threeSigns: ThreeSigns;
   startDateIso: string;
   endDateIso: string;
   spanLabelHi: string;
@@ -233,6 +241,14 @@ export function formatEasyMoment(iso: string, withTime: boolean, isEn: boolean):
   return `${day}, ${part} ${clock} बजे`;
 }
 
+function formatEasyRange(w: { isoDateTime: string; untilIso?: string }, withTime: boolean, isEn: boolean): string {
+  const from = formatEasyMoment(w.isoDateTime, withTime, isEn);
+  if (!withTime || !w.untilIso) return from;
+  const to = new Date(w.untilIso);
+  const clock = `${to.getHours() % 12 || 12}:${String(to.getMinutes()).padStart(2, '0')}`;
+  return isEn ? `${from} to ${clock}` : from.replace(/ बजे$/, ` से ${clock} बजे`);
+}
+
 function clamp(v: number, min = 24, max = 96): number {
   return clampScore(v, min, max);
 }
@@ -325,12 +341,18 @@ export function evaluateAllShastrasForTimeSpan(
       ? ((natalMoon.siderealLon - natalSun.siderealLon + 360) % 360) < 180
       : true;
 
-  // Build evenly spaced sample checkpoints across [start, end]
-  const sampleCount = isIntraday ? 6 : spanMeta.kind === 'multi-day' ? 7 : 8;
+  // एक दिन की अवधि में हर आधे घंटे (छोटी अवधि में हर 15 मिनट) की अलग जाँच; लंबी अवधि में कुछ चुने हुए दिन
+  const spanMin = (end.getTime() - start.getTime()) / 60_000;
+  const slotMin = spanMin <= 360 ? 15 : 30;
+  const slotCount = isIntraday ? Math.max(2, Math.round(spanMin / slotMin)) : 0;
+  const sampleCount = isIntraday ? slotCount : spanMeta.kind === 'multi-day' ? Math.min(31, Math.max(7, Math.round(spanMin / 1440) + 1)) : 12;
   const sampleDates: Date[] = [];
   for (let i = 0; i < sampleCount; i++) {
-    const t = i / (sampleCount - 1);
-    sampleDates.push(new Date(start.getTime() + t * (end.getTime() - start.getTime())));
+    sampleDates.push(
+      isIntraday
+        ? new Date(start.getTime() + i * slotMin * 60_000)
+        : new Date(start.getTime() + (i / (sampleCount - 1)) * (end.getTime() - start.getTime()))
+    );
   }
 
   const midDate = new Date((start.getTime() + end.getTime()) / 2);
@@ -355,35 +377,71 @@ export function evaluateAllShastrasForTimeSpan(
     pakshi: ReturnType<typeof buildPanchapakshiSchedule>;
     personalCycle: ReturnType<typeof calculatePersonalCycle>;
     compositePointScore: number;
+    degrees: ReturnType<typeof degreeTransits>;
+    /** इस हिस्से का कोई भाग राहु काल जैसे अशुभ समय में है */
+    bad: boolean;
   }
 
-  const cpCalcs: CheckpointCalc[] = sampleDates.map((dt) => {
-    const minuteOfDay = dt.getHours() * 60 + dt.getMinutes();
+  // ग्रह धीरे चलते हैं: भारी गणना हर 3 घंटे के खंड पर एक बार, समय वाली गणना हर हिस्से पर
+  const skyCache = new Map<string, Pick<CheckpointCalc, 'dasha' | 'triReport' | 'degrees'>>();
+  const skyAt = (dt: Date) => {
+    const at = isIntraday ? new Date(Math.floor(dt.getTime() / 10_800_000) * 10_800_000 + 5_400_000) : dt;
+    const key = at.toISOString();
+    const known = skyCache.get(key);
+    if (known) return known;
     const transitChart = calculateVedicKundali({
       name: 'कालखंड गोचर',
-      birthDateStr: `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`,
-      birthTimeStr: `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`,
+      birthDateStr: `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`,
+      birthTimeStr: `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`,
       city: currentCity,
-      referenceDate: dt,
+      referenceDate: at,
     });
-    const dasha = calculateVimshottariDasha(dashaConfig, dt);
-    const triReport = buildUnifiedLifeForecastReport({
-      kundali,
-      transitKundali: transitChart,
+    const dasha = calculateVimshottariDasha(dashaConfig, at);
+    const made = {
       dasha,
-      ashtakavargaReport,
-      selectedDate: dt,
-    });
-    const panchang = calculateVedicPanchang(dt, currentCity);
-    const rashifal = computeDailyRashifal(panchang, natalMoonRashiIdx, janmaNakshatraIdx);
+      degrees: degreeTransits(kundali, transitChart),
+      triReport: buildUnifiedLifeForecastReport({ kundali, transitKundali: transitChart, dasha, ashtakavargaReport, selectedDate: at }),
+    };
+    skyCache.set(key, made);
+    return made;
+  };
+  const panchangCache = new Map<string, ReturnType<typeof calculateVedicPanchang>>();
+  const panchangAt = (dt: Date) => {
+    const key = dt.toDateString();
+    if (!panchangCache.has(key)) panchangCache.set(key, calculateVedicPanchang(dt, currentCity));
+    return panchangCache.get(key)!;
+  };
+
+  const dayCache = new Map<string, { rashifal: CheckpointCalc['rashifal']; schedule: CheckpointCalc['pakshi']; personalCycle: CheckpointCalc['personalCycle'] }>();
+  const dayAt = (dt: Date) => {
+    const key = dt.toDateString();
+    const known = dayCache.get(key);
+    if (known) return known;
+    const panchang = panchangAt(dt);
+    const made = {
+      rashifal: computeDailyRashifal(panchang, natalMoonRashiIdx, janmaNakshatraIdx),
+      schedule: buildPanchapakshiSchedule({ panchang, janmaNakshatraIndex: janmaNakshatraIdx, birthIsShukla, nowMinutes: 720 }),
+      personalCycle: calculatePersonalCycle(kundali.birthDateStr, dt),
+    };
+    dayCache.set(key, made);
+    return made;
+  };
+
+  const cpCalcs: CheckpointCalc[] = sampleDates.map((dt) => {
+    const slotStart = dt.getHours() * 60 + dt.getMinutes();
+    const minuteOfDay = isIntraday ? slotStart + slotMin / 2 : slotStart;
+    const { dasha, triReport, degrees } = skyAt(dt);
+    const panchang = panchangAt(dt);
+    const bad =
+      isIntraday &&
+      panchang.ashubhKaals.some(
+        (k) => k.quality === 'ashubh' && Math.min(k.endMinutes, slotStart + slotMin) - Math.max(k.startMinutes, slotStart) > 3
+      );
+    const { rashifal, schedule, personalCycle } = dayAt(dt);
     const moment = inspectMomentOfDay(panchang, minuteOfDay);
-    const pakshi = buildPanchapakshiSchedule({
-      panchang,
-      janmaNakshatraIndex: janmaNakshatraIdx,
-      birthIsShukla,
-      nowMinutes: minuteOfDay,
-    });
-    const personalCycle = calculatePersonalCycle(kundali.birthDateStr, dt);
+    const clock = minuteOfDay < schedule.slots[0].startMinutes ? minuteOfDay + 1440 : minuteOfDay;
+    const currentSlot = schedule.slots.find((x) => clock >= x.startMinutes && clock < x.endMinutes) ?? schedule.slots[0];
+    const pakshi = { ...schedule, currentSlot, currentSubSlot: currentSlot.subSlots?.find((x) => clock >= x.startMinutes && clock < x.endMinutes) };
 
     const panchangScore =
       rashifal.forecast.toneLevel === 'uttam'
@@ -405,12 +463,14 @@ export function evaluateAllShastrasForTimeSpan(
           : moment.overallQuality === 'ashubh'
             ? -8
             : 0;
-    const pakshiScore = clamp(Math.round(pakshi.currentSlot.activity.strengthPct * 0.72 + 22));
+    // याम की अवस्था के साथ उसके भीतर के छोटे हिस्से की अवस्था भी
+    const pakshiPct = pakshi.currentSlot.activity.strengthPct * 0.65 + (pakshi.currentSubSlot?.subActivity.strengthPct ?? pakshi.currentSlot.activity.strengthPct) * 0.35;
+    const pakshiScore = clamp(Math.round(pakshiPct * 0.72 + 22));
     const numDayScore = [1, 3, 5, 6, 9].includes(personalCycle.personalDay) ? 78 : 65;
 
     const pointScore = clamp(
       Math.round(
-        triReport.overallScore * 0.56 +
+        (triReport.overallScore + degrees.shift) * 0.56 +
           (panchangScore + taraBonus + muhuratShift) * 0.22 +
           pakshiScore * 0.12 +
           numDayScore * 0.1
@@ -427,6 +487,8 @@ export function evaluateAllShastrasForTimeSpan(
       pakshi,
       personalCycle,
       compositePointScore: pointScore,
+      degrees,
+      bad,
     };
   });
 
@@ -492,16 +554,16 @@ export function evaluateAllShastrasForTimeSpan(
   const samudrikaUsedReal = Boolean(latestSamudrika?.result?.isValidSubject);
 
   // Aggregate scores per Shastra across checkpoints
-  const avgDashaScore = Math.round(
+  const avgDashaScore = calibrateScore('parashari-dasha', Math.round(
     cpCalcs.reduce((s, c) => s + c.triReport.pillars[0].score, 0) / cpCalcs.length
-  );
-  const avgGocharSavScore = Math.round(
+  ));
+  const avgGocharSavScore = calibrateScore('gochar-sav', Math.round(
     cpCalcs.reduce(
-      (s, c) => s + Math.round((c.triReport.pillars[1].score + c.triReport.pillars[2].score) / 2),
+      (s, c) => s + (c.triReport.pillars[1].score + c.triReport.pillars[2].score) / 2 + c.degrees.shift,
       0
     ) / cpCalcs.length
-  );
-  const avgPanchangScore = Math.round(
+  ));
+  const avgPanchangScore = calibrateScore('panchang-muhurat', Math.round(
     cpCalcs.reduce((s, c) => {
       const base =
         c.rashifal.forecast.toneLevel === 'uttam'
@@ -525,16 +587,16 @@ export function evaluateAllShastrasForTimeSpan(
               : 0;
       return s + clamp(base + tara + muh);
     }, 0) / cpCalcs.length
-  );
+  ));
 
-  const kpScore = clamp(
+  const kpScore = calibrateScore('kp-system', clamp(
     Math.round(
       ((kpStart.favorableYesNoVerdict ? 78 : 56) +
         (kpMid.favorableYesNoVerdict ? 80 : 58) +
         kpMid.confidenceScore) /
         3
     )
-  );
+  ));
 
   const lkNekStart = lalKitabStart.baseReport.planets.filter((p) => p.verdict === 'good').length;
   const lkVarshaStart = lalKitabStart.varshaphalShifts.filter(
@@ -544,26 +606,26 @@ export function evaluateAllShastrasForTimeSpan(
     (v) => v.annualVerdict === 'good'
   ).length;
   const activeTevaIssues = tevaList.filter((t) => t.active).length;
-  const lkScore = clamp(
+  const lkScore = calibrateScore('lal-kitab', clamp(
     58 + lkNekStart * 3 + Math.round((lkVarshaStart + lkVarshaEnd) * 1.6) - activeTevaIssues * 5
-  );
+  ));
 
   const atmakaraka = jaimini.charaKarakas[0];
-  const jaiminiScore = clamp(
+  const jaiminiScore = calibrateScore('jaimini', clamp(
     68 + (jaimini.arudhaPadas.length >= 3 ? 10 : 4) + (midCalc.triReport.overallScore >= 70 ? 8 : 0)
-  );
+  ));
 
-  const nadiScore = clamp(
+  const nadiScore = calibrateScore('nandi-nadi', clamp(
     Math.round(nandiNadi.verdict.goodPct * 0.8 + (midCalc.triReport.pillars[1].score >= 68 ? 14 : 6))
-  );
+  ));
 
-  const avgNumScore = Math.round(
+  const avgNumScore = calibrateScore('numerology', Math.round(
     cpCalcs.reduce((s, c) => {
       const pyBoost = [1, 3, 5, 6, 8, 9].includes(c.personalCycle.personalYear) ? 6 : 0;
       const pmBoost = [1, 3, 5, 6, 8].includes(c.personalCycle.personalMonth) ? 5 : 0;
       return s + clamp(Math.round(numerology.harmonyScore * 0.82) + pyBoost + pmBoost);
     }, 0) / cpCalcs.length
-  );
+  ));
 
   const avgPakshiScore = Math.round(
     cpCalcs.reduce(
@@ -571,26 +633,27 @@ export function evaluateAllShastrasForTimeSpan(
       0
     ) / cpCalcs.length
   );
-  const microTimingScore = clamp(Math.round((avgPakshiScore + realTimeMid.resonancePct) / 2));
+  const microTimingScore = calibrateScore('micro-timing', clamp(Math.round((avgPakshiScore + realTimeMid.resonancePct) / 2)));
 
-  const palmScore = palmUsedReal
+  const palmScore = calibrateScore('hastarekha', palmUsedReal
     ? clamp(
         Math.round(
           latestPalm.analysis.majorLines.reduce((acc, l) => acc + l.strength, 0) /
             Math.max(1, latestPalm.analysis.majorLines.length)
         )
       )
-    : clamp(fallbackPalm.verdict.goodPct);
+    : clamp(fallbackPalm.verdict.goodPct));
 
-  const thumbScore = thumbUsedReal
+  const thumbScore = calibrateScore('angootha', thumbUsedReal
     ? clamp(
         Math.round(
-          latestThumb.result.patternConfidence * 0.6 + latestThumb.result.yavaScore * 0.4
+          // पहचान कितनी पक्की है, यह भाग्य का अंक नहीं; पैटर्न का अपना फल और यव का चिह्न गिना जाता है
+          effectiveThumbMeta.verdict.goodPct * 0.85 + (latestThumb.result.yavaStatus === 'clear' ? 90 : 70) * 0.15
         )
       )
-    : clamp(effectiveThumbMeta.verdict.goodPct);
+    : clamp(effectiveThumbMeta.verdict.goodPct));
 
-  const samudrikaScore = samudrikaUsedReal
+  const samudrikaScore = calibrateScore('samudrika-forehead', samudrikaUsedReal
     ? clamp(
         Math.round(
           latestSamudrika.result.overallHarmonyScore * 0.58 +
@@ -600,7 +663,7 @@ export function evaluateAllShastrasForTimeSpan(
       )
     : clamp(
         Math.round((samudrika.verdict.goodPct + (foreheadLines[0]?.score ?? 75)) / 2)
-      );
+      ));
 
   const ayurVitalityScore = clamp(
     Math.round(
@@ -611,25 +674,25 @@ export function evaluateAllShastrasForTimeSpan(
           0.45
     )
   );
-  const ayurScore = clamp(
+  const ayurScore = calibrateScore('ayur-jyotish', clamp(
     Math.round(
       ayurVitalityScore * 0.65 +
         (midCalc.triReport.domainForecasts.find((d) => d.id === 'health')?.unifiedScore ?? 72) * 0.35
     )
-  );
+  ));
 
   // Vastu & Chinese
   const personalDirId = getPersonalLagnaVastuDirection(kundali.lagnaRashiIndex);
   const personalDirObj = VASTU_SECTORS.find((v) => v.id === personalDirId);
-  const dishaShoolMatches = cpCalcs.filter(
-    (c) => WEEKDAY_DISHA_SHOOL_ID[c.panchang.weekdayIndex] === personalDirId
-  ).length;
-  const globalVastuScore = clamp(
+  // कितने प्रतिशत दिन दिशा-शूल है (एक ही दिन के कई हिस्से अलग-अलग दिन न गिने जाएँ)
+  const dishaShoolMatches =
+    (cpCalcs.filter((c) => WEEKDAY_DISHA_SHOOL_ID[c.panchang.weekdayIndex] === personalDirId).length / cpCalcs.length) * 3;
+  const globalVastuScore = calibrateScore('global-vastu', clamp(
     Math.round(
       (chineseStart.verdict.goodPct + chougan.overallBalanceScore + ramal.verdict.goodPct) / 3 -
         dishaShoolMatches * 3
     )
-  );
+  ));
 
   // Build 14 Shastra Span Readings
   const shastras: ShastraSpanReading[] = [
@@ -688,8 +751,8 @@ export function evaluateAllShastrasForTimeSpan(
       headlineEn: `Transit Vedha + ${ashtakavargaReport.totalSavBindus}/337 SAV Bindu alignment`,
       detailHi: midCalc.triReport.pillars[1].reasoningHi,
       detailEn: midCalc.triReport.pillars[1].reasoningEn,
-      keyFactorHi: midCalc.triReport.pillars[2].headlineHi,
-      keyFactorEn: midCalc.triReport.pillars[2].headlineEn,
+      keyFactorHi: midCalc.degrees.hits[0]?.noteHi ?? midCalc.triReport.pillars[2].headlineHi,
+      keyFactorEn: midCalc.degrees.hits[0]?.noteEn ?? midCalc.triReport.pillars[2].headlineEn,
       plainLanguageHi:
         avgGocharSavScore >= 68
           ? 'सरल भाषा में: वर्तमान आसमानी ग्रह (गोचर) आपकी जन्म कुंडली के मजबूत घरों को छू रहे हैं, इसलिए बाहरी परिस्थितियाँ और लोग सहयोगी रहेंगे।'
@@ -1029,6 +1092,11 @@ export function evaluateAllShastrasForTimeSpan(
     },
   ];
 
+  // "क्या यह सही निकला?" के जवाबों से सीखा हुआ वज़न; जवाब कम हों तो सब जैसा था
+  const learned = learnedMultipliers(loadDayFeedback());
+  const learnedTotal = shastras.reduce((t, x) => t + x.weightPct * (learned[x.id] ?? 1), 0);
+  for (const x of shastras) x.weightPct = Number(((x.weightPct * (learned[x.id] ?? 1) * 100) / learnedTotal).toFixed(1));
+
   // Overall weighted consensus across all 14 Shastras (including cross-discipline spread)
   const shastraConsensus = computeUnifiedShastraConsensus(
     shastras.map((x) => ({
@@ -1038,7 +1106,27 @@ export function evaluateAllShastrasForTimeSpan(
       weight: x.weightPct,
     }))
   );
-  const overallScore = clamp(shastraConsensus.score);
+
+  // दशा, गोचर और वर्ग कुंडली: तीनों एक ओर हों तभी पक्की बात
+  const mean = (pick: (c: CheckpointCalc) => number) => cpCalcs.reduce((t, c) => t + pick(c), 0) / cpCalcs.length;
+  const threeSigns = readThreeSigns(
+    vote(mean((c) => c.triReport.pillars[0].score), 77, 58),
+    vote(mean((c) => (c.triReport.pillars[1].score + c.triReport.pillars[2].score) / 2 + c.degrees.shift), 66.5, 53),
+    vote(
+      vargaStrength(kundali, [
+        midCalc.dasha.activeMahadasha.planet.key,
+        midCalc.dasha.activeAntardasha.planet.key,
+        midCalc.dasha.activePratyantardasha.planet.key,
+      ]),
+      71,
+      57
+    )
+  );
+  const spreadScore = clamp(Math.round(spreadOverall(shastras)));
+  const overallScore =
+    threeSigns.level === 'unsure' || (threeSigns.side !== 0 && Math.sign(spreadScore - 60) === -threeSigns.side)
+      ? Math.max(55, Math.min(65, spreadScore))
+      : spreadScore;
 
   const favorableCount = shastras.filter((s) => s.status === 'favorable').length;
   const balancedCount = shastras.filter((s) => s.status === 'balanced').length;
@@ -1072,23 +1160,23 @@ export function evaluateAllShastrasForTimeSpan(
           : 'Restraint & Remedy Recommended';
 
   // राहु काल, यमगण्ड जैसे अशुभ समय में पड़ा बिंदु दिन का "सबसे अच्छा समय" न बने: बाकी बिंदुओं के औसत से नीचे रखें
-  const inBadKaal = (cp: CheckpointCalc) => isIntraday && cp.moment.activeAshubh.some((a) => a.quality === 'ashubh');
+  const inBadKaal = (cp: CheckpointCalc) => cp.bad;
   const clean = cpCalcs.filter((cp) => !inBadKaal(cp));
   // पूरी अवधि ही भद्रा जैसे अशुभ समय में हो, तो "मीटिंग के लिए अच्छा" न लिखें
   const noCleanTime = isIntraday && clean.length === 0;
   if (clean.length > 0) {
     const cleanAvg = clean.reduce((s, cp) => s + cp.compositePointScore, 0) / clean.length;
     for (const cp of cpCalcs) {
-      if (inBadKaal(cp)) cp.compositePointScore = Math.min(cp.compositePointScore, Math.floor(cleanAvg) - 1);
+      if (inBadKaal(cp)) cp.compositePointScore = Math.min(cp.compositePointScore - 4, Math.floor(cleanAvg) - 2);
     }
   }
   // बिंदुओं का अंक सिर्फ़ रोज़ बदलने वाली विद्याओं से बनता है, पूरी अवधि का सभी १४ से। दोनों एक ही पैमाने पर रहें,
   // इसलिए हर बिंदु = पूरी अवधि का अंक + उस बिंदु का औसत से अंतर (सबसे अच्छा समय कभी पूरी अवधि से कम नहीं)।
   const pointAvg = cpCalcs.reduce((s, cp) => s + cp.compositePointScore, 0) / cpCalcs.length;
-  for (const cp of cpCalcs) cp.compositePointScore = clamp(Math.round(overallScore + cp.compositePointScore - pointAvg));
+  for (const cp of cpCalcs) cp.compositePointScore = clamp(Math.round(overallScore + (cp.compositePointScore - pointAvg) * (isIntraday ? 1.6 : 1.3)));
 
   // Build Timeline Checkpoints + identify Peak & Caution windows
-  const checkpoints: TimeSpanCheckpoint[] = cpCalcs.map((cp) => {
+  const allPoints: TimeSpanCheckpoint[] = cpCalcs.map((cp) => {
     const lbl = formatLocalLabel(cp.date, isIntraday);
     const isStrongCp = cp.compositePointScore >= 68;
     const isCautionCp = cp.compositePointScore < 56;
@@ -1128,12 +1216,53 @@ export function evaluateAllShastrasForTimeSpan(
     };
   });
 
-  const sortedByScore = [...checkpoints].sort((a, b) => b.score - a.score);
-  const peakWindow = sortedByScore[0];
-  const cautionWindow = sortedByScore[sortedByScore.length - 1];
+  // ग्राफ़ और सूची के लिए ज़्यादा से ज़्यादा 8 बिंदु; सबसे अच्छा/सावधानी का समय सारे हिस्सों से
+  const every = Math.max(1, Math.ceil(allPoints.length / 8));
+  const checkpoints = allPoints.filter((_, i) => i % every === 0);
+
+  const windowOf = (best: boolean): TimeSpanCheckpoint => {
+    if (!isIntraday) {
+      const sorted = [...allPoints].sort((a, b) => b.score - a.score);
+      return best ? sorted[0] : sorted[sorted.length - 1];
+    }
+    // लगातार एक से दो घंटे का टुकड़ा; अच्छा समय अशुभ काल को छुए बिना
+    const usable = (i: number) => !best || noCleanTime || !cpCalcs[i].bad;
+    const want = Math.max(1, Math.round((spanMin <= 360 ? 45 : 60) / slotMin));
+    let at = 0;
+    let len = 1;
+    let top = -Infinity;
+    for (let n = Math.min(want, allPoints.length); n >= 1 && top === -Infinity; n--) {
+      for (let i = 0; i + n <= allPoints.length; i++) {
+        let sum = 0;
+        let ok = true;
+        for (let j = i; j < i + n; j++) {
+          if (!usable(j)) ok = false;
+          sum += allPoints[j].score;
+        }
+        const v = (best ? 1 : -1) * (sum / n);
+        if (ok && v > top) {
+          top = v;
+          at = i;
+          len = n;
+        }
+      }
+    }
+    const avg = Math.abs(top);
+    while (len * slotMin < 120 && at + len < allPoints.length && usable(at + len) && Math.abs(allPoints[at + len].score - avg) <= 1) len++;
+    const part = allPoints.slice(at, at + len);
+    const score = Math.round(part.reduce((t, p) => t + p.score, 0) / len);
+    const until = new Date(new Date(part[0].isoDateTime).getTime() + len * slotMin * 60_000);
+    const hhmm = `${String(until.getHours()).padStart(2, '0')}:${String(until.getMinutes()).padStart(2, '0')}`;
+    return { ...part[0], score, untilIso: until.toISOString(), labelHi: `${part[0].labelHi}–${hhmm}`, labelEn: `${part[0].labelEn}–${hhmm}` };
+  };
+  const peakRaw = windowOf(true);
+  const cautionRaw = windowOf(false);
+  const peakWindow = { ...peakRaw, score: Math.max(overallScore, peakRaw.score) };
+  const cautionWindow = { ...cautionRaw, score: Math.min(overallScore, cautionRaw.score) };
 
   // 5 Domain Breakdowns averaging Dasha×Gochar×SAV + Nadi + Numerology + Palmistry + Ayur
-  const avgDomain = (domainId: 'career' | 'wealth' | 'relationships' | 'health' | 'spiritual') => {
+  const avgDomain = (domainId: 'career' | 'wealth' | 'relationships' | 'health' | 'spiritual') => calibrateScore(`area-${domainId}`, rawDomain(domainId));
+  const rawDomain = (domainId: 'career' | 'wealth' | 'relationships' | 'health' | 'spiritual') => {
     if (domainId === 'spiritual') {
       return clamp(Math.round((nadiScore + kpScore + avgPanchangScore + thumbScore) / 4));
     }
@@ -1369,8 +1498,8 @@ export function evaluateAllShastrasForTimeSpan(
   ];
 
   const buildEasy = (isEn: boolean): EasySpanReading => {
-    const peakWhen = formatEasyMoment(peakWindow.isoDateTime, isIntraday, isEn);
-    const cautionWhen = formatEasyMoment(cautionWindow.isoDateTime, isIntraday, isEn);
+    const peakWhen = formatEasyRange(peakWindow, isIntraday, isEn);
+    const cautionWhen = formatEasyRange(cautionWindow, isIntraday, isEn);
     const nums = [...new Set(personalLuckyNums)].join(', ');
     const lang = isEn ? 1 : 0;
     const areas = (['career', 'wealth', 'relationships', 'health'] as const).map((id): EasyArea => {
@@ -1447,6 +1576,7 @@ export function evaluateAllShastrasForTimeSpan(
   const formulaStr = `Avg(14-Shastras Weighted · Agreement ${shastraConsensus.agreementPct}% · σ=${shastraConsensus.spreadStdDev}) = ${overallScore}%`;
 
   return {
+    threeSigns,
     startDateIso: start.toISOString(),
     endDateIso: end.toISOString(),
     spanLabelHi: spanMeta.hi,
