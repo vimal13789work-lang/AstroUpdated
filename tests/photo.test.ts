@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { readThumbRidges } from '../src/lib/thumbRidges';
 import { buildPalmRidgeFieldFromRgba, tracePalmLine } from '../src/lib/cvCalibration';
 import { computeHandGeometry, type PalmPart } from '../src/lib/handPhotoEngine';
-import { faceCompleteness, palmCompleteness, thumbCompleteness } from '../src/lib/photoCompleteness';
+import { faceCompleteness, palmCompleteness, palmProgress, thumbCompleteness } from '../src/lib/photoCompleteness';
 import { chooseFrames, isVideo, sharpnessOf } from '../src/lib/videoVerificationEngine';
-import { photoId, uniqueSamples } from '../src/lib/scanOwner';
+import { keepUseful, photoId, uniqueSamples } from '../src/lib/scanOwner';
 
 const W = 256;
 const H = 320;
@@ -127,4 +127,20 @@ test('A part found earlier is not lost when many new photos arrive', () => {
   const kept = uniqueSamples([...many, thumb], 10, (s) => s.k);
   assert.equal(kept.length, 10);
   assert.ok(kept.includes(thumb));
+});
+
+test('Only useful photos stay: repeats go, but nothing found so far is lost', () => {
+  const most: PalmPart[] = ['heart', 'head', 'life', 'thumb', 'fingers'];
+  const prune = (list: ReturnType<typeof palmSample>[]) => keepUseful(list, (l) => palmProgress(l as never));
+  // दस एक जैसी फ़ोटो: बाकी रेखाएँ हल्की मानने के लिए दो ही काफ़ी
+  const ten = prune(Array.from({ length: 10 }, (_, i) => palmSample(String(i), most, true, 60 + i)));
+  assert.deepEqual(ten.map((s) => s.id), ['8', '9'], 'the two clearest stay');
+  assert.ok(palmCompleteness({ samples: ten as never }).complete);
+  // एक फ़ोटो में सब कुछ हो तो वही एक
+  const all = palmSample('full', [...most, 'fate', 'sun'], true, 50);
+  assert.deepEqual(prune([palmSample('a', most), all, palmSample('b', most)]).map((s) => s.id), ['full']);
+  // अधूरी हालत में अब तक की कोशिशों की गिनती बची रहती है
+  const noHeart = Array.from({ length: 3 }, (_, i) => palmSample(String(i), ['head', 'life', 'thumb', 'fingers']));
+  assert.equal(prune(noHeart).length, 3);
+  assert.ok(palmCompleteness({ samples: [...prune(noHeart), palmSample('4', ['head', 'life', 'thumb', 'fingers'])] as never }).complete);
 });

@@ -97,3 +97,16 @@ export function faceCompleteness(a?: Pick<SamudrikaPhotoAnalysisResult, 'samples
     samples.length
   );
 }
+
+/** जो हिस्से अभी बाकी हैं, उनके लिए अब तक की कोशिशें भी गिनी जाती हैं; वरना हटाई फ़ोटो से गिनती पीछे चली जाए */
+const progress = (c: PhotoCompleteness) => c.parts.map((p) => (p.done ? (p.faint ? 'f' : 'd') : '-')).join('');
+export const palmProgress = (samples: NonNullable<HandPhotoAnalysisResponse['samples']>) => {
+  const c = palmCompleteness({ samples });
+  const waiting = c.parts.filter((p) => !p.done).map((p) => TRIES[p.id as PalmPart] ?? 0);
+  return `${progress(c)}${Math.min(Math.max(0, ...waiting), samples.filter((s) => s.close).length)}`;
+};
+export const thumbProgress = (samples: NonNullable<AngoothaAnalysisResult['samples']>) => progress(thumbCompleteness({ samples }));
+export const faceProgress = (samples: NonNullable<SamudrikaPhotoAnalysisResult['samples']>) => {
+  const c = faceCompleteness({ samples });
+  return `${progress(c)}${c.parts[1].done ? '' : samples.filter(isFrontFace).length}`;
+};

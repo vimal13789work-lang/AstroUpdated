@@ -69,3 +69,24 @@ export function uniqueSamples<T extends { id: string }>(samples: T[], max: numbe
   }
   return out;
 }
+
+/**
+ * सिर्फ़ काम की फ़ोटो रखें: जिसे हटाने पर न कोई हिस्सा घटे, न नतीजा बदले (`same` वही रहे), वह हटती है।
+ * दोहराई हुई या बिना जानकारी वाली फ़ोटो ऐसे ही निकल जाती हैं; पहले कम साफ़ वाली।
+ */
+export function keepUseful<T extends { quality: number }>(samples: T[], same: (list: T[]) => string): T[] {
+  let kept = samples;
+  const want = same(samples);
+  for (const s of [...samples].sort((a, b) => a.quality - b.quality)) {
+    if (kept.length < 2) break;
+    const less = kept.filter((x) => x !== s);
+    if (same(less) === want) kept = less;
+  }
+  return kept;
+}
+
+/** जिन नतीजों की कम से कम एक फ़ोटो रखी गई है */
+export function stillHeld<R extends { samples?: { id: string }[] }>(list: R[], kept: { id: string }[]): R[] {
+  const held = list.filter((r) => r.samples?.some((s) => kept.some((k) => k.id === s.id)));
+  return held.length > 0 ? held : list;
+}

@@ -1,4 +1,5 @@
-import { addOwned, announceScansChanged, ownedBy, photoId, readActiveProfileId, uniqueSamples } from './scanOwner';
+import { addOwned, announceScansChanged, keepUseful, ownedBy, photoId, readActiveProfileId, stillHeld, uniqueSamples } from './scanOwner';
+import { palmProgress } from './photoCompleteness';
 import { attachHandPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * 100% Offline Client-Side Hand Geometry, Valley-Crease & Palmistry Engine
@@ -2369,9 +2370,7 @@ export const MAX_PALM_PHOTOS = 10;
  * एक ही हाथ की कई फ़ोटो से एक नतीजा: हर रेखा उन्हीं फ़ोटो से जिनमें वह साफ़ दिखी, साफ़ फ़ोटो का वोट भारी।
  * चिह्न वही जो आधी से ज़्यादा फ़ोटो में दिखे। एक फ़ोटो की छाया या मोड़ नतीजा नहीं बदल पाता।
  */
-export function mergePalmPhotos(list: HandPhotoAnalysisResponse[], languageMode: AppLanguageMode): HandPhotoAnalysisResponse {
-  const samples = uniqueSamples(list.flatMap((a) => a.samples ?? []), MAX_PALM_PHOTOS, (x) => x.clear);
-  if (samples.length < 2) return { ...list[0], samples };
+function palmConsensus(samples: PalmSample[]) {
   const weight = (s: PalmSample) => Math.max(1, s.quality - 30);
   const total = samples.reduce((t, s) => t + weight(s), 0);
   const seen = (part: PalmPart) => {
@@ -2392,6 +2391,17 @@ export function mergePalmPhotos(list: HandPhotoAnalysisResponse[], languageMode:
   const signs = [...new Set(samples.flatMap((s) => s.signs))].filter(
     (x) => samples.reduce((t, s) => t + (s.signs.includes(x) ? weight(s) : 0), 0) > total / 2
   );
+  return { mappings, signs, weight, seen };
+}
+
+export function mergePalmPhotos(all: HandPhotoAnalysisResponse[], languageMode: AppLanguageMode): HandPhotoAnalysisResponse {
+  const samples = keepUseful(uniqueSamples(all.flatMap((a) => a.samples ?? []), 40, (x) => x.clear), (list) => {
+    const { mappings, signs } = palmConsensus(list);
+    return JSON.stringify([palmProgress(list), mappings, [...signs].sort()]);
+  }).slice(0, MAX_PALM_PHOTOS);
+  const list = stillHeld(all, samples);
+  if (samples.length < 2) return { ...list[0], samples };
+  const { mappings, signs, weight, seen } = palmConsensus(samples);
   // दिखाने के लिए वह फ़ोटो जो मिले-जुले नतीजे के सबसे पास हो
   const same = (a: HandPhotoAnalysisResponse) => (Object.keys(mappings) as (keyof typeof mappings)[]).filter((k) => a.lineMappings[k] === mappings[k]).length;
   const base = [...list].sort((a, b) => same(b) - same(a) || b.imageQualityScore - a.imageQualityScore)[0];

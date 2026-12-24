@@ -12,7 +12,6 @@ import {
   deleteHandPhotoReading,
   loadHandPhotoReadings,
   loadImageElement,
-  MAX_PALM_PHOTOS,
   mergePalmPhotos,
   palmSideOf,
   runMediaPipeHandDetection,
@@ -23,11 +22,11 @@ import {
   type SavedHandPhotoReading,
 } from './handPhotoEngine';
 import {
-  analyzeThumbprintOfflineAsync, deleteAngoothaReading, loadAngoothaReadings, MAX_THUMB_PHOTOS, mergeThumbPhotos, saveAngoothaReading, savedThumbs, thumbSideOf,
+  analyzeThumbprintOfflineAsync, deleteAngoothaReading, loadAngoothaReadings, mergeThumbPhotos, saveAngoothaReading, savedThumbs, thumbSideOf,
   type AngoothaAnalysisResult,
 } from './angoothaPhotoEngine';
 import {
-  analyzeSamudrikaPhotoOffline, deleteSamudrikaReading, loadSamudrikaReadings, MAX_FACE_PHOTOS, mergeFacePhotos, saveSamudrikaReading, type SamudrikaPhotoAnalysisResult,
+  analyzeSamudrikaPhotoOffline, deleteSamudrikaReading, loadSamudrikaReadings, mergeFacePhotos, saveSamudrikaReading, type SamudrikaPhotoAnalysisResult,
 } from './samudrikaPhotoEngine';
 import { faceCompleteness, palmCompleteness, thumbCompleteness, type PhotoCompleteness } from './photoCompleteness';
 
@@ -66,6 +65,8 @@ export interface CheckedPhoto {
   /** कितनी फ़ोटो में हाथ/अंगूठा/चेहरा नहीं मिला, कितनी दूसरे हाथ की लगीं */
   unclear: number;
   skippedOther: number;
+  /** पढ़ी गई फ़ोटो में से जो दोहराव या बेकार निकलीं और हटा दी गईं */
+  dropped?: number;
   result?: SlotResult;
   save: (profileId: string) => void;
 }
@@ -101,7 +102,7 @@ export async function readPalmPhotos(
 ): Promise<{ photos: PalmPhoto[]; unclear: number }> {
   const photos: PalmPhoto[] = [];
   let unclear = 0;
-  for (const file of files.slice(0, MAX_PALM_PHOTOS)) {
+  for (const file of files.slice(0, 20)) {
     try {
       const payload = await compressHandImage(file, 1024, 0.86);
       const img = await loadImageElement(payload.dataUrl);
@@ -147,6 +148,18 @@ async function showsWholeHand(img: HTMLImageElement): Promise<boolean> {
 
 type Earlier = { result: SlotResult; thumbnail: string } | undefined;
 
+/** कितनी हटीं; और इस बार की जो फ़ोटो दिखाई नहीं जा रही, वह मेमोरी से भी हटे */
+function tidy(given: string[], shown: string, before: number, kept: number): number {
+  for (const t of given) if (t !== shown) fullPhotos.delete(t);
+  return Math.max(0, given.length + before - kept);
+}
+
+/** नया सेव होते ही उसी जगह के पुराने स्कैन हटें; उनकी काम की बातें नए में मिल चुकी हैं */
+function replaceSaved(slot: PhotoSlot, profileId: string, save: () => void): void {
+  removePhotosOf(slot, profileId);
+  save();
+}
+
 /** एक जगह की एक या कई फ़ोटो। `earlier` = यहीं पहले दी हुई, जिनमें नई मिलानी हैं */
 export async function checkPhotos(slot: PhotoSlot, files: File[], kundali: KundaliData, languageMode: AppLanguageMode, earlier?: Earlier): Promise<CheckedPhoto> {
   const kind = slotKind(slot);
@@ -154,7 +167,7 @@ export async function checkPhotos(slot: PhotoSlot, files: File[], kundali: Kunda
   const none = { kind: slot, thumbnail: '', ok: false, skippedOther: 0, save: () => undefined };
   let unclear = 0;
   const seen: { result: AngoothaAnalysisResult | SamudrikaPhotoAnalysisResult; thumbnail: string }[] = [];
-  for (const file of files.slice(0, kind === 'thumb' ? MAX_THUMB_PHOTOS : MAX_FACE_PHOTOS)) {
+  for (const file of files.slice(0, 20)) {
     try {
       const payload = await compressHandImage(file, kind === 'thumb' ? 900 : 960, 0.86);
       const img = await loadImageElement(payload.dataUrl);
@@ -185,8 +198,9 @@ export async function checkPhotos(slot: PhotoSlot, files: File[], kundali: Kunda
     const thumbnail = seen.find((x) => (x.result as AngoothaAnalysisResult).headline === merged.headline)?.thumbnail ?? (earlier?.thumbnail || seen[0].thumbnail);
     return {
       ...none, thumbnail, ok: true, unclear, result,
+      dropped: tidy(seen.map((x) => x.thumbnail), thumbnail, earlier?.result.samples?.length ?? 0, result.samples?.length ?? 1),
       save: (profileId) =>
-        void saveAngoothaReading({ id: newId('angootha'), profileId, createdAt: new Date().toISOString(), sourceMode: 'auto', thumbSide: sideOf(slot), languageMode, thumbnailDataUrl: thumbnail, result }),
+        replaceSaved(slot, profileId, () => saveAngoothaReading({ id: newId('angootha'), profileId, createdAt: new Date().toISOString(), sourceMode: 'auto', thumbSide: sideOf(slot), languageMode, thumbnailDataUrl: thumbnail, result })),
     };
   }
   const list = [...seen.map((x) => x.result), ...before] as SamudrikaPhotoAnalysisResult[];
@@ -195,7 +209,8 @@ export async function checkPhotos(slot: PhotoSlot, files: File[], kundali: Kunda
   const thumbnail = seen.find((x) => (x.result as SamudrikaPhotoAnalysisResult).facial.validity === merged.facial.validity)?.thumbnail ?? (earlier?.thumbnail || seen[0].thumbnail);
   return {
     ...none, thumbnail, ok: true, unclear, result,
-    save: (profileId) => void saveSamudrikaReading({ profileId, scanMode: 'auto', languageMode, thumbnailDataUrl: thumbnail, result }),
+    dropped: tidy(seen.map((x) => x.thumbnail), thumbnail, earlier?.result.samples?.length ?? 0, result.samples?.length ?? 1),
+    save: (profileId) => replaceSaved(slot, profileId, () => saveSamudrikaReading({ profileId, scanMode: 'auto', languageMode, thumbnailDataUrl: thumbnail, result })),
   };
 }
 
@@ -209,7 +224,8 @@ async function checkPalm(slot: PhotoSlot, files: File[], kundali: KundaliData, l
   const thumbnail = shown?.thumbnail ?? (earlier?.thumbnail || use[0].thumbnail);
   return {
     kind: slot, thumbnail, ok: true, otherHand: mine.length === 0, unclear, skippedOther: photos.length - use.length, result: analysis,
-    save: (profileId) => void savePalm(profileId, side, languageMode, analysis, { geometry: (shown ?? use[0]).geometry, thumbnail }),
+    dropped: tidy(photos.map((p) => p.thumbnail), thumbnail, earlier?.result.samples?.length ?? 0, analysis.samples?.length ?? 1) - (photos.length - use.length),
+    save: (profileId) => replaceSaved(slot, profileId, () => savePalm(profileId, side, languageMode, analysis, { geometry: (shown ?? use[0]).geometry, thumbnail })),
   };
 }
 

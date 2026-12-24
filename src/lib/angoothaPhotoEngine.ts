@@ -1,4 +1,5 @@
-import { addOwned, announceScansChanged, ownedBy, photoId, readActiveProfileId, uniqueSamples } from './scanOwner';
+import { addOwned, announceScansChanged, keepUseful, ownedBy, photoId, readActiveProfileId, stillHeld, uniqueSamples } from './scanOwner';
+import { thumbProgress } from './photoCompleteness';
 import { attachThumbPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * 100% Offline Pure-TypeScript Angootha Shastra (Thumbprint Ridge & Yava) Engine
@@ -139,12 +140,17 @@ const jointPart = (r: AngoothaAnalysisResult): ThumbJointPart => ({
 export const MAX_THUMB_PHOTOS = 10;
 
 /** एक ही अंगूठे की कई फ़ोटो: पैटर्न साफ़ छाप वाली फ़ोटो के वोट से, जोड़ और यव उस फ़ोटो से जिसमें जोड़ दिखे */
-export function mergeThumbPhotos(list: AngoothaAnalysisResult[]): AngoothaAnalysisResult {
-  const samples = uniqueSamples(list.flatMap((r) => r.samples ?? []), MAX_THUMB_PHOTOS, (x) => [x.joint ? 'joint' : '', x.tip ? 'tip' : '', x.ridges ? `ridges ${x.pattern}` : ''].filter(Boolean));
-  if (samples.length < 2) return { ...list[0], samples };
+const thumbPattern = (samples: ThumbSample[]) => {
   const tally = new Map<ThumbPatternId, number>();
   for (const s of samples) if (s.ridges) tally.set(s.pattern, (tally.get(s.pattern) ?? 0) + s.confidence);
-  const pattern = [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+};
+
+export function mergeThumbPhotos(all: AngoothaAnalysisResult[]): AngoothaAnalysisResult {
+  const samples = keepUseful(uniqueSamples(all.flatMap((r) => r.samples ?? []), 40, (x) => [x.joint ? 'joint' : '', x.tip ? 'tip' : '', x.ridges ? `ridges ${x.pattern}` : ''].filter(Boolean)), (list) => `${thumbProgress(list)}${thumbPattern(list)}`).slice(0, MAX_THUMB_PHOTOS);
+  const list = stillHeld(all, samples);
+  if (samples.length < 2) return { ...list[0], samples };
+  const pattern = thumbPattern(samples);
   const base = [...list].sort(
     (a, b) =>
       Number(b.isValidThumb && b.primaryPattern === pattern) - Number(a.isValidThumb && a.primaryPattern === pattern) ||

@@ -45,6 +45,8 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
   const { kundali } = useUserProfile();
   const [busy, setBusy] = useState<PhotoSlot | null>(null);
   const [problem, setProblem] = useState<Partial<Record<PhotoSlot, string>>>({});
+  /** दोहराई हुई फ़ोटो हटाने की सूचना */
+  const [tidied, setTidied] = useState<Partial<Record<PhotoSlot, string>>>({});
   /** साफ़ फ़ोटो, पर दूसरे हाथ की लगती है: पूछकर ही लें */
   const [doubt, setDoubt] = useState<CheckedPhoto | null>(null);
   /** लैपटॉप का वेबकैम खुला है */
@@ -72,6 +74,7 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
     setReadingVideo(files.some(isVideo));
     onBusyChange(true);
     setProblem((p) => ({ ...p, [slot]: undefined }));
+    setTidied((p) => ({ ...p, [slot]: undefined }));
     setDoubt(null);
     try {
       const checked = await verify(slot, files, kundali, languageMode, current(slot) ?? undefined);
@@ -83,6 +86,12 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
             `${left} फ़ोटो नहीं ली: ${checked.skippedOther ? 'दूसरे हाथ की लगी' : 'साफ़ नहीं थी'}।`,
             `${left} photo(s) left out: ${checked.skippedOther ? 'they look like the other hand' : 'not clear'}.`
           );
+        const kept = checked.result?.samples?.length ?? 1;
+        if (checked.dropped && !checked.otherHand)
+          setTidied((p) => ({
+            ...p,
+            [slot]: isEn ? `Kept the ${kept} useful photo(s) and removed ${checked.dropped} repeated one(s).` : formatDigits(`काम की ${kept} फ़ोटो रखी, दोहराई हुई ${checked.dropped} हटा दी।`, numeralStyle),
+          }));
         if (checked.otherHand) setDoubt(checked);
         else onChange((p) => ({ ...p, [slot]: checked }));
       }
@@ -157,6 +166,7 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
                   onClick={() => {
                     if (savesNow && !window.confirm(isEn ? `Remove the ${row.en.toLowerCase()} photos?` : `${row.hi} की फ़ोटो हटा दें?`)) return;
                     setProblem((p) => ({ ...p, [slot]: undefined }));
+                    setTidied((p) => ({ ...p, [slot]: undefined }));
                     onChange((p) => ({ ...p, [slot]: profileId ? 'remove' : undefined }));
                   }}
                   className="min-h-[44px] -mt-2 px-1 text-xs whitespace-nowrap text-light-error dark:text-dark-error disabled:opacity-50"
@@ -198,6 +208,7 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
                 </div>
               </div>
             )}
+            {!working && shown && tidied[slot] && <p data-photo-tidied role="status" className="text-xs leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">{tidied[slot]}</p>}
             <input
               ref={(el) => {
                 gallery.current[slot] = el;

@@ -1,5 +1,5 @@
-import { addOwned, announceScansChanged, ownedBy, photoId, readActiveProfileId, uniqueSamples } from './scanOwner';
-import { isFrontFace } from './photoCompleteness';
+import { addOwned, announceScansChanged, keepUseful, ownedBy, photoId, readActiveProfileId, stillHeld, uniqueSamples } from './scanOwner';
+import { faceProgress, isFrontFace } from './photoCompleteness';
 import { attachFacePlain, type PlainReading, withPlain } from './plainReading';
 /**
  * ============================================================================
@@ -197,9 +197,7 @@ export const MAX_FACE_PHOTOS = 10;
  * एक ही चेहरे की कई फ़ोटो: बनावट सिर्फ़ सीधी, सहज फ़ोटो के वोट से; तिल वही जो दो अलग फ़ोटो में दिखे,
  * ताकि छाया या दाग तिल न बन जाए; देह की नाप पूरे शरीर वाली फ़ोटो से।
  */
-export function mergeFacePhotos(list: SamudrikaPhotoAnalysisResult[]): SamudrikaPhotoAnalysisResult {
-  const samples = uniqueSamples(list.flatMap((r) => r.samples ?? []), MAX_FACE_PHOTOS, (x) => [isFrontFace(x) ? 'front' : '', isFrontFace(x) && x.hairline ? 'hairline' : '', x.yaw >= 15 ? 'side+' : '', x.yaw <= -15 ? 'side-' : '', x.body ? 'body' : ''].filter(Boolean));
-  if (samples.length < 2) return { ...list[0], samples };
+function faceConsensus(samples: FaceSample[]) {
   const front = samples.filter(isFrontFace);
   const pool = front.length > 0 ? front : samples;
   const vote = <K extends 'faceShape' | 'eyes' | 'nose' | 'foreheadLines'>(key: K): SamudrikaSelection[K] => {
@@ -215,6 +213,17 @@ export function mergeFacePhotos(list: SamudrikaPhotoAnalysisResult[]): Samudrika
   const selection: SamudrikaSelection = {
     foreheadLines: vote('foreheadLines'), faceShape: vote('faceShape'), eyes: vote('eyes'), nose: vote('nose'), moleLocation: moles[0]?.location ?? 'none',
   };
+  return { selection, moles };
+}
+
+export function mergeFacePhotos(all: SamudrikaPhotoAnalysisResult[]): SamudrikaPhotoAnalysisResult {
+  const samples = keepUseful(uniqueSamples(all.flatMap((r) => r.samples ?? []), 40, (x) => [isFrontFace(x) ? 'front' : '', isFrontFace(x) && x.hairline ? 'hairline' : '', x.yaw >= 15 ? 'side+' : '', x.yaw <= -15 ? 'side-' : '', x.body ? 'body' : ''].filter(Boolean)), (list) => {
+    const { selection, moles } = faceConsensus(list);
+    return JSON.stringify([faceProgress(list), selection, moles.map((m) => m.labelEn).sort()]);
+  }).slice(0, MAX_FACE_PHOTOS);
+  const list = stillHeld(all, samples);
+  if (samples.length < 2) return { ...list[0], samples };
+  const { selection, moles } = faceConsensus(samples);
   // दिखाने के लिए सीधी फ़ोटो, जो मिले-जुले नतीजे के सबसे पास हो
   const rank = (r: SamudrikaPhotoAnalysisResult) => {
     const v = r.facial.validity;
