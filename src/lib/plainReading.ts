@@ -464,68 +464,12 @@ export function attachQuickMilanPlain(report: NakshatraQuickMilanReport): Naksha
  * योग और दोष
  * ------------------------------------------------------------------------- */
 
-const YOGA_PLAIN: Record<string, { effect: Pair; action: Pair } | undefined> = {
-  'gaja-kesari': {
-    effect: ['लोग आपकी समझ की कद्र करते हैं और मुश्किल में मदद मिल जाती है।', 'People value your judgement and help arrives in hard times.'],
-    action: ['अपना ज्ञान दूसरों के काम में लगाएँ।', 'Use your knowledge to help others.'],
-  },
-  'budh-aditya': {
-    effect: ['दिमाग तेज़ चलता है; पढ़ाई, हिसाब और बोलने वाले काम में फ़ायदा होता है।', 'A sharp mind helps in study, accounts and speaking.'],
-    action: ['लिखने-बोलने का रोज़ अभ्यास रखें।', 'Practise writing and speaking daily.'],
-  },
-  kemadruma: {
-    effect: ['कभी-कभी अकेलापन या बिना वजह बेचैनी महसूस हो सकती है।', 'You may sometimes feel lonely or restless.'],
-    action: ['अपनों से नियमित बात करें, मन की बात दबाएँ नहीं।', 'Talk to loved ones regularly and do not bottle things up.'],
-  },
-  'pancha-mahapurusha': {
-    effect: ['किसी एक गुण में आप बहुतों से आगे निकल सकते हैं।', 'You can stand out in one particular quality.'],
-    action: ['अपनी सबसे बड़ी खूबी चुनें और उसी पर मेहनत करें।', 'Pick your best quality and work on it.'],
-  },
-  'dharma-karmadhipati': {
-    effect: ['मेहनत और किस्मत साथ चलते हैं, इसलिए काम में तरक्की के मौके मिलते हैं।', 'Effort and luck work together, bringing chances to rise at work.'],
-    action: ['ईमानदारी से काम करें और बड़ी ज़िम्मेदारी से न घबराएँ।', 'Work honestly and accept bigger responsibility.'],
-  },
-  'dhana-yoga': {
-    effect: ['कमाने और जोड़ने, दोनों की गुंजाइश अच्छी है।', 'You have good scope both to earn and to save.'],
-    action: ['हर महीने बचत पहले निकालें, खर्च बाद में करें।', 'Save first each month, spend later.'],
-  },
-  'chandra-mangal': {
-    effect: ['पैसा कमाने की हिम्मत है, पर मन जल्दी गरम भी होता है।', 'You have drive to earn, but your mood heats up fast.'],
-    action: ['पैसे के फ़ैसले एक रात रुककर लें।', 'Sleep on money decisions.'],
-  },
-  'amala-yoga': {
-    effect: ['अच्छे काम से साफ़ नाम बनता है जो लंबे समय टिकता है।', 'Good work builds a clean name that lasts.'],
-    action: ['नाम बचाने वाले काम को जल्दी के फ़ायदे से ऊपर रखें।', 'Put reputation above quick gain.'],
-  },
-  'adhi-yoga': {
-    effect: ['लोगों को साथ लेकर चलने और नेतृत्व करने की क्षमता है।', 'You can lead and carry people along.'],
-    action: ['टीम या समाज के काम में आगे आएँ।', 'Step forward in team or community work.'],
-  },
-  'vipareeta-rajayoga': {
-    effect: ['मुश्किल या नुकसान के बाद हालात आपके हक में पलट सकते हैं।', 'After a setback, things can turn in your favour.'],
-    action: ['कठिन समय में हार न मानें, काम जारी रखें।', 'Do not quit in a hard phase.'],
-  },
-  'shakata-yoga': {
-    effect: ['पैसे और किस्मत में उतार-चढ़ाव आ सकता है, हमेशा एक सा नहीं रहता।', 'Money and luck can rise and fall.'],
-    action: ['अच्छे समय में कुछ महीनों का खर्च जोड़कर रखें।', 'In good times, set aside a few months’ expenses.'],
-  },
-  'visha-yoga': {
-    effect: ['मन कभी भारी या उदास महसूस कर सकता है और फ़ैसले टलते हैं।', 'You may feel heavy at times and delay decisions.'],
-    action: ['दिनचर्या बाँधें और भरोसे के इंसान से बात करें।', 'Keep a routine and talk to someone you trust.'],
-  },
-  'neecha-bhanga': {
-    effect: ['शुरुआत में कमज़ोरी दिखी, वही आगे चलकर ताकत बन सकती है।', 'An early weakness can later become a strength.'],
-    action: ['जिस काम में कमज़ोर हैं, उसी का अभ्यास करते रहें।', 'Keep practising what you are weak at.'],
-  },
-  'parivartana-yoga': {
-    effect: ['ज़िंदगी के दो हिस्से एक-दूसरे की मदद करते हैं; एक सुधरे तो दूसरा भी सुधरता है।', 'Two parts of life help each other; improving one lifts the other.'],
-    action: ['जो हिस्सा आसान लगे, पहले उसे सुधारें।', 'Improve the easier area first.'],
-  },
-};
-
-export function attachYogaPlain(report: KundaliYogasReport): KundaliYogasReport {
+/** योग का असर और सलाह src/data/rules/yogas.json से आते हैं */
+export function attachYogaPlain(
+  report: KundaliYogasReport, everyday: (id: string) => { effect: Pair; action: Pair } | undefined = () => undefined
+): KundaliYogasReport {
   for (const y of report.yogas) {
-    const known = YOGA_PLAIN[y.id];
+    const known = everyday(y.id);
     if (!y.present) {
       y.plain = make(
         'mixed',

@@ -2,15 +2,17 @@
  * कौन सा नियम कहाँ से है। `level`:
  *  - verse   : श्लोक संख्या प्रकाशित पाठ से मिलाई गई
  *  - chapter : ग्रंथ और अध्याय/प्रकरण; श्लोक संख्या अभी छपी पुस्तक से मिलानी बाकी
+ *  - unchecked: परंपरा में प्रसिद्ध, पर किस ग्रंथ में है यह अभी नहीं मिलाया
  *  - modern  : 20वीं सदी की पद्धति या ऐप का अपना मेल, प्राचीन ग्रंथ का नियम नहीं
  */
-export type SourceLevel = 'verse' | 'chapter' | 'modern';
+export type SourceLevel = 'verse' | 'chapter' | 'modern' | 'unchecked';
 export interface ShastraSource { hi: string; en: string; level: SourceLevel }
 
 export const SOURCE_LEVEL_LABEL: Record<SourceLevel, readonly [string, string]> = {
   verse: ['श्लोक मिलाया गया', 'Verse checked'],
   chapter: ['अध्याय तक', 'Chapter only'],
   modern: ['आधुनिक', 'Modern'],
+  unchecked: ['ग्रंथ मिलाना बाकी', 'Text not checked yet'],
 };
 
 /** सर्व-शास्त्र कार्ड के 14 शास्त्र */
