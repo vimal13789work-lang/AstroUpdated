@@ -6,6 +6,7 @@ import {
   VASTU_SECTORS,
   VASTU_USE_CASES,
   WEEKDAY_DISHA_SHOOL_ID,
+  doorDirectionsForMoon,
   getPersonalLagnaVastuDirection,
   type VastuDirectionId,
   type VastuUseCaseId,
@@ -36,6 +37,10 @@ export const VastuDirectionView: React.FC<VastuDirectionViewProps> = ({
       kundali.lagnaRashiIndex;
     return getPersonalLagnaVastuDirection(moonRashiIdx);
   }, [kundali.planets, kundali.lagnaRashiIndex]);
+
+  const doors = doorDirectionsForMoon(kundali.planets.find((p) => p.key === 'moon')?.rashiIndex ?? kundali.lagnaRashiIndex);
+  const doorNames = (en: boolean) =>
+    doors.map((d) => VASTU_SECTORS.find((x) => x.id === d)!).map((x) => (en ? x.nameEn : x.nameHi)).join(en ? ' or ' : ' या ');
 
   const dishaShoolDirId = WEEKDAY_DISHA_SHOOL_ID[panchang.weekdayIndex] ?? 'E';
 
@@ -94,14 +99,14 @@ export const VastuDirectionView: React.FC<VastuDirectionViewProps> = ({
 
           <div className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>
-              {isEn ? 'Lagna Direction:' : 'लग्न-अनुकूल दिशा:'}{' '}
+              {isEn ? 'Lagna lord’s direction:' : 'लग्न के स्वामी की दिशा:'}{' '}
               <strong className="text-emerald-700 dark:text-emerald-300">
                 {isEn ? lagnaSector?.nameEn : lagnaSector?.nameHi}
               </strong>
             </span>
             <span>·</span>
             <span>
-              {isEn ? 'Chandra Zone:' : 'चन्द्र-अनुकूल:'}{' '}
+              {isEn ? 'Moon-sign lord’s direction:' : 'चन्द्र राशि के स्वामी की दिशा:'}{' '}
               <strong className="text-sky-700 dark:text-sky-300">
                 {isEn ? moonSector?.nameEn : moonSector?.nameHi}
               </strong>
@@ -112,6 +117,11 @@ export const VastuDirectionView: React.FC<VastuDirectionViewProps> = ({
             </span>
           </div>
         </div>
+        <p className="text-xs leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          {isEn
+            ? `Main door for your Moon sign: ${doorNames(true)}. ${doors.length > 1 ? 'Two texts differ, so both are shown. ' : ''}Sleep with your head to the east or south. Room places are from Brihad Vastumala, Vastu Saukhya and Vishwakarma Prakash; colours and décor are the app’s own suggestions.`
+            : `आपकी चन्द्र राशि के लिए मुख्य द्वार: ${doorNames(false)}। ${doors.length > 1 ? 'दो ग्रंथ अलग कहते हैं, इसलिए दोनों दिखाए हैं। ' : ''}सोते समय सिर पूर्व या दक्षिण की ओर रखें। कमरों की जगह बृहद्वास्तुमाला, वास्तुसौख्य और विश्वकर्मप्रकाश से है; रंग और सजावट ऐप के अपने सुझाव हैं।`}
+        </p>
 
         {/* Use-Case Filter Buttons */}
         <div className="flex flex-wrap items-center gap-1.5">
@@ -352,12 +362,12 @@ export const VastuDirectionView: React.FC<VastuDirectionViewProps> = ({
                 <div className="font-bold text-emerald-700 dark:text-emerald-300 mt-0.5">
                   {activeSector.id === personalLagnaDirId
                     ? isEn
-                      ? `Primary Lagna Power Zone (${kundali.lagnaRashiNameHi})`
-                      : `लग्न की मुख्य बलवान दिशा (${kundali.lagnaRashiNameHi})`
+                      ? `Direction of your Lagna lord (${kundali.lagnaRashiNameHi})`
+                      : `लग्न के स्वामी की दिशा (${kundali.lagnaRashiNameHi})`
                     : activeSector.id === personalMoonDirId
                       ? isEn
-                        ? `Mental Harmony Zone (${kundali.avakahada.janmaRashiHi})`
-                        : `चन्द्र मानसिक शांति दिशा (${kundali.avakahada.janmaRashiHi})`
+                        ? `Direction of your Moon-sign lord (${kundali.avakahada.janmaRashiHi})`
+                        : `चन्द्र राशि के स्वामी की दिशा (${kundali.avakahada.janmaRashiHi})`
                       : activeSector.id === dishaShoolDirId
                         ? isEn
                           ? 'Caution Today: Disha Shool active for long travel'

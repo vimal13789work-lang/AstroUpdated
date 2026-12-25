@@ -438,7 +438,8 @@ export function setSelectedNodeMode(mode: LunarNodeMode): void {
 /** जैमिनी चर दशा के वर्ष: राव पद्धति में सीधी गिनती; दूसरी परंपरा में उच्च स्वामी पर +1, नीच पर -1 */
 export type JaiminiSchool = 'kn-rao' | 'uchcha-neecha';
 const JAIMINI_SCHOOL_KEY = 'astropi_jaimini_school_v1';
-let memJaiminiSchool: JaiminiSchool = 'kn-rao';
+// श्लोक वाली रीति पहले; के. एन. राव की सेटिंग में है
+let memJaiminiSchool: JaiminiSchool = 'uchcha-neecha';
 
 export function getJaiminiSchool(): JaiminiSchool {
   try {

@@ -648,7 +648,7 @@ export const AstroEngineSettingsCard: React.FC<AstroEngineSettingsCardProps> = (
             <div className="grid grid-cols-2 gap-2">
               {([
                 ['kn-rao', 'के. एन. राव', 'K.N. Rao', 'गिनती जैसी है वैसी', 'Plain count of years'],
-                ['uchcha-neecha', 'उच्च-नीच सुधार', 'Exaltation rule', 'उच्च स्वामी +1, नीच -1 वर्ष', 'Exalted lord +1, debilitated -1'],
+                ['uchcha-neecha', 'पाराशर और जैमिनि', 'Parashara and Jaimini', 'उच्च स्वामी +1, नीच -1 वर्ष', 'Exalted lord +1, debilitated -1'],
               ] as const).map(([id, hi, en, noteHi, noteEn]) => (
                 <button
                   key={id}

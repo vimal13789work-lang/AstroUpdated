@@ -22,7 +22,7 @@ export const SHASTRA_SOURCE: Record<string, ShastraSource> = {
   'panchang-muhurat': { hi: 'मुहूर्त चिन्तामणि, शुभाशुभ व नक्षत्र प्रकरण', en: 'Muhurta Chintamani', level: 'chapter' },
   'kp-system': { hi: 'के. एस. कृष्णमूर्ति की पद्धति (20वीं सदी)', en: 'K.S. Krishnamurti’s system (20th century)', level: 'modern' },
   'lal-kitab': { hi: 'लाल किताब (1939 से 1952)', en: 'Lal Kitab (1939 to 1952)', level: 'modern' },
-  jaimini: { hi: 'जैमिनी सूत्र; चर दशा की गिनती के. एन. राव की रीति से', en: 'Jaimini Sutras; Chara Dasha as taught by K.N. Rao', level: 'chapter' },
+  jaimini: { hi: 'जैमिनि सूत्र 1.1.26-29, 2.3.29; बृ.पा.हो.शा., चर दशा 151-162', en: 'Jaimini Sutras 1.1.26-29, 2.3.29; BPHS, Chara Dasha 151-162', level: 'verse' },
   'nandi-nadi': { hi: 'आर. जी. राव, भृगु नंदी नाड़ी (कारक, साथ, 2, 7, 12, परिवर्तन); अंक ऐप के अपने', en: 'R. G. Rao, Bhrigu Nandi Nadi (karaka, companions, 2, 7, 12, exchange); scoring is the app’s own', level: 'modern' },
   numerology: { hi: 'कीरो, Book of Numbers (अक्षरों के अंक, शुभ वार, मेल); प्रतिशत ऐप का अपना', en: 'Cheiro, Book of Numbers (letter values, days, matching numbers); percentages are the app’s own', level: 'modern' },
   'micro-timing': { hi: 'पंच पक्षी (तमिल सिद्ध परंपरा) और शिव स्वरोदय; अंक ऐप के अपने', en: 'Pancha Pakshi and Shiva Svarodaya; scoring is the app’s own', level: 'modern' },
@@ -30,7 +30,7 @@ export const SHASTRA_SOURCE: Record<string, ShastraSource> = {
   angootha: { hi: 'अंगूठा नाड़ी परंपरा; फ़ोटो से पढ़ना और अंक ऐप के अपने', en: 'Thumb Nadi tradition; photo reading and scoring are the app’s own', level: 'modern' },
   'samudrika-forehead': { hi: 'सामुद्रिक परंपरा; फ़ोटो से पढ़ना और अंक ऐप के अपने', en: 'Samudrika tradition; photo reading and scoring are the app’s own', level: 'modern' },
   'ayur-jyotish': { hi: 'त्रिदोष आयुर्वेद से; कुंडली से मेल ऐप का अपना', en: 'Tridosha from Ayurveda; the chart mapping is the app’s own', level: 'modern' },
-  'global-vastu': { hi: 'दिशा-शूल मुहूर्त परंपरा से; लग्न से दिशा का मेल ऐप का अपना', en: 'Disha-shool from muhurta tradition; Lagna direction mapping is the app’s own', level: 'modern' },
+  'global-vastu': { hi: 'कमरे: बृहद्वास्तुमाला 150-155, विश्वकर्मप्रकाश 2.94-98; दिशा-शूल मुहूर्त चिन्तामणि; लग्न से दिशा का मेल ऐप का अपना', en: 'Rooms: Brihad Vastumala 150-155, Vishwakarma Prakash 2.94-98; Disha-shool from Muhurta Chintamani; the Lagna mapping is the app’s own', level: 'modern' },
 };
 
 /** इंजन के अंदर के मुख्य नियम */
@@ -61,6 +61,7 @@ export const RULE_SOURCES: { ruleHi: string; ruleEn: string; source: ShastraSour
   { ruleHi: 'सात चर कारक: अंश के क्रम से', ruleEn: 'Seven chara karakas by degrees', source: { hi: 'बृ.पा.हो.शा., कारक अध्याय 1-18', en: 'BPHS, karaka chapter 1-18', level: 'verse' } },
   { ruleHi: 'भक्ति का देवता: कारकांश से बारहवें का ग्रह (श्लोक केतु के साथ होने पर कहता है)', ruleEn: 'Deity of devotion: planet in the 12th from Karakamsa (the verse says this when Ketu joins it)', source: { hi: 'बृ.पा.हो.शा., कारकांश फल 68-74', en: 'BPHS, Karakamsa results 68-74', level: 'verse' } },
   { ruleHi: 'बारहवाँ खाली हो तो उस राशि के स्वामी का देवता', ruleEn: 'If the 12th is empty, the deity of that sign’s lord', source: { hi: 'प्रचलित रीति, श्लोक नहीं मिला', en: 'Common practice; no verse found', level: 'unchecked' } },
+  { ruleHi: 'वास्तु: सोलह कमरों की दिशा, कुएँ की जगह, मुख्य द्वार और सोने की दिशा', ruleEn: 'Vastu: directions of sixteen rooms, the well, the main door and sleeping', source: { hi: 'बृहद्वास्तुमाला 115, 149-155; वास्तुसौख्य 274-280; विश्वकर्मप्रकाश 2.94-98, 7.14-16', en: 'Brihad Vastumala 115, 149-155; Vastu Saukhya 274-280; Vishwakarma Prakash 2.94-98, 7.14-16', level: 'verse' } },
   { ruleHi: 'सर्वार्थ सिद्धि योग', ruleEn: 'Sarvartha Siddhi Yoga', source: { hi: 'मुहूर्त चिन्तामणि 1.28-29', en: 'Muhurta Chintamani 1.28-29', level: 'verse' } },
   { ruleHi: 'गोचर वेध के स्थान', ruleEn: 'Transit vedha places', source: { hi: 'फलदीपिका 26.2-8', en: 'Phaladeepika 26.2-8', level: 'verse' } },
   { ruleHi: 'नौ ग्रह बारह भावों में: 107 फल, हर एक कम से कम दो ग्रंथों से', ruleEn: 'Nine planets in twelve houses: 107 results, each from at least two texts', source: { hi: 'फलदीपिका 8.1-33; सारावली 30.2-85; बृहज्जातक 20.1-9; जातक पारिजात 8.56-99; चमत्कारचिन्तामणि', en: 'Phaladeepika 8.1-33; Saravali 30.2-85; Brihat Jataka 20.1-9; Jataka Parijata 8.56-99; Chamatkara Chintamani', level: 'verse' } },

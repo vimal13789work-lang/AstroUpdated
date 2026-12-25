@@ -61,50 +61,37 @@ export interface JaiminiReport {
   summaryEn: string;
 }
 
-// Traditional Jaimini dual-lordship comparison for Scorpio (Mars vs Ketu) & Aquarius (Saturn vs Rahu)
+/**
+ * वृश्चिक (मंगल/केतु) और कुम्भ (शनि/राहु) का कौन सा स्वामी लें: बृ.पा.हो.शा. चर दशा 153-161, जैमिनि सूत्र 1.1.29 की वृद्धकारिका।
+ * क्रम: एक अपनी राशि में हो तो दूसरा; अकेला उच्च वाला; जिसके साथ ज़्यादा ग्रह; द्विस्वभाव > स्थिर > चर; जिससे ज़्यादा वर्ष आएँ।
+ */
 function pickStrongerSignLordRashi(kundali: KundaliData, rashiIdx: number): { lordKey: PlanetKey; lordRashiIndex: number } {
-  const findRashi = (key: PlanetKey) =>
-    kundali.planets.find((p) => p.key === key)?.rashiIndex ?? rashiIdx;
-
-  const countOccupants = (sign: number) =>
-    kundali.planets.filter((p) => p.rashiIndex === sign).length;
-
-  const dignityRank = (key: PlanetKey): number => {
-    const p = kundali.planets.find((pl) => pl.key === key);
-    if (!p) return 0;
-    const map = { exalted: 5, own: 4, friend: 3, neutral: 2, enemy: 1, debilitated: 0 };
-    return map[p.dignity] + (p.isVargottama ? 1 : 0);
-  };
-
-  if (rashiIdx === 7) {
-    // Scorpio: Mars vs Ketu
-    const rMars = findRashi('mars');
-    const rKetu = findRashi('ketu');
-    // दो स्वामियों में से एक ही अपनी राशि में बैठा हो तो दूसरा लिया जाता है
-    if (rMars === 7 && rKetu !== 7) return { lordKey: 'ketu', lordRashiIndex: rKetu };
-    if (rKetu === 7 && rMars !== 7) return { lordKey: 'mars', lordRashiIndex: rMars };
-    const scoreMars = countOccupants(rMars) * 10 + dignityRank('mars');
-    const scoreKetu = countOccupants(rKetu) * 10 + dignityRank('ketu');
-    return scoreKetu > scoreMars
-      ? { lordKey: 'ketu', lordRashiIndex: rKetu }
-      : { lordKey: 'mars', lordRashiIndex: rMars };
+  const rashiOf = (key: PlanetKey) => kundali.planets.find((p) => p.key === key)?.rashiIndex ?? rashiIdx;
+  const pair: readonly [PlanetKey, PlanetKey] | null =
+    rashiIdx === 7 ? ['mars', 'ketu'] : rashiIdx === 10 ? ['saturn', 'rahu'] : null;
+  if (!pair) {
+    const lordKey = RASHI_LORD_KEY[rashiIdx];
+    return { lordKey, lordRashiIndex: rashiOf(lordKey) };
   }
+  const pick = (key: PlanetKey) => ({ lordKey: key, lordRashiIndex: rashiOf(key) });
+  const [a, b] = pair;
+  const ra = rashiOf(a);
+  const rb = rashiOf(b);
+  if (ra === rashiIdx && rb !== rashiIdx) return pick(b);
+  if (rb === rashiIdx && ra !== rashiIdx) return pick(a);
+  // राहु-केतु का उच्च चर दशा में नहीं माना जाता; मंगल मकर में, शनि तुला में
+  if (ra === (a === 'mars' ? 9 : 6)) return pick(a);
+  const company = (key: PlanetKey) => kundali.planets.filter((p) => p.key !== key && p.rashiIndex === rashiOf(key)).length;
+  const signRank = (r: number) => r % 3; // 0 चर, 1 स्थिर, 2 द्विस्वभाव
+  const years = (r: number) => countYears(rashiIdx, r);
+  const diff = company(a) - company(b) || signRank(ra) - signRank(rb) || years(ra) - years(rb);
+  return pick(diff >= 0 ? a : b);
+}
 
-  if (rashiIdx === 10) {
-    // Aquarius: Saturn vs Rahu
-    const rSat = findRashi('saturn');
-    const rRahu = findRashi('rahu');
-    if (rSat === 10 && rRahu !== 10) return { lordKey: 'rahu', lordRashiIndex: rRahu };
-    if (rRahu === 10 && rSat !== 10) return { lordKey: 'saturn', lordRashiIndex: rSat };
-    const scoreSat = countOccupants(rSat) * 10 + dignityRank('saturn');
-    const scoreRahu = countOccupants(rRahu) * 10 + dignityRank('rahu');
-    return scoreRahu > scoreSat
-      ? { lordKey: 'rahu', lordRashiIndex: rRahu }
-      : { lordKey: 'saturn', lordRashiIndex: rSat };
-  }
-
-  const baseLord = RASHI_LORD_KEY[rashiIdx];
-  return { lordKey: baseLord, lordRashiIndex: findRashi(baseLord) };
+/** राशि से स्वामी तक: विषम पद में सीधी, सम पद में उल्टी गिनती; अपनी राशि में 12 */
+function countYears(signIdx: number, lordRashi: number): number {
+  const d = DIRECT_PADA_SIGNS.has(signIdx) ? (lordRashi - signIdx + 12) % 12 : (signIdx - lordRashi + 12) % 12;
+  return d === 0 ? 12 : d;
 }
 
 /**
@@ -133,8 +120,7 @@ function computeArudhaRashiIndex(kundali: KundaliData, houseNumber: number): num
   return padaRashiIdx;
 }
 
-// Traditional Jaimini Chara Dasha Savya/Apasavya progression
-// Direct signs (1,2,3,7,8,9 in Aries=1..Pisces=12? Standard K.N. Rao rule:
+// पद: जैमिनि सूत्र 1.1.26-28; दशा की दिशा लग्न से नवें की राशि से: सूत्र 2.3.29; बृ.पा.हो.शा. चर दशा 151-162
 // Direct (Pradakshina): Aries, Taurus, Gemini, Libra, Scorpio, Sagittarius (0,1,2, 6,7,8)
 // Reverse (Apradakshina): Cancer, Leo, Virgo, Capricorn, Aquarius, Pisces (3,4,5, 9,10,11)
 const DIRECT_PADA_SIGNS = new Set([0, 1, 2, 6, 7, 8]);
@@ -160,7 +146,6 @@ export function calculateJaiminiCharaDasha(
 ): CharaDashaPeriod[] {
   const lagnaSign = kundali.lagnaRashiIndex;
   const school = getJaiminiSchool();
-  // Standard K.N. Rao Chara Dasha progression direction depends on 9th house sign!
   const ninthSign = (lagnaSign + 8) % 12;
   const stepDir = DIRECT_PADA_SIGNS.has(ninthSign) ? 1 : -1;
 
@@ -180,18 +165,9 @@ export function calculateJaiminiCharaDasha(
     const { lordKey, lordRashiIndex } = pickStrongerSignLordRashi(kundali, signIdx);
     const lordPlanet = kundali.planets.find((p) => p.key === lordKey);
 
-    let rawYears: number;
-    if (lordRashiIndex === signIdx) {
-      rawYears = 12;
-    } else {
-      const countForward = DIRECT_PADA_SIGNS.has(signIdx);
-      const distance = countForward
-        ? (lordRashiIndex - signIdx + 12) % 12
-        : (signIdx - lordRashiIndex + 12) % 12;
-      rawYears = distance; // 1..11 because distance != 0
-    }
+    const rawYears = countYears(signIdx, lordRashiIndex);
 
-    // दो परंपराएँ मिलाई नहीं जातीं: +1/-1 तभी जब सेटिंग में वह पद्धति चुनी हो
+    // उच्च स्वामी +1, नीच -1: बृ.पा.हो.शा. चर दशा 161 और वृद्धकारिका। के. एन. राव यह नहीं जोड़ते; सेटिंग में चुन सकते हैं
     let years = rawYears;
     if (school === 'uchcha-neecha') {
       if (lordPlanet?.dignity === 'exalted') years = Math.min(12, years + 1);
