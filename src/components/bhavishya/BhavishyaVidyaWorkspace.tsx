@@ -1,3 +1,4 @@
+import { NoBookNote } from '../common/NoBookNote';
 import { VastuDirectionView } from '../jyotish/VastuDirectionView';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
@@ -66,6 +67,14 @@ export const BHAVISHYA_VIDYA_TABS: VidyaTabMeta[] = [
   { id: 'prana', index: 13, group: 'esoteric', hi: 'प्राण विद्या', en: 'Prana Vidya', icon: 'air', engineHintHi: 'संचालित: इन-हाउस प्राण विद्या एवं श्वास बुद्धि इंजन', engineHintEn: 'Powered by In-House Prana Vidya & Breath Intelligence Engine' },
   { id: 'ramal-shalaka', index: 14, group: 'esoteric', hi: 'रमल व राम शलाका', en: 'Ramal & Shalaka', icon: 'casino', engineHintHi: 'संचालित: इन-हाउस रमल प्रश्नावली एवं श्री राम शलाका ओरेकल इंजन', engineHintEn: 'Powered by In-House Ramal Prashnavali & Shri Ram Shalaka Oracle Engine' },
 ];
+
+/** जिन हिस्सों का ग्रंथ नहीं मिला; ग्रंथ मिलते ही पंक्ति हटे */
+const NO_BOOK: Partial<Record<BhavishyaSubViewId, readonly [string, string]>> = {
+  angootha: ['अंगूठे की आकृति से फल और प्रतिशत ऐप के अपने हैं।', 'The thumb-shape results and percentages are the app’s own.'],
+  chinese: ['जानवर और तत्त्व चीनी पंचांग से निकलते हैं; स्वभाव और सलाह के शब्द ऐप के अपने हैं।', 'The animal and element come from the Chinese calendar; the nature and advice wording is the app’s own.'],
+  tarot: ['टैरो यूरोप की ताश पद्धति है, वैदिक शास्त्र नहीं। अर्थ ऐप के अपने शब्दों में हैं।', 'Tarot is a European card practice, not Vedic scripture. The meanings are in the app’s own words.'],
+  guhya: ['ये अभ्यास परिचय के लिए हैं; विधि और लाभ के वाक्य किसी ग्रंथ के श्लोक से नहीं मिलाए गए।', 'These practices are an introduction; the methods and benefits have not been checked against any verse.'],
+};
 
 /**
  * These 3 already have a proper home elsewhere, so they are not listed here again
@@ -692,6 +701,8 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
         />
       ) : (
         <>
+          {NO_BOOK[subView] && <NoBookNote isEn={isEn} hi={NO_BOOK[subView]![0]} en={NO_BOOK[subView]![1]} />}
+
           {subView === 'ganitiya-ank' && (
             <NumerologyCalculatorWorkspaceView
               selectedDate={selectedDate}

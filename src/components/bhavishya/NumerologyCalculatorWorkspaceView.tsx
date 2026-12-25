@@ -360,7 +360,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                   </span>
                   <span className="text-rose-700 dark:text-rose-300">
                     {isEn ? 'Caution: ' : 'सावधानी अंक: '}
-                    {numerologyReport.mulankProfile.cautionNumbers.map(fmt).join(', ')}
+                    {numerologyReport.mulankProfile.cautionNumbers.map(fmt).join(', ') || (isEn ? 'none' : 'कोई नहीं')}
                   </span>
                 </div>
               </div>

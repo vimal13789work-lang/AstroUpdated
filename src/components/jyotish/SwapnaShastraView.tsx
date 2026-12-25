@@ -1,3 +1,4 @@
+import { NoBookNote } from '../common/NoBookNote';
 import { KundaliLinkStrip } from '../common/KundaliLinkStrip';
 import { PlainMeaning } from '../common/PlainMeaning';
 import { plainDreamSymbol } from '../../lib/plainReading';
@@ -201,6 +202,11 @@ export const SwapnaShastraView: React.FC<SwapnaShastraViewProps> = ({
   return (
     <div className="flex flex-col gap-6">
         <KundaliLinkStrip />
+      <NoBookNote
+        isEn={languageMode === 'en'}
+        hi="स्वप्न के अर्थ और किस पहर का सपना कब फलता है, ये प्रचलित बातें हैं; किसी छपे ग्रंथ के श्लोक से अभी नहीं मिलाई गईं।"
+        en="The dream meanings, and when a dream of each watch bears fruit, are popular beliefs; they have not been checked against a printed text yet."
+      />
       {/* Header Summary */}
       <section className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">

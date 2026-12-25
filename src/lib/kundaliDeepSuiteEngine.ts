@@ -108,15 +108,16 @@ export interface JaiminiProfileReport {
   soulLessonHi: string;
 }
 
+/** भक्ति का देवता: बृ.पा.हो.शा., कारकांश फल, कारकांश से बारहवें का ग्रह केतु के साथ; अवतार: बृ.पा.हो.शा. 2.5-7 */
 const ISHTA_DEVATA_MAP: Record<
   PlanetKey,
   { en: string; hi: string; mantraHi: string; mantraEn: string }
 > = {
   sun: {
-    en: 'Lord Shiva / Surya Narayana / Shri Rama',
-    hi: 'भगवान शिव / सूर्य नारायण / श्री राम',
-    mantraHi: 'ॐ नमः शिवाय · ॐ घृणि सूर्याय नमः',
-    mantraEn: 'Om Namah Shivaya · Om Ghrini Suryaya Namah',
+    en: 'Surya Narayana / Shri Rama',
+    hi: 'सूर्य नारायण / श्री राम',
+    mantraHi: 'ॐ घृणि सूर्याय नमः',
+    mantraEn: 'Om Ghrini Suryaya Namah',
   },
   moon: {
     en: 'Maa Gauri / Parvati / Lord Krishna',
@@ -125,10 +126,10 @@ const ISHTA_DEVATA_MAP: Record<
     mantraEn: 'Om Shreem Hreem Kleem Gauryai Namah',
   },
   mars: {
-    en: 'Shri Hanuman / Lord Kartikeya / Narasimha',
-    hi: 'श्री हनुमान / भगवान कार्तिकेय / श्री नरसिंह',
-    mantraHi: 'ॐ हं हनुमते रुद्रात्मकाय हुं फट्',
-    mantraEn: 'Om Ham Hanumate Rudratmakaya Hum Phat',
+    en: 'Lord Kartikeya / Narasimha',
+    hi: 'भगवान कार्तिकेय / श्री नरसिंह',
+    mantraHi: 'ॐ शरवणभवाय नमः',
+    mantraEn: 'Om Sharavanabhavaya Namah',
   },
   mercury: {
     en: 'Lord Maha Vishnu / Shri Narayana',
@@ -137,22 +138,22 @@ const ISHTA_DEVATA_MAP: Record<
     mantraEn: 'Om Namo Bhagavate Vasudevaya',
   },
   jupiter: {
-    en: 'Lord Vamana / Dakshinamurthy / Sadashiva',
-    hi: 'भगवान दक्षिणामूर्ति / वामन विष्णु / सदाशिव',
-    mantraHi: 'ॐ नमो नारायणाय · ॐ गुरवे नमः',
-    mantraEn: 'Om Namo Narayanaya · Om Gurave Namah',
+    en: 'Lord Shiva / Vamana',
+    hi: 'भगवान शिव / श्री वामन',
+    mantraHi: 'ॐ नमः शिवाय',
+    mantraEn: 'Om Namah Shivaya',
   },
   venus: {
-    en: 'Maa Mahalakshmi / Maa Radha / Parashurama',
-    hi: 'माँ महालक्ष्मी / श्री राधा रानी',
-    mantraHi: 'ॐ श्रीं ह्रीं श्रीं कमले कमलालये प्रसीद प्रसीद',
-    mantraEn: 'Om Shreem Hreem Shreem Kamale Kamalalaye Praseeda',
+    en: 'Maa Mahalakshmi / Parashurama',
+    hi: 'माँ महालक्ष्मी / श्री परशुराम',
+    mantraHi: 'ॐ श्रीं महालक्ष्म्यै नमः',
+    mantraEn: 'Om Shreem Mahalakshmyai Namah',
   },
   saturn: {
-    en: 'Lord Kurma Narayana / Shri Bhairava / Shani-Hanuman',
-    hi: 'भगवान नारायण / श्री कालभैरव / श्री हनुमान',
-    mantraHi: 'ॐ शं शनैश्चराय नमः · ॐ नमो भगवते वासुदेवाय',
-    mantraEn: 'Om Sham Shanaischaraya Namah · Om Namo Bhagavate Vasudevaya',
+    en: 'Lord Vishnu / Kurma',
+    hi: 'भगवान विष्णु / श्री कूर्म',
+    mantraHi: 'ॐ नमो भगवते वासुदेवाय',
+    mantraEn: 'Om Namo Bhagavate Vasudevaya',
   },
   rahu: {
     en: 'Maa Durga / Varaha Narayana',
@@ -253,7 +254,7 @@ function calculateJaiminiProfileCore(kundali: KundaliData): JaiminiProfileReport
   );
   const ishtaDevataLord: PlanetKey =
     occupants12.length > 0
-      ? occupants12[0].key
+      ? (occupants12.find((p) => p.key !== 'ketu') ?? occupants12[0]).key
       : (RASHI_LORD_KEY[ishtaDevataHouseSign] as PlanetKey);
 
   const deity = ISHTA_DEVATA_MAP[ishtaDevataLord] ?? ISHTA_DEVATA_MAP.jupiter;
