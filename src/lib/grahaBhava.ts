@@ -1,7 +1,7 @@
 /**
  * भाव में ग्रह का फल। नियम: वही फल दिखे जो कम से कम दो ग्रंथों में मिले।
  * जहाँ ग्रंथ टकराते हैं वह पंक्ति डेटा में नहीं है; वह src/data/rules/pending.json में लिखी है।
- * PD फलदीपिका 8, BJ बृहज्जातक 20, JP जातक पारिजात 8, CC चमत्कारचिन्तामणि
+ * PD फलदीपिका 8, BJ बृहज्जातक 20, JP जातक पारिजात 8, CC चमत्कारचिन्तामणि, SV सारावली 30, BP बृहत् पाराशर होरा शास्त्र
  */
 import rows from '../data/rules/grahaBhava.json';
 import yutiRows from '../data/rules/yuti.json';
@@ -9,9 +9,10 @@ import type { RuleTone } from './bookRules';
 import { buildNormalizedPlanetMap } from './planetNormalizer';
 import type { KundaliData, KundaliPlanetPosition, PlanetKey } from './vedicKundali';
 
-export type BookCode = 'PD' | 'BJ' | 'JP' | 'CC';
+export type BookCode = 'PD' | 'BJ' | 'JP' | 'CC' | 'SV' | 'BP';
 export const BOOK_NAME: Record<BookCode, readonly [string, string]> = {
   PD: ['फलदीपिका', 'Phaladeepika'], BJ: ['बृहज्जातक', 'Brihat Jataka'], JP: ['जातक पारिजात', 'Jataka Parijata'], CC: ['चमत्कारचिन्तामणि', 'Chamatkara Chintamani'],
+  SV: ['सारावली', 'Saravali'], BP: ['बृहत् पाराशर', 'Brihat Parashara'],
 };
 interface Line { hi: string; en: string }
 export interface GrahaBhavaRow extends Line {
@@ -19,6 +20,8 @@ export interface GrahaBhavaRow extends Line {
   house: number;
   /** फलदीपिका, अध्याय 8 का श्लोक */
   verse: number;
+  /** सारावली, अध्याय 30 का श्लोक */
+  svVerse?: number;
   tone: RuleTone;
   books: BookCode[];
   when?: { good: Line; care: Line };

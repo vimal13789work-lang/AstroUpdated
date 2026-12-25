@@ -48,7 +48,7 @@ export const GrahaBhavaCard: React.FC = () => {
                 <p>{isEn ? r.en : r.hi}</p>
                 <p className={`text-label-sm ${soft}`}>
                   {r.share ? `${SHARE[r.share][l]} · ` : ''}
-                  {r.row.books.map((b) => BOOK_NAME[b][l] + (b === 'PD' ? ` 8.${r.row!.verse}` : '')).join(', ')}
+                  {r.row.books.map((b) => BOOK_NAME[b][l] + (b === 'PD' ? ` 8.${r.row!.verse}` : b === 'SV' ? ` 30.${r.row!.svVerse}` : '')).join(', ')}
                 </p>
               </>
             ) : (

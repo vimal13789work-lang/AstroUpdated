@@ -1,0 +1,383 @@
+{
+ "planets": {
+  "sun": {
+   "good": {
+    "hi": "धन, सरकार से मान, नाम और काम में सफलता।",
+    "en": "Wealth, honour from government, fame and success in work.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "weak": {
+    "hi": "चिंता, धन हानि, अधिकारियों की नाराज़गी और अपनों से अनबन।",
+    "en": "Worry, loss of money, displeasure of authority and discord with relatives.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "pd": "19.5-6",
+   "bp": "47.7-15"
+  },
+  "moon": {
+   "good": {
+    "hi": "समृद्धि, शुभ काम, परिवार का सुख, कपड़े और गहने।",
+    "en": "Prosperity, happy functions, family joy, clothes and jewels.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "weak": {
+    "hi": "धन हानि, मन का तनाव और लोगों से गलतफहमी।",
+    "en": "Loss of money, mental strain and misunderstandings.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "pd": "19.7-8, 19.19",
+   "bp": "47.16-26"
+  },
+  "mars": {
+   "good": {
+    "hi": "साहस से लाभ; ज़मीन और सरकारी काम से धन।",
+    "en": "Gains by courage; money through land and government work.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "weak": {
+    "hi": "झगड़े और धन हानि; बुखार और रक्त के रोग से सावधान।",
+    "en": "Quarrels and loss of money; beware of fever and blood trouble.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "pd": "19.9, 19.20",
+   "bp": "47.27-33"
+  },
+  "mercury": {
+   "good": {
+    "hi": "धन, नाम, विद्या और बड़ों की कृपा।",
+    "en": "Wealth, fame, learning and favour of elders.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "weak": {
+    "hi": "सेहत का ध्यान रखें, खासकर वात और पित्त के रोग।",
+    "en": "Look after health, above all wind and bile disorders.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "pd": "19.10, 19.24",
+   "bp": "47.61-70"
+  },
+  "jupiter": {
+   "good": {
+    "hi": "मान, वाहन, संतान और परिवार का सुख, पुण्य के काम।",
+    "en": "Honour, vehicles, joy of children and family, good deeds.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "weak": {
+    "hi": "शुरू में चिंता और घर की परेशानी; आगे चलकर धन और मान।",
+    "en": "Worry and trouble at home at first; later wealth and honour.",
+    "books": [
+     "BP"
+    ]
+   },
+   "pd": "19.11, 19.22",
+   "bp": "47.44-51"
+  },
+  "venus": {
+   "good": {
+    "hi": "कपड़े, गहने, वाहन, ज़मीन और सुख-सुविधा।",
+    "en": "Clothes, jewels, vehicles, land and comforts.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "weak": {
+    "hi": "अपनों से दूरी और मन की चिंता।",
+    "en": "Distance from one’s own people and worry.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "pd": "19.12, 19.26",
+   "bp": "47.78-89"
+  },
+  "saturn": {
+   "good": {
+    "hi": "धन, सहायक और संपत्ति मिलती है।",
+    "en": "Wealth, helpers and property come.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "weak": {
+    "hi": "परिवार की तकलीफ़, अचानक हानि और घर से दूरी।",
+    "en": "Family trouble, sudden loss and living away from home.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "pd": "19.13, 19.23",
+   "bp": "47.52-60"
+  },
+  "rahu": {
+   "good": {
+    "hi": "इच्छा पूरी, धन बढ़ता है, घर का सुख और नाम।",
+    "en": "Wishes fulfilled, growing wealth, comfort at home and fame.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "weak": {
+    "hi": "पद और मन की परेशानी, परिवार की चिंता।",
+    "en": "Trouble over position and mind, worry about family.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "pd": "19.14-16, 19.21",
+   "bp": "47.34-43"
+  },
+  "ketu": {
+   "good": {
+    "hi": "वाहन, संतान का सुख और विदेश से लाभ।",
+    "en": "Vehicles, joy of children and gains from abroad.",
+    "books": [
+     "BP"
+    ]
+   },
+   "weak": {
+    "hi": "चिंता, विरोधी, धन हानि और घर से दूरी।",
+    "en": "Worry, rivals, loss of money and living away from home.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "pd": "19.17, 19.25",
+   "bp": "47.71-77"
+  }
+ },
+ "lords": {
+  "1": {
+   "good": {
+    "hi": "शरीर स्वस्थ, सुख और तरक्की।",
+    "en": "Good health, happiness and progress.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "weak": {
+    "hi": "डर, सेहत और पद की चिंता।",
+    "en": "Fear, worry over health and position.",
+    "books": [
+     "PD"
+    ]
+   },
+   "pdGood": "20.2",
+   "pdWeak": "20.15",
+   "bp": "48.1-4"
+  },
+  "2": {
+   "good": null,
+   "weak": {
+    "hi": "वाणी, आँखों और परिवार का ध्यान रखें; खर्च ज़्यादा।",
+    "en": "Mind speech, eyes and family; heavy spending.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "pdGood": "20.3",
+   "pdWeak": "20.15",
+   "bp": "48.1-4"
+  },
+  "3": {
+   "good": null,
+   "weak": {
+    "hi": "भाई-बहन की चिंता; गलत सलाह और छिपे विरोधियों से बचें।",
+    "en": "Worry over siblings; avoid bad advice and hidden rivals.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "pdGood": "20.4",
+   "pdWeak": "20.16",
+   "bp": "48.1-4"
+  },
+  "4": {
+   "good": {
+    "hi": "घर, ज़मीन और वाहन का सुख।",
+    "en": "Joy of house, land and vehicles.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "weak": {
+    "hi": "घर, ज़मीन और अपनों की परेशानी; पानी से सावधान।",
+    "en": "Trouble over home, land and relatives; be careful near water.",
+    "books": [
+     "PD"
+    ]
+   },
+   "pdGood": "20.5",
+   "pdWeak": "20.16",
+   "bp": "48.1-4"
+  },
+  "5": {
+   "good": {
+    "hi": "संतान का सुख, विद्या और सलाह के काम में बढ़त।",
+    "en": "Joy of children, growth in learning and advisory work.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "weak": {
+    "hi": "मन भटकता है, पेट और कमज़ोरी; संतान की चिंता।",
+    "en": "A wandering mind, stomach trouble and weakness; worry about children.",
+    "books": [
+     "PD"
+    ]
+   },
+   "pdGood": "20.6",
+   "pdWeak": "20.17",
+   "bp": "48.1-4"
+  },
+  "6": {
+   "good": null,
+   "weak": {
+    "hi": "विरोधी, चोरी, रोग और चोट से सावधान।",
+    "en": "Beware of rivals, theft, illness and injury.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "pdGood": "20.7",
+   "pdWeak": "20.17",
+   "bp": "48.1-4"
+  },
+  "7": {
+   "good": null,
+   "weak": {
+    "hi": "साथी से दूरी और उनकी सेहत की चिंता; भटकाव।",
+    "en": "Distance from the partner, worry over their health; wandering.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "pdGood": "20.8",
+   "pdWeak": "20.18",
+   "bp": "48.5-8"
+  },
+  "8": {
+   "good": null,
+   "weak": {
+    "hi": "दुख, रोग और धन हानि; सेहत की जाँच कराते रहें।",
+    "en": "Sorrow, illness and loss of money; keep up health checks.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "pdGood": "20.9",
+   "pdWeak": "20.18",
+   "bp": "48.5-8"
+  },
+  "9": {
+   "good": {
+    "hi": "धर्म में मन, धन लाभ और सुख।",
+    "en": "A devout mind, gains and happiness.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "weak": {
+    "hi": "परिवार की परेशानी और धन की तंगी; पिता और बड़ों का ध्यान रखें।",
+    "en": "Family trouble and tight money; look after father and elders.",
+    "books": [
+     "PD"
+    ]
+   },
+   "pdGood": "20.10",
+   "pdWeak": "20.19",
+   "bp": "48.5-8"
+  },
+  "10": {
+   "good": {
+    "hi": "सरकार से मान, काम पूरे और नाम।",
+    "en": "Honour from government, work completed and fame.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "weak": {
+    "hi": "मेहनत का फल देर से, मान में कमी, घर से दूर रहना।",
+    "en": "Effort bears late fruit, less respect, living away from home.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "pdGood": "20.11",
+   "pdWeak": "20.19",
+   "bp": "48.5-8"
+  },
+  "11": {
+   "good": null,
+   "weak": {
+    "hi": "बुरी खबर, कमाई में रुकावट और कान का रोग।",
+    "en": "Bad news, blocked income and ear trouble.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "pdGood": "20.12",
+   "pdWeak": "20.20",
+   "bp": "48.5-8"
+  },
+  "12": {
+   "good": null,
+   "weak": {
+    "hi": "रोग, अपमान और धन घटने से सावधान।",
+    "en": "Beware of illness, humiliation and shrinking money.",
+    "books": [
+     "PD",
+     "BP"
+    ]
+   },
+   "pdGood": "20.13",
+   "pdWeak": "20.20",
+   "bp": "48.5-8"
+  }
+ }
+}

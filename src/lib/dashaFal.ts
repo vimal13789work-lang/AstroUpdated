@@ -1,0 +1,82 @@
+/**
+ * चल रही महादशा का फल (फलदीपिका 19-20, बृहत् पाराशर होरा शास्त्र 47-48)
+ *  - ग्रह नीच, शत्रु राशि, अस्त या 6, 8, 12 में हो तो कमज़ोर फल, वरना अच्छा (फलदीपिका 20.14; पाराशर 47.5-6)
+ *  - 2, 3, 6, 7, 8, 11, 12 के स्वामी बली हों तो दोनों ग्रंथ टकराते हैं; वहाँ फल नहीं, यही बात लिखी जाती है
+ */
+import data from '../data/rules/dasha.json';
+import type { BookCode } from './grahaBhava';
+import { RASHI_LORD_KEY } from './jyotishCore';
+import { buildNormalizedPlanetMap } from './planetNormalizer';
+import type { KundaliData, PlanetKey } from './vedicKundali';
+
+export interface DashaLine { hi: string; en: string; books: BookCode[] }
+interface PlanetRule { good: DashaLine; weak: DashaLine; pd: string; bp: string }
+interface LordRule { good: DashaLine | null; weak: DashaLine; pdGood: string; pdWeak: string; bp: string }
+export const DASHA_RULES = data as unknown as { planets: Record<PlanetKey, PlanetRule>; lords: Record<string, LordRule> };
+
+const okLine = (l: DashaLine | null) => l === null || Boolean(l.hi && l.en && l.books.length);
+if (
+  Object.keys(DASHA_RULES.planets).length !== 9 || Object.keys(DASHA_RULES.lords).length !== 12 ||
+  !Object.values(DASHA_RULES.planets).every((p) => p.good && p.weak && okLine(p.good) && okLine(p.weak)) ||
+  !Object.values(DASHA_RULES.lords).every((p) => p.weak && okLine(p.good) && okLine(p.weak))
+) throw new Error('dasha.json is wrong');
+
+export type DashaState = 'good' | 'mixed' | 'weak';
+const houseOf = (k: KundaliData, key: PlanetKey) => ((k.planets.find((p) => p.key === key)!.rashiIndex - k.lagnaRashiIndex + 12) % 12) + 1;
+
+/** अच्छी जगह या कमज़ोर; उच्च या स्वराशि का ग्रह बुरे भाव में हो तो मिला-जुला */
+export function dashaState(k: KundaliData, key: PlanetKey): DashaState {
+  const p = k.planets.find((x) => x.key === key)!;
+  const house = houseOf(k, key);
+  // राहु-केतु: 8, 12 खराब (दोनों ग्रंथ); छठे पर मत अलग
+  if (key === 'rahu' || key === 'ketu') return house === 8 || house === 12 ? 'weak' : house === 6 ? 'mixed' : 'good';
+  const waning = key === 'moon' && (p.siderealLon - k.planets.find((x) => x.key === 'sun')!.siderealLon + 360) % 360 >= 240;
+  const bad = [6, 8, 12].includes(house) || p.dignity === 'debilitated' || p.dignity === 'enemy' || buildNormalizedPlanetMap(k)[key].isCombust || waning;
+  const strong = p.dignity === 'exalted' || p.dignity === 'own';
+  return !bad ? 'good' : strong ? 'mixed' : 'weak';
+}
+
+export interface DashaFal {
+  planet: PlanetKey;
+  house: number;
+  state: DashaState;
+  lines: { line: DashaLine; ref: { pd: string; bp: string } }[];
+  /** जिन भावों पर दोनों ग्रंथ टकराते हैं */
+  disputed: number[];
+  houses: { house: number; lines: { line: DashaLine; ref: { pd: string; bp: string } }[] }[];
+}
+
+export function dashaFal(k: KundaliData, key: PlanetKey): DashaFal {
+  const state = dashaState(k, key);
+  const wantGood = state !== 'weak';
+  const wantWeak = state !== 'good';
+  const p = DASHA_RULES.planets[key];
+  const owned = Array.from({ length: 12 }, (_, i) => i + 1).filter((h) => RASHI_LORD_KEY[(k.lagnaRashiIndex + h - 1) % 12] === key);
+  const ref = { pd: p.pd, bp: p.bp };
+  return {
+    planet: key,
+    house: houseOf(k, key),
+    state,
+    lines: [...(wantGood ? [{ line: p.good, ref }] : []), ...(wantWeak ? [{ line: p.weak, ref }] : [])],
+    disputed: wantGood ? owned.filter((h) => !DASHA_RULES.lords[h].good) : [],
+    houses: owned
+      .map((h) => {
+        const r = DASHA_RULES.lords[h];
+        return {
+          house: h,
+          lines: [
+            ...(wantGood && r.good ? [{ line: r.good, ref: { pd: r.pdGood, bp: r.bp } }] : []),
+            ...(wantWeak ? [{ line: r.weak, ref: { pd: r.pdWeak, bp: r.bp } }] : []),
+          ],
+        };
+      })
+      .filter((h) => h.lines.length > 0),
+  };
+}
+
+/** फलदीपिका 20.29: अन्तर्दशा स्वामी महादशा स्वामी से 6, 8, 12 में हो तो तनाव; बाकी जगह अच्छा */
+export function antarRelation(k: KundaliData, maha: PlanetKey, antar: PlanetKey): { count: number; good: boolean } | null {
+  if (maha === antar) return null;
+  const count = ((houseOf(k, antar) - houseOf(k, maha) + 12) % 12) + 1;
+  return { count, good: ![6, 8, 12].includes(count) };
+}

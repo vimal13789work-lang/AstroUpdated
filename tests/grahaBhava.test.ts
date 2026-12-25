@@ -10,10 +10,10 @@ import { calculateVedicKundali } from '../src/lib/vedicKundali';
 const city = INDIAN_CITIES.find((c) => c.id === 'delhi')!;
 
 test('Every shown result has two texts; the disputed ones are listed as pending and stay hidden', () => {
-  assert.equal(checkGrahaBhava(rows).size, 105);
+  assert.equal(checkGrahaBhava(rows).size, 107);
   assert.throws(() => checkGrahaBhava([{ ...rows[0], books: ['PD'] }]));
   const hidden = pending.filter((p) => p.id.startsWith('graha-'));
-  assert.equal(hidden.length, 3);
+  assert.equal(hidden.length, 1);
   for (const p of hidden) {
     const [, planet, house] = p.id.split('-');
     assert.equal(p.shown, false);

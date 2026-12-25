@@ -3,6 +3,7 @@ import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { GocharFalCard } from './GocharFalCard';
+import { DashaFalCard } from './DashaFalCard';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { RASHI_NAMES_HI, type PlanetKey } from '../../lib/vedicKundali';
 import {
@@ -435,6 +436,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
       {/* SECTION 1: VIMSHOTTARI DASHA & 7-PLANET GOCHAR */}
       {section === 'dasha-gochar' && (
         <div className="flex flex-col gap-gutter-xl">
+          <DashaFalCard />
           <GocharFalCard />
           {/* 120-Year Proportional Vimshottari Bar + Audio Companion */}
           <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
