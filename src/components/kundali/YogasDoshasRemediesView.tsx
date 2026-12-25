@@ -1,5 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
+import { SOURCE_LEVEL_LABEL } from '../../lib/shastraSources';
+import { evaluateGocharVedhaAndAshtakavarga } from '../../lib/advancedParashariEngine';
+import { SEVEN_GRAHAS } from '../../lib/jyotishCore';
+import type { PlanetKey } from '../../lib/vedicKundali';
+import { summarizeYogas } from '../../lib/yogaSummary';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { analyzePitraDosh } from '../../lib/pitraDoshAnalysis';
 import { buildLalKitabAndEasternReport } from '../../lib/lalKitabAnalysis';
@@ -30,6 +35,8 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
     completedRemedyIds,
     toggleCompletedRemedyId,
     selectedDate,
+    dasha,
+    transitKundali,
   } = useUserProfile();
   const isEn = languageMode === 'en';
 
@@ -44,6 +51,13 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
   const [nameSearch, setNameSearch] = useState('');
   const [showLalKitab, setShowLalKitab] = useState(false);
 
+  const yogaSummary = useMemo(() => {
+    const gochar = evaluateGocharVedhaAndAshtakavarga(kundali, transitKundali, ashtakavargaReport);
+    return summarizeYogas(yogasReport, kundali, {
+      dashaLords: [dasha.activeMahadasha.planet.key, dasha.activeAntardasha.planet.key] as PlanetKey[],
+      goodTransit: SEVEN_GRAHAS.filter((x) => gochar[x]?.isEffectiveGocharFavorable),
+    });
+  }, [yogasReport, kundali, transitKundali, ashtakavargaReport, dasha]);
   const pitraReport = useMemo(() => analyzePitraDosh(kundali), [kundali]);
   const remedyReport = useMemo(
     () => buildGrahaNakshatraRemedyReport(kundali, ashtakavargaReport, doshReport),
@@ -186,6 +200,22 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
               </span>
             </div>
 
+            <div data-yoga-summary className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-md flex flex-col gap-1.5 text-body-sm text-light-on-surface dark:text-dark-on-surface">
+              <p className="font-bold">{isEn ? yogaSummary.lineEn : yogaSummary.lineHi}</p>
+              {yogaSummary.top.length > 0 && (
+                <ol className="flex flex-col gap-1">
+                  {yogaSummary.top.map((r, i) => (
+                    <li key={r.yoga.id}>
+                      {i + 1}. {r.yoga.nameHi}
+                      <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {' '}· {r.yoga.nature === 'auspicious' ? (isEn ? 'good' : 'अच्छा') : isEn ? 'take care' : 'सावधानी'} · {isEn ? r.whyEn : r.whyHi}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+
             {yogasReport.activeAuspicious.length === 0 ? (
               <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {yogasReport.overallSummaryHi}
@@ -219,6 +249,9 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
                     </div>
                     <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant font-mono tabular-nums text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {yoga.formationDetailHi}
+                      <span data-yoga-source className="block pt-1">
+                        {isEn ? 'Source' : 'स्रोत'}: {isEn ? yoga.source.en : yoga.source.hi} · {SOURCE_LEVEL_LABEL[yoga.source.level][isEn ? 1 : 0]}
+                      </span>
                     </div>
                   </article>
                 ))}

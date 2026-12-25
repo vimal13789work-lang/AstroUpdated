@@ -2,15 +2,17 @@
  * कौन सा नियम कहाँ से है। `level`:
  *  - verse   : श्लोक संख्या प्रकाशित पाठ से मिलाई गई
  *  - chapter : ग्रंथ और अध्याय/प्रकरण; श्लोक संख्या अभी छपी पुस्तक से मिलानी बाकी
+ *  - unchecked: परंपरा में प्रसिद्ध, पर किस ग्रंथ में है यह अभी नहीं मिलाया
  *  - modern  : 20वीं सदी की पद्धति या ऐप का अपना मेल, प्राचीन ग्रंथ का नियम नहीं
  */
-export type SourceLevel = 'verse' | 'chapter' | 'modern';
+export type SourceLevel = 'verse' | 'chapter' | 'modern' | 'unchecked';
 export interface ShastraSource { hi: string; en: string; level: SourceLevel }
 
 export const SOURCE_LEVEL_LABEL: Record<SourceLevel, readonly [string, string]> = {
   verse: ['श्लोक मिलाया गया', 'Verse checked'],
   chapter: ['अध्याय तक', 'Chapter only'],
   modern: ['आधुनिक', 'Modern'],
+  unchecked: ['ग्रंथ मिलाना बाकी', 'Text not checked yet'],
 };
 
 /** सर्व-शास्त्र कार्ड के 14 शास्त्र */
@@ -47,4 +49,11 @@ export const RULE_SOURCES: { ruleHi: string; ruleEn: string; source: ShastraSour
   { ruleHi: 'विवाह लग्न शुद्धि, गुरु-शुक्र अस्त, गृह प्रवेश व भूमि पूजन के लग्न', ruleEn: 'Marriage lagna purity, Jupiter/Venus asta, griha pravesh and bhoomi pujan lagnas', source: { hi: 'मुहूर्त चिन्तामणि, विवाह व गृहप्रवेश प्रकरण', en: 'Muhurta Chintamani, Vivaha and Grihapravesha chapters', level: 'chapter' } },
   { ruleHi: 'सर्वार्थ सिद्धि योग', ruleEn: 'Sarvartha Siddhi Yoga', source: { hi: 'मुहूर्त चिन्तामणि, शुभाशुभ प्रकरण', en: 'Muhurta Chintamani', level: 'chapter' } },
   { ruleHi: 'नतीजे में दशा का मत दो गिनना', ruleEn: 'Counting the dasha vote twice in the result', source: { hi: 'ऐप का अपना नियम; क्रम पाराशरी का', en: 'The app’s own rule, following the Parashari order', level: 'modern' } },
+  { ruleHi: 'गोचर के शुभ भाव और हर ग्रह का 12 भावों में फल', ruleEn: 'Good transit houses and each planet’s result in the 12 houses', source: { hi: 'बृहत्संहिता, भाग 2, 57.4-44', en: 'Brihat Samhita, part 2, 57.4-44', level: 'verse' } },
+  { ruleHi: 'गोचर उतना ही फल देता है जितना दशा दे', ruleEn: 'A transit gives only as much as the dasha allows', source: { hi: 'बृहत्संहिता, भाग 2, 57.45', en: 'Brihat Samhita, part 2, 57.45', level: 'verse' } },
+  { ruleHi: 'विवाह: नक्षत्र, वार, चन्द्र का साथ', ruleEn: 'Marriage: nakshatra, weekday and the Moon’s company', source: { hi: 'बृहत्संहिता, भाग 2, 53.1-2', en: 'Brihat Samhita, part 2, 53.1-2', level: 'verse' } },
+  { ruleHi: 'वर्षेश: पाँच अधिकारी, पंचवर्गी बल, लग्न पर दृष्टि', ruleEn: 'Year lord: five candidates, five-fold strength, aspect on the Lagna', source: { hi: 'ताजिकनीलकण्ठी, ग्रहाध्याय 30-40, 60-64', en: 'Tajika Neelakanthi, Grahadhyaya 30-40, 60-64', level: 'verse' } },
+  { ruleHi: 'इत्थशाल, ईसराफ, नक्त, यमया, मणऊ, कम्बूल', ruleEn: 'Itthashala, Ishrafa, Nakta, Yamaya, Manau, Kamboola', source: { hi: 'ताजिकनीलकण्ठी, षोडशयोग 17-36', en: 'Tajika Neelakanthi, Shodashayoga 17-36', level: 'verse' } },
+  { ruleHi: 'पात्यायिनी दशा और सहम', ruleEn: 'Patyayini dasha and sahamas', source: { hi: 'ताजिकनीलकण्ठी, दशा 1-4, सहमाध्याय 5-32', en: 'Tajika Neelakanthi, Dasha 1-4, Sahama 5-32', level: 'verse' } },
+  { ruleHi: 'वर्षेश और मुंथा को मिलाकर साल अच्छा, मिला-जुला या सावधानी वाला कहना', ruleEn: 'Combining year lord and Muntha into good, mixed or care', source: { hi: 'ऐप का अपना मेल', en: 'The app’s own combination', level: 'modern' } },
 ];

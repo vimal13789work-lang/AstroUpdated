@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useToast } from '../../context/ToastContext';
 import { useOnChartChange, useUserProfile } from '../../context/UserProfileContext';
+import { BRIHAT_SAMHITA, janmaNakshatraFal } from '../../lib/bookRules';
 import { pickLang } from '../../lib/i18n';
 import { buildOfflineKundaliReading, type OfflineKundaliReading } from '../../lib/offlineContentGenerators';
 import { downloadCompleteJanamPatrikaPdf } from '../../lib/janamPatrikaPdfExporter';
@@ -46,6 +47,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
   } = useUserProfile();
 
   const isEn = languageMode === 'en';
+  const janmaFal = janmaNakshatraFal(kundali.planets.find((p) => p.key === 'moon')!.nakshatraIndex);
 
   // PDF Export state
   const [pdfExporting, setPdfExporting] = useState(false);
@@ -329,6 +331,10 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
                 </dt>
                 <dd className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
                   {kundali.avakahada.janmaNakshatraHi} · {kundali.avakahada.janmaPada}
+                </dd>
+                <dd data-janma-nakshatra className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {isEn ? janmaFal.en : janmaFal.hi}{' '}
+                  <span className="text-label-sm">({isEn ? BRIHAT_SAMHITA(54, janmaFal.verse).en : BRIHAT_SAMHITA(54, janmaFal.verse).hi})</span>
                 </dd>
               </div>
               <div className="border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-1.5">

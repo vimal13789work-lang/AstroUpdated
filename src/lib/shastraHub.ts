@@ -156,11 +156,11 @@ export const SHASTRAS: ShastraDef[] = [
     id: 'varshaphal', nameHi: 'वर्षफल', nameEn: 'Varshaphal', basis: 'birth', path: '/kundali/varshaphal',
     read: (_c, r) => {
       const y = r.year();
-      return { technicalHi: `वर्षफल ${pct(y.yearlyRatingScore)}/100, मुंथा भाव ${y.muntha.houseInVarsha}`, technicalEn: `Varshaphal ${pct(y.yearlyRatingScore)}/100, Muntha in house ${y.muntha.houseInVarsha}`, plain: y.plain! };
+      return { technicalHi: `${y.yearlyRatingLabelHi}, वर्षेश ${y.varshesh.planetNameHi}, मुंथा भाव ${y.muntha.houseInVarsha}`, technicalEn: `${y.yearlyRatingLabelEn}, Muntha in house ${y.muntha.houseInVarsha}`, plain: y.plain! };
     },
     evidence: (_a, _c, r) => {
       const y = r.year();
-      return [ev('year', ['यह साल', 'This year'], [`वर्षफल ${pct(y.yearlyRatingScore)}/100, मुंथा भाव ${y.muntha.houseInVarsha}`, `Varshaphal ${pct(y.yearlyRatingScore)}/100, Muntha in house ${y.muntha.houseInVarsha}`], soft(y.yearlyRatingScore, 70, 50), 1)];
+      return [ev('year', ['यह साल', 'This year'], [`${y.yearlyRatingLabelHi}, वर्षेश ${y.varshesh.planetNameHi}, मुंथा भाव ${y.muntha.houseInVarsha}`, `${y.yearlyRatingLabelEn}, Muntha in house ${y.muntha.houseInVarsha}`], soft(y.yearlyRatingScore, 70, 50), 1)];
     },
   },
   {
