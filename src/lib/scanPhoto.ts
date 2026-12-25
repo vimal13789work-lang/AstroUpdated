@@ -98,11 +98,18 @@ const FAR = 0.15;
 
 /** हथेली की एक या कई फ़ोटो पढ़ें; जिनमें हथेली साफ़ न हो वे छोड़ दी जाती हैं */
 export async function readPalmPhotos(
-  files: File[], side: 'auto' | 'left' | 'right', kundali: KundaliData, languageMode: AppLanguageMode
+  files: File[],
+  side: 'auto' | 'left' | 'right',
+  kundali: KundaliData,
+  languageMode: AppLanguageMode,
+  onProgress?: (current: number, total: number) => void
 ): Promise<{ photos: PalmPhoto[]; unclear: number }> {
   const photos: PalmPhoto[] = [];
   let unclear = 0;
-  for (const file of files.slice(0, 20)) {
+  const batch = files.slice(0, 20);
+  for (let i = 0; i < batch.length; i++) {
+    onProgress?.(i + 1, batch.length);
+    const file = batch[i];
     try {
       const payload = await compressHandImage(file, 1024, 0.86);
       const img = await loadImageElement(payload.dataUrl);
@@ -161,13 +168,23 @@ function replaceSaved(slot: PhotoSlot, profileId: string, save: () => void): voi
 }
 
 /** एक जगह की एक या कई फ़ोटो। `earlier` = यहीं पहले दी हुई, जिनमें नई मिलानी हैं */
-export async function checkPhotos(slot: PhotoSlot, files: File[], kundali: KundaliData, languageMode: AppLanguageMode, earlier?: Earlier): Promise<CheckedPhoto> {
+export async function checkPhotos(
+  slot: PhotoSlot,
+  files: File[],
+  kundali: KundaliData,
+  languageMode: AppLanguageMode,
+  earlier?: Earlier,
+  onProgress?: (current: number, total: number) => void
+): Promise<CheckedPhoto> {
   const kind = slotKind(slot);
-  if (kind === 'palm') return checkPalm(slot, files, kundali, languageMode, earlier);
+  if (kind === 'palm') return checkPalm(slot, files, kundali, languageMode, earlier, onProgress);
   const none = { kind: slot, thumbnail: '', ok: false, skippedOther: 0, save: () => undefined };
   let unclear = 0;
   const seen: { result: AngoothaAnalysisResult | SamudrikaPhotoAnalysisResult; thumbnail: string }[] = [];
-  for (const file of files.slice(0, 20)) {
+  const batch = files.slice(0, 20);
+  for (let i = 0; i < batch.length; i++) {
+    onProgress?.(i + 1, batch.length);
+    const file = batch[i];
     try {
       const payload = await compressHandImage(file, kind === 'thumb' ? 900 : 960, 0.86);
       const img = await loadImageElement(payload.dataUrl);
@@ -214,9 +231,16 @@ export async function checkPhotos(slot: PhotoSlot, files: File[], kundali: Kunda
   };
 }
 
-async function checkPalm(slot: PhotoSlot, files: File[], kundali: KundaliData, languageMode: AppLanguageMode, earlier: Earlier): Promise<CheckedPhoto> {
+async function checkPalm(
+  slot: PhotoSlot,
+  files: File[],
+  kundali: KundaliData,
+  languageMode: AppLanguageMode,
+  earlier: Earlier,
+  onProgress?: (current: number, total: number) => void
+): Promise<CheckedPhoto> {
   const side = sideOf(slot);
-  const { photos, unclear } = await readPalmPhotos(files, side, kundali, languageMode);
+  const { photos, unclear } = await readPalmPhotos(files, side, kundali, languageMode, onProgress);
   const mine = photos.filter((p) => !p.otherHand);
   const use = mine.length ? mine : photos;
   if (use.length === 0) return { kind: slot, thumbnail: '', ok: false, unclear, skippedOther: 0, save: () => undefined };

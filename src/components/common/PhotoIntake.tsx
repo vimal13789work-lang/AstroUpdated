@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useBodyScans, useUserProfile } from '../../context/UserProfileContext';
 import { removePhotosOf, type PhotoSlot } from '../../lib/scanPhoto';
@@ -8,10 +8,15 @@ import { BodyPhotoPicker } from './BodyPhotoPicker';
 export const PhotoIntake: React.FC<{ slots: PhotoSlot[] }> = ({ slots }) => {
   const { languageMode } = useAppSettings();
   const { activeProfileId } = useUserProfile();
+  const [isBusy, setIsBusy] = useState(false);
   // नई फ़ोटो सेव होते ही यह हिस्सा ताज़ा हो
   useBodyScans();
   return (
-    <section data-photo-intake className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4">
+    <section
+      data-photo-intake
+      data-processing={isBusy ? 'true' : undefined}
+      className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4"
+    >
       <BodyPhotoPicker
         key={activeProfileId}
         languageMode={languageMode}
@@ -19,7 +24,7 @@ export const PhotoIntake: React.FC<{ slots: PhotoSlot[] }> = ({ slots }) => {
         slots={slots}
         pending={{}}
         savesNow
-        onBusyChange={() => undefined}
+        onBusyChange={setIsBusy}
         onChange={(update) => {
           for (const [slot, item] of Object.entries(update({}))) {
             if (item === 'remove') removePhotosOf(slot as PhotoSlot, activeProfileId);

@@ -651,6 +651,20 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
 
           {/* Right: Classification, Sub-Types, Dual-Arc Yava, Structure & Kundali Nadi */}
           <div className="lg:col-span-6 flex flex-col gap-4">
+            {isAnalyzing && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-center gap-2 rounded-md border-l-4 border-amber-600 bg-amber-50 dark:border-amber-400 dark:bg-amber-950/50 px-3 py-2.5 text-xs font-semibold text-amber-950 dark:text-amber-100"
+              >
+                <RefreshCw className="w-4 h-4 shrink-0 animate-spin text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                <span>
+                  {isEn
+                    ? 'Processing thumb image… Updating ridges, Yava & pattern.'
+                    : 'अंगूठे की फ़ोटो प्रोसेस हो रही है… रेखाएँ व यव अपडेट हो रहे हैं।'}
+                </span>
+              </div>
+            )}
             {!result ? (
               <div className="h-full rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/40 dark:bg-dark-surface-container/30 p-4 flex flex-col justify-between gap-4">
                 <div className="flex flex-col gap-2.5">

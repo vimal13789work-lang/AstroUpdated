@@ -241,10 +241,26 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
           >
             {imageDataUrl ? (
               <div className="w-full flex flex-col items-center gap-2">
-                <canvas
-                  ref={canvasRef}
-                  className="max-w-full max-h-[340px] rounded-lg border border-light-outline-variant/60 dark:border-dark-outline-variant/60 object-contain"
-                />
+                <div className="relative w-full flex items-center justify-center">
+                  <canvas
+                    ref={canvasRef}
+                    className="max-w-full max-h-[340px] rounded-lg border border-light-outline-variant/60 dark:border-dark-outline-variant/60 object-contain"
+                  />
+                  {isAnalyzing && (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="absolute inset-0 rounded-lg bg-black/55 flex flex-col items-center justify-center gap-2 text-white text-xs font-medium px-3 text-center"
+                    >
+                      <RefreshCw className="w-5 h-5 animate-spin" aria-hidden="true" />
+                      <span>
+                        {isEn
+                          ? 'Processing face image…'
+                          : 'चेहरे की फ़ोटो प्रोसेस हो रही है…'}
+                      </span>
+                    </div>
+                  )}
+                </div>
                 <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
                   <button
                     type="button"

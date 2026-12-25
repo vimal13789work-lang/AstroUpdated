@@ -11,6 +11,13 @@ import { checkPhotos, type CheckedPhoto, type PhotoSlot, type SlotResult } from 
 
 export const VIDEO_ENGINE_NAME = { hi: 'वीडियो वेरिफिकेशन इंजन', en: 'Video Verification Engine' } as const;
 
+export interface VerifyProgress {
+  phase: 'extracting-video' | 'analyzing-image';
+  current: number;
+  total: number;
+  media: 'video' | 'image';
+}
+
 /** एक वीडियो से ज़्यादा से ज़्यादा इतने फ़्रेम; ये एक-दूसरे से अलग वक़्त के होते हैं */
 export const VIDEO_FRAMES = 6;
 /** सबसे साफ़ फ़्रेम के मुक़ाबले इससे धुंधला फ़्रेम नहीं लिया जाता */
@@ -113,13 +120,17 @@ const once = (el: HTMLVideoElement, event: string, ms: number) =>
   });
 
 /** रिकॉर्ड किया हुआ वीडियो → साफ़ फ़्रेम। वीडियो न खुले तो error */
-export async function framesFromVideo(file: File): Promise<File[]> {
+export async function framesFromVideo(
+  file: File,
+  onProgress?: (current: number, total: number) => void
+): Promise<File[]> {
   const url = URL.createObjectURL(file);
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
   video.preload = 'auto';
   try {
+    onProgress?.(0, 1);
     const ready = once(video, 'loadeddata', 20000);
     video.src = url;
     video.load();
@@ -134,6 +145,7 @@ export async function framesFromVideo(file: File): Promise<File[]> {
     const collector = new FrameCollector(Math.max(0.05, length / VIDEO_FRAMES + 0.001));
     const steps = Math.min(48, Math.max(6, Math.round(length * 5)));
     for (let i = 0; i < steps; i++) {
+      onProgress?.(i + 1, steps);
       const t = ((i + 0.5) / steps) * length;
       const at = once(video, 'seeked', 8000);
       video.currentTime = t;
@@ -153,18 +165,33 @@ export async function framesFromVideo(file: File): Promise<File[]> {
  * `earlier` = यहीं पहले दी हुई फ़ोटो या वीडियो, जिनमें नई मिलानी हैं।
  */
 export async function verify(
-  slot: PhotoSlot, files: File[], kundali: KundaliData, languageMode: AppLanguageMode, earlier?: { result: SlotResult; thumbnail: string }
+  slot: PhotoSlot,
+  files: File[],
+  kundali: KundaliData,
+  languageMode: AppLanguageMode,
+  earlier?: { result: SlotResult; thumbnail: string },
+  onProgress?: (progress: VerifyProgress) => void
 ): Promise<CheckedPhoto> {
   const pictures: File[] = [];
   let fromVideo = 0;
+  const hasVideo = files.some(isVideo);
   for (const f of files) {
     if (isVideo(f)) {
-      const frames = await framesFromVideo(f);
+      const frames = await framesFromVideo(f, (current, total) =>
+        onProgress?.({ phase: 'extracting-video', current, total, media: 'video' })
+      );
       fromVideo += frames.length;
       pictures.push(...frames);
     } else pictures.push(f);
   }
-  const checked = await checkPhotos(slot, pictures, kundali, languageMode, earlier);
+  const checked = await checkPhotos(slot, pictures, kundali, languageMode, earlier, (current, total) =>
+    onProgress?.({
+      phase: 'analyzing-image',
+      current,
+      total,
+      media: hasVideo ? 'video' : 'image',
+    })
+  );
   // वीडियो के कुछ फ़्रेम छूटना आम बात है; उसकी सूचना से उलझन होगी
   return fromVideo > 0 && checked.ok ? { ...checked, unclear: 0, skippedOther: 0 } : checked;
 }

@@ -1,12 +1,12 @@
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Camera, Check, Circle, CircleAlert, CircleCheck, Images, Video, X } from 'lucide-react';
+import { Camera, Check, Circle, CircleAlert, CircleCheck, Images, Loader2, Video, X } from 'lucide-react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
 import type { AppLanguageMode } from '../../lib/i18n';
 import { formatDigits } from '../../lib/numeralUtils';
-import { ALL_SLOTS, completenessOf, savedPhotoOf, slotKind, type CheckedPhoto, type PhotoSlot } from '../../lib/scanPhoto';
-import { isVideo, verify, VIDEO_ENGINE_NAME } from '../../lib/videoVerificationEngine';
+import { ALL_SLOTS, completenessOf, savedPhotoOf, slotKind, type BodyPhotoKind, type CheckedPhoto, type PhotoSlot } from '../../lib/scanPhoto';
+import { isVideo, verify, VIDEO_ENGINE_NAME, type VerifyProgress } from '../../lib/videoVerificationEngine';
 import { CameraDialog } from './CameraDialog';
 
 /** सेव दबाने तक रुके बदलाव: नई फ़ोटो, या 'remove' = सेव फ़ोटो हटानी है */
@@ -26,6 +26,11 @@ const VIDEO_TIP: Record<'palm' | 'thumb' | 'face', readonly [string, string]> = 
   face: ['पहले सीधा देखें, फिर धीरे-धीरे चेहरा एक तरफ़, फिर दूसरी तरफ़ घुमाएँ। बिना चश्मे, मुँह बंद।', 'look straight, then turn slowly to one side and then the other. No glasses, mouth closed.'],
 };
 const NOT_SEEN = { palm: 'पूरी हथेली साफ़ नहीं दिखी', thumb: 'अंगूठा साफ़ नहीं दिखा', face: 'चेहरा साफ़ नहीं दिखा' };
+const READING_LABEL: Record<BodyPhotoKind, { hi: string; en: string }> = {
+  palm: { hi: 'हस्तरेखा (हथेली)', en: 'hand reading' },
+  thumb: { hi: 'अंगूठा शास्त्र', en: 'thumb reading' },
+  face: { hi: 'सामुद्रिक (चेहरा)', en: 'face reading' },
+};
 
 interface Props {
   languageMode: AppLanguageMode;
@@ -54,6 +59,7 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
   /** कैमरा दबाया है, अब फ़ोटो या वीडियो चुनना है */
   const [choosing, setChoosing] = useState<PhotoSlot | null>(null);
   const [readingVideo, setReadingVideo] = useState(false);
+  const [progress, setProgress] = useState<VerifyProgress | null>(null);
   const gallery = useRef<Partial<Record<PhotoSlot, HTMLInputElement | null>>>({});
   const camera = useRef<Partial<Record<PhotoSlot, HTMLInputElement | null>>>({});
   const videoCamera = useRef<Partial<Record<PhotoSlot, HTMLInputElement | null>>>({});
@@ -72,12 +78,13 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
     setBusy(slot);
     setChoosing(null);
     setReadingVideo(files.some(isVideo));
+    setProgress(null);
     onBusyChange(true);
     setProblem((p) => ({ ...p, [slot]: undefined }));
     setTidied((p) => ({ ...p, [slot]: undefined }));
     setDoubt(null);
     try {
-      const checked = await verify(slot, files, kundali, languageMode, current(slot) ?? undefined);
+      const checked = await verify(slot, files, kundali, languageMode, current(slot) ?? undefined, setProgress);
       const left = checked.unclear + checked.skippedOther;
       if (!checked.ok) say(`इस ${files.some(isVideo) ? 'वीडियो' : 'फ़ोटो'} में ${NOT_SEEN[slotKind(slot)]}। अच्छी रोशनी में, पास से दोबारा दें।`, `No clear ${slotKind(slot)} found in this photo. Try another, closer and in good light.`);
       else {
@@ -100,6 +107,7 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
       else say('यह फ़ोटो नहीं खुली। दूसरी फ़ोटो चुनें।', 'Could not open this photo. Try another.');
     } finally {
       setBusy(null);
+      setProgress(null);
       onBusyChange(false);
     }
   };
@@ -149,13 +157,9 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
                     <span className="font-normal text-light-on-surface-variant dark:text-dark-on-surface-variant"> · {formatDigits(String(check.count), numeralStyle)} {isEn ? 'photo(s)' : 'फ़ोटो'}</span>
                   )}
                 </p>
-                {(working || !shown) && (
-                  <p role="status" className="text-xs leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {working
-                      ? readingVideo
-                        ? isEn ? `${VIDEO_ENGINE_NAME.en} is checking… (up to a minute)` : `${VIDEO_ENGINE_NAME.hi} जाँच रहा है… (एक मिनट तक लग सकता है)`
-                        : isEn ? 'Checking the photo…' : 'फ़ोटो जाँच रहे हैं…'
-                       : isEn ? row.tipEn : row.tipHi}
+                {!working && !shown && (
+                  <p className="text-xs leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {isEn ? row.tipEn : row.tipHi}
                   </p>
                 )}
               </div>
@@ -254,6 +258,60 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
                 e.target.value = '';
               }}
             />
+            {/* प्रोसेसिंग पट्टी: जब फ़ोटो या वीडियो की जाँच चल रही हो */}
+            {working && (() => {
+              const kind = slotKind(slot);
+              const rLabel = READING_LABEL[kind];
+              const pct = progress && progress.total > 0 ? Math.min(100, Math.round((progress.current / progress.total) * 100)) : null;
+              const headline = readingVideo
+                ? isEn
+                  ? `Processing video for ${rLabel.en}…`
+                  : `${rLabel.hi} के लिए वीडियो प्रोसेस हो रहा है…`
+                : isEn
+                  ? `Processing image for ${rLabel.en}…`
+                  : `${rLabel.hi} के लिए फ़ोटो प्रोसेस हो रही है…`;
+              const detail = readingVideo
+                ? progress?.phase === 'extracting-video'
+                  ? isEn
+                    ? `Extracting clearest frames (${progress.current}/${progress.total}) · stays on this device`
+                    : formatDigits(`वीडियो से सबसे साफ़ फ़्रेम निकाले जा रहे हैं (${progress.current}/${progress.total}) · इसी डिवाइस पर`, numeralStyle)
+                  : progress?.phase === 'analyzing-image'
+                    ? isEn
+                      ? `${VIDEO_ENGINE_NAME.en}: checking frame ${progress.current} of ${progress.total}…`
+                      : formatDigits(`${VIDEO_ENGINE_NAME.hi}: फ़्रेम ${progress.current}/${progress.total} जाँच रहे हैं…`, numeralStyle)
+                    : isEn
+                      ? `${VIDEO_ENGINE_NAME.en} is checking the video… (may take up to a minute)`
+                      : `${VIDEO_ENGINE_NAME.hi} वीडियो जाँच रहा है… (एक मिनट तक लग सकता है)`
+                : progress && progress.total > 1
+                  ? isEn
+                    ? `Checking image ${progress.current} of ${progress.total} on this device…`
+                    : formatDigits(`फ़ोटो ${progress.current}/${progress.total} की जाँच इसी डिवाइस पर हो रही है…`, numeralStyle)
+                  : isEn
+                    ? 'Checking image clarity and reading features on this device…'
+                    : 'फ़ोटो की स्पष्टता और लक्षण इसी डिवाइस पर जाँचे जा रहे हैं…';
+              return (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  data-photo-bar="processing"
+                  className="flex items-start gap-2.5 rounded-lg border-l-4 border-amber-600 bg-amber-50 dark:border-amber-400 dark:bg-amber-950/50 px-3 py-2.5 text-sm leading-relaxed text-amber-950 dark:text-amber-100"
+                >
+                  <Loader2 className="w-5 h-5 mt-0.5 shrink-0 animate-spin text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                  <div className="min-w-0 flex-1 flex flex-col gap-1">
+                    <p className="font-semibold">{headline}</p>
+                    <p className="text-xs opacity-90">{detail}</p>
+                    {pct !== null && progress && progress.total > 1 && (
+                      <div className="w-full h-1.5 rounded-full bg-amber-900/15 dark:bg-amber-100/15 overflow-hidden mt-0.5">
+                        <div
+                          className="h-full bg-amber-600 dark:bg-amber-400 transition-all duration-200"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
             {/* लाल पट्टी: अभी क्या बाकी है। हरी पट्टी: सब मिल गया। */}
             {!working && (problem[slot] || (shown && !check.complete)) && (
               <div role="alert" data-photo-bar="red" className="flex items-start gap-2 rounded-lg border-l-4 border-red-700 bg-red-100 dark:border-red-400 dark:bg-red-950 px-3 py-2.5 text-sm leading-relaxed text-red-900 dark:text-red-100">

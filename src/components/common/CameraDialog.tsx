@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { FrameCollector } from '../../lib/videoVerificationEngine';
 
 const SECONDS = 10;
@@ -7,6 +8,7 @@ const SECONDS = 10;
 export const CameraDialog: React.FC<{ isEn: boolean; mode: 'photo' | 'video'; tip: string; onFiles: (files: File[]) => void; onClose: () => void }> = ({ isEn, mode, tip, onFiles, onClose }) => {
   const video = useRef<HTMLVideoElement | null>(null);
   const [state, setState] = useState<'opening' | 'ready' | 'failed'>('opening');
+  const [processing, setProcessing] = useState(false);
 
   /** वीडियो में बचे सेकंड; null = अभी शुरू नहीं */
   const [left, setLeft] = useState<number | null>(null);
@@ -41,7 +43,8 @@ export const CameraDialog: React.FC<{ isEn: boolean; mode: 'photo' | 'video'; ti
 
   const shoot = () => {
     const v = video.current;
-    if (!v) return;
+    if (!v || processing) return;
+    setProcessing(true);
     const c = document.createElement('canvas');
     c.width = v.videoWidth;
     c.height = v.videoHeight;
@@ -58,7 +61,7 @@ export const CameraDialog: React.FC<{ isEn: boolean; mode: 'photo' | 'video'; ti
 
   const record = () => {
     const v = video.current;
-    if (!v) return;
+    if (!v || processing) return;
     // रिकॉर्ड करते-करते ही साफ़ फ़्रेम चुनते जाते हैं
     const frames = new FrameCollector(SECONDS / 6 + 0.001);
     const start = performance.now();
@@ -73,6 +76,7 @@ export const CameraDialog: React.FC<{ isEn: boolean; mode: 'photo' | 'video'; ti
     const finish = async () => {
       window.clearInterval(timer);
       stop.current = null;
+      setProcessing(true);
       const files = await frames.files();
       if (files.length > 0) onFiles(files);
       onClose();
@@ -93,22 +97,38 @@ export const CameraDialog: React.FC<{ isEn: boolean; mode: 'photo' | 'video'; ti
         {state !== 'failed' && (
           <video ref={video} autoPlay playsInline muted onLoadedData={() => setState('ready')} className="w-full max-h-[60dvh] rounded-lg bg-black object-contain -scale-x-100" />
         )}
+        {processing && (
+          <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-lg border-l-4 border-amber-600 bg-amber-50 dark:border-amber-400 dark:bg-amber-950/50 px-3 py-2 text-xs font-medium text-amber-950 dark:text-amber-100">
+            <Loader2 className="w-4 h-4 shrink-0 animate-spin text-amber-700 dark:text-amber-300" aria-hidden="true" />
+            <span>
+              {mode === 'video'
+                ? isEn
+                  ? 'Processing recorded video… Extracting the clearest frames for reading.'
+                  : 'रिकॉर्ड किया गया वीडियो प्रोसेस हो रहा है… जाँच के लिए सबसे साफ़ फ़्रेम निकाले जा रहे हैं।'
+                : isEn
+                  ? 'Processing captured photo…'
+                  : 'खींची गई फ़ोटो प्रोसेस हो रही है…'}
+            </span>
+          </div>
+        )}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="min-h-[44px] px-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-sm text-light-on-surface dark:text-dark-on-surface">
+          <button type="button" disabled={processing} onClick={onClose} className="min-h-[44px] px-4 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-sm text-light-on-surface dark:text-dark-on-surface disabled:opacity-50">
             {isEn ? 'Close' : 'बंद करें'}
           </button>
           {state !== 'failed' && (
             <button
               type="button"
-              disabled={state !== 'ready'}
+              disabled={state !== 'ready' || processing}
               onClick={mode === 'photo' ? shoot : left === null ? record : () => done.current()}
               className="min-h-[44px] px-4 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-sm font-semibold disabled:opacity-50"
             >
-              {mode === 'photo'
-                ? isEn ? 'Take photo' : 'फ़ोटो खींचें'
-                : left === null
-                  ? isEn ? 'Start video' : 'वीडियो शुरू करें'
-                  : isEn ? `Done (${left} s left)` : `हो गया (${left} सेकंड बाकी)`}
+              {processing
+                ? isEn ? 'Processing…' : 'प्रोसेस हो रहा है…'
+                : mode === 'photo'
+                  ? isEn ? 'Take photo' : 'फ़ोटो खींचें'
+                  : left === null
+                    ? isEn ? 'Start video' : 'वीडियो शुरू करें'
+                    : isEn ? `Done (${left} s left)` : `हो गया (${left} सेकंड बाकी)`}
             </button>
           )}
         </div>
