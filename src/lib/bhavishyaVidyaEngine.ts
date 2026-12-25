@@ -5,7 +5,7 @@ import { attachCyclePlain, attachLoShuPlain, attachNadiPlain, attachNamePlain, a
  * Deterministic Future Prediction & Classical Vidya Calculation Engine
  * Covers:
  * - Ganitiya Jyotish / Ank Vidya (Numerology: Mulank, Bhagyank, Name, Personal Year, Graha-Rashi-Nakshatra table)
- * - Nandi Nadi Jyotish (Tadpatra 12-Kandam palm-leaf synthesis & planetary combination decoder)
+ * - Nandi Nadi Jyotish (karaka method of R. G. Rao, Bhrigu Nandi Nadi)
  * - Nakshatra Jyotish & Krishnamurti Paddhati (KP 27-Nakshatra Star Lord & 249-Sub-Lord calculator)
  * - Chinese Astrology / Shengxiao (12 Animal Years, 5 Elements, Yin/Yang, Compatibility)
  * - Hastarekha (Palmistry interactive scoring engine)
@@ -1167,8 +1167,6 @@ export interface NandiNadiKandam {
   focusEn: string;
   karakaHi: string;
   karakaEn: string;
-  leafVerseHi: string;
-  leafVerseEn: string;
   predictionHi: string;
   predictionEn: string;
   remedyHi: string;
@@ -1181,7 +1179,6 @@ export interface NandiNadiReport {
   jeevaKarakaEn: string;
   shareeraKarakaHi: string;
   shareeraKarakaEn: string;
-  palmLeafCode: string;
   kandams: NandiNadiKandam[];
   keyCombinations: {
     pairHi: string;
@@ -1193,19 +1190,37 @@ export interface NandiNadiReport {
 }
 
 const KANDAM_META = [
-  { hi: 'प्रथम कांडम · सामान्य जीवन व देह', en: 'Kandam 1 · Life Overview & Self', focusHi: 'स्वभाव, जीवन-दिशा और मुख्य पहचान', focusEn: 'Core nature, destiny arc & identity', karakaHi: 'बृहस्पति (जीव कारक)', karakaEn: 'Jupiter (Jeeva Karaka)' },
-  { hi: 'द्वितीय कांडम · धन, कुटुम्ब व वाणी', en: 'Kandam 2 · Wealth, Family & Speech', focusHi: 'संचित धन, परिवार-सुख व शिक्षा', focusEn: 'Savings, family harmony & early speech', karakaHi: 'शुक्र व बुध', karakaEn: 'Venus & Mercury' },
-  { hi: 'तृतीय कांडम · सहोदर व पराक्रम', en: 'Kandam 3 · Siblings & Courage', focusHi: 'भाई-बहन, साहस और प्रयास', focusEn: 'Siblings, initiative & short journeys', karakaHi: 'मंगल', karakaEn: 'Mars' },
-  { hi: 'चतुर्थ कांडम · माता, भूमि व वाहन', en: 'Kandam 4 · Mother, Home & Vehicles', focusHi: 'मातृ-सुख, मकान, जमीन और मन की शांति', focusEn: 'Mother, real estate, comfort & peace', karakaHi: 'चन्द्र व शुक्र', karakaEn: 'Moon & Venus' },
-  { hi: 'पंचम कांडम · संतान व पूर्वपुण्य', en: 'Kandam 5 · Children & Purva Punya', focusHi: 'संतान सुख, बुद्धि व पूर्वजन्म के पुण्य', focusEn: 'Progeny, intellect & past-life merit', karakaHi: 'बृहस्पति', karakaEn: 'Jupiter' },
-  { hi: 'षष्ठ कांडम · रोग, ऋण व शत्रु-विजय', en: 'Kandam 6 · Health, Debts & Resilience', focusHi: 'स्वास्थ्य रक्षा, कर्ज मुक्ति व प्रतिस्पर्धा', focusEn: 'Health defense, debt clearance & victory', karakaHi: 'शनि व मंगल', karakaEn: 'Saturn & Mars' },
-  { hi: 'सप्तम कांडम · विवाह व जीवनसाथी', en: 'Kandam 7 · Marriage & Partnership', focusHi: 'दांपत्य योग, साथी का स्वभाव व साझेदारी', focusEn: 'Spouse traits, marriage timing & alliances', karakaHi: 'शुक्र / मंगल', karakaEn: 'Venus / Mars' },
-  { hi: 'अष्टम कांडम · आयु, गूढ़ ज्ञान व परिवर्तन', en: 'Kandam 8 · Longevity & Transformation', focusHi: 'आयुष्य, अचानक लाभ और आध्यात्मिक गहराई', focusEn: 'Longevity, windfalls & deep renewal', karakaHi: 'शनि व केतु', karakaEn: 'Saturn & Ketu' },
-  { hi: 'नवम कांडम · पिता, भाग्य व गुरु-कृपा', en: 'Kandam 9 · Father, Dharma & Fortune', focusHi: 'पितृ-आशीर्वाद, तीर्थ व भाग्योदय', focusEn: 'Father’s blessings, travel & grace', karakaHi: 'सूर्य व गुरु', karakaEn: 'Sun & Jupiter' },
-  { hi: 'दशम कांडम · कर्म, आजीविका व यश', en: 'Kandam 10 · Career, Karma & Status', focusHi: 'नौकरी, व्यापार, पदोन्नति और कर्म-सिद्धि', focusEn: 'Profession, authority & karmic work', karakaHi: 'शनि (कर्म कारक)', karakaEn: 'Saturn (Karma Karaka)' },
-  { hi: 'एकादश कांडम · लाभ व इच्छा-पूर्ति', en: 'Kandam 11 · Gains & Fulfillment', focusHi: 'आय के स्रोत, बड़े मित्र व मनोकामना पूर्ति', focusEn: 'Income streams, networks & aspirations', karakaHi: 'गुरु व राहु', karakaEn: 'Jupiter & Rahu' },
-  { hi: 'द्वादश कांडम · व्यय, विदेश व मोक्ष', en: 'Kandam 12 · Expenses, Foreign & Moksha', focusHi: 'विदेश यात्रा, दान, साधना और अंतिम शांति', focusEn: 'Foreign ties, charity & spiritual liberation', karakaHi: 'केतु व शनि', karakaEn: 'Ketu & Saturn' },
+  { hi: 'सामान्य जीवन व देह', en: 'Life Overview & Self', focusHi: 'स्वभाव, जीवन-दिशा और मुख्य पहचान', focusEn: 'Core nature, destiny arc & identity', karakaHi: 'बृहस्पति (जीव कारक)', karakaEn: 'Jupiter (Jeeva Karaka)' },
+  { hi: 'धन, कुटुम्ब व वाणी', en: 'Wealth, Family & Speech', focusHi: 'संचित धन, परिवार-सुख व शिक्षा', focusEn: 'Savings, family harmony & early speech', karakaHi: 'शुक्र व बुध', karakaEn: 'Venus & Mercury' },
+  { hi: 'सहोदर व पराक्रम', en: 'Siblings & Courage', focusHi: 'भाई-बहन, साहस और प्रयास', focusEn: 'Siblings, initiative & short journeys', karakaHi: 'मंगल', karakaEn: 'Mars' },
+  { hi: 'माता, भूमि व वाहन', en: 'Mother, Home & Vehicles', focusHi: 'मातृ-सुख, मकान, जमीन और मन की शांति', focusEn: 'Mother, real estate, comfort & peace', karakaHi: 'चन्द्र व शुक्र', karakaEn: 'Moon & Venus' },
+  { hi: 'संतान व पूर्वपुण्य', en: 'Children & Purva Punya', focusHi: 'संतान सुख, बुद्धि व पूर्वजन्म के पुण्य', focusEn: 'Progeny, intellect & past-life merit', karakaHi: 'बृहस्पति', karakaEn: 'Jupiter' },
+  { hi: 'रोग, ऋण व शत्रु-विजय', en: 'Health, Debts & Resilience', focusHi: 'स्वास्थ्य रक्षा, कर्ज मुक्ति व प्रतिस्पर्धा', focusEn: 'Health defense, debt clearance & victory', karakaHi: 'शनि व मंगल', karakaEn: 'Saturn & Mars' },
+  { hi: 'विवाह व जीवनसाथी', en: 'Marriage & Partnership', focusHi: 'दांपत्य योग, साथी का स्वभाव व साझेदारी', focusEn: 'Spouse traits, marriage timing & alliances', karakaHi: 'शुक्र / मंगल', karakaEn: 'Venus / Mars' },
+  { hi: 'आयु, गूढ़ ज्ञान व परिवर्तन', en: 'Longevity & Transformation', focusHi: 'आयुष्य, अचानक लाभ और आध्यात्मिक गहराई', focusEn: 'Longevity, windfalls & deep renewal', karakaHi: 'शनि व केतु', karakaEn: 'Saturn & Ketu' },
+  { hi: 'पिता, भाग्य व गुरु-कृपा', en: 'Father, Dharma & Fortune', focusHi: 'पितृ-आशीर्वाद, तीर्थ व भाग्योदय', focusEn: 'Father’s blessings, travel & grace', karakaHi: 'सूर्य व गुरु', karakaEn: 'Sun & Jupiter' },
+  { hi: 'कर्म, आजीविका व यश', en: 'Career, Karma & Status', focusHi: 'नौकरी, व्यापार, पदोन्नति और कर्म-सिद्धि', focusEn: 'Profession, authority & karmic work', karakaHi: 'शनि (कर्म कारक)', karakaEn: 'Saturn (Karma Karaka)' },
+  { hi: 'लाभ व इच्छा-पूर्ति', en: 'Gains & Fulfillment', focusHi: 'आय के स्रोत, बड़े मित्र व मनोकामना पूर्ति', focusEn: 'Income streams, networks & aspirations', karakaHi: 'गुरु व राहु', karakaEn: 'Jupiter & Rahu' },
+  { hi: 'व्यय, विदेश व मोक्ष', en: 'Expenses, Foreign & Moksha', focusHi: 'विदेश यात्रा, दान, साधना और अंतिम शांति', focusEn: 'Foreign ties, charity & spiritual liberation', karakaHi: 'केतु व शनि', karakaEn: 'Ketu & Saturn' },
 ];
+
+/** विषय और कारक: भूमिका पृ. iii और कुंडली 1 की व्याख्या (पृ. 9-11); पति का कारक मंगल स्त्री की कुंडलियों से */
+const NADI_TOPICS: { karaka: KundaliPlanetPosition['key']; hi: string; en: string }[] = [
+  { karaka: 'jupiter', hi: 'आप खुद और संतान', en: 'Yourself and children' },
+  { karaka: 'saturn', hi: 'काम-धंधा', en: 'Work' },
+  { karaka: 'mercury', hi: 'पढ़ाई', en: 'Education' },
+  { karaka: 'venus', hi: 'पत्नी और धन', en: 'Wife and money' },
+  { karaka: 'mars', hi: 'भाई, और स्त्री की कुंडली में पति', en: 'Brothers, and the husband in a woman’s chart' },
+  { karaka: 'sun', hi: 'पिता', en: 'Father' },
+  { karaka: 'moon', hi: 'माता और मन', en: 'Mother and mind' },
+];
+const NADI_EN: Partial<Record<KundaliPlanetPosition['key'], string>> = {
+  sun: 'Sun', moon: 'Moon', mars: 'Mars', mercury: 'Mercury', jupiter: 'Jupiter', venus: 'Venus', saturn: 'Saturn', rahu: 'Rahu', ketu: 'Ketu',
+};
+const NADI_MEANS: Partial<Record<KundaliPlanetPosition['key'], readonly [string, string]>> = {
+  sun: ['पिता', 'father'], moon: ['माता, मन', 'mother, mind'], mars: ['भाई', 'brothers'], mercury: ['पढ़ाई', 'education'],
+  jupiter: ['स्वयं', 'the self'], venus: ['पत्नी, धन', 'wife, money'], saturn: ['काम', 'work'], rahu: ['राहु का असर', 'Rahu’s influence'], ketu: ['तीर्थ, धर्म', 'pilgrimage, religion'],
+};
 
 function buildNandiNadiReportCore(kundali: KundaliData): NandiNadiReport {
   const getP = (key: KundaliPlanetPosition['key']) =>
@@ -1224,47 +1239,31 @@ function buildNandiNadiReportCore(kundali: KundaliData): NandiNadiReport {
     return diff === 0 || diff === 4 || diff === 8 || diff === 6 || diff === 1 || diff === 11;
   };
 
-  const keyCombinations: NandiNadiReport['keyCombinations'] = [];
-  if (trineMatches(jupiter, saturn)) {
-    keyCombinations.push({
-      pairHi: 'गुरु + शनि (धर्म-कर्माधिपति नाड़ी योग)',
-      pairEn: 'Jupiter + Saturn (Dharma-Karma Nadi Link)',
-      meaningHi: 'नाड़ी ग्रंथों में इसे श्रेष्ठ कर्मयोग कहा गया है—सत्य और धैर्य से जीवन में सम्मानजनक पद व स्थायी आय मिलती है।',
-      meaningEn: 'Revered in Nadi texts as a noble Karma Yoga—patient ethical effort brings lasting authority and respect.',
-    });
-  }
-  if (trineMatches(jupiter, mercury)) {
-    keyCombinations.push({
-      pairHi: 'गुरु + बुध (विद्या-बुद्धि नाड़ी संयोग)',
-      pairEn: 'Jupiter + Mercury (Vidya-Buddhi Nadi Link)',
-      meaningHi: 'लेखन, शिक्षा, गणित, परामर्श और व्यावहारिक बुद्धिमत्ता से भाग्योदय का संकेत।',
-      meaningEn: 'Indicates sharp learning, advisory skill, writing/business intellect, and wise financial judgement.',
-    });
-  }
-  if (trineMatches(venus, mars)) {
-    keyCombinations.push({
-      pairHi: 'शुक्र + मंगल (गृह-समृद्धि व ऊर्जा संयोग)',
-      pairEn: 'Venus + Mars (Home, Drive & Passion Link)',
-      meaningHi: 'भूमि, वाहन और जीवनसाथी के सहयोग से जीवन में भौतिक उन्नति; बस वाणी में कोमलता आवश्यक है।',
-      meaningEn: 'Supports property, vehicles, and energetic partnership when paired with gentle communication.',
-    });
-  }
-  if (trineMatches(sun, jupiter)) {
-    keyCombinations.push({
-      pairHi: 'सूर्य + गुरु (पितृ-आशीर्वाद व प्रतिष्ठा योग)',
-      pairEn: 'Sun + Jupiter (Paternal Grace & Honor Link)',
-      meaningHi: 'पिता, गुरु या शासन से सहयोग और समाज में स्वच्छ छवि व नेतृत्व प्राप्त होता है।',
-      meaningEn: 'Blesses with mentors, paternal support, clean reputation, and natural leadership.',
-    });
-  }
-  if (keyCombinations.length === 0) {
-    keyCombinations.push({
-      pairHi: `जीव कारक गुरु (${jupiter.rashiNameHi}) · कर्म कारक शनि (${saturn.rashiNameHi})`,
-      pairEn: `Jeeva Jupiter (House ${jupiter.house}) · Karma Saturn (House ${saturn.house})`,
-      meaningHi: 'ताड़पत्र सिद्धांत अनुसार आपका जीवन क्रमिक अनुभवों से निखरता है; मध्य आयु के बाद स्पष्ट स्थिरता और सम्मान आता है।',
-      meaningEn: 'According to Nadi principles, steady experience polishes your skills, bringing unmistakable stability with maturity.',
-    });
-  }
+  // सिर्फ़ ऐप के अपने अंक के लिए; पढ़ने का नतीजा नीचे कारकों से बनता है
+  const linkCount = [[jupiter, saturn], [jupiter, mercury], [venus, mars], [sun, jupiter]].filter(([a, b]) => trineMatches(a, b)).length;
+
+  /**
+   * आर. जी. राव, भृगु नंदी नाड़ी, भूमिका पृ. iii-iv: विषय का कारक ग्रह लो; उसकी राशि, साथ के ग्रह,
+   * उससे दूसरे, बारहवें और सातवें के ग्रह, और राशि परिवर्तन देखो। लग्न इसमें मुख्य नहीं।
+   */
+  const keyCombinations: NandiNadiReport['keyCombinations'] = NADI_TOPICS.map((t) => {
+    const k = getP(t.karaka);
+    const inSign = (step: number) =>
+      kundali.planets.filter((p) => p.key !== k.key && p.rashiIndex === (k.rashiIndex + step) % 12);
+    const own = kundali.planets.find((p) => p.key === RASHI_LORD_KEY[k.rashiIndex]);
+    const swap = own && own.key !== k.key && RASHI_LORD_KEY[own.rashiIndex] === k.key ? own : null;
+    const places = ([[0, 'साथ', 'with it'], [1, 'दूसरे में', 'in the 2nd'], [11, 'बारहवें में', 'in the 12th'], [6, 'सातवें में', 'in the 7th']] as const)
+      .map(([step, hi, en]) => ({ hi, en, ps: inSign(step) }))
+      .filter((x) => x.ps.length > 0);
+    const say = (l: 0 | 1) =>
+      places.map((x) => `${l ? x.en : x.hi}: ${x.ps.map((p) => `${l ? NADI_EN[p.key] : p.nameHi} (${NADI_MEANS[p.key]?.[l] ?? ''})`).join(', ')}`).join('; ');
+    return {
+      pairHi: `${t.hi}: ${k.nameHi}, ${k.rashiNameHi} राशि`,
+      pairEn: `${t.en}: ${NADI_EN[k.key]}, sign ${k.rashiIndex + 1}`,
+      meaningHi: `${places.length ? `जुड़े ग्रह: ${say(0)}।` : 'कोई ग्रह जुड़ा नहीं; फल अकेले कारक और उसकी राशि से।'}${swap ? ` ${swap.nameHi} से राशि परिवर्तन है, इसलिए दोनों एक-दूसरे की जगह का फल भी देते हैं।` : ''}`,
+      meaningEn: `${places.length ? `Linked planets: ${say(1)}.` : 'No planet is linked; the result rests on the karaka and its sign alone.'}${swap ? ` It exchanges signs with ${NADI_EN[swap.key]}, so each also gives results of the other’s place.` : ''}`,
+    };
+  });
 
   // भाव का स्वामी अपनी जगह पर कितना मज़बूत है
   const lordStrength = (sign: number) => {
@@ -1290,11 +1289,9 @@ function buildNandiNadiReportCore(kundali: KundaliData): NandiNadiReport {
       focusEn: m.focusEn,
       karakaHi: m.karakaHi,
       karakaEn: m.karakaEn,
-      leafVerseHi: `ताड़पत्र सूत्र ${houseNo}: ${hInfo?.rashiNameHi ?? ''} राशि में ${occNamesHi || `${hInfo?.lordHi ?? ''} स्वामी`} का प्रभाव सक्रिय है।`,
-      leafVerseEn: `Palm-Leaf Folio ${houseNo}: Governed by ${hInfo?.rashiNameHi ?? ''} sign with ${occNamesHi || `lord ${hInfo?.lordHi ?? ''}`} steering outcomes.`,
       predictionHi: occupants.length > 0
-        ? `इस कांडम में ${occNamesHi} की उपस्थिति दर्शाती है कि ${m.focusHi} आपके जीवन का सक्रिय केंद्र रहेगा। सही समय पर निर्णायक पहल करने से उल्लेखनीय प्रगति होगी।`
-        : `इस कांडम के स्वामी ${hInfo?.lordHi ?? 'ग्रह'} शांत गति से ${m.focusHi} में स्थायी फल देते हैं; नियमित प्रयास और धैर्य से बाधाएँ स्वयं हटती हैं।`,
+        ? `इस भाव में ${occNamesHi} की उपस्थिति दर्शाती है कि ${m.focusHi} आपके जीवन का सक्रिय केंद्र रहेगा। सही समय पर निर्णायक पहल करने से उल्लेखनीय प्रगति होगी।`
+        : `इस भाव के स्वामी ${hInfo?.lordHi ?? 'ग्रह'} शांत गति से ${m.focusHi} में स्थायी फल देते हैं; नियमित प्रयास और धैर्य से बाधाएँ स्वयं हटती हैं।`,
       predictionEn: occupants.length > 0
         ? `Planetary focus here highlights ${m.focusEn.toLowerCase()} as an active life chapter. Disciplined timing unlocks tangible progress.`
         : `This chapter unfolds smoothly through its sign lord, rewarding quiet consistency and patience in ${m.focusEn.toLowerCase()}.`,
@@ -1308,19 +1305,17 @@ function buildNandiNadiReportCore(kundali: KundaliData): NandiNadiReport {
     };
   });
 
-  const palmLeafCode = `NANDI-${String(kundali.lagnaRashiIndex + 1).padStart(2, '0')}-${String(moon.nakshatraIndex + 1).padStart(2, '0')}-${String(jupiter.house).padStart(2, '0')}`;
-
   const verdict: LaymanVerdictBundle = {
-    titleHi: `नंदी नाड़ी ताड़पत्र सार · पत्रांक ${palmLeafCode}`,
-    titleEn: `Nandi Nadi Tadpatra Synthesis · Leaf ${palmLeafCode}`,
+    titleHi: 'नंदी नाड़ी: कारक ग्रहों से',
+    titleEn: 'Nandi Nadi: from the karaka planets',
     subtitleHi: `जीव कारक: गुरु (${jupiter.rashiNameHi}, भाव ${jupiter.house}) · कर्म कारक: शनि (${saturn.rashiNameHi}, भाव ${saturn.house})`,
     subtitleEn: `Jeeva Karaka: Jupiter (H${jupiter.house}) · Karma Karaka: Saturn (H${saturn.house})`,
-    tone: keyCombinations.length >= 2 ? 'good' : 'mixed',
-    goodPct: Math.min(92, 68 + keyCombinations.length * 8),
-    lifeStoryHi: `दक्षिण भारतीय नंदी नाड़ी परंपरा में व्यक्ति (जीव) को गुरु से और कर्म को शनि से देखा जाता है। आपके ताड़पत्र में गुरु ${jupiter.rashiNameHi} राशि (भाव ${jupiter.house}) में और शनि ${saturn.rashiNameHi} राशि (भाव ${saturn.house}) में होकर यह बताते हैं कि आपका वास्तविक भाग्योदय ईमानदार कर्म, सेवा और गुरुजनों के सम्मान से जुड़ा है।`,
+    tone: linkCount >= 2 ? 'good' : 'mixed',
+    goodPct: Math.min(92, 68 + linkCount * 8),
+    lifeStoryHi: `दक्षिण भारतीय नंदी नाड़ी परंपरा में व्यक्ति (जीव) को गुरु से और कर्म को शनि से देखा जाता है। आपकी कुंडली में गुरु ${jupiter.rashiNameHi} राशि (भाव ${jupiter.house}) में और शनि ${saturn.rashiNameHi} राशि (भाव ${saturn.house}) में होकर यह बताते हैं कि आपका वास्तविक भाग्योदय ईमानदार कर्म, सेवा और गुरुजनों के सम्मान से जुड़ा है।`,
     lifeStoryEn: `In South Indian Nandi Nadi, Jupiter signifies the living soul (Jeeva) and Saturn signifies livelihood (Karma). With Jupiter in House ${jupiter.house} and Saturn in House ${saturn.house}, your destiny blossoms through steady craft, ethical choices, and honoring elders/mentors.`,
-    goodHi: `ताड़पत्र में ${keyCombinations.length} खास ग्रह-संयोग बने हैं: ${keyCombinations.map((c) => c.pairHi.split(' (')[0]).join(', ')}।`,
-    goodEn: `${keyCombinations.length} special planet links are present: ${keyCombinations.map((c) => c.pairEn.split(' (')[0]).join(', ')}.`,
+    goodHi: 'नीचे हर विषय के साथ उसका कारक ग्रह और उससे जुड़े ग्रह दिए हैं।',
+    goodEn: 'Below, each topic is shown with its karaka planet and the planets linked to it.',
     badHi: `मंगल (भाव ${mars.house}) व चन्द्र (भाव ${moon.house}) की संवेदनशीलता के कारण कभी-कभी कार्य में विलंब या मन में व्यर्थ चिंता आ सकती है।`,
     badEn: `Emotional impatience or rushing major career shifts during slow Saturn phases can create avoidable stress.`,
     laymanRemedyHi: 'हर प्रदोष या सोमवार को शिव-नंदी के समक्ष दीप जलाएँ और अपने कार्यक्षेत्र में एक निश्चित नियम का पालन करें।',
@@ -1329,9 +1324,9 @@ function buildNandiNadiReportCore(kundali: KundaliData): NandiNadiReport {
     lalKitabAnalysisEn: 'Lal Kitab echoes Nadi’s Jupiter-Saturn axis: combining clean ethics with honest labor removes chronic obstacles.',
     lalKitabRemedyHi: 'माथे पर केसर का तिलक लगाएँ, बुजुर्गों के चरण स्पर्श करें और शनिवार को गरीब को भोजन कराएँ।',
     lalKitabRemedyEn: 'Apply a mild saffron tilak, respect elders daily, and offer a warm meal to someone in need on Saturdays.',
-    calculationReasonHi: `नंदी नाड़ी ताड़पत्र सूत्र: जीव कारक गुरु (भाव ${jupiter.house}) व कर्म कारक शनि (भाव ${saturn.house}) के ${keyCombinations.length} प्रमुख दृष्टियोग: आधार 68% + (${keyCombinations.length} × 8%) = ${Math.min(92, 68 + keyCombinations.length * 8)}%`,
-    calculationReasonEn: `Nandi Nadi Palm-leaf rule: Jeeva Karaka Jupiter (H${jupiter.house}) & Karma Karaka Saturn (H${saturn.house}) ${keyCombinations.length} key planetary aspects: Base 68% + (${keyCombinations.length} × 8%) = ${Math.min(92, 68 + keyCombinations.length * 8)}%`,
-    calculationFormula: `68 + (${keyCombinations.length} × 8) = ${Math.min(92, 68 + keyCombinations.length * 8)}%`,
+    calculationReasonHi: 'पढ़ने की रीति: आर. जी. राव, भृगु नंदी नाड़ी। अंक ऐप का अपना है, किताब में नहीं।',
+    calculationReasonEn: 'Method: R. G. Rao, Bhrigu Nandi Nadi. The score is the app’s own and is not in the book.',
+    calculationFormula: `68 + (${linkCount} × 8) = ${Math.min(92, 68 + linkCount * 8)}%`,
   };
 
   return {
@@ -1339,7 +1334,6 @@ function buildNandiNadiReportCore(kundali: KundaliData): NandiNadiReport {
     jeevaKarakaEn: `Jupiter · House ${jupiter.house} (${jupiter.degreeFormatted})`,
     shareeraKarakaHi: `शनि · ${saturn.rashiNameHi} (${saturn.nakshatraNameHi}, भाव ${saturn.house})`,
     shareeraKarakaEn: `Saturn · House ${saturn.house} (${saturn.degreeFormatted})`,
-    palmLeafCode,
     kandams,
     keyCombinations,
     verdict,

@@ -16,6 +16,7 @@
  * - Universal Layman Narration Builders for Planets, Houses, Dashas, Transits & Today's Panchang
  */
 
+import { LK_ASPECTS, LK_HOUSE_WAKER, LK_MASNUI, LK_RINS, lkRinCause, lkSleepCause, lkTeva } from './lalKitabRules';
 import type { AshtakavargaReport } from './ashtakavarga';
 import {
   buildLalKitabAndEasternReport,
@@ -506,7 +507,7 @@ export const LAL_KITAB_PLANET_SHORT: Record<
     pocketCharmHi: 'बुधवार को स्वच्छ हरा रुमाल या कलम',
   },
   jupiter: {
-    pakkaHouseEn: '2nd, 5th, 9th, 11th & 12th Houses (Wisdom & Grace)',
+    pakkaHouseEn: '2nd, 5th, 9th & 11th Houses (Wisdom & Grace)',
     goodEn: 'Wise judgment, steady financial growth, respect as a mentor, supportive children/education, and timely divine help.',
     badEn: 'Stalled savings/gold, overconfidence ignoring details, sluggish digestion, or delays in higher milestones.',
     laymanFixEn: 'Read 10 minutes of uplifting wisdom daily, respect teachers/elders, and keep your word ethically.',
@@ -532,7 +533,7 @@ export const LAL_KITAB_PLANET_SHORT: Record<
     pocketCharmHi: 'हल्की प्राकृतिक सुगंध + स्वच्छ सफेद रुमाल',
   },
   saturn: {
-    pakkaHouseEn: '8th & 10th House (Karma, Discipline & Longevity)',
+    pakkaHouseEn: '10th House (Karma, Discipline & Longevity)',
     goodEn: 'Unshakable work ethic, lasting property/assets, fair leadership, and rewards that stay permanent.',
     badEn: 'Repeated delays, joint/back stiffness, pessimism, or heavy penalties whenever shortcuts are taken.',
     laymanFixEn: 'Be punctual, treat workers/helpers with dignity, avoid shortcuts, and stick to a steady daily schedule.',
@@ -604,7 +605,7 @@ export function calculateLalKitabVarshaphal(
     venus: [2, 3, 4, 5, 7, 11, 12],
     saturn: [2, 3, 6, 7, 10, 11],
     rahu: [3, 4, 6, 10, 11],
-    ketu: [1, 6, 9, 11, 12],
+    ketu: [1, 9, 11, 12],
   };
   const challengingAnnualHouses: Record<PlanetKey, number[]> = {
     sun: [6, 7, 8, 12],
@@ -667,28 +668,11 @@ function detectLalKitabTevaTypes(kundali: KundaliData): LalKitabTevaStatus[] {
     byHouse.get(p.house)?.push(p.key);
   }
 
-  const h10 = byHouse.get(10) ?? [];
-  const h4 = byHouse.get(4) ?? [];
   const h1 = byHouse.get(1) ?? [];
   const h7 = byHouse.get(7) ?? [];
   const h9 = byHouse.get(9) ?? [];
-
-  // Andha Teva (Blind Chart): 2 or more mutually enemy planets in House 10
-  const hasSunSat10 = h10.includes('sun') && h10.includes('saturn');
-  const hasSunRahu10 = h10.includes('sun') && (h10.includes('rahu') || h10.includes('ketu'));
-  const hasMoonRahu10 = h10.includes('moon') && (h10.includes('rahu') || h10.includes('ketu'));
-  const isAndha = hasSunSat10 || hasSunRahu10 || hasMoonRahu10 || h10.length >= 3;
-
-  // Ardh-Andha Teva: Sun in House 4 (night-born blind aspect on 10th)
-  const isArdhAndha = h4.includes('sun');
-
-  // Dharmi Teva: Jupiter/Sun/Moon in 1, 5, 9, or 4 cleanly without Rahu/Ketu/Saturn affliction there
-  const jupPos = kundali.planets.find((p) => p.key === 'jupiter');
-  const isDharmi = Boolean(
-    jupPos &&
-      [1, 4, 5, 9, 11].includes(jupPos.house) &&
-      !(byHouse.get(jupPos.house) ?? []).some((k) => k === 'rahu' || k === 'ketu')
-  );
+  // लाल किताब 1952: धर्मी और आधा अंधा पृ. 42-43, नाबालिग पृ. 47-48, अंधा खाना 10 का हाल
+  const { andha: isAndha, ardhAndha: isArdhAndha, dharmi: isDharmi, nabalig: isNabalig } = lkTeva(kundali.planets);
 
   // Nabaligh / Dependent Balance check: Empty 1st and 7th houses
   const isLightAxis = h1.length === 0 && h7.length === 0;
@@ -704,10 +688,10 @@ function detectLalKitabTevaTypes(kundali: KundaliData): LalKitabTevaStatus[] {
       active: isDharmi,
       severity: 'supportive',
       meaningEn: isDharmi
-        ? 'Jupiter sits cleanly in a pillar house, giving natural ethical protection — your honesty acts as your strongest shield.'
+        ? 'Rahu or Ketu is in the 4th or with the Moon, and Saturn is in the 11th or with Jupiter. The book says the harsh planets then do no harm; it does not promise great results.'
         : 'Your chart relies more on active effort and practical remedies than passive luck alone.',
       meaningHi: isDharmi
-        ? 'बृहस्पति प्रमुख शुभ भाव में स्वच्छ स्थित है — आपका नैतिक आचरण और सत्यनिष्ठा आपकी सबसे बड़ी ढाल है।'
+        ? 'राहु या केतु चौथे भाव में या चन्द्र के साथ है, और शनि ग्यारहवें में या गुरु के साथ। किताब कहती है कि तब पापी ग्रह बुरा नहीं करते; बहुत अच्छा फल देने का वादा नहीं।'
         : 'आपकी कुंडली में भाग्य से अधिक व्यावहारिक कर्म और नियमित उपायों से श्रेष्ठ परिणाम मिलते हैं।',
       goodEn: 'Difficulties dissolve smoothly when you stay truthful and avoid unethical shortcuts.',
       goodHi: 'सत्य, मर्यादा और बड़ों के सम्मान से बड़ी से बड़ी बाधा स्वतः शांत हो जाती है।',
@@ -737,22 +721,41 @@ function detectLalKitabTevaTypes(kundali: KundaliData): LalKitabTevaStatus[] {
     },
     {
       id: 'ardh-andha-teva',
-      nameEn: 'Ardh-Andha Teva (Sun in 4th House Check)',
-      nameHi: 'अर्ध-अंधा टेवा (चतुर्थ सूर्य परीक्षण)',
+      nameEn: 'Ardh-Andha Teva (Sun in 4th and Saturn in 7th)',
+      nameHi: 'आधा अंधा टेवा (सूर्य 4 और शनि 7)',
       active: isArdhAndha,
       severity: isArdhAndha ? 'watch' : 'supportive',
       meaningEn: isArdhAndha
-        ? 'Sun in the 4th house means daytime effort flourishes, while late-night decisions or anger at home drain peace.'
-        : 'Clear — Sun is outside the 4th house, keeping daytime and evening clarity balanced.',
+        ? 'Sun in the 4th with Saturn in the 7th means daytime effort flourishes, while late-night decisions or anger at home drain peace.'
+        : 'Clear: the Sun-in-4 and Saturn-in-7 pair is not present.',
       meaningHi: isArdhAndha
-        ? 'चतुर्थ भाव में सूर्य होने से दिन के समय लिए गए निर्णय फलते हैं, पर रात में क्रोध या बड़े निर्णय तनाव देते हैं।'
-        : 'शुभ — सूर्य चतुर्थ भाव में न होने से अर्ध-अंधा योग सक्रिय नहीं है।',
+        ? 'चौथे में सूर्य और सातवें में शनि होने से दिन के समय लिए गए निर्णय फलते हैं, पर रात में क्रोध या बड़े निर्णय तनाव देते हैं।'
+        : 'सूर्य 4 और शनि 7 वाली जोड़ी नहीं है, इसलिए आधा अंधा टेवा नहीं बनता।',
       goodEn: 'Strong ancestral roots, property potential, and warm daytime productivity.',
       goodHi: 'पैतृक आधार मजबूत रहता है और दिन के उजाले में किए गए कार्य सफलता देते हैं।',
       badEn: 'Taking major financial or emotional decisions late at night leads to regret.',
       badHi: 'रात्रि में किए गए आर्थिक या भावनात्मक निर्णयों से पछतावा हो सकता है।',
       remedyEn: 'Keep eastern windows bright in the morning; avoid taking free electronics or iron items.',
       remedyHi: 'प्रातः घर की पूर्व दिशा की खिड़कियाँ खोलें और मुफ़्त में लोहा या इलेक्ट्रॉनिक वस्तु न लें।',
+    },
+    {
+      id: 'nabalig-teva',
+      nameEn: 'Nabalig Teva (Minor Chart)',
+      nameHi: 'नाबालिग टेवा',
+      active: isNabalig,
+      severity: isNabalig ? 'watch' : 'supportive',
+      meaningEn: isNabalig
+        ? 'Houses 1, 4, 7 and 10 are empty, or hold only one of Saturn, Rahu, Ketu or Mercury. The book treats the first twelve years as uncertain and says such a person does well with help from others.'
+        : 'Houses 1, 4, 7 and 10 have enough planets, so this does not apply.',
+      meaningHi: isNabalig
+        ? 'भाव 1, 4, 7, 10 खाली हैं या उनमें सिर्फ़ एक पापी ग्रह या बुध है। किताब बारह साल तक की किस्मत को अनिश्चित मानती है, और कहती है कि ऐसे व्यक्ति को दूसरों की मदद फलती है।'
+        : 'भाव 1, 4, 7, 10 में पर्याप्त ग्रह हैं, इसलिए यह लागू नहीं।',
+      goodEn: 'Asking for help at the right time works well.',
+      goodHi: 'सही समय पर मदद माँगना अच्छा फल देता है।',
+      badEn: 'Trying to do everything alone slows things.',
+      badHi: 'सब कुछ अकेले करने की कोशिश काम धीमा करती है।',
+      remedyEn: 'Take advice from an elder before a big step.',
+      remedyHi: 'बड़े कदम से पहले किसी बड़े की सलाह लें।',
     },
     {
       id: 'bhagya-axis',
@@ -781,107 +784,71 @@ function detectLalKitabTevaTypes(kundali: KundaliData): LalKitabTevaStatus[] {
 }
 
 function detectSleepingPlanets(kundali: KundaliData): SleepingPlanetItem[] {
-  const occupied = new Set(kundali.planets.map((p) => p.house));
-  // Lal Kitab activator rules: planet awakens via specific friendly/aspect house or activator planet
   const activators: Record<
     PlanetKey,
     {
-      checkHouses: number[];
-      activatorEn: string;
-      activatorHi: string;
       upayEn: string;
       upayHi: string;
     }
   > = {
     sun: {
-      checkHouses: [1, 5, 9],
-      activatorEn: 'Mars (Courage & Initiative)',
-      activatorHi: 'मंगल (साहस व पहल)',
       upayEn: 'Offer water to rising Sun and eat a bite of jaggery before important meetings.',
       upayHi: 'उगते सूर्य को जल दें और महत्वपूर्ण मीटिंग से पहले थोड़ा गुड़ खाकर पानी पिएँ।',
     },
     moon: {
-      checkHouses: [4, 2, 7],
-      activatorEn: 'Jupiter (Wisdom & Elders)',
-      activatorHi: 'बृहस्पति (विवेक व बड़े-बुजुर्ग)',
       upayEn: 'Drink water in a silver tumbler and seek blessings from mother or elder women.',
       upayHi: 'चाँदी के पात्र में जल पिएँ और माता या वृद्ध स्त्रियों का आशीर्वाद लें।',
     },
     mars: {
-      checkHouses: [3, 8, 10],
-      activatorEn: 'Sun (Discipline & Clarity)',
-      activatorHi: 'सूर्य (अनुशासन व स्पष्टता)',
       upayEn: 'Share sweet bread/biscuits with dogs or birds on Tuesday mornings.',
       upayHi: 'मंगलवार प्रातः कुत्तों या पक्षियों को मीठी रोटी/बिस्किट खिलाएँ।',
     },
     mercury: {
-      checkHouses: [7, 6, 1],
-      activatorEn: 'Moon (Calm Mind & Empathy)',
-      activatorHi: 'चन्द्र (शांत मन व सौम्यता)',
       upayEn: 'Feed soaked green moong to birds on Wednesday and gift sweets to sisters/young girls.',
       upayHi: 'बुधवार को भीगी हरी मूँग पक्षियों को डालें और बहन/कन्याओं को मीठा भेंट करें।',
     },
     jupiter: {
-      checkHouses: [2, 5, 9, 11],
-      activatorEn: 'Sun & Moon (Respect & Peace)',
-      activatorHi: 'सूर्य व चन्द्र (सम्मान व शांति)',
       upayEn: 'Apply saffron/turmeric tilak daily and water a Peepal tree on Thursdays.',
       upayHi: 'प्रतिदिन केसर-हल्दी तिलक लगाएँ और गुरुवार को पीपल के वृक्ष को जल अर्पित करें।',
     },
     venus: {
-      checkHouses: [7, 2, 12],
-      activatorEn: 'Mercury (Clean Speech & Care)',
-      activatorHi: 'बुध (मधुर संवाद व व्यवस्था)',
       upayEn: 'Offer the first meal chapati to a cow and keep bedroom fresh, tidy, and pleasant.',
       upayHi: 'भोजन की पहली रोटी गाय को दें और शयनकक्ष स्वच्छ व सुगंधित रखें।',
     },
     saturn: {
-      checkHouses: [8, 10, 11],
-      activatorEn: 'Venus & Mars (Service & Action)',
-      activatorHi: 'शुक्र व मंगल (सेवा व कर्मठता)',
       upayEn: 'Light a mustard oil diya under Peepal on Saturday dusk and help a hardworking laborer.',
       upayHi: 'शनिवार संध्या पीपल के नीचे सरसों तेल का दीपक जलाएँ और श्रमजीवी की सहायता करें।',
     },
     rahu: {
-      checkHouses: [3, 6, 12],
-      activatorEn: 'Mars (Grounded Routine)',
-      activatorHi: 'मंगल (संतुलित दिनचर्या)',
       upayEn: 'Eat sitting inside the kitchen and clear broken electronics or junk from the rooftop.',
       upayHi: 'रसोई में बैठकर भोजन करें और घर की छत से कबाड़ व बंद इलेक्ट्रॉनिक सामान हटाएँ।',
     },
     ketu: {
-      checkHouses: [6, 9, 12],
-      activatorEn: 'Jupiter (Spiritual Clarity)',
-      activatorHi: 'बृहस्पति (आध्यात्मिक विवेक)',
       upayEn: 'Feed a two-colored street dog regularly and practice 5 minutes of silent morning gratitude.',
       upayHi: 'नियमित रूप से दो-रंगे कुत्ते को भोजन दें और प्रातः ५ मिनट शांत कृतज्ञता ध्यान करें।',
     },
   };
 
-  // Lal Kitab concept: a planet is "sleeping" (Soya) if no other planet aspects it via Lal Kitab aspect or sits in its own activating houses while it sits isolated in a weak/dusthana house
+  // लाल किताब 1952, "सोए हुए ग्रह": जिसकी दृष्टि में कोई ग्रह न हो वह सोया; पक्के घर वाला हमेशा जागता
   return kundali.planets.map((p) => {
     const rule = activators[p.key];
-    const hasSupportInKeyHouses = rule.checkHouses.some((h) => occupied.has(h) && h !== p.house);
-    const isIsolated =
-      kundali.planets.filter((other) => other.house === p.house).length === 1;
-    const isSleeping =
-      isIsolated &&
-      !hasSupportInKeyHouses &&
-      (p.dignity === 'enemy' || p.dignity === 'debilitated' || [6, 8, 12].includes(p.house));
+    const cause = lkSleepCause(kundali.planets, p);
+    const isSleeping = cause !== null;
+    const waker = cause === null ? null : LK_HOUSE_WAKER[cause];
 
     return {
       planet: p,
       isSleeping,
-      activatorPlanetEn: rule.activatorEn,
-      activatorPlanetHi: rule.activatorHi,
+      activatorPlanetEn: waker ? PLANET_NAMES_EN[waker] : 'None needed',
+      activatorPlanetHi: waker ? PLANET_NAMES_HI[waker] : 'ज़रूरत नहीं',
       reasonEn: isSleeping
-        ? `${PLANET_NAMES_EN[p.key]} sits solo in House ${p.house} without direct support in its pillar houses — its potential stays dormant until awakened.`
+        ? `${PLANET_NAMES_EN[p.key]} in House ${p.house} is asleep because House ${cause} is empty. ${PLANET_NAMES_EN[waker!]} is the planet that wakes House ${cause}.`
         : `${PLANET_NAMES_EN[p.key]} is awake and actively delivering results from House ${p.house}.`,
       reasonHi: isSleeping
-        ? `${p.nameHi} भाव ${p.house} में अकेला व सहायक ग्रहों से दूर स्थित है — सही उपाय से जगाने पर इसके शुभ फल खुलते हैं।`
+        ? `${p.nameHi} भाव ${p.house} में सोया है, क्योंकि भाव ${cause} खाली है। भाव ${cause} को ${PLANET_NAMES_HI[waker!]} जगाता है।`
         : `${p.nameHi} भाव ${p.house} में जाग्रत अवस्था में सक्रिय रूप से फल दे रहा है।`,
-      awakeningUpaayEn: rule.upayEn,
-      awakeningUpaayHi: rule.upayHi,
+      awakeningUpaayEn: waker ? activators[waker].upayEn : rule.upayEn,
+      awakeningUpaayHi: waker ? activators[waker].upayHi : rule.upayHi,
     };
   });
 }
@@ -938,21 +905,17 @@ function build35YearCycle(runningAge: number): {
   return { items, active };
 }
 
+const EXTRA_RINS = [
+  { id: 'behan-rin', hi: 'बेटी-बहन का ऋण', en: 'Daughter and Sister Debt', planetHi: 'बुध', planetEn: 'Mercury', lifeHi: 'बहन-बेटी के साथ धोखा या अन्याय से जुड़ा माना गया है।', lifeEn: 'Linked with deceit or injustice toward a sister or daughter.' },
+  { id: 'zalimana-rin', hi: 'ज़ालिमाना ऋण', en: 'Debt of Cruelty', planetHi: 'शनि', planetEn: 'Saturn', lifeHi: 'किसी का मकान या हक़ बिना दाम चुकाए लेने से जुड़ा माना गया है।', lifeEn: 'Linked with taking someone’s house or right without paying.' },
+  { id: 'anjanme-rin', hi: 'अनजन्मे का ऋण', en: 'Debt of the Unborn', planetHi: 'राहु', planetEn: 'Rahu', lifeHi: 'ससुराल या रिश्तेदारों से दगा से जुड़ा माना गया है।', lifeEn: 'Linked with betraying in-laws or relatives.' },
+  { id: 'kudrati-rin', hi: 'दरगाही (कुदरती) ऋण', en: 'Natural Debt', planetHi: 'केतु', planetEn: 'Ketu', lifeHi: 'बेज़ुबान जीवों या कमज़ोर पर ज़ुल्म से जुड़ा माना गया है।', lifeEn: 'Linked with cruelty to animals or the weak.' },
+] as const;
+
 function buildExtended9Rins(
   kundali: KundaliData,
   baseReport: LalKitabAndEasternReport
 ): ExtendedLalKitabRin[] {
-  const byKey = new Map<PlanetKey, KundaliPlanetPosition>();
-  for (const p of kundali.planets) byKey.set(p.key, p);
-
-  const jup = byKey.get('jupiter');
-  const ven = byKey.get('venus');
-  const sat = byKey.get('saturn');
-  const rahu = byKey.get('rahu');
-  const ketu = byKey.get('ketu');
-  const mars = byKey.get('mars');
-  const moon = byKey.get('moon');
-
   const baseEnNames: Record<string, { en: string; lifeEn: string; goodEn: string; badEn: string; remEn: string }> = {
     'pitra-rin': {
       en: 'Pitra Rin (Ancestral & Lineage Debt)',
@@ -1019,114 +982,34 @@ function buildExtended9Rins(
     };
   });
 
-  // 4 Additional Classical Lal Kitab Rins -> Total 9 Rins
-  const devRinPresent = Boolean(jup && [6, 7, 10].includes(jup.house)) || Boolean(rahu && rahu.house === 9);
-  const kudratiRinPresent = Boolean(sat && [5, 10, 11].includes(sat.house) && (moon?.house === 6 || moon?.house === 12));
-  const buzurgRinPresent = Boolean((mars && mars.house === 12) || (ketu && ketu.house === 10));
-  const jalPashuRinPresent = Boolean((moon && [6, 8].includes(moon.house)) || (ven && ven.house === 6));
-
-  const extraFour: ExtendedLalKitabRin[] = [
-    {
-      id: 'dev-rin',
-      nameEn: 'Dev / Guru Rin (Spiritual & Mentor Debt)',
-      nameHi: 'देव / गुरु ऋण (धार्मिक व गुरु-परंपरा ऋण)',
-      present: devRinPresent,
-      triggerEn: devRinPresent
-        ? `Jupiter in H${jup?.house ?? '?'} or Rahu in 9th activates Guru/Dev Rin check.`
-        : 'Clear — Jupiter and 9th house remain free from Dev Rin pressure.',
-      triggerHi: devRinPresent
-        ? `बृहस्पति (भाव ${jup?.house ?? '?'}) या नवम राहु के कारण देव/गुरु ऋण का संकेत है।`
-        : 'शुभ — देव/गुरु ऋण सक्रिय नहीं है।',
-      lifeImpactEn: 'Affects faith, mentor guidance, and timely breakthroughs when effort hits a wall.',
-      lifeImpactHi: 'सही समय पर योग्य गुरु/मार्गदर्शक मिलना और धर्म-कर्म से मन की स्थिरता तय करता है।',
-      goodIfClearEn: 'Right mentors and ethical luck show up naturally at turning points.',
-      goodIfClearHi: 'जीवन के मोड़ पर योग्य मार्गदर्शक और सात्त्विक भाग्य स्वतः साथ देते हैं।',
-      badIfPresentEn: 'Feeling cynical about guidance or delays in higher recognition/education.',
-      badIfPresentHi: 'अनावश्यक संदेह, मार्गदर्शन की कमी या उच्च शिक्षा/मान-सम्मान में विलंब संभव है।',
-      remedyEn: 'Contribute to a temple, school, or library and offer yellow chana dal on Thursday mornings.',
-      remedyHi: 'मंदिर, पाठशाला या पुस्तकालय में सहयोग करें और गुरुवार प्रातः चने की दाल अर्पित करें।',
-    },
-    {
-      id: 'kudrati-rin',
-      nameEn: 'Kudrati Rin (Nature & Environment Debt)',
-      nameHi: 'कुदरती ऋण (प्रकृति व पर्यावरण संतुलन ऋण)',
-      present: kudratiRinPresent,
-      triggerEn: kudratiRinPresent
-        ? 'Saturn–Moon house balance signals sensitivity to home environment and nature care.'
-        : 'Clear — harmonious natural rhythm.',
-      triggerHi: kudratiRinPresent
-        ? 'शनि-चन्द्र भाव संतुलन प्रकृति व घर की स्वच्छता के प्रति विशेष जागरूकता दर्शाता है।'
-        : 'शुभ — कुदरती ऋण सक्रिय नहीं है।',
-      lifeImpactEn: 'Links personal peace to living cleanly, planting trees, and avoiding waste.',
-      lifeImpactHi: 'घर की स्वच्छता, वृक्षारोपण और संसाधनों के सदुपयोग से भाग्य की स्थिरता जुड़ती है।',
-      goodIfClearEn: 'Strong physical resilience and grounded calm in changing environments.',
-      goodIfClearHi: 'बदलती परिस्थितियों में भी शारीरिक ऊर्जा और आंतरिक शांति बनी रहती है।',
-      badIfPresentEn: 'Unexplained fatigue or recurring minor maintenance issues at home/work.',
-      badIfPresentHi: 'अकारण थकान या घर-कार्यस्थल में बार-बार छोटी मरम्मत/अवरोध आ सकते हैं।',
-      remedyEn: 'Plant and water a Peepal, Neem, or Tulsi sapling and avoid wasting food or water.',
-      remedyHi: 'पीपल, नीम या तुलसी का पौधा लगाकर सेवा करें तथा अन्न व जल की बर्बादी पूर्णतः रोकें।',
-    },
-    {
-      id: 'buzurg-rin',
-      nameEn: 'Buzurg / Seva Rin (Elders & Helpers Debt)',
-      nameHi: 'बुजुर्ग व सेवा ऋण (वरिष्ठ व सहयोगी ऋण)',
-      present: buzurgRinPresent,
-      triggerEn: buzurgRinPresent
-        ? 'Mars in 12th or Ketu in 10th invites conscious humility toward seniors and support staff.'
-        : 'Clear — respectful elder and team equations.',
-      triggerHi: buzurgRinPresent
-        ? 'द्वादश मंगल या दशम केतु वरिष्ठों व सहयोगियों के प्रति विनम्र सेवा का संकेत देता है।'
-        : 'शुभ — बुजुर्ग/सेवा ऋण सक्रिय नहीं है।',
-      lifeImpactEn: 'Influences how smoothly bosses, elders, and domestic/office staff support your goals.',
-      lifeImpactHi: 'वरिष्ठ अधिकारियों, बुजुर्गों और अधीनस्थ कर्मचारियों के सहयोग को प्रभावित करता है।',
-      goodIfClearEn: 'Team members and seniors trust you and back your initiatives willingly.',
-      goodIfClearHi: 'वरिष्ठजन और टीम के सदस्य आप पर भरोसा करते हैं और खुले मन से सहयोग देते हैं।',
-      badIfPresentEn: 'Sudden friction with bosses, helpers quitting abruptly, or credit going elsewhere.',
-      badIfPresentHi: 'अधिकारियों से अनबन या सहयोगियों से अपेक्षित साथ न मिल पाने की स्थिति बन सकती है।',
-      remedyEn: 'Feed stray dogs kindly and give warm respect + fair appreciation to helpers and elders.',
-      remedyHi: 'गली के कुत्तों को नियमित भोजन दें तथा बुजुर्गों व सहायकों का सम्मानपूर्वक आभार व्यक्त करें।',
-    },
-    {
-      id: 'jal-pashu-rin',
-      nameEn: 'Jal & Jeev Daya Rin (Water & Animal Compassion Debt)',
-      nameHi: 'जल व जीव-दया ऋण (करुणा व प्रकृति सेवा)',
-      present: jalPashuRinPresent,
-      triggerEn: jalPashuRinPresent
-        ? 'Moon in 6th/8th or Venus in 6th highlights water conservation and animal kindness.'
-        : 'Clear — gentle emotional and compassionate flow.',
-      triggerHi: jalPashuRinPresent
-        ? 'षष्ठ/अष्टम चन्द्र या षष्ठ शुक्र जल-संरक्षण व जीव-दया द्वारा भाग्य-उन्नति दर्शाता है।'
-        : 'शुभ — जल व जीव-दया ऋण सक्रिय नहीं है।',
-      lifeImpactEn: 'Directly stabilizes cashflow, emotional softness, and household harmony.',
-      lifeImpactHi: 'सीधे तौर पर धन-प्रवाह, मानसिक कोमलता और पारिवारिक स्नेह को स्थिर करता है।',
-      goodIfClearEn: 'Smooth liquid finances and warm empathy across friendships and family.',
-      goodIfClearHi: 'तरल धन का प्रवाह सहज रहता है और रिश्तों में मधुरता बनी रहती है।',
-      badIfPresentEn: 'Sudden emotional drain or unexpected household/health expenses.',
-      badIfPresentHi: 'अचानक भावनात्मक थकान या अनपेक्षित घरेलू/स्वास्थ्य व्यय बढ़ सकते हैं।',
-      remedyEn: 'Keep a clean water bowl for birds outside daily and feed a cow or fish whenever possible.',
-      remedyHi: 'प्रतिदिन पक्षियों के लिए स्वच्छ जल रखें और यथासंभव गाय या मछलियों को भोजन दें।',
-    },
-  ];
+  // बाकी चार: लाल किताब 1952, पृ. 126-127
+  const extraFour: ExtendedLalKitabRin[] = EXTRA_RINS.map((m) => {
+    const cause = lkRinCause(kundali.planets, LK_RINS.find((r) => r.id === m.id)!);
+    const present = cause.length > 0;
+    return {
+      id: m.id,
+      nameEn: m.en,
+      nameHi: m.hi,
+      present,
+      triggerEn: present ? `${cause.map((c) => `${PLANET_NAMES_EN[c.key]} (H${c.house})`).join(', ')} sits in the root house of ${m.planetEn}.` : `The root house of ${m.planetEn} is clear.`,
+      triggerHi: present ? `${cause.map((c) => `${PLANET_NAMES_HI[c.key]} (भाव ${c.house})`).join(', ')} ने ${m.planetHi} की जड़ वाला खाना घेरा है।` : `${m.planetHi} की जड़ साफ़ है, यह ऋण नहीं बनता।`,
+      lifeImpactEn: m.lifeEn,
+      lifeImpactHi: m.lifeHi,
+      goodIfClearEn: 'No family debt of this kind is indicated.',
+      goodIfClearHi: 'इस तरह का कोई पुराना ऋण नहीं दिखता।',
+      badIfPresentEn: 'The book links it with trouble that repeats in a family. The same planet should also be weak in the charts of other relatives.',
+      badIfPresentHi: 'किताब इसे परिवार में बार-बार आने वाली परेशानी से जोड़ती है; यही ग्रह दूसरे रिश्तेदारों की कुंडली में भी कमज़ोर मिलना चाहिए।',
+      remedyEn: 'All blood relatives give an equal share together in one act of charity.',
+      remedyHi: 'खून के सब रिश्तेदार बराबर हिस्सा डालकर मिलकर एक दान या सेवा करें।',
+    };
+  });
 
   return [...baseMapped, ...extraFour];
 }
 
 function analyzeLalKitabSpecialDrishtis(kundali: KundaliData): LalKitabHouseDrishtiLink[] {
-  // Classical Lal Kitab House-to-House Drishti pairs
-  const pairs: [number, number][] = [
-    [1, 7],
-    [2, 6],
-    [3, 9],
-    [3, 11],
-    [4, 10],
-    [5, 9],
-    [8, 2],
-    [9, 3],
-    [10, 4],
-  ];
-
   const links: LalKitabHouseDrishtiLink[] = [];
-  for (const [fromH, toH] of pairs) {
+  for (const { from: fromH, to: toH } of LK_ASPECTS) {
     const fromP = kundali.planets.filter((p) => p.house === fromH);
     const toP = kundali.planets.filter((p) => p.house === toH);
     if (fromP.length === 0) continue;
@@ -1163,7 +1046,7 @@ function analyzeLalKitabSpecialDrishtis(kundali: KundaliData): LalKitabHouseDris
       remedyHi: spec.lkRemedyHi,
     });
   }
-  return links.slice(0, 6);
+  return links;
 }
 
 function analyzeMasnuiConjunctions(kundali: KundaliData): MasnuiConjunctionItem[] {
@@ -1176,102 +1059,27 @@ function analyzeMasnuiConjunctions(kundali: KundaliData): MasnuiConjunctionItem[
 
   const results: MasnuiConjunctionItem[] = [];
   byHouse.forEach((list, house) => {
-    if (list.length < 2) return;
-    const keys = new Set(list.map((p) => p.key));
-    const namesEn = list.map((p) => PLANET_NAMES_EN[p.key]).join(' + ');
-    const namesHi = list.map((p) => p.nameHi).join(' + ');
-
-    let createsEn = 'Combined Planetary Synergy';
-    let createsHi = 'संयुक्त ग्रह प्रभाव';
-    let verdict: 'good' | 'mixed' | 'caution' = 'mixed';
-    let lifeStoryEn = `Multiple planets work together in House ${house} (${HOUSE_DOMAINS_EN[house]}), making this life area unusually active and eventful.`;
-    let lifeStoryHi = `भाव ${house} (${HOUSE_DOMAINS_HI[house]}) में एक से अधिक ग्रह साथ होने से यह क्षेत्र जीवन में विशेष सक्रिय रहता है।`;
-    let goodEn = `High focus, versatility, and multiple talents focused on ${HOUSE_DOMAINS_EN[house].toLowerCase()}.`;
-    let goodHi = `${HOUSE_DOMAINS_HI[house]} में बहुमुखी प्रतिभा और सक्रिय अवसर मिलते हैं।`;
-    let badEn = 'Competing urges can create occasional overthinking or tug-of-war in priorities.';
-    let badHi = 'एक साथ कई इच्छाएँ होने पर कभी-कभी निर्णय में दुविधा हो सकती है।';
-    let remedyEn = LAL_KITAB_PLANET_SHORT[list[0].key].lkRemedyEn;
-    let remedyHi = LAL_KITAB_PLANET_SHORT[list[0].key].lkRemedyHi;
-
-    if (keys.has('sun') && keys.has('mercury')) {
-      createsEn = 'Mangal Nek (Benefic Courage & Sharp Intellect)';
-      createsHi = 'मंगल नेक (सूर्य+बुध = शुद्ध पराक्रम व तीक्ष्ण बुद्धि)';
-      verdict = 'good';
-      lifeStoryEn = `In Lal Kitab, Sun + Mercury in House ${house} creates Mangal Nek — combining confidence with quick business wit.`;
-      lifeStoryHi = `लाल किताब अनुसार भाव ${house} में सूर्य + बुध मिलकर “मंगल नेक” बनाते हैं — आत्मविश्वास और चतुर बुद्धि का दुर्लभ संगम।`;
-      goodEn = 'Strong speaking presence, financial smarts, and earned respect without harshness.';
-      goodHi = 'प्रभावशाली वाणी, व्यापारिक सूझबूझ और बिना कठोरता के उच्च सम्मान मिलता है।';
-      badEn = 'Avoid arrogant speech or over-promising when excited.';
-      badHi = 'उत्साह में आकर बड़े दावे या कठोर वाणी से बचना हितकर रहेगा।';
-      remedyEn = 'Feed green moong to birds on Wednesday and sip water after jaggery before important deals.';
-      remedyHi = 'बुधवार को हरी मूँग पक्षियों को डालें और बड़े कार्य से पहले गुड़-जल ग्रहण करें।';
-    } else if (keys.has('moon') && keys.has('mars')) {
-      createsEn = 'Chandra–Mangal Wealth & Emotional Courage';
-      createsHi = 'चन्द्र-मंगल लक्ष्मी योग (मन व साहस का मेल)';
-      verdict = 'good';
-      lifeStoryEn = `Moon + Mars in House ${house} blends emotional empathy with financial drive — self-earned wealth grows steadily.`;
-      lifeStoryHi = `भाव ${house} में चन्द्र + मंगल का संयोग स्व-अर्जित धन, साहस और परिवार की रक्षा करने की प्रबल शक्ति देता है।`;
-      goodEn = 'Strong earning drive, quick bounce-back from setbacks, and solid property potential.';
-      goodHi = 'धन कमाने की व्यावहारिक क्षमता, संकट से शीघ्र उबरना और संपत्ति लाभ।';
-      badEn = 'Mood-driven anger or impatience with family members when tired.';
-      badHi = 'थकान में भावुक क्रोध या परिवार पर अधीरता दिखाने से बचें।';
-      remedyEn = 'Keep pure honey in a silver or glass jar at home and respect your mother warmly.';
-      remedyHi = 'घर में शुद्ध शहद स्वच्छ पात्र में रखें और माता का नियमित आशीर्वाद लें।';
-    } else if (keys.has('sun') && keys.has('saturn')) {
-      createsEn = 'Masnui Shukra / Rahu Friction (Authority vs Patience)';
-      createsHi = 'मसनूई राहु-शुक्र प्रभाव (सूर्य+शनि संघर्ष-विजय)';
-      verdict = 'caution';
-      lifeStoryEn = `Sun + Saturn in House ${house} brings classic push-pull between wanting fast recognition and Saturn’s slow mastery.`;
-      lifeStoryHi = `भाव ${house} में सूर्य + शनि शीघ्र सफलता की चाह और धैर्यपूर्ण तपस्या के बीच संतुलन सिखाते हैं।`;
-      goodEn = 'Once disciplined, you build unbreakable career authority and resilience.';
-      goodHi = 'धैर्य व ईमानदारी अपनाने पर अडिग पद और दीर्घकालिक प्रतिष्ठा बनती है।';
-      badEn = 'Friction with father/bosses, marriage stress if ego enters, or delayed recognition.';
-      badHi = 'पिता या वरिष्ठों से वैचारिक मतभेद और श्रेय मिलने में विलंब संभव है।';
-      remedyEn = 'Serve elders with patience, avoid ego arguments at home, and feed crows or needy workers on Saturdays.';
-      remedyHi = 'शनिवार को कौवों या श्रमिकों को भोजन दें और पिता/वरिष्ठों से विनम्र संवाद रखें।';
-    } else if (keys.has('saturn') && keys.has('venus')) {
-      createsEn = 'Masnui High Rahu / Ketu (Luxury + Discipline)';
-      createsHi = 'मसनूई उच्च केतु/राहु (शनि+शुक्र कर्म व वैभव)';
-      verdict = 'mixed';
-      lifeStoryEn = `Saturn + Venus in House ${house} gives refined taste and enduring comfort when relationships stay loyal and clean.`;
-      lifeStoryHi = `भाव ${house} में शनि + शुक्र निष्ठा और अनुशासन रखने पर स्थायी वैभव और कलात्मक समृद्धि देते हैं।`;
-      goodEn = 'Long-lasting wealth, elegant assets, and disciplined artistic or business success.';
-      goodHi = 'स्थायी संपत्ति, सुरुचिपूर्ण जीवनशैली और व्यापार में दीर्घकालिक स्थिरता।';
-      badEn = 'Clutter, unfaithfulness, or laziness quickly drains Venusian harmony.';
-      badHi = 'आलस्य, अव्यवस्था या रिश्तों में अविश्वास से समृद्धि घट सकती है।';
-      remedyEn = 'Feed first chapati to a cow daily and keep shoes/bedroom meticulously tidy.';
-      remedyHi = 'पहली रोटी गाय को दें तथा घर व शयनकक्ष को अत्यंत स्वच्छ रखें।';
-    } else if (keys.has('jupiter') && (keys.has('rahu') || keys.has('ketu'))) {
-      createsEn = 'Guru–Chandal / Spiritual Breakthrough Blend';
-      createsHi = 'गुरु + राहु/केतु (नवाचार व आध्यात्मिक परीक्षा)';
-      verdict = 'caution';
-      lifeStoryEn = `Jupiter paired with a Lunar Node in House ${house} gives brilliant unconventional thinking, yet requires ethical anchors.`;
-      lifeStoryHi = `भाव ${house} में गुरु के साथ राहु/केतु लीक से हटकर अद्भुत सूझबूझ देता है, पर नैतिक धैर्य आवश्यक रखता है।`;
-      goodEn = 'Original ideas, strong modern/global vision, and sharp intuitive insight.';
-      goodHi = 'मौलिक विचार, आधुनिक/विदेश क्षेत्र में सफलता और सूक्ष्म अंतर्दृष्टि।';
-      badEn = 'Sudden doubts, ignoring wise mentors, or restless decision-making.';
-      badHi = 'अकारण भ्रम, बड़ों की सलाह अनसुनी करना या जल्दबाज़ी में निर्णय लेना।';
-      remedyEn = 'Apply daily saffron tilak on forehead and eat at least one quiet meal in the kitchen.';
-      remedyHi = 'प्रतिदिन केसर तिलक लगाएँ और रसोई में शांत बैठकर भोजन करें।';
+    for (const m of LK_MASNUI) {
+      const [a, b] = m.pair.map((k) => list.find((p) => p.key === k));
+      if (!a || !b) continue;
+      results.push({
+        id: `masnui_h${house}_${a.key}_${b.key}`,
+        house,
+        planetsEn: `${PLANET_NAMES_EN[a.key]} + ${PLANET_NAMES_EN[b.key]}`,
+        planetsHi: `${a.nameHi} + ${b.nameHi}`,
+        createsEn: m.en,
+        createsHi: m.hi,
+        verdict: m.tone,
+        lifeStoryEn: `${PLANET_NAMES_EN[a.key]} and ${PLANET_NAMES_EN[b.key]} together in House ${house} act like a third planet: ${m.en}. Its effect is on ${m.aboutEn}.`,
+        lifeStoryHi: `भाव ${house} में ${a.nameHi} और ${b.nameHi} साथ होकर तीसरे ग्रह जैसा काम करते हैं: ${m.hi}। इसका असर ${m.aboutHi} पर माना गया है।`,
+        goodEn: 'The book reads this only for that one subject, not for the whole life.',
+        goodHi: 'किताब इसे सिर्फ़ उसी एक विषय के लिए पढ़ती है, पूरे जीवन के लिए नहीं।',
+        badEn: 'If it troubles you, the remedy is to separate the pair by treating one of the two planets.',
+        badHi: 'परेशानी दे तो उपाय दोनों में से एक ग्रह का किया जाता है, ताकि जोड़ी टूटे।',
+        remedyEn: LAL_KITAB_PLANET_SHORT[a.key].lkRemedyEn,
+        remedyHi: LAL_KITAB_PLANET_SHORT[a.key].lkRemedyHi,
+      });
     }
-
-    results.push({
-      id: `masnui_h${house}`,
-      house,
-      planetsEn: namesEn,
-      planetsHi: namesHi,
-      createsEn,
-      createsHi,
-      verdict,
-      lifeStoryEn,
-      lifeStoryHi,
-      goodEn,
-      goodHi,
-      badEn,
-      badHi,
-      remedyEn,
-      remedyHi,
-    });
   });
 
   return results;

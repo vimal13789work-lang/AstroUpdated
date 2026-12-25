@@ -202,14 +202,9 @@ export const SHASTRAS: ShastraDef[] = [
     read: (_c, r) => {
       const n = r.nadi();
       const k = [...n.kandams].sort((a, b) => b.strengthPct - a.strengthPct)[0];
-      return { technicalHi: `पत्रांक ${n.palmLeafCode}; सबसे मज़बूत: ${k.titleHi} ${k.strengthPct}%`, technicalEn: `Leaf ${n.palmLeafCode}; strongest: ${k.titleEn} ${k.strengthPct}%`, plain: k.plain! };
+      return { technicalHi: `${n.keyCombinations[0].pairHi}; ${n.keyCombinations[1].pairHi}`, technicalEn: `${n.keyCombinations[0].pairEn}; ${n.keyCombinations[1].pairEn}`, plain: k.plain! };
     },
-    evidence: (area, _c, r) => {
-      const leaves = r.nadi().kandams.filter((k) => area.houses.includes(k.kandamNumber));
-      if (!leaves.length) return [];
-      const p = pct(leaves.reduce((a, k) => a + k.strengthPct, 0) / leaves.length);
-      return [ev('nadi', ['नंदी नाड़ी', 'Nandi Nadi'], [`कांडम ${area.houses.join(', ')}: ${p}%`, `Kandam ${area.houses.join(', ')}: ${p}%`], soft(p, 76, 60), 0.5)];
-    },
+    // भाव वाले प्रतिशत ऐप के अपने हैं, इसलिए मिले-जुले नतीजे में सबूत नहीं बनते
   },
   {
     id: 'numerology', nameHi: 'अंक विद्या', nameEn: 'Numerology', basis: 'birth', path: '/bhavishya/ganitiya-ank',

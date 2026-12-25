@@ -1,3 +1,4 @@
+import { NoBookNote } from '../common/NoBookNote';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
@@ -627,11 +628,11 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
             <div className="flex flex-col gap-1 max-w-3xl">
               <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isEn
-                  ? `South Indian Palm-Leaf (Tadpatra) Tradition · Originated by Lord Shiva’s Gana Nandi · Folio ${nandiReport.palmLeafCode}`
-                  : `दक्षिण भारतीय ताड़पत्र परंपरा · जन्मदाता: भगवान शंकर के गण नंदी · पत्रांक ${nandiReport.palmLeafCode}`}
+                  ? 'Method: R. G. Rao, Bhrigu Nandi Nadi. This is a calculation from your chart, not a reading of an actual palm leaf.'
+                  : 'रीति: आर. जी. राव, भृगु नंदी नाड़ी। यह आपकी कुंडली से हिसाब है, किसी असली ताड़पत्र का पाठ नहीं।'}
               </p>
               <h2 className="font-headline text-xl sm:text-2xl font-bold text-light-on-surface dark:text-dark-on-surface">
-                {isEn ? 'Nandi Nadi Jyotish — 12 Palm-Leaf Kandams' : 'नंदी नाड़ी ज्योतिष — १२ ताड़पत्र कांडम फलित'}
+                {isEn ? 'Nandi Nadi: seven topics from their karakas' : 'नंदी नाड़ी: सात विषय, उनके कारक ग्रहों से'}
               </h2>
             </div>
             <div className="text-xs font-mono tabular-nums text-right text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -659,6 +660,11 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
 
           {/* 12 Kandam Selector */}
           <div className="flex flex-col gap-3">
+            <NoBookNote
+              isEn={isEn}
+              hi="नीचे के बारह भाव वाले पन्ने और उनके प्रतिशत ऐप के अपने हैं; नाड़ी की जो किताब मिली उसमें यह तरीका नहीं है।"
+              en="The twelve house pages below and their percentages are the app’s own; the Nadi book we found does not use this method."
+            />
             <div className="flex flex-wrap gap-1.5">
               {nandiReport.kandams.map((k) => {
                 const active = k.kandamNumber === selectedKandam;
@@ -673,7 +679,7 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
                         : 'border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
                     }`}
                   >
-                    {isEn ? `Kandam ${k.kandamNumber}` : `कांडम ${fmt(k.kandamNumber)}`}
+                    {isEn ? `House ${k.kandamNumber}` : `भाव ${fmt(k.kandamNumber)}`}
                   </button>
                 );
               })}
@@ -693,12 +699,9 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
                   </p>
                 </div>
                 <span className="font-mono tabular-nums text-xs font-bold text-[#4A2511] dark:text-amber-200">
-                  {isEn ? `Leaf Strength ${activeKandam.strengthPct}%` : `ताड़पत्र बल ${fmt(activeKandam.strengthPct)}%`}
+                  {isEn ? `App score ${activeKandam.strengthPct}%` : `ऐप का अंक ${fmt(activeKandam.strengthPct)}%`}
                 </span>
               </div>
-              <p className="font-headline italic text-sm text-[#5E2E14] dark:text-amber-100">
-                “{isEn ? activeKandam.leafVerseEn : activeKandam.leafVerseHi}”
-              </p>
               <p className="text-xs sm:text-sm text-[#2F1B10] dark:text-amber-50/90 leading-relaxed">
                 {isEn ? activeKandam.predictionEn : activeKandam.predictionHi}
               </p>
@@ -709,8 +712,8 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
                 </span>
                 <p className="text-[#2F1B10] dark:text-amber-50/90">
                   {isEn
-                    ? `Treat this Kandam (${activeKandam.focusEn}) as your action anchor—align daily habits with ${activeKandam.karakaEn} discipline instead of waiting passively.`
-                    : `इस कांडम (${activeKandam.focusHi}) को व्यावहारिक बनाने के लिए ${activeKandam.karakaHi} से जुड़े अपने दैनिक कर्तव्यों को नियमित व ईमानदारी से निभाएँ।`}
+                    ? `Treat this house (${activeKandam.focusEn}) as your action anchor—align daily habits with ${activeKandam.karakaEn} discipline instead of waiting passively.`
+                    : `इस भाव (${activeKandam.focusHi}) को व्यावहारिक बनाने के लिए ${activeKandam.karakaHi} से जुड़े अपने दैनिक कर्तव्यों को नियमित व ईमानदारी से निभाएँ।`}
                 </p>
               </div>
               <p className="text-xs text-[#5E2E14] dark:text-amber-200 pt-2 border-t border-amber-800/20 dark:border-amber-500/20">

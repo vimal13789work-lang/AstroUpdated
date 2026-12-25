@@ -519,7 +519,7 @@ test('All 22 shastras come from one hub, follow the kundali, and feed the combin
   assert.equal(shastraReports(p.kundali, p.ashtakavargaReport, p.date), r, 'one result shared by every screen');
   // हर गिने गए शास्त्र का सबूत मिले-जुले नतीजे में हो
   const ids = new Set(buildCombinedVerdict(p).areas.flatMap((a) => a.evidence.map((e) => e.id)));
-  ['year', 'kp', 'nadi', 'numerology', 'lal-kitab', 'jaimini', 'ayur'].forEach((id) => assert.ok(ids.has(id), id));
+  ['year', 'kp', 'numerology', 'lal-kitab', 'jaimini', 'ayur'].forEach((id) => assert.ok(ids.has(id), id));
 });
 
 test('Photos without birth details give a labelled guess about planets, never a chart', () => {

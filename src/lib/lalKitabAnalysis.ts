@@ -1,3 +1,4 @@
+import { LK_RINS, lkRinCause } from './lalKitabRules';
 import {
   KundaliData,
   KundaliPlanetPosition,
@@ -462,54 +463,27 @@ function evaluateLalKitabPlanets(
 }
 
 function evaluateLalKitabRins(kundali: KundaliData): LalKitabRinEvaluation[] {
-  const byKey = new Map<PlanetKey, KundaliPlanetPosition>();
-  for (const p of kundali.planets) {
-    byKey.set(p.key, p);
-  }
-
-  const sun = byKey.get('sun');
-  const moon = byKey.get('moon');
-  const mercury = byKey.get('mercury');
-  const venus = byKey.get('venus');
-  const saturn = byKey.get('saturn');
-  const rahu = byKey.get('rahu');
-  const ketu = byKey.get('ketu');
-
-  // 1. Pitra Rin (Mercury, Venus or Rahu in 2, 5, 9, or 12)
-  const pitraTriggers = [mercury, venus, rahu]
-    .filter((p): p is KundaliPlanetPosition => Boolean(p && [2, 5, 9, 12].includes(p.house)))
-    .map((p) => `${p.nameHi} (भाव ${p.house})`);
-  const pitraPresent = pitraTriggers.length >= 2 || Boolean(rahu && [2, 5, 9].includes(rahu.house));
-
-  // 2. Matri Rin (Ketu in 4th house)
-  const matriPresent = Boolean(ketu && ketu.house === 4);
-
-  // 3. Self / Swayam Rin (Venus, Saturn or Rahu in 5th house)
-  const selfTriggers = [venus, saturn, rahu]
-    .filter((p): p is KundaliPlanetPosition => Boolean(p && p.house === 5))
-    .map((p) => `${p.nameHi} (भाव 5)`);
+  const cause = (id: string) =>
+    lkRinCause(kundali.planets, LK_RINS.find((r) => r.id === id)!).map((c) => `${kundali.planets.find((p) => p.key === c.key)!.nameHi} (भाव ${c.house})`);
+  const pitraTriggers = cause('pitra-rin');
+  const matriTriggers = cause('matri-rin');
+  const selfTriggers = cause('swayam-rin');
+  const striTriggers = cause('stri-rin');
+  const relTriggers = cause('sambandhi-rin');
+  const pitraPresent = pitraTriggers.length > 0;
+  const matriPresent = matriTriggers.length > 0;
   const selfPresent = selfTriggers.length > 0;
-
-  // 4. Stri Rin (Sun, Moon or Rahu in 2nd or 7th house)
-  const striTriggers = [sun, moon, rahu]
-    .filter((p): p is KundaliPlanetPosition => Boolean(p && [2, 7].includes(p.house)))
-    .map((p) => `${p.nameHi} (भाव ${p.house})`);
-  const striPresent = striTriggers.length >= 2 || Boolean(rahu && rahu.house === 7);
-
-  // 5. Relatives / Sambandhi Rin (Mercury or Ketu in 1st or 8th house)
-  const relTriggers = [mercury, ketu]
-    .filter((p): p is KundaliPlanetPosition => Boolean(p && [1, 8].includes(p.house)))
-    .map((p) => `${p.nameHi} (भाव ${p.house})`);
+  const striPresent = striTriggers.length > 0;
   const relPresent = relTriggers.length > 0;
+  const because = (t: string[], planet: string) =>
+    `${t.join(', ')} ने ${planet} की जड़ वाला खाना घेरा है (लाल किताब 1952, पृ. 125-129)। किताब यह भी चाहती है कि खाना 2, 5, 9 या 12 कमज़ोर हो।`;
 
   return [
     {
       id: 'pitra-rin',
       nameHi: 'पितृ ऋण (पूर्वज व कुल-परंपरा ऋण)',
       present: pitraPresent,
-      triggerDetailHi: pitraPresent
-        ? `जन्म कुंडली में ${pitraTriggers.join(', ')} की स्थिति पितृ ऋण का संकेत देती है।`
-        : 'द्वितीय, पंचम व नवम भाव में प्रमुख पितृ-ऋण योग नहीं बना है।',
+      triggerDetailHi: pitraPresent ? because(pitraTriggers, 'गुरु') : 'गुरु की जड़ साफ़ है, पितृ ऋण नहीं बनता।',
       goodIfClearHi:
         'कुल-परंपरा, बुजुर्गों के आशीर्वाद और परिवार के नैतिक आधार से सहज सुरक्षा प्राप्त रहती है।',
       badIfPresentHi:
@@ -523,9 +497,7 @@ function evaluateLalKitabRins(kundali: KundaliData): LalKitabRinEvaluation[] {
       id: 'matri-rin',
       nameHi: 'मातृ ऋण (माता व गृह-शांति ऋण)',
       present: matriPresent,
-      triggerDetailHi: matriPresent
-        ? 'चतुर्थ भाव में केतु स्थित होने से लाल किताब अनुसार मातृ ऋण का योग बनता है।'
-        : 'चतुर्थ भाव केतु-मुक्त है — मातृ ऋण सक्रिय नहीं है।',
+      triggerDetailHi: matriPresent ? because(matriTriggers, 'चन्द्र') : 'चन्द्र की जड़ (भाव 4) साफ़ है, मातृ ऋण नहीं बनता।',
       goodIfClearHi:
         'माता का स्नेह, गृह-सुख और मानसिक शांति स्वाभाविक रूप से सहयोगी बनी रहती है।',
       badIfPresentHi:
@@ -539,9 +511,7 @@ function evaluateLalKitabRins(kundali: KundaliData): LalKitabRinEvaluation[] {
       id: 'swayam-rin',
       nameHi: 'स्वयं का ऋण (स्वावलंबन व विवेक ऋण)',
       present: selfPresent,
-      triggerDetailHi: selfPresent
-        ? `पंचम भाव में ${selfTriggers.join(', ')} की उपस्थिति स्वयं के ऋण का संकेत देती है।`
-        : 'पंचम भाव में शुक्र/शनि/राहु का ऋण योग नहीं है।',
+      triggerDetailHi: selfPresent ? because(selfTriggers, 'सूर्य') : 'सूर्य की जड़ (भाव 5) साफ़ है, स्वयं का ऋण नहीं बनता।',
       goodIfClearHi:
         'व्यक्तिगत निर्णयों, शिक्षा और रचनात्मक योजनाओं में स्पष्ट दिशा बनी रहती है।',
       badIfPresentHi:
@@ -555,9 +525,7 @@ function evaluateLalKitabRins(kundali: KundaliData): LalKitabRinEvaluation[] {
       id: 'stri-rin',
       nameHi: 'स्त्री ऋण (दांपत्य व गृह-लक्ष्मी ऋण)',
       present: striPresent,
-      triggerDetailHi: striPresent
-        ? `द्वितीय/सप्तम भाव में ${striTriggers.join(', ')} की स्थिति स्त्री ऋण की ओर संकेत करती है।`
-        : 'द्वितीय व सप्तम भाव में स्त्री ऋण का तीव्र योग नहीं है।',
+      triggerDetailHi: striPresent ? because(striTriggers, 'शुक्र') : 'शुक्र की जड़ (भाव 2, 7) साफ़ है, स्त्री ऋण नहीं बनता।',
       goodIfClearHi:
         'दांपत्य सौहार्द, परिवार की महिलाओं का सम्मान और गृह-लक्ष्मी की कृपा स्थिर रहती है।',
       badIfPresentHi:
@@ -571,9 +539,7 @@ function evaluateLalKitabRins(kundali: KundaliData): LalKitabRinEvaluation[] {
       id: 'sambandhi-rin',
       nameHi: 'संबंधी ऋण (भाई-बंधु व मित्र ऋण)',
       present: relPresent,
-      triggerDetailHi: relPresent
-        ? `प्रथम/अष्टम भाव में ${relTriggers.join(', ')} होने से संबंधी ऋण का योग बनता है।`
-        : 'प्रथम व अष्टम भाव में संबंधी ऋण योग सक्रिय नहीं है।',
+      triggerDetailHi: relPresent ? because(relTriggers, 'मंगल') : 'मंगल की जड़ (भाव 1, 8) साफ़ है, संबंधी ऋण नहीं बनता।',
       goodIfClearHi:
         'भाई-बहनों, मित्रों और सहकर्मियों के साथ सहयोगपूर्ण व भरोसेमंद संबंध बने रहते हैं।',
       badIfPresentHi:
