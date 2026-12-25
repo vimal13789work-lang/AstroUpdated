@@ -22,7 +22,7 @@ import {
 import { runPanchangBatchOffThread } from './ephemerisWorkerClient';
 
 /** नियम बदलें तो इसे बढ़ाएँ, ताकि फ़ोन में रखी पुरानी तारीखें न दिखें */
-const MUHURAT_RULES_VERSION = 'rules4';
+const MUHURAT_RULES_VERSION = 'rules5';
 
 function getPanchangEngineSignature(): string {
   const rs = getPanchangRuleset();
@@ -339,8 +339,8 @@ export interface TwelveMonthMuhuratCalendar {
 /** नक्षत्र क्रमांक से (0 = अश्विनी .. 26 = रेवती): नाम की वर्तनी बदलने से मुहूर्त न छूटे */
 const VIVAH_NAKSHATRAS = new Set([3, 4, 9, 11, 12, 14, 16, 18, 20, 25, 26]);
 
-// रोहिणी, मृगशिरा, पुष्य, उत्तरा फाल्गुनी, चित्रा, अनुराधा, उत्तराषाढ़ा, उत्तर भाद्रपद, रेवती
-const GRIHA_PRAVESH_NAKSHATRAS = new Set([3, 4, 7, 11, 13, 16, 20, 25, 26]);
+// नए घर में मृदु और ध्रुव नक्षत्र (मुहूर्त चिन्तामणि 13.1); पुष्य सिर्फ़ पुराने घर के लिए है (13.2)
+const GRIHA_PRAVESH_NAKSHATRAS = new Set([3, 4, 11, 13, 16, 20, 25, 26]);
 
 // अश्विनी, रोहिणी, मृगशिरा, पुनर्वसु, पुष्य, हस्त, चित्रा, स्वाति, अनुराधा, श्रवण, धनिष्ठा, शतभिषा, रेवती
 const VAHAN_SAMPATTI_NAKSHATRAS = new Set([0, 3, 4, 6, 7, 12, 13, 14, 16, 21, 22, 23, 26]);
@@ -351,8 +351,8 @@ const VYAPAR_NAKSHATRAS = new Set([0, 3, 7, 11, 12, 13, 14, 16, 20, 21, 22, 25, 
 // अश्विनी, रोहिणी, मृगशिरा, पुनर्वसु, पुष्य, उत्तरा फाल्गुनी, हस्त, चित्रा, स्वाति, अनुराधा, उत्तराषाढ़ा, श्रवण, धनिष्ठा, शतभिषा, उत्तर भाद्रपद, रेवती
 const NAMAKARAN_MUNDAN_NAKSHATRAS = new Set([0, 3, 4, 6, 7, 11, 12, 13, 14, 16, 20, 21, 22, 23, 25, 26]);
 
-// रोहिणी, मृगशिरा, उत्तरा फाल्गुनी, हस्त, चित्रा, स्वाति, अनुराधा, उत्तराषाढ़ा, श्रवण, धनिष्ठा, शतभिषा, उत्तर भाद्रपद, रेवती
-const BHOOMI_PUJAN_NAKSHATRAS = new Set([3, 4, 11, 12, 13, 14, 16, 20, 21, 22, 23, 25, 26]);
+// ध्रुव, मृदु, शतभिषा, स्वाति, धनिष्ठा, हस्त, पुष्य (मुहूर्त चिन्तामणि 12.15); श्रवण नहीं
+const BHOOMI_PUJAN_NAKSHATRAS = new Set([3, 4, 7, 11, 12, 13, 14, 16, 20, 22, 23, 25, 26]);
 
 // Tithi 1..15 within Paksha (15 = Purnima in Shukla, Amavasya in Krishna)
 const VIVAH_TITHIS = new Set([2, 3, 5, 7, 8, 10, 11, 12, 13]);
@@ -522,6 +522,8 @@ function readSegment(
     if (!GRIHA_TITHIS.has(pakshaTithi)) return null;
     if (!GRIHA_PRAVESH_NAKSHATRAS.has(seg.nakshatra)) return null;
     if (!isShukla && pakshaTithi > 10) return null;
+    // चैत्र और आषाढ़ वर्जित (मुहूर्त चिन्तामणि 13.4 और टीका)
+    if (p.purnimantaMonthHi === 'चैत्र' || p.purnimantaMonthHi === 'आषाढ़') return null;
 
     eligible = true;
     if (isShukla) score += 10;

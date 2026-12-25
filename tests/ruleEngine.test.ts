@@ -34,7 +34,8 @@ const BEFORE: Record<string, number> = {
   "kemadruma:cancelled": 119,
   "kemadruma:full": 1,
   "neecha-bhanga:full": 75,
-  "neecha-bhanga:partial": 72,
+  // 72 से 74: स्वामी की विशेष दृष्टि भी गिनी (फलदीपिका 7.28)
+  "neecha-bhanga:partial": 74,
   "pancha-mahapurusha:full": 77,
   "pancha-mahapurusha:partial": 20,
   "parivartana-yoga:full": 120,

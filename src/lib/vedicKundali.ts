@@ -1020,7 +1020,9 @@ export function calculateVedicKundali(params: {
     const dispAspectsDebil =
       disp &&
       (disp.rashiIndex === pl.rashiIndex ||
-        getHouseFromSign(pl.rashiIndex, disp.rashiIndex) === 7);
+        [7, ...(({ mars: [4, 8], jupiter: [5, 9], saturn: [3, 10] } as Partial<Record<PlanetKey, number[]>>)[disp.key] ?? [])].includes(
+          getHouseFromSign(pl.rashiIndex, disp.rashiIndex)
+        ));
 
     const exaltedInD9 = plMeta.exaltedRashi === pl.navamshaRashiIndex;
 
