@@ -1,0 +1,53 @@
+{
+  "muntha": [
+    {"verse": 5, "tone": "good", "hi": "विरोध घटता है, मन खुश रहता है, लाभ और असर बढ़ता है।", "en": "Opposition eases, the mind is happy, gains and influence grow."},
+    {"verse": 6, "tone": "good", "hi": "अपने उत्साह से पैसा, नाम, अपनों का सम्मान और अच्छी सेहत।", "en": "Money through your own drive, a good name, family respect and good health."},
+    {"verse": 7, "tone": "good", "hi": "अपनी हिम्मत से पैसा, नाम और भाई-बहन का सुख।", "en": "Money and name through courage, and happiness with siblings."},
+    {"verse": 8, "tone": "care", "hi": "शरीर और मन थके, अपनों से अनबन और काम में सुस्ती।", "en": "Tired body and mind, friction with family and slow work."},
+    {"verse": 9, "tone": "good", "hi": "अच्छी सूझ-बूझ, संतान का सुख, पैसा और असर।", "en": "Clear thinking, joy from children, money and influence."},
+    {"verse": 10, "tone": "care", "hi": "कमज़ोरी, विरोध और खर्च; अपने फ़ैसले सोचकर लें।", "en": "Weakness, opposition and cost; think before deciding."},
+    {"verse": 11, "tone": "care", "hi": "जीवनसाथी या अपनों से दुख, उत्साह और पैसे में कमी।", "en": "Hurt from partner or family, less drive and money."},
+    {"verse": 12, "tone": "care", "hi": "चोरी, बीमारी और खर्च से सावधान; दूर जाना पड़ सकता है।", "en": "Guard against theft, illness and cost; you may have to travel far."},
+    {"verse": 13, "tone": "good", "hi": "अधिकार, पैसा, संतान का सुख और भाग्य का साथ।", "en": "Authority, money, joy from children and good fortune."},
+    {"verse": 14, "tone": "good", "hi": "बड़ों की कृपा, अच्छे काम पूरे, नाम, पैसा और पद।", "en": "Favour from seniors, good work completed, name, money and position."},
+    {"verse": 15, "tone": "good", "hi": "आराम, अच्छी सेहत, मित्र, पैसा और मन की इच्छा पूरी।", "en": "Comfort, good health, friends, money and wishes fulfilled."},
+    {"verse": 16, "tone": "care", "hi": "खर्च ज़्यादा, गलत संगत और मेहनत का कम फल।", "en": "High expenses, wrong company and little return for effort."}
+  ],
+  "varshesh": {
+    "sun": {
+      "strong": {"verse": 15, "hi": "पद, पैसा, परिवार का सुख और समाज में मान।", "en": "Position, money, family happiness and social respect."},
+      "middle": {"verse": 16, "hi": "फल आधा मिलता है; अपनों से बहस और जगह बदलने से सँभलें।", "en": "Half the good results; watch for family arguments and a change of place."},
+      "weak": {"verse": 17, "hi": "दूर जाना, खर्च और सुस्ती; पिता और बड़ों से बात बनाए रखें।", "en": "Travel, expense and low energy; keep good terms with father and elders."}
+    },
+    "moon": {
+      "strong": {"verse": 19, "hi": "पैसा, घर, मित्र और हर तरह का सुख।", "en": "Money, home, friends and all-round comfort."},
+      "middle": {"verse": 20, "hi": "सुख कम, जगह बदल सकती है; सर्दी-खाँसी का ध्यान रखें।", "en": "Less comfort, a possible move; guard against cough and cold."},
+      "weak": {"verse": 21, "hi": "सर्दी, चोरी और अपनों से अनबन से सावधान।", "en": "Guard against colds, theft and family friction."}
+    },
+    "mars": {
+      "strong": {"verse": 22, "hi": "नाम, जीत, नेतृत्व और पैसा।", "en": "Name, victory, leadership and money."},
+      "middle": {"verse": 23, "hi": "गुस्सा और चोट से बचें; थोड़ा सुख और अधिकार रहता है।", "en": "Avoid anger and injury; some comfort and authority remain."},
+      "weak": {"verse": 24, "hi": "झगड़ा, आग, चोरी और झूठे आरोप से सावधान; काम में रुकावट।", "en": "Guard against quarrels, fire, theft and false blame; hurdles in work."}
+    },
+    "mercury": {
+      "strong": {"verse": 25, "hi": "बातचीत, लिखने और हिसाब में जीत; पैसा और बड़ा पद।", "en": "Success in speech, writing and accounts; money and a senior role."},
+      "middle": {"verse": 26, "hi": "फल आधा; यात्रा और व्यापार से चलता है।", "en": "Half the good results; travel and trade keep things moving."},
+      "weak": {"verse": 27, "hi": "बोली से मान घट सकता है; झूठी गवाही और गलत कागज़ से बचें।", "en": "Words may cost you respect; avoid false testimony and wrong papers."}
+    },
+    "jupiter": {
+      "strong": {"verse": 28, "hi": "परिवार का सुख, नाम, पैसा और लोगों का भरोसा।", "en": "Family happiness, a good name, money and people's trust."},
+      "middle": {"verse": 29, "hi": "ज्ञान बढ़ता है, बाकी फल आधा; बचत सँभालें।", "en": "Knowledge grows, other results are half; protect savings."},
+      "weak": {"verse": 30, "hi": "पैसा और सुख घटता है, अपनों से दूरी; सेहत सँभालें।", "en": "Money and comfort fall, distance from family; look after health."}
+    },
+    "venus": {
+      "strong": {"verse": 31, "hi": "अच्छी सेहत, सुख, पैसा और खुशी।", "en": "Good health, comfort, money and joy."},
+      "middle": {"verse": 32, "hi": "बँधी कमाई, छिपी चिंता; खर्च सोचकर करें।", "en": "Steady but small income and hidden worry; spend with care."},
+      "weak": {"verse": 33, "hi": "मन दुखी और काम अटकते हैं; रिश्तों में सब्र रखें।", "en": "A sad mind and stuck work; be patient in relationships."}
+    },
+    "saturn": {
+      "strong": {"verse": 34, "hi": "ज़मीन, घर, खेत और अपने योग्य पद।", "en": "Land, home, fields and a fitting position."},
+      "middle": {"verse": 35, "hi": "मेहनत ज़्यादा, लाभ साधारण।", "en": "More effort, ordinary gains."},
+      "weak": {"verse": 36, "hi": "काम में रुकावट, खर्च और अपनों से अनबन।", "en": "Hurdles in work, expense and friction with family."}
+    }
+  }
+}

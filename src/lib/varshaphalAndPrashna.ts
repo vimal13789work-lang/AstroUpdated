@@ -2,12 +2,19 @@ import { cityAtUtc, tzOffsetAtLocal } from './cityTime';
 import { attachPrashnaPlain, attachVarshaphalPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
+  PLANET_NAMES_EN,
   PLANET_NAMES_HI,
   RASHI_LORD_KEY,
   RASHI_NAMES_HI,
   signedAngleDiff,
   utcMsToCityDateParts,
 } from './jyotishCore';
+import { NILAKANTHI, munthaFal, yearLordFal, type RuleTone } from './bookRules';
+import type { ShastraSource } from './shastraSources';
+import {
+  type PanchaVargiya, type SahamaId, type Seven, type Strength, type WorkYoga, type YearCandidate, type YearRole,
+  isDayEntry, panchaVargiya, patyayini, placeFrom, sahamas, strengthOf, tajikaChart, wholeChartYoga, workYoga, yearLord,
+} from './tajika';
 import {
   KundaliData,
   KundaliPlanetPosition,
@@ -15,51 +22,16 @@ import {
   calculateVedicKundali,
 } from './vedicKundali';
 
-// Average daily speed order (fastest to slowest) for Tajika Itthasala / Ishrafa
-const PLANET_SPEED_RANK: Record<PlanetKey, number> = {
-  moon: 7,
-  mercury: 6,
-  venus: 5,
-  sun: 4,
-  mars: 3,
-  jupiter: 2,
-  saturn: 1,
-  rahu: 0,
-  ketu: 0,
-};
-
-// Classical Tajika Deeptamsha (Orb of influence in degrees)
-const TAJIKA_ORB_DEG: Record<PlanetKey, number> = {
-  sun: 15,
-  moon: 12,
-  mars: 8,
-  mercury: 7,
-  jupiter: 9,
-  venus: 7,
-  saturn: 9,
-  rahu: 8,
-  ketu: 8,
-};
-
-const DIGNITY_SCORE: Record<KundaliPlanetPosition['dignity'], number> = {
-  exalted: 20,
-  own: 16,
-  friend: 12,
-  neutral: 9,
-  enemy: 6,
-  debilitated: 3,
-};
-
 const MUDDA_ORDER: { key: PlanetKey; days: number; themeHi: string }[] = [
   { key: 'sun', days: 18, themeHi: 'आत्मविश्वास, नेतृत्व, सरकारी व उच्च कार्य' },
   { key: 'moon', days: 30, themeHi: 'मानसिक शांति, परिवार, यात्रा व जनसंपर्क' },
   { key: 'mars', days: 21, themeHi: 'साहस, भूमि-संपत्ति, ऊर्जा व त्वरित निर्णय' },
-  { key: 'rahu', days: 55, themeHi: 'नए प्रयोग, तकनीकी उन्नति व सावधानीपूर्ण निवेश' },
-  { key: 'jupiter', days: 49, themeHi: 'ज्ञान, समृद्धि, शुभ मांगलिक कार्य व मार्गदर्शन' },
-  { key: 'saturn', days: 58, themeHi: 'अनुशासन, दीर्घकालिक परिश्रम व स्थायी नींव' },
-  { key: 'mercury', days: 52, themeHi: 'बुद्धि, व्यापार, लेखन, संवाद व शिक्षा' },
+  { key: 'rahu', days: 54, themeHi: 'नए प्रयोग, तकनीकी उन्नति व सावधानीपूर्ण निवेश' },
+  { key: 'jupiter', days: 48, themeHi: 'ज्ञान, समृद्धि, शुभ मांगलिक कार्य व मार्गदर्शन' },
+  { key: 'saturn', days: 57, themeHi: 'अनुशासन, दीर्घकालिक परिश्रम व स्थायी नींव' },
+  { key: 'mercury', days: 51, themeHi: 'बुद्धि, व्यापार, लेखन, संवाद व शिक्षा' },
   { key: 'ketu', days: 21, themeHi: 'अध्यात्म, शोध, अंतर्दृष्टि व अनावश्यक मोह से मुक्ति' },
-  { key: 'venus', days: 61, themeHi: 'सुख-साधन, कला, दांपत्य सौहार्द व आर्थिक लाभ' },
+  { key: 'venus', days: 60, themeHi: 'सुख-साधन, कला, दांपत्य सौहार्द व आर्थिक लाभ' },
 ];
 
 const HI_MONTHS_SHORT = [
@@ -109,9 +81,14 @@ export interface MuddaDashaPeriod {
 export interface TajikaYogaFinding {
   id: string;
   nameHi: string;
+  nameEn: string;
   type: 'shubh' | 'neutral' | 'caution';
   summaryHi: string;
+  summaryEn: string;
 }
+
+export interface PatyayiniPeriod { who: Seven | 'lagna'; nameHi: string; nameEn: string; startDate: Date; endDate: Date; startLabelHi: string; endLabelHi: string; isCurrent: boolean }
+export interface SahamaReading { id: SahamaId; nameHi: string; nameEn: string; rashiNameHi: string; house: number; lordHi: string; lordEn: string; tone: RuleTone; textHi: string; textEn: string }
 
 export interface VarshaphalReport {
   /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
@@ -131,6 +108,8 @@ export interface VarshaphalReport {
     quality: 'uttam' | 'shubh' | 'caution';
     qualityLabelHi: string;
     interpretationHi: string;
+    interpretationEn: string;
+    source: ShastraSource;
   };
   varshesh: {
     planetKey: PlanetKey;
@@ -139,18 +118,41 @@ export interface VarshaphalReport {
     rashiNameHi: string;
     dignityLabelHi: string;
     reasonHi: string;
+    reasonEn: string;
+    /** 20 में से पंचवर्गी बल */
+    strength: number;
+    level: Strength;
+    parts: PanchaVargiya;
+    candidates: (YearCandidate & { nameHi: string; nameEn: string; roleHi: string; roleEn: string })[];
+    interpretationHi: string;
+    interpretationEn: string;
+    source: ShastraSource;
   };
+  /** असली सूर्योदय-सूर्यास्त से: वर्ष दिन में लगा या रात में */
+  isDayEntry: boolean;
+  /** नीलकण्ठी की मूल दशा; मुद्दा दशा उसके परिशिष्ट में है */
+  patyayini: PatyayiniPeriod[];
+  sahamas: SahamaReading[];
+  yearTone: RuleTone;
+  /** जन्म और वर्ष के बल की तुलना से साल का कौन सा हिस्सा भारी */
+  timingHi: string;
+  timingEn: string;
   tajikaYogas: TajikaYogaFinding[];
   muddaDashas: MuddaDashaPeriod[];
   activeMuddaDasha: MuddaDashaPeriod | null;
-  yearlyRatingScore: number; // 0..100
+  /** सिर्फ़ रंग और क्रम के लिए (78, 58, 38); नतीजा yearTone है */
+  yearlyRatingScore: number;
   yearlyRatingLabelHi: string;
+  yearlyRatingLabelEn: string;
   domains: {
     careerHi: string;
+    careerEn: string;
     financeHi: string;
+    financeEn: string;
     relationshipsHi: string;
-    healthHi: string;
+    relationshipsEn: string;
     remedyHi: string;
+    remedyEn: string;
   };
 }
 
@@ -224,85 +226,37 @@ function findSolarReturnLocalDate(
   };
 }
 
-function getMunthaGuidance(house: number): {
-  quality: 'uttam' | 'shubh' | 'caution';
-  qualityLabelHi: string;
-  interpretationHi: string;
-} {
-  if ([9, 10, 11].includes(house)) {
-    return {
-      quality: 'uttam',
-      qualityLabelHi: 'अति शुभ (उन्नति व लाभ)',
-      interpretationHi:
-        house === 11
-          ? 'मुंथा एकादश (लाभ) भाव में है — यह वर्ष आय वृद्धि, मनोकामना पूर्ति, नए मित्रों और बड़े लक्ष्यों की सिद्धि के लिए सर्वोत्तम माना जाता है।'
-          : house === 10
-          ? 'मुंथा दशम (कर्म) भाव में है — करियर में पदोन्नति, उच्च सम्मान, प्रशासनिक सफलता और नई जिम्मेदारियों का प्रबल योग है।'
-          : 'मुंथा नवम (भाग्य) भाव में है — भाग्य का पूर्ण सहयोग, धार्मिक यात्रा, उच्च शिक्षा और गुरुजनों से मार्गदर्शन प्राप्त होगा।',
-    };
-  }
-  if ([1, 2, 3, 5].includes(house)) {
-    return {
-      quality: 'shubh',
-      qualityLabelHi: 'शुभ व प्रगतिशील',
-      interpretationHi:
-        house === 1
-          ? 'मुंथा लग्न में स्थित है — आत्मबल, नई शुरुआत और व्यक्तिगत प्रभाव में स्पष्ट वृद्धि का वर्ष है।'
-          : house === 2
-          ? 'मुंथा धन भाव में है — संचित धन में वृद्धि, पारिवारिक सुख और मधुर वाणी से लाभ के योग हैं।'
-          : house === 3
-          ? 'मुंथा पराक्रम भाव में है — साहस, नए संपर्क, कला-कौशल और छोटी यात्राओं से सफलता मिलेगी।'
-          : 'मुंथा पंचम भाव में है — बुद्धि, रचनात्मकता, शिक्षा और संतान पक्ष से हर्ष व शुभ समाचार प्राप्त होंगे।',
-    };
-  }
-  return {
-    quality: 'caution',
-    qualityLabelHi: 'परिश्रम व धैर्य अपेक्षित',
-    interpretationHi:
-      house === 6
-        ? 'मुंथा षष्ठ भाव में है — प्रतिस्पर्धा व स्वास्थ्य में अनुशासन आवश्यक है; धैर्य और सेवा-भाव से विरोधियों पर विजय मिलेगी।'
-        : house === 7
-        ? 'मुंथा सप्तम भाव में है — साझेदारी और दांपत्य संवाद में विनम्रता रखें; जल्दबाज़ी में समझौते न करें।'
-        : house === 4
-        ? 'मुंथा चतुर्थ भाव में है — घरेलू शांति, माता के स्वास्थ्य और संपत्ति निर्णयों में अतिरिक्त सावधानी लाभकारी होगी।'
-        : house === 8
-        ? 'मुंथा अष्टम भाव में है — बड़े जोखिम वाले निवेश टालें; शोध, अध्यात्म और नियमित स्वास्थ्य जाँच से वर्ष सुरक्षित रहेगा।'
-        : 'मुंथा द्वादश भाव में है — अनावश्यक व्यय पर नियंत्रण रखें; विदेश कार्य, दान और ध्यान साधना से मानसिक शांति मिलेगी।',
-  };
-}
+const ROLE: Record<YearRole, readonly [string, string]> = {
+  'natal-lagna': ['जन्म लग्नेश', 'birth Lagna lord'],
+  'year-lagna': ['वर्ष लग्नेश', 'year Lagna lord'],
+  muntha: ['मुंथेश', 'Muntha lord'],
+  trirashi: ['त्रिराशिपति', 'Tri-rashi lord'],
+  'day-night': ['दिन-रात्रि स्वामी', 'day/night lord'],
+};
+const LEVEL: Record<Strength, readonly [string, string]> = { strong: ['बली', 'strong'], middle: ['मध्यम बली', 'of middle strength'], weak: ['कमज़ोर', 'weak'] };
 
-function detectTajikaAspect(
-  p1: KundaliPlanetPosition,
-  p2: KundaliPlanetPosition
-): {
-  type: 'itthasala' | 'ishrafa' | 'none';
-  aspectNameHi: string;
-} {
-  if (p1.key === p2.key) return { type: 'none', aspectNameHi: '' };
-  const houseDist = ((p2.rashiIndex - p1.rashiIndex + 12) % 12) + 1;
-  // Classical Tajika aspect houses: 1, 3, 5, 7, 9, 11 (friendly/conjunct) and 4, 10 (openly dynamic)
-  const isTajikaAspect = [1, 3, 4, 5, 7, 9, 10, 11].includes(houseDist);
-  if (!isTajikaAspect) return { type: 'none', aspectNameHi: '' };
+const WORK_YOGA: Record<Exclude<WorkYoga['id'], 'none'>, { hi: string; en: string; type: TajikaYogaFinding['type']; textHi: string; textEn: string }> = {
+  same: { hi: 'एक ही स्वामी', en: 'Same lord', type: 'shubh', textHi: 'आप और यह काम एक ही ग्रह के हाथ में हैं, सीधी कोशिश काम आती है।', textEn: 'You and this matter share one lord; direct effort works.' },
+  purna: { hi: 'पूर्ण इत्थशाल', en: 'Complete Itthashala', type: 'shubh', textHi: 'काम इसी साल पूरा होने का सबसे अच्छा संकेत।', textEn: 'The best sign that the matter completes this year.' },
+  itthashala: { hi: 'इत्थशाल', en: 'Itthashala', type: 'shubh', textHi: 'काम बनने का संकेत।', textEn: 'A sign that the matter succeeds.' },
+  nakta: { hi: 'नक्त', en: 'Nakta', type: 'neutral', textHi: 'काम किसी बीच के इंसान की मदद से बनेगा।', textEn: 'The matter succeeds through someone in between.' },
+  yamaya: { hi: 'यमया', en: 'Yamaya', type: 'neutral', textHi: 'काम किसी बड़े या अनुभवी की मदद से बनेगा।', textEn: 'The matter succeeds with help from a senior.' },
+  manau: { hi: 'मणऊ', en: 'Manau', type: 'caution', textHi: 'बनता काम बीच में रुक सकता है, दूसरा रास्ता तैयार रखें।', textEn: 'A forming matter may stop midway; keep a second plan.' },
+  ishrafa: { hi: 'ईसराफ', en: 'Ishrafa', type: 'caution', textHi: 'मौका निकल चुका या हाथ से फिसल सकता है, नई कोशिश करनी होगी।', textEn: 'The chance has passed or may slip; a fresh try is needed.' },
+};
 
-  const orb = (TAJIKA_ORB_DEG[p1.key] + TAJIKA_ORB_DEG[p2.key]) / 2;
-  const degDiff = Math.abs(p1.degreeInRashi - p2.degreeInRashi);
-  if (degDiff > orb) return { type: 'none', aspectNameHi: '' };
+const SAHAMA: Record<SahamaId, { hi: string; en: string; topicHi: string; topicEn: string }> = {
+  punya: { hi: 'पुण्य', en: 'Punya', topicHi: 'भाग्य और भलाई', topicEn: 'fortune and goodness' },
+  vidya: { hi: 'विद्या', en: 'Vidya', topicHi: 'पढ़ाई और ज्ञान', topicEn: 'study and knowledge' },
+  yashas: { hi: 'यश', en: 'Yashas', topicHi: 'नाम', topicEn: 'good name' },
+  artha: { hi: 'अर्थ', en: 'Artha', topicHi: 'पैसा', topicEn: 'money' },
+  putra: { hi: 'पुत्र', en: 'Putra', topicHi: 'संतान', topicEn: 'children' },
+  vivaha: { hi: 'विवाह', en: 'Vivaha', topicHi: 'विवाह', topicEn: 'marriage' },
+  roga: { hi: 'रोग', en: 'Roga', topicHi: 'सेहत', topicEn: 'health' },
+  'karya-siddhi': { hi: 'कार्यसिद्धि', en: 'Karya-siddhi', topicHi: 'काम पूरे होना', topicEn: 'completing work' },
+};
 
-  const faster =
-    PLANET_SPEED_RANK[p1.key] >= PLANET_SPEED_RANK[p2.key] ? p1 : p2;
-  const slower = faster.key === p1.key ? p2 : p1;
-
-  if (faster.degreeInRashi < slower.degreeInRashi) {
-    return {
-      type: 'itthasala',
-      aspectNameHi: `${faster.nameHi}–${slower.nameHi} इत्थसाल योग (कार्यसिद्धि)`,
-    };
-  }
-  return {
-    type: 'ishrafa',
-    aspectNameHi: `${faster.nameHi}–${slower.nameHi} इसराफ़ योग (प्रयास की आवश्यकता)`,
-  };
-}
+const YEAR_LABEL: Record<RuleTone, readonly [string, string]> = { good: ['अच्छा साल', 'A good year'], mixed: ['मिला-जुला साल', 'A mixed year'], care: ['सँभलकर चलने का साल', 'A year for care'] };
 
 function calculateVarshaphalCore(
   natalKundali: KundaliData,
@@ -324,114 +278,69 @@ function calculateVarshaphalCore(
   const munthaHouseInVarsha =
     ((munthaRashiIndex - varshaKundali.lagnaRashiIndex + 12) % 12) + 1;
   const munthaLordKey = RASHI_LORD_KEY[munthaRashiIndex];
-  const munthaGuidance = getMunthaGuidance(munthaHouseInVarsha);
+  const munthaLine = munthaFal(munthaHouseInVarsha);
 
-  // 2. Varshesh (Year Lord) selection among Pancha-Adhikaris
-  const natalLagneshKey = RASHI_LORD_KEY[natalKundali.lagnaRashiIndex];
-  const varshaLagneshKey = RASHI_LORD_KEY[varshaKundali.lagnaRashiIndex];
-  const isDayBirth = returnCityParts.hours >= 6 && returnCityParts.hours < 18;
-  const dinRatriKey: PlanetKey = isDayBirth ? 'sun' : 'moon';
+  // 2. वर्षेश: पाँच अधिकारियों में सबसे बली जो वर्ष लग्न को देखता हो (संज्ञातन्त्र, ग्रहाध्याय 60-64)
+  const sky = tajikaChart(varshaKundali);
+  const natalSky = tajikaChart(natalKundali);
+  const chosen = yearLord(sky, natalKundali.lagnaRashiIndex, munthaRashiIndex);
+  const varsheshPos = varshaKundali.planets.find((p) => p.key === chosen.planet)!;
+  const parts = panchaVargiya(sky, chosen.planet);
+  const level = strengthOf(parts.total);
+  const lordLine = yearLordFal(chosen.planet, level);
+  const whyHi = { strongest: 'पाँच अधिकारियों में सबसे बली और वर्ष लग्न को देखता है', aspect: 'बल बराबर, पर लग्न पर इसकी दृष्टि ज़्यादा', muntha: 'बल और दृष्टि से फ़ैसला न होने पर मुंथेश', 'none-sees': 'कोई अधिकारी लग्न को नहीं देखता, इसलिए सबसे बली' }[chosen.why];
+  const whyEn = { strongest: 'strongest of the five and aspects the year Lagna', aspect: 'equal in strength but aspects the Lagna more', muntha: 'Muntha lord, as strength and aspect did not decide', 'none-sees': 'none aspects the Lagna, so the strongest is taken' }[chosen.why];
 
-  const candidates: { key: PlanetKey; roleHi: string; bonus: number }[] = [
-    { key: munthaLordKey, roleHi: 'मुंथेश (मुंथा स्वामी)', bonus: 4 },
-    { key: varshaLagneshKey, roleHi: 'वर्ष लग्नेश', bonus: 4 },
-    { key: natalLagneshKey, roleHi: 'जन्म लग्नेश', bonus: 3 },
-    { key: dinRatriKey, roleHi: isDayBirth ? 'दिन-राशि स्वामी (सूर्य)' : 'रात्रि-राशि स्वामी (चन्द्र)', bonus: 2 },
-  ];
+  // साल का नतीजा: वर्षेश वर्ष और जन्म दोनों में बली हो, 6-8-12 या अस्त में न हो तो पूरा अच्छा (वर्षफल 13-14); बली वर्षेश मुंथा का दोष काटता है (मुथहाफल 23)
+  const bornLevel = strengthOf(panchaVargiya(natalSky, chosen.planet).total);
+  const bornWeak = bornLevel === 'weak';
+  const bornStrong = bornLevel === 'strong';
+  const lordHurt = [6, 8, 12].includes(varsheshPos.house) || varsheshPos.isCombust;
+  const lordVote = level === 'strong' ? (lordHurt || !bornStrong ? 0 : 1) : level === 'weak' ? -1 : 0;
+  // मुंथा को अपना स्वामी या शुभ ग्रह साथ बैठे या देखे तो बुरा फल घटता है (18-19)
+  const munthaLon = munthaRashiIndex * 30 + (natalKundali.lagnaLon % 30);
+  const munthaHelped = [...new Set<Seven>([munthaLordKey as Seven, 'jupiter', 'venus', 'mercury'])].some((p) => [1, 3, 5, 9, 11].includes(placeFrom(sky.lon[p], munthaLon)));
+  const munthaTone: RuleTone = munthaLine.tone === 'care' && munthaHelped ? 'mixed' : munthaLine.tone;
+  const yearTone: RuleTone = lordVote === 1 ? 'good' : lordVote === -1 ? (munthaTone === 'good' ? 'mixed' : 'care') : 'mixed';
 
-  const varshaLagneshPos = varshaKundali.planets.find(
-    (p) => p.key === varshaLagneshKey
-  )!;
+  // जन्म और वर्ष के बल की तुलना (मुथहाफल 33)
+  const [timingHi, timingEn] =
+    bornStrong && level === 'weak'
+      ? ['साल का आख़िरी हिस्सा ज़्यादा सँभालें।', 'Take more care in the last part of the year.']
+      : bornWeak && level === 'strong'
+        ? ['साल की शुरुआत भारी, आगे हल्का होता जाएगा।', 'The start is heavy; it eases later.']
+        : ['असर पूरे साल लगभग एक सा रहेगा।', 'The effect stays about the same all year.'];
 
-  let bestCandidate = candidates[0];
-  let bestScore = -1;
-
-  for (const cand of candidates) {
-    const pos = varshaKundali.planets.find((p) => p.key === cand.key);
-    if (!pos) continue;
-    const aspectCheck = detectTajikaAspect(pos, varshaLagneshPos);
-    const aspectBonus =
-      cand.key === varshaLagneshKey
-        ? 5
-        : aspectCheck.type === 'itthasala'
-        ? 6
-        : aspectCheck.type === 'ishrafa'
-        ? 2
-        : 0;
-    const kendraBonus = [1, 4, 7, 10].includes(pos.house)
-      ? 5
-      : [5, 9, 11].includes(pos.house)
-      ? 4
-      : [6, 8, 12].includes(pos.house)
-      ? -3
-      : 1;
-    const score = DIGNITY_SCORE[pos.dignity] + aspectBonus + kendraBonus + cand.bonus;
-    if (score > bestScore) {
-      bestScore = score;
-      bestCandidate = cand;
-    }
-  }
-
-  const varsheshPos =
-    varshaKundali.planets.find((p) => p.key === bestCandidate.key) ??
-    varshaKundali.planets[0];
-
-  // 3. Tajika Yogas (Lagnesh, Varshesh, Tenth Lord, Moon)
-  const tajikaYogas: TajikaYogaFinding[] = [];
-  const moonPos = varshaKundali.planets.find((p) => p.key === 'moon')!;
-  const tenthRashi = (varshaKundali.lagnaRashiIndex + 9) % 12;
-  const tenthLordKey = RASHI_LORD_KEY[tenthRashi];
-  const tenthLordPos = varshaKundali.planets.find((p) => p.key === tenthLordKey)!;
-
-  const lagnaCareerAspect = detectTajikaAspect(varshaLagneshPos, tenthLordPos);
-  if (lagnaCareerAspect.type === 'itthasala') {
-    tajikaYogas.push({
-      id: 'itthasala-career',
-      nameHi: lagnaCareerAspect.aspectNameHi,
-      type: 'shubh',
-      summaryHi:
-        'वर्ष लग्नेश और दशमेश के मध्य शुभ इत्थसाल योग बन रहा है — करियर, मान-सम्मान और लक्ष्य-सिद्धि के लिए उत्कृष्ट संकेत।',
-    });
-  } else if (lagnaCareerAspect.type === 'ishrafa') {
-    tajikaYogas.push({
-      id: 'ishrafa-career',
-      nameHi: lagnaCareerAspect.aspectNameHi,
-      type: 'caution',
-      summaryHi:
-        'लग्नेश और कर्मेश के बीच इसराफ़ संबंध है — सफलता के लिए समय पर निर्णय और निरंतर अनुशासन आवश्यक रहेगा।',
-    });
-  }
-
-  const moonVarsheshAspect = detectTajikaAspect(moonPos, varsheshPos);
-  if (moonVarsheshAspect.type === 'itthasala') {
-    tajikaYogas.push({
-      id: 'kamboola-check',
-      nameHi: `कम्बूल / चन्द्र–वर्षेश इत्थसाल (${varsheshPos.nameHi})`,
-      type: 'shubh',
-      summaryHi:
-        'चन्द्रमा का वर्षेश के साथ शुभ ताजिक संबंध बन रहा है — यह वर्ष भर मानसिक संतोष, सहयोग और आर्थिक प्रवाह बढ़ाता है।',
-    });
-  }
-
-  const jupiterPos = varshaKundali.planets.find((p) => p.key === 'jupiter')!;
-  if ([1, 4, 5, 7, 9, 10, 11].includes(jupiterPos.house)) {
-    tajikaYogas.push({
-      id: 'varsha-guru-bal',
-      nameHi: `बृहस्पति शुभ स्थिति (भाव ${jupiterPos.house})`,
-      type: 'shubh',
-      summaryHi: `वर्ष कुंडली में गुरु ${jupiterPos.rashiNameHi} राशि (भाव ${jupiterPos.house}) में होकर ज्ञान, शुभ कार्य और सुरक्षा कवच प्रदान कर रहे हैं।`,
-    });
-  }
-
-  if (tajikaYogas.length === 0) {
-    tajikaYogas.push({
-      id: 'balanced-tajika',
-      nameHi: 'संतुलित ताजिक ग्रह-विन्यास',
-      type: 'neutral',
-      summaryHi:
-        'इस वर्ष में किसी उग्र दोष के बजाय क्रमिक परिश्रम, नियमित योजना और मुंथा-बल के अनुसार स्थिर परिणाम मिलेंगे।',
-    });
-  }
+  // 3. योग: लग्नेश के साथ काम (10), लाभ (11) और साझेदारी (7) के स्वामी
+  const lordOfHouse = (h: number) => RASHI_LORD_KEY[(varshaKundali.lagnaRashiIndex + h - 1) % 12] as Seven;
+  const read = (id: string, house: number, hi: string, en: string) => {
+    const y = workYoga(sky, lordOfHouse(1), lordOfHouse(house));
+    if (y.id === 'none') return { finding: null, hi: 'इस साल अलग से कोई योग नहीं, अपनी दशा में मेहनत से फल मिलेगा।', en: 'No special yoga this year; steady effort in its period brings results.' };
+    const w = WORK_YOGA[y.id];
+    const mild = y.id === 'ishrafa' && !y.harm;
+    const textHi = mild ? 'मौका आगे निकल गया है, पर शुभ ग्रह से है, इसलिए नुकसान नहीं।' : w.textHi + (y.kamboola ? ' चन्द्र भी साथ है (कम्बूल), फल और अच्छा।' : '');
+    const textEn = mild ? 'The chance has moved on, but through benefics, so there is no loss.' : w.textEn + (y.kamboola ? ' The Moon joins too (Kamboola), which improves it.' : '');
+    const viaHi = y.via ? `, बीच में ${PLANET_NAMES_HI[y.via]}` : '';
+    const viaEn = y.via ? `, through ${PLANET_NAMES_EN[y.via]}` : '';
+    const finding: TajikaYogaFinding = {
+      id, type: mild ? 'neutral' : w.type,
+      nameHi: `${hi}: ${w.hi}${y.kamboola ? ' + कम्बूल' : ''} (${PLANET_NAMES_HI[lordOfHouse(1)]}–${PLANET_NAMES_HI[lordOfHouse(house)]}${viaHi})`,
+      nameEn: `${en}: ${w.en}${y.kamboola ? ' + Kamboola' : ''} (${PLANET_NAMES_EN[lordOfHouse(1)]}–${PLANET_NAMES_EN[lordOfHouse(house)]}${viaEn})`,
+      summaryHi: textHi, summaryEn: textEn,
+    };
+    return { finding, hi: textHi, en: textEn };
+  };
+  const career = read('work', 10, 'काम', 'Work');
+  const money = read('gain', 11, 'लाभ', 'Gains');
+  const partner = read('partner', 7, 'साझेदारी व विवाह', 'Partnership and marriage');
+  const tajikaYogas: TajikaYogaFinding[] = [career, money, partner].flatMap((x) => (x.finding ? [x.finding] : []));
+  const whole = wholeChartYoga(sky);
+  if (whole)
+    tajikaYogas.unshift(
+      whole === 'ikkabala'
+        ? { id: whole, type: 'shubh', nameHi: 'इक्कबाल योग', nameEn: 'Ikkabala Yoga', summaryHi: 'सब ग्रह मज़बूत जगहों पर हैं, सुख और बढ़त का साल।', summaryEn: 'All planets are in strong places; a year of comfort and growth.' }
+        : { id: whole, type: 'caution', nameHi: 'इन्दुवार योग', nameEn: 'Induvara Yoga', summaryHi: 'सब ग्रह कमज़ोर जगहों पर हैं, बड़े फ़ैसले सोचकर लें।', summaryEn: 'All planets are in weak places; think before big decisions.' }
+    );
 
   // 4. Mudda (Varsha Vimshottari) 365-day Dasha starting from Natal Moon Nakshatra Lord
   const natalMoon = natalKundali.planets.find((p) => p.key === 'moon');
@@ -454,11 +363,13 @@ function calculateVarshaphalCore(
     ...MUDDA_ORDER.slice(0, Math.max(0, startIdxInMudda)),
   ];
 
+  // 360 भाग असली साल पर बराबर फैलते हैं, ताकि आख़िरी दिन भी किसी दशा में हों
+  const yearMs = 365.256363 * 86400000;
   let cursorMs = returnDate.getTime();
   const todayMs = todayDate.getTime();
   const muddaDashas: MuddaDashaPeriod[] = rotatedMudda.map((entry) => {
     const start = new Date(cursorMs);
-    const end = new Date(cursorMs + entry.days * 86400000);
+    const end = new Date(cursorMs + (entry.days / 360) * yearMs);
     cursorMs = end.getTime();
     const isCurrent = todayMs >= start.getTime() && todayMs < end.getTime();
     return {
@@ -476,42 +387,37 @@ function calculateVarshaphalCore(
 
   const activeMuddaDasha = muddaDashas.find((m) => m.isCurrent) ?? null;
 
-  // 5. Overall Yearly Score & Domain Guidance
-  const munthaScore =
-    munthaGuidance.quality === 'uttam'
-      ? 34
-      : munthaGuidance.quality === 'shubh'
-      ? 26
-      : 16;
-  const varsheshScore = Math.min(34, DIGNITY_SCORE[varsheshPos.dignity] + 12);
-  const yogaScore = Math.min(
-    32,
-    18 + tajikaYogas.filter((y) => y.type === 'shubh').length * 7
-  );
-  const yearlyRatingScore = Math.max(42, Math.min(96, munthaScore + varsheshScore + yogaScore));
-  const yearlyRatingLabelHi =
-    yearlyRatingScore >= 80
-      ? 'अति उत्तम वर्ष'
-      : yearlyRatingScore >= 66
-      ? 'शुभ एवं प्रगतिशील वर्ष'
-      : 'संयम व परिश्रम से सफलता का वर्ष';
+  let edge = returnDate.getTime();
+  const patyayiniPeriods = patyayini(sky).map(({ who, share }): PatyayiniPeriod => {
+    const startDate = new Date(edge);
+    edge += share * yearMs;
+    const endDate = new Date(edge);
+    const label = (d: Date) => formatCityDateHi(d.getTime(), cityAtUtc(city, d.getTime()).tzOffset);
+    return {
+      who, startDate, endDate, startLabelHi: label(startDate), endLabelHi: label(endDate),
+      nameHi: who === 'lagna' ? 'लग्न' : PLANET_NAMES_HI[who], nameEn: who === 'lagna' ? 'Lagna' : PLANET_NAMES_EN[who],
+      isCurrent: todayMs >= startDate.getTime() && todayMs < endDate.getTime(),
+    };
+  });
 
+  const sahamaReadings = sahamas(sky).map(({ id, lon, lord, tone }): SahamaReading => {
+    const m = SAHAMA[id];
+    return {
+      id, tone, nameHi: m.hi, nameEn: m.en, rashiNameHi: RASHI_NAMES_HI[Math.floor(lon / 30) % 12], house: placeFrom(varshaKundali.lagnaLon, lon),
+      lordHi: PLANET_NAMES_HI[lord], lordEn: PLANET_NAMES_EN[lord],
+      textHi: `${m.topicHi}: ${tone === 'good' ? 'अच्छा साथ' : tone === 'mixed' ? 'मिला-जुला' : 'ध्यान रखें'}`,
+      textEn: `${m.topicEn}: ${tone === 'good' ? 'well supported' : tone === 'mixed' ? 'mixed' : 'needs care'}`,
+    };
+  });
+
+  // 5. साल का नतीजा
+  const yearlyRatingScore = { good: 78, mixed: 58, care: 38 }[yearTone];
   const domains = {
-    careerHi: `वर्षेश ${varsheshPos.nameHi} (भाव ${varsheshPos.house}, ${varsheshPos.rashiNameHi}) एवं मुंथा (भाव ${munthaHouseInVarsha}) के प्रभाव से कार्यक्षेत्र में ${
-      munthaGuidance.quality === 'uttam'
-        ? 'पदोन्नति, विस्तार और नए उत्तरदायित्व प्राप्त होने के सशक्त संकेत हैं।'
-        : munthaGuidance.quality === 'shubh'
-        ? 'स्थिर प्रगति, नए कौशल और विश्वसनीय सहयोग से लाभ मिलेगा।'
-        : 'रणनीतिक धैर्य और कार्य की गुणवत्ता पर ध्यान देने से वर्ष के उत्तरार्ध में सफलता मिलेगी।'
-    }`,
-    financeHi: `वर्ष कुंडली के लाभ व धन भावों के अनुसार नियमित बचत और ${
-      yearlyRatingScore >= 72
-        ? 'नए आय स्रोतों से आर्थिक संतोष बढ़ेगा।'
-        : 'सोच-समझकर किए गए निवेशों से आर्थिक संतुलन बना रहेगा; अनावश्यक जोखिम टालें।'
-    }`,
-    relationshipsHi: `चन्द्रमा (${moonPos.rashiNameHi}, भाव ${moonPos.house}) व गुरु (${jupiterPos.rashiNameHi}) की स्थिति से परिवार में संवाद, सहयोग और मांगलिक अवसरों का सुखद वातावरण बनेगा।`,
-    healthHi: `वर्ष लग्न ${varshaKundali.lagnaRashiNameHi} के अनुरूप नियमित प्राणायाम, सूर्योदय के समय जल सेवन और संतुलित दिनचर्या से ऊर्जा व रोग-प्रतिरोधक क्षमता सुदृढ़ रहेगी।`,
-    remedyHi: `वर्षेश ${varsheshPos.nameHi} के वार को श्रद्धापूर्वक दीपक प्रज्वलन, मंत्र जप तथा निर्धन को अन्न/वस्त्र दान करने से इस वर्ष के शुभ फलों में वृद्धि होगी।`,
+    careerHi: career.hi, careerEn: career.en,
+    financeHi: money.hi, financeEn: money.en,
+    relationshipsHi: partner.hi, relationshipsEn: partner.en,
+    remedyHi: `वर्षेश ${PLANET_NAMES_HI[chosen.planet]} के दिन किसी ज़रूरतमंद को अन्न या वस्त्र दें (परंपरा से)।`,
+    remedyEn: `On the day of the year lord ${PLANET_NAMES_EN[chosen.planet]}, give food or clothes to someone in need (by tradition).`,
   };
 
   return {
@@ -527,7 +433,11 @@ function calculateVarshaphalCore(
       houseInVarsha: munthaHouseInVarsha,
       lordKey: munthaLordKey,
       lordNameHi: PLANET_NAMES_HI[munthaLordKey],
-      ...munthaGuidance,
+      quality: munthaTone === 'good' ? ([9, 10, 11].includes(munthaHouseInVarsha) ? 'uttam' : 'shubh') : 'caution',
+      qualityLabelHi: munthaTone === 'good' ? 'अच्छी जगह' : munthaTone === 'mixed' ? 'कठिन जगह, पर शुभ ग्रह का साथ' : 'सावधानी वाली जगह',
+      interpretationHi: `मुंथा भाव ${munthaHouseInVarsha} में: ${munthaLine.hi}${munthaTone !== munthaLine.tone ? ' शुभ ग्रह या अपने स्वामी के साथ से असर घटता है।' : ''}`,
+      interpretationEn: `Muntha in house ${munthaHouseInVarsha}: ${munthaLine.en}${munthaTone !== munthaLine.tone ? ' Support from a benefic or its own lord softens this.' : ''}`,
+      source: NILAKANTHI(`मुथहाफल ${munthaLine.verse}`, `Muntha chapter, v. ${munthaLine.verse}`),
     },
     varshesh: {
       planetKey: varsheshPos.key,
@@ -535,13 +445,28 @@ function calculateVarshaphalCore(
       houseInVarsha: varsheshPos.house,
       rashiNameHi: varsheshPos.rashiNameHi,
       dignityLabelHi: varsheshPos.dignityLabelHi,
-      reasonHi: `${bestCandidate.roleHi} के रूप में सर्वोच्च ताजिक बल प्राप्त`,
+      reasonHi: `${chosen.roles.map((r) => ROLE[r][0]).join(' और ')}; ${whyHi}। पंचवर्गी बल 20 में से ${parts.total.toFixed(1)} (${LEVEL[level][0]})${lordHurt ? `; ${varsheshPos.isCombust ? 'अस्त' : `भाव ${varsheshPos.house} में`} होने से फल घटा` : ''}; जन्म में ${LEVEL[bornLevel][0]}`,
+      reasonEn: `${chosen.roles.map((r) => ROLE[r][1]).join(' and ')}; ${whyEn}. Five-fold strength ${parts.total.toFixed(1)} of 20 (${LEVEL[level][1]})${lordHurt ? `; reduced, being ${varsheshPos.isCombust ? 'combust' : `in house ${varsheshPos.house}`}` : ''}; ${LEVEL[bornLevel][1]} at birth`,
+      strength: parts.total,
+      level,
+      parts,
+      candidates: chosen.candidates.map((x) => ({ ...x, nameHi: PLANET_NAMES_HI[x.planet], nameEn: PLANET_NAMES_EN[x.planet], roleHi: ROLE[x.role][0], roleEn: ROLE[x.role][1] })),
+      interpretationHi: lordLine.hi,
+      interpretationEn: lordLine.en,
+      source: NILAKANTHI(`वर्षफल ${lordLine.verse}`, `year-lord chapter, v. ${lordLine.verse}`),
     },
     tajikaYogas,
     muddaDashas,
     activeMuddaDasha,
+    isDayEntry: isDayEntry(sky),
+    patyayini: patyayiniPeriods,
+    sahamas: sahamaReadings,
+    yearTone,
+    timingHi,
+    timingEn,
     yearlyRatingScore,
-    yearlyRatingLabelHi,
+    yearlyRatingLabelHi: YEAR_LABEL[yearTone][0],
+    yearlyRatingLabelEn: YEAR_LABEL[yearTone][1],
     domains,
   };
 }
@@ -772,21 +697,17 @@ function calculatePrashnaKundaliCore(params: {
       `लग्नेश और कार्येश दोनों ${lagnesh.nameHi} हैं — प्रश्नकर्ता और लक्ष्य के बीच प्रत्यक्ष संबंध है।`
     );
   } else {
-    const aspect = detectTajikaAspect(lagnesh, karyesh);
-    if (aspect.type === 'itthasala') {
-      score += 18;
-      factorsHi.push(
-        `लग्नेश (${lagnesh.nameHi}) और कार्येश (${karyesh.nameHi}) के बीच शुभ इत्थसाल योग है — कार्यसिद्धि का प्रबल संकेत।`
-      );
-    } else if (aspect.type === 'ishrafa') {
-      score -= 6;
-      factorsHi.push(
-        `लग्नेश (${lagnesh.nameHi}) और कार्येश (${karyesh.nameHi}) के मध्य इसराफ़ संबंध है — अवसर छूटने न दें, अतिरिक्त प्रयास आवश्यक है।`
-      );
-    } else {
+    // वही ताजिक नियम जो वर्षफल में (षोडशयोग 18-31)
+    const y = workYoga(tajikaChart(prashnaKundali), lagnesh.key as Seven, karyesh.key as Seven);
+    if (y.id === 'none') {
       factorsHi.push(
         `लग्नेश (${lagnesh.nameHi}, भाव ${lagnesh.house}) और कार्येश (${karyesh.nameHi}, भाव ${karyesh.house}) स्वतंत्र स्थित हैं — स्पष्ट योजना से गति बनेगी।`
       );
+    } else {
+      const w = WORK_YOGA[y.id];
+      const mild = y.id === 'ishrafa' && !y.harm;
+      score += y.id === 'purna' ? 22 : y.id === 'itthashala' ? (y.kamboola ? 22 : 18) : w.type === 'neutral' ? 10 : mild ? 0 : -8;
+      factorsHi.push(`लग्नेश ${lagnesh.nameHi} और कार्येश ${karyesh.nameHi} में ${w.hi} योग${y.kamboola ? ' (कम्बूल सहित)' : ''}: ${mild ? 'मौका आगे निकल गया, पर नुकसान नहीं।' : w.textHi}`);
     }
   }
 

@@ -2,6 +2,7 @@ import { KundaliLinkStrip } from '../common/KundaliLinkStrip';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
+import { GocharFalCard } from './GocharFalCard';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { RASHI_NAMES_HI, type PlanetKey } from '../../lib/vedicKundali';
 import {
@@ -434,6 +435,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
       {/* SECTION 1: VIMSHOTTARI DASHA & 7-PLANET GOCHAR */}
       {section === 'dasha-gochar' && (
         <div className="flex flex-col gap-gutter-xl">
+          <GocharFalCard />
           {/* 120-Year Proportional Vimshottari Bar + Audio Companion */}
           <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
             <header className="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-sm">
@@ -881,15 +883,15 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                   {isEn ? 'Varshesh (Year Lord)' : 'वर्षेश (वर्ष स्वामी)'}
                 </span>
                 <span className="font-title text-title-md text-light-tertiary dark:text-dark-tertiary">
-                  {varshaphal.varshesh.planetNameHi}
+                  {isEn ? PLANET_NAME_EN[varshaphal.varshesh.planetKey] : varshaphal.varshesh.planetNameHi} · {varshaphal.varshesh.strength.toFixed(1)}/20
                 </span>
               </div>
               <div className="p-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
                 <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block">
-                  {isEn ? 'Annual Index' : 'वार्षिक सूचकांक'}
+                  {isEn ? 'This year' : 'यह साल'}
                 </span>
-                <span className="font-mono text-title-md tabular-nums text-light-secondary dark:text-dark-secondary">
-                  {varshaphal.yearlyRatingScore}/100 · {varshaphal.yearlyRatingLabelHi}
+                <span className="font-title text-title-md text-light-secondary dark:text-dark-secondary">
+                  {isEn ? varshaphal.yearlyRatingLabelEn : varshaphal.yearlyRatingLabelHi}
                 </span>
               </div>
             </div>
@@ -902,25 +904,72 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                 ariaLabel={`Varshaphal chart for ${targetYear}`}
               />
               <div className="flex flex-col gap-gutter-sm text-body-sm">
-                <p className="text-light-on-surface dark:text-dark-on-surface">{varshaphal.muntha.interpretationHi}</p>
                 <PlainMeaning reading={varshaphal.plain} />
-                <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  <strong className="text-light-on-surface dark:text-dark-on-surface">
-                    {isEn ? 'Career:' : 'करियर:'}
-                  </strong>{' '}
-                  {varshaphal.domains.careerHi}
+                <p className="text-light-on-surface dark:text-dark-on-surface">
+                  <strong>{isEn ? `Year lord ${PLANET_NAME_EN[varshaphal.varshesh.planetKey]}: ` : `वर्षेश ${varshaphal.varshesh.planetNameHi}: `}</strong>
+                  {isEn ? varshaphal.varshesh.interpretationEn : varshaphal.varshesh.interpretationHi}
+                </p>
+                <p className="text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? varshaphal.muntha.interpretationEn : varshaphal.muntha.interpretationHi}
                 </p>
                 <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  <strong className="text-light-on-surface dark:text-dark-on-surface">
-                    {isEn ? 'Finance:' : 'आर्थिक:'}
-                  </strong>{' '}
-                  {varshaphal.domains.financeHi}
+                  {isEn ? varshaphal.timingEn : varshaphal.timingHi}
                 </p>
+                {([
+                  ['Work', 'काम', varshaphal.domains.careerEn, varshaphal.domains.careerHi],
+                  ['Gains', 'लाभ', varshaphal.domains.financeEn, varshaphal.domains.financeHi],
+                  ['Partnership', 'साझेदारी', varshaphal.domains.relationshipsEn, varshaphal.domains.relationshipsHi],
+                ] as const).map(([en, hi, textEn, textHi]) => (
+                  <p key={en} className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <strong className="text-light-on-surface dark:text-dark-on-surface">{isEn ? en : hi}:</strong> {isEn ? textEn : textHi}
+                  </p>
+                ))}
                 <p className="text-light-tertiary dark:text-dark-tertiary">
-                  {varshaphal.domains.remedyHi}
+                  {isEn ? varshaphal.domains.remedyEn : varshaphal.domains.remedyHi}
                 </p>
               </div>
             </div>
+
+            <details data-varsha-basis className="rounded border border-light-outline-variant dark:border-dark-outline-variant px-gutter-sm text-body-sm">
+              <summary className="min-h-[44px] flex items-center cursor-pointer font-bold text-light-on-surface dark:text-dark-on-surface">
+                {isEn ? 'How this was worked out' : 'यह कैसे निकला'}
+              </summary>
+              <div className="pb-3 flex flex-col gap-gutter-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <p>
+                  {isEn ? `${varshaphal.varshesh.reasonEn}.` : `${varshaphal.varshesh.reasonHi}।`} {isEn ? 'The year began by ' : 'वर्ष '}
+                  {varshaphal.isDayEntry ? (isEn ? 'day.' : 'दिन में लगा।') : isEn ? 'night.' : 'रात में लगा।'}
+                </p>
+                <ul className="flex flex-col gap-1">
+                  {varshaphal.varshesh.candidates.map((x) => (
+                    <li key={x.role}>
+                      {isEn ? `${x.roleEn}: ${x.nameEn}` : `${x.roleHi}: ${x.nameHi}`} · {x.strength.toFixed(1)}/20 ·{' '}
+                      {x.seesLagna ? (isEn ? 'aspects the Lagna' : 'लग्न को देखता है') : isEn ? 'does not aspect the Lagna' : 'लग्न को नहीं देखता'}
+                    </li>
+                  ))}
+                </ul>
+                <div>
+                  <strong className="text-light-on-surface dark:text-dark-on-surface">{isEn ? 'Patyayini dasha' : 'पात्यायिनी दशा'}</strong>
+                  <ul>
+                    {varshaphal.patyayini.map((x) => (
+                      <li key={x.who} className={x.isCurrent ? 'font-bold text-light-on-surface dark:text-dark-on-surface' : ''}>
+                        {isEn ? x.nameEn : x.nameHi}: {x.startLabelHi} – {x.endLabelHi}{x.isCurrent ? (isEn ? ' (now)' : ' (अभी)') : ''}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <strong className="text-light-on-surface dark:text-dark-on-surface">{isEn ? 'Sahamas' : 'सहम'}</strong>
+                  <ul>
+                    {varshaphal.sahamas.map((x) => (
+                      <li key={x.id}>{isEn ? `${x.nameEn} (house ${x.house}, lord ${x.lordEn}) · ${x.textEn}` : `${x.nameHi} (भाव ${x.house}, स्वामी ${x.lordHi}) · ${x.textHi}`}</li>
+                    ))}
+                  </ul>
+                </div>
+                <p>
+                  {isEn ? 'Source' : 'स्रोत'}: {isEn ? varshaphal.varshesh.source.en : varshaphal.varshesh.source.hi}; {isEn ? varshaphal.muntha.source.en : varshaphal.muntha.source.hi}
+                </p>
+              </div>
+            </details>
 
             {varshaphal.tajikaYogas.length > 0 && (
               <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1.5">
@@ -931,10 +980,10 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                   {varshaphal.tajikaYogas.slice(0, 4).map((ty) => (
                     <div key={ty.id} className="text-body-sm">
                       <span className="font-title font-medium text-light-on-surface dark:text-dark-on-surface block">
-                        {ty.nameHi}
+                        {isEn ? ty.nameEn : ty.nameHi}
                       </span>
                       <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {ty.summaryHi}
+                        {isEn ? ty.summaryEn : ty.summaryHi}
                       </span>
                     </div>
                   ))}

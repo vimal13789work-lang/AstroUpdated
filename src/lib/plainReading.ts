@@ -666,8 +666,8 @@ export function attachVarshaphalPlain(report: VarshaphalReport): VarshaphalRepor
   report.plain = make(
     tone,
     [
-      `यह साल आपके लिए ${tone === 'good' ? 'अच्छा' : tone === 'mixed' ? 'मिला-जुला' : 'सँभलकर चलने वाला'} है (100 में ${s})।`,
-      `This year looks ${tone === 'good' ? 'good' : tone === 'mixed' ? 'mixed' : 'like one for caution'} for you (${s}/100).`,
+      `यह साल आपके लिए ${tone === 'good' ? 'अच्छा' : tone === 'mixed' ? 'मिला-जुला' : 'सँभलकर चलने वाला'} है।`,
+      `This year looks ${tone === 'good' ? 'good' : tone === 'mixed' ? 'mixed' : 'like one for caution'} for you.`,
     ],
     [`इस साल सबसे ज़्यादा ध्यान ‘${a[0]}’ पर रहेगा।`, `Most attention this year goes to ${a[1]}.`],
     tone === 'good'

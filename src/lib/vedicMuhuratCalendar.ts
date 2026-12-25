@@ -22,7 +22,7 @@ import {
 import { runPanchangBatchOffThread } from './ephemerisWorkerClient';
 
 /** नियम बदलें तो इसे बढ़ाएँ, ताकि फ़ोन में रखी पुरानी तारीखें न दिखें */
-const MUHURAT_RULES_VERSION = 'rules3';
+const MUHURAT_RULES_VERSION = 'rules4';
 
 function getPanchangEngineSignature(): string {
   const rs = getPanchangRuleset();
@@ -502,7 +502,8 @@ function readSegment(
 
   if (category === 'vivah') {
     if (kharmas || chaturmas) return null;
-    const goodWeekday = weekday === 0 || weekday === 1 || weekday === 3 || weekday === 4 || weekday === 5;
+    // रवि, मंगल, शनि पाप ग्रहों के वार हैं (बृहत्संहिता, भाग 2, 53.2)
+    const goodWeekday = weekday === 1 || weekday === 3 || weekday === 4 || weekday === 5;
     if (!goodWeekday) return null;
     if (!VIVAH_TITHIS.has(pakshaTithi)) return null;
     if (!VIVAH_NAKSHATRAS.has(seg.nakshatra)) return null;

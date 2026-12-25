@@ -55,6 +55,10 @@ export function lagnaPurity(category: MuhuratEventCategoryId, lagna: number, h: 
     const lord = RASHI_LORD_KEY[lagna] as PlanetKey;
     // सप्तम खाली; लग्न में चन्द्र या पाप नहीं; चन्द्र 6-8 में नहीं; अष्टम में मंगल या लग्नेश नहीं
     if (any(ALL, 7) || any(['moon', ...MALEFIC], 1) || any(['moon'], 6, 8) || any(['mars', lord], 8)) return null;
+    // चन्द्र सूर्य, मंगल, शनि या शुक्र के साथ न हो, न दो पाप ग्रहों के बीच (बृहत्संहिता, भाग 2, 53.2)
+    if ((['sun', 'mars', 'saturn', 'venus'] as const).some((k) => h[k] === h.moon)) return null;
+    const beside = (step: number) => MALEFIC.some((k) => h[k] === ((h.moon - 1 + step + 12) % 12) + 1);
+    if (beside(1) && beside(-1)) return null;
     // लग्नभंग के बाकी योग; केंद्र-त्रिकोण का गुरु या शुक्र इन्हें काटता है
     const lesser =
       h.saturn === 12 || h.mars === 10 || h.venus === 3 || any(['venus', lord], 6) || any(['mercury', 'jupiter', 'venus'], 8);
