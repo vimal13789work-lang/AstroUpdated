@@ -25,8 +25,32 @@ export type SevenGrahaKey =
   | 'venus'
   | 'saturn';
 
-export type AyanamsaSystem = 'lahiri' | 'kp' | 'raman' | 'fagan_bradley';
+export type AyanamsaSystem =
+  | 'lahiri'
+  | 'kp'
+  | 'raman'
+  | 'fagan_bradley'
+  | 'true_citra'
+  | 'pushya_paksha'
+  | 'custom';
 export type LunarNodeMode = 'mean' | 'true';
+
+export type PanchangMonthSystem = 'purnimanta' | 'amanta';
+export type EkadashiSchool = 'smarta' | 'vaishnava';
+
+export interface PanchangRulesetConfig {
+  monthSystem: PanchangMonthSystem;
+  ekadashiSchool: EkadashiSchool;
+  elevationMeters: number;
+}
+
+export interface EphemerisRangeStatus {
+  year: number;
+  inDe431Range: boolean;
+  activeSource: 'de431' | 'moshier' | 'vsop87';
+  warningHi: string | null;
+  warningEn: string | null;
+}
 
 export const SEVEN_GRAHAS: readonly SevenGrahaKey[] = [
   'sun',
@@ -305,16 +329,36 @@ export function utcMsToCityDateParts(
 // ---------------------------------------------------------------------------
 
 const AYANAMSA_PREF_KEY = 'astropi_ayanamsa_system_v1';
+const AYANAMSA_OFFSET_PREF_KEY = 'astropi_ayanamsa_custom_offset_v1';
 const NODE_PREF_KEY = 'astropi_lunar_node_mode_v1';
+const TOPOCENTRIC_MOON_PREF_KEY = 'astropi_topocentric_moon_v1';
+const PANCHANG_RULESET_PREF_KEY = 'astropi_panchang_ruleset_v1';
+
+const VALID_AYANAMSAS: readonly AyanamsaSystem[] = [
+  'lahiri',
+  'kp',
+  'raman',
+  'fagan_bradley',
+  'true_citra',
+  'pushya_paksha',
+  'custom',
+];
 
 let memAyanamsa: AyanamsaSystem = 'lahiri';
+let memCustomAyanamsaOffsetDeg = 0;
 let memNodeMode: LunarNodeMode = 'mean';
+let memTopocentricMoon = false;
+let memPanchangRuleset: PanchangRulesetConfig = {
+  monthSystem: 'purnimanta',
+  ekadashiSchool: 'smarta',
+  elevationMeters: 0,
+};
 
 export function getSelectedAyanamsaSystem(): AyanamsaSystem {
   try {
     if (typeof localStorage !== 'undefined') {
-      const raw = localStorage.getItem(AYANAMSA_PREF_KEY);
-      if (raw === 'lahiri' || raw === 'kp' || raw === 'raman' || raw === 'fagan_bradley') {
+      const raw = localStorage.getItem(AYANAMSA_PREF_KEY) as AyanamsaSystem | null;
+      if (raw && VALID_AYANAMSAS.includes(raw)) {
         memAyanamsa = raw;
       }
     }
@@ -325,10 +369,41 @@ export function getSelectedAyanamsaSystem(): AyanamsaSystem {
 }
 
 export function setSelectedAyanamsaSystem(system: AyanamsaSystem): void {
-  memAyanamsa = system;
+  memAyanamsa = VALID_AYANAMSAS.includes(system) ? system : 'lahiri';
   try {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(AYANAMSA_PREF_KEY, system);
+      localStorage.setItem(AYANAMSA_PREF_KEY, memAyanamsa);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function getCustomAyanamsaOffsetDeg(): number {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(AYANAMSA_OFFSET_PREF_KEY);
+      if (raw !== null) {
+        const parsed = Number(raw);
+        if (Number.isFinite(parsed)) {
+          memCustomAyanamsaOffsetDeg = Math.max(-10, Math.min(10, parsed));
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return memCustomAyanamsaOffsetDeg;
+}
+
+export function setCustomAyanamsaOffsetDeg(offsetDeg: number): void {
+  const clamped = Number.isFinite(offsetDeg)
+    ? Math.max(-10, Math.min(10, Number(offsetDeg.toFixed(5))))
+    : 0;
+  memCustomAyanamsaOffsetDeg = clamped;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(AYANAMSA_OFFSET_PREF_KEY, String(clamped));
     }
   } catch {
     // ignore
@@ -358,6 +433,117 @@ export function setSelectedNodeMode(mode: LunarNodeMode): void {
   } catch {
     // ignore
   }
+}
+
+export function getTopocentricMoonEnabled(): boolean {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(TOPOCENTRIC_MOON_PREF_KEY);
+      if (raw === 'true' || raw === 'false') {
+        memTopocentricMoon = raw === 'true';
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return memTopocentricMoon;
+}
+
+export function setTopocentricMoonEnabled(enabled: boolean): void {
+  memTopocentricMoon = Boolean(enabled);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(TOPOCENTRIC_MOON_PREF_KEY, String(memTopocentricMoon));
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function getPanchangRuleset(): PanchangRulesetConfig {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(PANCHANG_RULESET_PREF_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<PanchangRulesetConfig>;
+        memPanchangRuleset = {
+          monthSystem: parsed.monthSystem === 'amanta' ? 'amanta' : 'purnimanta',
+          ekadashiSchool: parsed.ekadashiSchool === 'vaishnava' ? 'vaishnava' : 'smarta',
+          elevationMeters:
+            typeof parsed.elevationMeters === 'number' && Number.isFinite(parsed.elevationMeters)
+              ? Math.max(0, Math.min(6000, Math.round(parsed.elevationMeters)))
+              : 0,
+        };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return { ...memPanchangRuleset };
+}
+
+export function setPanchangRuleset(partial: Partial<PanchangRulesetConfig>): PanchangRulesetConfig {
+  const cur = getPanchangRuleset();
+  const next: PanchangRulesetConfig = {
+    monthSystem:
+      partial.monthSystem === 'amanta' || partial.monthSystem === 'purnimanta'
+        ? partial.monthSystem
+        : cur.monthSystem,
+    ekadashiSchool:
+      partial.ekadashiSchool === 'vaishnava' || partial.ekadashiSchool === 'smarta'
+        ? partial.ekadashiSchool
+        : cur.ekadashiSchool,
+    elevationMeters:
+      typeof partial.elevationMeters === 'number' && Number.isFinite(partial.elevationMeters)
+        ? Math.max(0, Math.min(6000, Math.round(partial.elevationMeters)))
+        : cur.elevationMeters,
+  };
+  memPanchangRuleset = next;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(PANCHANG_RULESET_PREF_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // ignore
+  }
+  return { ...next };
+}
+
+export function getEphemerisRangeStatus(
+  year: number,
+  highPrecisionActive: boolean
+): EphemerisRangeStatus {
+  const safeYear = Number.isFinite(year) ? Math.trunc(year) : new Date().getFullYear();
+  const inDe431Range = safeYear >= 1800 && safeYear <= 2399;
+  if (!highPrecisionActive) {
+    return {
+      year: safeYear,
+      inDe431Range,
+      activeSource: 'vsop87',
+      warningHi: inDe431Range
+        ? null
+        : `वर्ष ${safeYear} में Built-in NASA VSOP87 इंजन ऐतिहासिक/भविष्य रेंज में सक्रिय है।`,
+      warningEn: inDe431Range
+        ? null
+        : `Year ${safeYear} is computed using Built-in NASA VSOP87 ephemeris.`,
+    };
+  }
+  if (inDe431Range) {
+    return {
+      year: safeYear,
+      inDe431Range: true,
+      activeSource: 'de431',
+      warningHi: null,
+      warningEn: null,
+    };
+  }
+  return {
+    year: safeYear,
+    inDe431Range: false,
+    activeSource: 'moshier',
+    warningHi: `वर्ष ${safeYear} JPL DE431 सीमा (1800–2399) से बाहर है — स्वतः Moshier/VSOP87 (~1″) गणना सक्रिय।`,
+    warningEn: `Year ${safeYear} is outside JPL DE431 (1800–2399) — automatically using Moshier/VSOP87 (~1″) fallback.`,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -428,3 +614,44 @@ export function computeUnifiedShastraConsensus(
     verdict,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Shared Planetary Strength & Time-Sensitivity Canonical Contracts
+// ---------------------------------------------------------------------------
+
+export interface PlanetNormalizedContext {
+  key: PlanetKey;
+  d1House: number;
+  chalitHouse: number;
+  shiftedByChalit: boolean;
+  effectiveHouse: number;
+  shadbalaRatio: number;
+  meetsShadbalaThreshold: boolean;
+  isCombust: boolean;
+  combustionPct: number; // 0..100
+  inGrahaYuddha: boolean;
+  grahaYuddhaWinner: boolean;
+  grahaYuddhaOpponent: PlanetKey | null;
+  bavBindusInSign: number | null; // 0..8
+  savBindusInSign: number;
+  kakshaHasBindu: boolean | null;
+  effectiveStrengthScore: number; // 0..100
+}
+
+export interface TimeSensitivityBoundaryFlag {
+  id: string;
+  labelHi: string;
+  labelEn: string;
+  distanceDeg: number;
+  approxTimeWindowMin: number;
+}
+
+export interface TimeSensitivityBand {
+  confidenceLevel: 'high' | 'moderate' | 'low';
+  confidenceScore: number; // 0..100
+  isSensitive: boolean;
+  flags: TimeSensitivityBoundaryFlag[];
+  summaryHi: string;
+  summaryEn: string;
+}
+

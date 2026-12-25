@@ -1281,3 +1281,180 @@ export function computeThumbPixelMetricsFromRgba(
     },
   };
 }
+
+export interface PreScanQualityReport {
+  passed: boolean;
+  qualityScore: number; // 0..100
+  sharpnessLaplacian: number;
+  glareRatio: number; // 0..1
+  darkShadowRatio: number; // 0..1
+  orientationTiltPct: number; // 0..100
+  meanLuma: number;
+  issuesHi: string[];
+  issuesEn: string[];
+}
+
+/**
+ * Deterministic Pre-Analysis Image Quality Gate (Laplacian sharpness,
+ * specular glare washout, underexposure dark-ratio, and framing balance).
+ */
+export function evaluatePreScanImageQuality(
+  rgba: Uint8ClampedArray,
+  w: number,
+  h: number,
+  mode: 'palm' | 'thumb' | 'face' = 'palm'
+): PreScanQualityReport {
+  if (w < 8 || h < 8 || rgba.length < w * h * 4) {
+    return {
+      passed: false,
+      qualityScore: 20,
+      sharpnessLaplacian: 0,
+      glareRatio: 0,
+      darkShadowRatio: 1,
+      orientationTiltPct: 0,
+      meanLuma: 0,
+      issuesHi: ['छवि आकार विश्लेषण के लिए बहुत छोटा है'],
+      issuesEn: ['Image resolution is too small for reliable scanning'],
+    };
+  }
+
+  let lumaSum = 0;
+  let glareCount = 0;
+  let darkCount = 0;
+  let lapSum = 0;
+  let leftEdgeEnergy = 0;
+  let rightEdgeEnergy = 0;
+  let totalSamples = 0;
+  let lapSamples = 0;
+
+  const lumaAt = (x: number, y: number): number => {
+    const o = (y * w + x) * 4;
+    return 0.299 * rgba[o] + 0.587 * rgba[o + 1] + 0.114 * rgba[o + 2];
+  };
+
+  for (let y = 1; y < h - 1; y += 2) {
+    for (let x = 1; x < w - 1; x += 2) {
+      const c = lumaAt(x, y);
+      lumaSum += c;
+      totalSamples++;
+      if (c >= 246) glareCount++;
+      if (c <= 26) darkCount++;
+
+      const l = lumaAt(x - 1, y);
+      const r = lumaAt(x + 1, y);
+      const u = lumaAt(x, y - 1);
+      const d = lumaAt(x, y + 1);
+      const lap = Math.abs(4 * c - l - r - u - d);
+      lapSum += lap;
+      lapSamples++;
+
+      if (x < w * 0.48) leftEdgeEnergy += Math.abs(r - l);
+      else if (x > w * 0.52) rightEdgeEnergy += Math.abs(r - l);
+    }
+  }
+
+  const meanLuma = totalSamples > 0 ? lumaSum / totalSamples : 0;
+  const glareRatio = totalSamples > 0 ? glareCount / totalSamples : 0;
+  const darkShadowRatio = totalSamples > 0 ? darkCount / totalSamples : 0;
+  const sharpnessLaplacian = lapSamples > 0 ? lapSum / lapSamples : 0;
+
+  const edgeTotal = leftEdgeEnergy + rightEdgeEnergy;
+  const orientationTiltPct =
+    edgeTotal > 1 ? Math.min(100, Math.round((Math.abs(leftEdgeEnergy - rightEdgeEnergy) / edgeTotal) * 100)) : 0;
+
+  const minLap = mode === 'thumb' ? 7.5 : 6.0;
+  const issuesHi: string[] = [];
+  const issuesEn: string[] = [];
+
+  let score = 84;
+  if (sharpnessLaplacian < minLap) {
+    const penalty = Math.min(34, Math.round((minLap - sharpnessLaplacian) * 6));
+    score -= penalty;
+    issuesHi.push('फ़ोटो हल्का धुंधला (Blur) है — कैमरा स्थिर रखकर दोबारा लें');
+    issuesEn.push('Photo looks blurry — hold steady and tap to focus before capturing');
+  } else if (sharpnessLaplacian > minLap * 2.1) {
+    score += 8;
+  }
+
+  if (glareRatio > 0.14) {
+    score -= Math.min(26, Math.round((glareRatio - 0.1) * 120));
+    issuesHi.push('तेज़ चमक / फ़्लैश प्रतिबिंब (Glare) है — सीधी लाइट हटाकर प्राकृतिक रोशनी में लें');
+    issuesEn.push('Harsh specular glare detected — avoid direct flash and use soft daylight');
+  }
+
+  if (darkShadowRatio > 0.5 || meanLuma < 42) {
+    score -= 26;
+    issuesHi.push('रोशनी बहुत कम / गहरी छाया है — उजाले में फ़ोटो लें');
+    issuesEn.push('Image is too dark/underexposed — move into brighter even light');
+  } else if (meanLuma > 234) {
+    score -= 22;
+    issuesHi.push('फ़ोटो ओवर-एक्सपोज़्ड है — सीधी धूप/तेज़ बल्ब से बचें');
+    issuesEn.push('Image is overexposed — reduce harsh direct light');
+  }
+
+  if (orientationTiltPct > 55) {
+    score -= 10;
+    issuesHi.push('फ़्रेम एक तरफ़ अधिक झुका है — विषय को मध्य में सीधा रखें');
+    issuesEn.push('Subject appears off-center or tilted — center upright inside the guide');
+  }
+
+  const qualityScore = Math.max(12, Math.min(98, Math.round(score)));
+  const passed = issuesEn.length === 0 && qualityScore >= 48;
+
+  return {
+    passed,
+    qualityScore,
+    sharpnessLaplacian: Number(sharpnessLaplacian.toFixed(2)),
+    glareRatio: Number(glareRatio.toFixed(3)),
+    darkShadowRatio: Number(darkShadowRatio.toFixed(3)),
+    orientationTiltPct,
+    meanLuma: Math.round(meanLuma),
+    issuesHi,
+    issuesEn,
+  };
+}
+
+export function evaluateImageElementQuality(
+  img: HTMLImageElement,
+  mode: 'palm' | 'thumb' | 'face' = 'palm'
+): PreScanQualityReport {
+  if (typeof document === 'undefined') {
+    return {
+      passed: true,
+      qualityScore: 80,
+      sharpnessLaplacian: 14,
+      glareRatio: 0,
+      darkShadowRatio: 0,
+      orientationTiltPct: 10,
+      meanLuma: 128,
+      issuesHi: [],
+      issuesEn: [],
+    };
+  }
+  const natW = img.naturalWidth || img.width || 240;
+  const natH = img.naturalHeight || img.height || 240;
+  const scale = Math.min(1, 240 / Math.max(natW, natH));
+  const w = Math.max(32, Math.round(natW * scale));
+  const h = Math.max(32, Math.round(natH * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    return {
+      passed: true,
+      qualityScore: 75,
+      sharpnessLaplacian: 12,
+      glareRatio: 0,
+      darkShadowRatio: 0,
+      orientationTiltPct: 10,
+      meanLuma: 128,
+      issuesHi: [],
+      issuesEn: [],
+    };
+  }
+  ctx.drawImage(img, 0, 0, w, h);
+  const { data } = ctx.getImageData(0, 0, w, h);
+  return evaluatePreScanImageQuality(data, w, h, mode);
+}
+

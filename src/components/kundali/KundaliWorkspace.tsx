@@ -293,14 +293,16 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
           );
         },
       });
-      setPdfStatus(
-        isEn
-          ? `Downloaded ${result.pageCount}-page Patrika (${result.filename})`
-          : `${result.pageCount}-पृष्ठ जन्म पत्रिका डाउनलोड हुई`
-      );
+      const patrikaDone = isEn
+        ? `Downloaded ${result.pageCount}-page Patrika (${result.filename})`
+        : `${result.pageCount}-पृष्ठ जन्म पत्रिका डाउनलोड हुई`;
+      setPdfStatus(patrikaDone);
+      showToast(patrikaDone, 'success');
       scheduleClearPdfStatus();
     } catch {
-      setPdfStatus(isEn ? 'Could not generate Patrika PDF.' : 'PDF निर्माण में त्रुटि आई।');
+      const err = isEn ? 'Could not generate Patrika PDF.' : 'PDF निर्माण में त्रुटि आई।';
+      setPdfStatus(err);
+      showToast(err, 'error');
     } finally {
       setPdfExporting(false);
     }
@@ -347,14 +349,16 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
           );
         },
       });
-      setPdfStatus(
-        isEn
-          ? `Downloaded ${result.pageCount}-page Remedial Dossier (${result.filename})`
-          : `${result.pageCount}-पृष्ठ उपाय व लाल किताब रिपोर्ट डाउनलोड हुई`
-      );
+      const remDone = isEn
+        ? `Downloaded ${result.pageCount}-page Remedial Dossier (${result.filename})`
+        : `${result.pageCount}-पृष्ठ उपाय व लाल किताब रिपोर्ट डाउनलोड हुई`;
+      setPdfStatus(remDone);
+      showToast(remDone, 'success');
       scheduleClearPdfStatus();
     } catch {
-      setPdfStatus(isEn ? 'Could not generate Remedial PDF.' : 'उपाय PDF निर्माण में त्रुटि आई।');
+      const err = isEn ? 'Could not generate Remedial PDF.' : 'उपाय PDF निर्माण में त्रुटि आई।';
+      setPdfStatus(err);
+      showToast(err, 'error');
     } finally {
       setPdfExporting(false);
     }
@@ -929,7 +933,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
       )}
       {subView === 'charts' && (
         <div className="flex flex-col gap-6">
-          <PersonalChartsView />
+          <PersonalChartsView onOpenRectification={() => setSubView('rectification')} />
           <KundaliDeepExplorerSuite />
         </div>
       )}

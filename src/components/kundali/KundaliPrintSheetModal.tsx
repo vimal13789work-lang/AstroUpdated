@@ -2,6 +2,7 @@ import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppSettings } from '../../context/AppSettingsContext';
+import { useToast } from '../../context/ToastContext';
 import { useUserProfile } from '../../context/UserProfileContext';
 import {
   analyzeLagnaFunctionalNature,
@@ -77,6 +78,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
   initialChartStyle = 'north',
 }) => {
   const { languageMode } = useAppSettings();
+  const { showToast } = useToast();
   const {
     kundali,
     transitKundali,
@@ -288,12 +290,16 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
           );
         },
       });
-      setStatusMessage(
-        isEn ? `Downloaded ${res.filename}` : `PDF डाउनलोड हुई: ${res.filename}`
-      );
+      const doneMsg = isEn
+        ? `Downloaded ${res.filename}`
+        : `PDF डाउनलोड हुई: ${res.filename}`;
+      setStatusMessage(doneMsg);
+      showToast(doneMsg, 'success');
       window.setTimeout(() => setStatusMessage(null), 5000);
     } catch {
-      setStatusMessage(isEn ? 'Could not generate PDF.' : 'PDF बनाने में त्रुटि आई।');
+      const errMsg = isEn ? 'Could not generate PDF.' : 'PDF बनाने में त्रुटि आई।';
+      setStatusMessage(errMsg);
+      showToast(errMsg, 'error');
     } finally {
       setExportingPdf(false);
     }

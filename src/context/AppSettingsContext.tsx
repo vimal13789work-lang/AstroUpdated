@@ -54,6 +54,21 @@ import type {
   ReadingComfortId,
   UiDensityId,
 } from '../lib/uxEnhancements';
+import {
+  type AyanamsaSystem,
+  type LunarNodeMode,
+  type PanchangRulesetConfig,
+  getCustomAyanamsaOffsetDeg,
+  getPanchangRuleset,
+  getSelectedAyanamsaSystem,
+  getSelectedNodeMode,
+  getTopocentricMoonEnabled,
+  setCustomAyanamsaOffsetDeg as persistCustomAyanamsaOffsetDeg,
+  setPanchangRuleset as persistPanchangRuleset,
+  setSelectedAyanamsaSystem as persistSelectedAyanamsaSystem,
+  setSelectedNodeMode as persistSelectedNodeMode,
+  setTopocentricMoonEnabled as persistTopocentricMoonEnabled,
+} from '../lib/jyotishCore';
 
 export type AppConnectionMode = 'offline' | 'online';
 export type AppThemeMode = 'light' | 'dark';
@@ -384,6 +399,17 @@ interface AppSettingsContextValue {
   downloadHighPrecisionEngine: () => Promise<void>;
   cancelHighPrecisionDownload: () => void;
   removeHighPrecisionEngine: () => Promise<void>;
+  /** Astronomical Ayanamsa, Node, Topocentric Parallax & Regional Panchang Ruleset */
+  ayanamsaSystem: AyanamsaSystem;
+  setAyanamsaSystem: (system: AyanamsaSystem) => void;
+  customAyanamsaOffsetDeg: number;
+  setCustomAyanamsaOffsetDeg: (offsetDeg: number) => void;
+  lunarNodeMode: LunarNodeMode;
+  setLunarNodeMode: (mode: LunarNodeMode) => void;
+  topocentricMoonEnabled: boolean;
+  setTopocentricMoonEnabled: (enabled: boolean) => void;
+  panchangRuleset: PanchangRulesetConfig;
+  updatePanchangRuleset: (partial: Partial<PanchangRulesetConfig>) => void;
 }
 
 const AppSettingsContext = createContext<AppSettingsContextValue | null>(null);
@@ -462,6 +488,21 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   const [isPageFullscreen, setIsPageFullscreen] = useState<boolean>(false);
 
   const [astroEngineRevision, setAstroEngineRevision] = useState<number>(0);
+  const [ayanamsaSystem, setAyanamsaSystemState] = useState<AyanamsaSystem>(() =>
+    getSelectedAyanamsaSystem()
+  );
+  const [customAyanamsaOffsetDeg, setCustomAyanamsaOffsetDegState] = useState<number>(() =>
+    getCustomAyanamsaOffsetDeg()
+  );
+  const [lunarNodeMode, setLunarNodeModeState] = useState<LunarNodeMode>(() =>
+    getSelectedNodeMode()
+  );
+  const [topocentricMoonEnabled, setTopocentricMoonEnabledState] = useState<boolean>(() =>
+    getTopocentricMoonEnabled()
+  );
+  const [panchangRuleset, setPanchangRulesetState] = useState<PanchangRulesetConfig>(() =>
+    getPanchangRuleset()
+  );
   const [astroEngineStatus, setAstroEngineStatus] = useState<HighPrecisionEngineStatus>(() => {
     const savedTier = getSelectedAstroEngineTier();
     const meta = loadStoredPackMeta();
@@ -722,6 +763,36 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       currentFileIndex: 1,
       totalFiles: SWISS_EPH_FILES.length,
     });
+    setAstroEngineRevision((r) => r + 1);
+  }, []);
+
+  const setAyanamsaSystem = useCallback((system: AyanamsaSystem) => {
+    persistSelectedAyanamsaSystem(system);
+    setAyanamsaSystemState(getSelectedAyanamsaSystem());
+    setAstroEngineRevision((r) => r + 1);
+  }, []);
+
+  const setCustomAyanamsaOffsetDeg = useCallback((offsetDeg: number) => {
+    persistCustomAyanamsaOffsetDeg(offsetDeg);
+    setCustomAyanamsaOffsetDegState(getCustomAyanamsaOffsetDeg());
+    setAstroEngineRevision((r) => r + 1);
+  }, []);
+
+  const setLunarNodeMode = useCallback((mode: LunarNodeMode) => {
+    persistSelectedNodeMode(mode);
+    setLunarNodeModeState(getSelectedNodeMode());
+    setAstroEngineRevision((r) => r + 1);
+  }, []);
+
+  const setTopocentricMoonEnabled = useCallback((enabled: boolean) => {
+    persistTopocentricMoonEnabled(enabled);
+    setTopocentricMoonEnabledState(getTopocentricMoonEnabled());
+    setAstroEngineRevision((r) => r + 1);
+  }, []);
+
+  const updatePanchangRuleset = useCallback((partial: Partial<PanchangRulesetConfig>) => {
+    const updated = persistPanchangRuleset(partial);
+    setPanchangRulesetState(updated);
     setAstroEngineRevision((r) => r + 1);
   }, []);
 
@@ -1403,6 +1474,16 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       downloadHighPrecisionEngine,
       cancelHighPrecisionDownload,
       removeHighPrecisionEngine,
+      ayanamsaSystem,
+      setAyanamsaSystem,
+      customAyanamsaOffsetDeg,
+      setCustomAyanamsaOffsetDeg,
+      lunarNodeMode,
+      setLunarNodeMode,
+      topocentricMoonEnabled,
+      setTopocentricMoonEnabled,
+      panchangRuleset,
+      updatePanchangRuleset,
     }),
     [
       settings,
@@ -1475,6 +1556,16 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       downloadHighPrecisionEngine,
       cancelHighPrecisionDownload,
       removeHighPrecisionEngine,
+      ayanamsaSystem,
+      setAyanamsaSystem,
+      customAyanamsaOffsetDeg,
+      setCustomAyanamsaOffsetDeg,
+      lunarNodeMode,
+      setLunarNodeMode,
+      topocentricMoonEnabled,
+      setTopocentricMoonEnabled,
+      panchangRuleset,
+      updatePanchangRuleset,
     ]
   );
 

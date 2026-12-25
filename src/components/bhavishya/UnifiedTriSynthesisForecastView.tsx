@@ -133,7 +133,7 @@ export const UnifiedTriSynthesisForecastView: React.FC<UnifiedTriSynthesisForeca
                     });
                     setSavedExecutive(true);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-[11px] font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[32px] px-3 sm:px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-[11px] font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-light-primary transition-colors cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                     {savedExecutive ? 'check_circle' : 'bookmark_add'}
@@ -153,7 +153,7 @@ export const UnifiedTriSynthesisForecastView: React.FC<UnifiedTriSynthesisForeca
                 <button
                   type="button"
                   onClick={() => onJumpToKundaliSubView('gochar-dasha')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:border-light-primary transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[32px] px-3 sm:px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:border-light-primary transition-colors cursor-pointer"
                 >
                   <span>{isEn ? 'Full Dasha & Gochar' : 'पूर्ण दशा व गोचर'}</span>
                   <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
@@ -334,7 +334,7 @@ export const UnifiedTriSynthesisForecastView: React.FC<UnifiedTriSynthesisForeca
                 key={dom.id}
                 type="button"
                 onClick={() => setSelectedDomainId(dom.id)}
-                className={`p-3 rounded-md border text-left transition-colors flex items-start justify-between gap-2 cursor-pointer ${
+                className={`min-h-[56px] p-3 rounded-md border text-left transition-colors flex items-start justify-between gap-2 cursor-pointer ${
                   isSel
                     ? 'border-light-primary dark:border-dark-primary bg-light-primary/8 dark:bg-dark-primary/12'
                     : 'border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface dark:bg-dark-surface hover:border-light-primary/60'
@@ -545,7 +545,7 @@ export const UnifiedTriSynthesisForecastView: React.FC<UnifiedTriSynthesisForeca
                 key={f.id}
                 type="button"
                 onClick={() => setMatrixFilter(f.id)}
-                className={`px-2.5 py-1 rounded text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   matrixFilter === f.id
                     ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
                     : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'

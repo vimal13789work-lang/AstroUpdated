@@ -1,8 +1,10 @@
 import { SampleChartNotice } from '../common/ReverseChartCard';
 import { CombinedVerdictCard } from '../common/CombinedVerdictCard';
 import { PlainMeaning } from '../common/PlainMeaning';
+import { TimeSensitivityBanner } from '../common/TimeSensitivityBanner';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
+import { useToast } from '../../context/ToastContext';
 import { useOnChartChange, useUserProfile } from '../../context/UserProfileContext';
 import { pickLang } from '../../lib/i18n';
 import { buildOfflineKundaliReading, type OfflineKundaliReading } from '../../lib/offlineContentGenerators';
@@ -30,6 +32,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
   onNavigateSubView,
 }) => {
   const { languageMode } = useAppSettings();
+  const { showToast } = useToast();
   const {
     activeProfileId,
     birthCity,
@@ -99,13 +102,15 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
           );
         },
       });
-      setPdfStatus(
-        isEn
-          ? `Downloaded ${result.pageCount}-page Janam Patrika (${result.filename})`
-          : `${result.pageCount}-पृष्ठ जन्म पत्रिका डाउनलोड हुई`
-      );
+      const msg = isEn
+        ? `Downloaded ${result.pageCount}-page Janam Patrika (${result.filename})`
+        : `${result.pageCount}-पृष्ठ जन्म पत्रिका डाउनलोड हुई`;
+      setPdfStatus(msg);
+      showToast(msg, 'success');
     } catch {
-      setPdfStatus(isEn ? 'Could not generate PDF.' : 'PDF निर्माण में त्रुटि आई।');
+      const errMsg = isEn ? 'Could not generate PDF.' : 'PDF निर्माण में त्रुटि आई।';
+      setPdfStatus(errMsg);
+      showToast(errMsg, 'error');
     } finally {
       setPdfExporting(false);
     }
@@ -265,6 +270,10 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
       </section>
 
       <SampleChartNotice />
+      <TimeSensitivityBanner
+        kundali={kundali}
+        onOpenRectification={() => onNavigateSubView('rectification')}
+      />
       <CombinedVerdictCard />
 
       {/* 60-Second Interactive Chart Story + Offline Audio & PNG Share Card */}

@@ -291,8 +291,11 @@ export const TransitIngress3DWebGL = React.forwardRef<
         return;
       }
 
-      const dpr = glCheck.isSoftware ? 1 : Math.min(window.devicePixelRatio || 1, 2);
-      renderer.setPixelRatio(dpr);
+      const isNarrowInit = width < 640;
+      let activeDpr = glCheck.isSoftware
+        ? 1
+        : Math.min(window.devicePixelRatio || 1, isNarrowInit ? 1.5 : 2);
+      renderer.setPixelRatio(activeDpr);
       renderer.setSize(width, height, false);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = isDark ? 1.15 : 1.04;
@@ -316,13 +319,18 @@ export const TransitIngress3DWebGL = React.forwardRef<
       scene.environment = envRT.texture;
       scene.environmentIntensity = isDark ? 0.85 : 0.72;
 
-      const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 60);
-      camera.position.set(3.55, 2.15, 3.65);
+      const camera = new THREE.PerspectiveCamera(isNarrowInit ? 46 : 42, width / height, 0.1, 60);
+      camera.position.set(
+        isNarrowInit ? 4.1 : 3.55,
+        isNarrowInit ? 2.48 : 2.15,
+        isNarrowInit ? 4.2 : 3.65
+      );
 
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.target.set(0, 0, 0);
       controls.enableDamping = !glCheck.isSoftware;
       controls.dampingFactor = 0.06;
+      controls.rotateSpeed = isNarrowInit ? 0.95 : 0.85;
       controls.touches = {
         ONE: THREE.TOUCH.ROTATE,
         TWO: THREE.TOUCH.DOLLY_PAN,
@@ -566,6 +574,21 @@ export const TransitIngress3DWebGL = React.forwardRef<
       const trackBandLookup = new Map<PlanetKey, number>();
       tracks.forEach((t) => trackBandLookup.set(t.planetKey, t.orbitBand));
 
+      // Make base "Now" planet orbs tappable on mobile by mapping them to the planet's nearest upcoming ingress
+      tracks.forEach((track) => {
+        const nextEv = ingresses.find((ev) => ev.planetKey === track.planetKey);
+        if (!nextEv) return;
+        const [ax, az] = lonToXZ(track.currentLon, track.orbitBand);
+        const anchorHitGeo = trackDisposable(new THREE.SphereGeometry(0.21, 10, 10));
+        const anchorHitMat = trackDisposable(new THREE.MeshBasicMaterial({ visible: false }));
+        const anchorHitMesh = new THREE.Mesh(anchorHitGeo, anchorHitMat);
+        anchorHitMesh.position.set(ax, BASE_Y + 0.02, az);
+        anchorHitMesh.layers.set(1);
+        anchorHitMesh.userData = { ingressEvent: nextEv };
+        scene.add(anchorHitMesh);
+        hitProxies.push(anchorHitMesh);
+      });
+
       ingresses.forEach((ev) => {
         const band = trackBandLookup.get(ev.planetKey) ?? 1.0;
         const [nx, nz] = lonToXZ(ev.boundaryDeg, band);
@@ -618,8 +641,8 @@ export const TransitIngress3DWebGL = React.forwardRef<
         }
         group.add(haloMesh);
 
-        // Invisible Layer-1 Raycast Hit Sphere (generous radius for mobile finger taps)
-        const hitGeo = trackDisposable(new THREE.SphereGeometry(0.195, 12, 12));
+        // Invisible Layer-1 Raycast Hit Sphere (generous 0.26 radius for mobile finger taps)
+        const hitGeo = trackDisposable(new THREE.SphereGeometry(0.26, 12, 12));
         const hitMat = trackDisposable(new THREE.MeshBasicMaterial({ visible: false }));
         const hitMesh = new THREE.Mesh(hitGeo, hitMat);
         hitMesh.layers.set(1);
@@ -694,13 +717,18 @@ export const TransitIngress3DWebGL = React.forwardRef<
       };
 
       const setPreset = (preset: TransitViewPreset) => {
+        const isNarrowNow = renderer.domElement.clientWidth < 640;
         _vGoalTarget.set(0, 0, 0);
         if (preset === 'zodiac-top') {
-          _vGoalPos.set(0.01, 5.2, 0.65);
+          _vGoalPos.set(0.01, isNarrowNow ? 5.8 : 5.2, 0.65);
         } else if (preset === 'timeline-side') {
-          _vGoalPos.set(4.55, 0.25, 0.15);
+          _vGoalPos.set(isNarrowNow ? 5.15 : 4.55, 0.25, 0.15);
         } else {
-          _vGoalPos.set(3.55, 2.15, 3.65);
+          _vGoalPos.set(
+            isNarrowNow ? 4.1 : 3.55,
+            isNarrowNow ? 2.48 : 2.15,
+            isNarrowNow ? 4.2 : 3.65
+          );
         }
         if (runtimeRef.current) {
           runtimeRef.current.goalActive = true;
@@ -845,6 +873,7 @@ export const TransitIngress3DWebGL = React.forwardRef<
         if (!ent) return;
         const w = Math.max(ent.contentRect.width, 280);
         const h = Math.max(ent.contentRect.height, 280);
+        camera.fov = w < 640 ? 46 : 42;
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h, false);
@@ -853,10 +882,13 @@ export const TransitIngress3DWebGL = React.forwardRef<
       resizeObs.observe(mount);
 
       let timerId: number | null = null;
+      let avgFrameMs = 16.6;
+      let slowFrameStreak = 0;
       const tick = (now: number) => {
         const rt = runtimeRef.current;
         if (!rt) return;
-        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        const rawDeltaMs = now - lastTime;
+        const dt = Math.min(0.05, Math.max(0.001, rawDeltaMs / 1000));
         lastTime = now;
 
         const rotating = autoRotateRef.current && !glCheck.isSoftware;
@@ -884,6 +916,22 @@ export const TransitIngress3DWebGL = React.forwardRef<
 
         if (needsRender) {
           needsRender = false;
+          if (!glCheck.isSoftware && rawDeltaMs > 4 && rawDeltaMs < 120) {
+            avgFrameMs = avgFrameMs * 0.85 + rawDeltaMs * 0.15;
+            if (avgFrameMs > 28 && activeDpr > 1) {
+              slowFrameStreak += 1;
+              if (slowFrameStreak >= 10) {
+                slowFrameStreak = 0;
+                activeDpr = Math.max(1, Number((activeDpr - 0.25).toFixed(2)));
+                renderer.setPixelRatio(activeDpr);
+                const w = Math.max(mount.clientWidth, 280);
+                const h = Math.max(mount.clientHeight, 280);
+                renderer.setSize(w, h, false);
+              }
+            } else {
+              slowFrameStreak = 0;
+            }
+          }
           renderer.render(scene, camera);
         }
 

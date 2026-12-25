@@ -35,7 +35,13 @@ import {
   calibrateSkinChromaModel,
   isAdaptiveSkinPixel,
   rgbToYCbCr as coreRgbToYCbCr,
+  type PreScanQualityReport,
 } from './cvCalibration';
+import {
+  deleteScanArtifactIdb,
+  loadScanArtifactIdb,
+  saveScanArtifactIdb,
+} from './astropiIndexedDb';
 import type { KundaliData } from './vedicKundali';
 
 export type SamudrikaScanMode = 'auto' | 'face' | 'body';
@@ -153,6 +159,9 @@ export interface SamudrikaPhotoAnalysisResult {
   detectedScope: 'face-only' | 'body-and-face' | 'body-only' | 'fallback';
   engineStatus: 'mediapipe-ready' | 'canvas-fallback';
   imageQualityScore: number;
+  qualityScore?: number;
+  preScanGate?: PreScanQualityReport;
+  multiFrameCount?: number;
   qualityNoteHi: string;
   qualityNoteEn: string;
   recommendedSelection: SamudrikaSelection;
@@ -254,6 +263,7 @@ export interface SavedSamudrikaPhotoReading {
   scanMode: SamudrikaScanMode;
   languageMode: AppLanguageMode;
   thumbnailDataUrl: string;
+  artifactKey?: string;
   result: SamudrikaPhotoAnalysisResult;
 }
 
@@ -1529,6 +1539,8 @@ async function analyzeSamudrikaPhotoOfflineCore(params: {
     detectedScope: scope,
     engineStatus: engineReady ? 'mediapipe-ready' : 'canvas-fallback',
     imageQualityScore,
+    qualityScore: imageQualityScore,
+    multiFrameCount: 1,
     qualityNoteHi:
       imageQualityScore >= 70
         ? 'उत्तम प्रकाश व स्पष्ट फ़ोटो गुणवत्ता'
@@ -1785,25 +1797,61 @@ export function renderSamudrikaOverlayCanvas(
   }
 }
 
+const MEMORY_SAMUDRIKA_THUMBS = new Map<string, string>();
+
 function readAllSamudrikaReadings(): SavedSamudrikaPhotoReading[] {
   try {
     const parsed = JSON.parse(localStorage.getItem(SAMUDRIKA_STORAGE_KEY) || '[]');
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    let migrated = false;
+    const list = (parsed as SavedSamudrikaPhotoReading[]).map((item) => {
+      const artifactKey = item.artifactKey ?? item.id;
+      if (item.thumbnailDataUrl) {
+        MEMORY_SAMUDRIKA_THUMBS.set(artifactKey, item.thumbnailDataUrl);
+        void saveScanArtifactIdb({
+          id: artifactKey,
+          thumbnailDataUrl: item.thumbnailDataUrl,
+          updatedAt: item.createdAt || new Date().toISOString(),
+        });
+        migrated = true;
+        return { ...item, artifactKey, thumbnailDataUrl: '' };
+      }
+      return {
+        ...item,
+        artifactKey,
+        thumbnailDataUrl: MEMORY_SAMUDRIKA_THUMBS.get(artifactKey) ?? '',
+      };
+    });
+    if (migrated) {
+      try {
+        localStorage.setItem(SAMUDRIKA_STORAGE_KEY, JSON.stringify(list));
+      } catch {
+        // ignore migration failure
+      }
+    }
+    return list;
   } catch {
     return [];
   }
 }
 
 function writeAllSamudrikaReadings(next: SavedSamudrikaPhotoReading[]): void {
-  try {
-    localStorage.setItem(SAMUDRIKA_STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // जगह कम हो तो सिर्फ़ फ़ोटो की छोटी तस्वीर हटाएँ, नतीजा बचा रहे
-    try {
-      localStorage.setItem(SAMUDRIKA_STORAGE_KEY, JSON.stringify(next.map((item) => ({ ...item, thumbnailDataUrl: '' }))));
-    } catch {
-      // ignore quota failures silently
+  const compact = next.map((item) => {
+    const artifactKey = item.artifactKey ?? item.id;
+    if (item.thumbnailDataUrl) {
+      MEMORY_SAMUDRIKA_THUMBS.set(artifactKey, item.thumbnailDataUrl);
+      void saveScanArtifactIdb({
+        id: artifactKey,
+        thumbnailDataUrl: item.thumbnailDataUrl,
+        updatedAt: item.createdAt || new Date().toISOString(),
+      });
     }
+    return { ...item, artifactKey, thumbnailDataUrl: '' };
+  });
+  try {
+    localStorage.setItem(SAMUDRIKA_STORAGE_KEY, JSON.stringify(compact));
+  } catch {
+    // ignore quota failures silently
   }
   announceScansChanged();
 }
@@ -1812,29 +1860,124 @@ export function loadSamudrikaReadings(profileId: string = readActiveProfileId())
   return ownedBy(readAllSamudrikaReadings(), profileId);
 }
 
+export async function hydrateSamudrikaThumbnails(
+  profileId: string = readActiveProfileId()
+): Promise<SavedSamudrikaPhotoReading[]> {
+  const items = loadSamudrikaReadings(profileId);
+  await Promise.all(
+    items.map(async (item) => {
+      const key = item.artifactKey ?? item.id;
+      if (!MEMORY_SAMUDRIKA_THUMBS.get(key)) {
+        const artifact = await loadScanArtifactIdb(key);
+        if (artifact?.thumbnailDataUrl) {
+          MEMORY_SAMUDRIKA_THUMBS.set(key, artifact.thumbnailDataUrl);
+        }
+      }
+    })
+  );
+  return items.map((item) => {
+    const key = item.artifactKey ?? item.id;
+    return {
+      ...item,
+      thumbnailDataUrl: item.thumbnailDataUrl || MEMORY_SAMUDRIKA_THUMBS.get(key) || '',
+    };
+  });
+}
+
 export function saveSamudrikaReading(
   entry: Omit<SavedSamudrikaPhotoReading, 'id' | 'createdAt'>
 ): SavedSamudrikaPhotoReading[] {
   const profileId = entry.profileId ?? readActiveProfileId();
+  const id = `samudrika-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const artifactKey = entry.artifactKey ?? id;
+  const createdAt = new Date().toISOString();
+  if (entry.thumbnailDataUrl) {
+    MEMORY_SAMUDRIKA_THUMBS.set(artifactKey, entry.thumbnailDataUrl);
+    void saveScanArtifactIdb({
+      id: artifactKey,
+      thumbnailDataUrl: entry.thumbnailDataUrl,
+      updatedAt: createdAt,
+    });
+  }
   const next = addOwned(
     readAllSamudrikaReadings(),
     {
       ...entry,
       profileId,
+      artifactKey,
+      thumbnailDataUrl: '',
       result: { ...entry.result, overlayFaceLandmarks: undefined, overlayPoseLandmarks: undefined },
-      id: `samudrika-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      createdAt: new Date().toISOString(),
+      id,
+      createdAt,
     },
     8
   );
   writeAllSamudrikaReadings(next);
-  return ownedBy(next, profileId);
+  return ownedBy(next, profileId).map((item) => {
+    const key = item.artifactKey ?? item.id;
+    return {
+      ...item,
+      thumbnailDataUrl: item.thumbnailDataUrl || MEMORY_SAMUDRIKA_THUMBS.get(key) || '',
+    };
+  });
 }
 
 export function deleteSamudrikaReading(id: string, profileId: string = readActiveProfileId()): SavedSamudrikaPhotoReading[] {
-  const next = readAllSamudrikaReadings().filter((item) => item.id !== id);
+  const existing = readAllSamudrikaReadings();
+  const target = existing.find((item) => item.id === id);
+  const artifactKey = target?.artifactKey ?? id;
+  MEMORY_SAMUDRIKA_THUMBS.delete(artifactKey);
+  void deleteScanArtifactIdb(artifactKey);
+  const next = existing.filter((item) => item.id !== id);
   writeAllSamudrikaReadings(next);
   return ownedBy(next, profileId);
+}
+
+/**
+ * Multi-Frame Averaging: blends 2+ Samudrika face/body frame analyses into
+ * a stabilized harmony, symmetry, golden-ratio, and Tri-Bhag verdict.
+ */
+export function averageSamudrikaResults(
+  frames: SamudrikaPhotoAnalysisResult[]
+): SamudrikaPhotoAnalysisResult {
+  if (frames.length === 0) {
+    throw new Error('Cannot average empty Samudrika frames');
+  }
+  if (frames.length === 1) {
+    return frames[0];
+  }
+  const sorted = [...frames].sort((a, b) => b.imageQualityScore - a.imageQualityScore);
+  const best = sorted[0];
+  const avg = (vals: number[]) => Math.round(vals.reduce((s, v) => s + v, 0) / Math.max(1, vals.length));
+
+  const avgQuality = avg(frames.map((f) => f.imageQualityScore));
+  const avgHarmony = avg(frames.map((f) => f.overallHarmonyScore));
+  const avgSym = avg(frames.map((f) => f.facial.symmetryScore));
+  const avgGolden = avg(frames.map((f) => f.facial.goldenRatioScore));
+  const avgBalance = avg(frames.map((f) => f.facial.triBhag.balanceScore));
+  const avgPosture = avg(frames.map((f) => f.body.postureScore));
+
+  const merged: SamudrikaPhotoAnalysisResult = {
+    ...best,
+    imageQualityScore: avgQuality,
+    qualityScore: avgQuality,
+    multiFrameCount: frames.length,
+    overallHarmonyScore: avgHarmony,
+    facial: {
+      ...best.facial,
+      symmetryScore: avgSym,
+      goldenRatioScore: avgGolden,
+      triBhag: {
+        ...best.facial.triBhag,
+        balanceScore: avgBalance,
+      },
+    },
+    body: {
+      ...best.body,
+      postureScore: avgPosture,
+    },
+  };
+  return withPlain(attachFacePlain, merged);
 }
 
 /* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */

@@ -197,7 +197,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
                     type="button"
                     onClick={() => setFocusedDateKey(day.dateKey)}
                     title={`${day.dateKey} (${day.completedCount}/${SADHANA_HABITS.length})`}
-                    className={`h-10 sm:h-8 rounded text-[11px] sm:text-[10px] font-mono tabular-nums flex items-center justify-center transition-transform ${intensityClass} ${
+                    className={`min-h-[44px] sm:min-h-[32px] sm:h-8 rounded text-[11px] sm:text-[10px] font-mono tabular-nums flex items-center justify-center transition-transform ${intensityClass} ${
                       isFocused
                         ? 'ring-2 ring-light-primary dark:ring-dark-primary ring-offset-1 ring-offset-light-surface-container-lowest dark:ring-offset-dark-surface-container-low'
                         : ''
@@ -208,6 +208,19 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
                 );
               })}
             </div>
+          </div>
+
+          <div className="rounded-lg border border-light-primary/20 dark:border-dark-primary/25 bg-light-primary/5 dark:bg-dark-primary/10 px-3 py-2 text-xs leading-relaxed">
+            <span className="font-bold text-light-primary dark:text-dark-primary">
+              {pickLang(languageMode, 'दैनिक जीवन में साधना सूत्र: ', 'Daily Practice Tip: ')}
+            </span>
+            <span className="text-light-on-surface dark:text-dark-on-surface">
+              {pickLang(
+                languageMode,
+                `आज ${panchang.pakshaHi} ${tithiLimb?.nameHi ?? ''} व ${dasha.activeMahadasha.planet.nameHi} महादशा में केवल ५–१० मिनट शांत श्वास, जल अर्पण और एक छोटा संकल्प दिन भर मन को स्थिर रखता है।`,
+                `During ${tithiLimb?.nameHi ?? 'today'} and your ${dasha.activeMahadasha.planet.nameHi} Mahadasha, even 5–10 minutes of calm breathwork and consistent morning routine stabilizes focus all day.`
+              )}
+            </span>
           </div>
 
           {/* 5 Daily Sadhana Habits for Focused Date */}
@@ -221,7 +234,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
               <button
                 type="button"
                 onClick={() => onToggleFullDay(focusedDateKey)}
-                className="text-xs font-semibold text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap"
+                className="min-h-[44px] sm:min-h-[32px] px-2 text-xs font-semibold text-light-primary dark:text-dark-primary hover:underline whitespace-nowrap"
               >
                 {focusedHabits.length > 0
                   ? pickLang(languageMode, 'दिन साफ़ करें', 'Clear Day')
@@ -237,7 +250,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
                     key={habit.id}
                     type="button"
                     onClick={() => onToggleHabit(focusedDateKey, habit.id)}
-                    className="w-full py-2 flex items-center justify-between gap-3 text-left hover:opacity-90"
+                    className="w-full min-h-[44px] py-2.5 flex items-center justify-between gap-3 text-left hover:opacity-90"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
@@ -298,7 +311,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
                   key={cat.id}
                   type="button"
                   onClick={() => setCategory(cat.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     category === cat.id
                       ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
                       : 'border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant'
@@ -318,7 +331,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
                 'शीर्षक (वैकल्पिक, जैसे: प्रातः जप में स्थिरता)',
                 'Entry title (optional, e.g. Steady focus during morning Japa)'
               )}
-              className="w-full min-h-[40px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary"
+              className="w-full min-h-[44px] px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary dark:focus:border-dark-primary"
             />
 
             <textarea aria-label="Text entry in Sadhana Tracker Journal View"
@@ -344,7 +357,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
               <button
                 type="submit"
                 disabled={!body.trim()}
-                className="px-5 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 disabled:opacity-40 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
+                className="px-5 min-h-[44px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold hover:opacity-95 disabled:opacity-40 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 {savedToast
                   ? pickLang(languageMode, 'डायरी सहेजी गई ✓', 'Entry Saved ✓')
@@ -379,13 +392,13 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
               }}
               aria-label={pickLang(languageMode, 'डायरी में खोजें', 'Search journal entries')}
               placeholder={pickLang(languageMode, 'डायरी में खोजें...', 'Search journal...')}
-              className="min-h-[38px] w-full sm:w-56 px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary"
+              className="min-h-[44px] sm:min-h-[38px] w-full sm:w-56 px-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary"
             />
             <div className="flex items-center gap-1 max-w-full flex-wrap">
               <button
                 type="button"
                 onClick={() => setFilterCat('all')}
-                className={`px-2.5 py-1.5 rounded text-xs font-medium whitespace-nowrap shrink-0 ${
+                className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1.5 rounded text-xs font-medium whitespace-nowrap shrink-0 ${
                   filterCat === 'all'
                     ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
                     : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
@@ -398,7 +411,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
                   key={cat.id}
                   type="button"
                   onClick={() => setFilterCat(cat.id)}
-                  className={`px-2.5 py-1.5 rounded text-xs font-medium whitespace-nowrap shrink-0 ${
+                  className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1.5 rounded text-xs font-medium whitespace-nowrap shrink-0 ${
                     filterCat === cat.id
                       ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
                       : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
@@ -452,7 +465,7 @@ export const SadhanaTrackerJournalView: React.FC<SadhanaTrackerJournalViewProps>
                     type="button"
                     onClick={() => onDeleteJournalEntry(entry.id)}
                     aria-label={pickLang(languageMode, 'प्रविष्टि हटाएँ', 'Delete journal entry')}
-                    className="w-9 h-9 flex items-center justify-center rounded-lg text-light-outline dark:text-dark-outline hover:text-light-error dark:hover:text-dark-error shrink-0 transition-colors"
+                    className="min-w-[44px] min-h-[44px] sm:w-9 sm:h-9 flex items-center justify-center rounded-lg text-light-outline dark:text-dark-outline hover:text-light-error dark:hover:text-dark-error shrink-0 transition-colors"
                   >
                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
                   </button>

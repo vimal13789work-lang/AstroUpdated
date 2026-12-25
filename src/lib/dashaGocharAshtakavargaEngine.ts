@@ -25,6 +25,7 @@ import {
 } from './advancedParashariEngine';
 import type { KundaliData, KundaliPlanetPosition, PlanetKey } from './vedicKundali';
 import type { VimshottariResult } from './vimshottariDasha';
+import { buildNormalizedPlanetMap } from './planetNormalizer';
 
 const SEVEN_GRAHAS: SevenGrahaKey[] = [
   'sun',
@@ -417,6 +418,10 @@ export function buildUnifiedLifeForecastReport(params: {
 
   const lagnaNature = analyzeLagnaFunctionalNature(kundali);
   const shadbala = calculateFullShadbala(kundali);
+  const normMap = buildNormalizedPlanetMap(kundali, {
+    shadbala,
+    ashtakavarga: ashtakavargaReport,
+  });
   const gocharMap = evaluateGocharVedhaAndAshtakavarga(
     kundali,
     transitKundali,
@@ -431,15 +436,15 @@ export function buildUnifiedLifeForecastReport(params: {
   const adNatal = getPlanet(kundali, adKey);
   const pdNatal = getPlanet(kundali, pdKey);
 
-  // Evaluate single Dasha Lord inherent promise (0..100)
+  // Evaluate single Dasha Lord inherent promise (0..100) using shared normalized context
   const scoreDashaLord = (key: PlanetKey): { score: number; sav: number; bav: number | null; ratio: number } => {
     const func = lagnaNature.profiles[key];
     const natal = getPlanet(kundali, key);
-    const natalHouse = natal?.house ?? 1;
+    const norm = normMap[key];
+    const natalHouse = norm?.effectiveHouse ?? natal?.house ?? 1;
     const sav = getSavForHouse(ashtakavargaReport, natalHouse);
-    const bav = getBavForPlanetInHouse(ashtakavargaReport, key, natalHouse);
-    const sb = isSevenGraha(key) ? shadbala.planets[key] : null;
-    const ratio = sb ? sb.strengthRatio : 1.0;
+    const bav = norm?.bavBindusInSign ?? getBavForPlanetInHouse(ashtakavargaReport, key, natalHouse);
+    const ratio = norm?.shadbalaRatio ?? 1.0;
 
     let s = 58;
     if (func?.isYogakaraka) s += 16;
@@ -448,13 +453,16 @@ export function buildUnifiedLifeForecastReport(params: {
     if (func?.isBadhakesh) s -= 5;
 
     if (natal?.dignity === 'exalted' || natal?.dignity === 'own') s += 10;
-    else if (natal?.dignity === 'debilitated' || natal?.isCombust) s -= 10;
+    else if (natal?.dignity === 'debilitated' && !natal?.hasNeechaBhanga) s -= 10;
+    if (norm?.isCombust) s -= norm.combustionPct >= 60 ? 10 : 5;
+    if (norm?.inGrahaYuddha) s += norm.grahaYuddhaWinner ? 4 : -7;
 
-    if (natal && [1, 4, 5, 7, 9, 10, 11].includes(natal.house)) s += 6;
-    else if (natal && [6, 8, 12].includes(natal.house)) s -= 7;
+    if ([1, 4, 5, 7, 9, 10, 11].includes(natalHouse)) s += 6;
+    else if ([6, 8, 12].includes(natalHouse)) s -= 7;
 
     if (ratio >= 1.15) s += 6;
-    else if (ratio < 0.85) s -= 6;
+    else if (!norm?.meetsShadbalaThreshold) s -= 6;
+    if (norm?.kakshaHasBindu === true) s += 4;
 
     s += Math.round((sav - 28) * 0.9);
     if (bav !== null) s += (bav - 4) * 3;

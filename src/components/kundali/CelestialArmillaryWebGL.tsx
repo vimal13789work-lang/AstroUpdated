@@ -1127,12 +1127,17 @@ export const CelestialArmillaryWebGL = React.forwardRef<
         return;
       }
 
+      const rect0 = container.getBoundingClientRect();
+      const w0 = Math.max(300, rect0.width);
+      const h0 = Math.max(300, rect0.height);
+      const isNarrowInit = w0 < 640;
+      let activeDpr = isSoftwareGl || stateRef.current.ecoMode
+        ? 1
+        : Math.min(window.devicePixelRatio || 1, isNarrowInit ? 1.5 : 2);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.08;
-      renderer.setPixelRatio(
-        isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2)
-      );
+      renderer.setPixelRatio(activeDpr);
       renderer.shadowMap.enabled = !isSoftwareGl;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.domElement.style.width = '100%';
@@ -1159,11 +1164,12 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       pmremGenerator.dispose();
 
       // Perspective Camera sized to container (far = 65 for starfield dome)
-      const rect0 = container.getBoundingClientRect();
-      const w0 = Math.max(300, rect0.width);
-      const h0 = Math.max(300, rect0.height);
-      const camera = new THREE.PerspectiveCamera(42, w0 / h0, 0.1, 65);
-      const DEFAULT_CAM_POS = new THREE.Vector3(3.05, 2.15, 3.55);
+      const camera = new THREE.PerspectiveCamera(isNarrowInit ? 46 : 42, w0 / h0, 0.1, 65);
+      const DEFAULT_CAM_POS = new THREE.Vector3(
+        isNarrowInit ? 3.55 : 3.05,
+        isNarrowInit ? 2.42 : 2.15,
+        isNarrowInit ? 4.1 : 3.55
+      );
       camera.position.copy(DEFAULT_CAM_POS);
       camera.lookAt(0, -0.1, 0);
       renderer.setSize(w0, h0, false);
@@ -1210,7 +1216,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       controls.enableDamping = !isSoftwareGl;
       controls.dampingFactor = 0.065;
       controls.enableRotate = true;
-      controls.rotateSpeed = 0.85;
+      controls.rotateSpeed = isNarrowInit ? 0.95 : 0.85;
       controls.enableZoom = true;
       controls.zoomSpeed = 0.95;
       controls.enablePan = true;
@@ -1983,7 +1989,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
               new THREE.TubeGeometry(
                 new THREE.CatmullRomCurve3(arcCurvePts),
                 Math.max(18, ptCount),
-                0.072,
+                0.095,
                 6,
                 false
               ),
@@ -2000,7 +2006,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
             pickables.push(arcHitTube);
 
             const arcEndProxy = new THREE.Mesh(
-              new THREE.SphereGeometry(0.088, 8, 8),
+              new THREE.SphereGeometry(0.135, 8, 8),
               new THREE.MeshBasicMaterial({ visible: false })
             );
             arcEndProxy.position.copy(endMarker.position);
@@ -2293,7 +2299,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
 
           // 4. Invisible Simplified Hit Proxy on Layer 1 for fast raycasting & generous mobile touch target
           const hitProxy = new THREE.Mesh(
-            new THREE.SphereGeometry(Math.max(0.165, orbRadius * 3.15), 12, 12),
+            new THREE.SphereGeometry(Math.max(0.22, orbRadius * 3.6), 12, 12),
             new THREE.MeshBasicMaterial({ visible: false })
           );
           hitProxy.layers.set(1);
@@ -2678,11 +2684,11 @@ export const CelestialArmillaryWebGL = React.forwardRef<
           const pBCloned = pB.clone();
           pBCloned.y += getLayerExplodeOffset(toLayer, currentExplode);
 
-          // 7 invisible layer-1 hit proxies along the dynamic Drishti beam for reliable finger taps & hover tooltips
-          const aspectHitSteps = [0.16, 0.27, 0.38, 0.5, 0.62, 0.73, 0.84];
+          // 9 invisible layer-1 hit proxies along the dynamic Drishti beam for reliable mobile finger taps & hover tooltips
+          const aspectHitSteps = [0.14, 0.23, 0.32, 0.41, 0.5, 0.59, 0.68, 0.77, 0.86];
           const aspectHitProxies: THREE.Mesh[] = aspectHitSteps.map(() => {
             const hp = new THREE.Mesh(
-              new THREE.SphereGeometry(0.095, 8, 8),
+              new THREE.SphereGeometry(0.135, 8, 8),
               new THREE.MeshBasicMaterial({ visible: false })
             );
             hp.layers.set(1);
@@ -3223,6 +3229,8 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       let isAnimatingLoop = false;
       let disposed = false;
       let lastTime = performance.now();
+      let avgFrameMs = 16.6;
+      let slowFrameStreak = 0;
 
       function afterDraw(cb: () => void) {
         if (disposed) return;
@@ -3251,8 +3259,30 @@ export const CelestialArmillaryWebGL = React.forwardRef<
 
       const stepFrame = (now: number) => {
         if (disposed) return;
-        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        const rawDeltaMs = now - lastTime;
+        const dt = Math.min(0.05, Math.max(0.001, rawDeltaMs / 1000));
         lastTime = now;
+
+        // Adaptive frame-budget DPR downscaling on thermal/mobile pressure
+        if (!isSoftwareGl && !stateRef.current.ecoMode && rawDeltaMs > 4 && rawDeltaMs < 120) {
+          avgFrameMs = avgFrameMs * 0.85 + rawDeltaMs * 0.15;
+          if (avgFrameMs > 28 && activeDpr > 1) {
+            slowFrameStreak += 1;
+            if (slowFrameStreak >= 10) {
+              slowFrameStreak = 0;
+              activeDpr = Math.max(1, Number((activeDpr - 0.25).toFixed(2)));
+              renderer.setPixelRatio(activeDpr);
+              const rCur = container.getBoundingClientRect();
+              renderer.setSize(
+                Math.max(260, Math.floor(rCur.width)),
+                Math.max(260, Math.floor(rCur.height)),
+                false
+              );
+            }
+          } else {
+            slowFrameStreak = 0;
+          }
+        }
 
         let keepGoing = false;
 
@@ -3515,7 +3545,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
         const first = hits[0];
         if (!first.object.userData.planetNode) {
           const nearPlanet = hits.find(
-            (h) => Boolean(h.object.userData.planetNode) && h.distance <= first.distance + 0.28
+            (h) => Boolean(h.object.userData.planetNode) && h.distance <= first.distance + 0.42
           );
           if (nearPlanet) return nearPlanet;
         }
@@ -3762,17 +3792,17 @@ export const CelestialArmillaryWebGL = React.forwardRef<
           controls.minDistance = 0.65;
           controls.maxPolarAngle = Math.PI * 0.58;
           _goalTarget.addVectors(rec.pA, rec.pB).multiplyScalar(0.5);
-          const radial = _goalTarget.clone();
-          radial.y = 0;
-          if (radial.lengthSq() < 0.01) {
-            radial.set(0.75, 0, 0.75);
+          _vOffset.copy(_goalTarget);
+          _vOffset.y = 0;
+          if (_vOffset.lengthSq() < 0.01) {
+            _vOffset.set(0.75, 0, 0.75);
           }
-          radial.normalize();
+          _vOffset.normalize();
           const dist = THREE.MathUtils.clamp(1.65 + rec.pA.distanceTo(rec.pB) * 0.55, 1.9, 3.6);
           _goalCamPos
             .copy(_goalTarget)
-            .addScaledVector(radial, dist)
-            .add(new THREE.Vector3(0, dist * 0.42, 0));
+            .addScaledVector(_vOffset, dist);
+          _goalCamPos.y += dist * 0.42;
           hasCameraGoal = true;
           requestRender();
         },
@@ -3798,26 +3828,27 @@ export const CelestialArmillaryWebGL = React.forwardRef<
             currentNodePositions.get('transit-moon') ??
             currentNodePositions.get('natal-moon');
           const curPlacement = stateRef.current.moonNakshatraPlacement;
-          const skyDir =
-            liveMoonPos && liveMoonPos.lengthSq() > 0.001
-              ? liveMoonPos.clone().normalize()
-              : curPlacement
-                ? sphLonLatToVec3(
-                    curPlacement.moonSiderealLon,
-                    curPlacement.moonLatDeg * 2.2,
-                    1.0,
-                    new THREE.Vector3()
-                  ).normalize()
-                : new THREE.Vector3(1, 0, 0);
-          _goalTarget.copy(skyDir).multiplyScalar(1.52);
-          const sideTan = new THREE.Vector3(-skyDir.z, 0, skyDir.x);
-          if (sideTan.lengthSq() < 0.001) sideTan.set(0, 0, 1);
-          sideTan.normalize();
+          if (liveMoonPos && liveMoonPos.lengthSq() > 0.001) {
+            _vDir.copy(liveMoonPos).normalize();
+          } else if (curPlacement) {
+            sphLonLatToVec3(
+              curPlacement.moonSiderealLon,
+              curPlacement.moonLatDeg * 2.2,
+              1.0,
+              _vDir
+            ).normalize();
+          } else {
+            _vDir.set(1, 0, 0);
+          }
+          _goalTarget.copy(_vDir).multiplyScalar(1.52);
+          _vOffset.set(-_vDir.z, 0, _vDir.x);
+          if (_vOffset.lengthSq() < 0.001) _vOffset.set(0, 0, 1);
+          _vOffset.normalize();
           _goalCamPos
-            .copy(skyDir)
+            .copy(_vDir)
             .multiplyScalar(0.14)
-            .addScaledVector(sideTan, 0.48);
-          _goalCamPos.y = Math.max(0.28, skyDir.y * 0.25 + 0.44);
+            .addScaledVector(_vOffset, 0.48);
+          _goalCamPos.y = Math.max(0.28, _vDir.y * 0.25 + 0.44);
           hasCameraGoal = true;
           requestRender();
         },
@@ -3828,16 +3859,16 @@ export const CelestialArmillaryWebGL = React.forwardRef<
           const midLon = (nakIndex + 0.5) * (360 / 27);
           const ast = stateRef.current.nakshatraAsterisms?.[nakIndex];
           const baseLat = ast ? THREE.MathUtils.clamp(ast.baseLat * 0.5, -24, 24) : 0;
-          const skyDir = sphLonLatToVec3(midLon, baseLat, 1.0, new THREE.Vector3()).normalize();
-          _goalTarget.copy(skyDir).multiplyScalar(1.68);
-          const sideTan = new THREE.Vector3(-skyDir.z, 0, skyDir.x);
-          if (sideTan.lengthSq() < 0.001) sideTan.set(0, 0, 1);
-          sideTan.normalize();
+          sphLonLatToVec3(midLon, baseLat, 1.0, _vDir).normalize();
+          _goalTarget.copy(_vDir).multiplyScalar(1.68);
+          _vOffset.set(-_vDir.z, 0, _vDir.x);
+          if (_vOffset.lengthSq() < 0.001) _vOffset.set(0, 0, 1);
+          _vOffset.normalize();
           _goalCamPos
-            .copy(skyDir)
+            .copy(_vDir)
             .multiplyScalar(-0.14)
-            .addScaledVector(sideTan, 0.44);
-          _goalCamPos.y = Math.max(0.22, skyDir.y * 0.25 + 0.36);
+            .addScaledVector(_vOffset, 0.44);
+          _goalCamPos.y = Math.max(0.22, _vDir.y * 0.25 + 0.36);
           hasCameraGoal = true;
           requestRender();
         },
@@ -3931,10 +3962,14 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       };
 
       updateEcoModeRef.current = (eco: boolean) => {
-        renderer.setPixelRatio(
-          eco || isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2)
-        );
         const rect = container.getBoundingClientRect();
+        const isNarrow = rect.width < 640;
+        activeDpr =
+          eco || isSoftwareGl
+            ? 1
+            : Math.min(window.devicePixelRatio || 1, isNarrow ? 1.5 : 2);
+        slowFrameStreak = 0;
+        renderer.setPixelRatio(activeDpr);
         renderer.setSize(
           Math.max(260, Math.floor(rect.width)),
           Math.max(260, Math.floor(rect.height)),
@@ -3978,6 +4013,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
         if (!entry || disposed) return;
         const rw = Math.max(260, Math.floor(entry.contentRect.width));
         const rh = Math.max(260, Math.floor(entry.contentRect.height));
+        camera.fov = rw < 640 ? 46 : 42;
         camera.aspect = rw / rh;
         camera.updateProjectionMatrix();
         renderer.setSize(rw, rh, false);

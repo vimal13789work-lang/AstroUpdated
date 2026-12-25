@@ -184,6 +184,23 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
           </div>
         </div>
 
+        {/* Plain-Language Birth Time Guide */}
+        <div className="rounded-xl border border-indigo-500/25 bg-indigo-500/5 px-3.5 py-2.5 text-xs leading-relaxed">
+          <p className="text-light-on-surface dark:text-dark-on-surface">
+            <strong className="text-indigo-700 dark:text-indigo-300">
+              {isEn ? 'In Plain Words: ' : 'आम भाषा में अर्थ: '}
+            </strong>
+            {isEn
+              ? 'Birth time accuracy matters most when a house cusp (Lagna or Navamsha) changes within a few minutes. Even a 4–6 minute shift can change personality traits (D1) or relationship/inner-strength charts (D9).'
+              : 'जन्म समय की सटीकता तब सबसे महत्वपूर्ण होती है जब कुछ ही मिनटों में लग्न (D1) या नवांश (D9) बदल रहा हो। केवल ४–६ मिनट के अंतर से स्वभाव (लग्न) या विवाह/आंतरिक बल (नवांश) बदल सकता है।'}
+          </p>
+          <p className="mt-1 text-emerald-800 dark:text-emerald-300 font-medium">
+            {isEn
+              ? 'Daily Use: Tap any shift chip below or adjust ±1m to check if your chart stays steady or flips.'
+              : 'उपयोग कैसे करें: नीचे ±१ मिनट बदलकर देखें कि आपका लग्न व नवांश स्थिर है या बदल रहा है; यदि बदलता है तो अपने जीवन के वास्तविक स्वभाव से मिलाकर सही समय सेव करें।'}
+          </p>
+        </div>
+
         {/* Interactive Slider + Stepper Buttons */}
         <div className="flex flex-col gap-3 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
           <div className="flex items-center gap-3">
@@ -201,7 +218,7 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
                 setAppliedBanner(null);
               }}
               aria-label={isEn ? 'Birth time offset minutes' : 'जन्म समय अंतर मिनट'}
-              className="flex-1 accent-indigo-600 cursor-pointer"
+              className="flex-1 h-6 sm:h-auto accent-indigo-600 cursor-pointer"
             />
             <span className="font-mono text-xs tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
               +30m
@@ -220,7 +237,7 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
                       step === 0 ? 0 : Math.max(-30, Math.min(30, prev + step))
                     );
                   }}
-                  className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-mono font-bold tabular-nums hover:bg-indigo-500/10 transition-colors"
+                  className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-mono font-bold tabular-nums hover:bg-indigo-500/10 transition-colors"
                 >
                   {step === 0
                     ? isEn
@@ -237,7 +254,7 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
               <button
                 type="button"
                 onClick={handleApplyRectified}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-bold hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
+                className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-bold hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   check
@@ -299,7 +316,7 @@ export const BirthTimeRectificationView: React.FC<BirthTimeRectificationViewProp
                 key={`${ev.kind}-${ev.offsetMinutes}-${idx}`}
                 type="button"
                 onClick={() => setOffsetMinutes(ev.offsetMinutes)}
-                className={`px-3 py-2 rounded-xl border text-xs font-medium text-left transition-colors ${
+                className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-medium text-left transition-colors ${
                   offsetMinutes === ev.offsetMinutes
                     ? 'bg-indigo-600 text-white border-transparent'
                     : ev.kind === 'd1'

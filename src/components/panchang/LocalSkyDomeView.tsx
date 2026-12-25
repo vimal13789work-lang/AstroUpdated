@@ -171,28 +171,28 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
             <button
               type="button"
               onClick={() => setScrubMinutes(Math.round(panchang.sunriseMinutes))}
-              className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:bg-indigo-500/10 transition-colors"
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:bg-indigo-500/10 transition-colors"
             >
               {isEn ? 'Sunrise' : 'सूर्योदय'}
             </button>
             <button
               type="button"
               onClick={() => setScrubMinutes(Math.round(panchang.sunsetMinutes))}
-              className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:bg-indigo-500/10 transition-colors"
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:bg-indigo-500/10 transition-colors"
             >
               {isEn ? 'Sunset' : 'सूर्यास्त'}
             </button>
             <button
               type="button"
               onClick={() => setScrubMinutes(1260)}
-              className="px-2.5 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:bg-indigo-500/10 transition-colors"
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant hover:bg-indigo-500/10 transition-colors"
             >
               {isEn ? 'Night 9 PM' : 'रात्रि ०९:००'}
             </button>
             <button
               type="button"
               onClick={() => setScrubMinutes(nowMinutes)}
-              className="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold cursor-pointer"
+              className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold cursor-pointer"
             >
               {isEn ? 'Now' : 'अभी'}
             </button>
@@ -200,7 +200,7 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('observatory')}
-                className="px-2.5 py-1.5 rounded-lg border border-cyan-500/50 dark:border-cyan-400/50 bg-cyan-50 dark:bg-cyan-950/40 text-cyan-800 dark:text-cyan-200 font-bold hover:bg-cyan-100 transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg border border-cyan-500/50 dark:border-cyan-400/50 bg-cyan-50 dark:bg-cyan-950/40 text-cyan-800 dark:text-cyan-200 font-bold hover:bg-cyan-100 transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
               >
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   3d_rotation
@@ -212,7 +212,7 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
         </div>
 
         {/* Interactive Time Scrubber */}
-        <div className="flex items-center gap-3 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
           <span className="font-mono text-xs tabular-nums font-bold text-indigo-700 dark:text-indigo-300 w-24 shrink-0">
             {formatTimeShortHi(scrubMinutes)}
           </span>
@@ -224,14 +224,14 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
             value={scrubMinutes}
             onChange={(e) => setScrubMinutes(Number(e.target.value))}
             aria-label={isEn ? 'Time of day sky scrubber' : 'आकाश समय स्लाइडर'}
-            className="flex-1 accent-indigo-600 cursor-pointer"
+            className="flex-1 min-w-[140px] h-6 sm:h-auto accent-indigo-600 cursor-pointer"
           />
-          <label className="inline-flex items-center gap-1.5 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 cursor-pointer">
+          <label className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[32px] text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 cursor-pointer">
             <input aria-label="Toggle option in Local Sky Dome View"
               type="checkbox"
               checked={showBelowHorizon}
               onChange={(e) => setShowBelowHorizon(e.target.checked)}
-              className="rounded accent-indigo-600"
+              className="w-4 h-4 rounded accent-indigo-600"
             />
             <span>{isEn ? 'Show Below Horizon' : 'क्षितिज के नीचे'}</span>
           </label>
@@ -272,7 +272,7 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
                     ? 'Fullscreen Sky Dome'
                     : 'पूर्णस्क्रीन आकाश गुंबद'
               }
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+              className={`inline-flex items-center gap-1 min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                 isFullscreen
                   ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-md'
                   : 'bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 border border-indigo-500/30'
@@ -420,9 +420,19 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
               return (
                 <g
                   key={body.key}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${body.nameHi} ${body.rashiNameHi}`}
                   onClick={() => setSelectedPlanet(body.key)}
-                  className="cursor-pointer"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedPlanet(body.key);
+                    }
+                  }}
+                  className="cursor-pointer focus:outline-none"
                 >
+                  <circle cx={pos.x} cy={pos.y} r="18" fill="transparent" />
                   {isSelected && (
                     <circle
                       cx={pos.x}
@@ -518,6 +528,18 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
                   <strong className="font-sans">{activeBody.nakshatraNameHi}</strong>
                 </div>
               </div>
+              <div className="mt-1 pt-2 border-t border-indigo-500/20 text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                <strong className="text-indigo-700 dark:text-indigo-300">
+                  {isEn ? 'Plain Sky Meaning: ' : 'आम भाषा में अर्थ: '}
+                </strong>
+                {activeBody.isAboveHorizon
+                  ? isEn
+                    ? `${activeBody.nameHi} is currently above your horizon toward ${getCompassDirectionLabel(activeBody.azimuthDeg, true)} (${activeBody.altitudeDeg.toFixed(0)}° high) — its energy acts openly in outer work, conversations, and visible events.`
+                    : `${activeBody.nameHi} अभी आपके स्थानीय क्षितिज से ऊपर ${getCompassDirectionLabel(activeBody.azimuthDeg, false)} दिशा में (${activeBody.altitudeDeg.toFixed(0)}° ऊँचाई) उदित हैं — इनका प्रभाव प्रत्यक्ष कार्य, निर्णय व संवाद में स्पष्ट दिखता है।`
+                  : isEn
+                    ? `${activeBody.nameHi} is currently below the horizon toward ${getCompassDirectionLabel(activeBody.azimuthDeg, true)} — its themes work quietly beneath the surface through planning, rest, and inner reflection.`
+                    : `${activeBody.nameHi} अभी क्षितिज के नीचे ${getCompassDirectionLabel(activeBody.azimuthDeg, false)} ओर हैं — इनका प्रभाव पर्दे के पीछे योजना, विश्राम व आंतरिक चिंतन के रूप में काम करता है।`}
+              </div>
             </article>
           )}
 
@@ -539,8 +561,15 @@ export const LocalSkyDomeView: React.FC<LocalSkyDomeViewProps> = ({
                   {snapshot.bodies.map((b) => (
                     <tr
                       key={b.key}
+                      tabIndex={0}
                       onClick={() => setSelectedPlanet(b.key)}
-                      className={`border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40 cursor-pointer transition-colors ${
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedPlanet(b.key);
+                        }
+                      }}
+                      className={`border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 ${
                         selectedPlanet === b.key
                           ? 'bg-indigo-500/10'
                           : 'hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'

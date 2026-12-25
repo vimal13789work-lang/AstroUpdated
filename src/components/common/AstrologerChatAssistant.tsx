@@ -20,6 +20,7 @@ import {
   PROMPT_LIBRARY_CATEGORIES,
   type CuratedPromptItem,
 } from '../../data/astrologerPromptLibrary';
+import { generateOfflineAcharyaQa } from '../../lib/offlineClientEngine';
 
 export type ChatLanguagePref = 'auto' | 'hi' | 'en';
 type ChatTextSize = 'sm' | 'md' | 'lg';
@@ -608,6 +609,53 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
     setInput('');
     setIsStreaming(true);
 
+    const buildOfflineAssistantReply = () => {
+      const useEn = langPref === 'en' || (langPref === 'auto' && isEn);
+      const ans = generateOfflineAcharyaQa({
+        question: cleanQ,
+        kundali,
+        dasha,
+        yogasReport,
+        doshReport,
+        ashtakavargaReport,
+        panchang: panchang ?? undefined,
+        isEn: useEn,
+        sessionKey: `chat_${activeProfileId}`,
+      });
+      const factorsBlock =
+        ans.chartFactorsHi.length > 0
+          ? `\n\n### ${useEn ? 'Chart Factors' : 'कुंडली आधार'}\n${ans.chartFactorsHi.map((f) => `- ${f}`).join('\n')}`
+          : '';
+      const timingBlock = ans.timingGuidanceHi
+        ? `\n\n### ${useEn ? 'Timing Window' : 'समय एवं दशा'}\n${ans.timingGuidanceHi}`
+        : '';
+      const firstRemedy = ans.practicalUpayaHi[0];
+      return {
+        text: `${ans.directAnswerHi}${factorsBlock}${timingBlock}`,
+        remedy: firstRemedy
+          ? {
+              id: stableRemedyId(useEn ? 'Offline Acharya Upaay' : 'शास्त्रीय उपाय', firstRemedy),
+              title: useEn ? 'Chart-Grounded Upaay' : 'शास्त्रीय उपाय',
+              detail: firstRemedy,
+            }
+          : undefined,
+        followUps: ans.followUpSuggestionsHi,
+      };
+    };
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      const off = buildOfflineAssistantReply();
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantId
+            ? { ...m, text: off.text, remedy: off.remedy, followUps: off.followUps }
+            : m
+        )
+      );
+      setIsStreaming(false);
+      return;
+    }
+
     const controller = new AbortController();
     abortRef.current = controller;
 
@@ -745,14 +793,13 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
           )
         );
       } else {
-        const msg =
-          err instanceof Error && err.message
-            ? err.message
-            : isEn
-              ? 'Could not reach the AI Astrologer. Please check your connection.'
-              : 'आचार्य चैट से संपर्क नहीं हो सका। कृपया इंटरनेट कनेक्शन जांचें।';
+        const off = buildOfflineAssistantReply();
         setMessages((prev) =>
-          prev.map((m) => (m.id === assistantId ? { ...m, error: msg } : m))
+          prev.map((m) =>
+            m.id === assistantId
+              ? { ...m, text: off.text, remedy: off.remedy, followUps: off.followUps }
+              : m
+          )
         );
       }
     } finally {

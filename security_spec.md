@@ -37,3 +37,6 @@
   - `/users/{userId}/vedicJournals/{journalId}` -> Private Vedic reflection journal
   - `/users/{userId}/sadhanaDays/{dateKey}` -> Daily Sadhana streak & Japa tracker
   - `/users/{userId}/settings/{settingId}` -> Homepage builder, theme, language, alerts, Bhakti preferences
+  - `/users/{userId}/bodyScanSummaries/{profileId}` -> Compact palm/thumb/Samudrika biometric scan verdicts (no raw image blobs)
+  - `/users/{userId}/accuracyFeedback/{feedbackId}` -> Per-Shastra prediction accuracy calibration logs
+

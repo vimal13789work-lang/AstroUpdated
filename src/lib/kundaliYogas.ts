@@ -1,4 +1,5 @@
 import { attachYogaPlain, type PlainReading, withPlain } from './plainReading';
+import { buildNormalizedPlanetMap } from './planetNormalizer';
 import {
   KundaliData,
   KundaliPlanetPosition,
@@ -62,6 +63,7 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
   for (const p of kundali.planets) {
     byKey[p.key] = p;
   }
+  const normMap = buildNormalizedPlanetMap(kundali);
 
   const { sun, moon, mars, mercury, jupiter, venus, saturn, rahu, ketu } = byKey;
   const yogas: AnalyzedKundaliYoga[] = [];
@@ -71,16 +73,41 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
     return byKey[RASHI_LORD_KEY[rashiIdx]];
   };
 
+  const describeNormNote = (p: KundaliPlanetPosition): string => {
+    const n = normMap[p.key];
+    const parts: string[] = [];
+    if (n.shiftedByChalit) {
+      parts.push(`${p.nameHi} चलित में भाव ${n.chalitHouse}`);
+    }
+    if (n.inGrahaYuddha) {
+      parts.push(
+        n.grahaYuddhaWinner ? `${p.nameHi} ग्रह-युद्ध विजयी` : `${p.nameHi} ग्रह-युद्ध प्रभावित`
+      );
+    }
+    if (n.combustionPct >= 45) {
+      parts.push(`${p.nameHi} अस्त ${n.combustionPct}%`);
+    }
+    if (!n.meetsShadbalaThreshold) {
+      parts.push(`${p.nameHi} षड्बल ${n.shadbalaRatio}x`);
+    }
+    return parts.join(' · ');
+  };
+
   // ==========================================================================
   // 1. GAJA KESARI YOGA (गजकेसरी योग)
   // ==========================================================================
   const jupFromMoon = houseDistance(moon.rashiIndex, jupiter.rashiIndex);
   const gajaKesariPresent = [1, 4, 7, 10].includes(jupFromMoon);
+  const jupNorm = normMap.jupiter;
+  const moonNorm = normMap.moon;
   const gajaStrong =
     gajaKesariPresent &&
     jupiter.dignity !== 'debilitated' &&
-    !jupiter.isCombust &&
+    !jupNorm.isCombust &&
+    !(jupNorm.inGrahaYuddha && !jupNorm.grahaYuddhaWinner) &&
+    jupNorm.shadbalaRatio >= 0.9 &&
     moon.dignity !== 'debilitated';
+  const gajaNormNotes = [describeNormNote(jupiter), describeNormNote(moon)].filter(Boolean);
 
   yogas.push({
     id: 'gaja-kesari',
@@ -90,12 +117,14 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
     present: gajaKesariPresent,
     statusLabelHi: gajaKesariPresent
       ? gajaStrong
-        ? 'प्रबल सक्रिय'
+        ? jupNorm.kakshaHasBindu
+          ? 'प्रबल सक्रिय (कक्ष्या पुष्ट)'
+          : 'प्रबल सक्रिय'
         : 'मध्यम सक्रिय'
       : 'अनुपस्थित',
     planetsInvolvedHi: ['चन्द्र', 'बृहस्पति'],
     formationDetailHi: gajaKesariPresent
-      ? `बृहस्पति (${jupiter.rashiNameHi}, भाव ${jupiter.house}) जन्म चन्द्र (${moon.rashiNameHi}, भाव ${moon.house}) से केंद्र (भाव ${jupFromMoon}) में स्थित हैं।`
+      ? `बृहस्पति (${jupiter.rashiNameHi}, भाव ${jupiter.house}) जन्म चन्द्र (${moon.rashiNameHi}, भाव ${moon.house}) से केंद्र (भाव ${jupFromMoon}) में स्थित हैं${gajaNormNotes.length > 0 ? ` · [${gajaNormNotes.join(' · ')}]` : moonNorm.kakshaHasBindu ? ' · कक्ष्या व षड्बल समर्थित' : ''}।`
       : `बृहस्पति जन्म चन्द्र से ${jupFromMoon}वें स्थान पर हैं (केंद्र 1, 4, 7 या 10 में न होने से यह योग नहीं बन रहा)।`,
     significanceHi: gajaKesariPresent
       ? 'गजकेसरी योग वैदिक ज्योतिष के सर्वाधिक प्रसिद्ध शुभ योगों में से एक है। यह तेजस्वी बुद्धि, समाज में सम्मान, नैतिक नेतृत्व, वाकपटुता और जीवन में दीर्घकालिक समृद्धि प्रदान करता है।'
@@ -110,7 +139,8 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
   // ==========================================================================
   const budhAdityaPresent = sun.rashiIndex === mercury.rashiIndex;
   const sunMercOrb = angularGap(sun.siderealLon, mercury.siderealLon);
-  const budhAdityaClean = budhAdityaPresent && !mercury.isCombust;
+  const mercNorm = normMap.mercury;
+  const budhAdityaClean = budhAdityaPresent && !mercNorm.isCombust && mercNorm.combustionPct < 35;
 
   yogas.push({
     id: 'budh-aditya',
@@ -121,11 +151,13 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
     statusLabelHi: budhAdityaPresent
       ? budhAdityaClean
         ? 'प्रबल सक्रिय'
-        : 'आंशिक (बुध अस्त)'
+        : mercNorm.combustionPct <= 15
+          ? 'सूर्य-कोर प्रबल (कज़ीमी)'
+          : `आंशिक (बुध अस्त ${mercNorm.combustionPct}%)`
       : 'अनुपस्थित',
     planetsInvolvedHi: ['सूर्य', 'बुध'],
     formationDetailHi: budhAdityaPresent
-      ? `सूर्य एवं बुध दोनों भाव ${sun.house} (${sun.rashiNameHi} राशि) में युति बना रहे हैं · आपसी दूरी ${sunMercOrb.toFixed(1)}°।`
+      ? `सूर्य एवं बुध दोनों भाव ${sun.house} (${sun.rashiNameHi} राशि) में युति बना रहे हैं · आपसी दूरी ${sunMercOrb.toFixed(1)}°${mercNorm.shiftedByChalit ? ` (चलित भाव ${mercNorm.chalitHouse})` : ''}।`
       : `सूर्य भाव ${sun.house} (${sun.rashiNameHi}) और बुध भाव ${mercury.house} (${mercury.rashiNameHi}) में अलग-अलग स्थित हैं।`,
     significanceHi: budhAdityaPresent
       ? 'सूर्य का तेज और बुध का विवेक मिलकर तीव्र विश्लेषण क्षमता, प्रशासनिक कुशलता, उच्च शिक्षा, प्रभावी संवाद और व्यवसाय या करियर में विशिष्ट पहचान दिलाते हैं।'
@@ -242,11 +274,13 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
     },
   ];
 
-  const activeMahapurushas = mahapurushaCandidates.filter(
-    (c) =>
-      [1, 4, 7, 10].includes(c.planet.house) &&
+  const activeMahapurushas = mahapurushaCandidates.filter((c) => {
+    const n = normMap[c.planet.key];
+    return (
+      ([1, 4, 7, 10].includes(c.planet.house) || [1, 4, 7, 10].includes(n.chalitHouse)) &&
       (c.planet.dignity === 'own' || c.planet.dignity === 'exalted')
-  );
+    );
+  });
 
   yogas.push({
     id: 'pancha-mahapurusha',
@@ -268,10 +302,22 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
     formationDetailHi:
       activeMahapurushas.length > 0
         ? activeMahapurushas
-            .map(
-              (m) =>
-                `${m.planet.nameHi} केंद्र भाव ${m.planet.house} (${m.planet.rashiNameHi}) में ${m.planet.dignityLabelHi} अवस्था में स्थित हैं`
-            )
+            .map((m) => {
+              const n = normMap[m.planet.key];
+              const extra = [
+                n.shiftedByChalit ? `चलित भाव ${n.chalitHouse}` : '',
+                `षड्बल ${n.shadbalaRatio}x`,
+                n.isCombust ? `अस्त ${n.combustionPct}%` : '',
+                n.inGrahaYuddha
+                  ? n.grahaYuddhaWinner
+                    ? 'युद्ध विजयी'
+                    : 'युद्ध प्रभावित'
+                  : '',
+              ]
+                .filter(Boolean)
+                .join(', ');
+              return `${m.planet.nameHi} केंद्र भाव ${m.planet.house} (${m.planet.rashiNameHi}) में ${m.planet.dignityLabelHi}${extra ? ` [${extra}]` : ''}`;
+            })
             .join(' · ')
         : 'मंगल, बुध, बृहस्पति, शुक्र या शनि में से कोई भी ग्रह केंद्र (1, 4, 7, 10) में स्वराशि या उच्च अवस्था में नहीं है।',
     significanceHi:

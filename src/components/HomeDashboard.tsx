@@ -770,6 +770,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         ashtakavargaReport,
         panchang,
         isEn,
+        sessionKey: activeProfileId,
       });
       setQaAnswer(offlineAns.directAnswerHi);
       setQaPlain(offlineAns.plain ?? null);
@@ -847,6 +848,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         ashtakavargaReport,
         panchang,
         isEn,
+        sessionKey: activeProfileId,
       });
       setQaAnswer(offlineAns.directAnswerHi);
       setQaPlain(offlineAns.plain ?? null);

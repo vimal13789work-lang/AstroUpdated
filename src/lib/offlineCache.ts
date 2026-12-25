@@ -1,3 +1,5 @@
+import { idbDeleteRecord, idbReadRecord, idbWriteRecord } from './astropiIndexedDb';
+
 export type CacheNamespace =
   | 'panchang_wisdom'
   | 'vedic_insight'
@@ -22,7 +24,8 @@ export interface OfflineCacheStats {
 }
 
 const STORAGE_KEY_PREFIX = 'surya_offline_cache_v2:';
-const MAX_ENTRIES_PER_NAMESPACE = 45;
+const MAX_ENTRIES_PER_NAMESPACE = 60;
+const LOCALSTORAGE_MIRROR_BYTE_CAP = 12_000;
 
 export const CACHE_NAMESPACE_LABELS_HI: Record<CacheNamespace, string> = {
   panchang_wisdom: 'पंचांग बोध मार्गदर्शन',
@@ -40,12 +43,17 @@ export const ALL_CACHE_NAMESPACES: CacheNamespace[] = [
   'kundali_reading',
 ];
 
+type BucketMap = Record<string, OfflineCacheEntry<unknown>>;
+const MEMORY_BUCKETS = new Map<CacheNamespace, BucketMap>();
+let idbHydrationStarted = false;
+
 function getBucketStorageKey(namespace: CacheNamespace): string {
   return `${STORAGE_KEY_PREFIX}${namespace}`;
 }
 
-function readBucket<T>(namespace: CacheNamespace): Record<string, OfflineCacheEntry<T>> {
+function readLegacyLocalBucket<T>(namespace: CacheNamespace): Record<string, OfflineCacheEntry<T>> {
   try {
+    if (typeof localStorage === 'undefined') return {};
     const raw = localStorage.getItem(getBucketStorageKey(namespace));
     if (!raw) return {};
     const parsed = JSON.parse(raw) as Record<string, OfflineCacheEntry<T>>;
@@ -58,50 +66,105 @@ function readBucket<T>(namespace: CacheNamespace): Record<string, OfflineCacheEn
   return {};
 }
 
+function readBucket<T>(namespace: CacheNamespace): Record<string, OfflineCacheEntry<T>> {
+  const mem = MEMORY_BUCKETS.get(namespace);
+  if (mem) {
+    return mem as Record<string, OfflineCacheEntry<T>>;
+  }
+  const legacy = readLegacyLocalBucket<T>(namespace);
+  if (Object.keys(legacy).length > 0) {
+    MEMORY_BUCKETS.set(namespace, legacy as BucketMap);
+  }
+  if (!idbHydrationStarted) {
+    void hydrateOfflineCacheFromIdb();
+  }
+  return legacy;
+}
+
+function trimBucket<T>(
+  bucket: Record<string, OfflineCacheEntry<T>>
+): Record<string, OfflineCacheEntry<T>> {
+  const entries = Object.values(bucket);
+  if (entries.length <= MAX_ENTRIES_PER_NAMESPACE) return bucket;
+  entries.sort((a, b) => {
+    if (a.origin !== b.origin) {
+      return a.origin === 'online' ? -1 : 1;
+    }
+    return b.savedAt.localeCompare(a.savedAt);
+  });
+  const trimmed: Record<string, OfflineCacheEntry<T>> = {};
+  for (const item of entries.slice(0, MAX_ENTRIES_PER_NAMESPACE)) {
+    trimmed[item.key] = item;
+  }
+  return trimmed;
+}
+
 function writeBucket<T>(
   namespace: CacheNamespace,
   bucket: Record<string, OfflineCacheEntry<T>>
 ): void {
-  const entries = Object.values(bucket);
-  if (entries.length > MAX_ENTRIES_PER_NAMESPACE) {
-    // Keep newest entries, always preferring 'online' entries over 'local'
-    entries.sort((a, b) => {
-      if (a.origin !== b.origin) {
-        return a.origin === 'online' ? -1 : 1;
-      }
-      return b.savedAt.localeCompare(a.savedAt);
-    });
-    const trimmed: Record<string, OfflineCacheEntry<T>> = {};
-    for (const item of entries.slice(0, MAX_ENTRIES_PER_NAMESPACE)) {
-      trimmed[item.key] = item;
-    }
-    try {
-      localStorage.setItem(getBucketStorageKey(namespace), JSON.stringify(trimmed));
-    } catch {
-      // Ignore quota errors
-    }
-    return;
-  }
+  const trimmed = trimBucket(bucket);
+  MEMORY_BUCKETS.set(namespace, trimmed as BucketMap);
+  const storageKey = getBucketStorageKey(namespace);
 
+  // Persist primary copy asynchronously in IndexedDB
+  void idbWriteRecord('offline_ai_cache', storageKey, trimmed);
+
+  // Keep localStorage clean: store compact buckets only, evict oversized legacy blobs
   try {
-    localStorage.setItem(getBucketStorageKey(namespace), JSON.stringify(bucket));
+    if (typeof localStorage === 'undefined') return;
+    const serialized = JSON.stringify(trimmed);
+    if (serialized.length * 2 <= LOCALSTORAGE_MIRROR_BYTE_CAP) {
+      localStorage.setItem(storageKey, serialized);
+    } else {
+      localStorage.removeItem(storageKey);
+    }
   } catch {
-    // If storage quota is full, trim oldest half of this bucket and retry once
     try {
-      const sorted = entries.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
-      const trimmed: Record<string, OfflineCacheEntry<T>> = {};
-      for (const item of sorted.slice(0, Math.max(5, Math.floor(sorted.length / 2)))) {
-        trimmed[item.key] = item;
-      }
-      localStorage.setItem(getBucketStorageKey(namespace), JSON.stringify(trimmed));
+      localStorage.removeItem(storageKey);
     } catch {
-      // Ignore if still unable to write
+      // Ignore storage errors
     }
   }
 }
 
 /**
- * Reads a permanently cached item from localStorage on the user's machine.
+ * Hydrates in-memory cache from IndexedDB and migrates any bulky legacy localStorage buckets.
+ */
+export async function hydrateOfflineCacheFromIdb(): Promise<void> {
+  if (idbHydrationStarted) return;
+  idbHydrationStarted = true;
+  for (const ns of ALL_CACHE_NAMESPACES) {
+    const storageKey = getBucketStorageKey(ns);
+    const [idbData, legacy] = await Promise.all([
+      idbReadRecord<BucketMap>('offline_ai_cache', storageKey),
+      Promise.resolve(readLegacyLocalBucket<unknown>(ns)),
+    ]);
+    const merged: BucketMap = {
+      ...(idbData && typeof idbData === 'object' ? idbData : {}),
+      ...(legacy && typeof legacy === 'object' ? legacy : {}),
+      ...(MEMORY_BUCKETS.get(ns) ?? {}),
+    };
+    if (Object.keys(merged).length > 0) {
+      const trimmed = trimBucket(merged);
+      MEMORY_BUCKETS.set(ns, trimmed);
+      void idbWriteRecord('offline_ai_cache', storageKey, trimmed);
+      try {
+        if (typeof localStorage !== 'undefined') {
+          const serialized = JSON.stringify(trimmed);
+          if (serialized.length * 2 > LOCALSTORAGE_MIRROR_BYTE_CAP) {
+            localStorage.removeItem(storageKey);
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
+/**
+ * Reads a cached item from memory/IndexedDB mirror (with legacy localStorage fallback).
  */
 export function readOfflineEntry<T>(
   namespace: CacheNamespace,
@@ -116,8 +179,7 @@ export function readOfflineEntry<T>(
 }
 
 /**
- * Permanently saves an item to localStorage on the user's machine so it never
- * needs to be fetched again.
+ * Saves an item into memory + IndexedDB (and keeps localStorage free of bulky blobs).
  */
 export function writeOfflineEntry<T>(
   namespace: CacheNamespace,
@@ -125,7 +187,7 @@ export function writeOfflineEntry<T>(
   data: T,
   origin: CacheOrigin = 'online'
 ): OfflineCacheEntry<T> {
-  const bucket = readBucket<T>(namespace);
+  const bucket = { ...readBucket<T>(namespace) };
   const entry: OfflineCacheEntry<T> = {
     key,
     namespace,
@@ -139,7 +201,7 @@ export function writeOfflineEntry<T>(
 }
 
 /**
- * Returns live statistics of all offline-saved data stored on the local machine.
+ * Returns live statistics of all offline-saved data stored across memory & IndexedDB.
  */
 export function getOfflineCacheStats(): OfflineCacheStats {
   const byNamespace: Record<CacheNamespace, number> = {
@@ -155,15 +217,15 @@ export function getOfflineCacheStats(): OfflineCacheStats {
 
   for (const ns of ALL_CACHE_NAMESPACES) {
     try {
-      const raw = localStorage.getItem(getBucketStorageKey(ns));
-      if (!raw) continue;
-      totalBytes += raw.length * 2; // UTF-16 approximate bytes
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      const count = parsed && typeof parsed === 'object' ? Object.keys(parsed).length : 0;
+      const bucket = readBucket<unknown>(ns);
+      const count = Object.keys(bucket).length;
+      if (count > 0) {
+        totalBytes += JSON.stringify(bucket).length * 2;
+      }
       byNamespace[ns] = count;
       totalItems += count;
     } catch {
-      // Ignore malformed storage entries
+      // Ignore malformed entries
     }
   }
 
@@ -176,8 +238,13 @@ export function getOfflineCacheStats(): OfflineCacheStats {
 export function clearOfflineCache(namespace?: CacheNamespace): void {
   const targets = namespace ? [namespace] : ALL_CACHE_NAMESPACES;
   for (const ns of targets) {
+    const key = getBucketStorageKey(ns);
+    MEMORY_BUCKETS.delete(ns);
+    void idbDeleteRecord('offline_ai_cache', key);
     try {
-      localStorage.removeItem(getBucketStorageKey(ns));
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(key);
+      }
     } catch {
       // Ignore storage errors
     }

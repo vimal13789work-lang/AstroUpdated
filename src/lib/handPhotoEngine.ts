@@ -25,13 +25,20 @@ import type { KundaliData } from './vedicKundali';
 import type { AppLanguageMode } from './i18n';
 import {
   buildPalmRidgeFieldFromRgba,
+  evaluateImageElementQuality,
   sampleMountCircleStats,
   traceBand,
   type PalmBand,
   type CreasePathTraceStats,
   type MountCircleStats,
   type NormalizedPt,
+  type PreScanQualityReport,
 } from './cvCalibration';
+import {
+  deleteScanArtifactIdb,
+  loadScanArtifactIdb,
+  saveScanArtifactIdb,
+} from './astropiIndexedDb';
 import { runPalmRidgeAnalysisInWorker, type PalmWorkerResult } from './cvWorkerClient';
 
 export interface NormalizedLandmark {
@@ -140,6 +147,9 @@ export interface HandPhotoAnalysisResponse {
   plain?: PlainReading;
   isValidHand: boolean;
   imageQualityScore: number; // 0..100
+  qualityScore?: number;
+  preScanGate?: PreScanQualityReport;
+  multiFrameCount?: number;
   qualityNote: string;
   detectedSide: 'left' | 'right' | 'unclear';
   tiltCorrectedDeg: number;
@@ -182,6 +192,7 @@ export interface SavedHandPhotoReading {
   id: string;
   /** किस व्यक्ति का स्कैन */
   profileId?: string;
+  artifactKey?: string;
   createdAt: string;
   handNote: 'auto' | 'left' | 'right';
   languageMode: AppLanguageMode;
@@ -1383,6 +1394,7 @@ export interface OfflineAnalysisInput {
 
 function analyzeHandPhotoOfflineCore(input: OfflineAnalysisInput): HandPhotoAnalysisResponse {
   const { img, geometry, handNote, languageMode, kundali } = input;
+  const preScanGate = evaluateImageElementQuality(img, 'palm');
   const { canvas: alignedCanvas, landmarks: activeLm, tiltCorrectedDeg, toPhoto } =
     alignPalmImageAndLandmarks(img, geometry);
   const setup = extractAlignedRgbaAndSetup(img, geometry, activeLm, alignedCanvas);
@@ -1416,6 +1428,7 @@ function analyzeHandPhotoOfflineCore(input: OfflineAnalysisInput): HandPhotoAnal
     palmPx: palmPixels(img, geometry),
     photo: photoId(img),
     toPhoto,
+    preScanGate,
   });
 }
 
@@ -1426,6 +1439,7 @@ async function analyzeHandPhotoOfflineAsyncCore(
   input: OfflineAnalysisInput
 ): Promise<HandPhotoAnalysisResponse> {
   const { img, geometry, handNote, languageMode, kundali } = input;
+  const preScanGate = evaluateImageElementQuality(img, 'palm');
   const { canvas: alignedCanvas, landmarks: activeLm, tiltCorrectedDeg, toPhoto } =
     alignPalmImageAndLandmarks(img, geometry);
   const setup = extractAlignedRgbaAndSetup(img, geometry, activeLm, alignedCanvas);
@@ -1448,6 +1462,7 @@ async function analyzeHandPhotoOfflineAsyncCore(
     palmPx: palmPixels(img, geometry),
     photo: photoId(img),
     toPhoto,
+    preScanGate,
   });
 }
 
@@ -1466,6 +1481,7 @@ function synthesizeHandPhotoResponse(params: {
   palmPx: number;
   photo: string;
   toPhoto?: (p: { x: number; y: number }) => { x: number; y: number };
+  preScanGate?: PreScanQualityReport;
 }): HandPhotoAnalysisResponse {
   const {
     geometry,
@@ -1478,6 +1494,7 @@ function synthesizeHandPhotoResponse(params: {
     palmPx,
     photo,
     toPhoto,
+    preScanGate,
   } = params;
   const field = workerRes.summary;
   const hasLandmarks = Boolean(geometry && geometry.landmarks.length >= 21);
@@ -2069,6 +2086,9 @@ function synthesizeHandPhotoResponse(params: {
   return {
     isValidHand,
     imageQualityScore,
+    qualityScore: imageQualityScore,
+    preScanGate,
+    multiFrameCount: 1,
     qualityNote,
     detectedSide,
     tiltCorrectedDeg,
@@ -2336,23 +2356,63 @@ export function loadImageElement(src: string): Promise<HTMLImageElement> {
 
 const HISTORY_STORAGE_KEY = 'astropi_hand_photo_readings_v1';
 const MAX_HISTORY_ITEMS = 8;
+const MEMORY_HAND_THUMBS = new Map<string, string>();
 
 function readAllHandPhotoReadings(): SavedHandPhotoReading[] {
   try {
     const parsed = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || '[]');
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    let migrated = false;
+    const list = (parsed as SavedHandPhotoReading[]).map((item) => {
+      const artifactKey = item.artifactKey ?? item.id;
+      if (item.thumbnailDataUrl) {
+        MEMORY_HAND_THUMBS.set(artifactKey, item.thumbnailDataUrl);
+        void saveScanArtifactIdb({
+          id: artifactKey,
+          thumbnailDataUrl: item.thumbnailDataUrl,
+          updatedAt: item.createdAt || new Date().toISOString(),
+        });
+        migrated = true;
+        return { ...item, artifactKey, thumbnailDataUrl: '' };
+      }
+      return {
+        ...item,
+        artifactKey,
+        thumbnailDataUrl: MEMORY_HAND_THUMBS.get(artifactKey) ?? '',
+      };
+    });
+    if (migrated) {
+      try {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(list));
+      } catch {
+        // ignore migration error
+      }
+    }
+    return list;
   } catch {
     return [];
   }
 }
 
 function writeAllHandPhotoReadings(next: SavedHandPhotoReading[]): void {
+  const compact = next.map((item) => {
+    const artifactKey = item.artifactKey ?? item.id;
+    if (item.thumbnailDataUrl) {
+      MEMORY_HAND_THUMBS.set(artifactKey, item.thumbnailDataUrl);
+      void saveScanArtifactIdb({
+        id: artifactKey,
+        thumbnailDataUrl: item.thumbnailDataUrl,
+        updatedAt: item.createdAt || new Date().toISOString(),
+      });
+    }
+    return { ...item, artifactKey, thumbnailDataUrl: '' };
+  });
   try {
-    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(compact));
   } catch {
     // जगह कम हो तो सिर्फ़ फ़ोटो की छोटी तस्वीर हटाएँ, नतीजा बचा रहे
     try {
-      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next.map((item) => ({ ...item, thumbnailDataUrl: '' }))));
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(compact));
     } catch {
       // ignore quota failures silently
     }
@@ -2362,6 +2422,30 @@ function writeAllHandPhotoReadings(next: SavedHandPhotoReading[]): void {
 
 export function loadHandPhotoReadings(profileId: string = readActiveProfileId()): SavedHandPhotoReading[] {
   return ownedBy(readAllHandPhotoReadings(), profileId);
+}
+
+export async function hydrateHandReadingThumbnails(
+  profileId: string = readActiveProfileId()
+): Promise<SavedHandPhotoReading[]> {
+  const items = loadHandPhotoReadings(profileId);
+  await Promise.all(
+    items.map(async (item) => {
+      const key = item.artifactKey ?? item.id;
+      if (!MEMORY_HAND_THUMBS.get(key)) {
+        const artifact = await loadScanArtifactIdb(key);
+        if (artifact?.thumbnailDataUrl) {
+          MEMORY_HAND_THUMBS.set(key, artifact.thumbnailDataUrl);
+        }
+      }
+    })
+  );
+  return items.map((item) => {
+    const key = item.artifactKey ?? item.id;
+    return {
+      ...item,
+      thumbnailDataUrl: item.thumbnailDataUrl || MEMORY_HAND_THUMBS.get(key) || '',
+    };
+  });
 }
 
 export const MAX_PALM_PHOTOS = 10;
@@ -2409,6 +2493,8 @@ export function mergePalmPhotos(all: HandPhotoAnalysisResponse[], languageMode: 
   const note = pick(languageMode, `${samples.length} फ़ोटो मिलाकर`, `${samples.length} photos combined`);
   return {
     ...merged,
+    qualityScore: merged.imageQualityScore,
+    multiFrameCount: samples.length,
     calibratedByUser: base.calibratedByUser,
     samples,
     qualityNote: `${note} · ${base.qualityNote.replace(/^\d+ (फ़ोटो मिलाकर|photos combined) · /, '')}`,
@@ -2419,6 +2505,66 @@ export function mergePalmPhotos(all: HandPhotoAnalysisResponse[], languageMode: 
     }),
     plain: undefined,
   };
+}
+
+/**
+ * Multi-Frame Averaging: blends 2+ palm frame analyses into stabilized line strength & quality metrics.
+ */
+export function averagePalmPhotoAnalyses(
+  frames: HandPhotoAnalysisResponse[]
+): HandPhotoAnalysisResponse {
+  if (frames.length === 0) {
+    throw new Error('Cannot average empty palm frames');
+  }
+  if (frames.length === 1) {
+    return frames[0];
+  }
+  const sorted = [...frames].sort((a, b) => b.imageQualityScore - a.imageQualityScore);
+  const best = sorted[0];
+  const avg = (vals: number[]) =>
+    Math.round(vals.reduce((s, v) => s + v, 0) / Math.max(1, vals.length));
+
+  const avgQuality = avg(frames.map((f) => f.imageQualityScore));
+  const majorLines = best.majorLines.map((line) => {
+    const vals = frames
+      .map((f) => f.majorLines?.find((l) => l.key === line.key)?.strength)
+      .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+    return {
+      ...line,
+      strength: vals.length > 0 ? avg(vals) : line.strength,
+    };
+  });
+
+  const secondaryInsights: SecondaryPalmistryInsight = best.secondaryInsights
+    ? {
+        ...best.secondaryInsights,
+        mercuryLineStrength: avg(
+          frames.map((f) => f.secondaryInsights?.mercuryLineStrength ?? best.secondaryInsights.mercuryLineStrength)
+        ),
+        travelLinesStrength: avg(
+          frames.map((f) => f.secondaryInsights?.travelLinesStrength ?? best.secondaryInsights.travelLinesStrength)
+        ),
+        relationshipLinesStrength: avg(
+          frames.map((f) => f.secondaryInsights?.relationshipLinesStrength ?? best.secondaryInsights.relationshipLinesStrength)
+        ),
+        moneyTriangle: {
+          ...best.secondaryInsights.moneyTriangle,
+          strength: avg(
+            frames.map((f) => f.secondaryInsights?.moneyTriangle?.strength ?? best.secondaryInsights.moneyTriangle.strength)
+          ),
+        },
+      }
+    : best.secondaryInsights;
+
+  const averaged: HandPhotoAnalysisResponse = {
+    ...best,
+    imageQualityScore: avgQuality,
+    qualityScore: avgQuality,
+    multiFrameCount: frames.length,
+    majorLines,
+    secondaryInsights,
+  };
+  return withPlain(attachHandPlain, averaged);
 }
 
 /** यह स्कैन किस हाथ का है; पुराने स्कैन जिनमें पता न चला हो, दायाँ माने जाते हैं */
@@ -2433,13 +2579,37 @@ export function savedPalms(profileId: string = readActiveProfileId()): { left?: 
 
 export function saveHandPhotoReading(entry: SavedHandPhotoReading): SavedHandPhotoReading[] {
   const profileId = entry.profileId ?? readActiveProfileId();
-  const next = addOwned(readAllHandPhotoReadings(), { ...entry, profileId }, MAX_HISTORY_ITEMS);
+  const artifactKey = entry.artifactKey ?? entry.id;
+  if (entry.thumbnailDataUrl) {
+    MEMORY_HAND_THUMBS.set(artifactKey, entry.thumbnailDataUrl);
+    void saveScanArtifactIdb({
+      id: artifactKey,
+      thumbnailDataUrl: entry.thumbnailDataUrl,
+      updatedAt: entry.createdAt || new Date().toISOString(),
+    });
+  }
+  const next = addOwned(
+    readAllHandPhotoReadings(),
+    { ...entry, profileId, artifactKey, thumbnailDataUrl: '' },
+    MAX_HISTORY_ITEMS
+  );
   writeAllHandPhotoReadings(next);
-  return ownedBy(next, profileId);
+  return ownedBy(next, profileId).map((item) => {
+    const key = item.artifactKey ?? item.id;
+    return {
+      ...item,
+      thumbnailDataUrl: item.thumbnailDataUrl || MEMORY_HAND_THUMBS.get(key) || '',
+    };
+  });
 }
 
 export function deleteHandPhotoReading(id: string, profileId: string = readActiveProfileId()): SavedHandPhotoReading[] {
-  const next = readAllHandPhotoReadings().filter((item) => item.id !== id);
+  const existing = readAllHandPhotoReadings();
+  const target = existing.find((item) => item.id === id);
+  const artifactKey = target?.artifactKey ?? id;
+  MEMORY_HAND_THUMBS.delete(artifactKey);
+  void deleteScanArtifactIdb(artifactKey);
+  const next = existing.filter((item) => item.id !== id);
   writeAllHandPhotoReadings(next);
   return ownedBy(next, profileId);
 }

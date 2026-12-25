@@ -18,6 +18,12 @@ import { buildBodyChart, type BodyChartReport } from './bodyChartEngine';
 import type { BodyScans } from './bodyScans';
 import { buildComprehensiveDashaAnalysis } from './vedicDashaPsychology';
 import { computeVargaChart } from './vargaAndChalit';
+import { evaluateTimeSensitivityBand } from './planetNormalizer';
+import {
+  buildShastraConflictNarrative,
+  getCalibratedShastraWeight,
+  type ShastraConflictNarrative,
+} from './shastraCalibration';
 
 export type LifeAreaId = 'work' | 'money' | 'marriage' | 'home' | 'health' | 'mind';
 
@@ -43,6 +49,7 @@ export interface LifeAreaVerdict {
   tone: PlainTone;
   evidence: VerdictEvidence[];
   plain: PlainReading;
+  conflictNarrative?: ShastraConflictNarrative;
 }
 
 export interface CombinedVerdict {
@@ -54,6 +61,8 @@ export interface CombinedVerdict {
   /** हाथ, अंगूठे और चेहरे का कुंडली से मेल और शरीर के संकेत */
   body: BodyChartReport;
   plain: PlainReading;
+  conflictNarrative?: ShastraConflictNarrative;
+  timeConfidenceLevel?: 'high' | 'moderate' | 'low';
 }
 
 export interface AreaSpec {
@@ -171,6 +180,16 @@ export function buildCombinedVerdict(params: {
   const { kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, date } = params;
   const reports = shastraReports(kundali, ashtakavargaReport, date);
   const power = reports.power();
+  const timeSensitivity = evaluateTimeSensitivityBand(kundali);
+  const scanQualityScores = [
+    scans.palm?.qualityScore,
+    scans.thumb?.qualityScore,
+    scans.face?.qualityScore,
+  ].filter((q): q is number => typeof q === 'number');
+  const avgScanQuality =
+    scanQualityScores.length > 0
+      ? scanQualityScores.reduce((a, b) => a + b, 0) / scanQualityScores.length
+      : undefined;
   // चल रही दशा का आम असर वही इंजन बताता है जो दशा वाले पेज पर है; हर हिस्से का अपना असर areaDasha जोड़ता है
   const dashaTone = buildComprehensiveDashaAnalysis(dasha, kundali).plain?.tone ?? 'mixed';
   const vargaBalance = (v: ReturnType<typeof computeVargaChart>) =>
@@ -217,11 +236,28 @@ export function buildCombinedVerdict(params: {
     }
     evidence.push(...shastraEvidence(spec, { ...params, bodyScans: scans }, reports), areaDasha(spec, kundali, power, dasha, dashaTone), areaTransit(spec, kundali, transitKundali, ashtakavargaReport));
 
-    const total = evidence.reduce((a, e) => a + e.weight, 0);
-    const score = spread((evidence.reduce((a, e) => a + e.weight * evidenceValue(e), 0) / total) * 100);
+    const calibratedWeights = evidence.map((e) =>
+      getCalibratedShastraWeight(e.id, e.weight, {
+        timeConfidenceLevel: timeSensitivity.confidenceLevel,
+        scanQualityScore: avgScanQuality,
+      })
+    );
+    const total = calibratedWeights.reduce((a, w) => a + w, 0) || 1;
+    const score = spread(
+      (evidence.reduce((a, e, idx) => a + calibratedWeights[idx] * evidenceValue(e), 0) / total) *
+        100
+    );
     const tone = toneOf(score);
     const good = evidence.filter((e) => e.tone === 'good');
     const weak = evidence.filter((e) => e.tone === 'care').sort((a, b) => b.weight - a.weight);
+    const areaConflict = buildShastraConflictNarrative(
+      evidence.map((e) => ({
+        id: e.id,
+        labelHi: e.labelHi,
+        labelEn: e.labelEn,
+        score0to100: Math.round(evidenceValue(e) * 100),
+      }))
+    );
     const plain: PlainReading = {
       tone,
       meaningHi: `सब जाँचें मिलाकर ‘${spec.titleHi}’ का हाल ${tone === 'good' ? 'अच्छा है' : tone === 'mixed' ? 'मिला-जुला है' : 'थोड़ा ध्यान माँगता है'} (100 में ${score}${nearHi(score)})।`,
@@ -231,7 +267,16 @@ export function buildCombinedVerdict(params: {
       actionHi: spec.todo[tone][0],
       actionEn: spec.todo[tone][1],
     };
-    return { id: spec.id, titleHi: spec.titleHi, titleEn: spec.titleEn, score, tone, evidence, plain };
+    return {
+      id: spec.id,
+      titleHi: spec.titleHi,
+      titleEn: spec.titleEn,
+      score,
+      tone,
+      evidence,
+      plain,
+      conflictNarrative: areaConflict,
+    };
   });
 
   const ranked = [...areas].sort((a, b) => b.score - a.score);
@@ -239,6 +284,14 @@ export function buildCombinedVerdict(params: {
   const weakest = ranked[ranked.length - 1];
   const score = Math.round(areas.reduce((a, x) => a + x.score, 0) / areas.length);
   const tone = toneOf(score);
+  const overallConflict = buildShastraConflictNarrative(
+    areas.map((a) => ({
+      id: a.id,
+      labelHi: a.titleHi,
+      labelEn: a.titleEn,
+      score0to100: a.score,
+    }))
+  );
   return {
     score,
     tone,
@@ -246,6 +299,8 @@ export function buildCombinedVerdict(params: {
     weakest,
     areas,
     body: buildBodyChart(kundali, scans),
+    conflictNarrative: overallConflict,
+    timeConfidenceLevel: timeSensitivity.confidenceLevel,
     plain: {
       tone,
       meaningHi: `सब कुछ मिलाकर आपका अभी का समय ${WORD[tone][0]} है (100 में ${score})।`,

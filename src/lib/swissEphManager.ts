@@ -11,7 +11,11 @@
  * Swiss Ephemeris 100% OFFLINE directly from local browser storage with zero network calls.
  */
 
-import type { AyanamsaSystem, LunarNodeMode } from './jyotishCore';
+import {
+  type AyanamsaSystem,
+  type LunarNodeMode,
+  getCustomAyanamsaOffsetDeg,
+} from './jyotishCore';
 
 export type AstroEngineTier = 'low' | 'high';
 
@@ -136,10 +140,13 @@ const SE_EARTH = 14;
 
 const SEFLG_SWIEPH = 2;
 const SEFLG_HELCTR = 8;
+const SEFLG_TOPOCTR = 32768;
 const SE_SIDM_FAGAN_BRADLEY = 0;
 const SE_SIDM_LAHIRI = 1;
 const SE_SIDM_RAMAN = 3;
 const SE_SIDM_KRISHNAMURTI = 5;
+const SE_SIDM_TRUE_CITRA = 27;
+const SE_SIDM_TRUE_PUSHYA = 29;
 const SE_CALC_RISE = 1;
 const SE_CALC_SET = 2;
 const SE_CALC_MTRANSIT = 4;
@@ -149,6 +156,9 @@ const AYANAMSA_SIDM_MAP: Record<AyanamsaSystem, number> = {
   kp: SE_SIDM_KRISHNAMURTI,
   raman: SE_SIDM_RAMAN,
   fagan_bradley: SE_SIDM_FAGAN_BRADLEY,
+  true_citra: SE_SIDM_TRUE_CITRA,
+  pushya_paksha: SE_SIDM_TRUE_PUSHYA,
+  custom: SE_SIDM_LAHIRI,
 };
 
 const PLANET_ID_MAP: Record<
@@ -263,7 +273,15 @@ export function formatMegabytes(bytes: number): string {
 // ---------------------------------------------------------------------------
 
 function hasCacheApi(): boolean {
-  return typeof window !== 'undefined' && 'caches' in window && Boolean(window.caches);
+  try {
+    return (
+      typeof globalThis !== 'undefined' &&
+      'caches' in globalThis &&
+      Boolean((globalThis as { caches?: CacheStorage }).caches)
+    );
+  } catch {
+    return false;
+  }
 }
 
 function openIdb(): Promise<IDBDatabase> {
@@ -802,7 +820,8 @@ export function sweGetNutation(jd: number): {
 
 export function sweGetLahiriAyanamsa(
   jd: number,
-  system: AyanamsaSystem = 'lahiri'
+  system: AyanamsaSystem = 'lahiri',
+  customOffsetDeg?: number
 ): number | null {
   if (!sweModule) return null;
   const sidm = AYANAMSA_SIDM_MAP[system] ?? SE_SIDM_LAHIRI;
@@ -813,7 +832,12 @@ export function sweGetLahiriAyanamsa(
     ['number'],
     [jd]
   );
-  return typeof val === 'number' && Number.isFinite(val) ? val : null;
+  if (typeof val !== 'number' || !Number.isFinite(val)) return null;
+  const extraOffset =
+    system === 'custom'
+      ? (customOffsetDeg ?? getCustomAyanamsaOffsetDeg())
+      : 0;
+  return val + extraOffset;
 }
 
 export function sweGetSunTropical(jd: number): {
@@ -837,6 +861,32 @@ export function sweGetMoonTropical(jd: number): {
   distAU: number;
 } | null {
   const moon = sweCalcUtArray(jd, SE_MOON, SEFLG_SWIEPH);
+  if (!moon) return null;
+  return {
+    lon: mod360(moon[0]),
+    lat: moon[1],
+    distAU: moon[2],
+  };
+}
+
+export function sweGetMoonTropicalTopocentric(
+  jd: number,
+  lat: number,
+  lon: number,
+  elevationMeters = 0
+): {
+  lon: number;
+  lat: number;
+  distAU: number;
+} | null {
+  if (!sweModule || !scratch) return null;
+  sweModule.ccall(
+    'swe_set_topo',
+    'void',
+    ['number', 'number', 'number'],
+    [lon, lat, Math.max(0, elevationMeters)]
+  );
+  const moon = sweCalcUtArray(jd, SE_MOON, SEFLG_SWIEPH | SEFLG_TOPOCTR);
   if (!moon) return null;
   return {
     lon: mod360(moon[0]),
@@ -938,14 +988,15 @@ function sweRiseTransJd(
   bodyId: number,
   rsmi: number,
   lat: number,
-  lon: number
+  lon: number,
+  elevationMeters = 0
 ): number | null {
   if (!sweModule || !scratch) return null;
   const geoBase = scratch.geoPtr >> 3;
   // Swiss Ephemeris geopos order: [longitude, latitude, altitude]
   sweModule.HEAPF64[geoBase] = lon;
   sweModule.HEAPF64[geoBase + 1] = lat;
-  sweModule.HEAPF64[geoBase + 2] = 0;
+  sweModule.HEAPF64[geoBase + 2] = Math.max(0, elevationMeters);
 
   const ret = sweModule.ccall(
     'swe_rise_trans',
@@ -987,16 +1038,17 @@ export function sweCalculateSunTimes(
   day: number,
   lat: number,
   lon: number,
-  tzOffset: number
+  tzOffset: number,
+  elevationMeters = 0
 ): { sunriseMin: number; sunsetMin: number; solarNoonMin: number } | null {
   if (!sweModule || !scratch) return null;
   const localMidnightUtcMs =
     Date.UTC(year, month - 1, day, 0, 0, 0) - tzOffset * 3600000;
   const startJdUt = localMidnightUtcMs / 86400000 + 2440587.5;
 
-  const riseJd = sweRiseTransJd(startJdUt, SE_SUN, SE_CALC_RISE, lat, lon);
-  const setJd = sweRiseTransJd(startJdUt, SE_SUN, SE_CALC_SET, lat, lon);
-  const noonJd = sweRiseTransJd(startJdUt, SE_SUN, SE_CALC_MTRANSIT, lat, lon);
+  const riseJd = sweRiseTransJd(startJdUt, SE_SUN, SE_CALC_RISE, lat, lon, elevationMeters);
+  const setJd = sweRiseTransJd(startJdUt, SE_SUN, SE_CALC_SET, lat, lon, elevationMeters);
+  const noonJd = sweRiseTransJd(startJdUt, SE_SUN, SE_CALC_MTRANSIT, lat, lon, elevationMeters);
 
   if (riseJd === null || setJd === null) return null;
 

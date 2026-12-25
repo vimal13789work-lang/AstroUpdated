@@ -16,9 +16,16 @@ import { VedicDeepAnalysisPanel } from './VedicDeepAnalysisPanel';
 import { DualTransitNatalChartCard } from './DualTransitNatalChartCard';
 import { buildMasterAstrologerConsultation } from '../../lib/masterAstrologerReading';
 import { JyotishTermTooltip } from '../common/JyotishTermTooltip';
+import { TimeSensitivityBanner } from '../common/TimeSensitivityBanner';
 import { KundaliPrintSheetModal } from './KundaliPrintSheetModal';
 
-export const PersonalChartsView: React.FC = () => {
+interface PersonalChartsViewProps {
+  onOpenRectification?: () => void;
+}
+
+export const PersonalChartsView: React.FC<PersonalChartsViewProps> = ({
+  onOpenRectification,
+}) => {
   const { languageMode } = useAppSettings();
   const {
     kundali,
@@ -153,6 +160,12 @@ export const PersonalChartsView: React.FC = () => {
           </button>
         </div>
       </section>
+
+      <TimeSensitivityBanner
+        kundali={kundali}
+        onOpenRectification={onOpenRectification}
+        compact
+      />
 
       {/* Varga Selector Strip */}
       <section className="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Divisional chart selection">

@@ -1,6 +1,15 @@
 import { plainMuhuratEntry, type PlainReading } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
+  getCustomAyanamsaOffsetDeg,
+  getPanchangRuleset,
+  getSelectedAyanamsaSystem,
+  getSelectedNodeMode,
+  getTopocentricMoonEnabled,
+} from './jyotishCore';
+import { getSelectedAstroEngineTier } from './swissEphManager';
+import { idbReadRecord, idbWriteRecord } from './astropiIndexedDb';
+import {
   HINDI_MONTHS_GREGORIAN,
   PanchangData,
   TimeWindow,
@@ -9,6 +18,41 @@ import {
   formatTimeShortHi,
 } from './vedicPanchang';
 import { runPanchangBatchOffThread } from './ephemerisWorkerClient';
+
+function getPanchangEngineSignature(): string {
+  const rs = getPanchangRuleset();
+  return [
+    getSelectedAstroEngineTier(),
+    getSelectedAyanamsaSystem(),
+    getCustomAyanamsaOffsetDeg().toFixed(4),
+    getSelectedNodeMode(),
+    getTopocentricMoonEnabled() ? 'topo1' : 'topo0',
+    rs.monthSystem,
+    rs.ekadashiSchool,
+    rs.elevationMeters,
+  ].join('|');
+}
+
+function reviveMuhuratEntryDates(entry: MuhuratDateEntry): MuhuratDateEntry {
+  return {
+    ...entry,
+    date: entry.date instanceof Date ? entry.date : new Date(entry.date),
+  };
+}
+
+function reviveMonthlyMuhuratData(
+  data: MonthlyMuhuratSearchData
+): MonthlyMuhuratSearchData {
+  const byCategory = {} as Record<MuhuratEventCategoryId, MuhuratDateEntry[]>;
+  for (const cat of MUHURAT_EVENT_CATEGORIES) {
+    byCategory[cat.id] = (data.byCategory[cat.id] ?? []).map(reviveMuhuratEntryDates);
+  }
+  return {
+    ...data,
+    byCategory,
+    allEntries: (data.allEntries ?? []).map(reviveMuhuratEntryDates),
+  };
+}
 
 export type MuhuratEventCategoryId =
   | 'vivah'
@@ -844,9 +888,27 @@ export async function buildTwelveMonthMuhuratCalendarAsync(
     2,
     '0'
   )}-${String(startDate.getDate()).padStart(2, '0')}`;
-  const cacheKey = `${startKey}::${city.id}`;
+  const sig = getPanchangEngineSignature();
+  const cacheKey = `${startKey}::${city.id}::${sig}`;
   const cached = calendarCache.get(cacheKey);
   if (cached) return cached;
+
+  const idbCalendarKey = `cal12::${cacheKey}`;
+  const idbHit = await idbReadRecord<TwelveMonthMuhuratCalendar>('panchang_tables', idbCalendarKey);
+  if (idbHit && idbHit.byCategory) {
+    const revivedByCat = {} as Record<MuhuratEventCategoryId, MuhuratDateEntry[]>;
+    for (const cat of MUHURAT_EVENT_CATEGORIES) {
+      revivedByCat[cat.id] = (idbHit.byCategory[cat.id] ?? []).map(reviveMuhuratEntryDates);
+    }
+    const revived: TwelveMonthMuhuratCalendar = {
+      ...idbHit,
+      startDate: new Date(idbHit.startDate),
+      endDate: new Date(idbHit.endDate),
+      byCategory: revivedByCat,
+    };
+    calendarCache.set(cacheKey, revived);
+    return revived;
+  }
 
   const tradition = getRegionalPanchangTradition(city);
   const byCategory: Record<MuhuratEventCategoryId, MuhuratDateEntry[]> = {
@@ -931,6 +993,7 @@ export async function buildTwelveMonthMuhuratCalendarAsync(
     if (oldestKey) calendarCache.delete(oldestKey);
   }
   calendarCache.set(cacheKey, result);
+  void idbWriteRecord('panchang_tables', idbCalendarKey, result);
   return result;
 }
 
@@ -1014,7 +1077,8 @@ export function buildMonthlyMuhuratSearchData(
   city: CityLocation
 ): MonthlyMuhuratSearchData {
   const monthKey = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
-  const cacheKey = `${monthKey}::${city.id}`;
+  const sig = getPanchangEngineSignature();
+  const cacheKey = `${monthKey}::${city.id}::${sig}`;
   const cached = singleMonthCache.get(cacheKey);
   if (cached) return cached;
 
@@ -1079,9 +1143,18 @@ export async function buildMonthlyMuhuratSearchDataAsync(
   city: CityLocation
 ): Promise<MonthlyMuhuratSearchData> {
   const monthKey = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
-  const cacheKey = `${monthKey}::${city.id}`;
+  const sig = getPanchangEngineSignature();
+  const cacheKey = `${monthKey}::${city.id}::${sig}`;
   const cached = singleMonthCache.get(cacheKey);
   if (cached) return cached;
+
+  const idbMonthKey = `m1::${cacheKey}`;
+  const idbHit = await idbReadRecord<MonthlyMuhuratSearchData>('panchang_tables', idbMonthKey);
+  if (idbHit && idbHit.byCategory) {
+    const revived = reviveMonthlyMuhuratData(idbHit);
+    singleMonthCache.set(cacheKey, revived);
+    return revived;
+  }
 
   const tradition = getRegionalPanchangTradition(city);
   const byCategory: Record<MuhuratEventCategoryId, MuhuratDateEntry[]> = {
@@ -1101,7 +1174,9 @@ export async function buildMonthlyMuhuratSearchDataAsync(
     dates.push(new Date(year, monthIndex, day));
   }
 
-  const panchangs = await runPanchangBatchOffThread(dates, city);
+  const panchangs = await runPanchangBatchOffThread(dates, city, {
+    channelKey: `muhurat-month-${monthKey}`,
+  });
   for (let dayIdx = 0; dayIdx < dates.length; dayIdx++) {
     const day = dayIdx + 1;
     const dateKey = `${monthKey}-${String(day).padStart(2, '0')}`;
@@ -1139,7 +1214,50 @@ export async function buildMonthlyMuhuratSearchDataAsync(
     if (oldestKey) singleMonthCache.delete(oldestKey);
   }
   singleMonthCache.set(cacheKey, result);
+  void idbWriteRecord('panchang_tables', idbMonthKey, result);
   return result;
+}
+
+const prefetchedTokens = new Set<string>();
+
+/**
+ * Silently prefetches the upcoming 3 months of Panchang/Muhurat lookup tables
+ * into IndexedDB when the browser main thread is idle.
+ */
+export function scheduleIdlePanchangPrefetch(
+  anchorDate: Date,
+  city: CityLocation,
+  monthsAhead = 3
+): void {
+  if (typeof window === 'undefined') return;
+  const sig = getPanchangEngineSignature();
+  const baseToken = `${anchorDate.getFullYear()}-${anchorDate.getMonth()}::${city.id}::${sig}`;
+  if (prefetchedTokens.has(baseToken)) return;
+  prefetchedTokens.add(baseToken);
+  if (prefetchedTokens.size > 12) {
+    const first = prefetchedTokens.values().next().value;
+    if (first) prefetchedTokens.delete(first);
+  }
+
+  const runPrefetch = async () => {
+    for (let offset = 0; offset < monthsAhead; offset++) {
+      const d = new Date(anchorDate.getFullYear(), anchorDate.getMonth() + offset, 1);
+      try {
+        await buildMonthlyMuhuratSearchDataAsync(d.getFullYear(), d.getMonth(), city);
+      } catch {
+        // Ignore superseded/aborted prefetch
+      }
+    }
+  };
+
+  const ric = (window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+  }).requestIdleCallback;
+  if (typeof ric === 'function') {
+    ric(() => void runPrefetch(), { timeout: 2500 });
+  } else {
+    window.setTimeout(() => void runPrefetch(), 900);
+  }
 }
 
 const ENGLISH_NAKSHATRA_ALIASES: Record<string, string> = {

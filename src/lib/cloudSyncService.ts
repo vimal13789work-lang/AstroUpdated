@@ -55,6 +55,13 @@ import {
 } from '../components/jyotish/sadhanaStorage';
 import { detectDeviceLabel } from './backupAndSync';
 import { OperationType, db, handleFirestoreError } from './firebase';
+import { loadBodyScans } from './bodyScans';
+import {
+  applyRemoteAccuracyFeedback,
+  getPendingAccuracyFeedback,
+  markAccuracyFeedbackSynced,
+  type ShastraFeedbackRecord,
+} from './shastraCalibration';
 import { EVENT_CLOUD_HYDRATED, EVENT_LOCAL_MUTATED, emitCloudHydrated, emitLocalMutation } from './syncEvents';
 export { EVENT_CLOUD_HYDRATED, EVENT_LOCAL_MUTATED, emitCloudHydrated, emitLocalMutation };
 
@@ -119,6 +126,8 @@ export interface CloudSyncSummary {
   hasSettings: boolean;
   mergedFromCloudCount: number;
   pushedToCloudCount: number;
+  bodyScansSynced?: number;
+  accuracyFeedbackSynced?: number;
 }
 
 
@@ -790,6 +799,102 @@ async function upsertSettingsDoc(
   }
 }
 
+async function upsertBodyScanSummaryDoc(
+  uid: string,
+  profileId: string,
+  existsInCloud: boolean
+): Promise<boolean> {
+  const cleanProfileId = sanitizeId(profileId, 'profile');
+  const scans = loadBodyScans(profileId);
+  if (!scans.palm && !scans.thumb && !scans.face) {
+    return false;
+  }
+
+  const path = `users/${uid}/bodyScanSummaries/${cleanProfileId}`;
+  const ref = doc(db, 'users', uid, 'bodyScanSummaries', cleanProfileId);
+  const rawYava = scans.thumb?.yavaStatus;
+  const thumbYavaStatus: 'clear' | 'partial' | 'none' | '' =
+    rawYava === 'clear' || rawYava === 'partial' || rawYava === 'none' ? rawYava : '';
+
+  const mutableFields = {
+    palmHeadline: sanitizeStr(scans.palm?.headline ?? '', 160, ''),
+    palmQualityScore: clampInt(scans.palm?.qualityScore ?? scans.palm?.imageQualityScore, 0, 100, 0),
+    thumbPattern: sanitizeStr(scans.thumb?.primaryPattern ?? '', 64, ''),
+    thumbYavaStatus,
+    thumbQualityScore: clampInt(scans.thumb?.qualityScore ?? scans.thumb?.imageQualityScore, 0, 100, 0),
+    faceHeadline: sanitizeStr(scans.face?.headlineEn || scans.face?.headlineHi || '', 160, ''),
+    faceHarmonyScore: clampInt(scans.face?.overallHarmonyScore, 0, 100, 0),
+    faceQualityScore: clampInt(scans.face?.qualityScore ?? scans.face?.imageQualityScore, 0, 100, 0),
+    updatedIso: new Date().toISOString().slice(0, 40),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (existsInCloud) {
+    try {
+      await updateDoc(ref, mutableFields);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  } else {
+    try {
+      await setDoc(ref, {
+        profileId: cleanProfileId,
+        userId: uid,
+        ...mutableFields,
+        createdAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  }
+  return true;
+}
+
+async function upsertAccuracyFeedbackDoc(
+  uid: string,
+  rec: ShastraFeedbackRecord,
+  existsInCloud: boolean
+): Promise<string> {
+  const cleanId = sanitizeId(rec.id, 'fb');
+  const path = `users/${uid}/accuracyFeedback/${cleanId}`;
+  const ref = doc(db, 'users', uid, 'accuracyFeedback', cleanId);
+  const cleanNote = sanitizeStr(rec.note ?? '', 400, '');
+
+  if (existsInCloud) {
+    try {
+      await updateDoc(ref, {
+        matchedReality: Boolean(rec.matchedReality),
+        note: cleanNote,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  } else {
+    const cleanSystemId = sanitizeId(rec.systemId, 'general').slice(0, 64);
+    const cleanDomain = sanitizeStr(rec.domain, 64, 'general').trim() || 'general';
+    const cleanProfileId = sanitizeStr(rec.profileId ?? '', 128, '');
+    const recordedAtMs = clampInt(rec.timestamp, 0, 9_000_000_000_000, Date.now());
+    try {
+      await setDoc(ref, {
+        id: cleanId,
+        userId: uid,
+        systemId: cleanSystemId,
+        domain: cleanDomain,
+        matchedReality: Boolean(rec.matchedReality),
+        note: cleanNote,
+        profileId: cleanProfileId,
+        recordedAtMs,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  }
+  return cleanId;
+}
+
 // ============================================================================
 // HYDRATION HELPERS (Apply Cloud Preferences & Merged Entities to localStorage)
 // ============================================================================
@@ -894,7 +999,7 @@ export async function runCloudSync(
     local.activeProfileId
   );
 
-  // Step 2: Fetch existing cloud state across all 6 subcollections in parallel
+  // Step 2: Fetch existing cloud state across all 8 subcollections in parallel
   const [
     cloudProfilesMap,
     cloudPartnersMap,
@@ -902,6 +1007,8 @@ export async function runCloudSync(
     cloudJournalsMap,
     cloudSadhanaMap,
     cloudSettingsMap,
+    cloudBodyScansMap,
+    cloudAccuracyFeedbackMap,
   ] = await Promise.all([
     listOwnedSubcollection(uid, 'profiles'),
     listOwnedSubcollection(uid, 'partners'),
@@ -909,10 +1016,14 @@ export async function runCloudSync(
     listOwnedSubcollection(uid, 'vedicJournals'),
     listOwnedSubcollection(uid, 'sadhanaDays'),
     listOwnedSubcollection(uid, 'settings'),
+    listOwnedSubcollection(uid, 'bodyScanSummaries'),
+    listOwnedSubcollection(uid, 'accuracyFeedback'),
   ]);
 
   let mergedFromCloudCount = 0;
   let pushedToCloudCount = 0;
+  let bodyScansSynced = 0;
+  let accuracyFeedbackSynced = 0;
 
   // --- 1. USER & FAMILY BIRTH PROFILES ---
   const mergedProfilesById = new Map<string, SavedFamilyProfile>();
@@ -1248,6 +1359,76 @@ export async function runCloudSync(
     pushedToCloudCount += 1;
   }
 
+  // --- 7. COMPACT BODY SCAN SUMMARIES (No raw image blobs) ---
+  if (mode !== 'pull') {
+    const profileIdsToSync = Array.from(
+      new Set<string>([
+        ...finalProfiles.map((p) => p.id),
+        ...(local.activeProfileId ? [local.activeProfileId] : []),
+      ])
+    ).slice(0, 25);
+
+    for (const pid of profileIdsToSync) {
+      const cleanPid = sanitizeId(pid, 'profile');
+      const synced = await upsertBodyScanSummaryDoc(
+        uid,
+        pid,
+        cloudBodyScansMap.has(cleanPid)
+      );
+      if (synced) {
+        bodyScansSynced += 1;
+        pushedToCloudCount += 1;
+      }
+    }
+  }
+
+  // --- 8. SHASTRA ACCURACY CALIBRATION FEEDBACK ---
+  if (mode !== 'push' && cloudAccuracyFeedbackMap.size > 0) {
+    const remoteRecords: ShastraFeedbackRecord[] = [];
+    cloudAccuracyFeedbackMap.forEach((docData, docId) => {
+      remoteRecords.push({
+        id: docId,
+        systemId: sanitizeId(docData.systemId, 'general').slice(0, 64),
+        domain: sanitizeStr(docData.domain, 64, 'general') || 'general',
+        matchedReality: Boolean(docData.matchedReality),
+        note: sanitizeStr(docData.note, 400, ''),
+        profileId: sanitizeStr(docData.profileId, 128, ''),
+        timestamp: clampInt(docData.recordedAtMs, 0, 9_000_000_000_000, Date.now()),
+        syncedToCloud: true,
+      });
+    });
+    const pendingBeforeIds = new Set(getPendingAccuracyFeedback().map((r) => r.id));
+    applyRemoteAccuracyFeedback(remoteRecords);
+    for (const rec of remoteRecords) {
+      if (!pendingBeforeIds.has(rec.id)) {
+        mergedFromCloudCount += 1;
+      }
+    }
+  }
+
+  if (mode !== 'pull') {
+    const pendingFeedback = getPendingAccuracyFeedback().slice(0, 40);
+    const pushedFeedbackIds: string[] = [];
+    for (const fb of pendingFeedback) {
+      const cleanFbId = sanitizeId(fb.id, 'fb');
+      if (mode === 'push' || !cloudAccuracyFeedbackMap.has(cleanFbId)) {
+        await upsertAccuracyFeedbackDoc(
+          uid,
+          fb,
+          cloudAccuracyFeedbackMap.has(cleanFbId)
+        );
+        pushedFeedbackIds.push(fb.id);
+        accuracyFeedbackSynced += 1;
+        pushedToCloudCount += 1;
+      } else {
+        pushedFeedbackIds.push(fb.id);
+      }
+    }
+    if (pushedFeedbackIds.length > 0) {
+      markAccuracyFeedbackSynced(pushedFeedbackIds);
+    }
+  }
+
   if (mode !== 'push') {
     emitCloudHydrated();
   }
@@ -1261,6 +1442,8 @@ export async function runCloudSync(
     hasSettings,
     mergedFromCloudCount,
     pushedToCloudCount,
+    bodyScansSynced,
+    accuracyFeedbackSynced,
   };
 }
 

@@ -30,9 +30,16 @@ import {
   applyGrayWorldWhiteBalance,
   calibrateSkinChromaModel,
   computeThumbPixelMetricsFromRgba,
+  evaluateImageElementQuality,
   isAdaptiveSkinPixel,
+  type PreScanQualityReport,
   type PureThumbPixelMetrics,
 } from './cvCalibration';
+import {
+  deleteScanArtifactIdb,
+  loadScanArtifactIdb,
+  saveScanArtifactIdb,
+} from './astropiIndexedDb';
 import { runThumbPixelAnalysisInWorker } from './cvWorkerClient';
 import { readThumbRidges, type ThumbRidgeReading } from './thumbRidges';
 
@@ -75,6 +82,9 @@ export interface AngoothaAnalysisResult {
   tiltCorrectionDeg: number;
   autoCropped: boolean;
   imageQualityScore: number; // 0..100
+  qualityScore?: number;
+  preScanGate?: PreScanQualityReport;
+  multiFrameCount?: number;
   qualityNote: string;
   primaryPattern: ThumbPatternId;
   patternConfidence: number; // 0..100
@@ -157,13 +167,56 @@ export function mergeThumbPhotos(all: AngoothaAnalysisResult[]): AngoothaAnalysi
       b.patternConfidence - a.patternConfidence
   )[0];
   const joint = [...samples].filter((s) => s.joint).sort((a, b) => b.quality - a.quality)[0]?.joint;
-  return { ...base, ...(joint ?? {}), samples, plain: undefined };
+  return {
+    ...base,
+    ...(joint ?? {}),
+    qualityScore: base.imageQualityScore,
+    multiFrameCount: samples.length,
+    samples,
+    plain: undefined,
+  };
+}
+
+/**
+ * Multi-Frame Averaging: blends 2+ thumb frame analyses into stabilized Yava, ridge density, and quality scores.
+ */
+export function averageAngoothaResults(
+  frames: AngoothaAnalysisResult[]
+): AngoothaAnalysisResult {
+  if (frames.length === 0) {
+    throw new Error('Cannot average empty thumb frames');
+  }
+  if (frames.length === 1) {
+    return frames[0];
+  }
+  const sorted = [...frames].sort((a, b) => b.imageQualityScore - a.imageQualityScore);
+  const best = sorted[0];
+  const avg = (vals: number[]) =>
+    Math.round(vals.reduce((s, v) => s + v, 0) / Math.max(1, vals.length));
+
+  const avgQuality = avg(frames.map((f) => f.imageQualityScore));
+  const avgWill = avg(frames.map((f) => f.willpowerPct));
+
+  const averaged: AngoothaAnalysisResult = {
+    ...best,
+    imageQualityScore: avgQuality,
+    qualityScore: avgQuality,
+    multiFrameCount: frames.length,
+    yavaScore: avg(frames.map((f) => f.yavaScore)),
+    ridgeDensityScore: avg(frames.map((f) => f.ridgeDensityScore)),
+    patternConfidence: avg(frames.map((f) => f.patternConfidence)),
+    coreDeltaRidgeCount: avg(frames.map((f) => f.coreDeltaRidgeCount)),
+    willpowerPct: avgWill,
+    logicPct: Math.max(0, 100 - avgWill),
+  };
+  return withPlain(attachThumbPlain, averaged);
 }
 
 export interface SavedAngoothaReading {
   id: string;
   /** किस व्यक्ति का स्कैन */
   profileId?: string;
+  artifactKey?: string;
   createdAt: string;
   sourceMode: ThumbCaptureSource;
   thumbSide: ThumbHandSide;
@@ -1069,6 +1122,7 @@ function analyzeThumbprintOfflineCore(options: AnalyzeThumbOptions): AngoothaAna
   const { img, sourceMode, thumbSide, flexibility, languageMode, kundali, cropBox } = options;
   const w = 192;
   const h = 240;
+  const preScanGate = evaluateImageElementQuality(img, 'thumb');
 
   const aligned = prepareAlignedThumbCanvas(img, sourceMode, cropBox);
   const aCtx = aligned.canvas.getContext('2d');
@@ -1095,6 +1149,7 @@ function analyzeThumbprintOfflineCore(options: AnalyzeThumbOptions): AngoothaAna
     flexibility,
     languageMode,
     kundali,
+    preScanGate,
   });
 }
 
@@ -1107,6 +1162,7 @@ async function analyzeThumbprintOfflineAsyncCore(
   const { img, sourceMode, thumbSide, flexibility, languageMode, kundali, cropBox } = options;
   const w = 192;
   const h = 240;
+  const preScanGate = evaluateImageElementQuality(img, 'thumb');
 
   const aligned = prepareAlignedThumbCanvas(img, sourceMode, cropBox);
   const aCtx = aligned.canvas.getContext('2d');
@@ -1133,6 +1189,7 @@ async function analyzeThumbprintOfflineAsyncCore(
     flexibility,
     languageMode,
     kundali,
+    preScanGate,
   });
 }
 
@@ -1146,6 +1203,7 @@ function synthesizeThumbAnalysisResult(params: {
   flexibility: ThumbFlexibility;
   languageMode: AppLanguageMode;
   kundali: KundaliData;
+  preScanGate?: PreScanQualityReport;
 }): AngoothaAnalysisResult {
   const {
     metrics,
@@ -1157,6 +1215,7 @@ function synthesizeThumbAnalysisResult(params: {
     flexibility,
     languageMode,
     kundali,
+    preScanGate,
   } = params;
   const {
     meanLuma,
@@ -1417,6 +1476,9 @@ function synthesizeThumbAnalysisResult(params: {
     tiltCorrectionDeg: aligned.tiltCorrectionDeg,
     autoCropped: aligned.autoCropped,
     imageQualityScore,
+    qualityScore: imageQualityScore,
+    preScanGate,
+    multiFrameCount: 1,
     qualityNote,
     primaryPattern,
     patternConfidence,
@@ -1744,23 +1806,63 @@ export function renderAngoothaOverlayCanvas(
 
 const ANGOOTHA_HISTORY_KEY = 'astropi_angootha_readings_v2';
 const MAX_ANGOOTHA_ITEMS = 6;
+const MEMORY_ANGOOTHA_THUMBS = new Map<string, string>();
 
 function readAllAngoothaReadings(): SavedAngoothaReading[] {
   try {
     const parsed = JSON.parse(localStorage.getItem(ANGOOTHA_HISTORY_KEY) || '[]');
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    let migrated = false;
+    const list = (parsed as SavedAngoothaReading[]).map((item) => {
+      const artifactKey = item.artifactKey ?? item.id;
+      if (item.thumbnailDataUrl) {
+        MEMORY_ANGOOTHA_THUMBS.set(artifactKey, item.thumbnailDataUrl);
+        void saveScanArtifactIdb({
+          id: artifactKey,
+          thumbnailDataUrl: item.thumbnailDataUrl,
+          updatedAt: item.createdAt || new Date().toISOString(),
+        });
+        migrated = true;
+        return { ...item, artifactKey, thumbnailDataUrl: '' };
+      }
+      return {
+        ...item,
+        artifactKey,
+        thumbnailDataUrl: MEMORY_ANGOOTHA_THUMBS.get(artifactKey) ?? '',
+      };
+    });
+    if (migrated) {
+      try {
+        localStorage.setItem(ANGOOTHA_HISTORY_KEY, JSON.stringify(list));
+      } catch {
+        // ignore migration failure
+      }
+    }
+    return list;
   } catch {
     return [];
   }
 }
 
 function writeAllAngoothaReadings(next: SavedAngoothaReading[]): void {
+  const compact = next.map((item) => {
+    const artifactKey = item.artifactKey ?? item.id;
+    if (item.thumbnailDataUrl) {
+      MEMORY_ANGOOTHA_THUMBS.set(artifactKey, item.thumbnailDataUrl);
+      void saveScanArtifactIdb({
+        id: artifactKey,
+        thumbnailDataUrl: item.thumbnailDataUrl,
+        updatedAt: item.createdAt || new Date().toISOString(),
+      });
+    }
+    return { ...item, artifactKey, thumbnailDataUrl: '' };
+  });
   try {
-    localStorage.setItem(ANGOOTHA_HISTORY_KEY, JSON.stringify(next));
+    localStorage.setItem(ANGOOTHA_HISTORY_KEY, JSON.stringify(compact));
   } catch {
     // जगह कम हो तो सिर्फ़ फ़ोटो की छोटी तस्वीर हटाएँ, नतीजा बचा रहे
     try {
-      localStorage.setItem(ANGOOTHA_HISTORY_KEY, JSON.stringify(next.map((item) => ({ ...item, thumbnailDataUrl: '' }))));
+      localStorage.setItem(ANGOOTHA_HISTORY_KEY, JSON.stringify(compact));
     } catch {
       // ignore quota failures silently
     }
@@ -1770,6 +1872,30 @@ function writeAllAngoothaReadings(next: SavedAngoothaReading[]): void {
 
 export function loadAngoothaReadings(profileId: string = readActiveProfileId()): SavedAngoothaReading[] {
   return ownedBy(readAllAngoothaReadings(), profileId);
+}
+
+export async function hydrateAngoothaThumbnails(
+  profileId: string = readActiveProfileId()
+): Promise<SavedAngoothaReading[]> {
+  const items = loadAngoothaReadings(profileId);
+  await Promise.all(
+    items.map(async (item) => {
+      const key = item.artifactKey ?? item.id;
+      if (!MEMORY_ANGOOTHA_THUMBS.get(key)) {
+        const artifact = await loadScanArtifactIdb(key);
+        if (artifact?.thumbnailDataUrl) {
+          MEMORY_ANGOOTHA_THUMBS.set(key, artifact.thumbnailDataUrl);
+        }
+      }
+    })
+  );
+  return items.map((item) => {
+    const key = item.artifactKey ?? item.id;
+    return {
+      ...item,
+      thumbnailDataUrl: item.thumbnailDataUrl || MEMORY_ANGOOTHA_THUMBS.get(key) || '',
+    };
+  });
 }
 
 /** किस अंगूठे का स्कैन; साफ़ न लिखा हो तो दायाँ माना जाता है */
@@ -1783,13 +1909,43 @@ export function savedThumbs(profileId: string = readActiveProfileId()): { left?:
 
 export function saveAngoothaReading(entry: SavedAngoothaReading): SavedAngoothaReading[] {
   const profileId = entry.profileId ?? readActiveProfileId();
-  const next = addOwned(readAllAngoothaReadings(), { ...entry, result: { ...entry.result, alignedDataUrl: '', gaborDataUrl: '' }, profileId }, MAX_ANGOOTHA_ITEMS);
+  const artifactKey = entry.artifactKey ?? entry.id;
+  if (entry.thumbnailDataUrl) {
+    MEMORY_ANGOOTHA_THUMBS.set(artifactKey, entry.thumbnailDataUrl);
+    void saveScanArtifactIdb({
+      id: artifactKey,
+      thumbnailDataUrl: entry.thumbnailDataUrl,
+      updatedAt: entry.createdAt || new Date().toISOString(),
+    });
+  }
+  const next = addOwned(
+    readAllAngoothaReadings(),
+    {
+      ...entry,
+      artifactKey,
+      thumbnailDataUrl: '',
+      result: { ...entry.result, alignedDataUrl: '', gaborDataUrl: '' },
+      profileId,
+    },
+    MAX_ANGOOTHA_ITEMS
+  );
   writeAllAngoothaReadings(next);
-  return ownedBy(next, profileId);
+  return ownedBy(next, profileId).map((item) => {
+    const key = item.artifactKey ?? item.id;
+    return {
+      ...item,
+      thumbnailDataUrl: item.thumbnailDataUrl || MEMORY_ANGOOTHA_THUMBS.get(key) || '',
+    };
+  });
 }
 
 export function deleteAngoothaReading(id: string, profileId: string = readActiveProfileId()): SavedAngoothaReading[] {
-  const next = readAllAngoothaReadings().filter((item) => item.id !== id);
+  const existing = readAllAngoothaReadings();
+  const target = existing.find((item) => item.id === id);
+  const artifactKey = target?.artifactKey ?? id;
+  MEMORY_ANGOOTHA_THUMBS.delete(artifactKey);
+  void deleteScanArtifactIdb(artifactKey);
+  const next = existing.filter((item) => item.id !== id);
   writeAllAngoothaReadings(next);
   return ownedBy(next, profileId);
 }

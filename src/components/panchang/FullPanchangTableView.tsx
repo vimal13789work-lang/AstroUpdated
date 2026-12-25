@@ -1,18 +1,20 @@
 import { plainPanchangDay, plainShareLines } from '../../lib/plainReading';
 import { PlainMeaning } from '../common/PlainMeaning';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   PanchangData,
   QualityLevel,
   formatCoordsHi,
   formatDegreesHi,
   formatDurationHi,
+  formatLimbCountdownLabel,
   formatTimeShortHi,
 } from '../../lib/vedicPanchang';
 import {
   MUHURAT_EVENT_CATEGORIES,
   MuhuratEventCategoryId,
   buildMonthlyMuhuratSearchData,
+  scheduleIdlePanchangPrefetch,
 } from '../../lib/vedicMuhuratCalendar';
 import {
   buildDayMuhuratsIcsContent,
@@ -57,6 +59,10 @@ export const FullPanchangTableView: React.FC<FullPanchangTableViewProps> = ({
   const [ceremonyFilter, setCeremonyFilter] = useState<'all' | 'vivah' | 'griha-pravesh' | 'vahan-sampatti'>('all');
   const [exportingFormat, setExportingFormat] = useState<'pdf' | 'png' | null>(null);
   const [copiedTable, setCopiedTable] = useState(false);
+
+  useEffect(() => {
+    scheduleIdlePanchangPrefetch(selectedDate, panchang.city, 3);
+  }, [selectedDate, panchang.city]);
 
   // Pull upcoming ceremony Muhurat highlights for current + next month
   const upcomingCeremonies = useMemo(() => {
@@ -174,7 +180,10 @@ export const FullPanchangTableView: React.FC<FullPanchangTableViewProps> = ({
             {' · '}
             {pickLang(languageMode, 'शक संवत्', 'Shaka Samvat')} {panchang.shakaSamvat}
             {' · '}
-            {panchang.purnimantaMonthHi} ({panchang.pakshaHi}) · {panchang.rituHi}
+            {panchang.primaryMonthHi ?? panchang.purnimantaMonthHi} ({panchang.pakshaHi}) · {panchang.rituHi}
+            {panchang.elevationMeters && panchang.elevationMeters > 0
+              ? ` · ${panchang.elevationMeters}m`
+              : ''}
           </div>
           <h1 className="font-headline text-2xl sm:text-3xl lg:text-4xl font-bold text-light-on-surface dark:text-dark-on-surface">
             {pickLang(languageMode, 'संपूर्ण पंचांग तालिका (पञ्चाङ्ग)', 'Full 5-Limbs Panchang Table')}
@@ -391,9 +400,24 @@ export const FullPanchangTableView: React.FC<FullPanchangTableViewProps> = ({
                     </div>
                   </td>
                   <td className="px-5 py-3.5 align-top text-right whitespace-nowrap font-mono tabular-nums font-medium text-light-on-surface dark:text-dark-on-surface">
-                    {limb.endTimeMinutes !== null
-                      ? formatTimeShortHi(limb.endTimeMinutes)
-                      : pickLang(languageMode, 'संपूर्ण दिन', 'Full Day')}
+                    <div>
+                      {limb.endTimeMinutes !== null
+                        ? formatTimeShortHi(limb.endTimeMinutes)
+                        : pickLang(languageMode, 'संपूर्ण दिन', 'Full Day')}
+                    </div>
+                    {(() => {
+                      const countdown = formatLimbCountdownLabel(
+                        limb,
+                        panchang.sunriseMinutes,
+                        isEn
+                      );
+                      if (!countdown) return null;
+                      return (
+                        <div className="text-[11px] font-sans font-normal text-light-secondary dark:text-dark-secondary mt-0.5">
+                          {countdown}
+                        </div>
+                      );
+                    })()}
                   </td>
                 </tr>
               ))}

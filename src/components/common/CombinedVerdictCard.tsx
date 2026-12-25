@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useBodyScans, useUserProfile } from '../../context/UserProfileContext';
 import { formatDigits } from '../../lib/numeralUtils';
 import type { PlainTone } from '../../lib/plainReading';
+import { recordShastraCalibrationFeedback } from '../../lib/shastraCalibration';
 import { useCombinedVerdict } from './useCombinedVerdict';
 import { ReverseChartCard } from './ReverseChartCard';
 import { PlainMeaning } from './PlainMeaning';
@@ -21,11 +22,22 @@ export const CombinedVerdictCard: React.FC = () => {
 
 const VerdictBody: React.FC = () => {
   const { languageMode, numeralStyle } = useAppSettings();
-  const { selectedDate } = useUserProfile();
+  const { selectedDate, activeProfileId } = useUserProfile();
   const bodyScans = useBodyScans();
   const isEn = languageMode === 'en';
   const fmt = (v: string | number) => formatDigits(v, numeralStyle);
   const verdict = useCombinedVerdict();
+  const [feedbackGiven, setFeedbackGiven] = useState<Record<string, boolean>>({});
+
+  const submitFeedback = (systemId: string, domain: string, matchedReality: boolean) => {
+    recordShastraCalibrationFeedback({
+      systemId,
+      domain,
+      matchedReality,
+      profileId: activeProfileId,
+    });
+    setFeedbackGiven((prev) => ({ ...prev, [systemId]: matchedReality }));
+  };
 
   return (
     <section
@@ -39,36 +51,82 @@ const VerdictBody: React.FC = () => {
         </span>
       </h2>
       <PlainMeaning reading={verdict.plain} />
+      {verdict.conflictNarrative?.hasConflict && (
+        <div className="rounded-lg border border-amber-500/35 bg-amber-50/70 dark:bg-amber-950/25 px-3 py-2 text-xs text-amber-950 dark:text-amber-100 leading-relaxed">
+          <strong className="font-semibold">
+            {isEn ? 'Why Systems Differ: ' : 'शास्त्रों में अंतर क्यों है: '}
+          </strong>
+          {fmt(isEn ? verdict.conflictNarrative.summaryEn : verdict.conflictNarrative.summaryHi)}
+        </div>
+      )}
       <div className="flex flex-col divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
-        {verdict.areas.map((a) => (
-          <details key={a.id} className="py-1 group">
-            <summary className="min-h-[44px] flex items-center gap-2.5 cursor-pointer text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
-              <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${DOT[a.tone]}`} aria-hidden="true" />
-              <span className="flex-1">{isEn ? a.titleEn : a.titleHi}</span>
-              <span className="tabular-nums">{fmt(a.score)}/{fmt(100)}</span>
-              <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant group-open:hidden">
-                {isEn ? 'Open' : 'खोलें'}
-              </span>
-            </summary>
-            <div className="pb-3 flex flex-col gap-2">
-              <PlainMeaning reading={a.plain} />
-              <h3 className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
-                {isEn ? 'Technical basis' : 'टेक्निकल आधार'}
-              </h3>
-              <ul className="flex flex-col gap-1.5 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {a.evidence.map((e) => (
-                  <li key={e.id} className="flex items-start gap-2">
-                    <span className={`mt-1 w-2 h-2 rounded-full shrink-0 ${DOT[e.tone]}`} aria-hidden="true" />
-                    <span>
-                      <strong className="text-light-on-surface dark:text-dark-on-surface">{isEn ? e.labelEn : e.labelHi}: </strong>
-                      {fmt(isEn ? e.technicalEn : e.technicalHi)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </details>
-        ))}
+        {verdict.areas.map((a) => {
+          const areaFb = feedbackGiven[a.id];
+          return (
+            <details key={a.id} className="py-1 group">
+              <summary className="min-h-[44px] flex items-center gap-2.5 cursor-pointer text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
+                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${DOT[a.tone]}`} aria-hidden="true" />
+                <span className="flex-1">{isEn ? a.titleEn : a.titleHi}</span>
+                <span className="tabular-nums">{fmt(a.score)}/{fmt(100)}</span>
+                <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant group-open:hidden">
+                  {isEn ? 'Open' : 'खोलें'}
+                </span>
+              </summary>
+              <div className="pb-3 flex flex-col gap-2">
+                <PlainMeaning reading={a.plain} />
+                {a.conflictNarrative?.hasConflict && (
+                  <p className="rounded border border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/20 px-2.5 py-1.5 text-[11px] text-amber-900 dark:text-amber-200 leading-snug">
+                    <strong>{isEn ? 'Why scores split: ' : 'संकेतों में अंतर: '}</strong>
+                    {fmt(isEn ? a.conflictNarrative.summaryEn : a.conflictNarrative.summaryHi)}
+                  </p>
+                )}
+                <h3 className="text-xs font-bold text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Technical basis' : 'टेक्निकल आधार'}
+                </h3>
+                <ul className="flex flex-col gap-1.5 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {a.evidence.map((e) => (
+                    <li key={e.id} className="flex items-start gap-2">
+                      <span className={`mt-1 w-2 h-2 rounded-full shrink-0 ${DOT[e.tone]}`} aria-hidden="true" />
+                      <span>
+                        <strong className="text-light-on-surface dark:text-dark-on-surface">{isEn ? e.labelEn : e.labelHi}: </strong>
+                        {fmt(isEn ? e.technicalEn : e.technicalHi)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="pt-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {isEn ? 'Did this match real life?' : 'क्या यह वास्तविक जीवन से मेल खाता है?'}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => submitFeedback(a.id, a.id, true)}
+                      className={`min-h-[44px] px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
+                        areaFb === true
+                          ? 'border-emerald-600 bg-emerald-600 text-white'
+                          : 'border-emerald-600/40 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-600/15'
+                      }`}
+                    >
+                      {isEn ? 'Matched Reality ✓' : 'सटीक रहा ✓'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => submitFeedback(a.id, a.id, false)}
+                      className={`min-h-[44px] px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
+                        areaFb === false
+                          ? 'border-rose-600 bg-rose-600 text-white'
+                          : 'border-rose-600/40 bg-rose-50/70 dark:bg-rose-950/30 text-rose-800 dark:text-rose-200 hover:bg-rose-600/15'
+                      }`}
+                    >
+                      {isEn ? 'Missed ✕' : 'अंतर रहा ✕'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </details>
+          );
+        })}
         <details className="py-1 group">
           <summary className="min-h-[44px] flex items-center gap-2.5 cursor-pointer text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
             <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${DOT[verdict.body.plain.tone]}`} aria-hidden="true" />

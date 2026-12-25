@@ -315,13 +315,14 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
             }}
             aria-label={isEn ? 'Search Vedic stories' : 'वैदिक कथाएं खोजें'}
             placeholder={isEn ? 'Search nakshatra, deity or astrology...' : 'नक्षत्र प्रभाव या ज्योतिष खोजें...'}
-            className="w-full min-h-[40px] pl-9 pr-8 rounded-xl border border-amber-300/80 dark:border-amber-700/80 bg-white dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/60 dark:placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+            className="w-full min-h-[44px] sm:min-h-[40px] pl-9 pr-11 rounded-xl border border-amber-300/80 dark:border-amber-700/80 bg-white dark:bg-dark-surface-container text-xs text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/60 dark:placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
+              aria-label={isEn ? 'Clear search' : 'खोज हटाएँ'}
+              className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] flex items-center justify-center rounded-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
             </button>
@@ -339,7 +340,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap min-h-[36px] ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap min-h-[44px] sm:min-h-[36px] ${
                   active
                     ? 'bg-amber-600 text-white shadow-2xs font-bold'
                     : 'border border-amber-200/80 dark:border-amber-800/60 bg-white/80 dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-amber-50 dark:hover:bg-amber-950/40'
@@ -365,7 +366,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                 type="button"
                 onClick={() => handleOpenStory(nak)}
                 title={isEn ? nak.titleEn : nak.titleHi}
-                className="shrink-0 px-2 py-1 rounded-lg text-[11px] font-semibold border border-amber-200/70 dark:border-amber-800/60 bg-amber-50/60 dark:bg-dark-surface-container hover:bg-amber-100/90 dark:hover:bg-amber-900/40 text-light-on-surface dark:text-dark-on-surface transition-colors whitespace-nowrap"
+                className="shrink-0 min-h-[44px] sm:min-h-[30px] px-3 sm:px-2 py-1 rounded-lg text-[11px] font-semibold border border-amber-200/70 dark:border-amber-800/60 bg-amber-50/60 dark:bg-dark-surface-container hover:bg-amber-100/90 dark:hover:bg-amber-900/40 text-light-on-surface dark:text-dark-on-surface transition-colors whitespace-nowrap"
               >
                 {nak.titleHi.split('—')[0].trim()}
               </button>
@@ -387,8 +388,16 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
             return (
               <article
                 key={story.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => handleOpenStory(story)}
-                className={`cursor-pointer rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-all group relative overflow-hidden ${
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleOpenStory(story);
+                  }
+                }}
+                className={`cursor-pointer rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-all group relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/70 ${
                   isCurrentPlaying
                     ? 'border-amber-500 bg-amber-500/10 dark:bg-amber-950/30 shadow-md ring-2 ring-amber-500/40'
                     : 'border-amber-200/90 dark:border-amber-800/80 bg-light-surface-container-lowest dark:bg-dark-surface-container-low hover:border-amber-400 dark:hover:border-amber-600 hover:shadow-md'
@@ -467,10 +476,16 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                     </div>
                   </div>
 
-                  {/* Story Narrative Preview Extract */}
-                  <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2 bg-white/60 dark:bg-dark-surface-container/40 p-2.5 rounded-lg border border-light-outline-variant/50 dark:border-dark-outline-variant/40 mt-1">
-                    {story.storyHi[0]}
-                  </p>
+                  {/* Story Narrative Preview + Daily Life Sutra */}
+                  <div className="space-y-1.5 mt-1">
+                    <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2 bg-white/60 dark:bg-dark-surface-container/40 p-2.5 rounded-lg border border-light-outline-variant/50 dark:border-dark-outline-variant/40">
+                      {story.storyHi[0]}
+                    </p>
+                    <p className="text-[11px] text-teal-900 dark:text-teal-200 bg-teal-50/70 dark:bg-teal-950/25 px-2.5 py-1.5 rounded-lg border border-teal-200/70 dark:border-teal-800/50 line-clamp-2">
+                      <span className="font-bold">{isEn ? 'Daily Sutra: ' : 'दैनिक सूत्र: '}</span>
+                      {isEn ? story.practicalWisdomEn : story.practicalWisdomHi}
+                    </p>
+                  </div>
                 </div>
 
                 {/* Footer with Audio Narration Trigger, Symbol & Read Action */}
@@ -482,7 +497,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                       e.stopPropagation();
                       handleStartNarration(story);
                     }}
-                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all shadow-2xs shrink-0 ${
+                    className={`min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all shadow-2xs shrink-0 ${
                       isCurrentPlaying && isAudioPlaying
                         ? 'bg-amber-600 text-white'
                         : 'border border-amber-300/90 dark:border-amber-700/80 bg-white dark:bg-dark-surface-container text-amber-900 dark:text-amber-200 hover:bg-amber-100/70'
@@ -586,7 +601,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
               <button
                 type="button"
                 onClick={handleToggleTanpura}
-                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors text-xs font-bold ${
+                className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-colors text-xs font-bold ${
                   isTanpuraDroneOn
                     ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700'
                     : 'text-light-on-surface-variant hover:bg-amber-100/50'
@@ -600,7 +615,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
               <button
                 type="button"
                 onClick={() => handleOpenStory(currentPlayingStory)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-amber-800 dark:text-amber-300 hover:bg-amber-100/60 dark:hover:bg-amber-950/40 transition-colors"
+                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-amber-800 dark:text-amber-300 hover:bg-amber-100/60 dark:hover:bg-amber-950/40 transition-colors"
                 title={isEn ? 'Open Reading Modal' : 'कथा पठन खोलें'}
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_new</span>
@@ -610,7 +625,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
               <button
                 type="button"
                 onClick={stopAllAudio}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
+                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
                 title={isEn ? 'Stop and close player' : 'ऑडियो बंद करें'}
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
@@ -627,7 +642,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
               max={audioDuration || 180}
               value={audioCurrentTime}
               onChange={handleSeek}
-              className="w-full accent-amber-600 h-1 bg-amber-200 dark:bg-amber-900/60 rounded-lg cursor-pointer"
+              className="w-full accent-amber-600 h-6 sm:h-1.5 bg-transparent sm:bg-amber-200 dark:sm:bg-amber-900/60 rounded-lg cursor-pointer"
             />
             <span className="tabular-nums font-mono">{formatAudioTime(audioDuration || 180)}</span>
           </div>
@@ -700,7 +715,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                       prev === 'sm' ? 'md' : prev === 'md' ? 'lg' : 'sm'
                     )
                   }
-                  className="px-2.5 py-1.5 rounded-lg border border-amber-200 dark:border-amber-800 text-xs font-bold text-amber-900 dark:text-amber-200 hover:bg-amber-100/60 dark:hover:bg-amber-950/40 transition-colors"
+                  className="min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 rounded-lg border border-amber-200 dark:border-amber-800 text-xs font-bold text-amber-900 dark:text-amber-200 hover:bg-amber-100/60 dark:hover:bg-amber-950/40 transition-colors"
                   title="अक्षर आकार बदलें"
                 >
                   {readerFontSize === 'sm' ? 'A (छोटा)' : readerFontSize === 'md' ? 'A (मध्यम)' : 'A (बड़ा)'}
@@ -708,7 +723,8 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                 <button
                   type="button"
                   onClick={() => setIsReaderModalOpen(false)}
-                  className="w-9 h-9 rounded-xl flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface hover:bg-amber-100/60 dark:hover:bg-dark-surface-container-high transition-colors"
+                  aria-label={isEn ? 'Close story reader' : 'कथा बंद करें'}
+                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface hover:bg-amber-100/60 dark:hover:bg-dark-surface-container-high transition-colors"
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
                 </button>
@@ -768,7 +784,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                     <select aria-label="Select option"
                       value={narrationVoice}
                       onChange={(e) => setNarrationVoice(e.target.value as GeminiTtsVoiceId)}
-                      className="px-2 py-1 rounded-lg border border-amber-300 dark:border-amber-700 bg-white/90 dark:bg-dark-surface-container text-xs font-semibold text-amber-900 dark:text-amber-200"
+                      className="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-700 bg-white/90 dark:bg-dark-surface-container text-xs font-semibold text-amber-900 dark:text-amber-200"
                     >
                       {DEVOTIONAL_VOICE_OPTIONS.map((v) => (
                         <option key={v.id} value={v.id}>
@@ -784,7 +800,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                           key={spd}
                           type="button"
                           onClick={() => handleChangeSpeed(spd)}
-                          className={`px-2 py-1 transition-colors ${
+                          className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 transition-colors ${
                             playbackSpeed === spd
                               ? 'bg-amber-600 text-white'
                               : 'bg-white dark:bg-dark-surface-container text-amber-900 dark:text-amber-200 hover:bg-amber-100/60'
@@ -799,7 +815,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                     <button
                       type="button"
                       onClick={handleToggleTanpura}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-all ${
+                      className={`min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-all ${
                         isTanpuraDroneOn
                           ? 'bg-amber-600 text-white shadow-2xs'
                           : 'border border-amber-300 dark:border-amber-700 bg-white dark:bg-dark-surface-container text-light-on-surface-variant'
@@ -822,7 +838,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                       max={audioDuration || 180}
                       value={audioCurrentTime}
                       onChange={handleSeek}
-                      className="w-full accent-amber-600 h-1.5 bg-amber-200 dark:bg-amber-900/60 rounded-lg cursor-pointer"
+                      className="w-full accent-amber-600 h-6 sm:h-1.5 bg-transparent sm:bg-amber-200 dark:sm:bg-amber-900/60 rounded-lg cursor-pointer"
                     />
                     <span className="tabular-nums font-mono">{formatAudioTime(audioDuration || 180)}</span>
                   </div>
@@ -885,7 +901,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                   <button
                     type="button"
                     onClick={() => handleCopyMantra(activeStory.keyMantraHi!)}
-                    className="shrink-0 px-3 py-1.5 rounded-lg border border-orange-300 dark:border-orange-700 bg-white dark:bg-dark-surface-container text-xs font-semibold text-orange-900 dark:text-orange-200 hover:bg-orange-100/70 dark:hover:bg-orange-950/40 inline-flex items-center gap-1.5 self-start sm:self-auto min-h-[34px] transition-colors"
+                    className="shrink-0 px-3 py-1.5 rounded-lg border border-orange-300 dark:border-orange-700 bg-white dark:bg-dark-surface-container text-xs font-semibold text-orange-900 dark:text-orange-200 hover:bg-orange-100/70 dark:hover:bg-orange-950/40 inline-flex items-center gap-1.5 self-start sm:self-auto min-h-[44px] sm:min-h-[34px] transition-colors"
                   >
                     <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                       {copiedMantra ? 'check' : 'content_copy'}
@@ -906,7 +922,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                       stopAllAudio();
                       setActiveStory(prevStory);
                     }}
-                    className="px-2.5 py-1.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-dark-surface-container text-xs font-semibold hover:bg-amber-100/60 dark:hover:bg-amber-950/40 inline-flex items-center gap-1 transition-colors"
+                    className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-dark-surface-container text-xs font-semibold hover:bg-amber-100/60 dark:hover:bg-amber-950/40 inline-flex items-center gap-1 transition-colors"
                   >
                     <span className="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_back</span>
                     <span>{isEn ? 'Previous' : 'पिछली कथा'}</span>
@@ -919,7 +935,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                       stopAllAudio();
                       setActiveStory(nextStory);
                     }}
-                    className="px-2.5 py-1.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-dark-surface-container text-xs font-semibold hover:bg-amber-100/60 dark:hover:bg-amber-950/40 inline-flex items-center gap-1 transition-colors"
+                    className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-dark-surface-container text-xs font-semibold hover:bg-amber-100/60 dark:hover:bg-amber-950/40 inline-flex items-center gap-1 transition-colors"
                   >
                     <span>{isEn ? 'Next' : 'अगली कथा'}</span>
                     <span className="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
@@ -930,7 +946,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
               <button
                 type="button"
                 onClick={() => setIsReaderModalOpen(false)}
-                className="px-4 py-1.5 rounded-xl bg-amber-600 text-white font-semibold hover:bg-amber-700 transition-colors min-h-[34px]"
+                className="px-4 py-1.5 rounded-xl bg-amber-600 text-white font-semibold hover:bg-amber-700 transition-colors min-h-[44px] sm:min-h-[36px]"
               >
                 {isEn ? 'Close' : 'बंद करें'}
               </button>

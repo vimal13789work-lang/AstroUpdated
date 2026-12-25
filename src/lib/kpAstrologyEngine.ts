@@ -14,6 +14,8 @@
 
 import {
   calculatePlacidusSiderealCusps,
+  getHighPrecisionAscendantTropicalLon,
+  getMoonApparentTropical,
   getTrueLahiriAyanamsa,
 } from './highPrecisionEphemeris';
 import {
@@ -23,8 +25,14 @@ import {
   RASHI_LORD_KEY,
   RASHI_NAMES_EN,
   RASHI_NAMES_HI,
+  type TimeSensitivityBand,
+  clampScore,
+  mod360,
   toJulianDayUTC,
+  utcMsToCityDateParts,
 } from './jyotishCore';
+import { evaluateTimeSensitivityBand } from './planetNormalizer';
+import type { CityLocation } from '../data/indianCities';
 import { KundaliData, PlanetKey } from './vedicKundali';
 
 export interface KPCuspalDetail {
@@ -62,10 +70,27 @@ export interface KPRulingPlanets {
   dayLord: { key: PlanetKey; nameHi: string };
 }
 
+export interface LiveKPRulingPlanetsResult {
+  timestampIso: string;
+  cityNameHi: string;
+  cityNameEn: string;
+  rulingPlanets: KPRulingPlanets;
+  lagnaLon: number;
+  moonLon: number;
+  uniquePlanetKeys: PlanetKey[];
+  natal11thAligned: boolean;
+  alignmentPct: number;
+  matchedNatalPlanets: PlanetKey[];
+  verdictHi: string;
+  verdictEn: string;
+}
+
 export interface KPAnalysisReport {
   cusps: KPCuspalDetail[];
   significators: Record<PlanetKey, KPSignificatorSummary>;
   rulingPlanets: KPRulingPlanets;
+  liveRulingPlanets: LiveKPRulingPlanetsResult;
+  timeSensitivity: TimeSensitivityBand;
   favorableYesNoVerdict: boolean;
   confidenceScore: number; // 0..100
   summaryHi: string;
@@ -374,19 +399,159 @@ export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new D
   const eleventhHitsGood = eleventhSig.primaryHouses.filter((h) => [1, 2, 5, 9, 10, 11].includes(h)).length;
   const eleventhHitsBlock = eleventhSig.primaryHouses.filter((h) => [6, 8, 12].includes(h)).length;
   const favorableYesNoVerdict = eleventhHitsGood >= eleventhHitsBlock;
+  const timeSensitivity = evaluateTimeSensitivityBand(kundali, cusps);
+
+  const liveRulingPlanets = calculateLiveKPRulingPlanets(
+    refDate,
+    kundali.city,
+    kundali,
+    { eleventhSub, significators }
+  );
+
   const confidenceScore = Math.max(
-    46,
-    Math.min(95, 68 + (eleventhHitsGood - eleventhHitsBlock) * 6 + (favorableYesNoVerdict ? 6 : -4))
+    42,
+    Math.min(
+      95,
+      68 +
+        (eleventhHitsGood - eleventhHitsBlock) * 6 +
+        (favorableYesNoVerdict ? 6 : -4) +
+        (liveRulingPlanets.natal11thAligned ? 4 : 0) -
+        (timeSensitivity.confidenceLevel === 'low' ? 10 : timeSensitivity.confidenceLevel === 'moderate' ? 4 : 0)
+    )
   );
 
   return {
     cusps,
     significators,
     rulingPlanets,
+    liveRulingPlanets,
+    timeSensitivity,
     favorableYesNoVerdict,
     confidenceScore,
-    summaryHi: `शुद्ध १२०-वर्षीय विंशोत्तरी अनुपात पर आधारित KP कस्पल सब-लॉर्ड विश्लेषण: एकादश भाव (इच्छापूर्ति) का उपनक्षत्र स्वामी ${PLANET_NAME_HI[eleventhSub]} है, जो भाव [${eleventhSig.primaryHouses.join(', ')}] का कार्येश बनकर ${favorableYesNoVerdict ? 'सकारात्मक सिद्धि' : 'धैर्य व परिश्रम के बाद फल'} दर्शाता है।`,
-    summaryEn: `Exact 120-year Vimshottari proportional KP Sub-Lord analysis: 11th Cusp Sub-Lord is ${PLANET_NAME_EN[eleventhSub]}, signifying houses [${eleventhSig.primaryHouses.join(', ')}] for ${favorableYesNoVerdict ? 'favorable fulfillment' : 'conditional progress requiring perseverance'}.`,
+    summaryHi: `शुद्ध १२०-वर्षीय विंशोत्तरी अनुपात पर आधारित KP कस्पल सब-लॉर्ड विश्लेषण: एकादश भाव (इच्छापूर्ति) का उपनक्षत्र स्वामी ${PLANET_NAME_HI[eleventhSub]} है, जो भाव [${eleventhSig.primaryHouses.join(', ')}] का कार्येश बनकर ${favorableYesNoVerdict ? 'सकारात्मक सिद्धि' : 'धैर्य व परिश्रम के बाद फल'} दर्शाता है। तात्कालिक रूलिंग प्लैनेट्स से तालमेल ${liveRulingPlanets.alignmentPct}% है।`,
+    summaryEn: `Exact 120-year Vimshottari proportional KP Sub-Lord analysis: 11th Cusp Sub-Lord is ${PLANET_NAME_EN[eleventhSub]}, signifying houses [${eleventhSig.primaryHouses.join(', ')}] for ${favorableYesNoVerdict ? 'favorable fulfillment' : 'conditional progress requiring perseverance'}. Live Ruling Planets alignment is ${liveRulingPlanets.alignmentPct}%.`,
+  };
+}
+
+/**
+ * Compute live sky KP Ruling Planets at exact query instant & location and
+ * cross-check them against natal 11th Cusp Sub-Lord and active house promises.
+ */
+export function calculateLiveKPRulingPlanets(
+  queryDate: Date = new Date(),
+  city?: CityLocation,
+  natalKundali?: KundaliData,
+  natalCtx?: {
+    eleventhSub?: PlanetKey;
+    significators?: Record<PlanetKey, KPSignificatorSummary>;
+  }
+): LiveKPRulingPlanetsResult {
+  const safeCity: CityLocation = city ??
+    natalKundali?.city ?? {
+      id: 'delhi',
+      nameHi: 'नई दिल्ली',
+      nameEn: 'New Delhi',
+      stateHi: 'दिल्ली',
+      lat: 28.6139,
+      lon: 77.209,
+      tzOffset: 5.5,
+    };
+  const parts = utcMsToCityDateParts(queryDate.getTime(), safeCity.tzOffset);
+  const utcHours =
+    parts.hours + parts.minutes / 60 + parts.seconds / 3600 - safeCity.tzOffset;
+  const jd = toJulianDayUTC(parts.year, parts.month, parts.day, utcHours);
+  const kpAyan = getTrueLahiriAyanamsa(jd, 'kp');
+  const lagnaTrop = getHighPrecisionAscendantTropicalLon(jd, safeCity.lat, safeCity.lon);
+  const moonTrop = getMoonApparentTropical(jd, {
+    lat: safeCity.lat,
+    lon: safeCity.lon,
+  }).lon;
+
+  const liveLagnaLon = mod360(lagnaTrop - kpAyan);
+  const liveMoonLon = mod360(moonTrop - kpAyan);
+  const lagnaSub = getExactKPSubLords(liveLagnaLon);
+  const moonSub = getExactKPSubLords(liveMoonLon);
+
+  const dayLordMap: Record<number, { key: PlanetKey; nameHi: string }> = {
+    0: { key: 'sun', nameHi: 'सूर्य (रविवार)' },
+    1: { key: 'moon', nameHi: 'चन्द्र (सोमवार)' },
+    2: { key: 'mars', nameHi: 'मंगल (मंगलवार)' },
+    3: { key: 'mercury', nameHi: 'बुध (बुधवार)' },
+    4: { key: 'jupiter', nameHi: 'बृहस्पति (गुरुवार)' },
+    5: { key: 'venus', nameHi: 'शुक्र (शुक्रवार)' },
+    6: { key: 'saturn', nameHi: 'शनि (शनिवार)' },
+  };
+
+  const rulingPlanets: KPRulingPlanets = {
+    lagnaLord: { key: lagnaSub.signLord, nameHi: PLANET_NAME_HI[lagnaSub.signLord] },
+    lagnaNakshatraLord: { key: lagnaSub.nakshatraLord, nameHi: PLANET_NAME_HI[lagnaSub.nakshatraLord] },
+    moonSignLord: { key: moonSub.signLord, nameHi: PLANET_NAME_HI[moonSub.signLord] },
+    moonNakshatraLord: { key: moonSub.nakshatraLord, nameHi: PLANET_NAME_HI[moonSub.nakshatraLord] },
+    dayLord: dayLordMap[parts.weekday] || { key: 'sun', nameHi: 'सूर्य' },
+  };
+
+  const uniquePlanetKeys = Array.from(
+    new Set<PlanetKey>([
+      rulingPlanets.lagnaNakshatraLord.key,
+      rulingPlanets.lagnaLord.key,
+      rulingPlanets.moonNakshatraLord.key,
+      rulingPlanets.moonSignLord.key,
+      rulingPlanets.dayLord.key,
+    ])
+  );
+
+  let matchedNatalPlanets: PlanetKey[] = [];
+  let natal11thAligned = false;
+  let alignmentPct = 64;
+
+  if (natalCtx?.significators) {
+    const positiveStrong = uniquePlanetKeys.filter((pk) => {
+      const sig = natalCtx.significators?.[pk];
+      return sig && sig.primaryHouses.some((h) => [1, 2, 5, 9, 10, 11].includes(h));
+    });
+    matchedNatalPlanets = positiveStrong;
+    natal11thAligned = natalCtx.eleventhSub
+      ? uniquePlanetKeys.includes(natalCtx.eleventhSub)
+      : false;
+    alignmentPct = clampScore(
+      46 + positiveStrong.length * 10 + (natal11thAligned ? 14 : 0),
+      35,
+      96
+    );
+  } else if (natalKundali) {
+    const natalBenefics = natalKundali.planets
+      .filter((p) => p.dignity === 'exalted' || p.dignity === 'own' || [1, 5, 9, 10, 11].includes(p.house))
+      .map((p) => p.key);
+    matchedNatalPlanets = uniquePlanetKeys.filter((pk) => natalBenefics.includes(pk));
+    alignmentPct = clampScore(48 + matchedNatalPlanets.length * 11, 35, 94);
+  }
+
+  const matchedHi = matchedNatalPlanets.map((k) => PLANET_NAME_HI[k]).join(', ');
+  const matchedEn = matchedNatalPlanets.map((k) => PLANET_NAME_EN[k]).join(', ');
+
+  const verdictHi =
+    alignmentPct >= 75
+      ? `तात्कालिक KP रूलिंग प्लैनेट्स (${uniquePlanetKeys.map((k) => PLANET_NAME_HI[k]).join(' · ')}) जन्म कुंडली की शुभ प्रतिज्ञा से प्रबल मेल (${alignmentPct}%) खा रहे हैं${natal11thAligned ? ' — एकादश उपनक्षत्र स्वामी भी सक्रिय है।' : '।'}`
+      : `तात्कालिक रूलिंग प्लैनेट्स में से ${matchedHi || 'कुछ ग्रह'} जन्म प्रतिज्ञा का समर्थन (${alignmentPct}%) कर रहे हैं — सटीक कर्म व धैर्य से सिद्धि मिलेगी।`;
+
+  const verdictEn =
+    alignmentPct >= 75
+      ? `Live KP Ruling Planets (${uniquePlanetKeys.map((k) => PLANET_NAME_EN[k]).join(' · ')}) strongly confirm your natal promise (${alignmentPct}% match${matchedEn ? ` via ${matchedEn}` : ''}).`
+      : `Live KP Ruling Planets show ${alignmentPct}% alignment with natal significators${matchedEn ? ` (${matchedEn})` : ''} — proceed methodically.`;
+
+  return {
+    timestampIso: queryDate.toISOString(),
+    cityNameHi: safeCity.nameHi,
+    cityNameEn: safeCity.nameEn ?? safeCity.nameHi,
+    rulingPlanets,
+    lagnaLon: Number(liveLagnaLon.toFixed(2)),
+    moonLon: Number(liveMoonLon.toFixed(2)),
+    uniquePlanetKeys,
+    natal11thAligned,
+    alignmentPct,
+    matchedNatalPlanets,
+    verdictHi,
+    verdictEn,
   };
 }
 

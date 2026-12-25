@@ -14,8 +14,11 @@ import * as Astronomy from 'astronomy-engine';
 import {
   type AyanamsaSystem,
   type LunarNodeMode,
+  getCustomAyanamsaOffsetDeg,
+  getPanchangRuleset,
   getSelectedAyanamsaSystem,
   getSelectedNodeMode,
+  getTopocentricMoonEnabled,
   jdToDate,
   mod360,
 } from './jyotishCore';
@@ -27,6 +30,7 @@ import {
   sweGetHeliocentricPosition,
   sweGetLahiriAyanamsa,
   sweGetMoonTropical,
+  sweGetMoonTropicalTopocentric,
   sweGetNutation,
   sweGetPlacidusCuspsTropical,
   sweGetPlanetTropicalCoords,
@@ -34,6 +38,12 @@ import {
   sweGetRahuTropicalLon,
   sweGetSunTropical,
 } from './swissEphManager';
+
+export interface TopocentricObserverInput {
+  lat: number;
+  lon: number;
+  elevationMeters?: number;
+}
 
 export { jdToDate };
 
@@ -86,17 +96,21 @@ export function getIAU2000BNutation(jd: number): {
  * Compute sidereal Ayanamsa for the configured or specified system.
  * J2000 reference offsets relative to Mean True Lahiri (Chitrapaksha):
  *  - lahiri: 23°51'25.5" (Swiss Ephemeris SE_SIDM_LAHIRI)
+ *  - true_citra: ~23°50'30" (-0°00'56" from Lahiri, fixed Spica 180°00')
+ *  - pushya_paksha: ~24°50'44" (+0°59'19" from Lahiri, Delta Cancri 106°00')
  *  - kp (Krishnamurti): ~23°45'08" (-0°05'49" from Lahiri)
  *  - raman: ~22°24'38" (-1°26'47" from Lahiri)
  *  - fagan_bradley: ~24°44'15" (+0°53'00" from Lahiri)
+ *  - custom: Lahiri + getCustomAyanamsaOffsetDeg()
  */
 export function getTrueLahiriAyanamsa(
   jd: number,
   system: AyanamsaSystem = getSelectedAyanamsaSystem()
 ): number {
+  const customOffset = system === 'custom' ? getCustomAyanamsaOffsetDeg() : 0;
   if (isHighPrecisionEngineActive()) {
     try {
-      const ayan = sweGetLahiriAyanamsa(jd, system);
+      const ayan = sweGetLahiriAyanamsa(jd, system, customOffset);
       if (ayan !== null) return ayan;
     } catch {
       // Fall back to Low Size Engine
@@ -115,7 +129,13 @@ export function getTrueLahiriAyanamsa(
         ? -1.446301
         : system === 'fagan_bradley'
           ? 0.883208
-          : 0;
+          : system === 'true_citra'
+            ? -0.0155
+            : system === 'pushya_paksha'
+              ? 0.9885
+              : system === 'custom'
+                ? customOffset
+                : 0;
   const { dPsiDeg } = getIAU2000BNutation(jd);
   return meanLahiri + systemOffsetDeg + dPsiDeg;
 }
@@ -147,22 +167,65 @@ export function getSunApparentTropical(jd: number): {
 }
 
 /**
- * Moon geocentric true ecliptic coordinates of date (ECT).
+ * Moon apparent true ecliptic coordinates of date (ECT),
+ * optionally applying topocentric lunar parallax (~up to 1°) when enabled.
  */
-export function getMoonApparentTropical(jd: number): {
+export function getMoonApparentTropical(
+  jd: number,
+  observer?: TopocentricObserverInput
+): {
   lon: number;
   lat: number;
   distAU: number;
 } {
+  const useTopocentric = Boolean(observer && getTopocentricMoonEnabled());
+  const elevMeters = Math.max(
+    0,
+    observer?.elevationMeters ?? getPanchangRuleset().elevationMeters
+  );
+
   if (isHighPrecisionEngineActive()) {
     try {
-      const res = sweGetMoonTropical(jd);
+      const res =
+        useTopocentric && observer
+          ? sweGetMoonTropicalTopocentric(jd, observer.lat, observer.lon, elevMeters)
+          : sweGetMoonTropical(jd);
       if (res) return res;
     } catch {
       // Fall back to Low Size Engine
     }
   }
+
   const date = jdToDate(jd);
+  if (useTopocentric && observer) {
+    const astroObs = new Astronomy.Observer(observer.lat, observer.lon, elevMeters);
+    const time = Astronomy.MakeTime(date);
+    const eq = Astronomy.Equator(Astronomy.Body.Moon, time, astroObs, true, true);
+    const { trueObliquityDeg } = getIAU2000BNutation(jd);
+    const raRad = eq.ra * 15 * DEG2RAD;
+    const decRad = eq.dec * DEG2RAD;
+    const epsRad = trueObliquityDeg * DEG2RAD;
+    const lonRad = Math.atan2(
+      Math.sin(raRad) * Math.cos(epsRad) + Math.tan(decRad) * Math.sin(epsRad),
+      Math.cos(raRad)
+    );
+    const latRad = Math.asin(
+      Math.max(
+        -1,
+        Math.min(
+          1,
+          Math.sin(decRad) * Math.cos(epsRad) -
+            Math.cos(decRad) * Math.sin(epsRad) * Math.sin(raRad)
+        )
+      )
+    );
+    return {
+      lon: mod360(lonRad * RAD2DEG),
+      lat: latRad * RAD2DEG,
+      distAU: eq.dist,
+    };
+  }
+
   const pos = Astronomy.EclipticGeoMoon(date);
   return {
     lon: mod360(pos.lon),
@@ -426,7 +489,8 @@ function astroTimeToLocalMinutes(
 }
 
 /**
- * Exact Sunrise, Sunset, and Solar Noon (Madhyahna) in local minutes from 00:00.
+ * Exact Sunrise, Sunset, and Solar Noon (Madhyahna) in local minutes from 00:00,
+ * incorporating horizon dip compensation for elevated cities (`0.0293 * sqrt(elev_m)` deg).
  */
 export function calculateHighPrecisionSunTimes(
   year: number,
@@ -434,34 +498,53 @@ export function calculateHighPrecisionSunTimes(
   day: number,
   lat: number,
   lon: number,
-  tzOffset: number
+  tzOffset: number,
+  elevationMeters: number = getPanchangRuleset().elevationMeters
 ): { sunriseMin: number; sunsetMin: number; solarNoonMin: number } {
+  const safeElev = Number.isFinite(elevationMeters)
+    ? Math.max(0, Math.min(6000, elevationMeters))
+    : 0;
+  const dipDeg = safeElev > 0 ? 0.0293 * Math.sqrt(safeElev) : 0;
+
   if (isHighPrecisionEngineActive()) {
     try {
-      const res = sweCalculateSunTimes(year, month, day, lat, lon, tzOffset);
-      if (res) return res;
+      const res = sweCalculateSunTimes(year, month, day, lat, lon, tzOffset, safeElev);
+      if (res) {
+        if (dipDeg <= 0) return res;
+        // Apply geometric horizon dip shift over sea-level upper-limb altitude (-50')
+        const localMidnightUtcMs = Date.UTC(year, month - 1, day, 0, 0, 0) - tzOffset * 3600000;
+        const startDate = new Date(localMidnightUtcMs);
+        const obs = new Astronomy.Observer(lat, lon, safeElev);
+        const seaRise = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, +1, startDate, 1.1);
+        const dipRise = Astronomy.SearchAltitude(Astronomy.Body.Sun, obs, +1, startDate, 1.1, -(50 / 60) - dipDeg);
+        const seaSet = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, startDate, 1.1);
+        const dipSet = Astronomy.SearchAltitude(Astronomy.Body.Sun, obs, -1, startDate, 1.1, -(50 / 60) - dipDeg);
+        const riseShiftMin =
+          seaRise && dipRise ? (dipRise.date.getTime() - seaRise.date.getTime()) / 60000 : 0;
+        const setShiftMin =
+          seaSet && dipSet ? (dipSet.date.getTime() - seaSet.date.getTime()) / 60000 : 0;
+        return {
+          sunriseMin: res.sunriseMin + riseShiftMin,
+          sunsetMin: res.sunsetMin + setShiftMin,
+          solarNoonMin: res.solarNoonMin,
+        };
+      }
     } catch {
       // Fall back to Low Size Engine
     }
   }
-  const observer = new Astronomy.Observer(lat, lon, 0);
+  const observer = new Astronomy.Observer(lat, lon, safeElev);
   const localMidnightUtcMs = Date.UTC(year, month - 1, day, 0, 0, 0) - tzOffset * 3600000;
   const startDate = new Date(localMidnightUtcMs);
 
-  const riseEvent = Astronomy.SearchRiseSet(
-    Astronomy.Body.Sun,
-    observer,
-    +1,
-    startDate,
-    1.1
-  );
-  const setEvent = Astronomy.SearchRiseSet(
-    Astronomy.Body.Sun,
-    observer,
-    -1,
-    startDate,
-    1.1
-  );
+  const riseEvent =
+    dipDeg > 0
+      ? Astronomy.SearchAltitude(Astronomy.Body.Sun, observer, +1, startDate, 1.1, -(50 / 60) - dipDeg)
+      : Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, +1, startDate, 1.1);
+  const setEvent =
+    dipDeg > 0
+      ? Astronomy.SearchAltitude(Astronomy.Body.Sun, observer, -1, startDate, 1.1, -(50 / 60) - dipDeg)
+      : Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, -1, startDate, 1.1);
   const noonEvent = Astronomy.SearchHourAngle(
     Astronomy.Body.Sun,
     observer,

@@ -354,6 +354,68 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidBodyScanSummary(data, userId, profileId) {
+      return data.keys().hasAll([
+          'profileId', 'userId', 'palmHeadline', 'palmQualityScore',
+          'thumbPattern', 'thumbYavaStatus', 'thumbQualityScore',
+          'faceHeadline', 'faceHarmonyScore', 'faceQualityScore',
+          'updatedIso', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'profileId', 'userId', 'palmHeadline', 'palmQualityScore',
+          'thumbPattern', 'thumbYavaStatus', 'thumbQualityScore',
+          'faceHeadline', 'faceHarmonyScore', 'faceQualityScore',
+          'updatedIso', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.profileId)
+        && data.profileId == profileId
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && isBoundedString(data.palmHeadline, 160)
+        && data.palmQualityScore is int
+        && data.palmQualityScore >= 0 && data.palmQualityScore <= 100
+        && isBoundedString(data.thumbPattern, 64)
+        && isBoundedString(data.thumbYavaStatus, 16)
+        && data.thumbYavaStatus in ['clear', 'partial', 'none', '']
+        && data.thumbQualityScore is int
+        && data.thumbQualityScore >= 0 && data.thumbQualityScore <= 100
+        && isBoundedString(data.faceHeadline, 160)
+        && data.faceHarmonyScore is int
+        && data.faceHarmonyScore >= 0 && data.faceHarmonyScore <= 100
+        && data.faceQualityScore is int
+        && data.faceQualityScore >= 0 && data.faceQualityScore <= 100
+        && isBoundedString(data.updatedIso, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAccuracyFeedback(data, userId, feedbackId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'systemId', 'domain', 'matchedReality',
+          'note', 'profileId', 'recordedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'systemId', 'domain', 'matchedReality',
+          'note', 'profileId', 'recordedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == feedbackId
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && isValidId(data.systemId)
+        && data.systemId.size() <= 64
+        && isNonEmptyBoundedString(data.domain, 64)
+        && data.matchedReality is bool
+        && isBoundedString(data.note, 400)
+        && isBoundedString(data.profileId, 128)
+        && data.recordedAtMs is int
+        && data.recordedAtMs >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // =========================================================================
     // COLLECTION RULES: /users/{userId} AND SUBCOLLECTIONS
     // =========================================================================
@@ -671,6 +733,89 @@ service cloud.firestore {
           && isValidId(userId)
           && isValidId(settingId)
           && settingId == 'preferences'
+          && hasUserAccount(userId);
+      }
+
+      // -----------------------------------------------------------------------
+      // 7. Compact Body Scan Summaries (No raw image blobs)
+      // -----------------------------------------------------------------------
+      match /bodyScanSummaries/{profileId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(profileId)
+          && hasUserAccount(userId);
+
+        allow list: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(profileId)
+          && isValidBodyScanSummary(incoming(), userId, profileId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasUserAccount(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(profileId)
+          && isValidBodyScanSummary(incoming(), userId, profileId)
+          && incoming().profileId == existing().profileId
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'palmHeadline', 'palmQualityScore', 'thumbPattern', 'thumbYavaStatus',
+            'thumbQualityScore', 'faceHeadline', 'faceHarmonyScore',
+            'faceQualityScore', 'updatedIso', 'updatedAt'
+          ])
+          && hasUserAccount(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(profileId)
+          && hasUserAccount(userId);
+      }
+
+      // -----------------------------------------------------------------------
+      // 8. Shastra Accuracy Calibration Feedback
+      // -----------------------------------------------------------------------
+      match /accuracyFeedback/{feedbackId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(feedbackId)
+          && hasUserAccount(userId);
+
+        allow list: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(feedbackId)
+          && isValidAccuracyFeedback(incoming(), userId, feedbackId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasUserAccount(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(feedbackId)
+          && isValidAccuracyFeedback(incoming(), userId, feedbackId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().recordedAtMs == existing().recordedAtMs
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'matchedReality', 'note', 'updatedAt'
+          ])
+          && hasUserAccount(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(feedbackId)
           && hasUserAccount(userId);
       }
     }

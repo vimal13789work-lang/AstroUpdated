@@ -602,6 +602,154 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "BodyScanSummary": {
+      "title": "BodyScanSummary",
+      "description": "Compact summary of palm, thumb, and Samudrika face biometric verdicts (excludes raw image blobs and landmarks).",
+      "type": "object",
+      "properties": {
+        "profileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "palmHeadline": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "palmQualityScore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "thumbPattern": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "thumbYavaStatus": {
+          "type": "string",
+          "enum": ["clear", "partial", "none", ""],
+          "maxLength": 16
+        },
+        "thumbQualityScore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "faceHeadline": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "faceHarmonyScore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "faceQualityScore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "updatedIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "profileId",
+        "userId",
+        "palmHeadline",
+        "palmQualityScore",
+        "thumbPattern",
+        "thumbYavaStatus",
+        "thumbQualityScore",
+        "faceHeadline",
+        "faceHarmonyScore",
+        "faceQualityScore",
+        "updatedIso",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AccuracyFeedback": {
+      "title": "AccuracyFeedback",
+      "description": "User outcome calibration feedback for Jyotish/Shastra systems.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "systemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "matchedReality": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "profileId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "recordedAtMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "systemId",
+        "domain",
+        "matchedReality",
+        "note",
+        "profileId",
+        "recordedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -646,6 +794,18 @@
         "$ref": "#/entities/HomepageAndAppSettings"
       },
       "description": "Homepage builder layout, theme, language, city, alerts, and Bhakti preferences."
+    },
+    "/users/{userId}/bodyScanSummaries/{profileId}": {
+      "schema": {
+        "$ref": "#/entities/BodyScanSummary"
+      },
+      "description": "Compact biometric scan verdicts per birth profile (no raw image blobs)."
+    },
+    "/users/{userId}/accuracyFeedback/{feedbackId}": {
+      "schema": {
+        "$ref": "#/entities/AccuracyFeedback"
+      },
+      "description": "Per-system user reality calibration feedback records."
     }
   }
 }

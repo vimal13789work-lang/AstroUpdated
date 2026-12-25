@@ -2,6 +2,10 @@ import { cityAtLocal, cityAtUtc } from './cityTime';
 import { attachMomentPlain, attachPanchangPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
+  type PanchangMonthSystem,
+  getPanchangRuleset,
+} from './jyotishCore';
+import {
   calculateHighPrecisionMoonRiseSet,
   calculateHighPrecisionSunTimes,
   getMoonApparentTropical,
@@ -94,6 +98,9 @@ export interface PanchangData {
   shakaSamvat: number;
   purnimantaMonthHi: string;
   amantaMonthHi: string;
+  primaryMonthHi?: string;
+  monthSystemUsed?: PanchangMonthSystem;
+  elevationMeters?: number;
   pakshaHi: string;
   isShuklaPaksha: boolean;
   tithiNumber: number; // 1..30
@@ -574,7 +581,10 @@ function getLahiriAyanamsa(jd: number): number {
   return getTrueLahiriAyanamsa(jd);
 }
 
-function getSiderealLongitudes(jd: number): {
+function getSiderealLongitudes(
+  jd: number,
+  observer?: { lat: number; lon: number; elevationMeters?: number }
+): {
   sunTrop: number;
   moonTrop: number;
   sunSid: number;
@@ -582,7 +592,7 @@ function getSiderealLongitudes(jd: number): {
   ayanamsa: number;
 } {
   const sunTrop = getSunApparentTropical(jd).lon;
-  const moonTrop = getMoonApparentTropical(jd).lon;
+  const moonTrop = getMoonApparentTropical(jd, observer).lon;
   const ayanamsa = getLahiriAyanamsa(jd);
   return {
     sunTrop,
@@ -894,6 +904,26 @@ export function formatCoordsHi(lat: number, lon: number): string {
   return `${Math.abs(lat).toFixed(2)}° ${latDir}, ${Math.abs(lon).toFixed(2)}° ${lonDir}`;
 }
 
+export function formatLimbCountdownLabel(
+  limb: PanchangLimbDetail,
+  referenceMinutes: number,
+  isEn = false
+): string | null {
+  if (limb.endTimeMinutes === null || !Number.isFinite(limb.endTimeMinutes)) {
+    return null;
+  }
+  const diffMin = Math.round(limb.endTimeMinutes - referenceMinutes);
+  if (diffMin <= 0) {
+    return isEn ? 'Ended / Transitioning' : 'परिवर्तन पूर्ण';
+  }
+  const hrs = Math.floor(diffMin / 60);
+  const mins = diffMin % 60;
+  if (isEn) {
+    return hrs > 0 ? `${hrs}h ${String(mins).padStart(2, '0')}m left` : `${mins}m left`;
+  }
+  return hrs > 0 ? `${hrs} घं ${String(mins).padStart(2, '0')} मि शेष` : `${mins} मि शेष`;
+}
+
 // ============================================================================
 // MAIN PANCHANG & FULL-DAY MUHURAT CALCULATOR
 // ============================================================================
@@ -940,8 +970,13 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
   );
 
   // Evaluate Panchang at local Sunrise (Udaya Tithi principle)
+  const ruleset = getPanchangRuleset();
   const sunriseJd = localMinutesToJD(year, month, day, sunriseMin, city.tzOffset);
-  const { sunTrop, moonTrop, sunSid, moonSid, ayanamsa } = getSiderealLongitudes(sunriseJd);
+  const { sunTrop, moonTrop, sunSid, moonSid, ayanamsa } = getSiderealLongitudes(sunriseJd, {
+    lat: city.lat,
+    lon: city.lon,
+    elevationMeters: ruleset.elevationMeters,
+  });
 
   const moonPhaseAngle = mod360(moonTrop - sunTrop);
   const moonIllumination = Math.round(((1 - cosD(moonPhaseAngle)) / 2) * 100);
@@ -1508,6 +1543,10 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
     shakaSamvat,
     purnimantaMonthHi,
     amantaMonthHi,
+    primaryMonthHi:
+      ruleset.monthSystem === 'amanta' ? amantaMonthHi : purnimantaMonthHi,
+    monthSystemUsed: ruleset.monthSystem,
+    elevationMeters: ruleset.elevationMeters,
     pakshaHi: tithiDisp.paksha,
     isShuklaPaksha: tithiDisp.isShukla,
     tithiNumber: tithiIdx + 1,

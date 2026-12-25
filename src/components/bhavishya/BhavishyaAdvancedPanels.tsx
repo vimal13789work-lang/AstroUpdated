@@ -367,6 +367,24 @@ export const PrashnaQuestionPanel: React.FC<{
             <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
               {isEn ? result.kpHorary.reasonEn : result.kpHorary.reasonHi}
             </p>
+            <div className="mt-1 pt-2 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1 text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-1 font-semibold text-indigo-800 dark:text-indigo-300">
+                <span>
+                  {isEn ? 'Live KP Ruling Planets Sync' : 'तात्कालिक KP रूलिंग प्लैनेट्स सत्यापन'}
+                </span>
+                <span className="font-mono tabular-nums">
+                  {fmt(result.liveRulingPlanets.alignmentPct)}%
+                </span>
+              </div>
+              <div className="font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isEn
+                  ? `Lagna: ${result.liveRulingPlanets.rulingPlanets.lagnaLord.nameHi} / ★${result.liveRulingPlanets.rulingPlanets.lagnaNakshatraLord.nameHi} · Moon: ${result.liveRulingPlanets.rulingPlanets.moonSignLord.nameHi} / ★${result.liveRulingPlanets.rulingPlanets.moonNakshatraLord.nameHi} · Day: ${result.liveRulingPlanets.rulingPlanets.dayLord.nameHi}`
+                  : `लग्न: ${result.liveRulingPlanets.rulingPlanets.lagnaLord.nameHi} (★${result.liveRulingPlanets.rulingPlanets.lagnaNakshatraLord.nameHi}) · चन्द्र: ${result.liveRulingPlanets.rulingPlanets.moonSignLord.nameHi} (★${result.liveRulingPlanets.rulingPlanets.moonNakshatraLord.nameHi}) · वार: ${result.liveRulingPlanets.rulingPlanets.dayLord.nameHi}`}
+              </div>
+              <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isEn ? result.liveRulingPlanets.verdictEn : result.liveRulingPlanets.verdictHi}
+              </p>
+            </div>
           </div>
 
           {/* 2. Ramal Prashnavali */}

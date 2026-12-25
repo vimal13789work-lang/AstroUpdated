@@ -9,6 +9,8 @@ import {
   AshtakavargaPlanetKey,
   AshtakavargaReport,
 } from './ashtakavarga';
+import { type PlanetNormalizedContext } from './jyotishCore';
+import { buildNormalizedPlanetMap } from './planetNormalizer';
 
 export type GrahaPowerTier = 'low' | 'moderate' | 'strong';
 
@@ -965,7 +967,8 @@ const AV_PLANET_KEYS = new Set<string>([
 
 function evaluateSinglePlanet(
   planet: KundaliPlanetPosition,
-  ashtakavargaReport: AshtakavargaReport
+  ashtakavargaReport: AshtakavargaReport,
+  normCtx?: PlanetNormalizedContext
 ): EvaluatedGrahaRemedy {
   const guide = GRAHA_BEHAVIOUR_REMEDY_LIBRARY[planet.key];
 
@@ -995,18 +998,46 @@ function evaluateSinglePlanet(
       weaknessReasonsHi.push(`शत्रु राशि (${planet.rashiNameHi})`);
       break;
     case 'debilitated':
-      score -= 26;
-      weaknessReasonsHi.push(`नीच राशि (${planet.rashiNameHi})`);
+      score -= planet.hasNeechaBhanga ? 10 : 26;
+      weaknessReasonsHi.push(
+        planet.hasNeechaBhanga
+          ? `नीच राशि (${planet.rashiNameHi}) — नीच भंग सहायक`
+          : `नीच राशि (${planet.rashiNameHi})`
+      );
       break;
   }
 
-  // 2. Combustion (Asta)
-  if (planet.isCombust) {
-    score -= 18;
-    weaknessReasonsHi.push('सूर्य से अस्त (अंश-ऊर्जा क्षीण)');
+  // 2. Combustion (Asta) with intensity
+  const combustPct = normCtx?.combustionPct ?? (planet.isCombust ? 65 : 0);
+  if (normCtx ? normCtx.isCombust : planet.isCombust) {
+    const penalty = combustPct >= 60 ? 18 : 11;
+    score -= penalty;
+    weaknessReasonsHi.push(`सूर्य से अस्त (${combustPct}% अंश-ऊर्जा क्षीण)`);
   }
 
-  // 3. Sandhi / Bala-Vridha Avastha (<2° or >28°)
+  // 3. Graha Yuddha (Planetary War)
+  if (normCtx?.inGrahaYuddha) {
+    if (normCtx.grahaYuddhaWinner) {
+      score += 5;
+      strengthNotesHi.push('ग्रह-युद्ध विजयी (उच्च उत्तर अक्षांश बल)');
+    } else {
+      score -= 10;
+      weaknessReasonsHi.push('ग्रह-युद्ध में पराजित (अतिरिक्त उपाय उपयोगी)');
+    }
+  }
+
+  // 4. Shadbala Ratio Threshold
+  if (normCtx && planet.key !== 'rahu' && planet.key !== 'ketu') {
+    if (normCtx.shadbalaRatio >= 1.15) {
+      score += 6;
+      strengthNotesHi.push(`उच्च षड्बल (${normCtx.shadbalaRatio}x मानक)`);
+    } else if (!normCtx.meetsShadbalaThreshold) {
+      score -= 8;
+      weaknessReasonsHi.push(`न्यून षड्बल (${normCtx.shadbalaRatio}x < 1.0 मानक)`);
+    }
+  }
+
+  // 5. Sandhi / Bala-Vridha Avastha (<2° or >28°)
   if (planet.degreeInRashi < 2) {
     score -= 10;
     weaknessReasonsHi.push(`बाल्यावस्था संधि अंश (${planet.degreeInRashi.toFixed(1)}°)`);
@@ -1015,20 +1046,23 @@ function evaluateSinglePlanet(
     weaknessReasonsHi.push(`वृद्धावस्था संधि अंश (${planet.degreeInRashi.toFixed(1)}°)`);
   }
 
-  // 4. House Placement (Kendra / Trikona vs Dusthana 6, 8, 12)
-  const isDusthana = planet.house === 6 || planet.house === 8 || planet.house === 12;
+  // 6. Effective House Placement (Chalit-aware Kendra / Trikona vs Dusthana 6, 8, 12)
+  const effectiveHouse = normCtx?.effectiveHouse ?? planet.house;
+  if (normCtx?.shiftedByChalit) {
+    strengthNotesHi.push(`श्रीपति भाव चलित में भाव ${effectiveHouse} फलित (D1: भाव ${planet.house})`);
+  }
+  const isDusthana = effectiveHouse === 6 || effectiveHouse === 8 || effectiveHouse === 12;
   const isKendraOrTrikona =
-    planet.house === 1 ||
-    planet.house === 4 ||
-    planet.house === 5 ||
-    planet.house === 7 ||
-    planet.house === 9 ||
-    planet.house === 10;
+    effectiveHouse === 1 ||
+    effectiveHouse === 4 ||
+    effectiveHouse === 5 ||
+    effectiveHouse === 7 ||
+    effectiveHouse === 9 ||
+    effectiveHouse === 10;
 
   if (isDusthana) {
-    // Classical Upachaya nuance: malefics in 6th handle obstacles better
     const isMaleficIn6th =
-      planet.house === 6 &&
+      effectiveHouse === 6 &&
       (planet.key === 'mars' ||
         planet.key === 'saturn' ||
         planet.key === 'rahu' ||
@@ -1038,36 +1072,43 @@ function evaluateSinglePlanet(
       strengthNotesHi.push('षष्ठ उपचय भाव (संघर्ष-विजय बल)');
     } else {
       score -= 12;
-      weaknessReasonsHi.push(`त्रिक भाव स्थिति (${planet.house}वाँ भाव)`);
+      weaknessReasonsHi.push(`त्रिक भाव स्थिति (भाव ${effectiveHouse})`);
     }
   } else if (isKendraOrTrikona) {
     score += 8;
-    strengthNotesHi.push(`केन्द्र/त्रिकोण स्थिति (${planet.house}वाँ भाव)`);
-  } else if (planet.house === 3 || planet.house === 11) {
+    strengthNotesHi.push(`केन्द्र/त्रिकोण स्थिति (भाव ${effectiveHouse})`);
+  } else if (effectiveHouse === 3 || effectiveHouse === 11) {
     score += 5;
-    strengthNotesHi.push(`उपचय भाव (${planet.house}वाँ भाव)`);
+    strengthNotesHi.push(`उपचय भाव (भाव ${effectiveHouse})`);
   }
 
-  // 5. Bhinnashtakavarga Bindus (0..8) for the 7 classical planets
-  let bavBindus: number | null = null;
-  if (AV_PLANET_KEYS.has(planet.key)) {
+  // 7. Bhinnashtakavarga Bindus (0..8) + Kaksha readiness for the 7 classical planets
+  let bavBindus: number | null = normCtx?.bavBindusInSign ?? null;
+  if (bavBindus === null && AV_PLANET_KEYS.has(planet.key)) {
     const row = ashtakavargaReport.planetRows.find(
       (r) => r.key === (planet.key as AshtakavargaPlanetKey)
     );
     if (row) {
-      const binduVal = row.bindusByHouse[planet.house - 1] ?? 4;
-      bavBindus = binduVal;
-      if (binduVal >= 5) {
-        score += 10;
-        strengthNotesHi.push(`उत्तम भिन्नाष्टकवर्ग (${binduVal}/8 बिंदु)`);
-      } else if (binduVal <= 3) {
-        score -= 12;
-        weaknessReasonsHi.push(`न्यून अष्टकवर्ग बल (${binduVal}/8 बिंदु)`);
-      }
+      bavBindus = row.bindusByHouse[planet.house - 1] ?? 4;
     }
   }
+  if (bavBindus !== null) {
+    if (bavBindus >= 5) {
+      score += 10;
+      strengthNotesHi.push(`उत्तम भिन्नाष्टकवर्ग (${bavBindus}/8 बिंदु)`);
+    } else if (bavBindus <= 3) {
+      score -= 12;
+      weaknessReasonsHi.push(`न्यून अष्टकवर्ग बल (${bavBindus}/8 बिंदु)`);
+    }
+  }
+  if (normCtx?.kakshaHasBindu === true) {
+    score += 4;
+    strengthNotesHi.push('कक्ष्या बिंदु सक्रिय');
+  } else if (normCtx?.kakshaHasBindu === false) {
+    score -= 3;
+  }
 
-  // 6. Retrograde nuance note (not automatically weak, increases inward intensity)
+  // 8. Retrograde nuance note
   if (planet.isRetrograde && planet.key !== 'rahu' && planet.key !== 'ketu') {
     strengthNotesHi.push('वक्री अवस्था (अंतर्मुखी तीव्र फल)');
   }
@@ -1084,10 +1125,10 @@ function evaluateSinglePlanet(
 
   const personalBehaviourNoteHi =
     tier === 'low'
-      ? `आपकी कुंडली में ${planet.nameHi} (${planet.rashiNameHi} राशि, ${planet.house}वाँ भाव) न्यून बल में हैं — नीचे दिए गए असंतुलन व्यवहार के संकेत उभर सकते हैं, जिन्हें घरेलू उपायों से सहज ही संतुलित किया जा सकता है।`
+      ? `आपकी कुंडली में ${planet.nameHi} (${planet.rashiNameHi} राशि, प्रभावी भाव ${effectiveHouse}) न्यून बल में हैं — नीचे दिए गए असंतुलन व्यवहार के संकेत उभर सकते हैं, जिन्हें घरेलू उपायों से सहज ही संतुलित किया जा सकता है।`
       : tier === 'moderate'
-      ? `${planet.nameHi} आपकी कुंडली में मध्यम बल (${planet.house}वाँ भाव) में हैं — संतुलित दिनचर्या अपनाने पर ये स्थिर व सकारात्मक व्यवहार देते हैं।`
-      : `${planet.nameHi} आपकी कुंडली में प्रबल स्थिति (${planet.rashiNameHi}, ${planet.house}वाँ भाव) में हैं — इस ग्रह के सकारात्मक गुण आपके स्वभाव की स्वाभाविक शक्ति हैं।`;
+      ? `${planet.nameHi} आपकी कुंडली में मध्यम बल (प्रभावी भाव ${effectiveHouse}) में हैं — संतुलित दिनचर्या अपनाने पर ये स्थिर व सकारात्मक व्यवहार देते हैं।`
+      : `${planet.nameHi} आपकी कुंडली में प्रबल स्थिति (${planet.rashiNameHi}, प्रभावी भाव ${effectiveHouse}) में हैं — इस ग्रह के सकारात्मक गुण आपके स्वभाव की स्वाभाविक शक्ति हैं।`;
 
   const envAndPrecautions = GRAHA_ENV_AND_PRECAUTIONS[planet.key];
   const activePrecautionsHi =
@@ -1587,8 +1628,9 @@ export function buildGrahaNakshatraRemedyReport(
   ashtakavargaReport: AshtakavargaReport,
   doshReport: KundaliDoshReport
 ): GrahaNakshatraRemedyReport {
+  const normMap = buildNormalizedPlanetMap(kundali, { ashtakavarga: ashtakavargaReport });
   const allPlanets = kundali.planets.map((p) =>
-    evaluateSinglePlanet(p, ashtakavargaReport)
+    evaluateSinglePlanet(p, ashtakavargaReport, normMap[p.key])
   );
 
   // Sort weakest first in lowPowerPlanets so user sees top priority remedies immediately

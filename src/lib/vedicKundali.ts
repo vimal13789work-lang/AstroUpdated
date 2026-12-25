@@ -473,8 +473,11 @@ function getSunTropicalLon(jd: number): number {
   return getSunApparentTropical(jd).lon;
 }
 
-function getMoonTropicalLon(jd: number): number {
-  return getMoonApparentTropical(jd).lon;
+function getMoonTropicalLon(
+  jd: number,
+  observer?: { lat: number; lon: number }
+): number {
+  return getMoonApparentTropical(jd, observer).lon;
 }
 
 function getRahuTropicalLon(jd: number): number {
@@ -701,8 +704,9 @@ export function calculateVedicKundali(params: {
   const navamshaLagnaRashiIndex = getNavamshaRashiIndex(lagnaLon);
 
   // Compute all 9 planets
+  const obs = { lat: city.lat, lon: city.lon };
   const sunTrop = getSunTropicalLon(jd);
-  const moonTrop = getMoonTropicalLon(jd);
+  const moonTrop = getMoonTropicalLon(jd, obs);
   const rahuTrop = getRahuTropicalLon(jd);
   const ketuTrop = mod360(rahuTrop + 180);
 
@@ -721,7 +725,7 @@ export function calculateVedicKundali(params: {
   const venusSpeed = computeDailyDelta((j) => getGeocentricPlanetTropicalLon('venus', j), jd);
   const saturnSpeed = computeDailyDelta((j) => getGeocentricPlanetTropicalLon('saturn', j), jd);
   const sunSpeed = computeDailyDelta(getSunTropicalLon, jd);
-  const moonSpeed = computeDailyDelta(getMoonTropicalLon, jd);
+  const moonSpeed = computeDailyDelta((j) => getMoonTropicalLon(j, obs), jd);
   const rahuSpeed = computeDailyDelta(getRahuTropicalLon, jd);
 
   const MEAN_SPEED: Record<PlanetKey, number> = {

@@ -1,4 +1,5 @@
 import { CityLocation } from '../data/indianCities';
+import { type EkadashiSchool, getPanchangRuleset } from './jyotishCore';
 import { getUpcomingVedicFestivals } from './vedicFestivals';
 import {
   calculateVedicPanchang,
@@ -38,6 +39,7 @@ export interface VratParanaEntry {
   mantraHi: string;
   paranaFoodHi: string;
   paranaFoodEn: string;
+  ekadashiSchoolApplied?: EkadashiSchool;
 }
 
 function addDays(base: Date, days: number): Date {
@@ -78,27 +80,43 @@ export function computeUpcomingVratParanaList(
     const tithiLimb = vratP.limbs.find((l) => l.key === 'tithi');
 
     if (kind === 'ekadashi') {
+      const ekadashiSchool = getPanchangRuleset().ekadashiSchool;
       // Dashami ends before or around Ekadashi start
       const prevEnd = prevP.limbs[0]?.endTimeMinutes;
-      const ekadashiStartRelVrat =
+      const initialStartRelVrat =
         prevP.tithiNumber % 15 === 10 && prevEnd !== null ? prevEnd - 1440 : null;
 
-      // Ekadashi end relative to vratDate midnight
-      const ekadashiEndRelVrat = vratP.limbs[0]?.endTimeMinutes ?? 1440;
-      // Dwadashi end relative to paranaDate midnight
-      const dwadashiEndRelParana = paranaP.limbs[0]?.endTimeMinutes ?? 1440;
+      // Arunodaya Dashami viddha check (96 minutes prior to sunrise)
+      const arunodayaMin = vratP.sunriseMinutes - 96;
+      const hasDashamiOverlap =
+        initialStartRelVrat !== null && initialStartRelVrat > arunodayaMin;
 
-      // Convert ekadashiEnd and dwadashiEnd onto paranaDate timeline (minutes from paranaDate 00:00)
+      // Vaishnava school observes Viddha-free Ekadashi on the following day (Dwadashi-linked)
+      const vaishnavaShifted = ekadashiSchool === 'vaishnava' && hasDashamiOverlap;
+      const effVratDate = vaishnavaShifted ? paranaDate : vratDate;
+      const effPrevP = vaishnavaShifted ? vratP : prevP;
+      const effVratP = vaishnavaShifted ? paranaP : vratP;
+      const effParanaDate = addDays(effVratDate, 1);
+      const effParanaP = calculateVedicPanchang(effParanaDate, city);
+
+      const effPrevEnd = effPrevP.limbs[0]?.endTimeMinutes;
+      const ekadashiStartRelVrat =
+        effPrevP.tithiNumber % 15 === 10 && effPrevEnd !== null ? effPrevEnd - 1440 : null;
+
+      // Ekadashi end relative to effective vratDate midnight
+      const ekadashiEndRelVrat = effVratP.limbs[0]?.endTimeMinutes ?? 1440;
+      // Dwadashi end relative to effective paranaDate midnight
+      const dwadashiEndRelParana = effParanaP.limbs[0]?.endTimeMinutes ?? 1440;
+
       const ekadashiEndOnParana = ekadashiEndRelVrat - 1440;
       const dwadashiDuration = Math.max(
         720,
         dwadashiEndRelParana - ekadashiEndOnParana
       );
-      // Harivasara = First quarter (25%) of Dwadashi Tithi
       const harivasaraEndOnParana =
         ekadashiEndOnParana + dwadashiDuration * 0.25;
 
-      const paranaSunrise = paranaP.sunriseMinutes;
+      const paranaSunrise = effParanaP.sunriseMinutes;
       const paranaStartMin = Math.max(paranaSunrise, harivasaraEndOnParana);
       const defaultMorningEnd = Math.max(paranaStartMin + 135, paranaSunrise + 165);
       const paranaEndMin = Math.min(
@@ -107,26 +125,26 @@ export function computeUpcomingVratParanaList(
       );
 
       const harivasaraSpansMorning = harivasaraEndOnParana > paranaSunrise;
-
-      // Arunodaya Dashami viddha check (96 minutes prior to sunrise)
-      const arunodayaMin = vratP.sunriseMinutes - 96;
-      const hasDashamiOverlap =
-        ekadashiStartRelVrat !== null && ekadashiStartRelVrat > arunodayaMin;
+      const effSunriseHi = formatTimeShortHi(effVratP.sunriseMinutes);
+      const effSunsetHi = formatTimeShortHi(effVratP.sunsetMinutes);
+      const effTithiLimb = effVratP.limbs.find((l) => l.key === 'tithi');
 
       results.push({
         id: ev.id,
         kind: 'ekadashi',
-        titleHi: ev.titleHi,
-        titleEn: `${ev.titleHi} (Ekadashi)`,
-        vratDate,
-        vratDateStrHi: formatDateFullHi(vratDate),
-        vratWeekdayHi: vratP.weekdayHi,
-        paranaDate,
-        paranaDateStrHi: formatDateFullHi(paranaDate),
-        paranaWeekdayHi: paranaP.weekdayHi,
-        sunriseHi,
-        sunsetHi,
-        tithiNameHi: `${vratP.pakshaHi} · ${tithiLimb?.nameHi ?? 'एकादशी'}`,
+        titleHi: vaishnavaShifted ? `${ev.titleHi} (वैष्णव पक्ष)` : ev.titleHi,
+        titleEn: vaishnavaShifted
+          ? `${ev.titleHi} (Vaishnava Ekadashi)`
+          : `${ev.titleHi} (Ekadashi)`,
+        vratDate: effVratDate,
+        vratDateStrHi: formatDateFullHi(effVratDate),
+        vratWeekdayHi: effVratP.weekdayHi,
+        paranaDate: effParanaDate,
+        paranaDateStrHi: formatDateFullHi(effParanaDate),
+        paranaWeekdayHi: effParanaP.weekdayHi,
+        sunriseHi: effSunriseHi,
+        sunsetHi: effSunsetHi,
+        tithiNameHi: `${effVratP.pakshaHi} · ${effTithiLimb?.nameHi ?? 'एकादशी'}`,
         ekadashiStartHi:
           ekadashiStartRelVrat !== null
             ? formatTimeHi(ekadashiStartRelVrat, true)
@@ -141,18 +159,23 @@ export function computeUpcomingVratParanaList(
           : `Harivasara concludes before Dwadashi sunrise (${formatTimeShortHi(paranaSunrise)}), allowing Parana right after sunrise.`,
         paranaWindowHi: `${formatTimeShortHi(paranaStartMin)} – ${formatTimeShortHi(paranaEndMin)}`,
         paranaWindowEn: `${formatTimeShortHi(paranaStartMin)} – ${formatTimeShortHi(paranaEndMin)}`,
-        pujaWindowHi: `प्रातः ${sunriseHi} से श्री विष्णु पूजन व रात्रि जागरण`,
-        pujaWindowEn: `Morning Vishnu Archana from ${sunriseHi} & evening Tulsi lamp`,
-        dashamiCautionHi: hasDashamiOverlap
-          ? 'दशमी वेध सूर्योदय के समीप है — वैष्णव परंपरा के अनुसार अगले दिन वैकल्पिक उपवास की पुष्टि कर सकते हैं।'
-          : 'शुद्ध एकादशी (दशमी वेध रहित) — उपवास हेतु पूर्णतः उत्तम।',
-        dashamiCautionEn: hasDashamiOverlap
-          ? 'Dashami ends near Arunodaya; Vaishnava tradition may verify next-day observance.'
-          : 'Shuddha Ekadashi (free of Dashami overlap) — fully auspicious.',
+        pujaWindowHi: `प्रातः ${effSunriseHi} से श्री विष्णु पूजन व रात्रि जागरण`,
+        pujaWindowEn: `Morning Vishnu Archana from ${effSunriseHi} & evening Tulsi lamp`,
+        dashamiCautionHi: vaishnavaShifted
+          ? 'वैष्णव नियम लागू: पूर्व दिन अरुणोदय दशमी वेध होने से द्वादशी-युक्त शुद्ध एकादशी उपवास निर्धारित।'
+          : hasDashamiOverlap
+            ? 'दशमी वेध सूर्योदय के समीप है (स्मार्त पक्ष) — वैष्णव परंपरा अगले दिन द्वादशी-युक्त उपवास चुनती है।'
+            : 'शुद्ध एकादशी (दशमी वेध रहित) — स्मार्त व वैष्णव दोनों परंपराओं के लिए समान।',
+        dashamiCautionEn: vaishnavaShifted
+          ? 'Vaishnava rule applied: Dashami overlapped Arunodaya on the preceding day, shifting observance to the pure Dwadashi-linked day.'
+          : hasDashamiOverlap
+            ? 'Dashami ends near Arunodaya (Smarta); Vaishnava tradition shifts observance to next day.'
+            : 'Shuddha Ekadashi (free of Dashami overlap) — identical for Smarta & Vaishnava schools.',
         deityHi: 'भगवान श्रीहरि विष्णु',
         mantraHi: 'ॐ नमो भगवते वासुदेवाय',
         paranaFoodHi: 'तुलसी दल व शुद्ध जल के साथ सात्विक अन्न (आँवला / खिचड़ी) से पारण करें।',
         paranaFoodEn: 'Break fast humbly with Tulsi water and sattvic warm meal.',
+        ekadashiSchoolApplied: ekadashiSchool,
       });
     } else if (kind === 'pradosh') {
       const pradoshStart = vratP.sunsetMinutes - 72;

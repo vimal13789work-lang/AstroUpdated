@@ -777,7 +777,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
               role="tab"
               aria-selected={stageTab === 'sphere'}
               onClick={() => setStageTab('sphere')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap ${
                 stageTab === 'sphere'
                   ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-2xs'
                   : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
@@ -793,7 +793,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
               role="tab"
               aria-selected={stageTab === 'ingress'}
               onClick={() => setStageTab('ingress')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap ${
                 stageTab === 'ingress'
                   ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-2xs'
                   : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
@@ -940,7 +940,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                         key={opt.days}
                         type="button"
                         onClick={() => setIngressHorizonDays(opt.days)}
-                        className={`min-h-[38px] px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                        className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                           ingressHorizonDays === opt.days
                             ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
                             : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
@@ -962,7 +962,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                             setIngressHorizonDays(30);
                           }
                         }}
-                        className={`min-h-[38px] px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${
+                        className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${
                           ingressFilterGroup === chip.id
                             ? 'border-light-primary dark:border-dark-primary bg-light-primary/15 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary font-semibold'
                             : 'border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary/50'
@@ -1478,6 +1478,14 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                     </strong>
                     {isEn ? selPlain.dailyLifeStepEn : selPlain.dailyLifeStepHi}
                   </p>
+                  {selQuick?.precautionAvoid && (
+                    <p className="text-rose-700 dark:text-rose-300">
+                      <strong>
+                        {isEn ? 'Precaution / Avoid: ' : 'सावधानी व क्या टालें: '}
+                      </strong>
+                      {selQuick.precautionAvoid}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -1493,7 +1501,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setSelectedAspectId(null)}
-                      className="min-h-[36px] px-2.5 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-semibold"
+                      className="min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-semibold"
                     >
                       {isEn ? 'Clear beam' : 'किरण हटाएँ'}
                     </button>
@@ -1530,7 +1538,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                         setSelectedAspectId(null);
                         setSelectedPlanetKey(p.key);
                       }}
-                      className={`min-h-[40px] sm:min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                      className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
                         active
                           ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-transparent font-semibold'
                           : 'bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border-light-outline-variant/70 dark:border-dark-outline-variant/70 hover:border-light-primary'
@@ -1545,7 +1553,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                     key={asp.id}
                     type="button"
                     onClick={() => focusAspectIn3D(asp)}
-                    className={`min-h-[40px] sm:min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-mono tabular-nums border transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-mono tabular-nums border transition-colors ${
                       selectedAspectId === asp.id
                         ? 'border-amber-500 bg-amber-500/20 text-amber-800 dark:text-amber-300 font-semibold'
                         : 'border-amber-500/35 bg-amber-500/5 text-amber-800 dark:text-amber-300 hover:bg-amber-500/15'
@@ -1623,7 +1631,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                           window.scrollTo({ top: 0, behavior: getPreferredScrollBehavior() });
                           focusPlanetIn3D(topPeakTransit.natalKey);
                         }}
-                        className="min-h-[36px] px-2 font-body font-semibold text-light-primary dark:text-dark-primary hover:underline"
+                        className="min-h-[44px] sm:min-h-[34px] px-2.5 font-body font-semibold text-light-primary dark:text-dark-primary hover:underline"
                       >
                         {isEn ? 'Focus 3D' : '३D में देखें'}
                       </button>
@@ -1740,7 +1748,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => handleSelectMood(m.id, m.rulingPlanet)}
-                        className={`min-h-[38px] px-3 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap ${
+                        className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap ${
                           active
                             ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-transparent'
                             : 'bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-container-high'
@@ -1858,7 +1866,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                         role="tab"
                         aria-selected={active}
                         onClick={() => setGuidanceFilter(tab.id)}
-                        className={`min-h-[38px] px-2.5 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap ${
+                        className={`min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap ${
                           active
                             ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-2xs'
                             : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
@@ -1944,7 +1952,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                                   window.scrollTo({ top: 0, behavior: getPreferredScrollBehavior() });
                                   focusPlanetIn3D(al.planetKey!);
                                 }}
-                                className="shrink-0 min-h-[38px] px-2.5 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:border-light-primary transition-colors"
+                                className="shrink-0 min-h-[44px] sm:min-h-[34px] px-2.5 py-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-[11px] font-semibold text-light-primary dark:text-dark-primary hover:border-light-primary transition-colors"
                               >
                                 {isEn ? 'Focus 3D' : '३D में देखें'}
                               </button>
@@ -2034,7 +2042,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                             <button
                               type="button"
                               onClick={() => focusAspectIn3D(asp)}
-                              className="inline-flex items-center gap-1 min-h-[40px] px-2.5 py-1.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[11px] font-semibold hover:opacity-90 shrink-0"
+                              className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[11px] font-semibold hover:opacity-90 shrink-0"
                             >
                               <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                                 3d_rotation
@@ -2290,20 +2298,32 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                 const iconName = PLANET_ICON_MAP[planet.key] ?? 'star';
                 const tel = observatoryExtras.telemetryByPlanet[planet.key];
                 const primaryMatchingNode = sceneData.primaryNodes.find((n) => n.key === planet.key);
+                const plainGuide = getPlanetPlainGuide(planet.key);
+                const isSelectedRow = selectedPlanetKey === planet.key;
+                const selectGocharRow = () => {
+                  setSelectedAspectId(null);
+                  setSelectedPlanetKey(planet.key);
+                  selectedDetailsCardRef.current?.scrollIntoView({
+                    behavior: getPreferredScrollBehavior(),
+                    block: 'nearest',
+                  });
+                };
 
                 return (
                   <article
                     key={planet.key}
-                    onClick={() => {
-                      setSelectedAspectId(null);
-                      setSelectedPlanetKey(planet.key);
-                      selectedDetailsCardRef.current?.scrollIntoView({
-                        behavior: getPreferredScrollBehavior(),
-                        block: 'nearest',
-                      });
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={isSelectedRow}
+                    onClick={selectGocharRow}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        selectGocharRow();
+                      }
                     }}
-                    className={`cursor-pointer rounded-lg border p-4 flex flex-col gap-3 transition-colors ${
-                      selectedPlanetKey === planet.key
+                    className={`cursor-pointer rounded-lg border p-4 flex flex-col gap-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 ${
+                      isSelectedRow
                         ? 'border-light-primary dark:border-dark-primary bg-light-primary/5 dark:bg-dark-primary/10'
                         : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
                     }`}
@@ -2321,9 +2341,16 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                           </span>
                         </span>
                         <div className="min-w-0">
-                          <h3 className="font-headline text-sm font-bold text-light-on-surface dark:text-dark-on-surface truncate">
-                            {isEn ? PLANET_NAME_EN[planet.key] : planet.nameHi}
-                          </h3>
+                          <div className="flex items-center gap-1.5">
+                            <h3 className="font-headline text-sm font-bold text-light-on-surface dark:text-dark-on-surface truncate">
+                              {isEn ? PLANET_NAME_EN[planet.key] : planet.nameHi}
+                            </h3>
+                            {isSelectedRow && (
+                              <span className="px-1.5 py-0.5 rounded bg-light-primary/15 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary text-[10px] font-semibold">
+                                {isEn ? 'Selected' : 'चयनित'}
+                              </span>
+                            )}
+                          </div>
                           <span className="font-body text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                             {isEn ? planet.nameHi : PLANET_NAME_EN[planet.key]}
                           </span>
@@ -2406,6 +2433,9 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                         </strong>
                       </div>
                     </div>
+                    <p className="pt-2 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 text-[11px] leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2">
+                      {isEn ? plainGuide.plainMeaningEn : plainGuide.plainMeaningHi}
+                    </p>
                   </article>
                 );
               })}

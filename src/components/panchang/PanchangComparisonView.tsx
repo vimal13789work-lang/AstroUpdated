@@ -222,28 +222,28 @@ export const PanchangComparisonView: React.FC<PanchangComparisonViewProps> = ({
             <button
               type="button"
               onClick={() => applyPreset('birth')}
-              className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
             >
               {pickLang(languageMode, 'आज बनाम जन्मदिन', 'Today vs Birth')}
             </button>
             <button
               type="button"
               onClick={() => applyPreset('tomorrow')}
-              className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
             >
               {pickLang(languageMode, 'आज बनाम कल', 'Today vs +1d')}
             </button>
             <button
               type="button"
               onClick={() => applyPreset('month')}
-              className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
             >
               {pickLang(languageMode, '+३० दिन', '+30 Days')}
             </button>
             <button
               type="button"
               onClick={() => applyPreset('year')}
-              className="px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
             >
               {pickLang(languageMode, '+१ वर्ष', '+1 Year')}
             </button>
@@ -258,13 +258,13 @@ export const PanchangComparisonView: React.FC<PanchangComparisonViewProps> = ({
                 type="date"
                 value={dateAStr}
                 onChange={(e) => setDateAStr(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-sm font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface"
+                className="min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-sm font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface"
               />
             </label>
             <button
               type="button"
               onClick={() => onInspectDate(dateA)}
-              className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
+              className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
             >
               {pickLang(languageMode, 'खोलें', 'Open')}
             </button>
@@ -277,17 +277,38 @@ export const PanchangComparisonView: React.FC<PanchangComparisonViewProps> = ({
                 type="date"
                 value={dateBStr}
                 onChange={(e) => setDateBStr(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-sm font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface"
+                className="min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-sm font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface"
               />
             </label>
             <button
               type="button"
               onClick={() => onInspectDate(dateB)}
-              className="px-3 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
+              className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
             >
               {pickLang(languageMode, 'खोलें', 'Open')}
             </button>
           </div>
+        </div>
+
+        {/* Plain-Language Comparison Summary */}
+        <div className="rounded-xl border border-light-primary/25 dark:border-dark-primary/25 bg-light-primary/5 dark:bg-dark-primary/10 px-3.5 py-2.5 text-xs leading-relaxed">
+          <p className="text-light-on-surface dark:text-dark-on-surface">
+            <strong className="text-light-primary dark:text-dark-primary">
+              {pickLang(languageMode, 'आम भाषा में तुलना निष्कर्ष: ', 'Plain Comparison Takeaway: ')}
+            </strong>
+            {pickLang(
+              languageMode,
+              `${dateAStr} पर आपका ताराबल "${personalA.tara.nameHi}" व चन्द्रबल "${personalA.chandra.labelHi}" है, जबकि ${dateBStr} पर "${personalB.tara.nameHi}" व "${personalB.chandra.labelHi}" है। कुल ${planetDiffRows.filter((p) => p.rashiChanged).length} ग्रहों की राशि बदली है।`,
+              `On ${dateAStr}, your Tarabala is "${personalA.tara.nameHi}" and Chandrabala is "${personalA.chandra.labelEn}"; on ${dateBStr}, it shifts to "${personalB.tara.nameHi}" and "${personalB.chandra.labelEn}" with ${planetDiffRows.filter((p) => p.rashiChanged).length} planetary sign changes.`
+            )}
+          </p>
+          <p className="mt-1 font-medium text-emerald-800 dark:text-emerald-300">
+            {pickLang(
+              languageMode,
+              'दैनिक उपयोग: शुभ व महत्वपूर्ण कामों (यात्रा, मीटिंग, आरंभ) के लिए वह तिथि चुनें जहाँ ताराबल व चन्द्रबल दोनों अनुकूल हों।',
+              'Daily Use: Pick the date with stronger personal Tarabala and Chandrabala for important talks, launches, or travel.'
+            )}
+          </p>
         </div>
       </section>
 

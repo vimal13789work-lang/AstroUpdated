@@ -12,6 +12,7 @@ import {
   getPlanetMetaSummary,
   getSinglePlanetSiderealLonAtTimestamp,
 } from './vedicKundali';
+import { idbReadRecord, idbWriteRecord } from './astropiIndexedDb';
 
 export type TransitHorizonDays = 30 | 180 | 365 | 730;
 export type TransitPlanetFilterGroup = 'all-major' | 'slow' | 'fast' | PlanetKey;
@@ -412,9 +413,97 @@ function computeUpcomingPlanetaryIngressesCore(options: {
   };
 }
 
+const INGRESS_CACHE_MAX = 16;
+const INGRESS_SWEEP_CACHE = new Map<string, PlanetaryIngressTimelineData>();
+
+export interface IngressSweepCacheOptions {
+  anchorDate: Date;
+  horizonDays: TransitHorizonDays;
+  natalMoonRashiIndex?: number;
+  natalLagnaRashiIndex?: number;
+}
+
+export function buildIngressCacheKey(options: IngressSweepCacheOptions): string {
+  const d = options.anchorDate;
+  const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}`;
+  return `${dateKey}|h${options.horizonDays}|m${options.natalMoonRashiIndex ?? 'x'}|l${options.natalLagnaRashiIndex ?? 'x'}`;
+}
+
+function hydrateDatesOnSweep(raw: PlanetaryIngressTimelineData): PlanetaryIngressTimelineData {
+  const anchorDate = raw.anchorDate instanceof Date ? raw.anchorDate : new Date(raw.anchorDate);
+  const ingresses = raw.ingresses.map((ev) => ({
+    ...ev,
+    ingressDate: ev.ingressDate instanceof Date ? ev.ingressDate : new Date(ev.ingressTimestampMs),
+  }));
+  const nextIngressByPlanet = { ...raw.nextIngressByPlanet };
+  for (const k of ALL_PLANETS) {
+    const ev = nextIngressByPlanet[k];
+    if (ev) {
+      nextIngressByPlanet[k] = {
+        ...ev,
+        ingressDate: ev.ingressDate instanceof Date ? ev.ingressDate : new Date(ev.ingressTimestampMs),
+      };
+    }
+  }
+  return {
+    ...raw,
+    anchorDate,
+    ingresses,
+    nextIngressByPlanet,
+  };
+}
+
+function putInMemoryIngressCache(key: string, data: PlanetaryIngressTimelineData): void {
+  if (INGRESS_SWEEP_CACHE.has(key)) {
+    INGRESS_SWEEP_CACHE.delete(key);
+  }
+  INGRESS_SWEEP_CACHE.set(key, data);
+  while (INGRESS_SWEEP_CACHE.size > INGRESS_CACHE_MAX) {
+    const oldest = INGRESS_SWEEP_CACHE.keys().next().value;
+    if (!oldest) break;
+    INGRESS_SWEEP_CACHE.delete(oldest);
+  }
+}
+
+export async function hydrateIngressSweepFromIdb(
+  options: IngressSweepCacheOptions
+): Promise<PlanetaryIngressTimelineData | null> {
+  const key = buildIngressCacheKey(options);
+  const mem = INGRESS_SWEEP_CACHE.get(key);
+  if (mem) return mem;
+  const cached = await idbReadRecord<PlanetaryIngressTimelineData>('helix_sweeps', key);
+  if (!cached || !Array.isArray(cached.tracks) || !Array.isArray(cached.ingresses)) {
+    return null;
+  }
+  const hydrated = hydrateDatesOnSweep(cached);
+  putInMemoryIngressCache(key, hydrated);
+  return hydrated;
+}
+
+export function clearIngressSweepCache(): void {
+  INGRESS_SWEEP_CACHE.clear();
+}
+
 /* आम भाषा की परत: हर नतीजे के साथ उसका आसान मतलब जोड़कर लौटाएँ */
 export function computeUpcomingPlanetaryIngresses(
   ...args: Parameters<typeof computeUpcomingPlanetaryIngressesCore>
 ): ReturnType<typeof computeUpcomingPlanetaryIngressesCore> {
-  return withPlain(attachIngressPlain, computeUpcomingPlanetaryIngressesCore(...args));
+  const opts = args[0];
+  const key = buildIngressCacheKey(opts);
+  const cached = INGRESS_SWEEP_CACHE.get(key);
+  if (cached) {
+    // Refresh LRU order
+    INGRESS_SWEEP_CACHE.delete(key);
+    INGRESS_SWEEP_CACHE.set(key, cached);
+    return cached;
+  }
+  const computed = withPlain(
+    attachIngressPlain,
+    computeUpcomingPlanetaryIngressesCore(...args)
+  );
+  putInMemoryIngressCache(key, computed);
+  if (typeof indexedDB !== 'undefined') {
+    void idbWriteRecord('helix_sweeps', key, computed).catch(() => {});
+  }
+  return computed;
 }

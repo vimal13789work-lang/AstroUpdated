@@ -48,6 +48,7 @@ import {
   PAGE_W,
   triggerFileDownload,
 } from './kundaliReportExporter';
+import { assembleMultiPagePdfAsync } from './pdfWorkerClient';
 import { KundaliYogasReport } from './kundaliYogas';
 import {
   buildMasterAstrologerConsultation,
@@ -1937,7 +1938,16 @@ export async function downloadKundaliStrengthPdf(
     });
   }
 
-  const pdfBlob = buildMultiPageA4Pdf(pages);
+  const pdfBlob = await assembleMultiPagePdfAsync(
+    pages,
+    {
+      title: `Kundali Analysis Dossier - ${opts.kundali.birthDateStr}`,
+      subject: `${totalPages}-Page Complete Vedic Kundali, Strength, Dasha & Lal Kitab Report`,
+    },
+    (pct, label) => {
+      opts.onProgress?.(totalPages, totalPages, `${label} (${pct}%)`);
+    }
+  );
   const cleanName = opts.kundali.name
     .trim()
     .replace(/[^\w\u0900-\u097F-]+/g, '-')

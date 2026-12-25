@@ -800,16 +800,17 @@ export function resolvePdfJpegQuality(quality: PdfExportQuality = 'print'): numb
   return quality === 'compact' ? 0.78 : 0.94;
 }
 
-export function buildMultiPageA4Pdf(
+export function buildMultiPageA4PdfBytes(
   pages: PdfJpegPageInput[],
-  options: PdfBuildOptions = {}
-): Blob {
+  options: PdfBuildOptions = {},
+  onProgress?: (pct: number, label: string) => void
+): Uint8Array {
   if (pages.length === 0) {
     throw new Error('PDF निर्माण हेतु कम से कम एक पृष्ठ आवश्यक है।');
   }
 
   const encoder = new TextEncoder();
-  const chunks: BlobPart[] = [];
+  const chunks: Uint8Array[] = [];
   let byteOffset = 0;
 
   const pushStr = (s: string) => {
@@ -819,7 +820,7 @@ export function buildMultiPageA4Pdf(
   };
 
   const pushBytes = (bytes: Uint8Array) => {
-    chunks.push(bytes.slice());
+    chunks.push(bytes);
     byteOffset += bytes.length;
   };
 
@@ -867,6 +868,11 @@ export function buildMultiPageA4Pdf(
     );
     pushBytes(page.jpegBytes);
     pushStr('\nendstream\nendobj\n');
+
+    if (onProgress) {
+      const pct = Math.min(92, Math.round(((idx + 1) / pages.length) * 90));
+      onProgress(pct, `Packing page ${idx + 1}/${pages.length}`);
+    }
   });
 
   // Final Object: ISO 32000-1 Document Information Dictionary (/Info)
@@ -896,7 +902,24 @@ export function buildMultiPageA4Pdf(
     `trailer\n<< /Size ${offsets.length} /Root 1 0 R /Info ${infoObjId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`
   );
 
-  return new Blob(chunks, { type: 'application/pdf' });
+  const out = new Uint8Array(byteOffset);
+  let cursor = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, cursor);
+    cursor += chunk.length;
+  }
+  onProgress?.(100, 'PDF ready');
+  return out;
+}
+
+export function buildMultiPageA4Pdf(
+  pages: PdfJpegPageInput[],
+  options: PdfBuildOptions = {}
+): Blob {
+  const bytes = buildMultiPageA4PdfBytes(pages, options);
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return new Blob([buffer], { type: 'application/pdf' });
 }
 
 function buildSinglePageA4Pdf(

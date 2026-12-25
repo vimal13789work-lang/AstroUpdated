@@ -30,7 +30,12 @@ import {
   type SavedPastMilestone,
 } from './engagementInsightsEngine';
 import { calculateJaiminiProfile } from './jaiminiSutramEngine';
-import { evaluateKPHorarySeed, type KPHorarySeedResult } from './kpAstrologyEngine';
+import {
+  calculateLiveKPRulingPlanets,
+  evaluateKPHorarySeed,
+  type KPHorarySeedResult,
+  type LiveKPRulingPlanetsResult,
+} from './kpAstrologyEngine';
 import {
   buildLalKitabDeepSuite,
   type LalKitabDeepSuiteReport,
@@ -125,6 +130,7 @@ export interface UnifiedPrashnaResult {
   actionStepHi: string;
   actionStepEn: string;
   kpHorary: KPHorarySeedResult;
+  liveRulingPlanets: LiveKPRulingPlanetsResult;
   ramalScore: number;
   ramalSummaryHi: string;
   ramalSummaryEn: string;
@@ -226,6 +232,9 @@ export function evaluateUnifiedPrashnaQuestion(params: {
         ? `Double-check all commitments in writing and negotiate calmly before locking terms.`
         : `Hold off on binding commitments for now—re-evaluate once transit/Pakshi support strengthens.`;
 
+  // 1b. Live Sky KP Ruling Planets for query timestamp & location
+  const liveRulingPlanets = calculateLiveKPRulingPlanets(refDate, kundali.city, kundali);
+
   return {
     question: question.trim(),
     topic,
@@ -240,6 +249,7 @@ export function evaluateUnifiedPrashnaQuestion(params: {
     actionStepHi,
     actionStepEn,
     kpHorary,
+    liveRulingPlanets,
     ramalScore,
     ramalSummaryHi: `${ramal.verdict.titleHi} (${ramalScore}%) — ${ramal.verdict.lifeStoryHi}`,
     ramalSummaryEn: `${ramal.verdict.titleEn} (${ramalScore}%) — ${ramal.verdict.lifeStoryEn}`,
