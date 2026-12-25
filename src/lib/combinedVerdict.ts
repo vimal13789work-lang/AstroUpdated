@@ -8,7 +8,8 @@
 import type { AshtakavargaReport } from './ashtakavarga';
 import type { KundaliData, KundaliDoshReport, PlanetKey } from './vedicKundali';
 import { areaDasha, areaHouse, areaLord, areaTransit } from './areaEvidence';
-import { clamp01, softValue } from './softGrade';
+import { clamp01, evidenceValue, softValue, toneFromValue } from './softGrade';
+export { evidenceValue } from './softGrade';
 import type { KundaliYogasReport } from './kundaliYogas';
 import type { VimshottariResult } from './vimshottariDasha';
 import type { VargaChartId } from './vargaAndChalit';
@@ -39,6 +40,8 @@ export interface VerdictEvidence {
   /** 0..1 का बारीक अंक; न हो तो शब्द वाला मोटा अंक लगता है */
   value?: number;
   weight: number;
+  /** true = दूसरी पद्धति की राय: दिखती है, पर नतीजे में नहीं जुड़ती */
+  opinion?: boolean;
 }
 
 export interface LifeAreaVerdict {
@@ -79,7 +82,7 @@ export interface AreaSpec {
   todo: Record<PlainTone, readonly [string, string]>;
 }
 
-const AREAS: AreaSpec[] = [
+export const AREAS: AreaSpec[] = [
   {
     id: 'work', titleHi: 'नौकरी और कारोबार', titleEn: 'Job and business',
     houses: [10], planets: ['saturn', 'sun'], varga: 'D10', kp: [[2, 6, 10, 11], [5, 8, 9, 12]],
@@ -142,17 +145,11 @@ const AREAS: AreaSpec[] = [
   },
 ];
 
-const VALUE: Record<PlainTone, number> = { good: 1, mixed: 0.55, care: 0.15 };
-export const evidenceValue = (e: Pick<VerdictEvidence, 'tone' | 'value'>) => e.value ?? VALUE[e.tone];
-/**
- * बहुत सारी जाँचों का औसत हमेशा बीच में सिमट जाता है, इसलिए उसे बीच से थोड़ा फैलाते हैं।
- * 59 इसी औसत का बीच है (150 कुंडलियों पर देखा), ताकि ‘अच्छा’ और ‘ध्यान’ पहले जितने ही मिलें।
- */
-const spread = (raw: number) => Math.round(Math.min(98, Math.max(5, 62 + (raw - 59) * 1.4)));
-const toneOf = (score: number): PlainTone => (score >= 68 ? 'good' : score >= 48 ? 'mixed' : 'care');
+/** औसत जैसा है वैसा ही; न बीच की ओर खिसकाया, न फैलाया। सीमाएँ वही जो हर सबूत की हैं। */
+const toneOf = (score: number): PlainTone => toneFromValue(score / 100);
 /** सीमा के ठीक पास वाले अंक पर साफ़ लिखें, ताकि एक-दो अंक का फ़र्क बड़ा न लगे */
 const nearHi = (score: number) =>
-  score >= 66 && score < 68 ? ', ‘अच्छा’ के बिल्कुल करीब' : score >= 46 && score < 48 ? ', ‘मिला-जुला’ के बिल्कुल करीब' : '';
+  score >= 67 && score < 70 ? ', ‘अच्छा’ के बिल्कुल करीब' : score >= 39 && score < 42 ? ', ‘मिला-जुला’ के बिल्कुल करीब' : '';
 const WORD: Record<PlainTone, readonly [string, string]> = {
   good: ['अच्छा', 'good'],
   mixed: ['मिला-जुला', 'mixed'],
@@ -181,15 +178,6 @@ export function buildCombinedVerdict(params: {
   const reports = shastraReports(kundali, ashtakavargaReport, date);
   const power = reports.power();
   const timeSensitivity = evaluateTimeSensitivityBand(kundali);
-  const scanQualityScores = [
-    scans.palm?.qualityScore,
-    scans.thumb?.qualityScore,
-    scans.face?.qualityScore,
-  ].filter((q): q is number => typeof q === 'number');
-  const avgScanQuality =
-    scanQualityScores.length > 0
-      ? scanQualityScores.reduce((a, b) => a + b, 0) / scanQualityScores.length
-      : undefined;
   // चल रही दशा का आम असर वही इंजन बताता है जो दशा वाले पेज पर है; हर हिस्से का अपना असर areaDasha जोड़ता है
   const dashaTone = buildComprehensiveDashaAnalysis(dasha, kundali).plain?.tone ?? 'mixed';
   const vargaBalance = (v: ReturnType<typeof computeVargaChart>) =>
@@ -234,36 +222,33 @@ export function buildCombinedVerdict(params: {
         tone: d.severityScore >= 2 ? 'care' : 'mixed', weight: 1,
       });
     }
-    evidence.push(...shastraEvidence(spec, { ...params, bodyScans: scans }, reports), areaDasha(spec, kundali, power, dasha, dashaTone), areaTransit(spec, kundali, transitKundali, ashtakavargaReport));
+    evidence.push(areaDasha(spec, kundali, power, dasha, dashaTone), areaTransit(spec, kundali, transitKundali, ashtakavargaReport));
 
-    const calibratedWeights = evidence.map((e) =>
-      getCalibratedShastraWeight(e.id, e.weight, {
-        timeConfidenceLevel: timeSensitivity.confidenceLevel,
-        scanQualityScore: avgScanQuality,
-      })
+    // नतीजा सिर्फ़ पाराशरी सबूतों से; जन्म समय कच्चा हो तो वर्ग कुंडली कम गिनी जाती है
+    const weights = evidence.map((e) =>
+      getCalibratedShastraWeight(e.id === 'chart' ? 'varga' : e.id, e.weight, { timeConfidenceLevel: timeSensitivity.confidenceLevel })
     );
-    const total = calibratedWeights.reduce((a, w) => a + w, 0) || 1;
-    const score = spread(
-      (evidence.reduce((a, e, idx) => a + calibratedWeights[idx] * evidenceValue(e), 0) / total) *
-        100
-    );
+    const total = weights.reduce((a, w) => a + w, 0) || 1;
+    const score = Math.round((evidence.reduce((a, e, idx) => a + weights[idx] * evidenceValue(e), 0) / total) * 100);
+    const others = shastraEvidence(spec, { ...params, bodyScans: scans }, reports).map((e) => ({ ...e, opinion: true }));
     const tone = toneOf(score);
     const good = evidence.filter((e) => e.tone === 'good');
     const weak = evidence.filter((e) => e.tone === 'care').sort((a, b) => b.weight - a.weight);
     const areaConflict = buildShastraConflictNarrative(
-      evidence.map((e) => ({
+      [...evidence, ...others].map((e) => ({
         id: e.id,
         labelHi: e.labelHi,
         labelEn: e.labelEn,
         score0to100: Math.round(evidenceValue(e) * 100),
       }))
     );
+    const same = others.filter((e) => e.tone === tone).length;
     const plain: PlainReading = {
       tone,
-      meaningHi: `सब जाँचें मिलाकर ‘${spec.titleHi}’ का हाल ${tone === 'good' ? 'अच्छा है' : tone === 'mixed' ? 'मिला-जुला है' : 'थोड़ा ध्यान माँगता है'} (100 में ${score}${nearHi(score)})।`,
-      meaningEn: `All checks together, ${spec.titleEn.toLowerCase()} looks ${tone === 'good' ? 'good' : tone === 'mixed' ? 'mixed' : 'like it needs care'} (${score}/100).`,
-      effectHi: `${evidence.length} में से ${good.length} जाँचें अच्छी निकलीं${weak.length ? `, ${weak.length} कमज़ोर। सबसे कमज़ोर: ${weak[0].labelHi}` : ' और कोई कमज़ोर नहीं'}।`,
-      effectEn: `${good.length} of ${evidence.length} checks are good${weak.length ? ` and ${weak.length} weak. Weakest: ${weak[0].labelEn.toLowerCase()}` : ', none weak'}.`,
+      meaningHi: `‘${spec.titleHi}’ का हाल ${tone === 'good' ? 'अच्छा है' : tone === 'mixed' ? 'मिला-जुला है' : 'थोड़ा ध्यान माँगता है'} (पाराशरी नियमों से${nearHi(score)})।`,
+      meaningEn: `All checks together, ${spec.titleEn.toLowerCase()} looks ${tone === 'good' ? 'good' : tone === 'mixed' ? 'mixed' : 'like it needs care'}.`,
+      effectHi: `${evidence.length} में से ${good.length} पाराशरी जाँचें अच्छी निकलीं${weak.length ? `, ${weak.length} कमज़ोर। सबसे कमज़ोर: ${weak[0].labelHi}` : ' और कोई कमज़ोर नहीं'}। दूसरी ${others.length} पद्धतियों में से ${same} की भी यही राय है।`,
+      effectEn: `${good.length} of ${evidence.length} checks are good${weak.length ? ` and ${weak.length} weak. Weakest: ${weak[0].labelEn.toLowerCase()}` : ', none weak'}. ${same} of ${others.length} other methods say the same.`,
       actionHi: spec.todo[tone][0],
       actionEn: spec.todo[tone][1],
     };
@@ -273,7 +258,7 @@ export function buildCombinedVerdict(params: {
       titleEn: spec.titleEn,
       score,
       tone,
-      evidence,
+      evidence: [...evidence, ...others],
       plain,
       conflictNarrative: areaConflict,
     };
@@ -303,8 +288,8 @@ export function buildCombinedVerdict(params: {
     timeConfidenceLevel: timeSensitivity.confidenceLevel,
     plain: {
       tone,
-      meaningHi: `सब कुछ मिलाकर आपका अभी का समय ${WORD[tone][0]} है (100 में ${score})।`,
-      meaningEn: `Everything together, your current time is ${WORD[tone][1]} (${score}/100).`,
+      meaningHi: `सब कुछ मिलाकर आपका अभी का समय ${WORD[tone][0]} है।`,
+      meaningEn: `Everything together, your current time is ${WORD[tone][1]}.`,
       effectHi: `सबसे अच्छा हाल ‘${best.titleHi}’ का है और सबसे ज़्यादा ध्यान ‘${weakest.titleHi}’ को चाहिए।`,
       effectEn: `${best.titleEn} is doing best; ${weakest.titleEn.toLowerCase()} needs the most attention.`,
       actionHi: OVERALL_TODO[tone][0],

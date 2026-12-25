@@ -8,6 +8,9 @@ import {
 } from './vedicKundali';
 
 export type YogaNature = 'auspicious' | 'challenging' | 'neutralized';
+/** पूर्ण: सब शर्तें; आंशिक: बना है पर बल या शुद्धि कम; भंग: कट गया */
+export type YogaGrade = 'full' | 'partial' | 'cancelled' | 'none';
+export const YOGA_GRADE_HI: Record<YogaGrade, string> = { full: 'पूर्ण', partial: 'आंशिक', cancelled: 'भंग', none: 'नहीं' };
 
 export interface AnalyzedKundaliYoga {
   /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
@@ -17,6 +20,7 @@ export interface AnalyzedKundaliYoga {
   categoryHi: string;
   nature: YogaNature;
   present: boolean;
+  grade: YogaGrade;
   statusLabelHi: string;
   planetsInvolvedHi: string[];
   formationDetailHi: string;
@@ -66,7 +70,14 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
   const normMap = buildNormalizedPlanetMap(kundali);
 
   const { sun, moon, mars, mercury, jupiter, venus, saturn, rahu, ketu } = byKey;
-  const yogas: AnalyzedKundaliYoga[] = [];
+  const yogas: Omit<AnalyzedKundaliYoga, 'grade'>[] = [];
+  // जिन योगों में बल या शुद्धि की शर्त अधूरी है
+  const partial = new Set<string>();
+  /** ग्रह फल देने लायक है: षड्बल पूरा, अस्त या युद्ध में हारा नहीं */
+  const able = (p: KundaliPlanetPosition) => {
+    const n = normMap[p.key];
+    return n.meetsShadbalaThreshold && !n.isCombust && !(n.inGrahaYuddha && !n.grahaYuddhaWinner);
+  };
 
   const getHouseLord = (houseNum: number): KundaliPlanetPosition => {
     const rashiIdx = kundali.houses[houseNum - 1].rashiIndex;
@@ -151,9 +162,7 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
     statusLabelHi: budhAdityaPresent
       ? budhAdityaClean
         ? 'प्रबल सक्रिय'
-        : mercNorm.combustionPct <= 15
-          ? 'सूर्य-कोर प्रबल (कज़ीमी)'
-          : `आंशिक (बुध अस्त ${mercNorm.combustionPct}%)`
+        : `आंशिक (बुध अस्त ${mercNorm.combustionPct}%)`
       : 'अनुपस्थित',
     planetsInvolvedHi: ['सूर्य', 'बुध'],
     formationDetailHi: budhAdityaPresent
@@ -275,9 +284,8 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
   ];
 
   const activeMahapurushas = mahapurushaCandidates.filter((c) => {
-    const n = normMap[c.planet.key];
     return (
-      ([1, 4, 7, 10].includes(c.planet.house) || [1, 4, 7, 10].includes(n.chalitHouse)) &&
+      [1, 4, 7, 10].includes(c.planet.house) &&
       (c.planet.dignity === 'own' || c.planet.dignity === 'exalted')
     );
   });
@@ -567,6 +575,17 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
   }
 
   const vipareetaPresent = vipareetaList.length > 0;
+  // पूर्ण तभी जब ये स्वामी 6-8-12 के स्वामियों को छोड़ किसी और ग्रह से युति या दृष्टि में न हों (उत्तर कालामृत 4.22)
+  const trikKeys = new Set([l6.key, l8.key, l12.key]);
+  const seesFully = (from: KundaliPlanetPosition, to: KundaliPlanetPosition) => {
+    const n = houseDistance(from.rashiIndex, to.rashiIndex);
+    return n === 1 || n === 7 || (from.key === 'mars' && (n === 4 || n === 8)) || (from.key === 'jupiter' && (n === 5 || n === 9)) || (from.key === 'saturn' && (n === 3 || n === 10));
+  };
+  const outsiders = [sun, moon, mars, mercury, jupiter, venus, saturn].filter((p) => !trikKeys.has(p.key));
+  const ownsGood = (key: PlanetKey) => [1, 4, 5, 7, 9, 10].some((h) => getHouseLord(h).key === key);
+  const vipareetaPure = [l6, l8, l12].some(
+    (l) => dusthanaHouses.includes(l.house) && !ownsGood(l.key) && !outsiders.some((p) => seesFully(p, l) || p.rashiIndex === l.rashiIndex)
+  );
 
   yogas.push({
     id: 'vipareeta-rajayoga',
@@ -576,7 +595,11 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
     categoryHi: 'संकट से उत्थान राजयोग',
     nature: 'auspicious',
     present: vipareetaPresent,
-    statusLabelHi: vipareetaPresent ? 'सक्रिय' : 'अनुपस्थित',
+    statusLabelHi: vipareetaPresent
+      ? vipareetaPure
+        ? 'पूर्ण सक्रिय'
+        : 'आंशिक (दूसरे ग्रहों का संबंध या शुभ भाव का स्वामित्व)'
+      : 'अनुपस्थित',
     planetsInvolvedHi: vipareetaPresent
       ? Array.from(new Set(vipareetaList.map((v) => v.planet)))
       : [l6.nameHi, l8.nameHi, l12.nameHi],
@@ -667,10 +690,14 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
     (p) => p.dignity === 'debilitated'
   );
   const nbPresent = neechaBhangaPlanets.length > 0;
+  // एक नियम से नीचता कटती है; राजयोग के लिए दो नियम, और ग्रह अस्त या 6-8-12 में न हो
+  const nbRajayoga = neechaBhangaPlanets.some(
+    (p) => (p.neechaBhangaCount ?? 0) >= 2 && !normMap[p.key].isCombust && !dusthanaHouses.includes(p.house)
+  );
 
   yogas.push({
     id: 'neecha-bhanga',
-    nameHi: 'नीच भंग राजयोग',
+    nameHi: nbPresent && !nbRajayoga ? 'नीच भंग (राजयोग नहीं)' : 'नीच भंग राजयोग',
     categoryHi: 'संघर्ष से शिखर राजयोग',
     nature: nbPresent
       ? 'auspicious'
@@ -679,7 +706,9 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
         : 'auspicious',
     present: nbPresent,
     statusLabelHi: nbPresent
-      ? 'प्रबल सक्रिय'
+      ? nbRajayoga
+        ? 'पूर्ण सक्रिय'
+        : 'आंशिक (कमज़ोरी घटी, राजयोग नहीं)'
       : rawDebilitatedPlanets.length > 0
         ? 'नीच ग्रह (बिना भंग)'
         : 'अनुपस्थित',
@@ -813,16 +842,33 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
   void rahu;
   void ketu;
 
-  const activeAuspicious = yogas.filter(
-    (y) => y.present && y.nature === 'auspicious'
+  if (gajaKesariPresent && !gajaStrong) partial.add('gaja-kesari');
+  if (budhAdityaPresent && !budhAdityaClean) partial.add('budh-aditya');
+  if (activeMahapurushas.length > 0 && !activeMahapurushas.some((m) => able(m.planet))) partial.add('pancha-mahapurusha');
+  if (dkPresent && !(able(lord9) && able(lord10))) partial.add('dharma-karmadhipati');
+  if (dhanaMatches.length === 1) partial.add('dhana-yoga');
+  if (amalaPresent && !amalaPlanets.some(able)) partial.add('amala-yoga');
+  if (adhiPresent && adhiMatches.length < 3) partial.add('adhi-yoga');
+  if (vipareetaPresent && !vipareetaPure) partial.add('vipareeta-rajayoga');
+  if (nbPresent && !nbRajayoga) partial.add('neecha-bhanga');
+  if (chandraMangalPresent && !(able(moon) && able(mars))) partial.add('chandra-mangal');
+
+  const yogasGraded: AnalyzedKundaliYoga[] = yogas.map((y) => ({
+    ...y,
+    grade: !y.present ? 'none' : y.nature === 'neutralized' ? 'cancelled' : partial.has(y.id) ? 'partial' : 'full',
+  }));
+
+  // गिनती में सिर्फ़ पूर्ण योग; आंशिक अलग दिखते हैं, ताकि हर कुंडली राजयोगों से भरी न लगे
+  const activeAuspicious = yogasGraded.filter(
+    (y) => y.present && y.nature === 'auspicious' && y.grade === 'full'
   );
-  const activeChallenging = yogas.filter(
+  const activeChallenging = yogasGraded.filter(
     (y) => y.present && y.nature === 'challenging'
   );
-  const neutralizedYogas = yogas.filter(
-    (y) => y.present && y.nature === 'neutralized'
+  const neutralizedYogas = yogasGraded.filter(
+    (y) => y.grade === 'cancelled' || (y.grade === 'partial' && y.nature === 'auspicious')
   );
-  const absentYogas = yogas.filter((y) => !y.present);
+  const absentYogas = yogasGraded.filter((y) => !y.present);
 
   let overallSummaryHi = '';
   if (activeAuspicious.length >= 3 && activeChallenging.length === 0) {
@@ -837,7 +883,7 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
   }
 
   return {
-    yogas,
+    yogas: yogasGraded,
     activeAuspicious,
     activeChallenging,
     neutralizedYogas,

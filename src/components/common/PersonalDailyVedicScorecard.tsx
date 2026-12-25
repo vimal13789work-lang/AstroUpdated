@@ -1,3 +1,4 @@
+import { scoreWord } from '../../lib/parashariVerdict';
 import { PlainMeaning } from './PlainMeaning';
 import { plainDayScore } from '../../lib/plainReading';
 import React, { useMemo, useState } from 'react';
@@ -197,11 +198,11 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
 
         <div className="flex items-center gap-3 shrink-0">
           <div className="text-right">
-            <div className="font-mono text-xl font-extrabold tabular-nums leading-none text-transparent bg-clip-text bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 dark:from-amber-300 dark:via-orange-300 dark:to-rose-300">
-              {scorecardData.overallScore}%
+            <div className="text-lg font-extrabold leading-tight text-transparent bg-clip-text bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 dark:from-amber-300 dark:via-orange-300 dark:to-rose-300">
+              {scoreWord(scorecardData.overallScore, isEn)}
             </div>
             <div className="text-[10px] font-semibold text-muted-foreground mt-0.5">
-              {isEn ? 'Harmony' : 'संतुलन'}
+              {isEn ? today.agreement.shortEn : today.agreement.shortHi}
             </div>
           </div>
 
@@ -237,8 +238,8 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
             >
               <div className="flex items-center justify-between gap-1">
                 <Icon className={cn('h-3.5 w-3.5 shrink-0', p.iconColor)} />
-                <span className="font-mono text-xs font-extrabold tabular-nums text-foreground">
-                  {p.score}%
+                <span className="text-xs font-extrabold text-foreground">
+                  {scoreWord(p.score, isEn)}
                 </span>
               </div>
               <div className="text-[11px] font-bold text-foreground truncate">

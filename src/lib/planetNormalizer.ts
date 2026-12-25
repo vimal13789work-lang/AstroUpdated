@@ -15,7 +15,7 @@ import {
   type ShadbalaReport,
   calculateFullShadbala,
 } from './advancedParashariEngine';
-import { getPlanetApparentTropicalCoords, type OuterOrInnerPlanet } from './highPrecisionEphemeris';
+import { YUDDHA_GRAHAS, yuddhaFirstWins } from './grahaYuddha';
 import {
   NINE_GRAHAS,
   type PlanetKey,
@@ -29,13 +29,7 @@ import {
 import { computeSripatiBhavaCusps, getBhavaChalitHouse } from './vargaAndChalit';
 import type { KundaliData } from './vedicKundali';
 
-const TARA_GRAHAS: readonly OuterOrInnerPlanet[] = [
-  'mars',
-  'mercury',
-  'jupiter',
-  'venus',
-  'saturn',
-];
+const TARA_GRAHAS = YUDDHA_GRAHAS;
 
 const COMBUST_ORB_DEG: Partial<Record<PlanetKey, { direct: number; retro: number }>> = {
   moon: { direct: 12, retro: 12 },
@@ -84,7 +78,6 @@ export function buildNormalizedPlanetMap(
 
   // Detect classical Graha Yuddha (Planetary War within 1.0 deg among Tara Grahas)
   const warWinnerMap = new Map<PlanetKey, { winner: boolean; opponent: PlanetKey }>();
-  const coordCache = new Map<OuterOrInnerPlanet, { lon: number; lat: number }>();
 
   for (let i = 0; i < TARA_GRAHAS.length; i++) {
     for (let j = i + 1; j < TARA_GRAHAS.length; j++) {
@@ -98,15 +91,7 @@ export function buildNormalizedPlanetMap(
       if (dist <= 1.0) {
         let aWins = Boolean(pA.grahaYuddhaWinner);
         if (typeof kundali.julianDayUTC === 'number') {
-          if (!coordCache.has(pAKey)) {
-            coordCache.set(pAKey, getPlanetApparentTropicalCoords(pAKey, kundali.julianDayUTC));
-          }
-          if (!coordCache.has(pBKey)) {
-            coordCache.set(pBKey, getPlanetApparentTropicalCoords(pBKey, kundali.julianDayUTC));
-          }
-          const latA = coordCache.get(pAKey)?.lat ?? 0;
-          const latB = coordCache.get(pBKey)?.lat ?? 0;
-          aWins = latA >= latB;
+          aWins = yuddhaFirstWins(pAKey, pBKey, kundali.julianDayUTC);
         }
         warWinnerMap.set(pAKey, { winner: aWins, opponent: pBKey });
         warWinnerMap.set(pBKey, { winner: !aWins, opponent: pAKey });
@@ -155,10 +140,7 @@ export function buildNormalizedPlanetMap(
     if (orbRule) {
       const sunGap = angularDistance(p.siderealLon, sunLon);
       const maxOrb = p.isRetrograde ? orbRule.retro : orbRule.direct;
-      if (sunGap <= 0.25) {
-        // Cazimi / Surya-samyoga core: solar boost offsets most combustion penalty
-        combustionPct = 15;
-      } else if (sunGap <= maxOrb) {
+      if (sunGap <= maxOrb) {
         combustionPct = clampScore(((maxOrb - sunGap) / maxOrb) * 100, 10, 100);
       }
     }

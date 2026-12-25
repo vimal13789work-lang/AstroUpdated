@@ -43,3 +43,11 @@
 ## खुले मुद्दे / अगले सत्र के लिए नोट
 - All 14 steps of the AstroPI UI/UX Revamp plan successfully implemented and verified with `compile_applet` and `lint_applet`.
 
+
+## शास्त्र-शुद्धता (शाखा `shastra-accuracy`, 25 दिसंबर 2026)
+- नतीजा `src/lib/parashariVerdict.ts` से: जन्म, दशा (दो मत), गोचर। केपी, जैमिनी, लाल किताब सिर्फ़ अलग राय।
+- फ़ोटो के बिना हाथ, अंगूठा, चेहरा नहीं गिने जाते। "सही निकला?" के जवाब सिर्फ़ रिकॉर्ड हैं।
+- व्रत/पर्व का एक ही स्रोत: `observance.ts`। मुहूर्त शुद्धि: `muhuratShuddhi.ts`। ग्रह युद्ध: `grahaYuddha.ts`।
+- हर नियम का स्रोत `shastraSources.ts` में; "अध्याय तक" वाले श्लोक छपी पुस्तक से मिलाने बाकी हैं।
+- नियम `tests/shastraRules.test.ts` में बंद हैं और build से पहले चलते हैं।
+- बाकी: मानक इंजन में स्पष्ट (True) राहु औसतन 0.06° अलग; डिफ़ॉल्ट माध्य राहु पर असर नहीं।

@@ -1453,7 +1453,7 @@ function renderYogasPage(
   const stats = [
     { label: 'सक्रिय शुभ योग', val: String(yogasReport.activeAuspicious.length), color: '#1B6B46' },
     { label: 'संयम / सावधानी', val: String(yogasReport.activeChallenging.length), color: '#9F2B2B' },
-    { label: 'योग भंग / अनुपस्थित', val: String(yogasReport.neutralizedYogas.length + yogasReport.absentYogas.length), color: '#645B50' },
+    { label: 'आंशिक, भंग या अनुपस्थित', val: String(yogasReport.neutralizedYogas.length + yogasReport.absentYogas.length), color: '#645B50' },
   ];
 
   stats.forEach((st, idx) => {

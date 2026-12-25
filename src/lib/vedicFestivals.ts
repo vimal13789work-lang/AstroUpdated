@@ -1,3 +1,4 @@
+import { MIN, buildTithiSpans, observedDay, type Kaal, type ObservanceDay, type TithiSpan } from './observance';
 import { CityLocation } from '../data/indianCities';
 import { cityAtLocal } from './cityTime';
 import {
@@ -6,7 +7,6 @@ import {
   formatTimeShortHi,
   lunarMonthAtMs,
   sunRashiHiAtMs,
-  tithiAtMs,
   tithiNameHi,
 } from './vedicPanchang';
 
@@ -671,22 +671,6 @@ function getRelativeDayLabel(daysAhead: number): string {
   return `${daysAhead} दिन बाद`;
 }
 
-/**
- * काल-निर्णय: पर्व उस दिन मनता है जिस दिन उसकी तिथि उसके अपने समय में रहे।
- * (दीपावली प्रदोष में, जन्माष्टमी व शिवरात्रि आधी रात, राम नवमी मध्याह्न, दशहरा अपराह्न, करवा चौथ चन्द्रोदय।)
- */
-type Kaal =
-  | 'udaya' // सूर्योदय
-  | 'udaya3' // सूर्योदय के बाद कम से कम तीन मुहूर्त
-  | 'arunodaya' // सूर्योदय से पहले के 96 मिनट
-  | 'purvahna' // सूर्योदय से दोपहर
-  | 'madhyahna' // दिन का तीसरा पाँचवाँ हिस्सा
-  | 'aparahna' // दिन का चौथा पाँचवाँ हिस्सा
-  | 'sunset'
-  | 'pradosh' // सूर्यास्त के बाद 144 मिनट
-  | 'moonrise'
-  | 'nishita'; // आधी रात के आसपास 48 मिनट
-
 const MAJOR_KAAL: Record<string, Kaal> = {
   'चैत्र|S|9': 'madhyahna',
   'वैशाख|S|3': 'udaya3',
@@ -711,114 +695,16 @@ const MAJOR_KAAL: Record<string, Kaal> = {
   'फाल्गुन|K|14': 'nishita',
 };
 
-interface FestivalDay {
+interface FestivalDay extends ObservanceDay {
   panchang: PanchangData;
-  /** उस दिन की स्थानीय आधी रात, UTC ms */
-  midnightMs: number;
-  sunrise: number;
-  sunset: number;
-  nextSunrise: number;
 }
-
-interface TithiSpan {
-  tithi: number;
-  start: number;
-  end: number;
-}
-
-const MIN = 60000;
 
 function buildDay(date: Date, city: CityLocation): FestivalDay {
   const local = cityAtLocal(city, date.getFullYear(), date.getMonth() + 1, date.getDate());
   const panchang = calculateVedicPanchang(date, city);
   const midnightMs = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - local.tzOffset * 3600000;
   const sunrise = midnightMs + panchang.sunriseMinutes * MIN;
-  return { panchang, midnightMs, sunrise, sunset: midnightMs + panchang.sunsetMinutes * MIN, nextSunrise: sunrise + 1440 * MIN };
-}
-
-/** [from, to] में आने वाली सारी तिथियाँ, शुरू और अंत के सही समय के साथ */
-function buildTithiSpans(from: number, to: number): TithiSpan[] {
-  const spans: TithiSpan[] = [];
-  const edge = (lo: number, hi: number, inside: number) => {
-    // lo में `inside` तिथि है, hi में नहीं
-    let a = lo;
-    let b = hi;
-    while (Math.abs(b - a) > MIN / 4) {
-      const mid = (a + b) / 2;
-      if (tithiAtMs(mid) === inside) a = mid;
-      else b = mid;
-    }
-    return (a + b) / 2;
-  };
-  const step = 4 * 3600000;
-  let t = tithiAtMs(from);
-  let probe = from;
-  while (tithiAtMs(probe - step) === t) probe -= step;
-  let start = edge(probe, probe - step, t);
-  let cursor = from;
-  while (start < to) {
-    let next = cursor;
-    while (tithiAtMs(next + step) === t) next += step;
-    const end = edge(next, next + step, t);
-    spans.push({ tithi: t, start, end });
-    t = (t % 30) + 1;
-    start = end;
-    cursor = end + MIN;
-  }
-  return spans;
-}
-
-function kaalWindow(kaal: Kaal, d: FestivalDay): [number, number] {
-  const day = d.sunset - d.sunrise;
-  switch (kaal) {
-    case 'udaya3':
-    case 'udaya':
-      return [d.sunrise, d.sunrise + 1];
-    case 'arunodaya':
-      return [d.sunrise - 96 * MIN, d.sunrise];
-    case 'purvahna':
-      return [d.sunrise, d.sunrise + day / 2];
-    case 'madhyahna':
-      return [d.sunrise + day * 0.4, d.sunrise + day * 0.6];
-    case 'aparahna':
-      return [d.sunrise + day * 0.6, d.sunrise + day * 0.8];
-    case 'sunset':
-      return [d.sunset, d.sunset + 1];
-    case 'pradosh':
-      return [d.sunset, d.sunset + 144 * MIN];
-    case 'moonrise': {
-      const m = d.panchang.moonriseMinutes;
-      const at = m === null || m === undefined ? d.sunset + 150 * MIN : d.midnightMs + m * MIN;
-      return [at, at + 1];
-    }
-    case 'nishita': {
-      const mid = (d.sunset + d.nextSunrise) / 2;
-      return [mid - 24 * MIN, mid + 24 * MIN];
-    }
-  }
-}
-
-/** तिथि का यह दौर किस दिन (days का index) मनेगा */
-function observedDay(span: TithiSpan, kaal: Kaal, days: FestivalDay[]): number {
-  let best = -1;
-  let bestCover = 0;
-  let startsOn = -1;
-  for (let i = 0; i < days.length; i++) {
-    const d = days[i];
-    if (d.sunrise > span.end + 2 * 86400000) break;
-    if (span.start >= d.sunrise && span.start < d.nextSunrise) startsOn = i;
-    const [a, b] = kaalWindow(kaal, d);
-    const cover = Math.max(0, Math.min(b, span.end) - Math.max(a, span.start)) / (b - a);
-    if (cover > bestCover + 0.001) {
-      best = i;
-      bestCover = cover;
-    }
-  }
-  if (best >= 0 && kaal === 'udaya3' && best > 0 && span.end < days[best].sunrise + 144 * MIN) return best - 1;
-  // क्षय तिथि या काल न छुए: जिस सूर्योदय पर तिथि हो, नहीं तो जिस दिन वह शुरू हो
-  if (best >= 0) return best;
-  const atSunrise = days.findIndex((d) => d.sunrise >= span.start && d.sunrise < span.end);
-  return atSunrise >= 0 ? atSunrise : startsOn;
+  return { panchang, moonriseMinutes: panchang.moonriseMinutes, midnightMs, sunrise, sunset: midnightMs + panchang.sunsetMinutes * MIN, nextSunrise: sunrise + 1440 * MIN };
 }
 
 /** होलिका दहन: पूर्णिमा का प्रदोष; भद्रा आधी रात के बाद तक रहे और अगले दिन पूर्णिमा साढ़े तीन प्रहर तक हो, तो अगला दिन */

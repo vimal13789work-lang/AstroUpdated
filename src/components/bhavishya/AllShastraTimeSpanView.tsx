@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { DAY_FEEDBACK_EVENT } from '../../lib/dayFeedback';
 import { Ban, Bookmark, BookmarkCheck, CheckCircle2, Flower2 } from 'lucide-react';
+import { VOTE_WORD, scoreWord } from '../../lib/parashariVerdict';
+import { RULE_SOURCES, SOURCE_LEVEL_LABEL } from '../../lib/shastraSources';
 import type { AshtakavargaReport } from '../../lib/ashtakavarga';
 import {
   evaluateAllShastrasForTimeSpan,
   todaySpan,
   formatEasyMoment,
   type AllShastraTimeSpanReport,
+  ROLE_LABEL,
   type ShastraCategoryGroup,
 } from '../../lib/allShastraTimeSpanEngine';
 import type { AppLanguageMode } from '../../lib/i18n';
@@ -311,12 +314,8 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
         id: 'overall',
         title: isEn ? report.verdictLabelEn : report.verdictLabelHi,
         when: isEn ? 'Whole period' : 'पूरी अवधि',
-        use: `${easy.verdict} ${
-          isEn
-            ? `${report.favorableCount} of 14 shastras agree.`
-            : `14 में से ${report.favorableCount} शास्त्र पक्ष में।`
-        }`,
-        score: report.overallScore,
+        use: `${easy.verdict} ${isEn ? report.agreement.lineEn : report.agreement.lineHi}`,
+        big: `${report.agreement.agree}/${report.agreement.total}`,
         box: 'bg-amber-50 dark:bg-amber-950/30',
         tone: 'text-amber-900 dark:text-amber-300',
       },
@@ -325,7 +324,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
         title: isEn ? 'Best time' : 'सर्वोत्तम प्रबल उप-अवधि',
         when: easy.peakWhen,
         use: easy.peakUse,
-        score: report.peakWindow.score,
+        big: isEn ? 'Best' : 'शुभ',
         box: 'bg-emerald-50 dark:bg-emerald-950/30',
         tone: 'text-emerald-800 dark:text-emerald-300',
       },
@@ -334,7 +333,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
         title: isEn ? 'Be careful' : 'सावधानी उप-अवधि',
         when: easy.cautionWhen,
         use: easy.cautionUse,
-        score: report.cautionWindow.score,
+        big: isEn ? 'Slow' : 'संभलकर',
         box: 'bg-rose-50 dark:bg-rose-950/30',
         tone: 'text-rose-800 dark:text-rose-300',
       },
@@ -435,7 +434,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
                 <li key={a.id} className="px-2.5 py-2 grid grid-cols-[3.75rem_minmax(0,1fr)_auto] items-center gap-2 text-sm leading-snug">
                   <span className={`font-bold ${tone}`}>{a.name}</span>
                   <span className="text-foreground">{a.text}</span>
-                  <span className={`font-bold tabular-nums ${tone}`}>{fmt(a.score)}%</span>
+                  <span className={`font-bold whitespace-nowrap ${tone}`}>{scoreWord(a.score, isEn)}</span>
                 </li>
               );
             })}
@@ -461,7 +460,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
             {windows.map((w) => (
               <div key={w.id} className={`min-w-0 px-2 sm:px-3 py-2 ${w.box}`}>
                 <h3 className={`text-xs font-bold leading-snug min-h-[2lh] sm:min-h-0 ${w.tone}`}>{w.title}</h3>
-                <p className={`text-lg font-bold leading-tight tabular-nums ${w.tone}`}>{fmt(w.score)}%</p>
+                <p className={`text-lg font-bold leading-tight tabular-nums ${w.tone}`}>{fmt(w.big)}</p>
                 <p className="text-sm font-bold leading-snug text-foreground">{fmt(w.when)}</p>
                 <p className="mt-0.5 text-xs leading-snug text-foreground/80">{fmt(w.use)}</p>
               </div>
@@ -471,12 +470,17 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
           <p data-three-signs className="px-3 pt-2.5 text-sm font-semibold leading-snug text-foreground">
             {isEn ? report.threeSigns.lineEn : report.threeSigns.lineHi}
           </p>
+          <p data-basis className="px-3 pt-1 text-xs leading-snug text-foreground/75">
+            {isEn
+              ? 'Result by Parashari rules (birth, dasha, transit). KP, Jaimini and Lal Kitab are separate opinions.'
+              : 'नतीजा पाराशरी नियमों से (जन्म, दशा, गोचर)। केपी, जैमिनी और लाल किताब की राय अलग है।'}
+          </p>
           {report.timeNoteHi && (
             <p data-time-note className="px-3 pt-1.5 text-sm leading-snug text-foreground/80">{isEn ? report.timeNoteEn : report.timeNoteHi}</p>
           )}
           <div className="px-3 pt-2.5 pb-2">
             <h3 className="text-xs font-bold text-foreground">
-              {isEn ? 'Ups and downs in this period' : 'संयुक्त ग्रह-बल व मुहूर्त उतार-चढ़ाव ग्राफ़'}
+              {isEn ? 'Ups and downs in this period' : 'इस अवधि में उतार-चढ़ाव'}
             </h3>
             <div className="mt-1.5 flex items-end gap-1.5">
               {report.checkpoints.map((cp, idx) => (
@@ -484,11 +488,10 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
                   key={cp.isoDateTime}
                   type="button"
                   aria-pressed={idx === selectedCheckpointIdx}
-                  aria-label={`${formatEasyMoment(cp.isoDateTime, intraday, isEn)}: ${cp.score}%`}
+                  aria-label={`${formatEasyMoment(cp.isoDateTime, intraday, isEn)}: ${scoreWord(cp.score, isEn)}`}
                   onClick={() => setSelectedCheckpointIdx(idx)}
                   className="flex-1 min-w-0 flex flex-col items-center gap-0.5 text-xs tabular-nums text-foreground"
                 >
-                  <span className="font-bold">{fmt(cp.score)}</span>
                   <span className="w-full h-12 flex items-end">
                     <span
                       className={`w-full rounded-t ${scoreBarClass(cp.score)} ${
@@ -537,7 +540,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
             <h3 className="font-headline text-base sm:text-xl font-bold text-light-on-surface dark:text-dark-on-surface">
               {isEn
                 ? 'Select Exact Date-Time Span for Complete All-Shastra Verdict'
-                : 'आरंभ से समाप्ति तिथि-समय चुनें — सभी १४ शास्त्रों का अंतिम संयुक्त निर्णय'}
+                : 'आरंभ से समाप्ति तिथि-समय चुनें — पाराशरी नतीजा और बाकी शास्त्रों की राय'}
             </h3>
             <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-3xl">
               {isEn
@@ -687,8 +690,9 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
                       ? 'mixed'
                       : 'caution'
                 }
-                calculationReasonHi={`१४ स्वतंत्र शास्त्रों (पाराशरी दशा, गोचर×अष्टकवर्ग, पंचांग-ताराबल, KP, लाल किताब, जैमिनी, नंदी नाड़ी, अंकशास्त्र, पंच पक्षी/स्वर, हस्तरेखा, अंगूठा, सामुद्रिक, आयुर्ज्योतिष व वास्तु) के भारित समन्वय से ${report.overallScore}% निर्णय प्राप्त हुआ।`}
-                calculationReasonEn={`Weighted combination across all 14 Shastras for your chosen time span equals ${report.overallScore}%.`}
+                valueText={`${report.agreement.agree}/${report.agreement.total}`}
+                calculationReasonHi={`पाराशरी क्रम: जन्म ${VOTE_WORD[report.parashari.janma.vote][0]}, दशा ${VOTE_WORD[report.parashari.dasha.vote][0]}, गोचर ${VOTE_WORD[report.parashari.gochar.vote][0]}। ${report.agreement.lineHi}`}
+                calculationReasonEn={`Parashari order: birth ${VOTE_WORD[report.parashari.janma.vote][1]}, dasha ${VOTE_WORD[report.parashari.dasha.vote][1]}, transits ${VOTE_WORD[report.parashari.gochar.vote][1]}. ${report.agreement.lineEn}`}
                 calculationFormula={report.formulaStr}
                 contextTitleHi="सर्व-शास्त्र कालखंड अंतिम निर्णय"
                 contextTitleEn="All-Shastra Time-Span Verdict"
@@ -729,33 +733,36 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
             </div>
           </div>
 
-          {/* Summary Telemetry Counts + Scan Indicator */}
+          {/* जन्म, दशा, गोचर: नतीजा इन्हीं तीन से */}
           <div className="grid grid-cols-3 gap-2.5 pt-1">
-            <div className="rounded-lg border border-emerald-700/25 dark:border-emerald-500/30 bg-white/65 dark:bg-black/25 px-3 py-2 flex flex-col">
-              <span className="text-[11px] font-medium text-emerald-800 dark:text-emerald-300">
-                {isEn ? 'Favorable Shastras' : 'अनुकूल शास्त्र'}
-              </span>
-              <span className="text-lg font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
-                {fmt(report.favorableCount)}/{fmt(report.shastras.length)}
-              </span>
-            </div>
-            <div className="rounded-lg border border-amber-700/25 dark:border-amber-500/30 bg-white/65 dark:bg-black/25 px-3 py-2 flex flex-col">
-              <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300">
-                {isEn ? 'Balanced / Mixed' : 'संतुलित / मध्यम'}
-              </span>
-              <span className="text-lg font-mono font-bold tabular-nums text-amber-700 dark:text-amber-300">
-                {fmt(report.balancedCount)}/{fmt(report.shastras.length)}
-              </span>
-            </div>
-            <div className="rounded-lg border border-rose-700/25 dark:border-rose-500/30 bg-white/65 dark:bg-black/25 px-3 py-2 flex flex-col">
-              <span className="text-[11px] font-medium text-rose-800 dark:text-rose-300">
-                {isEn ? 'Caution Watch' : 'सावधानी संकेत'}
-              </span>
-              <span className="text-lg font-mono font-bold tabular-nums text-rose-700 dark:text-rose-300">
-                {fmt(report.cautionCount)}/{fmt(report.shastras.length)}
-              </span>
-            </div>
+            {([
+              ['janma', 'जन्म का वादा', 'Birth promise'],
+              ['dasha', 'दशा (मुख्य)', 'Dasha (main)'],
+              ['gochar', 'गोचर', 'Transits'],
+            ] as const).map(([id, hi, en]) => {
+              const { vote } = report.parashari[id];
+              const tone =
+                vote === 1
+                  ? 'text-emerald-800 dark:text-emerald-300'
+                  : vote === 0
+                    ? 'text-amber-800 dark:text-amber-300'
+                    : 'text-rose-800 dark:text-rose-300';
+              return (
+                <div key={id} className="rounded-lg border border-amber-700/25 dark:border-amber-500/30 bg-white/65 dark:bg-black/25 px-3 py-2 flex flex-col">
+                  <span className="text-[11px] font-medium text-[#5A2D0C] dark:text-amber-200">{isEn ? en : hi}</span>
+                  <span className={`text-base font-bold ${tone}`}>{VOTE_WORD[vote][isEn ? 1 : 0]}</span>
+                </div>
+              );
+            })}
           </div>
+          <ul data-opinions className="flex flex-wrap gap-1.5 text-xs">
+            {report.agreement.opinions.map((o) => (
+              <li key={o.id} className="px-2 py-1 rounded border border-amber-700/25 dark:border-amber-500/30 bg-white/65 dark:bg-black/25 text-[#4A2D18] dark:text-amber-100">
+                <strong>{isEn ? o.nameEn : o.nameHi}:</strong>{' '}
+                {o.vote === null ? (isEn ? 'not counted' : 'नहीं गिनी') : VOTE_WORD[o.vote][isEn ? 1 : 0]}
+              </li>
+            ))}
+          </ul>
 
           {(report.usedRealScans.palm ||
             report.usedRealScans.thumb ||
@@ -766,14 +773,14 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
               </span>
               <span>
                 {isEn
-                  ? `Live on-device scans merged: ${[
+                  ? `Saved photo scans shown as extra information: ${[
                       report.usedRealScans.palm ? 'Hastarekha Palm Photo' : '',
                       report.usedRealScans.thumb ? 'Angootha Thumb Scan' : '',
                       report.usedRealScans.samudrika ? 'Samudrika Face & Body Scan' : '',
                     ]
                       .filter(Boolean)
                       .join(' · ')}`
-                  : `डिवाइस पर सहेजा वास्तविक स्कैन सम्मिलित: ${[
+                  : `सहेजे हुए फ़ोटो स्कैन, साथ की जानकारी के रूप में: ${[
                       report.usedRealScans.palm ? 'हस्तरेखा फ़ोटो' : '',
                       report.usedRealScans.thumb ? 'अंगूठा छाप स्कैन' : '',
                       report.usedRealScans.samudrika ? 'सामुद्रिक मुख/देह स्कैन' : '',
@@ -792,9 +799,6 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
               <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
                 {isEn ? 'Peak Sub-Window' : 'सर्वोत्तम प्रबल उप-अवधि'}
               </span>
-              <span className="text-base font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
-                {fmt(report.peakWindow.score)}%
-              </span>
             </div>
             <div className="text-sm font-bold font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface">
               {isEn ? report.peakWindow.labelEn : report.peakWindow.labelHi}
@@ -812,9 +816,6 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300">
                 {isEn ? 'Caution Sub-Window' : 'सावधानी उप-अवधि'}
-              </span>
-              <span className="text-base font-mono font-bold tabular-nums text-rose-700 dark:text-rose-300">
-                {fmt(report.cautionWindow.score)}%
               </span>
             </div>
             <div className="text-sm font-bold font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface">
@@ -936,7 +937,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
                       fill="currentColor"
                       className="font-mono tabular-nums"
                     >
-                      {pt.cp.score}%
+                      {scoreWord(pt.cp.score, isEn)}
                     </text>
                   </g>
                 );
@@ -968,7 +969,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
                   {isEn ? activeCheckpoint.labelEn : activeCheckpoint.labelHi}
                 </span>
                 <span className={`text-base font-mono font-bold tabular-nums ${scoreToneClass(activeCheckpoint.score)}`}>
-                  {fmt(activeCheckpoint.score)}%
+                  {scoreWord(activeCheckpoint.score, isEn)}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
@@ -1032,7 +1033,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
                 {isEn ? dom.nameEn : dom.nameHi}
               </span>
               <span className={`text-sm font-mono font-bold tabular-nums shrink-0 ${scoreToneClass(dom.score)}`}>
-                {fmt(dom.score)}%
+                {scoreWord(dom.score, isEn)}
               </span>
             </div>
             <div className="h-1.5 w-full rounded-full bg-light-outline-variant/40 dark:bg-dark-outline-variant/40 overflow-hidden">
@@ -1043,6 +1044,10 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
             </div>
             <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
               {isEn ? dom.summaryEn : dom.summaryHi}
+            </p>
+            <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+              <strong>{isEn ? 'Basis: ' : 'आधार: '}</strong>
+              {fmt(isEn ? dom.basisEn : dom.basisHi)}
             </p>
             <div className="pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1 text-[11px] leading-snug mt-auto">
               <p className="text-light-on-surface dark:text-dark-on-surface">
@@ -1063,13 +1068,13 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
           <div>
             <h4 className="font-headline text-sm sm:text-base font-bold text-light-on-surface dark:text-dark-on-surface">
               {isEn
-                ? 'Individual Contribution of All 14 Shastras for This Span'
-                : 'इस कालखंड में सभी १४ शास्त्रों का पृथक् योगदान व विश्लेषण'}
+                ? 'What each of the 14 shastras says for this span'
+                : 'इस अवधि में हर शास्त्र क्या कहता है'}
             </h4>
             <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn
-                ? 'Inspect each discipline’s weight, score, and active reason, or jump straight into its dedicated tool.'
-                : 'प्रत्येक शास्त्र का भार, स्कोर और मुख्य कारण देखें—या सीधे उस शास्त्र के मुख्य सेक्शन में जाएँ।'}
+                ? 'Parashari dasha and transits decide the result. The rest are opinions or extra information.'
+                : 'नतीजा पाराशरी दशा और गोचर तय करते हैं। बाकी अलग राय या साथ की जानकारी हैं।'}
             </p>
           </div>
 
@@ -1114,12 +1119,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
                       </h5>
                     </div>
                     <span className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {isEn ? `Weight ${item.weightPct}%` : `भार ${fmt(item.weightPct)}%`}
-                      {item.usesRealScan
-                        ? isEn
-                          ? ' · Saved Photo Scan'
-                          : ' · सहेजा फ़ोटो स्कैन'
-                        : ''}
+                      {ROLE_LABEL[item.role][isEn ? 1 : 0]}
                     </span>
                   </div>
 
@@ -1129,17 +1129,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
                     >
                       {isEn ? item.statusLabelEn : item.statusLabelHi}
                     </span>
-                    <span className={`text-base font-mono font-bold tabular-nums ${scoreToneClass(item.score)}`}>
-                      {fmt(item.score)}%
-                    </span>
                   </div>
-                </div>
-
-                <div className="h-1 w-full rounded-full bg-light-outline-variant/35 dark:bg-dark-outline-variant/35 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${scoreBarClass(item.score)}`}
-                    style={{ width: `${item.score}%` }}
-                  />
                 </div>
 
                 <p className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface leading-snug pt-0.5">
@@ -1147,6 +1137,10 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
                 </p>
                 <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
                   {isEn ? item.detailEn : item.detailHi}
+                </p>
+                <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug">
+                  <strong>{isEn ? 'Source' : 'स्रोत'} ({SOURCE_LEVEL_LABEL[item.source.level][isEn ? 1 : 0]}): </strong>
+                  {fmt(isEn ? item.source.en : item.source.hi)}
                 </p>
                 <div className="mt-1 rounded-md border border-light-outline-variant/55 dark:border-dark-outline-variant/55 bg-light-surface-container-low/75 dark:bg-dark-surface-container/65 p-2.5 flex flex-col gap-1 text-[11px] leading-snug">
                   <p className="text-light-on-surface dark:text-dark-on-surface">
@@ -1177,6 +1171,22 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
             </article>
           ))}
         </div>
+
+        <details data-rule-sources className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant px-3">
+          <summary className="min-h-[44px] flex items-center cursor-pointer text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
+            {isEn ? 'Which rule comes from which text' : 'कौन सा नियम किस ग्रंथ से है'}
+          </summary>
+          <ul className="pb-3 flex flex-col gap-2 text-xs leading-snug text-light-on-surface dark:text-dark-on-surface">
+            {RULE_SOURCES.map((r) => (
+              <li key={r.ruleEn}>
+                {fmt(isEn ? r.ruleEn : r.ruleHi)}
+                <span className="block text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {fmt(isEn ? r.source.en : r.source.hi)} · {SOURCE_LEVEL_LABEL[r.source.level][isEn ? 1 : 0]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
       </div>
 
       {/* 6. CONSOLIDATED ACTION ROADMAP (DO / AVOID / REMEDIES) */}

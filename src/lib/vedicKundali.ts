@@ -1,3 +1,5 @@
+import { yuddhaFirstWins } from './grahaYuddha';
+import type { OuterOrInnerPlanet } from './highPrecisionEphemeris';
 import { cityAtLocal } from './cityTime';
 import { attachDoshPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
@@ -60,7 +62,7 @@ export interface KundaliPlanetPosition {
   isPushkaraNavamsha?: boolean;
   isGandanta?: boolean;
   isMooltrikona?: boolean;
-  combustIntensity?: 'none' | 'mild' | 'deep' | 'cazimi';
+  combustIntensity?: 'none' | 'mild' | 'deep';
   // Classical BPHS Ch. 45 Baladi Avastha (Planetary Maturity Age)
   baladiAvastha?: BaladiAvastha;
   baladiAvasthaLabelHi?: string;
@@ -68,6 +70,8 @@ export interface KundaliPlanetPosition {
   baladiDeliveryPct?: number; // 100 (Yuva), 50 (Kumara), 25 (Bala), 15 (Vriddha), 5 (Mrita)
   // Classical Neecha Bhanga (Cancellation of Debilitation)
   hasNeechaBhanga?: boolean;
+  /** नीच भंग के कितने स्वतंत्र नियम लागू हैं (फलदीपिका 7.26 और आगे); राजयोग के लिए कम से कम 2 */
+  neechaBhangaCount?: number;
   neechaBhangaReasonHi?: string;
   neechaBhangaReasonEn?: string;
   // Classical Graha Yuddha (Planetary War <= 1° between Tara Grahas)
@@ -158,8 +162,13 @@ export interface ManglikExceptionReport {
   marsHouseFromLagna: number;
   marsHouseFromMoon: number;
   marsHouseFromVenus: number;
+  /** हर भंग के साथ उसका नियम और स्रोत */
   cancellationReasonsHi: string[];
   cancellationReasonsEn: string[];
+  /** ऐसी बातें जो असर घटाती हैं, पर दोष नहीं काटतीं (परंपराओं में मतभेद) */
+  softeningHi: string[];
+  /** तीनों जगह से अलग-अलग नतीजा */
+  byReferenceHi: string;
   summaryHi: string;
 }
 
@@ -543,7 +552,8 @@ function buildHouseSummaryHi(
   return `इस भाव में ${names} विराजमान हैं। ${rashiNameHi} राशि के स्वामी ${lordHi} के समन्वय से यह भाव जीवन के इस पक्ष को सक्रिय बनाता है।`;
 }
 
-const MANGLIK_HOUSES = [1, 2, 4, 7, 8, 12];
+/** लग्न, व्यय, सुख, सप्तम, अष्टम (बृ.पा.हो.शा. 80.47); दूसरा भाव इस श्लोक में नहीं है */
+const MANGLIK_HOUSES = [1, 4, 7, 8, 12];
 
 export function evaluateManglikFromPlanets(
   planets: KundaliPlanetPosition[]
@@ -560,83 +570,77 @@ export function evaluateManglikFromPlanets(
   const isLagnaManglik = MANGLIK_HOUSES.includes(marsHouseFromLagna);
   const isMoonManglik = MANGLIK_HOUSES.includes(marsHouseFromMoon);
   const isVenusManglik = MANGLIK_HOUSES.includes(marsHouseFromVenus);
-  const isManglik = isLagnaManglik || isMoonManglik || isVenusManglik;
+  // शास्त्र का दोष लग्न से है; चन्द्र और शुक्र से जाँच बाद की परंपरा है, इसलिए अलग और हल्की
+  const isManglik = isLagnaManglik;
+  const isPartial = !isLagnaManglik && (isMoonManglik || isVenusManglik);
 
   const reasonsHi: string[] = [];
   const reasonsEn: string[] = [];
+  const softeningHi: string[] = [];
 
   if (isManglik) {
-    // 1. Mars in Own (Aries/Scorpio) or Exalted (Capricorn) sign
+    // 1. शुभ ग्रह की युति या दृष्टि: मूल श्लोक में दोष तभी है जब यह न हो
+    const sun = planets.find((p) => p.key === 'sun')!;
+    const mercury = planets.find((p) => p.key === 'mercury')!;
+    const waxing = (((moon.siderealLon - sun.siderealLon) % 360) + 360) % 360 < 180;
+    const helpers = [
+      ...[jupiter, venus, mercury].filter((p) => p.rashiIndex === mars.rashiIndex),
+      ...(waxing && moon.rashiIndex === mars.rashiIndex ? [moon] : []),
+    ];
+    const seen = [
+      ...([5, 7, 9].includes(getHouseFromSign(mars.rashiIndex, jupiter.rashiIndex)) ? [jupiter] : []),
+      ...[venus, mercury, ...(waxing ? [moon] : [])].filter((p) => getHouseFromSign(mars.rashiIndex, p.rashiIndex) === 7),
+    ];
+    if (helpers.length || seen.length) {
+      const names = [...helpers, ...seen].map((p) => p.nameHi).join(', ');
+      reasonsHi.push(`मंगल पर शुभ ग्रह (${names}) की ${helpers.length ? 'युति' : 'दृष्टि'} [बृ.पा.हो.शा. 80.47]`);
+      reasonsEn.push('Benefic conjunction or aspect on Mars [BPHS 80.47]');
+    }
+
+    // 2. स्वराशि या उच्च का मंगल: प्रचलित परिहार
     if (mars.dignity === 'own' || mars.dignity === 'exalted') {
-      reasonsHi.push(
-        mars.dignity === 'exalted'
-          ? `मंगल उच्च राशि (${mars.rashiNameHi}) में स्थित`
-          : `मंगल स्वराशि (${mars.rashiNameHi}) में स्थित`
-      );
-      reasonsEn.push(
-        mars.dignity === 'exalted'
-          ? 'Mars placed in exaltation sign (Capricorn)'
-          : 'Mars placed in own sign (Aries/Scorpio)'
-      );
+      reasonsHi.push(`मंगल ${mars.dignity === 'exalted' ? 'उच्च राशि' : 'स्वराशि'} (${mars.rashiNameHi}) में [परंपरा: परिहार नियम]`);
+      reasonsEn.push(`Mars in ${mars.dignity === 'exalted' ? 'exaltation' : 'own sign'} [traditional rule]`);
     }
 
-    // 2. Leo (4) or Aquarius (10) universal exemption
+    // असर घटाने वाली बातें: इनसे दोष कटा हुआ नहीं माना जाता
     if (mars.rashiIndex === 4 || mars.rashiIndex === 10) {
-      reasonsHi.push(`मंगल ${mars.rashiNameHi} राशि में होने से मंगल भंग`);
-      reasonsEn.push(`Mars in ${mars.rashiIndex === 4 ? 'Leo' : 'Aquarius'} cancels Manglik Dosha`);
+      softeningHi.push(`मंगल ${mars.rashiNameHi} राशि में (कुछ परंपराएँ इसे परिहार मानती हैं)`);
     }
-
-    // 3. Classical Bhava-Rashi specific exemptions (from Lagna)
-    const bhavaSignExemption =
-      (marsHouseFromLagna === 2 && (mars.rashiIndex === 2 || mars.rashiIndex === 5)) || // Gemini/Virgo
-      (marsHouseFromLagna === 4 && (mars.rashiIndex === 0 || mars.rashiIndex === 7)) || // Aries/Scorpio
-      (marsHouseFromLagna === 7 && (mars.rashiIndex === 3 || mars.rashiIndex === 9)) || // Cancer/Capricorn
-      (marsHouseFromLagna === 8 && (mars.rashiIndex === 8 || mars.rashiIndex === 11)) || // Sagittarius/Pisces
-      (marsHouseFromLagna === 12 && (mars.rashiIndex === 1 || mars.rashiIndex === 6)); // Taurus/Libra
-    if (bhavaSignExemption) {
-      reasonsHi.push(`${marsHouseFromLagna}वें भाव में ${mars.rashiNameHi} राशिगत विशिष्ट मंगल भंग`);
-      reasonsEn.push(`Classical house-sign exemption (House ${marsHouseFromLagna} in sign ${mars.rashiIndex + 1})`);
+    if (
+      (marsHouseFromLagna === 7 && mars.rashiIndex === 3) ||
+      (marsHouseFromLagna === 8 && (mars.rashiIndex === 8 || mars.rashiIndex === 11)) ||
+      (marsHouseFromLagna === 12 && (mars.rashiIndex === 1 || mars.rashiIndex === 6))
+    ) {
+      softeningHi.push(`${marsHouseFromLagna}वें भाव में ${mars.rashiNameHi} राशि (भाव-राशि अपवाद, मतभेद है)`);
     }
-
-    // 4. Jupiter conjunction or 5th/7th/9th Drishti on Mars
-    const jupRelToMars = getHouseFromSign(mars.rashiIndex, jupiter.rashiIndex);
-    if (jupiter.rashiIndex === mars.rashiIndex || [5, 7, 9].includes(jupRelToMars)) {
-      reasonsHi.push('बृहस्पति की मंगल पर शुभ युति/दृष्टि');
-      reasonsEn.push('Jupiter aspects or conjoins Mars');
-    }
-
-    // 5. Benefic Jupiter or Venus strongly placed in 1st or 7th Kendra
-    if ([1, 7].includes(jupiter.house) || [1, 7].includes(venus.house)) {
-      reasonsHi.push('लग्न या सप्तम केंद्र में शुभ गुरु/शुक्र की उपस्थिति');
-      reasonsEn.push('Benefic Jupiter or Venus occupying 1st or 7th Kendra');
-    }
+    const strong = (p: KundaliPlanetPosition) => !p.isCombust && ['own', 'exalted', 'friend'].includes(p.dignity);
+    const guards = [jupiter, venus].filter((p) => [1, 7].includes(p.house) && strong(p));
+    if (guards.length) softeningHi.push(`बलवान ${guards.map((p) => p.nameHi).join(', ')} लग्न या सप्तम में`);
   }
 
   const isCancelled = isManglik && reasonsHi.length > 0;
   let effectiveLevel: ManglikExceptionReport['effectiveLevel'] = 'none';
   if (isManglik) {
-    if (isCancelled) {
-      effectiveLevel = 'cancelled';
-    } else if (isLagnaManglik && (marsHouseFromLagna === 7 || marsHouseFromLagna === 8)) {
-      effectiveLevel = 'high';
-    } else if (isLagnaManglik) {
-      effectiveLevel = 'moderate';
-    } else {
-      effectiveLevel = 'mild';
-    }
+    effectiveLevel = isCancelled
+      ? 'cancelled'
+      : (marsHouseFromLagna === 7 || marsHouseFromLagna === 8) && softeningHi.length === 0
+        ? 'high'
+        : 'moderate';
+  } else if (isPartial) {
+    effectiveLevel = 'mild';
   }
 
-  let summaryHi = `मंगल आपकी कुंडली के ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में हैं और चन्द्र से ${marsHouseFromMoon}वें भाव में हैं। आपकी कुंडली मंगल दोष से पूर्णतः मुक्त है।`;
-  if (isManglik) {
-    if (isCancelled) {
-      summaryHi = isLagnaManglik
-        ? `मंगल लग्न से ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में हैं, किंतु ${reasonsHi.join(' एवं ')} के कारण इसका उग्र प्रभाव शास्त्रीय मंगल भंग से शांत हो जाता है।`
-        : `लग्न से मंगल दोष नहीं है; चन्द्र/शुक्र से मंगल (${marsHouseFromMoon}वाँ/${marsHouseFromVenus}वाँ भाव) स्थित होने पर भी ${reasonsHi.join(' एवं ')} से संतुलित है।`;
-    } else if (isLagnaManglik) {
-      summaryHi = `मंगल लग्न से ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में हैं, जो उच्च सक्रियता व कर्मठता देता है; विवाह मिलान व संवाद-संतुलन उपयोगी है।`;
-    } else {
-      summaryHi = `लग्न से मंगल दोष नहीं है, केवल ${isMoonManglik ? `चन्द्र से ${marsHouseFromMoon}वें` : `शुक्र से ${marsHouseFromVenus}वें`} भाव में होने से हल्का आंशिक प्रभाव है।`;
-    }
+  const mark = (yes: boolean, house: number) => `भाव ${house} (${yes ? 'है' : 'नहीं'})`;
+  const byReferenceHi = `लग्न से ${mark(isLagnaManglik, marsHouseFromLagna)} · चन्द्र से ${mark(isMoonManglik, marsHouseFromMoon)} · शुक्र से ${mark(isVenusManglik, marsHouseFromVenus)}`;
+
+  let summaryHi = `मंगल आपकी कुंडली के ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में हैं। लग्न, चन्द्र और शुक्र, तीनों से मंगल दोष नहीं है।`;
+  if (isCancelled) {
+    summaryHi = `मंगल लग्न से ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में हैं, पर दोष कट जाता है: ${reasonsHi.join('; ')}।`;
+  } else if (isManglik) {
+    summaryHi = `मंगल लग्न से ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में हैं और दोष काटने वाला कोई नियम नहीं मिला${softeningHi.length ? `। असर घटाने वाली बात: ${softeningHi.join('; ')}` : ''}। विवाह से पहले मिलान ज़रूर देखें।`;
+  } else if (isPartial) {
+    summaryHi = `लग्न से मंगल दोष नहीं है। सिर्फ़ ${[isMoonManglik && `चन्द्र से ${marsHouseFromMoon}वें`, isVenusManglik && `शुक्र से ${marsHouseFromVenus}वें`].filter(Boolean).join(' और ')} भाव में होने से हल्का, आंशिक संकेत है।`;
   }
 
   return {
@@ -651,6 +655,8 @@ export function evaluateManglikFromPlanets(
     marsHouseFromVenus,
     cancellationReasonsHi: reasonsHi,
     cancellationReasonsEn: reasonsEn,
+    softeningHi,
+    byReferenceHi,
     summaryHi,
   };
 }
@@ -826,11 +832,9 @@ export function calculateVedicKundali(params: {
     const isCombust = effectiveCombustOrb > 0 && sunDist <= effectiveCombustOrb;
     const combustIntensity: KundaliPlanetPosition['combustIntensity'] = !isCombust
       ? 'none'
-      : sunDist <= 0.3
-        ? 'cazimi'
-        : sunDist <= effectiveCombustOrb * 0.45
-          ? 'deep'
-          : 'mild';
+      : sunDist <= effectiveCombustOrb * 0.45
+        ? 'deep'
+        : 'mild';
 
     const speed = rawLongitudes[key].speed;
     const meanSpd = Math.abs(MEAN_SPEED[key]);
@@ -1046,6 +1050,7 @@ export function calculateVedicKundali(params: {
 
     if (reasonsHi.length > 0) {
       pl.hasNeechaBhanga = true;
+      pl.neechaBhangaCount = reasonsHi.length;
       pl.neechaBhangaReasonHi = reasonsHi.slice(0, 2).join(' · ');
       pl.neechaBhangaReasonEn = reasonsEn.slice(0, 2).join(' · ');
       pl.dignityLabelHi = 'नीच भंग (संघर्ष से उत्कर्ष)';
@@ -1061,13 +1066,7 @@ export function calculateVedicKundali(params: {
       const b = taraPlanets[j];
       const sep = angularDistance(a.siderealLon, b.siderealLon);
       if (sep <= 1.0) {
-        // Surya Siddhanta / BPHS convention: Venus always wins; otherwise planet with lower sidereal longitude in forward motion wins
-        const aWins =
-          a.key === 'venus'
-            ? true
-            : b.key === 'venus'
-              ? false
-              : a.siderealLon < b.siderealLon;
+        const aWins = yuddhaFirstWins(a.key as OuterOrInnerPlanet, b.key as OuterOrInnerPlanet, jd);
         a.inGrahaYuddha = true;
         a.grahaYuddhaWithHi = b.nameHi;
         a.grahaYuddhaWinner = aWins;
@@ -1238,10 +1237,10 @@ export function calculateVedicKundali(params: {
     statusLabelHi: !isManglik
       ? 'मांगलिक दोष नहीं'
       : hasManglikMitigation
-      ? 'आंशिक मंगल योग (शास्त्रीय भंग)'
+      ? 'मंगल दोष कटा हुआ (भंग)'
       : 'मांगलिक योग उपस्थित',
     explanationHi: !isManglik
-      ? `मंगल आपकी कुंडली के ${mars.house}वें भाव (${mars.rashiNameHi}) में हैं। लग्न से 1, 2, 4, 7, 8 या 12वें भाव में न होने के कारण कुंडली मांगलिक दोष से मुक्त है।`
+      ? `मंगल आपकी कुंडली के ${mars.house}वें भाव (${mars.rashiNameHi}) में हैं। लग्न से 1, 4, 7, 8 या 12वें भाव में न होने के कारण कुंडली मांगलिक दोष से मुक्त है।`
       : hasManglikMitigation
       ? `मंगल ${mars.house}वें भाव (${mars.rashiNameHi}) में हैं, किंतु ${manglikEval.cancellationReasonsHi.join(' एवं ')} के कारण शास्त्रीय मांगलिक भंग (परिहार) बनता है और उग्र प्रभाव स्वतः शांत हो जाता है।`
       : `मंगल लग्न से ${mars.house}वें भाव (${mars.rashiNameHi}) में स्थित हैं। शास्त्रों में इसे मांगलिक योग कहा जाता है, जो उच्च ऊर्जा, स्पष्टवादिता और दृढ़ निश्चय दर्शाता है — भय की कोई आवश्यकता नहीं है।`,
@@ -1681,16 +1680,15 @@ function calculateKundaliDoshasCore(kundali: KundaliData): KundaliDoshReport {
   // --------------------------------------------------------------------------
   const manglikEval = evaluateManglikExceptions(kundali);
   const marsHouseFromLagna = manglikEval.marsHouseFromLagna;
-  const marsHouseFromMoon = manglikEval.marsHouseFromMoon;
   const isLagnaManglik = manglikEval.isLagnaManglik;
   const isChandraManglik = manglikEval.isMoonManglik;
 
   let mangalSeverity: DoshSeverity = 'none';
   let mangalSubtype: string | null = null;
-  let mangalExplanation = `मंगल आपकी कुंडली के ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में हैं और चन्द्र से ${marsHouseFromMoon}वें भाव में हैं। आपकी कुंडली मंगल दोष से पूर्णतः मुक्त है।`;
+  let mangalExplanation = manglikEval.summaryHi;
   let mangalRemedy = 'मंगल स्थिति संतुलित है; नियमित व्यायाम व सकारात्मक ऊर्जा का सदुपयोग लाभकारी रहेगा।';
 
-  if (manglikEval.isManglik) {
+  if (manglikEval.effectiveLevel !== 'none') {
     if (manglikEval.effectiveLevel === 'high') {
       mangalSeverity = 'high';
       mangalSubtype = isChandraManglik ? 'द्वि-मांगलिक (लग्न व चन्द्र)' : 'प्रबल लग्न मांगलिक';
@@ -1702,7 +1700,7 @@ function calculateKundaliDoshasCore(kundali: KundaliData): KundaliDoshReport {
     } else {
       mangalSeverity = 'mild';
       mangalSubtype = isLagnaManglik
-        ? 'आंशिक मांगलिक (शास्त्रीय भंग)'
+        ? 'मांगलिक, पर दोष कटा हुआ (भंग)'
         : 'केवल चन्द्र/शुक्र मांगलिक (सौम्य)';
       mangalExplanation = manglikEval.summaryHi;
     }
@@ -1718,7 +1716,7 @@ function calculateKundaliDoshasCore(kundali: KundaliData): KundaliDoshReport {
     severity: mangalSeverity,
     severityScore: SEVERITY_SCORE_MAP[mangalSeverity],
     severityLabelHi: SEVERITY_LABEL_MAP[mangalSeverity],
-    triggerDetailHi: `मंगल: लग्न से भाव ${marsHouseFromLagna} (${mars.rashiNameHi}, ${mars.degreeFormatted}) · चन्द्र से भाव ${marsHouseFromMoon} · शुक्र से भाव ${manglikEval.marsHouseFromVenus}`,
+    triggerDetailHi: `मंगल ${mars.rashiNameHi} ${mars.degreeFormatted}: ${manglikEval.byReferenceHi}`,
     explanationHi: mangalExplanation,
     remedyHi: mangalRemedy,
   });

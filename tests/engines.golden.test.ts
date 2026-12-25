@@ -505,8 +505,8 @@ test('11. Shodashvarga D3..D60, Sripati Bhava Chalit, Ashtakavarga Shodhana & Ka
   assert.ok(typeof londonKundali.julianDayUTC === 'number');
   assert.ok(typeof londonKundali.mcLon === 'number');
 
-  // Verify 13 BPHS divisions in VARGA_CHART_LIST & D60 Shashtiamsha Devata details
-  const expectedIds = ['D1', 'D2', 'D3', 'D4', 'D7', 'D9', 'D10', 'D12', 'D16', 'D24', 'D30', 'D60', 'chalit'];
+  // Verify every BPHS division shown in VARGA_CHART_LIST & D60 Shashtiamsha Devata details
+  const expectedIds = ['D1', 'D2', 'D3', 'D4', 'D7', 'D9', 'D10', 'D12', 'D16', 'D20', 'D24', 'D27', 'D30', 'D40', 'D45', 'D60', 'chalit'];
   assert.equal(VARGA_CHART_LIST.length, expectedIds.length);
   for (const id of expectedIds) {
     assert.ok(VARGA_CHART_LIST.some((v) => v.id === id), `Missing varga chart ${id}`);
@@ -519,7 +519,7 @@ test('11. Shodashvarga D3..D60, Sripati Bhava Chalit, Ashtakavarga Shodhana & Ka
     assert.equal(typeof pl.shashtiamshaBenefic, 'boolean');
   }
 
-  for (const id of ['D3', 'D4', 'D12', 'D16', 'D24', 'D30'] as const) {
+  for (const id of ['D3', 'D4', 'D12', 'D16', 'D20', 'D24', 'D27', 'D30', 'D40', 'D45'] as const) {
     const chart = computeVargaChart(londonKundali, id);
     assert.equal(chart.houses.length, 12);
     assert.equal(chart.placements.length, 9);

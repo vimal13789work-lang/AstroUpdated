@@ -197,10 +197,10 @@ test('Track D: Shastra weight calibration, conflict narrative, and intent-based 
     markAccuracyFeedbackSynced(syncedIds);
     assert.equal(getPendingAccuracyFeedback().length, 0);
 
-    const boosted = getCalibratedShastraWeight('kp', 1.0, { timeConfidenceLevel: 'high' });
+    const steady = getCalibratedShastraWeight('kp', 1.0, { timeConfidenceLevel: 'high' });
     const dampened = getCalibratedShastraWeight('kp', 1.0, { timeConfidenceLevel: 'low' });
-    assert.ok(boosted > 1.0, 'positive feedback raises calibrated weight');
-    assert.ok(dampened < boosted, 'low time confidence dampens time-sensitive system');
+    assert.equal(steady, 1, 'feedback is only a record and never changes a rule');
+    assert.ok(dampened < steady, 'low time confidence dampens time-sensitive system');
 
     const conflict = buildShastraConflictNarrative([
       { id: 'dasha', labelHi: 'दशा', labelEn: 'Dasha', score0to100: 84, horizon: 'long' },

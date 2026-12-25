@@ -1,6 +1,7 @@
 import { cityAtLocal, cityAtUtc } from './cityTime';
 import { attachMomentPlain, attachPanchangPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
+import { OBSERVANCE_RULE, lunarObservances, type LunarObservance, type ObservanceDay } from './observance';
 import {
   type PanchangMonthSystem,
   getPanchangRuleset,
@@ -924,6 +925,74 @@ export function formatLimbCountdownLabel(
   return hrs > 0 ? `${hrs} घं ${String(mins).padStart(2, '0')} मि शेष` : `${mins} मि शेष`;
 }
 
+const OBSERVANCE_NOTE_HI: Record<LunarObservance, string> = {
+  purnima: 'पूर्णिमा व्रत एवं पवित्र स्नान-दान पर्व',
+  amavasya: 'अमावस्या — पितृ तर्पण एवं दान पर्व',
+  ekadashi: 'पावन एकादशी व्रत',
+  pradosh: 'प्रदोष व्रत (भगवान शिव उपासना)',
+  vinayaka: 'विनायक चतुर्थी व्रत',
+  sankashti: 'संकष्टी श्री गणेश चतुर्थी',
+  shivaratri: 'मासिक शिवरात्रि',
+};
+
+const OBSERVANCE_TAG_HI: Record<LunarObservance, string> = {
+  purnima: 'पूर्णिमा',
+  amavasya: 'अमावस्या',
+  ekadashi: 'एकादशी',
+  pradosh: 'प्रदोष',
+  vinayaka: 'विनायक चतुर्थी',
+  sankashti: 'संकष्टी',
+  shivaratri: 'शिवरात्रि',
+};
+
+/** काल-निर्णय के लिए एक दिन: वही मिनट-गोलाई जो PanchangData में है */
+function observanceDay(cityStd: CityLocation, date: Date): ObservanceDay {
+  const [y, m, d] = [date.getFullYear(), date.getMonth() + 1, date.getDate()];
+  const city = cityAtLocal(cityStd, y, m, d);
+  const { sunriseMin, sunsetMin } = calculateSunTimes(y, m, d, city.lat, city.lon, city.tzOffset);
+  const midnightMs = Date.UTC(y, m - 1, d) - city.tzOffset * 3600000;
+  const sunrise = midnightMs + Math.round(sunriseMin) * 60000;
+  let moonrise: number | null | undefined;
+  return {
+    midnightMs,
+    sunrise,
+    sunset: midnightMs + Math.round(sunsetMin) * 60000,
+    nextSunrise: sunrise + 1440 * 60000,
+    // चन्द्रोदय सिर्फ़ संकष्टी के लिए चाहिए, इसलिए माँगने पर ही निकलता है
+    get moonriseMinutes() {
+      if (moonrise === undefined) {
+        const at = calculateMoonRiseSet(y, m, d, city.lat, city.lon, city.tzOffset).moonriseMin;
+        moonrise = at === null ? null : Math.round(at);
+      }
+      return moonrise;
+    },
+  };
+}
+
+/** इस तारीख को कौन से व्रत; सूर्योदय की तिथि से दो आगे तक कोई व्रत-तिथि न हो तो गणना नहीं */
+function observancesForDay(city: CityLocation, y: number, m: number, d: number, sunriseTithi: number): LunarObservance[] {
+  if (![0, 1, 2].some((n) => OBSERVANCE_RULE[((sunriseTithi - 1 + n) % 30) + 1])) return [];
+  const days = [-1, 0, 1].map((n) => observanceDay(city, new Date(y, m - 1, d + n)));
+  return lunarObservances(days).get(1) ?? [];
+}
+
+/** सूर्योदय से अगले सूर्योदय तक भद्रा (विष्टि करण) के सारे टुकड़े, मिनटों में */
+function findBhadraWindows(
+  year: number, month: number, day: number, tzOffset: number, fromMin: number, toMin: number
+): { start: number; end: number }[] {
+  const windows: { start: number; end: number }[] = [];
+  let at = fromMin;
+  while (at < toMin) {
+    const idx = getKaranaHalfTithiIndex(localMinutesToJD(year, month, day, at, tzOffset));
+    const { endMinutes } = findTransitionMinutes(year, month, day, tzOffset, at, getKaranaHalfTithiIndex);
+    const end = endMinutes ?? toMin;
+    // खोज सीमा से 2 मिनट आगे से चलती है; लिखा समय असली सीमा का रहे
+    if (getKaranaNameFromHalfTithi(idx) === 'विष्टि (भद्रा)') windows.push({ start: Math.round(at === fromMin ? at : at - 2), end });
+    at = Math.max(end, at) + 2;
+  }
+  return windows;
+}
+
 // ============================================================================
 // MAIN PANCHANG & FULL-DAY MUHURAT CALCULATOR
 // ============================================================================
@@ -1064,14 +1133,11 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
       : 'पाताल (हवन वर्जित)';
 
   // Special observance highlight (Ekadashi, Purnima, Amavasya, Pradosh, Sankashti/Vinayak Chaturthi, Shivratri)
-  let specialNoteHi: string | null = null;
-  if (tithiIdx === 14) specialNoteHi = 'पूर्णिमा व्रत एवं पवित्र स्नान-दान पर्व';
-  else if (tithiIdx === 29) specialNoteHi = 'अमावस्या — पितृ तर्पण एवं दान पर्व';
-  else if (tithiIdx === 10 || tithiIdx === 25) specialNoteHi = 'पावन एकादशी व्रत';
-  else if (tithiIdx === 12 || tithiIdx === 27) specialNoteHi = 'प्रदोष व्रत (भगवान शिव उपासना)';
-  else if (tithiIdx === 3) specialNoteHi = 'विनायक चतुर्थी व्रत';
-  else if (tithiIdx === 18) specialNoteHi = 'संकष्टी श्री गणेश चतुर्थी';
-  else if (tithiIdx === 28) specialNoteHi = 'मासिक शिवरात्रि';
+  // हर व्रत अपने काल से तय होता है (observance.ts), सिर्फ़ सूर्योदय की तिथि से नहीं
+  const observanceIds = observancesForDay(cityStd, year, month, day, tithiIdx + 1);
+  let specialNoteHi: string | null = observanceIds.length
+    ? observanceIds.map((id) => OBSERVANCE_NOTE_HI[id]).join(' · ')
+    : null;
   if (isAdhikMaas) {
     specialNoteHi = specialNoteHi
       ? `${specialNoteHi} · पुरुषोत्तम (अधिक) मास पुण्यकाल`
@@ -1393,34 +1459,21 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
     });
   });
 
-  // Add Bhadra if active in Karana 1 or 2
-  if (karanaName1 === 'विष्टि (भद्रा)' && karanaTrans1.endMinutes) {
+  // दिन में तीन करण आ सकते हैं, इसलिए सूर्योदय से अगले सूर्योदय तक की हर भद्रा
+  findBhadraWindows(year, month, day, city.tzOffset, sunriseMin, nextSunriseMinutes).forEach((w, i) => {
     ashubhKaals.push({
-      id: 'bhadra-1',
+      id: `bhadra-${i + 1}`,
       nameHi: 'भद्रा काल (विष्टि करण)',
       subtitleHi: 'करण दोष अवधि',
-      startMinutes: Math.round(sunriseMin),
-      endMinutes: karanaTrans1.endMinutes,
+      startMinutes: w.start,
+      endMinutes: w.end,
       quality: 'ashubh',
       qualityLabelHi: 'भद्रा वर्ज्य',
       descriptionHi: 'विष्टि करण अर्थात भद्रा व्याप्त है। विवाह, गृह प्रवेश, मुंडन व शुभ यात्रा इस समय वर्जित हैं।',
       suitableForHi: ['मांगलिक कार्य वर्जित'],
       categories: [],
     });
-  } else if (karanaName2 === 'विष्टि (भद्रा)' && karanaTrans1.endMinutes && karanaTrans2.endMinutes) {
-    ashubhKaals.push({
-      id: 'bhadra-2',
-      nameHi: 'भद्रा काल (विष्टि करण)',
-      subtitleHi: 'करण दोष अवधि',
-      startMinutes: karanaTrans1.endMinutes,
-      endMinutes: karanaTrans2.endMinutes,
-      quality: 'ashubh',
-      qualityLabelHi: 'भद्रा वर्ज्य',
-      descriptionHi: 'विष्टि करण अर्थात भद्रा व्याप्त है। इस अवधि में नवीन मांगलिक कार्य न करें।',
-      suitableForHi: ['मांगलिक कार्य वर्जित'],
-      categories: [],
-    });
-  }
+  });
 
   ashubhKaals.sort((a, b) => a.startMinutes - b.startMinutes);
 
@@ -1656,6 +1709,13 @@ export function generateHindiMonthGrid(
   const todayM = todayDate.getMonth();
   const todayD = todayDate.getDate();
 
+  // दोनों ओर एक-एक दिन ज़्यादा, ताकि किनारे के व्रत भी सही दिन पर पड़ें
+  const observed = lunarObservances(
+    Array.from({ length: totalCells + 2 }, (_, i) =>
+      observanceDay(city, new Date(year, monthIndex0, -startWeekday + i))
+    )
+  );
+
   for (let i = 0; i < totalCells; i++) {
     const cellDate = new Date(year, monthIndex0, 1 - startWeekday + i);
     const cy = cellDate.getFullYear();
@@ -1666,11 +1726,8 @@ export function generateHindiMonthGrid(
     const tIdx = getTithiIndex(jd);
     const tDisp = getTithiDisplay(tIdx);
 
-    let specialTagHi: string | null = null;
-    if (tIdx === 14) specialTagHi = 'पूर्णिमा';
-    else if (tIdx === 29) specialTagHi = 'अमावस्या';
-    else if (tIdx === 10 || tIdx === 25) specialTagHi = 'एकादशी';
-    else if (tIdx === 12 || tIdx === 27) specialTagHi = 'प्रदोष';
+    const special = observed.get(i + 1)?.[0];
+    const specialTagHi = special ? OBSERVANCE_TAG_HI[special] : null;
 
     cells.push({
       date: cellDate,
@@ -2421,6 +2478,12 @@ export function generateMonthlyLunarPhaseCalendar(
   let ekadashiCount = 0;
   let pradoshCount = 0;
 
+  const observed = lunarObservances(
+    Array.from({ length: totalCells + 2 }, (_, i) =>
+      observanceDay(cityStd, new Date(year, monthIndex0, -startWeekday + i))
+    )
+  );
+
   for (let i = 0; i < totalCells; i++) {
     const cellDate = new Date(year, monthIndex0, 1 - startWeekday + i);
     const cy = cellDate.getFullYear();
@@ -2467,24 +2530,26 @@ export function generateMonthlyLunarPhaseCalendar(
     let ritualCategory: LunarRitualCategory = 'regular';
     let ritualTagHi: string | null = null;
 
-    if (tithiNumber === 15 || syzygy?.type === 'purnima') {
+    // व्रत अपने काल से (observance.ts); पूर्ण/नया चाँद जिस दिन घटे वह भी चिह्नित रहे
+    const special = observed.get(i + 1) ?? [];
+    if (special.includes('purnima') || syzygy?.type === 'purnima') {
       ritualCategory = 'purnima';
-      ritualTagHi = 'पूर्णिमा';
-    } else if (tithiNumber === 30 || syzygy?.type === 'amavasya') {
+      ritualTagHi = OBSERVANCE_TAG_HI.purnima;
+    } else if (special.includes('amavasya') || syzygy?.type === 'amavasya') {
       ritualCategory = 'amavasya';
-      ritualTagHi = 'अमावस्या';
-    } else if (tithiNumber === 11 || tithiNumber === 26) {
+      ritualTagHi = OBSERVANCE_TAG_HI.amavasya;
+    } else if (special.includes('ekadashi')) {
       ritualCategory = 'ekadashi';
-      ritualTagHi = 'एकादशी';
+      ritualTagHi = OBSERVANCE_TAG_HI.ekadashi;
       if (isCurrentMonth) ekadashiCount += 1;
-    } else if (tithiNumber === 13 || tithiNumber === 28) {
+    } else if (special.includes('pradosh')) {
       ritualCategory = 'pradosh';
-      ritualTagHi = 'प्रदोष';
+      ritualTagHi = OBSERVANCE_TAG_HI.pradosh;
       if (isCurrentMonth) pradoshCount += 1;
-    } else if (tithiNumber === 4) {
+    } else if (special.includes('vinayaka')) {
       ritualCategory = 'chaturthi';
-      ritualTagHi = 'विनायक चतुर्थी';
-    } else if (tithiNumber === 19) {
+      ritualTagHi = OBSERVANCE_TAG_HI.vinayaka;
+    } else if (special.includes('sankashti')) {
       ritualCategory = 'chaturthi';
       ritualTagHi = 'संकष्टी चतुर्थी';
     } else if (tithiNumber === 8 || tithiNumber === 23) {
