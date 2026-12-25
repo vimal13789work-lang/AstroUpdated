@@ -5,7 +5,19 @@
     "nameEn": "Gaja Kesari Yoga",
     "categoryHi": "श्रेष्ठ शुभ राजयोग",
     "when": [
-      {"who": ["jupiter"], "need": "any", "from": "moon", "in": [1, 4, 7, 10]}
+      {
+        "who": [
+          "jupiter"
+        ],
+        "need": "any",
+        "from": "moon",
+        "in": [
+          1,
+          4,
+          7,
+          10
+        ]
+      }
     ],
     "textHi": {
       "yes": "गजकेसरी योग वैदिक ज्योतिष के सर्वाधिक प्रसिद्ध शुभ योगों में से एक है। यह तेजस्वी बुद्धि, समाज में सम्मान, नैतिक नेतृत्व, वाकपटुता और जीवन में दीर्घकालिक समृद्धि प्रदान करता है।",
@@ -16,10 +28,20 @@
       "no": "गुरुवार का स्वाध्याय और शांत मनन बृहस्पति व चन्द्र के सामंजस्य को बढ़ाता है।"
     },
     "plain": {
-      "effect": ["लोग आपकी समझ की कद्र करते हैं और मुश्किल में मदद मिल जाती है।", "People value your judgement and help arrives in hard times."],
-      "action": ["अपना ज्ञान दूसरों के काम में लगाएँ।", "Use your knowledge to help others."]
+      "effect": [
+        "लोग आपकी समझ की कद्र करते हैं और मुश्किल में मदद मिल जाती है।",
+        "People value your judgement and help arrives in hard times."
+      ],
+      "action": [
+        "अपना ज्ञान दूसरों के काम में लगाएँ।",
+        "Use your knowledge to help others."
+      ]
     },
-    "source": {"hi": "फलदीपिका, योग अध्याय (6)", "en": "Phaladeepika, ch. 6 (yogas)", "level": "chapter"}
+    "source": {
+      "hi": "फलदीपिका 6.14, 6.16",
+      "en": "Phaladeepika 6.14, 6.16",
+      "level": "verse"
+    }
   },
   {
     "id": "budh-aditya",
@@ -27,7 +49,16 @@
     "nameEn": "Budhaditya Yoga",
     "categoryHi": "बुद्धि एवं यश योग",
     "when": [
-      {"who": ["mercury"], "need": "any", "from": "sun", "in": [1]}
+      {
+        "who": [
+          "mercury"
+        ],
+        "need": "any",
+        "from": "sun",
+        "in": [
+          1
+        ]
+      }
     ],
     "textHi": {
       "yes": "सूर्य का तेज और बुध का विवेक मिलकर तीव्र विश्लेषण क्षमता, प्रशासनिक कुशलता, उच्च शिक्षा, प्रभावी संवाद और व्यवसाय या करियर में विशिष्ट पहचान दिलाते हैं।",
@@ -39,10 +70,20 @@
       "no": "नियमित अध्ययन और प्रातः सूर्य वंदना से बौद्धिक स्पष्टता सुदृढ़ रहती है।"
     },
     "plain": {
-      "effect": ["दिमाग तेज़ चलता है; पढ़ाई, हिसाब और बोलने वाले काम में फ़ायदा होता है।", "A sharp mind helps in study, accounts and speaking."],
-      "action": ["लिखने-बोलने का रोज़ अभ्यास रखें।", "Practise writing and speaking daily."]
+      "effect": [
+        "दिमाग तेज़ चलता है; पढ़ाई, हिसाब और बोलने वाले काम में फ़ायदा होता है।",
+        "A sharp mind helps in study, accounts and speaking."
+      ],
+      "action": [
+        "लिखने-बोलने का रोज़ अभ्यास रखें।",
+        "Practise writing and speaking daily."
+      ]
     },
-    "source": {"hi": "सारावली, दो ग्रहों की युति का अध्याय", "en": "Saravali, chapter on two-planet conjunctions", "level": "chapter"}
+    "source": {
+      "hi": "सारावली 15.4; बृहज्जातक 14.1; फलदीपिका 18.1",
+      "en": "Saravali 15.4; Brihat Jataka 14.1; Phaladeepika 18.1",
+      "level": "verse"
+    }
   },
   {
     "id": "kemadruma",
@@ -50,12 +91,71 @@
     "nameEn": "Kemadruma Yoga",
     "categoryHi": "चन्द्र मानसिक संवेदनशीलता योग",
     "when": [
-      {"who": ["mars", "mercury", "jupiter", "venus", "saturn"], "need": "none", "from": "moon", "in": [2, 12]}
+      {
+        "who": [
+          "mars",
+          "mercury",
+          "jupiter",
+          "venus",
+          "saturn"
+        ],
+        "need": "none",
+        "from": "moon",
+        "in": [
+          2,
+          12
+        ]
+      }
     ],
     "cancelIfAny": [
-      {"who": ["sun", "mars", "mercury", "jupiter", "venus", "saturn"], "need": "any", "from": "lagna", "in": [1, 4, 7, 10]},
-      {"who": ["mars", "mercury", "jupiter", "venus", "saturn"], "need": "any", "from": "moon", "in": [1, 4, 7, 10]},
-      {"who": ["moon"], "need": "any", "from": "jupiter", "in": [1, 5, 7, 9]}
+      {
+        "who": [
+          "sun",
+          "mars",
+          "mercury",
+          "jupiter",
+          "venus",
+          "saturn"
+        ],
+        "need": "any",
+        "from": "lagna",
+        "in": [
+          1,
+          4,
+          7,
+          10
+        ]
+      },
+      {
+        "who": [
+          "mars",
+          "mercury",
+          "jupiter",
+          "venus",
+          "saturn"
+        ],
+        "need": "any",
+        "from": "moon",
+        "in": [
+          1,
+          4,
+          7,
+          10
+        ]
+      },
+      {
+        "who": [
+          "moon"
+        ],
+        "need": "any",
+        "from": "jupiter",
+        "in": [
+          1,
+          5,
+          7,
+          9
+        ]
+      }
     ],
     "textHi": {
       "yes": "केमद्रुम योग कभी-कभी आंतरिक एकाकीपन, अधिक विचारशीलता या आर्थिक उतार-चढ़ाव की अनुभूति देता है; परंतु यह गहरी आत्मनिर्भरता और आध्यात्मिक परिपक्वता भी जगाता है।",
@@ -67,10 +167,20 @@
       "no": "चन्द्र बल स्वाभाविक रूप से समर्थ है।"
     },
     "plain": {
-      "effect": ["कभी-कभी अकेलापन या बिना वजह बेचैनी महसूस हो सकती है।", "You may sometimes feel lonely or restless."],
-      "action": ["अपनों से नियमित बात करें, मन की बात दबाएँ नहीं।", "Talk to loved ones regularly and do not bottle things up."]
+      "effect": [
+        "कभी-कभी अकेलापन या बिना वजह बेचैनी महसूस हो सकती है।",
+        "You may sometimes feel lonely or restless."
+      ],
+      "action": [
+        "अपनों से नियमित बात करें, मन की बात दबाएँ नहीं।",
+        "Talk to loved ones regularly and do not bottle things up."
+      ]
     },
-    "source": {"hi": "फलदीपिका, योग अध्याय (6)", "en": "Phaladeepika, ch. 6 (yogas)", "level": "chapter"}
+    "source": {
+      "hi": "फलदीपिका 6.5-7",
+      "en": "Phaladeepika 6.5-7",
+      "level": "verse"
+    }
   },
   {
     "id": "pancha-mahapurusha",
@@ -87,10 +197,20 @@
       "no": "अपने लग्नेश और दशमेश को सशक्त बनाए रखना श्रेष्ठ प्रगति का मार्ग है।"
     },
     "plain": {
-      "effect": ["किसी एक गुण में आप बहुतों से आगे निकल सकते हैं।", "You can stand out in one particular quality."],
-      "action": ["अपनी सबसे बड़ी खूबी चुनें और उसी पर मेहनत करें।", "Pick your best quality and work on it."]
+      "effect": [
+        "किसी एक गुण में आप बहुतों से आगे निकल सकते हैं।",
+        "You can stand out in one particular quality."
+      ],
+      "action": [
+        "अपनी सबसे बड़ी खूबी चुनें और उसी पर मेहनत करें।",
+        "Pick your best quality and work on it."
+      ]
     },
-    "source": {"hi": "फलदीपिका, योग अध्याय (6)", "en": "Phaladeepika, ch. 6 (yogas)", "level": "chapter"}
+    "source": {
+      "hi": "फलदीपिका 6.1-4",
+      "en": "Phaladeepika 6.1-4",
+      "level": "verse"
+    }
   },
   {
     "id": "ruchaka",
@@ -98,13 +218,38 @@
     "nameEn": "Ruchaka Mahapurusha Yoga",
     "partOf": "pancha-mahapurusha",
     "when": [
-      {"who": ["mars"], "need": "any", "from": "lagna", "in": [1, 4, 7, 10]},
-      {"who": ["mars"], "need": "any", "dignity": ["own", "exalted"]}
+      {
+        "who": [
+          "mars"
+        ],
+        "need": "any",
+        "from": "lagna",
+        "in": [
+          1,
+          4,
+          7,
+          10
+        ]
+      },
+      {
+        "who": [
+          "mars"
+        ],
+        "need": "any",
+        "dignity": [
+          "own",
+          "exalted"
+        ]
+      }
     ],
     "textHi": {
       "yes": "निर्भीक साहस, प्रशासनिक नेतृत्व और प्रबल संकल्प-शक्ति"
     },
-    "source": {"hi": "फलदीपिका, योग अध्याय (6)", "en": "Phaladeepika, ch. 6 (yogas)", "level": "chapter"}
+    "source": {
+      "hi": "फलदीपिका 6.1-2",
+      "en": "Phaladeepika 6.1-2",
+      "level": "verse"
+    }
   },
   {
     "id": "bhadra",
@@ -112,13 +257,38 @@
     "nameEn": "Bhadra Mahapurusha Yoga",
     "partOf": "pancha-mahapurusha",
     "when": [
-      {"who": ["mercury"], "need": "any", "from": "lagna", "in": [1, 4, 7, 10]},
-      {"who": ["mercury"], "need": "any", "dignity": ["own", "exalted"]}
+      {
+        "who": [
+          "mercury"
+        ],
+        "need": "any",
+        "from": "lagna",
+        "in": [
+          1,
+          4,
+          7,
+          10
+        ]
+      },
+      {
+        "who": [
+          "mercury"
+        ],
+        "need": "any",
+        "dignity": [
+          "own",
+          "exalted"
+        ]
+      }
     ],
     "textHi": {
       "yes": "तीक्ष्ण मेधा, वाक्-कौशल, व्यापारिक दक्षता और विवेक"
     },
-    "source": {"hi": "फलदीपिका, योग अध्याय (6)", "en": "Phaladeepika, ch. 6 (yogas)", "level": "chapter"}
+    "source": {
+      "hi": "फलदीपिका 6.1-2",
+      "en": "Phaladeepika 6.1-2",
+      "level": "verse"
+    }
   },
   {
     "id": "hamsa",
@@ -126,13 +296,38 @@
     "nameEn": "Hamsa Mahapurusha Yoga",
     "partOf": "pancha-mahapurusha",
     "when": [
-      {"who": ["jupiter"], "need": "any", "from": "lagna", "in": [1, 4, 7, 10]},
-      {"who": ["jupiter"], "need": "any", "dignity": ["own", "exalted"]}
+      {
+        "who": [
+          "jupiter"
+        ],
+        "need": "any",
+        "from": "lagna",
+        "in": [
+          1,
+          4,
+          7,
+          10
+        ]
+      },
+      {
+        "who": [
+          "jupiter"
+        ],
+        "need": "any",
+        "dignity": [
+          "own",
+          "exalted"
+        ]
+      }
     ],
     "textHi": {
       "yes": "उच्च प्रज्ञा, धर्मनिष्ठा, समाज में आदर और सात्त्विक समृद्धि"
     },
-    "source": {"hi": "फलदीपिका, योग अध्याय (6)", "en": "Phaladeepika, ch. 6 (yogas)", "level": "chapter"}
+    "source": {
+      "hi": "फलदीपिका 6.1, 6.3",
+      "en": "Phaladeepika 6.1, 6.3",
+      "level": "verse"
+    }
   },
   {
     "id": "malavya",
@@ -140,13 +335,38 @@
     "nameEn": "Malavya Mahapurusha Yoga",
     "partOf": "pancha-mahapurusha",
     "when": [
-      {"who": ["venus"], "need": "any", "from": "lagna", "in": [1, 4, 7, 10]},
-      {"who": ["venus"], "need": "any", "dignity": ["own", "exalted"]}
+      {
+        "who": [
+          "venus"
+        ],
+        "need": "any",
+        "from": "lagna",
+        "in": [
+          1,
+          4,
+          7,
+          10
+        ]
+      },
+      {
+        "who": [
+          "venus"
+        ],
+        "need": "any",
+        "dignity": [
+          "own",
+          "exalted"
+        ]
+      }
     ],
     "textHi": {
       "yes": "सौंदर्य बोध, कलात्मक प्रतिभा, वाहन-सुख और मधुर संबंध"
     },
-    "source": {"hi": "फलदीपिका, योग अध्याय (6)", "en": "Phaladeepika, ch. 6 (yogas)", "level": "chapter"}
+    "source": {
+      "hi": "फलदीपिका 6.1, 6.3",
+      "en": "Phaladeepika 6.1, 6.3",
+      "level": "verse"
+    }
   },
   {
     "id": "shasha",
@@ -154,13 +374,38 @@
     "nameEn": "Shasha Mahapurusha Yoga",
     "partOf": "pancha-mahapurusha",
     "when": [
-      {"who": ["saturn"], "need": "any", "from": "lagna", "in": [1, 4, 7, 10]},
-      {"who": ["saturn"], "need": "any", "dignity": ["own", "exalted"]}
+      {
+        "who": [
+          "saturn"
+        ],
+        "need": "any",
+        "from": "lagna",
+        "in": [
+          1,
+          4,
+          7,
+          10
+        ]
+      },
+      {
+        "who": [
+          "saturn"
+        ],
+        "need": "any",
+        "dignity": [
+          "own",
+          "exalted"
+        ]
+      }
     ],
     "textHi": {
       "yes": "अडिग अनुशासन, दीर्घकालिक राजयोग, न्यायप्रियता और जन-नेतृत्व"
     },
-    "source": {"hi": "फलदीपिका, योग अध्याय (6)", "en": "Phaladeepika, ch. 6 (yogas)", "level": "chapter"}
+    "source": {
+      "hi": "फलदीपिका 6.1, 6.4",
+      "en": "Phaladeepika 6.1, 6.4",
+      "level": "verse"
+    }
   },
   {
     "id": "dharma-karmadhipati",
@@ -177,10 +422,20 @@
       "no": "सत्कर्म और निरंतर कौशल-विकास से दशम भाव सदैव सुदृढ़ होता है।"
     },
     "plain": {
-      "effect": ["मेहनत और किस्मत साथ चलते हैं, इसलिए काम में तरक्की के मौके मिलते हैं।", "Effort and luck work together, bringing chances to rise at work."],
-      "action": ["ईमानदारी से काम करें और बड़ी ज़िम्मेदारी से न घबराएँ।", "Work honestly and accept bigger responsibility."]
+      "effect": [
+        "मेहनत और किस्मत साथ चलते हैं, इसलिए काम में तरक्की के मौके मिलते हैं।",
+        "Effort and luck work together, bringing chances to rise at work."
+      ],
+      "action": [
+        "ईमानदारी से काम करें और बड़ी ज़िम्मेदारी से न घबराएँ।",
+        "Work honestly and accept bigger responsibility."
+      ]
     },
-    "source": {"hi": "बृ.पा.हो.शा., राजयोग अध्याय", "en": "BPHS, chapter on Rajayogas", "level": "chapter"}
+    "source": {
+      "hi": "बृ.पा.हो.शा. 34.11-13, 39.37",
+      "en": "BPHS 34.11-13, 39.37",
+      "level": "verse"
+    }
   },
   {
     "id": "dhana-yoga",
@@ -196,10 +451,20 @@
       "yes": "आय का एक छोटा अंश नियमित बचत व सात्त्विक सेवा में लगाने से लक्ष्मी योग दीर्घकालिक रूप से स्थिर रहता है।"
     },
     "plain": {
-      "effect": ["कमाने और जोड़ने, दोनों की गुंजाइश अच्छी है।", "You have good scope both to earn and to save."],
-      "action": ["हर महीने बचत पहले निकालें, खर्च बाद में करें।", "Save first each month, spend later."]
+      "effect": [
+        "कमाने और जोड़ने, दोनों की गुंजाइश अच्छी है।",
+        "You have good scope both to earn and to save."
+      ],
+      "action": [
+        "हर महीने बचत पहले निकालें, खर्च बाद में करें।",
+        "Save first each month, spend later."
+      ]
     },
-    "source": {"hi": "बृ.पा.हो.शा., धनयोग अध्याय", "en": "BPHS, chapter on wealth yogas", "level": "chapter"}
+    "source": {
+      "hi": "बृ.पा.हो.शा. 13.4, 24.23, 24.59, 24.107, 24.122, 41.16",
+      "en": "BPHS 13.4, 24.23, 24.59, 24.107, 24.122, 41.16",
+      "level": "verse"
+    }
   },
   {
     "id": "chandra-mangal",
@@ -207,21 +472,40 @@
     "nameEn": "Chandra-Mangal Yoga",
     "categoryHi": "उद्यम एवं धन योग",
     "when": [
-      {"who": ["mars"], "need": "any", "from": "moon", "in": [1, 7]}
+      {
+        "who": [
+          "mars"
+        ],
+        "need": "any",
+        "from": "moon",
+        "in": [
+          1
+        ]
+      }
     ],
     "textHi": {
-      "yes": "यह योग त्वरित निर्णय-क्षमता, उद्यमिता, व्यावहारिक आर्थिक सूझबूझ और स्वयं के परिश्रम से धन अर्जित करने का प्रबल सामर्थ्य देता है।",
-      "no": "चन्द्र और मंगल के बीच प्रत्यक्ष युति या समसप्तक दृष्टि नहीं है।"
+      "yes": "यह युति साहस, मुकाबले की हिम्मत और धातु, औज़ार, मिट्टी या शिल्प के काम से कमाई देती है। माता से मतभेद और रक्त के रोग का ध्यान रखें।",
+      "no": "चन्द्र और मंगल एक राशि में नहीं हैं।"
     },
     "guidanceHi": {
-      "yes": "मन की तीव्र गति को संयम व दीर्घकालिक योजना से जोड़ने पर यह योग अद्भुत आर्थिक लाभ देता है।",
+      "yes": "हुनर और हाथ के काम से कमाई बढ़ती है; माता से बातचीत बनाए रखें।",
       "no": "व्यावसायिक निर्णयों में धैर्य और संतुलन बनाए रखें।"
     },
     "plain": {
-      "effect": ["पैसा कमाने की हिम्मत है, पर मन जल्दी गरम भी होता है।", "You have drive to earn, but your mood heats up fast."],
-      "action": ["पैसे के फ़ैसले एक रात रुककर लें।", "Sleep on money decisions."]
+      "effect": [
+        "हिम्मत अच्छी है और हाथ के हुनर से कमाई होती है; माता से मतभेद हो सकता है।",
+        "Good courage and earning through craft; there may be differences with mother."
+      ],
+      "action": [
+        "माता से बात बनाए रखें और हुनर पर मेहनत करें।",
+        "Stay close to your mother and work on your craft."
+      ]
     },
-    "source": {"hi": "परंपरा से; ग्रंथ का पाठ मिलाना बाकी", "en": "From tradition; text still to be checked", "level": "unchecked"}
+    "source": {
+      "hi": "सारावली 15.8; बृहज्जातक 14.2; फलदीपिका 18.2",
+      "en": "Saravali 15.8; Brihat Jataka 14.2; Phaladeepika 18.2",
+      "level": "verse"
+    }
   },
   {
     "id": "amala-yoga",
@@ -229,7 +513,34 @@
     "nameEn": "Amala Yoga",
     "categoryHi": "निर्मल यश एवं प्रतिष्ठा योग",
     "when": [
-      {"or": [{"who": ["jupiter", "venus", "mercury"], "need": "any", "from": "lagna", "in": [10]}, {"who": ["jupiter", "venus", "mercury"], "need": "any", "from": "moon", "in": [10]}]}
+      {
+        "or": [
+          {
+            "who": [
+              "jupiter",
+              "venus",
+              "mercury"
+            ],
+            "need": "any",
+            "from": "lagna",
+            "in": [
+              10
+            ]
+          },
+          {
+            "who": [
+              "jupiter",
+              "venus",
+              "mercury"
+            ],
+            "need": "any",
+            "from": "moon",
+            "in": [
+              10
+            ]
+          }
+        ]
+      }
     ],
     "textHi": {
       "yes": "“अमला” का अर्थ है निष्कलंक। यह योग स्वच्छ चरित्र, कार्यक्षेत्र में विश्वसनीय प्रतिष्ठा, नैतिक सम्मान और स्थायी कीर्ति प्रदान करता है।",
@@ -239,10 +550,20 @@
       "yes": "ईमानदारी, परोपकार और उच्च कार्य-गुणवत्ता इस योग की कीर्ति को चिरस्थायी बनाती है।"
     },
     "plain": {
-      "effect": ["अच्छे काम से साफ़ नाम बनता है जो लंबे समय टिकता है।", "Good work builds a clean name that lasts."],
-      "action": ["नाम बचाने वाले काम को जल्दी के फ़ायदे से ऊपर रखें।", "Put reputation above quick gain."]
+      "effect": [
+        "अच्छे काम से साफ़ नाम बनता है जो लंबे समय टिकता है।",
+        "Good work builds a clean name that lasts."
+      ],
+      "action": [
+        "नाम बचाने वाले काम को जल्दी के फ़ायदे से ऊपर रखें।",
+        "Put reputation above quick gain."
+      ]
     },
-    "source": {"hi": "फलदीपिका, योग अध्याय (6)", "en": "Phaladeepika, ch. 6 (yogas)", "level": "chapter"}
+    "source": {
+      "hi": "फलदीपिका 6.12, 6.19-20",
+      "en": "Phaladeepika 6.12, 6.19-20",
+      "level": "verse"
+    }
   },
   {
     "id": "adhi-yoga",
@@ -250,7 +571,20 @@
     "nameEn": "Adhi Yoga",
     "categoryHi": "नेतृत्व एवं सुख योग",
     "when": [
-      {"who": ["jupiter", "venus", "mercury"], "need": 2, "from": "moon", "in": [6, 7, 8]}
+      {
+        "who": [
+          "jupiter",
+          "venus",
+          "mercury"
+        ],
+        "need": 2,
+        "from": "moon",
+        "in": [
+          6,
+          7,
+          8
+        ]
+      }
     ],
     "textHi": {
       "yes": "अधि योग व्यक्ति को भरोसेमंद नेतृत्व, शत्रुओं पर सहज विजय, उत्तम स्वास्थ्य और जीवन में उच्च सम्मान व सुख-साधन प्रदान करता है।",
@@ -260,10 +594,20 @@
       "yes": "विश्वसनीय टीम और अनुशासित जीवनशैली से इस योग का लाभ कई गुना बढ़ता है।"
     },
     "plain": {
-      "effect": ["लोगों को साथ लेकर चलने और नेतृत्व करने की क्षमता है।", "You can lead and carry people along."],
-      "action": ["टीम या समाज के काम में आगे आएँ।", "Step forward in team or community work."]
+      "effect": [
+        "लोगों को साथ लेकर चलने और नेतृत्व करने की क्षमता है।",
+        "You can lead and carry people along."
+      ],
+      "action": [
+        "टीम या समाज के काम में आगे आएँ।",
+        "Step forward in team or community work."
+      ]
     },
-    "source": {"hi": "फलदीपिका, योग अध्याय (6)", "en": "Phaladeepika, ch. 6 (yogas)", "level": "chapter"}
+    "source": {
+      "hi": "फलदीपिका 6.42-43; सारावली 35.20-21",
+      "en": "Phaladeepika 6.42-43; Saravali 35.20-21",
+      "level": "verse"
+    }
   },
   {
     "id": "vipareeta-rajayoga",
@@ -279,10 +623,20 @@
       "yes": "चुनौतियों के समय घबराने के बजाय डटे रहना इस योग में अप्रत्याशित विजय का द्वार खोलता है।"
     },
     "plain": {
-      "effect": ["मुश्किल या नुकसान के बाद हालात आपके हक में पलट सकते हैं।", "After a setback, things can turn in your favour."],
-      "action": ["कठिन समय में हार न मानें, काम जारी रखें।", "Do not quit in a hard phase."]
+      "effect": [
+        "मुश्किल या नुकसान के बाद हालात आपके हक में पलट सकते हैं।",
+        "After a setback, things can turn in your favour."
+      ],
+      "action": [
+        "कठिन समय में हार न मानें, काम जारी रखें।",
+        "Do not quit in a hard phase."
+      ]
     },
-    "source": {"hi": "उत्तर कालामृत 4.22", "en": "Uttara Kalamrita 4.22", "level": "verse"}
+    "source": {
+      "hi": "उत्तर कालामृत 4.22",
+      "en": "Uttara Kalamrita 4.22",
+      "level": "verse"
+    }
   },
   {
     "id": "shakata-yoga",
@@ -290,10 +644,33 @@
     "nameEn": "Shakata Yoga",
     "categoryHi": "उतार-चढ़ाव परीक्षण योग",
     "when": [
-      {"who": ["jupiter"], "need": "any", "from": "moon", "in": [6, 8, 12]}
+      {
+        "who": [
+          "jupiter"
+        ],
+        "need": "any",
+        "from": "moon",
+        "in": [
+          6,
+          8,
+          12
+        ]
+      }
     ],
     "cancelIfAny": [
-      {"who": ["moon"], "need": "any", "from": "lagna", "in": [1, 4, 7, 10]}
+      {
+        "who": [
+          "moon"
+        ],
+        "need": "any",
+        "from": "lagna",
+        "in": [
+          1,
+          4,
+          7,
+          10
+        ]
+      }
     ],
     "textHi": {
       "yes": "शकट का अर्थ “पहिया” होता है — यह योग जीवन व आर्थिक गति में चक्रीय उतार-चढ़ाव देता है, जो धैर्य और आपातकालीन बचत से सहज ही नियंत्रित रहता है।",
@@ -305,10 +682,20 @@
       "no": "चन्द्र-गुरु प्रवाह सहज है।"
     },
     "plain": {
-      "effect": ["पैसे और किस्मत में उतार-चढ़ाव आ सकता है, हमेशा एक सा नहीं रहता।", "Money and luck can rise and fall."],
-      "action": ["अच्छे समय में कुछ महीनों का खर्च जोड़कर रखें।", "In good times, set aside a few months’ expenses."]
+      "effect": [
+        "पैसे और किस्मत में उतार-चढ़ाव आ सकता है, हमेशा एक सा नहीं रहता।",
+        "Money and luck can rise and fall."
+      ],
+      "action": [
+        "अच्छे समय में कुछ महीनों का खर्च जोड़कर रखें।",
+        "In good times, set aside a few months’ expenses."
+      ]
     },
-    "source": {"hi": "फलदीपिका, योग अध्याय (6)", "en": "Phaladeepika, ch. 6 (yogas)", "level": "chapter"}
+    "source": {
+      "hi": "फलदीपिका 6.14, 6.17",
+      "en": "Phaladeepika 6.14, 6.17",
+      "level": "verse"
+    }
   },
   {
     "id": "visha-yoga",
@@ -316,21 +703,40 @@
     "nameEn": "Shani-Chandra (Visha) Yoga",
     "categoryHi": "धैर्य एवं भावनात्मक गहराई योग",
     "when": [
-      {"who": ["saturn"], "need": "any", "from": "moon", "in": [1]}
+      {
+        "who": [
+          "saturn"
+        ],
+        "need": "any",
+        "from": "moon",
+        "in": [
+          1
+        ]
+      }
     ],
     "textHi": {
-      "yes": "यह योग मन को अत्यंत गंभीर, गहन चिंतनशील और जिम्मेदार बनाता है। कभी-कभी अनावश्यक चिंता या भावनात्मक संकोच आ सकता है, किंतु यही योग उच्च शोध, ध्यान और तपस्या में अद्भुत एकाग्रता भी देता है।",
-      "no": "शनि-चन्द्र की प्रत्यक्ष युति न होने से मन अपेक्षाकृत हल्का व आशावादी रहता है।"
+      "yes": "यह युति दूसरों पर निर्भरता, धन की कमी और हार का एहसास दे सकती है; फिर भी लोग पसंद करते हैं।",
+      "no": "शनि और चन्द्र एक राशि में नहीं हैं।"
     },
     "guidanceHi": {
       "yes": "प्रतिदिन प्राणायाम, भगवान शिव का जलाभिषेक और अपनी भावनाओं को विश्वसनीय प्रियजनों से साझा करना अत्यंत शुभकारी है।",
       "no": "मानसिक शांति हेतु नियमित ध्यान सदैव उत्तम है।"
     },
     "plain": {
-      "effect": ["मन कभी भारी या उदास महसूस कर सकता है और फ़ैसले टलते हैं।", "You may feel heavy at times and delay decisions."],
-      "action": ["दिनचर्या बाँधें और भरोसे के इंसान से बात करें।", "Keep a routine and talk to someone you trust."]
+      "effect": [
+        "कभी दूसरों के सहारे रहना पड़ता है और धन कम लगता है; लोग आपको पसंद करते हैं।",
+        "You may at times depend on others and feel short of money; people still like you."
+      ],
+      "action": [
+        "छोटी बचत रखें और अपने फ़ैसले धीरे-धीरे खुद लें।",
+        "Keep small savings and slowly take your own decisions."
+      ]
     },
-    "source": {"hi": "परंपरा से; ग्रंथ का पाठ मिलाना बाकी", "en": "From tradition; text still to be checked", "level": "unchecked"}
+    "source": {
+      "hi": "सारावली 15.12",
+      "en": "Saravali 15.12",
+      "level": "verse"
+    }
   },
   {
     "id": "neecha-bhanga",
@@ -347,10 +753,20 @@
       "no": "नीच या कमज़ोर ग्रह के क्षेत्र में अनुभवी मार्गदर्शक की सलाह और धैर्य सर्वोत्तम सुरक्षा है।"
     },
     "plain": {
-      "effect": ["शुरुआत में कमज़ोरी दिखी, वही आगे चलकर ताकत बन सकती है।", "An early weakness can later become a strength."],
-      "action": ["जिस काम में कमज़ोर हैं, उसी का अभ्यास करते रहें।", "Keep practising what you are weak at."]
+      "effect": [
+        "शुरुआत में कमज़ोरी दिखी, वही आगे चलकर ताकत बन सकती है।",
+        "An early weakness can later become a strength."
+      ],
+      "action": [
+        "जिस काम में कमज़ोर हैं, उसी का अभ्यास करते रहें।",
+        "Keep practising what you are weak at."
+      ]
     },
-    "source": {"hi": "फलदीपिका 7.26", "en": "Phaladeepika 7.26", "level": "verse"}
+    "source": {
+      "hi": "फलदीपिका 7.26-29",
+      "en": "Phaladeepika 7.26-29",
+      "level": "verse"
+    }
   },
   {
     "id": "parivartana-yoga",
@@ -370,9 +786,19 @@
       "no": "लग्नेश और दशमेश के आपसी बल पर ध्यान देना सर्वोत्तम है।"
     },
     "plain": {
-      "effect": ["ज़िंदगी के दो हिस्से एक-दूसरे की मदद करते हैं; एक सुधरे तो दूसरा भी सुधरता है।", "Two parts of life help each other; improving one lifts the other."],
-      "action": ["जो हिस्सा आसान लगे, पहले उसे सुधारें।", "Improve the easier area first."]
+      "effect": [
+        "ज़िंदगी के दो हिस्से एक-दूसरे की मदद करते हैं; एक सुधरे तो दूसरा भी सुधरता है।",
+        "Two parts of life help each other; improving one lifts the other."
+      ],
+      "action": [
+        "जो हिस्सा आसान लगे, पहले उसे सुधारें।",
+        "Improve the easier area first."
+      ]
     },
-    "source": {"hi": "फलदीपिका, योग अध्याय (6)", "en": "Phaladeepika, ch. 6 (yogas)", "level": "chapter"}
+    "source": {
+      "hi": "फलदीपिका 6.32",
+      "en": "Phaladeepika 6.32",
+      "level": "verse"
+    }
   }
 ]

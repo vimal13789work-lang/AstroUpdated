@@ -379,5 +379,287 @@
    "pdWeak": "20.20",
    "bp": "48.5-8"
   }
+ },
+ "antar": {
+  "sun-moon": {
+   "tone": "good",
+   "hi": "विरोधियों पर जीत, धन और सुख।",
+   "en": "Victory over rivals, wealth and happiness.",
+   "sv": "42.12",
+   "pd": "21.4"
+  },
+  "sun-mercury": {
+   "tone": "care",
+   "hi": "त्वचा और पेट की सेहत का ध्यान रखें।",
+   "en": "Look after skin and stomach.",
+   "sv": "42.14",
+   "pd": "21.9"
+  },
+  "sun-jupiter": {
+   "tone": "good",
+   "hi": "विरोध घटता है, धन आता है, पूजा और पुण्य में मन।",
+   "en": "Opposition falls, money comes, a mind for worship and good deeds.",
+   "sv": "42.15",
+   "pd": "21.7"
+  },
+  "sun-venus": {
+   "tone": "care",
+   "hi": "सिर का दर्द और सेहत; घर और धन सँभालें।",
+   "en": "Headache and health; look after home and money.",
+   "sv": "42.16",
+   "pd": "21.11"
+  },
+  "sun-saturn": {
+   "tone": "care",
+   "hi": "धन हानि और अधिकारियों से तनाव; खर्च रोकें।",
+   "en": "Loss of money and strain with authority; hold back spending.",
+   "sv": "42.17",
+   "pd": "21.8"
+  },
+  "moon-sun": {
+   "tone": "good",
+   "hi": "हिम्मत बढ़ती है, सरकार से मान और लाभ।",
+   "en": "Courage grows, honour and gain from government.",
+   "sv": "42.18",
+   "pd": "21.20"
+  },
+  "moon-mars": {
+   "tone": "care",
+   "hi": "पित्त और रक्त के रोग, आग और चोरी से सावधान।",
+   "en": "Beware of bile and blood trouble, fire and theft.",
+   "sv": "42.19",
+   "pd": "21.13"
+  },
+  "moon-mercury": {
+   "tone": "good",
+   "hi": "धन, वाहन और बहुत सुख; समझ साफ़ होती है।",
+   "en": "Wealth, vehicles and much happiness; clear thinking.",
+   "sv": "42.20",
+   "pd": "21.17"
+  },
+  "moon-jupiter": {
+   "tone": "good",
+   "hi": "नए कपड़े, गहने, मान और दान में मन।",
+   "en": "New clothes, jewels, honour and a mind for giving.",
+   "sv": "42.21",
+   "pd": "21.15"
+  },
+  "moon-venus": {
+   "tone": "good",
+   "hi": "सुख-साधन और लेन-देन से लाभ।",
+   "en": "Comforts and gains from dealings.",
+   "sv": "42.22",
+   "pd": "21.19"
+  },
+  "moon-saturn": {
+   "tone": "care",
+   "hi": "रोग, चिंता और अपनों से दूरी; सहारा माँगने में न झिझकें।",
+   "en": "Illness, worry and distance from dear ones; do not hesitate to seek support.",
+   "sv": "42.23",
+   "pd": "21.16"
+  },
+  "mars-sun": {
+   "tone": "good",
+   "hi": "मुकाबले में जीत, सरकार से मान और धन।",
+   "en": "Success in contests, honour from government and wealth.",
+   "sv": "42.24",
+   "pd": "21.28"
+  },
+  "mars-moon": {
+   "tone": "good",
+   "hi": "कई तरह से धन, गहने और सुख।",
+   "en": "Money in many ways, jewels and happiness.",
+   "sv": "42.25",
+   "pd": "21.29"
+  },
+  "mars-mercury": {
+   "tone": "care",
+   "hi": "चोरी, विरोधी और धन हानि से सावधान।",
+   "en": "Beware of theft, rivals and loss of money.",
+   "sv": "42.26",
+   "pd": "21.25"
+  },
+  "mars-jupiter": {
+   "tone": "good",
+   "hi": "पुण्य के काम, तीर्थ और अच्छा आचरण।",
+   "en": "Good deeds, pilgrimage and right conduct.",
+   "sv": "42.27",
+   "pd": "21.23"
+  },
+  "mars-venus": {
+   "tone": "care",
+   "hi": "झगड़ा, धन हानि और घर से दूरी।",
+   "en": "Quarrels, loss of money and living away.",
+   "sv": "42.28",
+   "pd": "21.27"
+  },
+  "mars-saturn": {
+   "tone": "care",
+   "hi": "एक के बाद एक परेशानी, धन हानि; बड़ा जोखिम न लें।",
+   "en": "Trouble after trouble, loss of money; take no big risk.",
+   "sv": "42.29",
+   "pd": "21.24"
+  },
+  "mercury-sun": {
+   "tone": "good",
+   "hi": "अचानक धन, सोना, वाहन और मान।",
+   "en": "Sudden wealth, gold, vehicles and honour.",
+   "sv": "42.30",
+   "pd": "21.60"
+  },
+  "mercury-moon": {
+   "tone": "care",
+   "hi": "त्वचा के रोग और सेहत का ध्यान रखें।",
+   "en": "Look after skin trouble and health.",
+   "sv": "42.31",
+   "pd": "21.61"
+  },
+  "mercury-mars": {
+   "tone": "care",
+   "hi": "वात रोग और परेशानी; पद सँभालें।",
+   "en": "Wind disorders and trouble; guard your position.",
+   "sv": "42.32",
+   "pd": "21.62"
+  },
+  "mercury-jupiter": {
+   "tone": "good",
+   "hi": "रोग और विरोध से छुटकारा, सरकार से मान।",
+   "en": "Relief from illness and opposition, honour from government.",
+   "sv": "42.33",
+   "pd": "21.64"
+  },
+  "mercury-venus": {
+   "tone": "good",
+   "hi": "पूजा, बड़ों का आदर, कपड़े और गहने।",
+   "en": "Worship, respect for elders, clothes and jewels.",
+   "sv": "42.34",
+   "pd": "21.59"
+  },
+  "mercury-saturn": {
+   "tone": "care",
+   "hi": "धन हानि और काम में रुकावट; नियम न छोड़ें।",
+   "en": "Loss of money and blocked work; keep to right conduct.",
+   "sv": "42.35",
+   "pd": "21.65"
+  },
+  "jupiter-sun": {
+   "tone": "good",
+   "hi": "जीत, सरकार से मान और सुख।",
+   "en": "Victory, honour from government and happiness.",
+   "sv": "42.36",
+   "pd": "21.44"
+  },
+  "jupiter-moon": {
+   "tone": "good",
+   "hi": "हर ओर बढ़त, विरोध घटता है, धन लाभ।",
+   "en": "Growth all round, less opposition, gain of wealth.",
+   "sv": "42.37",
+   "pd": "21.45"
+  },
+  "jupiter-mars": {
+   "tone": "good",
+   "hi": "हिम्मत से जीत, नाम और सुख।",
+   "en": "Victory by courage, fame and happiness.",
+   "sv": "42.38",
+   "pd": "21.46"
+  },
+  "jupiter-mercury": {
+   "tone": "good",
+   "hi": "मित्र, सुख और पूजा में मन; बुरी लत से दूर रहें।",
+   "en": "Friends, happiness and worship; stay away from bad habits.",
+   "sv": "42.39",
+   "pd": "21.41"
+  },
+  "jupiter-saturn": {
+   "tone": "care",
+   "hi": "नशे, जुए और फ़िज़ूल खर्च से बचें।",
+   "en": "Avoid drink, gambling and needless spending.",
+   "sv": "42.41",
+   "pd": "21.40"
+  },
+  "venus-sun": {
+   "tone": "care",
+   "hi": "आँख और पेट का ध्यान रखें, अधिकारियों से सावधानी।",
+   "en": "Mind the eyes and stomach; be careful with authority.",
+   "sv": "42.42",
+   "pd": "21.76"
+  },
+  "venus-moon": {
+   "tone": "care",
+   "hi": "सिर, दाँत और पित्त के रोग से सावधान।",
+   "en": "Beware of trouble in head and teeth, and bile.",
+   "sv": "42.43",
+   "pd": "21.77"
+  },
+  "venus-mars": {
+   "tone": "mixed",
+   "hi": "ज़मीन का लाभ; रक्त और पित्त का ध्यान रखें।",
+   "en": "Gain of land; look after blood and bile.",
+   "sv": "42.44",
+   "pd": "21.78"
+  },
+  "venus-mercury": {
+   "tone": "good",
+   "hi": "सुख, इच्छा पूरी और नाम।",
+   "en": "Happiness, wishes fulfilled and fame.",
+   "sv": "42.45",
+   "pd": "21.82"
+  },
+  "venus-jupiter": {
+   "tone": "good",
+   "hi": "अच्छे गुण, धन, परिवार का सुख और अधिकार।",
+   "en": "Good qualities, wealth, family joy and authority.",
+   "sv": "42.46",
+   "pd": "21.80"
+  },
+  "venus-saturn": {
+   "tone": "good",
+   "hi": "समाज या नगर में मान और अधिकार, विरोध घटता है।",
+   "en": "Respect and authority in society, less opposition.",
+   "sv": "42.47",
+   "pd": "21.81"
+  },
+  "saturn-sun": {
+   "tone": "care",
+   "hi": "धन हानि और विरोधी; परिवार की सेहत देखें।",
+   "en": "Loss of money and rivals; watch the family’s health.",
+   "sv": "42.48",
+   "pd": "21.52"
+  },
+  "saturn-moon": {
+   "tone": "care",
+   "hi": "अपनों से दूरी और चिंता; साथी का ध्यान रखें।",
+   "en": "Distance from dear ones and worry; care for the partner.",
+   "sv": "42.49",
+   "pd": "21.53"
+  },
+  "saturn-mars": {
+   "tone": "care",
+   "hi": "जगह या पद बदलना, झगड़े और रोग से सावधान।",
+   "en": "Change of place or post; beware of quarrels and illness.",
+   "sv": "42.50",
+   "pd": "21.54"
+  },
+  "saturn-mercury": {
+   "tone": "good",
+   "hi": "भाग्य, सुख, सफलता और धन।",
+   "en": "Fortune, happiness, success and wealth.",
+   "sv": "42.51",
+   "pd": "21.49"
+  },
+  "saturn-jupiter": {
+   "tone": "good",
+   "hi": "ऊँचा पद, घर-परिवार का सुख और धन।",
+   "en": "High position, joy of home and family, wealth.",
+   "sv": "42.52",
+   "pd": "21.56"
+  },
+  "saturn-venus": {
+   "tone": "good",
+   "hi": "मित्र, परिवार का सुख, नाम और धन।",
+   "en": "Friends, family joy, fame and wealth.",
+   "sv": "42.53",
+   "pd": "21.51"
+  }
  }
 }

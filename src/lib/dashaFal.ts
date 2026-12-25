@@ -4,6 +4,7 @@
  *  - 2, 3, 6, 7, 8, 11, 12 के स्वामी बली हों तो दोनों ग्रंथ टकराते हैं; वहाँ फल नहीं, यही बात लिखी जाती है
  */
 import data from '../data/rules/dasha.json';
+import type { RuleTone } from './bookRules';
 import type { BookCode } from './grahaBhava';
 import { RASHI_LORD_KEY } from './jyotishCore';
 import { buildNormalizedPlanetMap } from './planetNormalizer';
@@ -12,13 +13,15 @@ import type { KundaliData, PlanetKey } from './vedicKundali';
 export interface DashaLine { hi: string; en: string; books: BookCode[] }
 interface PlanetRule { good: DashaLine; weak: DashaLine; pd: string; bp: string }
 interface LordRule { good: DashaLine | null; weak: DashaLine; pdGood: string; pdWeak: string; bp: string }
-export const DASHA_RULES = data as unknown as { planets: Record<PlanetKey, PlanetRule>; lords: Record<string, LordRule> };
+export interface AntarRule { tone: RuleTone; hi: string; en: string; sv: string; pd: string }
+export const DASHA_RULES = data as unknown as { planets: Record<PlanetKey, PlanetRule>; lords: Record<string, LordRule>; antar: Record<string, AntarRule> };
 
 const okLine = (l: DashaLine | null) => l === null || Boolean(l.hi && l.en && l.books.length);
 if (
   Object.keys(DASHA_RULES.planets).length !== 9 || Object.keys(DASHA_RULES.lords).length !== 12 ||
   !Object.values(DASHA_RULES.planets).every((p) => p.good && p.weak && okLine(p.good) && okLine(p.weak)) ||
-  !Object.values(DASHA_RULES.lords).every((p) => p.weak && okLine(p.good) && okLine(p.weak))
+  !Object.values(DASHA_RULES.lords).every((p) => p.weak && okLine(p.good) && okLine(p.weak)) ||
+  !Object.values(DASHA_RULES.antar).every((a) => a.hi && a.en && a.sv && a.pd && ['good', 'mixed', 'care'].includes(a.tone))
 ) throw new Error('dasha.json is wrong');
 
 export type DashaState = 'good' | 'mixed' | 'weak';
@@ -80,3 +83,9 @@ export function antarRelation(k: KundaliData, maha: PlanetKey, antar: PlanetKey)
   const count = ((houseOf(k, antar) - houseOf(k, maha) + 12) % 12) + 1;
   return { count, good: ![6, 8, 12].includes(count) };
 }
+
+/**
+ * अन्तर्दशा का फल: सारावली 42.12-53 और फलदीपिका 21 जहाँ एक बात कहें (40 जोड़ियाँ)।
+ * सूर्य-मंगल और गुरु-शुक्र पर दोनों टकराते हैं; राहु-केतु सारावली में नहीं हैं।
+ */
+export const antarFal = (maha: PlanetKey, antar: PlanetKey): AntarRule | null => DASHA_RULES.antar[`${maha}-${antar}`] ?? null;

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
-import { antarRelation, dashaFal, type DashaLine, type DashaState } from '../../lib/dashaFal';
+import { antarFal, antarRelation, dashaFal, type DashaLine, type DashaState } from '../../lib/dashaFal';
 import { BOOK_NAME } from '../../lib/grahaBhava';
 import { PLANET_NAMES_EN, PLANET_NAMES_HI } from '../../lib/jyotishCore';
 import type { PlanetKey } from '../../lib/vedicKundali';
@@ -22,6 +22,7 @@ export const DashaFalCard: React.FC = () => {
   const antar = dasha.activeAntardasha.planet.key as PlanetKey;
   const fal = useMemo(() => dashaFal(kundali, maha), [kundali, maha]);
   const rel = useMemo(() => antarRelation(kundali, maha, antar), [kundali, maha, antar]);
+  const sub = antarFal(maha, antar);
   const name = (p: PlanetKey) => (isEn ? PLANET_NAMES_EN[p] : PLANET_NAMES_HI[p]);
   const soft = 'text-light-on-surface-variant dark:text-dark-on-surface-variant';
   const Item = ({ line, refs }: { line: DashaLine; refs: { pd: string; bp: string } }) => (
@@ -56,6 +57,14 @@ export const DashaFalCard: React.FC = () => {
       {rel && (
         <div className="border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 pt-2">
           <strong>{isEn ? `${name(antar)} sub-period now` : `अभी ${name(antar)} की अन्तर्दशा`}</strong>
+          {sub ? (
+            <>
+              <p>{isEn ? sub.en : sub.hi}</p>
+              <p className={`text-label-sm ${soft}`}>{`${BOOK_NAME.SV[l]} ${sub.sv}; ${BOOK_NAME.PD[l]} ${sub.pd}`}</p>
+            </>
+          ) : (
+            <p className={soft}>{isEn ? 'No result here that two texts agree on.' : 'इस जोड़ी पर दो ग्रंथों में मेल नहीं मिला, इसलिए फल नहीं दिखाया।'}</p>
+          )}
           <p>
             {isEn
               ? `${name(antar)} is ${rel.count} places from ${name(maha)}: ${rel.good ? 'the two work together.' : 'some strain; go slowly.'}`

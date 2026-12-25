@@ -1209,18 +1209,18 @@ export function calculateVedicKundali(params: {
       : 'केंद्र भाव के स्वामियों के अनुरूप नियमित कर्म करने से जीवन में स्थिर उन्नति मिलती है।',
   });
 
-  // 4. Chandra-Mangal Yoga (Moon + Mars conjunct or 7th mutual aspect)
+  // 4. Chandra-Mangal Yoga (एक राशि में; सारावली 15.8, बृहज्जातक 14.2, फलदीपिका 18.2)
   const marsFromMoon = getHouseFromSign(mars.rashiIndex, moon.rashiIndex);
-  const hasChandraMangal = marsFromMoon === 1 || marsFromMoon === 7;
+  const hasChandraMangal = marsFromMoon === 1;
   yogasAndChecks.push({
     id: 'chandra-mangal',
     nameHi: 'चन्द्र-मंगल योग',
     present: hasChandraMangal,
     category: 'shubh',
-    statusLabelHi: hasChandraMangal ? 'सक्रिय धन योग' : 'उपस्थित नहीं',
+    statusLabelHi: hasChandraMangal ? 'सक्रिय' : 'उपस्थित नहीं',
     explanationHi: hasChandraMangal
-      ? `चन्द्र और मंगल का सीधा संबंध (भाव ${moon.house} व ${mars.house}) उद्यमशीलता, व्यावहारिक साहस और आर्थिक उन्नति का सुंदर संकेत देता है।`
-      : 'चन्द्र और मंगल की सीधी युति या समसप्तक दृष्टि नहीं है, जिससे भावनात्मक संतुलन शांत रहता है।',
+      ? `चन्द्र और मंगल भाव ${moon.house} में साथ हैं: साहस, और धातु, औज़ार या शिल्प के काम से कमाई।`
+      : 'चन्द्र और मंगल एक राशि में नहीं हैं।',
     adviceHi: hasChandraMangal
       ? 'ऊर्जा को व्यवसाय, निवेश या रचनात्मक लक्ष्यों में लगाएँ और त्वरित क्रोध से बचें।'
       : 'धैर्यपूर्ण आर्थिक बचत और शांत निर्णय शैली सर्वोत्तम परिणाम देती है।',

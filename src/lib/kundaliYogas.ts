@@ -320,11 +320,9 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
   const lord11 = getHouseLord(11);
   const dhanaMatches: string[] = [];
 
-  if (lord2.key !== lord11.key && lord2.rashiIndex === lord11.rashiIndex) {
+  // पाराशर 13.4: धनेश-लाभेश की युति केंद्र या त्रिकोण में; अदला-बदली 13.4, 24.23, 24.122; त्रिकोण स्वामी 24.59, 24.107, 41.16
+  if (lord2.key !== lord11.key && lord2.rashiIndex === lord11.rashiIndex && [1, 4, 5, 7, 9, 10].includes(lord2.house)) {
     dhanaMatches.push(`धनेश ${lord2.nameHi} व लाभेश ${lord11.nameHi} भाव ${lord2.house} में साथ`);
-  }
-  if (lord1.key !== lord11.key && lord1.rashiIndex === lord11.rashiIndex) {
-    dhanaMatches.push(`लग्नेश ${lord1.nameHi} व लाभेश ${lord11.nameHi} की युति`);
   }
   if (lord2.house === 11 || lord11.house === 2) {
     dhanaMatches.push(
@@ -373,9 +371,7 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
     statusLabelHi: chandraMangalPresent ? 'सक्रिय' : 'अनुपस्थित',
     planetsInvolvedHi: ['चन्द्र', 'मंगल'],
     formationDetailHi: chandraMangalPresent
-      ? cmRel === 1
-        ? `चन्द्र व मंगल दोनों भाव ${moon.house} (${moon.rashiNameHi}) में युति में हैं।`
-        : `चन्द्र (भाव ${moon.house}) और मंगल (भाव ${mars.house}) परस्पर सप्तम दृष्टि संबंध में हैं।`
+      ? `चन्द्र व मंगल दोनों भाव ${moon.house} (${moon.rashiNameHi}) में युति में हैं।`
       : `चन्द्र (${moon.rashiNameHi}) से मंगल ${cmRel}वें स्थान पर हैं।`,
   });
 

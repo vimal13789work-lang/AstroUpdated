@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { INDIAN_CITIES } from '../src/data/indianCities';
-import { antarRelation, DASHA_RULES, dashaFal, dashaState } from '../src/lib/dashaFal';
+import { antarFal, antarRelation, DASHA_RULES, dashaFal, dashaState } from '../src/lib/dashaFal';
 import { calculateVedicKundali, type PlanetKey } from '../src/lib/vedicKundali';
 
 const city = INDIAN_CITIES.find((c) => c.id === 'delhi')!;
@@ -31,4 +31,13 @@ test('State follows house, dignity and combustion; every chart gets lines', () =
   }
   console.log(seen);
   assert.ok(seen.good > 100 && seen.weak > 100 && seen.mixed > 5);
+});
+
+test('Sub-period results: 40 pairs both texts agree on; disputed pairs and nodes stay empty', () => {
+  assert.equal(Object.keys(DASHA_RULES.antar).length, 40);
+  assert.equal(antarFal('sun', 'mars'), null);
+  assert.equal(antarFal('jupiter', 'venus'), null);
+  assert.equal(antarFal('rahu', 'moon'), null);
+  assert.equal(antarFal('saturn', 'venus')!.sv, '42.53');
+  for (const pair of Object.keys(DASHA_RULES.antar)) assert.ok(pair.split('-').every((p) => KEYS.slice(0, 7).includes(p as PlanetKey)) && new Set(pair.split('-')).size === 2, pair);
 });

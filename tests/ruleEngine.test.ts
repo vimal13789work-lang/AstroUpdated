@@ -23,10 +23,12 @@ const BEFORE: Record<string, number> = {
   "amala-yoga:partial": 38,
   "budh-aditya:full": 56,
   "budh-aditya:partial": 98,
-  "chandra-mangal:full": 33,
-  "chandra-mangal:partial": 16,
-  "dhana-yoga:full": 63,
-  "dhana-yoga:partial": 103,
+  // सिर्फ़ युति से (सारावली 15.8); पहले 33 और 16
+  "chandra-mangal:full": 14,
+  "chandra-mangal:partial": 8,
+  // पाराशर 13.4 की शर्त से; पहले 63 और 103
+  "dhana-yoga:full": 31,
+  "dhana-yoga:partial": 99,
   "dharma-karmadhipati:full": 36,
   "dharma-karmadhipati:partial": 54,
   "gaja-kesari:full": 52,
