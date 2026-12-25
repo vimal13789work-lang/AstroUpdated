@@ -634,7 +634,7 @@ function generateOfflineAcharyaQaCore(
       `Evaluated Dasha: ${resolvedPeriod.mahaHi} MD (${mdFunc?.roleLabelEn || 'Active'}) / ${resolvedPeriod.antarHi} AD (${adFunc?.roleLabelEn || 'Sub-lord'}) through ${resolvedPeriod.endStrHi}`,
       `6-Fold Shadbala Peak: ${strongestSb.nameEn} (${strongestSb.totalRupas} Rupas, ${Math.round(strongestSb.strengthRatio * 100)}% BPHS min) · Needs support: ${weakestSb.nameEn} (${weakestSb.totalRupas}R)`,
       `Functional Map: ${yogakarakaNamesEn ? `Yogakaraka ${yogakarakaNamesEn} · ` : ''}Badhakesh H${functional.badhakaHouse}: ${functional.badhakeshNameEn} · Top SAV: ${topHousesStr}`,
-      `D9 & KP Verdict: ${kpReport.favorableYesNoVerdict ? 'KP Ruling Planets support manifestation' : 'Steady methodical effort advised'} (${kpReport.confidenceScore}% KP sync)`,
+      `D9 & KP Verdict: ${{ yes: 'KP supports it', mixed: 'KP is mixed', no: 'KP shows obstacles' }[kpReport.answer]}`,
     ];
     if (vargottamaPlanets.length > 0 || pushkaraPlanets.length > 0) {
       chartFactors.push(
@@ -706,7 +706,7 @@ function generateOfflineAcharyaQaCore(
     `लग्न: ${lagna} (लग्नेश: ${lagnaLord}) · चन्द्र राशि: ${moonRashi} (${nakshatra})`,
     `मूल्यांकित दशा: ${resolvedPeriod.mahaHi} महादशा (${mdFunc?.roleLabelHi || 'सक्रिय'}) में ${resolvedPeriod.antarHi} अन्तर्दशा (${resolvedPeriod.endStrHi} तक)`,
     `षड्बल शिखर: ${strongestSb.nameHi} (${strongestSb.totalRupas} रूप, मानक का ${Math.round(strongestSb.strengthRatio * 100)}%) · न्यून बल: ${weakestSb.nameHi} (${weakestSb.totalRupas} रूप)`,
-    `D9/D10 व KP संकेतक: D10 लग्न ${RASHI_NAMES_HI[d10LagnaIdx]} · KP रूलिंग सहमति ${kpReport.confidenceScore}% · शीर्ष SAV: ${topHousesStr}`,
+    `D9/D10 व KP संकेतक: D10 लग्न ${RASHI_NAMES_HI[d10LagnaIdx]} · KP: ${{ yes: 'पक्ष में', mixed: 'मिला-जुला', no: 'रुकावट' }[kpReport.answer]} · शीर्ष SAV: ${topHousesStr}`,
   ];
   if (vargottamaPlanets.length > 0 || pushkaraPlanets.length > 0) {
     chartFactors.push(

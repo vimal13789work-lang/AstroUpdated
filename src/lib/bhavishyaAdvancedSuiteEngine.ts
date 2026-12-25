@@ -32,8 +32,10 @@ import {
 import { calculateJaiminiProfile } from './jaiminiSutramEngine';
 import {
   calculateLiveKPRulingPlanets,
+  KP_ANSWER_SCORE,
   evaluateKPHorarySeed,
   type KPHorarySeedResult,
+  type KPQuestion,
   type LiveKPRulingPlanetsResult,
 } from './kpAstrologyEngine';
 import {
@@ -97,24 +99,7 @@ function hashStringToInt(input: string): number {
 // 1. UNIFIED CUSTOM-QUESTION PRASHNA EVALUATOR
 // ============================================================================
 
-export type PrashnaTopicId =
-  | 'general'
-  | 'career'
-  | 'wealth'
-  | 'marriage'
-  | 'property'
-  | 'health'
-  | 'travel';
-
-const PRASHNA_TOPIC_HOUSES: Record<PrashnaTopicId, number[]> = {
-  general: [1, 5, 9, 11],
-  career: [2, 6, 10, 11],
-  wealth: [2, 6, 9, 11],
-  marriage: [2, 5, 7, 11],
-  property: [2, 4, 11],
-  health: [1, 5, 11],
-  travel: [3, 9, 12],
-};
+export type PrashnaTopicId = KPQuestion;
 
 export interface UnifiedPrashnaResult {
   question: string;
@@ -148,13 +133,14 @@ export function evaluateUnifiedPrashnaQuestion(params: {
   kundali: KundaliData;
   pakshiSchedule: PanchapakshiSchedule;
   activeNostril: 'left' | 'right';
-  refDate: Date;
+  /** जिस पल सवाल पूछा और जिस जगह से; जन्म का शहर या चुनी हुई तारीख नहीं */
+  askedAt: Date;
+  city: CityLocation;
 }): UnifiedPrashnaResult {
-  const { question, topic, seedNumber, kundali, pakshiSchedule, activeNostril, refDate } = params;
-  const targetHouses = PRASHNA_TOPIC_HOUSES[topic] ?? [1, 5, 9, 11];
+  const { question, topic, seedNumber, kundali, pakshiSchedule, activeNostril, askedAt, city } = params;
 
   // 1. KP Horary 1-249
-  const kpHorary = evaluateKPHorarySeed(seedNumber, kundali, refDate, targetHouses);
+  const kpHorary = evaluateKPHorarySeed(seedNumber, city, askedAt, topic);
 
   // 2. Ramal Prashnavali (3 dice seeded deterministically from question + seed)
   const h = hashStringToInt(`${question.trim().toLowerCase()}|${seedNumber}|${topic}`);
@@ -174,66 +160,26 @@ export function evaluateUnifiedPrashnaQuestion(params: {
   const swaraAdj = activeNostril === 'left' ? 6 : 4;
   const pakshiScore = clamp(Math.round(birdPct * 0.78 + 16 + swaraAdj), 25, 95);
 
-  const unifiedScore = clamp(
-    Math.round(
-      kpHorary.horaryScore * 0.38 +
-        ramalScore * 0.24 +
-        shalakaScore * 0.22 +
-        pakshiScore * 0.16
-    ),
-    30,
-    95
-  );
-
-  const verdictTier: UnifiedPrashnaResult['verdictTier'] =
-    unifiedScore >= 72 ? 'yes' : unifiedScore >= 56 ? 'conditional' : 'wait';
-
-  const verdictLabelHi =
-    verdictTier === 'yes'
-      ? 'हाँ · प्रबल शुभ सिद्धि योग'
-      : verdictTier === 'conditional'
-        ? 'सशर्त हाँ · प्रयास व सुधार से सफलता'
-        : 'प्रतीक्षा करें · अभी उपयुक्त समय नहीं';
-
-  const verdictLabelEn =
-    verdictTier === 'yes'
-      ? 'Yes · Clear Favorable Signal'
-      : verdictTier === 'conditional'
-        ? 'Conditional Yes · Effort & Timing Required'
-        : 'Wait · Pause & Re-Evaluate';
-
-  const formulaStr = `KP(${kpHorary.horaryScore}×.38) + Ramal(${ramalScore}×.24) + Shalaka(${shalakaScore}×.22) + Pakshi(${pakshiScore}×.16) = ${unifiedScore}%`;
-
-  const generalLifeImpactHi =
-    verdictTier === 'yes'
-      ? `संयुक्त फल: आपके प्रश्न के पक्ष में चारों प्राच्य प्रश्न-शास्त्र एकमत हैं—सकारात्मक उत्तर, सहयोगी परिस्थितियाँ और बिना बड़े अवरोध के कार्य-सिद्धि की प्रबल संभावना है।`
-      : verdictTier === 'conditional'
-        ? `संयुक्त फल: कार्य संभव है, परंतु प्रथम प्रयास में थोड़ी देरी या अतिरिक्त कागज़ी/व्यावहारिक शर्तें सामने आ सकती हैं। धैर्य व सही रणनीति से परिणाम आपके पक्ष में मुड़ जाएगा।`
-        : `संयुक्त फल: अभी जल्दबाज़ी करने से अपेक्षित फल न मिलकर अनावश्यक ऊर्जा या धन व्यय हो सकता है। कुछ दिन ठहरकर विकल्पों की पुनर्समीक्षा करना अधिक लाभप्रद रहेगा।`;
-
-  const generalLifeImpactEn =
-    verdictTier === 'yes'
-      ? `General Life Impact: All four Prashna streams lean favorable—expect cooperative circumstances and smooth forward movement when you act.`
-      : verdictTier === 'conditional'
-        ? `General Life Impact: Achievable, though minor delays or extra conditions may appear initially. Steady preparation and clear follow-up tip the outcome in your favor.`
-        : `General Life Impact: Forcing this right now risks avoidable friction or wasted resources. Pausing to refine terms or waiting for a stronger window protects you.`;
-
-  const actionStepHi =
-    verdictTier === 'yes'
-      ? `KP उपनक्षत्र स्वामी ${kpHorary.subLordHi} के शुभ वार या आज के "शासन/भोजन" पक्षी याम में ठोस पहल करें।`
-      : verdictTier === 'conditional'
-        ? `निर्णय से पहले सभी शर्तों की लिखित जाँच करें और शांत चित्त (इड़ा स्वर) में संवाद आगे बढ़ाएँ।`
-        : `अभी बड़ा वचन या निवेश रोकें—अगले शुभ अभिसरण सप्ताह में पुनः प्रश्न का मूल्यांकन करें।`;
-
-  const actionStepEn =
-    verdictTier === 'yes'
-      ? `Initiate your decisive step during today’s Rule/Eat Pakshi Yama or a weekday ruled by KP Sub-Lord ${PLANET_EN[kpHorary.subLord]}.`
-      : verdictTier === 'conditional'
-        ? `Double-check all commitments in writing and negotiate calmly before locking terms.`
-        : `Hold off on binding commitments for now—re-evaluate once transit/Pakshi support strengthens.`;
+  // उत्तर केपी से; रमल, शलाका और पक्षी अलग राय हैं, इन्हें एक अंक में मिलाने का आधार किसी ग्रंथ में नहीं
+  const unifiedScore = KP_ANSWER_SCORE[kpHorary.answer];
+  const verdictTier = ({ yes: 'yes', mixed: 'conditional', no: 'wait' } as const)[kpHorary.answer];
+  const verdictLabelHi = { yes: 'हाँ, काम बनने के संकेत हैं', mixed: 'मिला-जुला: बनेगा, पर रुकावट के साथ', no: 'अभी रुकावट ज़्यादा है' }[kpHorary.answer];
+  const verdictLabelEn = { yes: 'Yes, the signs support it', mixed: 'Mixed: possible, with obstacles', no: 'Obstacles are stronger for now' }[kpHorary.answer];
+  const timingHi = kpHorary.timingPlanets.map((k) => PLANET_HI[k]).join(', ');
+  const timingEn = kpHorary.timingPlanets.map((k) => PLANET_EN[k]).join(', ');
+  const houses = kpHorary.judged.map((j) => j.house).join(', ');
+  const formulaStr = '';
+  const generalLifeImpactHi = `केपी में उत्तर भाव ${houses} के उप-स्वामी से देखा जाता है। नीचे रमल, शलाका और पक्षी की राय अलग से है।`;
+  const generalLifeImpactEn = `In KP the answer comes from the sub-lord of house ${houses}. Ramal, Shalaka and Pakshi are separate opinions below.`;
+  const actionStepHi = kpHorary.answer === 'no' ? 'कुछ समय बाद, हालात बदलने पर फिर पूछें।' : timingHi
+    ? `समय: इस पल के रूलिंग ग्रहों में ${timingHi} इस काम से जुड़े हैं। केपी के हिसाब से काम इन्हीं की दशा या अन्तर्दशा में बनता है।`
+    : 'इस पल का कोई रूलिंग ग्रह इस काम से नहीं जुड़ा, इसलिए समय साफ़ नहीं है।';
+  const actionStepEn = kpHorary.answer === 'no' ? 'Ask again after some time, when circumstances change.' : timingEn
+    ? `Timing: of the ruling planets now, ${timingEn} are linked to this matter. In KP it comes about in their periods or sub-periods.`
+    : 'No ruling planet of this moment is linked to the matter, so the timing is not clear.';
 
   // 1b. Live Sky KP Ruling Planets for query timestamp & location
-  const liveRulingPlanets = calculateLiveKPRulingPlanets(refDate, kundali.city, kundali);
+  const liveRulingPlanets = calculateLiveKPRulingPlanets(askedAt, city, kundali);
 
   return {
     question: question.trim(),

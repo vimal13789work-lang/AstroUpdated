@@ -24,7 +24,7 @@ import { analyzeKundaliYogas } from '../src/lib/kundaliYogas';
 import { calculateAshtakavarga } from '../src/lib/ashtakavarga';
 import { calculateVimshottariDasha } from '../src/lib/vimshottariDasha';
 import { buildNormalizedPlanetMap, evaluateTimeSensitivityBand } from '../src/lib/planetNormalizer';
-import { calculateKPAstrology, calculateLiveKPRulingPlanets, hinduWeekday } from '../src/lib/kpAstrologyEngine';
+import { calculateKPAstrology, calculateLiveKPRulingPlanets, evaluateKPHorarySeed, getExactKPSubLords, hinduWeekday, type KPQuestion } from '../src/lib/kpAstrologyEngine';
 import {
   buildShastraConflictNarrative,
   getCalibratedShastraWeight,
@@ -377,4 +377,36 @@ test('KP day lord changes at local sunrise, not midnight', () => {
   const born = (t: string) => calculateKPAstrology(calculateVedicKundali({ name: 'x', city: DELHI, birthDateStr: '1990-05-15', birthTimeStr: t })).rulingPlanets.dayLord.key;
   assert.equal(born('03:00'), 'moon');
   assert.equal(born('08:15'), 'mars');
+});
+
+test('KP horary reproduces the printed example: number 145, 23-7-1970, 22:31, 22N54 88E25 (KP Reader 3, pp. 368-370)', () => {
+  const city = { ...DELHI, lat: 22 + 54 / 60, lon: 88 + 25 / 60 };
+  const r = evaluateKPHorarySeed(145, city, new Date(Date.UTC(1970, 6, 23, 17, 1)), 'career');
+  assert.ok(Math.abs(r.horaryLon - (180 + 29 + 26 / 60 + 40 / 3600)) < 0.001);
+  // किताब की तालिका: ग्रह, नक्षत्र स्वामी, उप स्वामी
+  const table = { sun: 'saturn mercury', moon: 'saturn rahu', mars: 'saturn venus', mercury: 'mercury rahu', jupiter: 'mars venus', venus: 'venus rahu', saturn: 'sun moon', rahu: 'rahu saturn', ketu: 'ketu saturn' };
+  for (const [k, want] of Object.entries(table)) {
+    const s = getExactKPSubLords(r.planetLon[k as 'sun']);
+    assert.equal(`${s.nakshatraLord} ${s.subLord}`, want, k);
+  }
+  const xi = getExactKPSubLords(r.cusps[10]);
+  assert.equal(`${xi.nakshatraLord} ${xi.subLord}`, 'sun mercury');
+  assert.deepEqual([...r.rulingPlanets].sort(), ['jupiter', 'mercury', 'saturn']);
+  assert.equal(r.judged.find((j) => j.house === 11)!.answer, 'yes');
+  assert.equal(r.answer, 'yes');
+});
+
+test('KP horary: cusps start at the number and stay in order; every question can give every answer', () => {
+  const qs: KPQuestion[] = ['general', 'career', 'wealth', 'marriage', 'property', 'health', 'travel'];
+  for (const [qi, q] of qs.entries()) {
+    const seen = new Set<string>();
+    for (let n = 1; n <= 249; n += 4) {
+      const r = evaluateKPHorarySeed(n, DELHI, new Date(Date.UTC(2026, n % 12, 1 + (n % 27), (n + qi) % 24)), q);
+      seen.add(r.answer);
+      let turn = 0;
+      for (let i = 0; i < 12; i++) turn += (r.cusps[(i + 1) % 12] - r.cusps[i] + 360) % 360;
+      assert.ok(Math.abs(turn - 360) < 0.01, `${n}: ${turn}`);
+    }
+    assert.equal(seen.size, 3, q);
+  }
 });

@@ -1058,7 +1058,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
           kundali={kundali}
           pakshiSchedule={pakshiSchedule}
           activeNostril={activeNostril}
-          refDate={effectiveDate}
+          city={panchang.city}
           languageMode={languageMode}
           onSaveToJournal={handleSaveToJournal}
         />

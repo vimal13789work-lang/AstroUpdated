@@ -31,7 +31,7 @@ import {
   type MonthlyOpportunityPoint,
 } from './engagementInsightsEngine';
 import type { JaiminiReport } from './jaiminiSutramEngine';
-import type { KPAnalysisReport } from './kpAstrologyEngine';
+import { KP_ANSWER_SCORE, KP_QUESTION_HOUSES, kpAnswer, type KPAnalysisReport, type KPQuestion } from './kpAstrologyEngine';
 import type { LalKitabDeepSuiteReport } from './lalKitabDeepEngine';
 import type { PakshiYamaSlot, PanchapakshiSchedule } from './panchapakshi';
 import type { KundaliData, KundaliPlanetPosition, PlanetKey } from './vedicKundali';
@@ -128,6 +128,10 @@ interface DecisionSpec {
   favorableNumbers: number[];
   preferredSwara: 'left' | 'right';
 }
+
+const KP_QUESTION_OF: Record<string, KPQuestion> = {
+  'career-switch': 'career', 'property-vehicle': 'property', 'marriage-partnership': 'marriage', 'medical-wellness': 'health', 'foreign-travel': 'travel',
+};
 
 const DECISION_SPECS: DecisionSpec[] = [
   {
@@ -244,23 +248,21 @@ function evaluateGrandConsensusDecisionsCore(params: {
     // 1. KP SYSTEM
     const primaryCusp = kpReport.cusps.find((c) => c.houseNumber === spec.primaryHouses[0]);
     const subLordSig = primaryCusp ? kpReport.significators[primaryCusp.subLord] : undefined;
-    const matchedKpHouses = subLordSig
-      ? subLordSig.primaryHouses.filter((h) => spec.primaryHouses.includes(h))
-      : [];
-    const kpBase = 58 + matchedKpHouses.length * 10 + (kpReport.favorableYesNoVerdict ? 8 : -6);
-    const kpScore = clamp(kpBase, 42, 95);
+    const kpQuestion = KP_QUESTION_HOUSES[KP_QUESTION_OF[spec.id] ?? 'general'];
+    const kpSays = primaryCusp ? kpAnswer(primaryCusp.subLord, kpReport.significators, kpQuestion.yes, kpQuestion.no) : 'mixed';
+    const kpScore = KP_ANSWER_SCORE[kpSays];
     const kpVote: EngineDecisionVote = {
       engineId: 'kp',
       engineNameHi: 'कृष्णमूर्ति पद्धति (KP Sub-Lord)',
       engineNameEn: 'KP System (Cuspal Sub-Lord)',
       score: kpScore,
       vote: scoreToVote(kpScore),
-      formula: `Base 58 + Matched Houses(${matchedKpHouses.length}×10) + Verdict(+8) = ${kpScore}%`,
+      formula: `${kpSays}: ${kpQuestion.yes.join(', ')} / ${kpQuestion.no.join(', ')}`,
       reasonHi: primaryCusp
-        ? `भाव ${spec.primaryHouses[0]} का KP उपनक्षत्र स्वामी ${primaryCusp.subLordHi} है, जो भाव [${(subLordSig?.primaryHouses ?? []).join(', ')}] का कार्येश बनकर इस निर्णय से ${matchedKpHouses.length} प्रमुख भाव जोड़ रहा है।`
+        ? `भाव ${spec.primaryHouses[0]} का KP उप-स्वामी ${primaryCusp.subLordHi} भाव ${(subLordSig?.primaryHouses ?? []).join(', ')} से जुड़ा है। इस काम में भाव ${kpQuestion.yes.join(', ')} मदद करते हैं, ${kpQuestion.no.join(', ')} रोकते हैं: ${{ yes: 'पक्ष में', mixed: 'मिला-जुला', no: 'रुकावट ज़्यादा' }[kpSays]}।`
         : 'KP उपनक्षत्र गणना संतुलित फल दर्शाती है।',
       reasonEn: primaryCusp
-        ? `House ${spec.primaryHouses[0]} Cuspal Sub-Lord is ${PLANET_EN[primaryCusp.subLord]}, signifying houses [${(subLordSig?.primaryHouses ?? []).join(', ')}] with ${matchedKpHouses.length} direct hit(s) on target houses.`
+        ? `House ${spec.primaryHouses[0]} sub-lord ${PLANET_EN[primaryCusp.subLord]} is linked to houses ${(subLordSig?.primaryHouses ?? []).join(', ')}. Houses ${kpQuestion.yes.join(', ')} help this matter and ${kpQuestion.no.join(', ')} obstruct it: ${{ yes: 'in favour', mixed: 'mixed', no: 'obstructed' }[kpSays]}.`
         : 'KP Cuspal Sub-Lord shows moderate promise.',
     };
 
@@ -573,10 +575,7 @@ function resolveMultiOracleDiscrepanciesCore(params: {
     92
   );
 
-  const kpAvgSig = Math.round(
-    Object.values(kpReport.significators).reduce((a, s) => a + s.strengthScore, 0) / 9
-  );
-  const triggerScore = clamp(Math.round((kpReport.confidenceScore + kpAvgSig) / 2), 45, 95);
+  const triggerScore = kpReport.confidenceScore;
 
   const doshaImbalance = Math.max(
     ayurJyotish.vataScore,
@@ -627,9 +626,9 @@ function resolveMultiOracleDiscrepanciesCore(params: {
       timeframeHi: 'सटीक घटना फलित (हाँ/ना स्तर)',
       timeframeEn: 'Exact Event Fruition (Yes/No Level)',
       score: triggerScore,
-      formula: `(KPConf ${kpReport.confidenceScore} + AvgSig ${kpAvgSig}) / 2 = ${triggerScore}%`,
-      detailHi: `लग्न व कार्येश उपनक्षत्र बल औसत ${kpAvgSig}% · जन्म के वार का स्वामी: ${kpReport.rulingPlanets.dayLord.nameHi}।`,
-      detailEn: `Average 4-fold significator strength ${kpAvgSig}% · Birth day lord: ${PLANET_EN[kpReport.rulingPlanets.dayLord.key]}.`,
+      formula: kpReport.answer,
+      detailHi: `${kpReport.summaryHi} जन्म के वार का स्वामी: ${kpReport.rulingPlanets.dayLord.nameHi}।`,
+      detailEn: `${kpReport.summaryEn} Birth day lord: ${PLANET_EN[kpReport.rulingPlanets.dayLord.key]}.`,
     },
     {
       id: 'bio',

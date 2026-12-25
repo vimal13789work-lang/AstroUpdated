@@ -34,7 +34,7 @@ import {
 } from './jyotishCore';
 import { evaluateTimeSensitivityBand } from './planetNormalizer';
 import type { CityLocation } from '../data/indianCities';
-import { KundaliData, PlanetKey } from './vedicKundali';
+import { calculateVedicKundali, type KundaliData, type PlanetKey } from './vedicKundali';
 
 export interface KPCuspalDetail {
   houseNumber: number;
@@ -49,18 +49,18 @@ export interface KPCuspalDetail {
   subLordHi: string;
   subSubLord: PlanetKey;
   subSubLordHi: string;
-  significatorLevel: 'A' | 'B' | 'C' | 'D';
 }
 
 export interface KPSignificatorSummary {
   planetKey: PlanetKey;
   planetHi: string;
+  /** यह ग्रह जिस उप में है, उसका स्वामी */
+  subLord: PlanetKey;
   levelAHouses: number[]; // Houses whose occupants' star this planet occupies
   levelBHouses: number[]; // House occupied by this planet
   levelCHouses: number[]; // Houses whose owners' star this planet occupies
   levelDHouses: number[]; // Houses owned by this planet
   primaryHouses: number[];
-  strengthScore: number; // 0..100
 }
 
 export interface KPRulingPlanets {
@@ -92,6 +92,8 @@ export interface KPAnalysisReport {
   rulingPlanets: KPRulingPlanets;
   liveRulingPlanets: LiveKPRulingPlanetsResult;
   timeSensitivity: TimeSensitivityBand;
+  /** भाव 11 के उप-स्वामी से: इच्छा पूरी होगी, मिला-जुला, या रुकावट */
+  answer: KPAnswer;
   favorableYesNoVerdict: boolean;
   confidenceScore: number; // 0..100
   summaryHi: string;
@@ -100,6 +102,7 @@ export interface KPAnalysisReport {
 
 export interface KPHorarySeedResult {
   seedNumber: number; // 1..249
+  /** प्रश्न लग्न: अंक वाले उप का आरंभ */
   horaryLon: number;
   rashiIndex: number;
   rashiNameHi: string;
@@ -110,13 +113,15 @@ export interface KPHorarySeedResult {
   starLordHi: string;
   subLord: PlanetKey;
   subLordHi: string;
-  subSubLord: PlanetKey;
-  subSubLordHi: string;
   nakshatraHi: string;
-  horaryScore: number; // 0..100
-  favorable: boolean;
-  rulingPlanetMatchCount: number;
-  formulaStr: string;
+  cusps: number[];
+  planetLon: Record<PlanetKey, number>;
+  significators: Record<PlanetKey, KPSignificatorSummary>;
+  judged: { house: number; subLord: PlanetKey; decider: PlanetKey; houses: number[]; answer: KPAnswer }[];
+  answer: KPAnswer;
+  rulingPlanets: PlanetKey[];
+  /** रूलिंग ग्रहों में से वे जो इस काम के कार्येश हैं; काम इन्हीं के समय में बनता है */
+  timingPlanets: PlanetKey[];
   reasonHi: string;
   reasonEn: string;
 }
@@ -237,6 +242,77 @@ function resolveKPCuspalHouse(lonDeg: number, cuspsDeg: number[]): number {
   return 1;
 }
 
+/** ग्रहों की पूरी दृष्टि (राशि से): राहु-केतु किन ग्रहों का फल देंगे, यह जानने के लिए */
+const FULL_ASPECTS: Partial<Record<PlanetKey, number[]>> = { mars: [4, 7, 8], jupiter: [5, 7, 9], saturn: [3, 7, 10] };
+
+/**
+ * चार दर्जे के कार्येश (KP रीडर 3, पृ. 161): A भाव में बैठे ग्रह के नक्षत्र में, B भाव में बैठा,
+ * C भावेश के नक्षत्र में, D भावेश। राहु-केतु अपने राशि स्वामी, साथ बैठे और देखने वाले ग्रहों का फल भी देते हैं (KP रीडर 2, पृ. 460-462)।
+ */
+export function kpSignificators(cuspsDeg: number[], lon: Record<PlanetKey, number>): Record<PlanetKey, KPSignificatorSummary> {
+  const signOf = (k: PlanetKey) => Math.floor(norm360(lon[k]) / 30);
+  const owned = (k: PlanetKey) => cuspsDeg.flatMap((c, i) => (RASHI_LORD_KEY[Math.floor(norm360(c) / 30)] === k ? [i + 1] : []));
+  const sits = (k: PlanetKey) => resolveKPCuspalHouse(lon[k], cuspsDeg);
+  const agentsOf = (k: PlanetKey): PlanetKey[] => {
+    if (k !== 'rahu' && k !== 'ketu') return [];
+    const linked = PLANET_ORDER.filter((p) => {
+      if (p === 'rahu' || p === 'ketu') return false;
+      const count = ((signOf(k) - signOf(p) + 12) % 12) + 1;
+      return count === 1 || (FULL_ASPECTS[p] ?? [7]).includes(count);
+    });
+    return [...new Set([RASHI_LORD_KEY[signOf(k)], ...linked])];
+  };
+  const uniq = (xs: number[]) => [...new Set(xs)].sort((a, b) => a - b);
+  const occupied = (k: PlanetKey) => uniq([sits(k), ...agentsOf(k).map(sits)]);
+  const lordships = (k: PlanetKey) => uniq([...owned(k), ...agentsOf(k).flatMap(owned)]);
+  return Object.fromEntries(
+    PLANET_ORDER.map((k) => {
+      const { nakshatraLord: star, subLord } = getExactKPSubLords(lon[k]);
+      const [a, b, c, d] = [occupied(star), occupied(k), lordships(star), lordships(k)];
+      return [k, {
+        planetKey: k, planetHi: PLANET_NAME_HI[k], subLord,
+        levelAHouses: a, levelBHouses: b, levelCHouses: c, levelDHouses: d,
+        primaryHouses: uniq([...a, ...b, ...c, ...d]),
+      }];
+    })
+  ) as Record<PlanetKey, KPSignificatorSummary>;
+}
+
+export type KPAnswer = 'yes' | 'mixed' | 'no';
+export type KPQuestion = 'general' | 'career' | 'wealth' | 'marriage' | 'property' | 'health' | 'travel';
+
+/** हर सवाल के भाव: कौन सा कस्प देखें, कौन से भाव काम बनाते हैं और कौन से रोकते हैं (KP रीडर 3) */
+export const KP_QUESTION_HOUSES: Record<KPQuestion, { cusp: number; yes: number[]; no: number[] }> = {
+  general: { cusp: 11, yes: [11], no: [6, 8, 12] },
+  career: { cusp: 10, yes: [2, 6, 10, 11], no: [1, 5, 9] },
+  wealth: { cusp: 2, yes: [2, 6, 10, 11], no: [5, 8, 12] },
+  marriage: { cusp: 7, yes: [2, 7, 11], no: [1, 6, 10, 12] },
+  property: { cusp: 4, yes: [4, 11, 12], no: [3, 10] },
+  health: { cusp: 1, yes: [1, 5, 11], no: [6, 8, 12] },
+  travel: { cusp: 9, yes: [3, 9, 12], no: [2, 8] },
+};
+
+/**
+ * कस्प के उप-स्वामी से उत्तर, दो कदम में (KP रीडर 3, पृ. 143 और 370):
+ * 1. उप-स्वामी काम वाले किसी भाव से जुड़ा हो, वरना काम का वादा ही नहीं;
+ * 2. वह ग्रह खुद जिस उप में है, उसका स्वामी सफलता या रुकावट तय करता है: उसके सबसे मज़बूत दर्जे में जिस तरफ़ के भाव ज़्यादा, वही उत्तर; बराबर हों तो मिला-जुला।
+ * दूसरे कदम का यह गिनने का तरीका हमारा है; किताब तरीका शब्दों में बताती है और अंक 145 का उदाहरण इसी से मिलता है।
+ */
+export function kpAnswer(subLord: PlanetKey, sigs: Record<PlanetKey, KPSignificatorSummary>, yes: number[], no: number[]): KPAnswer {
+  if (!sigs[subLord].primaryHouses.some((h) => yes.includes(h))) return 'no';
+  const d = sigs[sigs[subLord].subLord];
+  const levels = [d.levelAHouses, d.levelBHouses, d.levelCHouses, d.levelDHouses];
+  for (const l of levels) {
+    const y = l.filter((h) => yes.includes(h)).length;
+    const n = l.filter((h) => no.includes(h)).length;
+    if (y || n) return y > n ? 'yes' : y < n ? 'no' : 'mixed';
+  }
+  return 'mixed';
+}
+
+/** बाकी इंजन अंक माँगते हैं; यह सिर्फ़ हाँ, मिला-जुला, नहीं का क्रम है, किताब का प्रतिशत नहीं */
+export const KP_ANSWER_SCORE: Record<KPAnswer, number> = { yes: 75, mixed: 55, no: 38 };
+
 /** ऐप लाहिरी (या चुने हुए) अयनांश पर चलती है; केपी अपने अयनांश पर। इतने अंश जोड़ने से केपी वाली जगह मिलती है। */
 export function kpShift(kundali: KundaliData): number {
   const [y, m, d] = (kundali.birthDateStr ?? '').split('-').map(Number);
@@ -300,11 +376,6 @@ export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new D
     const subInfo = getExactKPSubLords(cuspDeg);
     const houseNumber = idx + 1;
 
-    let level: 'A' | 'B' | 'C' | 'D' = 'D';
-    if ([1, 4, 7, 10].includes(houseNumber)) level = 'A';
-    else if ([2, 5, 9, 11].includes(houseNumber)) level = 'B';
-    else level = 'C';
-
     return {
       houseNumber,
       rashiIndex: subInfo.rashiIndex,
@@ -318,73 +389,13 @@ export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new D
       subLordHi: PLANET_NAME_HI[subInfo.subLord],
       subSubLord: subInfo.subSubLord,
       subSubLordHi: PLANET_NAME_HI[subInfo.subSubLord],
-      significatorLevel: level,
     };
   });
 
-  // Map house ownership (cuspal sign lords) & house occupancy (true KP cuspal Bhava placements)
-  const ownedHousesByPlanet: Record<PlanetKey, number[]> = {
-    sun: [], moon: [], mars: [], mercury: [], jupiter: [], venus: [], saturn: [], rahu: [], ketu: [],
-  };
-  cusps.forEach((c) => {
-    const lord = RASHI_LORD_KEY[c.rashiIndex];
-    ownedHousesByPlanet[lord].push(c.houseNumber);
-  });
-
-  const planetHouseMap: Record<PlanetKey, number> = {
-    sun: 1, moon: 1, mars: 1, mercury: 1, jupiter: 1, venus: 1, saturn: 1, rahu: 1, ketu: 7,
-  };
-  const planetStarLordMap: Record<PlanetKey, PlanetKey> = {
-    sun: 'sun', moon: 'moon', mars: 'mars', mercury: 'mercury',
-    jupiter: 'jupiter', venus: 'venus', saturn: 'saturn', rahu: 'rahu', ketu: 'ketu',
-  };
-
-  kundali.planets.forEach((p) => {
-    planetHouseMap[p.key] = resolveKPCuspalHouse(p.siderealLon + shift, finalCuspsDeg);
-    const pSub = getExactKPSubLords(p.siderealLon + shift);
-    planetStarLordMap[p.key] = pSub.nakshatraLord;
-  });
-
-  // Authentic 4-Fold KP Significators (A, B, C, D)
-  // A: House occupied by the planet's Star Lord
-  // B: House occupied by the planet itself
-  // C: Houses owned by the planet's Star Lord
-  // D: Houses owned by the planet itself
-  const significators = {} as Record<PlanetKey, KPSignificatorSummary>;
-
-  PLANET_ORDER.forEach((pKey) => {
-    const starLord = planetStarLordMap[pKey];
-    const levelA = [planetHouseMap[starLord]];
-    const levelB = [planetHouseMap[pKey]];
-    const levelC = [...ownedHousesByPlanet[starLord]];
-    const levelD = [...ownedHousesByPlanet[pKey]];
-
-    // Rahu & Ketu additionally act as agents of their sign dispositor
-    if (pKey === 'rahu' || pKey === 'ketu') {
-      const node = kundali.planets.find((p) => p.key === pKey);
-      const disp = node ? RASHI_LORD_KEY[Math.floor(norm360(node.siderealLon + shift) / 30) % 12] : 'saturn';
-      if (!levelD.includes(planetHouseMap[disp])) levelD.push(planetHouseMap[disp]);
-      ownedHousesByPlanet[disp].forEach((h) => {
-        if (!levelD.includes(h)) levelD.push(h);
-      });
-    }
-
-    const primary = Array.from(new Set([...levelA, ...levelB, ...levelC, ...levelD])).sort((a, b) => a - b);
-    const beneficHits = primary.filter((h) => [1, 2, 5, 9, 10, 11].includes(h)).length;
-    const dusthanaHits = primary.filter((h) => [6, 8, 12].includes(h)).length;
-    const score = Math.max(40, Math.min(96, 60 + beneficHits * 7 - dusthanaHits * 5 + (levelA.length > 0 ? 4 : 0)));
-
-    significators[pKey] = {
-      planetKey: pKey,
-      planetHi: PLANET_NAME_HI[pKey],
-      levelAHouses: levelA,
-      levelBHouses: levelB,
-      levelCHouses: levelC,
-      levelDHouses: levelD,
-      primaryHouses: primary,
-      strengthScore: score,
-    };
-  });
+  const significators = kpSignificators(
+    finalCuspsDeg,
+    Object.fromEntries(kundali.planets.map((p) => [p.key, norm360(p.siderealLon + shift)])) as Record<PlanetKey, number>
+  );
 
   // Exact KP Ruling Planets
   const lagnaSub = getExactKPSubLords(baseLagnaLon);
@@ -408,9 +419,8 @@ export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new D
   // Evaluate 11th Cusp Sub-Lord (House of Fulfillment of Desires) for baseline Yes/No verdict
   const eleventhSub = cusps[10].subLord;
   const eleventhSig = significators[eleventhSub];
-  const eleventhHitsGood = eleventhSig.primaryHouses.filter((h) => [1, 2, 5, 9, 10, 11].includes(h)).length;
-  const eleventhHitsBlock = eleventhSig.primaryHouses.filter((h) => [6, 8, 12].includes(h)).length;
-  const favorableYesNoVerdict = eleventhHitsGood >= eleventhHitsBlock;
+  const answer = kpAnswer(eleventhSub, significators, KP_QUESTION_HOUSES.general.yes, KP_QUESTION_HOUSES.general.no);
+  const favorableYesNoVerdict = answer === 'yes';
   const timeSensitivity = evaluateTimeSensitivityBand(kundali, cusps);
 
   const liveRulingPlanets = calculateLiveKPRulingPlanets(
@@ -420,17 +430,7 @@ export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new D
     { eleventhSub, significators }
   );
 
-  const confidenceScore = Math.max(
-    42,
-    Math.min(
-      95,
-      68 +
-        (eleventhHitsGood - eleventhHitsBlock) * 6 +
-        (favorableYesNoVerdict ? 6 : -4) +
-        (liveRulingPlanets.natal11thAligned ? 4 : 0) -
-        (timeSensitivity.confidenceLevel === 'low' ? 10 : timeSensitivity.confidenceLevel === 'moderate' ? 4 : 0)
-    )
-  );
+  const confidenceScore = KP_ANSWER_SCORE[answer];
 
   return {
     cusps,
@@ -440,8 +440,9 @@ export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new D
     timeSensitivity,
     favorableYesNoVerdict,
     confidenceScore,
-    summaryHi: `शुद्ध १२०-वर्षीय विंशोत्तरी अनुपात पर आधारित KP कस्पल सब-लॉर्ड विश्लेषण: एकादश भाव (इच्छापूर्ति) का उपनक्षत्र स्वामी ${PLANET_NAME_HI[eleventhSub]} है, जो भाव [${eleventhSig.primaryHouses.join(', ')}] का कार्येश बनकर ${favorableYesNoVerdict ? 'सकारात्मक सिद्धि' : 'धैर्य व परिश्रम के बाद फल'} दर्शाता है। तात्कालिक रूलिंग प्लैनेट्स से तालमेल ${liveRulingPlanets.alignmentPct}% है।`,
-    summaryEn: `Exact 120-year Vimshottari proportional KP Sub-Lord analysis: 11th Cusp Sub-Lord is ${PLANET_NAME_EN[eleventhSub]}, signifying houses [${eleventhSig.primaryHouses.join(', ')}] for ${favorableYesNoVerdict ? 'favorable fulfillment' : 'conditional progress requiring perseverance'}. Live Ruling Planets alignment is ${liveRulingPlanets.alignmentPct}%.`,
+    answer,
+    summaryHi: `भाव 11 (इच्छा पूरी होना) का उप-स्वामी ${PLANET_NAME_HI[eleventhSub]} है, जो भाव ${eleventhSig.primaryHouses.join(', ')} से जुड़ा है। ${answer === 'yes' ? 'यह इच्छा पूरी होने का संकेत है।' : answer === 'mixed' ? 'संकेत मिला-जुला है: काम बनता है पर रुकावट के साथ।' : 'रुकावट वाले भाव ज़्यादा मज़बूत हैं, इसलिए धीरज रखें।'}`,
+    summaryEn: `The 11th cusp (fulfilment) has ${PLANET_NAME_EN[eleventhSub]} as sub-lord, linked to houses ${eleventhSig.primaryHouses.join(', ')}. ${answer === 'yes' ? 'This points to wishes being fulfilled.' : answer === 'mixed' ? 'The signal is mixed: things work out, with obstacles.' : 'The obstructing houses are stronger, so be patient.'}`,
   };
 }
 
@@ -503,44 +504,18 @@ export function calculateLiveKPRulingPlanets(
     ])
   );
 
-  let matchedNatalPlanets: PlanetKey[] = [];
-  let natal11thAligned = false;
-  let alignmentPct = 64;
-
-  if (natalCtx?.significators) {
-    const positiveStrong = uniquePlanetKeys.filter((pk) => {
-      const sig = natalCtx.significators?.[pk];
-      return sig && sig.primaryHouses.some((h) => [1, 2, 5, 9, 10, 11].includes(h));
-    });
-    matchedNatalPlanets = positiveStrong;
-    natal11thAligned = natalCtx.eleventhSub
-      ? uniquePlanetKeys.includes(natalCtx.eleventhSub)
-      : false;
-    alignmentPct = clampScore(
-      46 + positiveStrong.length * 10 + (natal11thAligned ? 14 : 0),
-      35,
-      96
-    );
-  } else if (natalKundali) {
-    const natalBenefics = natalKundali.planets
-      .filter((p) => p.dignity === 'exalted' || p.dignity === 'own' || [1, 5, 9, 10, 11].includes(p.house))
-      .map((p) => p.key);
-    matchedNatalPlanets = uniquePlanetKeys.filter((pk) => natalBenefics.includes(pk));
-    alignmentPct = clampScore(48 + matchedNatalPlanets.length * 11, 35, 94);
-  }
-
-  const matchedHi = matchedNatalPlanets.map((k) => PLANET_NAME_HI[k]).join(', ');
-  const matchedEn = matchedNatalPlanets.map((k) => PLANET_NAME_EN[k]).join(', ');
-
-  const verdictHi =
-    alignmentPct >= 75
-      ? `तात्कालिक KP रूलिंग प्लैनेट्स (${uniquePlanetKeys.map((k) => PLANET_NAME_HI[k]).join(' · ')}) जन्म कुंडली की शुभ प्रतिज्ञा से प्रबल मेल (${alignmentPct}%) खा रहे हैं${natal11thAligned ? ' — एकादश उपनक्षत्र स्वामी भी सक्रिय है।' : '।'}`
-      : `तात्कालिक रूलिंग प्लैनेट्स में से ${matchedHi || 'कुछ ग्रह'} जन्म प्रतिज्ञा का समर्थन (${alignmentPct}%) कर रहे हैं — सटीक कर्म व धैर्य से सिद्धि मिलेगी।`;
-
-  const verdictEn =
-    alignmentPct >= 75
-      ? `Live KP Ruling Planets (${uniquePlanetKeys.map((k) => PLANET_NAME_EN[k]).join(' · ')}) strongly confirm your natal promise (${alignmentPct}% match${matchedEn ? ` via ${matchedEn}` : ''}).`
-      : `Live KP Ruling Planets show ${alignmentPct}% alignment with natal significators${matchedEn ? ` (${matchedEn})` : ''} — proceed methodically.`;
+  // इस समय के रूलिंग ग्रहों में से कितने जन्म कुंडली में भाव 11 (इच्छा पूर्ति) के कार्येश हैं
+  const significators = natalCtx?.significators ?? (natalKundali ? calculateKPAstrology(natalKundali, queryDate).significators : undefined);
+  const matchedNatalPlanets = significators ? uniquePlanetKeys.filter((k) => significators[k].primaryHouses.includes(11)) : [];
+  const natal11thAligned = natalCtx?.eleventhSub ? uniquePlanetKeys.includes(natalCtx.eleventhSub) : false;
+  const alignmentPct = Math.round((matchedNatalPlanets.length / uniquePlanetKeys.length) * 100);
+  const list = (names: Record<PlanetKey, string>) => matchedNatalPlanets.map((k) => names[k]).join(', ');
+  const verdictHi = matchedNatalPlanets.length
+    ? `इस समय के ${uniquePlanetKeys.length} रूलिंग ग्रहों में से ${matchedNatalPlanets.length} आपकी कुंडली में भाव 11 से जुड़े हैं: ${list(PLANET_NAME_HI)}।`
+    : 'इस समय का कोई रूलिंग ग्रह आपकी कुंडली में भाव 11 से नहीं जुड़ता।';
+  const verdictEn = matchedNatalPlanets.length
+    ? `${matchedNatalPlanets.length} of the ${uniquePlanetKeys.length} ruling planets now are linked to house 11 in your chart: ${list(PLANET_NAME_EN)}.`
+    : 'None of the ruling planets now is linked to house 11 in your chart.';
 
   return {
     timestampIso: queryDate.toISOString(),
@@ -596,55 +571,75 @@ const KP_249_TABLE: HorarySlot[] = (() => {
   return slots;
 })();
 
+/**
+ * प्रश्न की कुंडली के कस्प: लग्न अंक से (उस उप का आरंभ), बाकी कस्प उसी जगह के अक्षांश से (KP रीडर 3, अंक 145 का उदाहरण)।
+ * उसी दिन का वह क्षण ढूँढते हैं जब लग्न ठीक वहाँ आता है; उस क्षण के प्लेसिडस कस्प ही चाहिए।
+ */
+function horaryCusps(ascLon: number, jd: number, lat: number, lon: number, ayanamsa: number): number[] {
+  const gap = (t: number) => norm360(getHighPrecisionAscendantTropicalLon(t, lat, lon) - ayanamsa - ascLon + 180) - 180;
+  const STEP = 1 / 144;
+  let lo = jd - 0.5;
+  for (let t = lo; t < jd + 0.5; t += STEP)
+    if (gap(t) <= 0 && gap(t + STEP) > 0 && gap(t + STEP) - gap(t) < 90) { lo = t; break; }
+  let hi = lo + STEP;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (gap(mid) <= 0) lo = mid; else hi = mid;
+  }
+  const cusps = calculatePlacidusSiderealCusps(hi, lat, lon, ayanamsa).cusps;
+  return [ascLon, ...cusps.slice(1)];
+}
+
+/** प्रश्न अंक 1-249: लग्न अंक से, ग्रह पूछने के समय के; उत्तर विषय के कस्प और भाव 11 के उप-स्वामी से */
 export function evaluateKPHorarySeed(
   rawSeed: number,
-  kundali: KundaliData,
+  city: CityLocation,
   refDate: Date = new Date(),
-  targetHouses: number[] = [1, 2, 5, 9, 10, 11]
+  question: KPQuestion = 'general'
 ): KPHorarySeedResult {
-  const clampedSeed = Math.max(1, Math.min(249, Math.floor(rawSeed) || 1));
-  const slot = KP_249_TABLE[clampedSeed - 1] ?? KP_249_TABLE[0];
-  const kpSub = getExactKPSubLords(slot.midLon);
-  const kpReport = calculateKPAstrology(kundali, refDate);
+  const seedNumber = Math.max(1, Math.min(249, Math.floor(rawSeed) || 1));
+  const slot = KP_249_TABLE[seedNumber - 1];
+  const asc = getExactKPSubLords(slot.midLon);
+  const now = utcMsToCityDateParts(refDate.getTime(), city.tzOffset);
+  const jd = toJulianDayUTC(now.year, now.month, now.day, now.hours + now.minutes / 60 + now.seconds / 3600 - city.tzOffset);
+  const moment = calculateVedicKundali({ name: 'prashna', birthDateStr: now.dateStr, birthTimeStr: now.timeWithSecStr, city });
+  const shift = kpShift(moment);
+  const lon = Object.fromEntries(moment.planets.map((p) => [p.key, norm360(p.siderealLon + shift)])) as Record<PlanetKey, number>;
+  const cusps = horaryCusps(slot.startLon, jd, city.lat, city.lon, getTrueLahiriAyanamsa(jd, 'kp'));
+  const significators = kpSignificators(cusps, lon);
+  const { cusp, yes, no } = KP_QUESTION_HOUSES[question];
 
-  // प्रश्न के समय के रूलिंग प्लैनेट, जन्म के नहीं (KP रीडर 1: "ruling planets at the moment of judgement")
-  const rpKeys = calculateLiveKPRulingPlanets(refDate, kundali.city).uniquePlanetKeys;
+  const judged = [...new Set([cusp, 11])].map((house) => {
+    // पहला कस्प उप की सीमा पर है, इसलिए उसका उप-स्वामी अंक से ही लेते हैं
+    const subLord = house === 1 ? asc.subLord : getExactKPSubLords(cusps[house - 1]).subLord;
+    return { house, subLord, decider: significators[subLord].subLord, houses: significators[subLord].primaryHouses, answer: kpAnswer(subLord, significators, yes, no) };
+  });
+  const answer: KPAnswer = judged.every((j) => j.answer === 'yes') ? 'yes' : judged.every((j) => j.answer === 'no') ? 'no' : 'mixed';
+  const rulers = calculateLiveKPRulingPlanets(refDate, city).uniquePlanetKeys;
+  const timing = rulers.filter((k) => significators[k].primaryHouses.some((h) => yes.includes(h)));
 
-  const horaryTrio: PlanetKey[] = [kpSub.signLord, kpSub.nakshatraLord, kpSub.subLord];
-  const rulingPlanetMatchCount = horaryTrio.filter((p) => rpKeys.includes(p)).length;
-
-  const subSig = kpReport.significators[kpSub.subLord];
-  const positiveHits = subSig.primaryHouses.filter((h) => targetHouses.includes(h)).length;
-  const obstacleHits = subSig.primaryHouses.filter((h) => [6, 8, 12].includes(h) && !targetHouses.includes(h)).length;
-
-  const horaryScore = Math.max(
-    32,
-    Math.min(96, 56 + positiveHits * 9 + rulingPlanetMatchCount * 6 - obstacleHits * 8)
-  );
-  const favorable = horaryScore >= 64;
-
-  const formulaStr = `Base 56 + TargetHits(${positiveHits}×9) + RulingPlanetSync(${rulingPlanetMatchCount}×6) - Obstacles(${obstacleHits}×8) = ${horaryScore}%`;
-
+  const WORD = { yes: ['काम वाले भावों के पक्ष में', 'for it'], mixed: ['मिला-जुला', 'mixed'], no: ['रुकावट के पक्ष में', 'against it'] } as const;
   return {
-    seedNumber: clampedSeed,
-    horaryLon: Number(slot.midLon.toFixed(2)),
-    rashiIndex: kpSub.rashiIndex,
-    rashiNameHi: RASHI_NAMES_HI[kpSub.rashiIndex],
-    rashiNameEn: RASHI_NAMES_EN[kpSub.rashiIndex],
-    signLord: kpSub.signLord,
-    signLordHi: PLANET_NAME_HI[kpSub.signLord],
-    starLord: kpSub.nakshatraLord,
-    starLordHi: PLANET_NAME_HI[kpSub.nakshatraLord],
-    subLord: kpSub.subLord,
-    subLordHi: PLANET_NAME_HI[kpSub.subLord],
-    subSubLord: kpSub.subSubLord,
-    subSubLordHi: PLANET_NAME_HI[kpSub.subSubLord],
-    nakshatraHi: kpSub.nakshatraHi,
-    horaryScore,
-    favorable,
-    rulingPlanetMatchCount,
-    formulaStr,
-    reasonHi: `KP होरारी अंक ${clampedSeed} (${RASHI_NAMES_HI[kpSub.rashiIndex]} · ${kpSub.nakshatraHi}) का उपनक्षत्र स्वामी ${PLANET_NAME_HI[kpSub.subLord]} है, जो भाव [${subSig.primaryHouses.join(', ')}] से जुड़ता है और वर्तमान रूलिंग प्लैनेट्स से ${rulingPlanetMatchCount}/3 मिलान रखता है।`,
-    reasonEn: `KP Horary Seed #${clampedSeed} (${RASHI_NAMES_EN[kpSub.rashiIndex]} · ${kpSub.nakshatraHi}) yields Sub-Lord ${PLANET_NAME_EN[kpSub.subLord]}, signifying houses [${subSig.primaryHouses.join(', ')}] with ${rulingPlanetMatchCount}/3 Ruling Planet confirmation.`,
+    seedNumber,
+    horaryLon: Number(slot.startLon.toFixed(4)),
+    rashiIndex: asc.rashiIndex,
+    rashiNameHi: RASHI_NAMES_HI[asc.rashiIndex],
+    rashiNameEn: RASHI_NAMES_EN[asc.rashiIndex],
+    signLord: asc.signLord,
+    signLordHi: PLANET_NAME_HI[asc.signLord],
+    starLord: asc.nakshatraLord,
+    starLordHi: PLANET_NAME_HI[asc.nakshatraLord],
+    subLord: asc.subLord,
+    subLordHi: PLANET_NAME_HI[asc.subLord],
+    nakshatraHi: asc.nakshatraHi,
+    cusps,
+    planetLon: lon,
+    significators,
+    judged,
+    answer,
+    rulingPlanets: rulers,
+    timingPlanets: timing,
+    reasonHi: `${judged.map((j) => `भाव ${j.house} का उप-स्वामी ${PLANET_NAME_HI[j.subLord]}, भाव ${j.houses.join(', ')} से जुड़ा; वह ${PLANET_NAME_HI[j.decider]} के उप में है: ${WORD[j.answer][0]}`).join('। ')}। इस सवाल में भाव ${yes.join(', ')} काम बनाते हैं और ${no.join(', ')} रोकते हैं।`,
+    reasonEn: `${judged.map((j) => `House ${j.house} sub-lord ${PLANET_NAME_EN[j.subLord]}, linked to houses ${j.houses.join(', ')}, sits in the sub of ${PLANET_NAME_EN[j.decider]}: ${WORD[j.answer][1]}`).join('. ')}. For this question houses ${yes.join(', ')} help and ${no.join(', ')} obstruct.`,
   };
 }

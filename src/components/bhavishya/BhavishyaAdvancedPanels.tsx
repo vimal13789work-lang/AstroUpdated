@@ -114,14 +114,15 @@ export const PrashnaQuestionPanel: React.FC<{
   kundali: KundaliData;
   pakshiSchedule: PanchapakshiSchedule;
   activeNostril: 'left' | 'right';
-  refDate: Date;
+  /** अभी जिस शहर का पंचांग चल रहा है: सवाल पूछने की जगह */
+  city: CityLocation;
   languageMode: AppLanguageMode;
   onSaveToJournal?: (payload: JournalSavePayload) => void;
 }> = ({
   kundali,
   pakshiSchedule,
   activeNostril,
-  refDate,
+  city,
   languageMode,
   onSaveToJournal,
 }) => {
@@ -135,6 +136,8 @@ export const PrashnaQuestionPanel: React.FC<{
   );
   const [seedNumber, setSeedNumber] = useState<number>(108);
   const [savedNotice, setSavedNotice] = useState<boolean>(false);
+  // केपी प्रश्न उसी पल की कुंडली से चलता है जब अंक या विषय चुना गया
+  const [askedAt, setAskedAt] = useState<Date>(() => new Date());
 
   const result = useMemo(
     () =>
@@ -145,33 +148,29 @@ export const PrashnaQuestionPanel: React.FC<{
         kundali,
         pakshiSchedule,
         activeNostril,
-        refDate,
+        askedAt,
+        city,
       }),
-    [question, topic, seedNumber, kundali, pakshiSchedule, activeNostril, refDate, isEn]
+    [question, topic, seedNumber, kundali, pakshiSchedule, activeNostril, askedAt, city, isEn]
   );
 
   const handleGenerateSeed = () => {
     const t = Date.now();
     const nextSeed = ((t + question.length * 19 + seedNumber * 7) % 249) + 1;
     setSeedNumber(nextSeed);
+    setAskedAt(new Date());
     setSavedNotice(false);
   };
 
   const handleSelectTopic = (nextTopic: PrashnaTopicId) => {
     setTopic(nextTopic);
+    setAskedAt(new Date());
     const meta = PRASHNA_TOPICS.find((item) => item.id === nextTopic);
     if (meta) {
       setQuestion(isEn ? meta.sampleEn : meta.sampleHi);
     }
     setSavedNotice(false);
   };
-
-  const verdictTone: 'good' | 'mixed' | 'caution' =
-    result.verdictTier === 'yes'
-      ? 'good'
-      : result.verdictTier === 'conditional'
-        ? 'mixed'
-        : 'caution';
 
   return (
     <section className="flex flex-col gap-4">
@@ -186,8 +185,8 @@ export const PrashnaQuestionPanel: React.FC<{
             </h3>
             <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn
-                ? 'Type any specific life question and pick a sacred Horary number between 1 and 249 to synthesize four independent classical Prashna engines.'
-                : 'अपना कोई भी विशिष्ट जीवन प्रश्न लिखें और १ से २४९ के बीच एक प्रश्न-अंक चुनें—चार स्वतंत्र प्रश्न-शास्त्र एक साथ संयुक्त फल व स्पष्ट उत्तर देंगे।'}
+                ? 'Write your question and enter the number between 1 and 249 that comes to mind. The answer comes from KP; Ramal, Shalaka and Pancha Pakshi are shown as separate opinions.'
+                : 'सवाल लिखें और मन में आया 1 से 249 के बीच का अंक भरें। उत्तर केपी पद्धति से आता है; रमल, शलाका और पंच पक्षी की राय अलग से दिखती है।'}
             </p>
           </div>
           <span className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -237,7 +236,7 @@ export const PrashnaQuestionPanel: React.FC<{
 
           <label className="lg:col-span-2 flex flex-col gap-1">
             <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
-              {isEn ? 'KP Seed (1–249)' : 'KP अंक (१–२४९)'}
+              {isEn ? 'Number in your mind (1–249)' : 'मन में आया अंक (1–249)'}
             </span>
             <input aria-label="Enter numeric value"
               type="number"
@@ -248,6 +247,7 @@ export const PrashnaQuestionPanel: React.FC<{
                 const n = Number(e.target.value);
                 if (!Number.isNaN(n)) {
                   setSeedNumber(Math.max(1, Math.min(249, Math.round(n))));
+                  setAskedAt(new Date());
                   setSavedNotice(false);
                 }
               }}
@@ -291,24 +291,14 @@ export const PrashnaQuestionPanel: React.FC<{
             <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
               {isEn ? result.generalLifeImpactEn : result.generalLifeImpactHi}
             </p>
-            <code className="text-[10px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {result.formulaStr}
-            </code>
+            <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {isEn
+                ? `Asked at ${askedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}, ${city.nameEn ?? city.nameHi}`
+                : `पूछने का समय ${fmt(askedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false }))}, ${city.nameHi}`}
+            </p>
           </div>
 
           <div className="flex flex-col items-end gap-2 shrink-0">
-            <SmallResultPill
-              percentage={result.unifiedScore}
-              label={isEn ? 'Prashna Verdict' : 'संयुक्त प्रश्न फल'}
-              tone={verdictTone}
-              calculationFormula={result.formulaStr}
-              calculationReasonHi={result.generalLifeImpactHi}
-              calculationReasonEn={result.generalLifeImpactEn}
-              contextTitleHi="व्यक्तिगत प्रश्न-शास्त्र संश्लेषण"
-              contextTitleEn="Unified 4-Oracle Prashna"
-              size="md"
-              showProgressBar={true}
-            />
 
             {onSaveToJournal && (
               <button
@@ -324,7 +314,7 @@ export const PrashnaQuestionPanel: React.FC<{
                     generalLifeImpact: isEn
                       ? result.generalLifeImpactEn
                       : result.generalLifeImpactHi,
-                    targetDateIso: formatDateParam(refDate),
+                    targetDateIso: formatDateParam(askedAt),
                   });
                   setSavedNotice(true);
                 }}
@@ -356,7 +346,7 @@ export const PrashnaQuestionPanel: React.FC<{
                 {isEn ? '1. KP Horary (1–249 Sub-Lord)' : '१. KP प्रश्न अंक (१–२४९ उपनक्षत्र)'}
               </span>
               <span className="font-mono font-bold tabular-nums text-light-primary dark:text-dark-primary">
-                {fmt(result.kpHorary.horaryScore)}%
+                {isEn ? { yes: 'Yes', mixed: 'Mixed', no: 'Obstructed' }[result.kpHorary.answer] : { yes: 'हाँ', mixed: 'मिला-जुला', no: 'रुकावट' }[result.kpHorary.answer]}
               </span>
             </div>
             <div className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -367,13 +357,11 @@ export const PrashnaQuestionPanel: React.FC<{
             <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
               {isEn ? result.kpHorary.reasonEn : result.kpHorary.reasonHi}
             </p>
+            <p className="text-emerald-900 dark:text-emerald-300">{isEn ? result.actionStepEn : result.actionStepHi}</p>
             <div className="mt-1 pt-2 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1 text-[11px]">
               <div className="flex flex-wrap items-center justify-between gap-1 font-semibold text-indigo-800 dark:text-indigo-300">
                 <span>
-                  {isEn ? 'Live KP Ruling Planets Sync' : 'तात्कालिक KP रूलिंग प्लैनेट्स सत्यापन'}
-                </span>
-                <span className="font-mono tabular-nums">
-                  {fmt(result.liveRulingPlanets.alignmentPct)}%
+                  {isEn ? 'Ruling planets at this moment' : 'इस पल के रूलिंग ग्रह'}
                 </span>
               </div>
               <div className="font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -391,7 +379,7 @@ export const PrashnaQuestionPanel: React.FC<{
           <div className="rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 p-3 flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-light-on-surface dark:text-dark-on-surface">
-                {isEn ? '2. Ramal Prashnavali' : '२. रमल प्रश्नावली'}
+                {isEn ? '2. Ramal (dice made from your question, not thrown)' : '२. रमल (पाँसा सवाल से बना है, फेंका नहीं गया)'}
               </span>
               <span className="font-mono font-bold tabular-nums text-light-primary dark:text-dark-primary">
                 {fmt(result.ramalScore)}%
@@ -432,10 +420,6 @@ export const PrashnaQuestionPanel: React.FC<{
             </div>
             <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
               {isEn ? result.pakshiNoteEn : result.pakshiNoteHi}
-            </p>
-            <p className="text-emerald-900 dark:text-emerald-300 pt-1 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40">
-              <strong>{isEn ? 'Next Step: ' : 'अनुशंसित कदम: '}</strong>
-              {isEn ? result.actionStepEn : result.actionStepHi}
             </p>
           </div>
         </div>
