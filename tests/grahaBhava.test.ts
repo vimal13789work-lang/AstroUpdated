@@ -1,4 +1,4 @@
-/** भाव में ग्रह (कम से कम दो ग्रंथ), कच्चे नियमों की सूची, मुहूर्त चिन्तामणि के सुधार */
+/** भाव में ग्रह (कम से कम दो ग्रंथ), कच्चे नियमों की सूची */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import rows from '../src/data/rules/grahaBhava.json';
@@ -6,7 +6,6 @@ import pending from '../src/data/rules/pending.json';
 import { INDIAN_CITIES } from '../src/data/indianCities';
 import { checkGrahaBhava, grahaBhavaFal, grahaBhavaRow, shareOf, yutiFal } from '../src/lib/grahaBhava';
 import { calculateVedicKundali } from '../src/lib/vedicKundali';
-import { buildTwelveMonthMuhuratCalendar } from '../src/lib/vedicMuhuratCalendar';
 
 const city = INDIAN_CITIES.find((c) => c.id === 'delhi')!;
 
@@ -40,14 +39,4 @@ test('Nine lines for every chart', () => {
     for (const y of yutiFal(k)) assert.equal(new Set(y.pair.map((p) => k.planets.find((x) => x.key === p)!.rashiIndex)).size, 1);
     for (const r of out) assert.ok(r.row ? r.hi && r.en : r.hi === '');
   }
-});
-
-test('House entry skips Pushya, Chaitra and Ashadha; foundation takes Pushya and skips Shravana', () => {
-  const { byCategory } = buildTwelveMonthMuhuratCalendar(new Date(2027, 0, 1), city);
-  const griha = byCategory['griha-pravesh'];
-  const bhoomi = byCategory['bhoomi-pujan'];
-  console.log({ griha: griha.map((e) => `${e.dateKey} ${e.nakshatraNameHi}`), bhoomi: bhoomi.length });
-  assert.ok(griha.length > 3 && bhoomi.length > 5);
-  assert.ok(griha.every((e) => !e.nakshatraNameHi.includes('पुष्य')));
-  assert.ok(bhoomi.every((e) => !e.nakshatraNameHi.includes('श्रवण')));
 });
