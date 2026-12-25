@@ -1,0 +1,668 @@
+{
+ "sun": [
+  [
+   "पिता की सेवा करते हैं, अपनी मेहनत से बनाते हैं और बच्चों के लिए कुछ छोड़ जाते हैं।",
+   "You care for your father, build by your own effort and leave something for your children.",
+   "दूसरों के लिए पानी का इंतज़ाम करें।",
+   "Arrange drinking water for others."
+  ],
+  [
+   "अपने हाथ के हुनर और मेहनत से आगे बढ़ते हैं। मन जल्दी बदलता है।",
+   "You rise by your own skill and hard work. Your mood changes quickly.",
+   "मुफ़्त का माल न लें और मन में संतोष रखें।",
+   "Take nothing for free and stay content."
+  ],
+  [
+   "दिन धीरे-धीरे बेहतर होते जाते हैं। अच्छा चलन और बड़ों की सेवा फल देती है।",
+   "Things improve step by step. Good conduct and care of elders pay off.",
+   "माँ का आशीर्वाद लें, दूध-चावल का दान करें।",
+   "Take your mother’s blessing; give milk and rice."
+  ],
+  [
+   "नई सोच और नई चीज़ बनाने से लाभ। बाद वालों के लिए अच्छी नींव रखते हैं।",
+   "Gain through new ideas and inventions. You lay a good base for those after you.",
+   "लालच से बचें और किसी नेत्रहीन को भोजन कराएँ।",
+   "Avoid greed and feed a blind person."
+  ],
+  [
+   "परिवार बढ़ता है, बरकत रहती है और बुढ़ापा अच्छा जाता है।",
+   "The family grows, there is plenty, and old age goes well.",
+   "सबसे अपनापन रखें और प्यार जताएँ।",
+   "Be warm with everyone and show affection."
+  ],
+  [
+   "मिज़ाज जल्दी गर्म होता है। ४८ की उम्र के बाद हालात अपने आप सँभलते हैं।",
+   "Temper rises fast. Things settle by themselves after about 48.",
+   "ज़िद छोड़ें और बंदरों को गुड़ खिलाएँ।",
+   "Drop stubbornness; feed jaggery to monkeys."
+  ],
+  [
+   "गुस्सा और घर की खटपट ध्यान माँगते हैं। संतान के बाद धन में बरकत आती है।",
+   "Anger and friction at home need care. Money improves after children.",
+   "काम शुरू करने से पहले पानी का घूँट लें और भूरी गाय की सेवा करें।",
+   "Sip water before starting work; care for a brown cow."
+  ],
+  [
+   "परिवार के लिए सब कुछ लगा देते हैं और बदला नहीं माँगते। आपके आने से घर की हालत सुधरती है।",
+   "You give everything for family and ask nothing back. The home improves after your birth.",
+   "सच से काम लें और बड़े भाई की बात मानें।",
+   "Work honestly and respect your elder brother."
+  ],
+  [
+   "परिवार में लंबी उम्र। इलाज के काम में यश और सरकारी काम से रोज़ी।",
+   "Long life runs in the family. Good name in healing work; income through government work.",
+   "दूध, चावल, चाँदी दान दें, पर दान में लें नहीं।",
+   "Give milk, rice or silver, but do not accept them as gifts."
+  ],
+  [
+   "सेहत और धन रहता है, पर वहम सताता है। अपना दुखड़ा सबको सुनाना नुकसान देता है।",
+   "Health and money hold, but doubts trouble you. Telling everyone your troubles does harm.",
+   "सिर ढककर रखें, सफ़ेद या हल्का रंग; काले-नीले कपड़े कम पहनें।",
+   "Keep your head covered in white or a light colour; wear less black and blue."
+  ],
+  [
+   "लालच छोड़ें और सच बोलें तो सुख और लंबी उम्र मिलती है।",
+   "Leave greed and speak the truth, and comfort and long life follow.",
+   "रात को मूली सिरहाने रखकर सुबह मंदिर में दें।",
+   "Keep radishes by the bed at night and give them at a temple in the morning."
+  ],
+  [
+   "तंगी में भी धर्म और परिवार साथ रहते हैं।",
+   "Even in tight times, faith and family stay with you.",
+   "झूठी गवाही न दें और खुले आँगन वाली जगह रहें।",
+   "Never give false witness; live where there is open space."
+  ]
+ ],
+ "moon": [
+  [
+   "पढ़ाई, धन और इज़्ज़त का सुख। माँ-बाप की दुआ से बरकत बनी रहती है।",
+   "Learning, money and respect. Your parents’ blessing keeps plenty flowing.",
+   "चाँदी के गिलास में पानी पिएँ और बड़ के पेड़ में पानी दें।",
+   "Drink from a silver glass and water a banyan tree."
+  ],
+  [
+   "धन और सवारी का सुख, और बुढ़ापा अच्छा। शुरू की उम्र में मेहनत ज़्यादा।",
+   "Money, vehicles and a good old age. The early years ask for more effort.",
+   "कन्याओं को हरा कपड़ा दें; पुराने चावल चाँदी की डिब्बी में रखें।",
+   "Give green cloth to girls; keep old rice in a silver box."
+  ],
+  [
+   "हिम्मत बड़ी है और रोज़ी की कमी नहीं रहती।",
+   "You have great courage and do not run short of income.",
+   "बेटी के जन्म पर दूध-चावल, बेटे के जन्म पर गेहूँ-गुड़ दान दें।",
+   "Give milk and rice when a girl is born, wheat and jaggery when a boy is."
+  ],
+  [
+   "जितना अच्छे काम में खर्च करते हैं, उतना बढ़ता है। पुश्तैनी काम फलता है।",
+   "The more you spend well, the more it grows. Family business does well.",
+   "दूध बेचने का काम न करें; दूध पिलाएँ।",
+   "Do not sell milk; offer it to others."
+  ],
+  [
+   "इंसाफ़ और दया आपकी ताकत हैं। व्यापार हल्का रहे तो भी आमदनी के रास्ते बनते हैं।",
+   "Fairness and kindness are your strength. Trade may be slow, yet income finds a way.",
+   "हर बड़े काम में किसी से सलाह लें।",
+   "Ask someone’s advice before any big step."
+  ],
+  [
+   "जैसा करेंगे वैसा मिलेगा। सेहत और बचत दोनों पर ध्यान दें।",
+   "You get what you give. Watch both health and savings.",
+   "रात को दूध न लें; मंदिर में दूध और चने की दाल दें।",
+   "Avoid milk at night; give milk and gram dal at a temple."
+  ],
+  [
+   "धन और परिवार अच्छा, बशर्ते माँ का आदर बना रहे।",
+   "Money and family do well, as long as your mother is respected.",
+   "माँ से झगड़ा न करें; दूध और पानी बेचने का काम न करें।",
+   "Do not quarrel with your mother; do not trade in milk or water."
+  ],
+  [
+   "साधारण शुरुआत से भी चमकते हैं। मन की उलझन और चलन पर ध्यान दें।",
+   "You shine even from a modest start. Watch mental worry and conduct.",
+   "माँ से चाँदी और चावल लेकर सँभालकर रखें।",
+   "Keep some silver and rice given by your mother."
+  ],
+  [
+   "काम, धर्म और परिवार, तीनों में बरकत। दुखी लोगों को सहारा देते हैं।",
+   "Work, faith and family all grow. You support people in trouble.",
+   "तालाब की मछलियों को चावल डालें; ज़रूरतमंद को दूध दें।",
+   "Feed rice to pond fish; give milk to the needy."
+  ],
+  [
+   "उम्र लंबी और माँ-बाप का सुख। छाती की तकलीफ़ और बदनामी से बचें।",
+   "Long life and comfort from parents. Guard your chest and your name.",
+   "रात को दूध न पिएँ और रोज़ मंदिर जाएँ।",
+   "Avoid milk at night and visit a temple daily."
+  ],
+  [
+   "इस किताब में आमदनी और मकान का सुख लिखा है, पर घर को कमज़ोर भी गिना है। बीच का फल मानें।",
+   "The book promises income and a home here, yet also lists it as a weak house. Take it as middling.",
+   "दादी या माँ के हाथ का आशीर्वाद लें; पेड़े बाँटें।",
+   "Take your mother’s or grandmother’s blessing; share milk sweets."
+  ],
+  [
+   "नींद और मन की शांति कम रहती है। खर्च पर रोक रखें।",
+   "Sleep and calm are short. Keep spending in check.",
+   "माता-पिता के पाँव छूकर आशीर्वाद लें; पानी पीकर काम शुरू करें।",
+   "Touch your parents’ feet for blessing; sip water before work."
+  ]
+ ],
+ "mars": [
+  [
+   "सच्चे और भाइयों के मददगार। दुश्मनों से अपने आप बचाव होता है।",
+   "Truthful and helpful to brothers. You stay protected from rivals.",
+   "हनुमान जी के मंदिर में माथा टेकें।",
+   "Bow at a Hanuman temple."
+  ],
+  [
+   "इरादे के पक्के। ससुराल से मदद और अपनी मेहनत से धन।",
+   "Firm in purpose. Help from in-laws and money by your own work.",
+   "भाइयों और दोस्तों का साथ बनाए रखें।",
+   "Stay close to brothers and friends."
+  ],
+  [
+   "सेहत और मकान का सुख। किसी पर ज़्यादती सहन नहीं होती।",
+   "Good health and a home. You cannot stand injustice.",
+   "गुस्सा कम करें और भाइयों की मदद करें।",
+   "Soften anger and help your brothers."
+  ],
+  [
+   "दिल साफ़, पर स्वभाव कड़वा हो सकता है। माँ और घर की शांति का ध्यान रखें।",
+   "A clean heart, but speech can turn bitter. Look after your mother and peace at home.",
+   "रेवड़ियाँ बहते पानी में डालें या मीठा बाँटें।",
+   "Share sweets, or offer sesame sweets in flowing water."
+  ],
+  [
+   "उम्र के साथ धन बढ़ता है। संतान नेक और सुख देने वाली।",
+   "Money grows with age. Children bring comfort.",
+   "रात को सिरहाने पानी रखें और सुबह पौधों में डालें।",
+   "Keep water by the bed at night and give it to plants in the morning."
+  ],
+  [
+   "हिम्मत और कलम दोनों में ताकत। अपने चलन पर काबू रहता है।",
+   "Strong in courage and in writing. You keep control of yourself.",
+   "कन्याओं को दूध पिलाएँ; चावल या चाँदी दान करें।",
+   "Give milk to girls; donate rice or silver."
+  ],
+  [
+   "उतार-चढ़ाव बड़े हैं, पर मुसीबत में दूसरों को हिम्मत देते हैं। संगत का असर जल्दी होता है।",
+   "Big ups and downs, yet you give others courage. Company affects you quickly.",
+   "चाँदी की ठोस गोली पास रखें; बहन को लाल कपड़ा दें।",
+   "Keep a solid silver ball; give red cloth to your sister."
+  ],
+  [
+   "मेहनत और हिम्मत से गुज़ारा अच्छा होता है। भाइयों से रिश्ता सँभालें।",
+   "Hard work and courage earn a decent living. Take care of ties with brothers.",
+   "मीठी रोटी कुत्तों को खिलाएँ।",
+   "Feed sweet bread to dogs."
+  ],
+  [
+   "पुश्तैनी इज़्ज़त और काम में बरकत। भाई का परिवार भाग्य जगाता है।",
+   "Family honour and success at work. Your brother’s family brings luck.",
+   "लाल रूमाल रखें और बड़े भाई की बात मानें।",
+   "Keep a red handkerchief and respect your elder brother."
+  ],
+  [
+   "अपने साथ पूरे घर को ऊपर उठाते हैं।",
+   "You lift the whole family along with yourself.",
+   "हनुमान जी की सेवा करें; मंगलवार को मीठा भोजन लें।",
+   "Serve Hanuman ji; eat a sweet meal on Tuesday."
+  ],
+  [
+   "धन की हालत अच्छी, और २८ की उम्र के बाद रौनक बढ़ती है।",
+   "Money is good, and life brightens after about 28.",
+   "घर में शहद रखें; कुत्ते की सेवा करें।",
+   "Keep honey at home; care for a dog."
+  ],
+  [
+   "गिरकर भी धर्म नहीं छोड़ते, और बचाव होता रहता है।",
+   "You hold to what is right even in a fall, and stay protected.",
+   "मंगलवार को मंदिर में लड्डू-बताशे दें।",
+   "Offer laddoos or batashe at a temple on Tuesday."
+  ]
+ ],
+ "mercury": [
+  [
+   "मिज़ाज पारे जैसा चढ़ता-उतरता है, पर नए माहौल में जल्दी ढलते हैं।",
+   "Moods rise and fall like mercury, but you adapt fast to new places.",
+   "सोते समय सिरहाने सौंफ रखें; नशे से दूर रहें।",
+   "Keep fennel by the bed; stay away from intoxicants."
+  ],
+  [
+   "बोलने की कला और हाज़िर जवाबी आपकी ताकत है। घर को सहारा देते हैं।",
+   "Speech and quick wit are your strength. You support the home.",
+   "छोटी कन्याओं की सेवा करें।",
+   "Be kind to young girls and serve them."
+  ],
+  [
+   "भाई-बंधु काम आते हैं, पर आमदनी और भाग्य में रुकावट आ सकती है।",
+   "Relatives help, but income and luck may face delays.",
+   "पक्षियों को दाना दें।",
+   "Feed the birds."
+  ],
+  [
+   "परिवार, धन और माँ-बाप का सुख लंबा चलता है।",
+   "Family, money and comfort from parents last long.",
+   "केसर का तिलक लगाएँ; गले में चाँदी पहनें।",
+   "Apply a saffron tilak; wear silver at the neck."
+  ],
+  [
+   "घर-परिवार अच्छा, और ३४ की उम्र के बाद भाग्य चमकता है।",
+   "Home and family do well, and luck brightens after about 34.",
+   "ज़ुबान पर काबू रखें; गले में ताँबा पहनें।",
+   "Watch your words; wear copper at the neck."
+  ],
+  [
+   "दिमाग और व्यापार के काम से पूरा लाभ। मुँह से निकली बात असर करती है।",
+   "Full gain from mental work and trade. Your words carry weight.",
+   "काम पर जाते समय फूल साथ रखें।",
+   "Carry a flower when you go to work."
+  ],
+  [
+   "हुनर और हाज़िर माल के व्यापार से बरकत। झगड़ों से बचे रहते हैं।",
+   "Success through craft and ready-goods trade. You stay out of disputes.",
+   "साझेदारी सोचकर करें; गाय की सेवा करें।",
+   "Think well before partnerships; care for a cow."
+  ],
+  [
+   "३४ की उम्र के आसपास सुधार आता है। छिपी चिंता और नसों की थकान पर ध्यान दें।",
+   "Things improve around 34. Watch hidden worry and tired nerves.",
+   "",
+   ""
+  ],
+  [
+   "परिवार को पालते हैं, पर दूसरों की चालाकी से सावधान रहें।",
+   "You provide for the family, but beware of other people’s cunning.",
+   "",
+   ""
+  ],
+  [
+   "कारोबार से बरकत। खाने-पीने का चस्का नुकसान की पहली निशानी है।",
+   "Business brings gain. Overindulgence is the first sign of loss.",
+   "",
+   ""
+  ],
+  [
+   "पहले आधे हिस्से में मेहनत ज़्यादा, फिर आराम और धन।",
+   "More struggle in the first half of life, then comfort and money.",
+   "",
+   ""
+  ],
+  [
+   "मन और बहन-बेटी के मामलों पर ध्यान चाहिए। समझ के साथ धीरज हो तो बात बनती है।",
+   "Peace of mind and matters of sisters or daughters need care. Good sense with patience works.",
+   "",
+   ""
+  ]
+ ],
+ "jupiter": [
+  [
+   "पढ़ाई कम हो या ज़्यादा, इज़्ज़त और धन मिलता है। उम्र के साथ हालत सुधरती है।",
+   "With much or little schooling, respect and money come. Life improves with age.",
+   "नशे और मांस से दूर रहें; नाक या गले में चाँदी पहनें।",
+   "Avoid intoxicants and meat; wear silver."
+  ],
+  [
+   "संतान, कारोबार और ससुराल से भाग्य बनता है। १६ से ३२ तक अच्छा समय।",
+   "Luck comes through children, business and in-laws. Ages 16 to 32 are good.",
+   "घर आए मेहमान की सेवा और दान करें।",
+   "Serve guests and give to charity."
+  ],
+  [
+   "सेहत अच्छी, और घर के मुखिया जैसा काम करते हैं। २६ के बाद बरकत।",
+   "Good health, and you act as head of the family. Plenty after about 26.",
+   "कन्याओं को मीठा खिलाकर दुआ लें; झूठ न बोलें।",
+   "Feed sweets to girls and take their blessing; do not lie."
+  ],
+  [
+   "नाम, मकान, सवारी और माँ-बाप का सुख। लालच से दूर रहें।",
+   "Good name, home, vehicles and comfort from parents. Stay free of greed.",
+   "बड़ों का कहना मानें।",
+   "Listen to your elders."
+  ],
+  [
+   "संतान के साथ भाग्य बढ़ता है। दूसरों की इज़्ज़त करना लौटकर आता है।",
+   "Luck grows with children. Respect given to others comes back.",
+   "रोज़ गणेश जी की पूजा करें; किसी से मुफ़्त न लें।",
+   "Worship Ganesha daily; accept nothing for free."
+  ],
+  [
+   "बुज़ुर्गों के नाम का दान भाग्य की नींव है। नीयत साफ़ हो तो गुज़ारा आराम से होता है।",
+   "Charity in your elders’ name is the base of your luck. With clean intent, life runs easily.",
+   "पीपल में पानी दें; मंदिर में चने की दाल दें।",
+   "Water a peepal tree; give gram dal at a temple."
+  ],
+  [
+   "धर्म के काम में आगे, पर अपने घर की हालत ३४ के बाद सँभलती है।",
+   "Ahead in good works, but your own home settles after about 34.",
+   "घर-गृहस्थी पर ध्यान दें, सिर्फ़ बाहर की सेवा पर नहीं।",
+   "Give time to your own home, not only to outside service."
+  ],
+  [
+   "उजड़ी जगह में भी रास्ता निकाल लेते हैं। उम्र लंबी।",
+   "You find a way even in barren places. Long life.",
+   "",
+   ""
+  ],
+  [
+   "नेक तबीयत, पुश्तैनी संपत्ति और कारोबार से लाभ।",
+   "Good nature, family property and gain from business.",
+   "रोज़ मंदिर जाएँ और बड़ों का आदर करें।",
+   "Visit a temple daily and respect elders."
+  ],
+  [
+   "भलाई करने पर भी घर से मायूसी हो सकती है। अपनी मेहनत पर भरोसा रखें।",
+   "You may feel let down at home even after doing good. Rely on your own effort.",
+   "बहते पानी में ताँबे का पैसा डालें; नाक साफ़ रखकर काम शुरू करें।",
+   "Offer a copper coin in flowing water; clear your nose before starting work."
+  ],
+  [
+   "वादा निभाते हैं। पिता और परिवार साथ हों तो फल अच्छा।",
+   "You keep promises. Results are better when father and family are with you.",
+   "माता-पिता और भाई-बहनों के साथ मिलकर रहें।",
+   "Live in harmony with parents and siblings."
+  ],
+  [
+   "पूजा और साधना से भाग्य जागता है, और धन की कमी नहीं रहती।",
+   "Prayer and practice awaken luck, and money does not run short.",
+   "केसर का तिलक लगाएँ और पीपल में पानी दें।",
+   "Apply a saffron tilak and water a peepal tree."
+  ]
+ ],
+ "venus": [
+  [
+   "जिसे चाहें उस पर सब लुटा देते हैं, जिससे बिगड़े उससे पूरी दूरी। बीच का रास्ता सीखें।",
+   "You give all to those you like and cut off those you do not. Learn the middle path.",
+   "घर के फ़ैसले सबकी सलाह से लें; काली गाय की सेवा करें।",
+   "Take home decisions together; care for a black cow."
+  ],
+  [
+   "धन, घर और जीवनसाथी का सुख। रोज़ी में रुकावट नहीं।",
+   "Money, home and a good spouse. Income stays steady.",
+   "किसी का बुरा न करें; मंदिर में घी दें।",
+   "Harm no one; give ghee at a temple."
+  ],
+  [
+   "जीवनसाथी हिम्मत वाला और बराबर का साथी। रोटी मेहनत से मिलती है।",
+   "Your spouse is a brave, equal partner. Bread comes by effort.",
+   "जीवनसाथी की इज़्ज़त करें।",
+   "Respect your spouse."
+  ],
+  [
+   "सुख-सुविधा मिलती है, पर रिश्ते में एक के प्रति सच्चे रहना ज़रूरी है।",
+   "Comforts come, but staying true to one partner matters.",
+   "जीवनसाथी की सेहत का ध्यान रखें।",
+   "Look after your spouse’s health."
+  ],
+  [
+   "देश और परिवार से लगाव। शादी में माँ-बाप की राय लें तो बरकत।",
+   "Love of country and family. Marriage with your parents’ consent goes well.",
+   "चलन साफ़ रखें; दूध-चावल दान करें।",
+   "Keep good conduct; donate milk and rice."
+  ],
+  [
+   "धन मिलता है, पर दांपत्य और संतान पर ध्यान चाहिए। बाद की उम्र में आराम।",
+   "Money comes, but marriage and children need care. Ease in later life.",
+   "मंदिर में दूध, चावल और गुड़ दें।",
+   "Give milk, rice and jaggery at a temple."
+  ],
+  [
+   "पति-पत्नी का साथ लंबा और सुखी। शादी से जुड़े काम में लाभ। स्वार्थ से बचें।",
+   "A long, happy marriage. Gain in wedding-related work. Avoid selfishness.",
+   "माँ-बाप की दुआ लें; लाल गाय की सेवा करें।",
+   "Take your parents’ blessing; care for a red cow."
+  ],
+  [
+   "कड़वी बात से घर का सुख घटता है। किसी की ज़मानत देने से बचें।",
+   "Harsh words reduce peace at home. Avoid standing surety for anyone.",
+   "काली या भूरी गाय को हरा चारा दें।",
+   "Feed green fodder to a black or brown cow."
+  ],
+  [
+   "धन रहता है पर मेहनत से। तीर्थ और बड़ों की सेवा से हालत सुधरती है।",
+   "Money comes, but through effort. Pilgrimage and care of elders help.",
+   "नींव में चाँदी रखें; गाय की सेवा करें।",
+   "Place silver in the foundation; care for a cow."
+  ],
+  [
+   "बाग, मकान और बुढ़ापे का आराम। मन को इधर-उधर भटकने न दें।",
+   "Garden, house and ease in old age. Do not let the mind wander.",
+   "मंदिर में बादाम दें।",
+   "Give almonds at a temple."
+  ],
+  [
+   "धन आता रहता है, पर मन जल्दी बदलता है। घर का हिसाब साफ़ रखें।",
+   "Money keeps coming, but moods shift. Keep household accounts clear.",
+   "मंदिर में दही और रुई दें।",
+   "Give curd and cotton at a temple."
+  ],
+  [
+   "रात का आराम और धन का सुख। जीवनसाथी मुसीबत में ढाल बनता है।",
+   "Restful nights and money. Your spouse shields you in trouble.",
+   "जीवनसाथी का आदर करें; गाय दान या सेवा करें।",
+   "Respect your spouse; serve or donate a cow."
+  ]
+ ],
+ "saturn": [
+  [
+   "ठीक रहे तो बहुत देता है, बिगड़े तो रोज़ी पर भार डालता है। नशे से बचें।",
+   "When well it gives much; when upset it weighs on income. Avoid intoxicants.",
+   "बड़ के पेड़ पर दूध चढ़ाकर गीली मिट्टी का तिलक लगाएँ।",
+   "Offer milk at a banyan tree and apply a tilak of the wet earth."
+  ],
+  [
+   "समझदार और रहमदिल। धन की कमी नहीं, ज़मीन का सुख।",
+   "Sensible and kind. No shortage of money; land brings comfort.",
+   "दूध या दही का तिलक लगाएँ; मंदिर में माथा टेकें।",
+   "Apply a tilak of milk or curd; bow at a temple."
+  ],
+  [
+   "दूसरों की मदद से उम्र और मान बढ़ता है। नशे और भाइयों से बिगाड़ से बचें।",
+   "Helping others adds years and respect. Avoid intoxicants and rifts with brothers.",
+   "कुत्ता पालें या खिलाएँ; आँखों की दवा मुफ़्त बाँटें।",
+   "Keep or feed a dog; give eye medicine free."
+  ],
+  [
+   "इलाज और सेवा के काम से मदद मिलती है। घर की शांति पर ध्यान दें।",
+   "Healing and service work helps you. Look after peace at home.",
+   "मछलियों को चावल और कौओं को रोटी दें; रात को दूध न लें।",
+   "Feed rice to fish and bread to crows; avoid milk at night."
+  ],
+  [
+   "संतान के मामलों में धीरज रखें। ग्रहों का साथ अच्छा हो तो यही घर सुख देता है।",
+   "Be patient in matters of children. With good planetary support this house gives joy.",
+   "तीन कुत्तों को रोटी दें; पुश्तैनी घर में ताँबा-चाँदी साथ रखें।",
+   "Feed three dogs; keep copper and silver together in the family home."
+  ],
+  [
+   "४२ की उम्र तक मेहनत, उसके बाद शनि साथ देता है।",
+   "Effort until about 42; after that Saturn supports you.",
+   "बड़ा फ़ैसला और शादी जल्दी में न करें।",
+   "Do not rush marriage or big decisions."
+  ],
+  [
+   "लोहे और मशीन के काम में लाभ। दया और दान से धन बढ़ता है।",
+   "Gain from iron and machine work. Kindness and charity increase money.",
+   "जीवनसाथी से प्यार रखें; काली गाय की सेवा करें।",
+   "Cherish your spouse; care for a black cow."
+  ],
+  [
+   "नशे से दूर रहें तो असर नरम रहता है। सेहत और बचत पर ध्यान दें।",
+   "The effect stays mild if you avoid intoxicants. Watch health and savings.",
+   "चाँदी का चौकोर टुकड़ा पास रखें।",
+   "Keep a square piece of silver with you."
+  ],
+  [
+   "भरा-पूरा परिवार, ज़मीन और लंबी उम्र। कर्ज़ नहीं रहता। परोपकार से सुख।",
+   "Full family, land and long life, free of debt. Helping others brings joy.",
+   "मंदिर में चने की दाल या हल्दी दें।",
+   "Give gram dal or turmeric at a temple."
+  ],
+  [
+   "इज़्ज़त, धन और संपत्ति। ऊँचाई पर विनम्र रहना ज़रूरी है।",
+   "Respect, money and property. Stay humble at the top.",
+   "नशे से बचें और दूसरों का आदर करें।",
+   "Avoid intoxicants and respect others."
+  ],
+  [
+   "४८ के आसपास भाग्य का फ़ैसला होता है। धन सीधे रास्ते से ही कमाएँ।",
+   "Luck is decided around 48. Earn only by honest means.",
+   "रात को मूली सिरहाने रखकर सुबह मंदिर में दें।",
+   "Keep radishes by the bed at night and give them at a temple."
+  ],
+  [
+   "सबका भला करने वाला। दुखी लोगों को सहारा देते हैं और खुद भी सुखी रहते हैं।",
+   "One who does good to all. You support the troubled and stay happy yourself.",
+   "",
+   ""
+  ]
+ ],
+ "rahu": [
+  [
+   "धन मिलता है, पर वहम और बेवजह की चिंता से बचें।",
+   "Money comes, but avoid suspicion and needless worry.",
+   "गले में चाँदी पहनें; गेहूँ-गुड़ दान करें।",
+   "Wear silver at the neck; donate wheat and jaggery."
+  ],
+  [
+   "धन आता-जाता है। ससुराल और बचत के मामलों में सावधानी रखें।",
+   "Money comes and goes. Be careful with in-laws and savings.",
+   "चाँदी की ठोस गोली पास रखें।",
+   "Keep a solid silver ball with you."
+  ],
+  [
+   "हिम्मत, धन और परिवार का सुख। दूसरों की मदद करते हैं।",
+   "Courage, money and family comfort. You help others.",
+   "मूली या जौ का दान करें।",
+   "Donate radish or barley."
+  ],
+  [
+   "माँ-बाप के प्रति नेक, और शादी के बाद धन बढ़ता है।",
+   "Good to your parents, and money grows after marriage.",
+   "शरीर पर चाँदी पहनें; गणेश जी की पूजा करें।",
+   "Wear silver; worship Ganesha."
+  ],
+  [
+   "धन की बरकत, पर संतान और जीवनसाथी की सेहत पर ध्यान दें।",
+   "Money grows, but look after the health of children and spouse.",
+   "घर में चाँदी का छोटा हाथी रखें।",
+   "Keep a small silver elephant at home."
+  ],
+  [
+   "मुश्किलों से निकलना और मुकाबले में जीत। दिमाग तेज़।",
+   "You get out of difficulties and win contests. A sharp mind.",
+   "कुत्ते की सेवा करें; भाई-बहन से झगड़ा न करें।",
+   "Care for a dog; do not quarrel with siblings."
+  ],
+  [
+   "समाज में मान मिलता है, पर घर का सुख ध्यान माँगता है।",
+   "Society respects you, but happiness at home needs care.",
+   "शादी की जल्दी न करें; सट्टे और जुए से बचें।",
+   "Do not rush marriage; avoid speculation and gambling."
+  ],
+  [
+   "अचानक खर्च और झगड़ों से सावधान रहें। ईमानदारी की कमाई ही टिकती है।",
+   "Be careful of sudden costs and disputes. Only honest money stays.",
+   "चाँदी का चौकोर टुकड़ा जेब में रखें।",
+   "Keep a square piece of silver in your pocket."
+  ],
+  [
+   "लालच और झूठ से काम बिगड़ता है। मिले-जुले परिवार में रहना अच्छा।",
+   "Greed and lies spoil work. Living with the wider family is good.",
+   "धर्म-कर्म बनाए रखें और भाई-बहनों से बनाकर रखें।",
+   "Keep up good works and good ties with siblings."
+  ],
+  [
+   "शनि जैसा हो, वैसा फल। इज़्ज़त मिलती है, दोस्त सोचकर चुनें।",
+   "Results follow the state of Saturn. Respect comes; choose friends with care.",
+   "सिर ढककर रखें और ज़रूरी खर्च में कंजूसी न करें।",
+   "Keep your head covered and do not be miserly where it matters."
+  ],
+  [
+   "पिता के रहते धन अच्छा, बाद में फ़िज़ूल खर्च से बचें।",
+   "Money is good in your father’s time; later avoid wasteful spending.",
+   "मुफ़्त में बिजली का सामान न लें; जौ या नारियल बहते पानी में दें।",
+   "Take no electrical goods for free; offer barley or coconut in flowing water."
+  ],
+  [
+   "रात का आराम ठीक, पर बेवजह के झगड़े और कागज़ी उलझन से बचें।",
+   "Nights are restful, but avoid needless disputes and legal tangles.",
+   "",
+   ""
+  ]
+ ],
+ "ketu": [
+  [
+   "भागदौड़ और सलाह के काम ज़्यादा। रोज़ी बंद नहीं होती।",
+   "Plenty of running about and advising. Income does not stop.",
+   "पिता के पाँव छूकर आशीर्वाद लें।",
+   "Touch your father’s feet for blessing."
+  ],
+  [
+   "२४ के बाद अपनी कमाई और सफ़र से तरक्की।",
+   "After about 24, progress through your own earnings and travel.",
+   "केसर का तिलक लगाएँ और रोज़ मंदिर जाएँ।",
+   "Apply a saffron tilak and visit a temple daily."
+  ],
+  [
+   "भाई और ससुराल के बदलते व्यवहार से मन दुखी हो सकता है, फिर भी घर अच्छे घरों में गिना गया है।",
+   "Changing behaviour of brothers or in-laws may hurt, yet the book counts this among the good houses.",
+   "चने की दाल और गुड़ बहते पानी में दें; केसर का तिलक लगाएँ।",
+   "Offer gram dal and jaggery in flowing water; apply a saffron tilak."
+  ],
+  [
+   "संतान के मामले में धीरज का फल मीठा। अपनी उम्र और धन अच्छे।",
+   "Patience in matters of children is rewarded. Your own health and money are good.",
+   "चाँदी पहनें; पुरोहित का आशीर्वाद लें।",
+   "Wear silver; take a priest’s blessing."
+  ],
+  [
+   "धन पर बुरा असर नहीं। संतान का सुख गुरु ग्रह की हालत पर है।",
+   "Money is not harmed. Joy from children depends on Jupiter.",
+   "बड़ों की दुआ लें और छोटी कन्याओं की सेवा करें।",
+   "Take elders’ blessing and serve young girls."
+  ],
+  [
+   "अकेला हो तो अच्छा फल और धन। घमंड से बचें।",
+   "Good results and money when it stands alone. Avoid pride.",
+   "हर काम में जीवनसाथी और बच्चों की सलाह लें।",
+   "Take advice from your spouse and children."
+  ],
+  [
+   "धन बढ़ता है, पर घमंड नुकसान करता है।",
+   "Money grows, but pride does the damage.",
+   "",
+   ""
+  ],
+  [
+   "उम्र अच्छी, पर संतान के मामले में देर हो सकती है। बुध-शुक्र अच्छे हों तो असर नरम।",
+   "Good lifespan, but delay in matters of children. Milder when Mercury and Venus are well placed.",
+   "",
+   ""
+  ],
+  [
+   "बहादुर और वफ़ादार। अपने हाथ की मेहनत से धन।",
+   "Brave and loyal. Money through your own hands.",
+   "गणेश जी की पूजा करें; कुत्ता पालें।",
+   "Worship Ganesha; keep a dog."
+  ],
+  [
+   "अपनी राह खुद बनाते हैं और मिट्टी से सोना बनाते हैं। चलन साफ़ रखें।",
+   "You make your own way and turn dust into gold. Keep good conduct.",
+   "घर में चाँदी के बर्तन में शहद रखें।",
+   "Keep honey in a silver vessel at home."
+  ],
+  [
+   "बीते की जगह आगे की सोचें। बिना मेहनत के काम नहीं चलता।",
+   "Think ahead, not back. Nothing comes without effort.",
+   "काले कुत्ते की सेवा करें।",
+   "Care for a black dog."
+  ],
+  [
+   "संपत्ति, परिवार और शान का सुख।",
+   "Property, family and good standing.",
+   "कुत्ता पालें और गणेश जी की पूजा करें।",
+   "Keep a dog and worship Ganesha."
+  ]
+ ]
+}

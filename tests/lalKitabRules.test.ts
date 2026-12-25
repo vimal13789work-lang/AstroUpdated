@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LK_RINS, lkRinCause, lkSleepCause, lkTeva, type LkPlace } from '../src/lib/lalKitabRules';
+import { LK_RINS, lkHouseResult, lkHouseVerdict, lkRinCause, lkSleepCause, lkTeva, type LkPlace } from '../src/lib/lalKitabRules';
 
 const chart = (o: Record<string, number>): LkPlace[] => Object.entries(o).map(([key, house]) => ({ key: key as LkPlace['key'], house }));
 const base = { sun: 3, moon: 6, mars: 5, mercury: 3, jupiter: 8, venus: 4, saturn: 12, rahu: 1, ketu: 7 };
@@ -33,4 +33,17 @@ test('A planet sleeps when nothing stands in its aspect, never in its own Pakka 
   assert.equal(lkSleepCause(c, p('moon')), null); // 6 → 12 में शनि
   assert.equal(lkSleepCause(c, p('jupiter')), 2); // 8 → 2 खाली
   assert.equal(lkSleepCause(chart({ ...base, saturn: 10 }), { key: 'saturn', house: 10 }), null);
+});
+
+test('Good and weak houses follow the printed table; every house has its own result', () => {
+  assert.equal(lkHouseVerdict('sun', 8), 'good');
+  assert.equal(lkHouseVerdict('sun', 10), 'challenging');
+  assert.equal(lkHouseVerdict('jupiter', 10), 'challenging');
+  assert.equal(lkHouseVerdict('saturn', 7), 'good');
+  assert.equal(lkHouseVerdict('ketu', 6), 'mixed'); // पक्का घर भी, नीच घर भी
+  assert.equal(lkHouseVerdict('moon', 11), 'challenging');
+  const seen = new Set<string>();
+  for (const p of ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn', 'rahu', 'ketu'] as const)
+    for (let h = 1; h <= 12; h++) seen.add(lkHouseResult(p, h).hi);
+  assert.equal(seen.size, 108);
 });

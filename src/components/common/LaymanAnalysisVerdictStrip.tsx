@@ -146,6 +146,7 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {bundle.calculationFormula && (
           <SmallResultPill
             percentage={bundle.goodPct}
             tone={bundle.tone}
@@ -155,6 +156,7 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
             contextTitleHi={bundle.titleHi}
             contextTitleEn={bundle.titleEn}
           />
+          )}
 
           {showCopyButton && (
             <button

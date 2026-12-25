@@ -1,3 +1,4 @@
+import houseRows from '../data/rules/lalKitabHouses.json';
 import type { PlanetKey } from './vedicKundali';
 
 /**
@@ -25,6 +26,45 @@ export const LK_ASPECTS: readonly { from: number; to: number; strength: 100 | 50
 export const LK_PAKKA: Record<PlanetKey, readonly number[]> = {
   sun: [1], moon: [4], mars: [3, 8], mercury: [7], jupiter: [2, 5, 9, 11], venus: [7], saturn: [10], rahu: [12], ketu: [6],
 };
+
+/**
+ * श्रेष्ठ और मन्दे घर: असली प्राचीन लाल किताब (गिरधारी लाल शर्मा), पृ. 33, 54, 75, 88, 108-109, 134, 160, 184, 206 के खाने।
+ * श्रेष्ठ में उच्च घर और पक्का घर भी गिने हैं, मन्दे में नीच घर भी। दोनों में आए तो मिला-जुला।
+ */
+const GOOD_HOUSES: Record<PlanetKey, readonly number[]> = {
+  sun: [1, 5, 8, 9, 12], moon: [1, 2, 3, 4, 5, 7, 9], mars: [1, 3, 5, 7, 9, 10, 12], mercury: [1, 2, 4, 5, 6, 7],
+  jupiter: [1, 2, 4, 5, 8, 9, 11, 12], venus: [2, 3, 4, 7, 12], saturn: [2, 3, 7, 10, 12], rahu: [3, 4, 6], ketu: [3, 5, 6, 9, 10, 12],
+};
+const BAD_HOUSES: Record<PlanetKey, readonly number[]> = {
+  sun: [6, 7, 10], moon: [6, 8, 10, 11, 12], mars: [4, 8], mercury: [3, 8, 9, 12],
+  jupiter: [6, 7, 10], venus: [1, 6, 9], saturn: [1, 4, 5, 6], rahu: [1, 2, 5, 7, 8, 9, 11, 12], ketu: [6, 7, 8, 11],
+};
+
+export function lkHouseVerdict(planet: PlanetKey, house: number): 'good' | 'mixed' | 'challenging' {
+  const good = GOOD_HOUSES[planet].includes(house);
+  const bad = BAD_HOUSES[planet].includes(house);
+  return good === bad ? 'mixed' : good ? 'good' : 'challenging';
+}
+
+export interface LkHouseResult {
+  hi: string;
+  en: string;
+  /** किताब में उस घर का अलग उपाय न मिला हो तो खाली */
+  remedyHi: string;
+  remedyEn: string;
+}
+
+const HOUSE_ROWS = houseRows as Record<string, string[][]>;
+for (const p of Object.keys(GOOD_HOUSES)) {
+  const rows = HOUSE_ROWS[p];
+  if (rows?.length !== 12 || !rows.every((r) => r.length === 4 && r[0] && r[1] && !r[2] === !r[3])) throw new Error(`lalKitabHouses.json: ${p}`);
+}
+
+/** हर ग्रह का हर घर में फल, उसी किताब से, अपने शब्दों में */
+export function lkHouseResult(planet: PlanetKey, house: number): LkHouseResult {
+  const [hi, en, remedyHi, remedyEn] = HOUSE_ROWS[planet][house - 1];
+  return { hi, en, remedyHi, remedyEn };
+}
 
 /** दुश्मन ग्रह, पृ. 125-129 और 168 */
 export const LK_ENEMIES_OF: Record<PlanetKey, readonly PlanetKey[]> = {

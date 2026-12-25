@@ -16,7 +16,7 @@
  * - Universal Layman Narration Builders for Planets, Houses, Dashas, Transits & Today's Panchang
  */
 
-import { LK_ASPECTS, LK_HOUSE_WAKER, LK_MASNUI, LK_RINS, lkRinCause, lkSleepCause, lkTeva } from './lalKitabRules';
+import { LK_ASPECTS, LK_HOUSE_WAKER, LK_MASNUI, LK_RINS, lkHouseResult, lkHouseVerdict, lkRinCause, lkSleepCause, lkTeva } from './lalKitabRules';
 import type { AshtakavargaReport } from './ashtakavarga';
 import {
   buildLalKitabAndEasternReport,
@@ -34,6 +34,7 @@ export interface LaymanVerdictBundle {
   subtitleEn?: string;
   subtitleHi?: string;
   tone: 'good' | 'mixed' | 'caution';
+  /** क्रम लगाने के लिए; पर्दे पर तभी दिखता है जब गिनती का सूत्र (calculationFormula) साथ हो */
   goodPct: number; // 0..100 for visual balance bar
   lifeStoryEn: string;
   lifeStoryHi: string;
@@ -596,38 +597,10 @@ export function calculateLalKitabVarshaphal(
   kundali: KundaliData,
   runningAge: number
 ): LalKitabVarshaphalShift[] {
-  const favorableAnnualHouses: Record<PlanetKey, number[]> = {
-    sun: [1, 2, 4, 5, 9, 11],
-    moon: [1, 2, 3, 4, 5, 7, 9],
-    mars: [1, 2, 3, 5, 9, 10, 11],
-    mercury: [1, 2, 4, 5, 6, 7, 10, 11],
-    jupiter: [1, 2, 4, 5, 9, 11, 12],
-    venus: [2, 3, 4, 5, 7, 11, 12],
-    saturn: [2, 3, 6, 7, 10, 11],
-    rahu: [3, 4, 6, 10, 11],
-    ketu: [1, 9, 11, 12],
-  };
-  const challengingAnnualHouses: Record<PlanetKey, number[]> = {
-    sun: [6, 7, 8, 12],
-    moon: [6, 8, 10, 12],
-    mars: [4, 7, 8, 12],
-    mercury: [3, 8, 9, 12],
-    jupiter: [6, 7, 10],
-    venus: [1, 6, 8, 9],
-    saturn: [1, 4, 5, 8],
-    rahu: [1, 5, 7, 8, 9, 12],
-    ketu: [3, 4, 5, 7, 8],
-  };
-
   return kundali.planets.map((planet) => {
     const annualHouse = getLalKitabVarshaphalHouse(planet.house, runningAge);
-    const isFav = favorableAnnualHouses[planet.key].includes(annualHouse);
-    const isChal = challengingAnnualHouses[planet.key].includes(annualHouse);
-    const annualVerdict: LalKitabVerdict = isFav
-      ? 'good'
-      : isChal
-        ? 'challenging'
-        : 'mixed';
+    const annualVerdict: LalKitabVerdict = lkHouseVerdict(planet.key, annualHouse);
+    const inHouse = lkHouseResult(planet.key, annualHouse);
     const spec = LAL_KITAB_PLANET_SHORT[planet.key];
     const domainEn = HOUSE_DOMAINS_EN[annualHouse];
     const domainHi = HOUSE_DOMAINS_HI[annualHouse];
@@ -641,22 +614,22 @@ export function calculateLalKitabVarshaphal(
       annualThemeHi: `जन्म भाव ${planet.house} → वर्षफल भाव ${annualHouse} (${domainHi})`,
       goodEn:
         annualVerdict === 'good'
-          ? `This year ${PLANET_NAMES_EN[planet.key]} activates your ${annualHouse}th house positively — expect smoother progress in ${domainEn.toLowerCase()}.`
+          ? inHouse.en
           : `Steady effort in ${domainEn.toLowerCase()} still pays off when you avoid rushing.`,
       goodHi:
         annualVerdict === 'good'
-          ? `इस वर्ष ${planet.nameHi} आपके ${annualHouse}वें भाव में शुभ होकर ${domainHi} में सहज प्रगति देगा।`
+          ? inHouse.hi
           : `${domainHi} में धैर्यपूर्ण नियमित कर्म से स्थिर लाभ संभव है।`,
       badEn:
         annualVerdict === 'challenging'
-          ? `Watch for friction, delays, or extra pressure around ${domainEn.toLowerCase()} this birthday year.`
+          ? inHouse.en
           : `Avoid complacency or ignoring small warning signs in ${domainEn.toLowerCase()}.`,
       badHi:
         annualVerdict === 'challenging'
-          ? `इस जन्मवर्ष में ${domainHi} को लेकर अनावश्यक तनाव, विलंब या अतिरिक्त सावधानी की आवश्यकता रहेगी।`
+          ? inHouse.hi
           : `${domainHi} में लापरवाही या जल्दबाज़ी से बचने पर वर्ष संतुलित रहेगा।`,
-      remedyEn: spec.lkRemedyEn,
-      remedyHi: spec.lkRemedyHi,
+      remedyEn: inHouse.remedyEn || spec.lkRemedyEn,
+      remedyHi: inHouse.remedyHi || spec.lkRemedyHi,
     };
   });
 }
@@ -1329,6 +1302,7 @@ export function buildPlanetLaymanVerdict(
   const domainEn = HOUSE_DOMAINS_EN[p.house];
   const domainHi = HOUSE_DOMAINS_HI[p.house];
   const goodPct = evalItem.verdict === 'good' ? 82 : evalItem.verdict === 'mixed' ? 58 : 34;
+  const inHouse = lkHouseResult(p.key, p.house);
 
   return {
     titleEn: `${PLANET_NAMES_EN[p.key]} in House ${p.house} (${domainEn})`,
@@ -1337,8 +1311,8 @@ export function buildPlanetLaymanVerdict(
     subtitleHi: `पक्का घर: ${evalItem.pakkaGharHi} · ${evalItem.verdictLabelHi}`,
     tone: evalItem.verdict === 'good' ? 'good' : evalItem.verdict === 'challenging' ? 'caution' : 'mixed',
     goodPct,
-    lifeStoryEn: `In practical daily life, ${PLANET_NAMES_EN[p.key]} shapes your ${domainEn.toLowerCase()}. Because it sits in House ${p.house} (${p.dignity}), you experience its ${evalItem.verdict === 'good' ? 'supportive flow naturally' : evalItem.verdict === 'challenging' ? 'lessons as extra effort until balanced' : 'results in proportion to your consistency'}.`,
-    lifeStoryHi: `सामान्य जीवन में ${p.nameHi} आपके भाव ${p.house} (${domainHi}) को सीधे प्रभावित करता है। ${evalItem.houseStatusHi} होने से ${evalItem.behaviourTendencyHi}`,
+    lifeStoryEn: inHouse.en,
+    lifeStoryHi: inHouse.hi,
     goodEn: spec.goodEn,
     goodHi: evalItem.goodEffectsHi.join(' '),
     badEn: spec.badEn,
@@ -1347,7 +1321,7 @@ export function buildPlanetLaymanVerdict(
     laymanRemedyHi: evalItem.improvementActionHi,
     lalKitabAnalysisEn: `${PLANET_NAMES_EN[p.key]}’s Pakka Ghar is ${spec.pakkaHouseEn}. In House ${p.house}, Lal Kitab grades it as ${evalItem.verdict === 'good' ? 'Nek (supportive)' : evalItem.verdict === 'challenging' ? 'Bad (needs household correction)' : 'Mixed (habit-dependent)'}.`,
     lalKitabAnalysisHi: `${p.nameHi} का पक्का घर ${evalItem.pakkaGharHi} है। वर्तमान में ${evalItem.houseStatusHi}।`,
-    lalKitabRemedyEn: spec.lkRemedyEn,
+    lalKitabRemedyEn: inHouse.remedyEn || spec.lkRemedyEn,
     lalKitabRemedyHi: evalItem.lalKitabHomeRemediesHi[0] ?? spec.lkRemedyHi,
     precautionEn: evalItem.verdict === 'good'
       ? `Avoid donating ${spec.itemsEn} since ${PLANET_NAMES_EN[p.key]} is already helping you.`

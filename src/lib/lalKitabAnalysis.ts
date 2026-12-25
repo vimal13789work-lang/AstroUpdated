@@ -1,4 +1,4 @@
-import { LK_RINS, lkRinCause } from './lalKitabRules';
+import { LK_PAKKA, LK_RINS, lkHouseResult, lkHouseVerdict, lkRinCause } from './lalKitabRules';
 import {
   KundaliData,
   KundaliPlanetPosition,
@@ -76,12 +76,7 @@ export interface LalKitabAndEasternReport {
 }
 
 interface LalKitabPlanetSpec {
-  pakkaHouses: number[];
   pakkaGharHi: string;
-  exaltedHouses: number[];
-  debilitatedHouses: number[];
-  friendlyHouses: number[];
-  challengingHouses: number[];
   goodEffectsHi: string[];
   badEffectsHi: string[];
   goodBehaviourHi: string;
@@ -93,12 +88,7 @@ interface LalKitabPlanetSpec {
 
 const LAL_KITAB_PLANET_SPECS: Record<PlanetKey, LalKitabPlanetSpec> = {
   sun: {
-    pakkaHouses: [1],
     pakkaGharHi: 'प्रथम भाव (१)',
-    exaltedHouses: [1, 5, 9],
-    debilitatedHouses: [7, 6, 10],
-    friendlyHouses: [1, 2, 4, 5, 8, 9, 11],
-    challengingHouses: [6, 7, 10, 12],
     goodEffectsHi: [
       'शासन-प्रशासन, मान-सम्मान, पिता से सहयोग और आत्मनिर्भर नेतृत्व का प्रबल योग बनता है।',
       'संकल्प शक्ति दृढ़ रहती है और समाज में विश्वसनीय छवि स्वतः निर्मित होती है।',
@@ -124,12 +114,7 @@ const LAL_KITAB_PLANET_SPECS: Record<PlanetKey, LalKitabPlanetSpec> = {
     ],
   },
   moon: {
-    pakkaHouses: [4],
     pakkaGharHi: 'चतुर्थ भाव (४)',
-    exaltedHouses: [2, 4],
-    debilitatedHouses: [8, 6, 12],
-    friendlyHouses: [1, 2, 3, 4, 5, 7, 9],
-    challengingHouses: [6, 8, 10, 11, 12],
     goodEffectsHi: [
       'माता का आशीर्वाद, मानसिक शांति, गृह-सुख, तरल धन (कैश फ्लो) और स्नेहपूर्ण संबंधों में वृद्धि होती है।',
       'अंतर्ज्ञान और रचनात्मक कल्पना शक्ति निर्णयों को सहज व सटीक बनाती है।',
@@ -155,12 +140,7 @@ const LAL_KITAB_PLANET_SPECS: Record<PlanetKey, LalKitabPlanetSpec> = {
     ],
   },
   mars: {
-    pakkaHouses: [3, 8],
     pakkaGharHi: 'तृतीय व अष्टम भाव (३, ८)',
-    exaltedHouses: [10, 1, 3],
-    debilitatedHouses: [4, 8],
-    friendlyHouses: [1, 2, 3, 5, 9, 10, 11],
-    challengingHouses: [4, 6, 7, 8, 12],
     goodEffectsHi: [
       'अदम्य साहस, भूमि-संपत्ति लाभ, भाई-बंधुओं का सहयोग और कठिन चुनौतियों में विजय मिलती है (मंगल नेक)।',
       'शारीरिक ऊर्जा, खेल/तकनीकी दक्षता और त्वरित क्रियान्वयन क्षमता श्रेष्ठ रहती है।',
@@ -186,12 +166,7 @@ const LAL_KITAB_PLANET_SPECS: Record<PlanetKey, LalKitabPlanetSpec> = {
     ],
   },
   mercury: {
-    pakkaHouses: [7],
     pakkaGharHi: 'सप्तम भाव (७)',
-    exaltedHouses: [6, 1, 2],
-    debilitatedHouses: [12, 8, 9],
-    friendlyHouses: [1, 2, 4, 5, 6, 7, 10, 11],
-    challengingHouses: [3, 8, 9, 12],
     goodEffectsHi: [
       'तीक्ष्ण व्यापारिक बुद्धि, मधुर व प्रभावी संवाद, लेखन-गणित दक्षता और मित्रों-रिश्तेदारों से लाभ मिलता है।',
       'जटिल परिस्थितियों में भी चतुर व व्यावहारिक समाधान खोजने की क्षमता रहती है।',
@@ -217,12 +192,7 @@ const LAL_KITAB_PLANET_SPECS: Record<PlanetKey, LalKitabPlanetSpec> = {
     ],
   },
   jupiter: {
-    pakkaHouses: [2, 5, 9, 11, 12],
     pakkaGharHi: 'द्वितीय, पंचम, नवम, एकादश व द्वादश (२, ५, ९, ११, १२)',
-    exaltedHouses: [4, 1, 2, 5, 9],
-    debilitatedHouses: [10, 6, 7],
-    friendlyHouses: [1, 2, 4, 5, 8, 9, 11, 12],
-    challengingHouses: [3, 6, 7, 10],
     goodEffectsHi: [
       'उच्च विवेक, धर्म-कर्म में निष्ठा, आर्थिक समृद्धि, संतान व शिक्षा सुख और संकट में दैवीय संरक्षण प्राप्त होता है।',
       'समाज में सलाहकार, शिक्षक या मार्गदर्शक के रूप में स्थायी प्रतिष्ठा बनती है।',
@@ -248,12 +218,7 @@ const LAL_KITAB_PLANET_SPECS: Record<PlanetKey, LalKitabPlanetSpec> = {
     ],
   },
   venus: {
-    pakkaHouses: [7],
     pakkaGharHi: 'सप्तम भाव (७)',
-    exaltedHouses: [12, 2, 4, 7],
-    debilitatedHouses: [6, 1, 9],
-    friendlyHouses: [2, 3, 4, 5, 7, 11, 12],
-    challengingHouses: [1, 6, 8, 9, 10],
     goodEffectsHi: [
       'दांपत्य प्रेम, कला-सौंदर्य बोध, वाहन व गृह-सुख, समृद्ध जीवनशैली और मधुर सामाजिक संबंध प्राप्त होते हैं।',
       'सृजनात्मकता, आतिथ्य और सुरुचिपूर्ण प्रस्तुति से करियर व व्यापार में आकर्षण बढ़ता है।',
@@ -279,12 +244,7 @@ const LAL_KITAB_PLANET_SPECS: Record<PlanetKey, LalKitabPlanetSpec> = {
     ],
   },
   saturn: {
-    pakkaHouses: [8, 10],
     pakkaGharHi: 'अष्टम व दशम भाव (८, १०)',
-    exaltedHouses: [7, 10, 11],
-    debilitatedHouses: [1, 4, 5],
-    friendlyHouses: [2, 3, 6, 7, 8, 10, 11],
-    challengingHouses: [1, 4, 5, 9, 12],
     goodEffectsHi: [
       'अटूट कर्मनिष्ठा, दीर्घायु, स्थायी संपत्ति, न्यायप्रिय नेतृत्व और कठिन परिश्रम से अमिट सफलता मिलती है।',
       'तकनीक, प्रबंधन, कानून, उद्योग और दीर्घकालिक निवेश में गहरी स्थिरता आती है।',
@@ -310,12 +270,7 @@ const LAL_KITAB_PLANET_SPECS: Record<PlanetKey, LalKitabPlanetSpec> = {
     ],
   },
   rahu: {
-    pakkaHouses: [12],
     pakkaGharHi: 'द्वादश भाव (१२)',
-    exaltedHouses: [3, 6],
-    debilitatedHouses: [9, 12, 8],
-    friendlyHouses: [3, 4, 6, 10, 11],
-    challengingHouses: [1, 2, 5, 7, 8, 9, 12],
     goodEffectsHi: [
       'असाधारण दूरदृष्टि, आधुनिक तकनीक/विदेश संपर्क में सफलता, अचानक बड़े अवसर और लीक से हटकर सोचने की प्रतिभा मिलती है।',
       'रणनीतिक सूझबूझ से आप जटिल आधुनिक चुनौतियों को अवसर में बदल सकते हैं।',
@@ -341,12 +296,7 @@ const LAL_KITAB_PLANET_SPECS: Record<PlanetKey, LalKitabPlanetSpec> = {
     ],
   },
   ketu: {
-    pakkaHouses: [6],
     pakkaGharHi: 'षष्ठ भाव (६)',
-    exaltedHouses: [9, 12],
-    debilitatedHouses: [3, 6, 8],
-    friendlyHouses: [1, 2, 6, 9, 11, 12],
-    challengingHouses: [3, 4, 5, 7, 8, 10],
     goodEffectsHi: [
       'गहरी आध्यात्मिक अंतर्दृष्टि, शोध में निपुणता, निष्काम सेवा, गूढ़ ज्ञान और सूक्ष्म सत्य को पहचानने की अद्भुत शक्ति मिलती है।',
       'भौतिक कोलाहल के बीच भी आंतरिक स्पष्टता और संतोष बना रहता है।',
@@ -379,12 +329,6 @@ function evaluateLalKitabPlanets(
 ): LalKitabPlanetEvaluation[] {
   return kundali.planets.map((planet) => {
     const spec = LAL_KITAB_PLANET_SPECS[planet.key];
-    const isPakka = spec.pakkaHouses.includes(planet.house);
-    const isLkExalted = spec.exaltedHouses.includes(planet.house);
-    const isLkDebilitated = spec.debilitatedHouses.includes(planet.house);
-    const isLkFriendly = spec.friendlyHouses.includes(planet.house);
-    const isLkChallenging = spec.challengingHouses.includes(planet.house);
-
     let bavBindus: number | null = null;
     if (planet.key !== 'rahu' && planet.key !== 'ketu') {
       const row = ashtakavargaReport.planetRows.find(
@@ -395,48 +339,14 @@ function evaluateLalKitabPlanets(
       }
     }
 
-    // Score combining Lal Kitab house rules + Vedic dignity + combustion + BAV
-    let score = 50;
-    if (isPakka) score += 20;
-    if (isLkExalted) score += 16;
-    if (isLkFriendly) score += 8;
-    if (isLkDebilitated) score -= 20;
-    if (isLkChallenging) score -= 10;
-
-    if (planet.dignity === 'exalted' || planet.dignity === 'own') score += 12;
-    else if (planet.dignity === 'debilitated') score -= 14;
-    else if (planet.dignity === 'enemy') score -= 6;
-
-    if (planet.isCombust) score -= 12;
-    if (bavBindus !== null) {
-      if (bavBindus >= 5) score += 8;
-      else if (bavBindus <= 2) score -= 10;
-    }
-
-    let verdict: LalKitabVerdict = 'mixed';
-    let verdictLabelHi = 'मिश्रित / संतुलित प्रभाव';
-    if (score >= 66) {
-      verdict = 'good';
-      verdictLabelHi = 'नेक / शुभ स्थिति';
-    } else if (score <= 42) {
-      verdict = 'challenging';
-      verdictLabelHi = 'बद / सुधार आवश्यक';
-    }
-
-    let houseStatusHi = `${planet.house}वाँ भाव (सामान्य स्थिति)`;
-    if (isPakka && isLkExalted) {
-      houseStatusHi = `भाव ${planet.house} — पक्का घर एवं लाल किताब उच्च स्थान`;
-    } else if (isPakka) {
-      houseStatusHi = `भाव ${planet.house} — लाल किताब पक्का घर (स्व-स्थान)`;
-    } else if (isLkExalted) {
-      houseStatusHi = `भाव ${planet.house} — लाल किताब उच्च / शुभ भाव`;
-    } else if (isLkDebilitated) {
-      houseStatusHi = `भाव ${planet.house} — लाल किताब नीच / संवेदनशील भाव`;
-    } else if (isLkChallenging) {
-      houseStatusHi = `भाव ${planet.house} — चुनौतीपूर्ण / श्रमसाध्य भाव`;
-    } else if (isLkFriendly) {
-      houseStatusHi = `भाव ${planet.house} — मित्र एवं सहायक भाव`;
-    }
+    // फ़ैसला सिर्फ़ लाल किताब के घरों से; राशि, अस्त और अष्टकवर्ग दूसरी पद्धति की बातें हैं
+    const verdict: LalKitabVerdict = lkHouseVerdict(planet.key, planet.house);
+    const verdictLabelHi =
+      verdict === 'good' ? 'नेक / शुभ स्थिति' : verdict === 'challenging' ? 'बद / सुधार आवश्यक' : 'मिश्रित / संतुलित प्रभाव';
+    const houseStatusHi = `भाव ${planet.house} — ${
+      verdict === 'good' ? 'लाल किताब का श्रेष्ठ घर' : verdict === 'challenging' ? 'लाल किताब का मन्दा घर' : 'न श्रेष्ठ, न मन्दा'
+    }${LK_PAKKA[planet.key].includes(planet.house) ? ' (पक्का घर)' : ''}`;
+    const inHouse = lkHouseResult(planet.key, planet.house);
 
     const behaviourTendencyHi =
       verdict === 'good'
@@ -456,7 +366,7 @@ function evaluateLalKitabPlanets(
       badEffectsHi: spec.badEffectsHi,
       behaviourTendencyHi,
       improvementActionHi: spec.improvementActionHi,
-      lalKitabHomeRemediesHi: spec.lalKitabHomeRemediesHi,
+      lalKitabHomeRemediesHi: inHouse.remedyHi ? [inHouse.remedyHi, ...spec.lalKitabHomeRemediesHi] : spec.lalKitabHomeRemediesHi,
       precautionsHi: spec.precautionsHi,
     };
   });
