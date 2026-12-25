@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { calculateJaiminiCharaDasha } from '../src/lib/jaiminiSutramEngine';
 import { getJaiminiSchool, setJaiminiSchool } from '../src/lib/jyotishCore';
 import { VASTU_SECTORS, doorDirectionsForMoon } from '../src/lib/vastuShastra';
+import { analyzeHastarekha, analyzeSamudrikaVidya } from '../src/lib/bhavishyaVidyaEngine';
 import type { KundaliData } from '../src/lib/vedicKundali';
 
 const kundali = (lagna: number, at: Record<string, number>, dignity: Record<string, string> = {}) =>
@@ -36,4 +37,13 @@ test('Vastu rooms follow the sixteen-room list', () => {
   assert.deepEqual(doorDirectionsForMoon(1), ['S']);
   assert.deepEqual(doorDirectionsForMoon(2), ['W']);
   assert.deepEqual(doorDirectionsForMoon(3), ['E', 'N']);
+});
+
+test('Palm and face readings carry the text of the books, without invented percentages', () => {
+  const palm = analyzeHastarekha({ lifeLine: 'deep-long', headLine: 'sloping', heartLine: 'branched', fateLine: 'subtle', signs: ['fish'] });
+  assert.equal(palm.lines.length, 4);
+  assert.equal(palm.verdict.calculationFormula, undefined);
+  assert.ok(!/%/.test(JSON.stringify(palm.lines) + palm.verdict.subtitleEn));
+  const face = analyzeSamudrikaVidya({ foreheadLines: '3-clear', faceShape: 'oval', eyes: 'deep-calm', nose: 'straight-high', moleLocation: 'chin' });
+  assert.ok(face.traits.find((t) => t.areaEn.startsWith('Face'))!.readingEn.includes('no separate result'));
 });

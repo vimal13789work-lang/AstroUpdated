@@ -1417,7 +1417,7 @@ export function evaluateAllShastrasForTimeSpan(
 
   const dosHi = [
     `इस पूरे कालखंड का सबसे प्रबल समय (${peakWindow.labelHi}) महत्वपूर्ण निर्णयों, हस्ताक्षर या नई शुरुआत के लिए चुनें।`,
-    `लग्न शुभ दिशा (${personalDirObj?.nameHi ?? 'उत्तर-पूर्व'}) की ओर मुख कर मुख्य कार्य व योजना बनाएँ।`,
+    `लग्न के स्वामी की दिशा (${personalDirObj?.nameHi ?? 'उत्तर-पूर्व'}) की ओर मुख कर मुख्य कार्य व योजना बनाएँ।`,
     midCalc.rashifal.tarabala?.quality === 'shubh'
       ? `शुभ ताराबल (${midCalc.rashifal.tarabala.nameHi}) सक्रिय है—अटके कार्य पूरे करने के लिए उत्तम अवसर है।`
       : `दैनिक पंचांग में अभिजीत मुहूर्त व अपने मूलांक-भाग्यांक (${personalLuckyNums.join(', ')}) का उपयोग करें।`,

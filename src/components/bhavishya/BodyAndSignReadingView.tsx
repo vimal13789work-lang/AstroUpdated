@@ -20,7 +20,6 @@ import { faceSelectionFor, palmSelectionFor, thumbPatternFor } from '../../lib/b
 import { ChartOnlyNotice } from '../common/ChartOnlyNotice';
 import { BodyChartCard } from '../common/BodyChartCard';
 import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
-import { SmallResultPill } from '../common/SmallResultPill';
 import { savedPhotoOf, type PhotoSlot } from '../../lib/scanPhoto';
 import { BirthTimeNotice } from '../common/BirthTimeNotice';
 import { PhotoIntake } from '../common/PhotoIntake';
@@ -317,25 +316,14 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
                 )}
               </svg>
 
-              <div className="w-full grid grid-cols-2 gap-2 text-xs">
-                {palmReport.scores.map((s) => (
-                  <div
-                    key={s.labelEn}
-                    className="px-2.5 py-1.5 rounded border border-amber-800/20 dark:border-amber-500/20 bg-white/70 dark:bg-black/20 flex items-center justify-between gap-1"
-                  >
-                    <span className="text-[11px] text-light-on-surface dark:text-dark-on-surface truncate">
-                      {isEn ? s.labelEn : s.labelHi}
-                    </span>
-                    <SmallResultPill
-                      percentage={s.pct}
-                      label=""
-                      contextTitleHi={`${s.labelHi} रेखा बल`}
-                      contextTitleEn={`${s.labelEn} Line Strength`}
-                      showProgressBar={false}
-                    />
+              <dl className="w-full flex flex-col gap-2 text-xs">
+                {palmReport.lines.map((l) => (
+                  <div key={l.labelEn} className="px-2.5 py-1.5 rounded border border-amber-800/20 dark:border-amber-500/20 bg-white/70 dark:bg-black/20">
+                    <dt className="font-semibold text-light-on-surface dark:text-dark-on-surface">{isEn ? l.labelEn : l.labelHi}</dt>
+                    <dd className="leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">{isEn ? l.readingEn : l.readingHi}</dd>
                   </div>
                 ))}
-              </div>
+              </dl>
             </div>
 
             {/* Interactive Controls */}

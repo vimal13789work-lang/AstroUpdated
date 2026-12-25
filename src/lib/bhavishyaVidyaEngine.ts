@@ -1842,9 +1842,48 @@ export interface PalmSelection {
   signs: ('chakra' | 'trishul' | 'fish' | 'cross' | 'island' | 'star')[];
 }
 
+type LinePair = readonly [hi: string, en: string];
+/** चार रेखाएँ: कीरो, Language of the Hand, अध्याय जीवन, मस्तिष्क, हृदय और भाग्य रेखा। सामुद्रिकतिलक में रेखाओं के नाम अलग हैं (नीचे PALM_LINE_NOTE)। */
+const LIFE_LINE: Record<PalmSelection['lifeLine'], LinePair> = {
+  'deep-long': ['लंबी, पतली और गहरी जीवन रेखा अच्छी सेहत और ताकत की निशानी है।', 'A long, narrow, deep life line stands for good health and vitality.'],
+  chained: ['ज़ंजीर जैसी जीवन रेखा सेहत पर ध्यान माँगती है; जहाँ रेखा फिर साफ़ हो, वहाँ से सुधार मानते हैं।', 'A chained life line asks for care of health; where the line clears, health is said to return.'],
+  forked: ['जीवन रेखा की एक शाखा चन्द्र की ओर जाए तो मन बदलाव और यात्रा चाहता है, और यह चाह पूरी होती है।', 'A branch of the life line towards the Moon mount shows a wish for change and travel, which is fulfilled.'],
+};
+const HEAD_LINE: Record<PalmSelection['headLine'], LinePair> = {
+  straight: ['सीधी और साफ़ मस्तिष्क रेखा व्यावहारिक समझ बताती है।', 'A straight, clear head line shows practical common sense.'],
+  sloping: ['झुकी हुई मस्तिष्क रेखा कल्पना, कला और लेखन की ओर रुझान बताती है।', 'A sloping head line leans towards imagination, art and writing.'],
+  'short-sharp': ['छोटी मस्तिष्क रेखा काम की बातों में पक्की पकड़, पर कल्पना कम बताती है।', 'A short head line shows a firm hold on practical matters, with less imagination.'],
+};
+const HEART_LINE: Record<PalmSelection['heartLine'], LinePair> = {
+  'curved-up': ['गुरु की ओर जाती हृदय रेखा प्रेम में ऊँचे आदर्श बताती है।', 'A heart line running to Jupiter shows high ideals in love.'],
+  branched: ['सिरे पर छोटी शाखा वाली हृदय रेखा सच्चा और ईमानदार स्वभाव बताती है।', 'A small fork at the start of the heart line shows a true, honest nature.'],
+  'straight-deep': ['सीधी जाती हृदय रेखा में लगाव गहरा होता है, पर जताना कम।', 'A straight heart line shows deep attachment that is not often expressed.'],
+};
+const FATE_LINE: Record<PalmSelection['fateLine'], LinePair> = {
+  'clear-saturn': ['कलाई से शनि तक सीधी भाग्य रेखा बहुत अच्छी मानी गई है। सामुद्रिकतिलक भी बिना टूटी ऊर्ध्व रेखा को बहुतों का पालन करने वाला कहता है।', 'A fate line straight from wrist to Saturn is held very fortunate. The Samudrika Tilaka also praises an unbroken upward line.'],
+  'broken-shift': ['टूटकर आगे बढ़ती भाग्य रेखा काम में बदलाव बताती है; दूसरा टुकड़ा पहले से शुरू हो तो बदलाव अपनी मर्ज़ी का।', 'A fate line that breaks and moves on shows a change in work; if the second part begins early, the change is by choice.'],
+  subtle: ['हल्की या न दिखने वाली भाग्य रेखा के साथ भी लोग अच्छी सफलता पाते हैं।', 'People with a faint or missing fate line are often very successful too.'],
+};
+/** चक्र और मछली: सामुद्रिकतिलक 170-176; त्रिशूल: वही ग्रंथ, स्त्री प्रकरण 120; तारा, क्रॉस, द्वीप: कीरो */
+const PALM_SIGN_TEXT: Record<PalmSelection['signs'][number], LinePair> = {
+  chakra: ['चक्र: अधिकार और ऊँचे पद का चिह्न।', 'Wheel: a mark of authority and high position.'],
+  fish: ['मछली: धन और अच्छी बुद्धि का चिह्न; मुख भीतर की ओर हो तो फल सदा, बाहर की ओर हो तो बाद की उम्र में।', 'Fish: a mark of money and good sense; facing inward it helps all life, facing outward in later years.'],
+  star: ['तारा: ज़्यादातर जगह शुभ, फल उसकी जगह पर निर्भर है।', 'Star: fortunate in most places; the result depends on where it sits.'],
+  trishul: ['त्रिशूल: जय और यश का चिह्न। यह श्लोक स्त्रियों के प्रकरण में है।', 'Trident: a mark of victory and fame. The verse is in the chapter on women.'],
+  cross: ['क्रॉस: उस रेखा से जुड़े काम में थोड़ी रुकावट; सावधानी से निकल जाती है।', 'Cross: some trouble in the matter of that line; care sees it through.'],
+  island: ['द्वीप: उतने समय की कमज़ोरी, रेखा साफ़ होते ही असर कम।', 'Island: a weak spell for that stretch; it eases once the line clears.'],
+};
+export const PALM_LINE_NOTE: LinePair = [
+  'रेखाओं के ये नाम और फल कीरो की किताब से हैं। पुराने सामुद्रिकतिलक में नाम अलग हैं: कनिष्ठा के नीचे से चलने वाली रेखा वहाँ आयु की है, और अँगूठे के पास की रेखा कुल की।',
+  'These line names and meanings are from Cheiro. The older Samudrika Tilaka names them differently: there the line under the little finger is for lifespan, and the one near the thumb is for family.',
+];
+
 export function analyzeHastarekha(sel: PalmSelection): {
+  /** हर रेखा का फल शब्दों में */
+  lines: { labelHi: string; labelEn: string; readingHi: string; readingEn: string }[];
   summaryHi: string;
   summaryEn: string;
+  /** ऐप के अपने अंक, सिर्फ़ फ़ोटो की तुलना के लिए; पर्दे पर नहीं दिखते */
   scores: { labelHi: string; labelEn: string; pct: number }[];
   verdict: LaymanVerdictBundle;
 } {
@@ -1861,59 +1900,42 @@ export function analyzeHastarekha(sel: PalmSelection): {
   const avg = Math.round((vitality + intellect + emotion + career) / 4);
   const tone: LaymanVerdictBundle['tone'] = avg >= 80 ? 'good' : avg <= 66 ? 'caution' : 'mixed';
 
-  const lifeDescHi =
-    sel.lifeLine === 'deep-long'
-      ? 'गहरी व लंबी जीवन रेखा मजबूत रोग-प्रतिरोधक क्षमता और स्थिर जीवन-ऊर्जा बताती है।'
-      : sel.lifeLine === 'forked'
-        ? 'अंत में द्विशाखित जीवन रेखा यात्रा, विदेश या स्थान-परिवर्तन से लाभ दर्शाती है।'
-        : 'जंजीरदार जीवन रेखा संवेदनशील स्वास्थ्य व नियमित दिनचर्या की आवश्यकता बताती है।';
-  const headDescHi =
-    sel.headLine === 'straight'
-      ? 'सीधी मस्तिष्क रेखा व्यावहारिक तर्क, वित्त व विश्लेषण क्षमता देती है।'
-      : sel.headLine === 'sloping'
-        ? 'चन्द्र पर्वत की ओर झुकी मस्तिष्क रेखा कल्पनाशक्ति, कला व लेखन प्रतिभा दर्शाती है।'
-        : 'तीव्र स्पष्ट मस्तिष्क रेखा त्वरित निर्णय और व्यावहारिक सूझबूझ देती है।';
-
-  const signNotesHi =
-    auspiciousSigns.length > 0
-      ? `हथेली पर शुभ चिह्न (${auspiciousSigns.map((s) => (s === 'chakra' ? 'चक्र' : s === 'trishul' ? 'त्रिशूल' : s === 'fish' ? 'मत्स्य' : 'तारा')).join(', ')}) भाग्य, सम्मान और दैवी संरक्षण बढ़ाते हैं।`
-      : 'स्पष्ट प्रमुख रेखाएँ स्वयं आपकी मेहनत से भाग्य गढ़ने का संकेत हैं।';
+  const life = LIFE_LINE[sel.lifeLine];
+  const head = HEAD_LINE[sel.headLine];
+  const heart = HEART_LINE[sel.heartLine];
+  const fate = FATE_LINE[sel.fateLine];
+  const say = (ids: PalmSelection['signs'], k: 0 | 1) => ids.map((x) => PALM_SIGN_TEXT[x][k]).join(' ');
 
   const verdict: LaymanVerdictBundle = {
     titleHi: 'हस्तरेखा ज्योतिष व्यक्तिगत फलित विश्लेषण',
     titleEn: 'Personalized Hastarekha (Palmistry) Reading',
-    subtitleHi: `जीवन, मस्तिष्क, हृदय व भाग्य रेखा + विशेष चिह्न · समग्र बल ${avg}%`,
-    subtitleEn: `Life, Head, Heart & Fate Lines + Special Marks · Overall ${avg}%`,
+    subtitleHi: 'जीवन, मस्तिष्क, हृदय, भाग्य रेखा और हथेली के चिह्न',
+    subtitleEn: 'Life, head, heart and fate lines with palm marks',
     tone,
     goodPct: avg,
-    lifeStoryHi: `${lifeDescHi} ${headDescHi} ${signNotesHi}`,
-    lifeStoryEn: `Your palm combination shows ${vitality >= 80 ? 'resilient vitality' : 'sensitive energy needing rhythm'}, ${
-      sel.headLine === 'sloping' ? 'strong creative imagination' : 'sharp practical reasoning'
-    }, and ${
-      sel.fateLine === 'clear-saturn' ? 'a well-defined self-earned career track' : 'multi-phase career evolution through adaptability'
-    }.`,
-    goodHi: `${signNotesHi} हृदय रेखा व मस्तिष्क रेखा का संतुलन संबंधों और कार्य दोनों में परिपक्वता लाता है।`,
-    goodEn: `${auspiciousSigns.length > 0 ? 'Auspicious mounts/signs amplify fortune and protection. ' : ''}Clear synergy between thought and emotion builds dependable relationships.`,
-    badHi: cautionSigns.length > 0
-      ? 'द्वीप (Island) या क्रॉस चिह्न बीच-बीच में मानसिक तनाव, निर्णय में भ्रम या ऊर्जा-क्षय की चेतावनी देते हैं।'
-      : 'अत्यधिक परिश्रम या भावनात्मक अपेक्षाओं में असंतुलन से थकान आ सकती है।',
-    badEn: cautionSigns.length > 0
-      ? 'Islands or cross marks warn of temporary stress pockets, scattered focus, or fatigue during transitions.'
-      : 'Watch against overworking without rest or letting unspoken expectations accumulate.',
+    lifeStoryHi: `${life[0]} ${head[0]} ${PALM_LINE_NOTE[0]}`,
+    lifeStoryEn: `${life[1]} ${head[1]} ${PALM_LINE_NOTE[1]}`,
+    goodHi: `${heart[0]} ${fate[0]} ${say(auspiciousSigns, 0)}`.trim(),
+    goodEn: `${heart[1]} ${fate[1]} ${say(auspiciousSigns, 1)}`.trim(),
+    badHi: say(cautionSigns, 0) || 'हाथ की रेखाएँ समय के साथ बदलती हैं, इसलिए किसी एक रेखा से डरें नहीं।',
+    badEn: say(cautionSigns, 1) || 'Lines change over time, so do not fear any single one.',
     laymanRemedyHi: 'प्रातः उठकर दोनों हथेलियों का दर्शन करें ("कराग्रे वसते लक्ष्मी...") और नियमित प्राणायाम से जीवन-ऊर्जा सुदृढ़ रखें।',
     laymanRemedyEn: 'Begin mornings with Karagre Vasate Lakshmi gratitude, mindful breathwork, and steady hand-craft/writing discipline.',
     lalKitabAnalysisHi: 'लाल किताब के अनुसार हथेली के पर्वत (बृहस्पति, शनि, सूर्य, बुध, शुक्र) कुंडली के भावों का दर्पण हैं—अच्छे कर्मों से रेखाएँ स्वतः शुभ बनती हैं।',
     lalKitabAnalysisEn: 'Lal Kitab explicitly links palm mounts to Kundali houses—conscious karmic habits literally refine palm lines over time.',
     lalKitabRemedyHi: 'दाहिने हाथ से नियमित शुभ दान (अन्न/जल) करें, नाखून स्वच्छ रखें और चाँदी या ताँबे का सरल छल्ला आवश्यकतानुसार धारण करें।',
     lalKitabRemedyEn: 'Practice small weekly charity with the right hand, keep hands/nails tidy, and honor Jupiter/Saturn mounts with honesty.',
-    calculationReasonHi: `हस्तरेखा 4-स्तंभ भारित औसत: जीवन रेखा (${vitality}%) + मस्तिष्क रेखा (${intellect}%) + हृदय रेखा (${emotion}%) + भाग्य रेखा (${career}%) का औसत = समग्र बल ${avg}%`,
-    calculationReasonEn: `Palmistry 4-axis weighted average: Life line (${vitality}%) + Head line (${intellect}%) + Heart line (${emotion}%) + Fate line (${career}%) = Overall ${avg}%`,
-    calculationFormula: `(${vitality} + ${intellect} + ${emotion} + ${career}) / 4 = ${avg}%`,
   };
 
   return {
-    summaryHi: `${lifeDescHi} ${headDescHi}`,
-    summaryEn: verdict.lifeStoryEn,
+    summaryHi: `${life[0]} ${head[0]} ${heart[0]} ${fate[0]}`,
+    summaryEn: `${life[1]} ${head[1]} ${heart[1]} ${fate[1]}`,
+    lines: [
+      { labelHi: 'जीवन रेखा', labelEn: 'Life line', readingHi: life[0], readingEn: life[1] },
+      { labelHi: 'मस्तिष्क रेखा', labelEn: 'Head line', readingHi: head[0], readingEn: head[1] },
+      { labelHi: 'हृदय रेखा', labelEn: 'Heart line', readingHi: heart[0], readingEn: heart[1] },
+      { labelHi: 'भाग्य रेखा', labelEn: 'Fate line', readingHi: fate[0], readingEn: fate[1] },
+    ],
     scores: [
       { labelHi: 'आयु व जीवन-ऊर्जा', labelEn: 'Vitality & Life', pct: vitality },
       { labelHi: 'बुद्धि व विश्लेषण', labelEn: 'Intellect & Mind', pct: intellect },
@@ -2126,43 +2148,43 @@ export function analyzeSamudrikaVidya(sel: SamudrikaSelection): {
   traits: { areaHi: string; areaEn: string; readingHi: string; readingEn: string }[];
   verdict: LaymanVerdictBundle;
 } {
-  const foreheadText =
-    sel.foreheadLines === '3-clear'
-      ? { hi: 'ललाट पर तीन स्पष्ट रेखाएँ (त्रिशूल/त्रिपुंड सम)—दीर्घायु, सम्मान और संतुलित बुद्धि का प्राचीन लक्षण।', en: 'Three clear forehead lines indicate longevity, balanced intellect, and earned respect.' }
-      : sel.foreheadLines === 'broad-smooth'
-        ? { hi: 'चौड़ा व स्वच्छ ललाट—व्यापक दृष्टिकोण, नेतृत्व क्षमता और सौभाग्य की प्रचुरता।', en: 'Broad, smooth forehead signifies generous vision, leadership poise, and good fortune.' }
-        : { hi: 'गहरी १–२ ललाट रेखाएँ—एकल लक्ष्य पर गहन एकाग्रता और शोध-प्रवृत्ति।', en: '1–2 deep forehead lines reveal laser focus, serious commitment, and analytical depth.' };
+  // सामुद्रिकतिलक (दुर्लभराज), शारीराधिकार: ललाट 277-289, मुख 213-216, नेत्र 245-252, नाक 237-242, तिल: दाहिना अंग (भोज) और मशक-तिलक प्रकरण
+  const foreheadText = {
+    '3-clear': { hi: 'ललाट पर तीन लंबी आड़ी रेखाएँ लंबी उम्र का लक्षण कही गई हैं।', en: 'Three long lines across the forehead are given as a sign of long life.' },
+    'broad-smooth': { hi: 'चौड़ा, ऊँचा और चमकदार ललाट ऊँचे पद और गुरु जैसे मान का लक्षण है; बिना रेखा का ललाट जल्दी धन देता है।', en: 'A broad, high, bright forehead marks high position and a teacher’s respect; one without lines brings early wealth.' },
+    '1-2-deep': { hi: 'एक या दो रेखाएँ बीच का लक्षण हैं। किताब रेखाओं से उम्र गिनती है; वह गिनती हम जानबूझकर नहीं दिखाते।', en: 'One or two lines are a middling sign. The book counts lifespan from them; we leave that count out on purpose.' },
+  }[sel.foreheadLines];
 
-  const faceText =
-    sel.faceShape === 'oval'
-      ? { hi: 'अंडाकार मुख—कूटनीति, संतुलित स्वभाव, कला व सौम्य आकर्षण।', en: 'Oval face reflects diplomacy, grace, artistic balance, and easy rapport.' }
-      : sel.faceShape === 'round'
-        ? { hi: 'गोल मुख—स्नेहिल हृदय, उदारता, परिवार-प्रेम और धन-आकर्षण।', en: 'Round face indicates warmth, hospitality, generous heart, and domestic abundance.' }
-        : sel.faceShape === 'square'
-          ? { hi: 'चौकोर मुख—दृढ़ संकल्प, व्यवस्थापक बुद्धि, साहस और व्यावहारिक नेतृत्व।', en: 'Square face marks practical resolve, executive leadership, and reliable grit.' }
-          : { hi: 'लंबा मुख—दार्शनिक चिंतन, संवेदनशीलता, दूरदृष्टि और रचनात्मक गहराई।', en: 'Long face reflects thoughtful philosophy, sensitivity, and visionary creativity.' };
+  const faceText = {
+    round: { hi: 'गोल, सम और सौम्य मुख सुख और भाग्य का लक्षण है।', en: 'A round, even, gentle face is a sign of comfort and good fortune.' },
+    oval: { hi: 'अंडाकार मुख का अलग फल इस ग्रंथ में नहीं मिला। सम और सौम्य मुख को शुभ कहा गया है।', en: 'We found no separate result for an oval face in this text. An even, gentle face is called good.' },
+    square: { hi: 'चौकोर मुख को ग्रंथ चतुराई से जोड़ता है और शुभ लक्षणों में नहीं गिनता। चतुराई सीधे काम में लगे तो बात बनती है।', en: 'The text links a square face with cunning and does not count it as a good sign. Put to honest use, that sharpness helps.' },
+    long: { hi: 'लंबे मुख को ग्रंथ धन की कमी से जोड़ता है। इसे बचत की याद दिलाने वाली बात मानें।', en: 'The text links a long face with less money. Take it as a reminder to save.' },
+  }[sel.faceShape];
 
-  const eyesText =
-    sel.eyes === 'large-bright'
-      ? { hi: 'बड़े व तेजस्वी नेत्र—स्पष्टवादिता, दया, अभिव्यक्ति और उच्च आत्मबल।', en: 'Large bright eyes signal openness, empathy, charisma, and emotional courage.' }
-      : sel.eyes === 'deep-calm'
-        ? { hi: 'गहरे व शांत नेत्र—गूढ़ विश्लेषण, धैर्य और रहस्य समझने की सूक्ष्म शक्ति।', en: 'Deep calm eyes signify quiet wisdom, patience, and strong investigative insight.' }
-        : { hi: 'बादामी व पैने नेत्र—तीव्र अवलोकन, कलात्मक सूझ और अवसर पहचानने की क्षमता।', en: 'Almond sharp eyes show keen observation, aesthetic taste, and quick judgement.' };
+  const eyesText = {
+    'large-bright': { hi: 'बड़े नेत्र सुख का और बहुत लंबे नेत्र लंबी उम्र का लक्षण हैं।', en: 'Wide eyes are a sign of comfort, and very long eyes of long life.' },
+    'deep-calm': { hi: 'शांत, सीधी दृष्टि सरल मन की निशानी है। गहरे नेत्रों का अलग फल इस ग्रंथ में नहीं मिला।', en: 'A calm, straight gaze shows a simple heart. We found no separate result for deep-set eyes in this text.' },
+    'almond-sharp': { hi: 'कमल की पंखुड़ी जैसे नेत्र विद्या और स्वाभिमान का लक्षण हैं।', en: 'Eyes like a lotus petal are a sign of learning and self-respect.' },
+  }[sel.eyes];
 
-  const noseText =
-    sel.nose === 'straight-high'
-      ? { hi: 'सीधी उन्नत नासिका—स्वाभिमान, अनुशासन, उच्च महत्वाकांक्षा और सुव्यवस्थित आय।', en: 'Straight elevated nose reflects dignity, discipline, and steady financial ascent.' }
-      : sel.nose === 'rounded-full'
-        ? { hi: 'भरी हुई गोलाकार नासिका—सामुद्रिक शास्त्र में इसे ' + '‘धन-कोष’' + ' का शुभ चिह्न माना गया है।', en: 'Rounded full nose tip is classically praised in Samudrika Shastra as a wealth-retaining trait.' }
-        : { hi: 'तीखी सुडौल नासिका—सूक्ष्म बुद्धि, कला-प्रेम और त्वरित निर्णय क्षमता।', en: 'Refined sharp nose signifies crisp intellect, aesthetic sensibility, and swift discernment.' };
+  const noseText = {
+    'straight-high': { hi: 'ऊँची नाक सौभाग्य और सीधी नाक सुख का लक्षण है।', en: 'A high nose is a sign of good fortune, and a straight one of comfort.' },
+    'rounded-full': { hi: 'भरी हुई नाक सुख और धन का लक्षण है, पर सिरे से बहुत मोटी न हो।', en: 'A full nose is a sign of comfort and wealth, as long as the tip is not too thick.' },
+    'sharp-refined': { hi: 'तोते जैसी सुडौल नाक ऊँचे पद का लक्षण कही गई है।', en: 'A shapely nose like a parrot’s is given as a sign of high position.' },
+  }[sel.nose];
 
+  const side = {
+    hi: 'पुरुष के दाहिने अंग का चिकना तिल शुभ कहा गया है।',
+    en: 'A smooth mole on the right side of a man’s body is called good.',
+  };
   const moleMap: Record<SamudrikaSelection['moleLocation'], { hi: string; en: string; bonus: number }> = {
-    'forehead-right': { hi: 'दाएँ माथे पर तिल—धन, सम्मान और यात्राओं से लाभ का शुभ संकेत।', en: 'Mole on right forehead signals rising prosperity, honor, and fruitful travel.', bonus: 6 },
-    'eyebrow-center': { hi: 'भौंहों के मध्य तिल—तीव्र अंतर्ज्ञान, आध्यात्मिक झुकाव और पद-प्रतिष्ठा।', en: 'Mole between eyebrows denotes sharp intuition, authority, and spiritual insight.', bonus: 7 },
-    cheek: { hi: 'गाल पर तिल—आकर्षण, कलात्मक अभिव्यक्ति और जीवनसाथी/मित्रों का सहयोग।', en: 'Mole on cheek brings charm, expressive warmth, and supportive alliances.', bonus: 5 },
-    palm: { hi: 'हथेली के भीतर तिल—धन-संचय व संसाधनों के सफल प्रबंधन का प्रसिद्ध योग।', en: 'Mole inside palm is celebrated for financial resourcefulness and steady savings.', bonus: 8 },
-    chin: { hi: 'ठोड़ी पर तिल—यात्रा, पारिवारिक सुख और मध्य आयु के बाद स्थिर समृद्धि।', en: 'Mole on chin favors travel, warm family bonds, and late-blooming stability.', bonus: 4 },
-    none: { hi: 'स्पष्ट निर्मल मुख-कांति—स्वच्छ प्रतिष्ठा और संतुलित ऊर्जा प्रवाह का सूचक।', en: 'Clear unblemished complexion reflects balanced elemental flow and clean reputation.', bonus: 3 },
+    'forehead-right': { hi: `ललाट का सुंदर तिल मान बढ़ाने वाला है। ${side.hi}`, en: `A neat mole on the forehead raises respect. ${side.en}`, bonus: 6 },
+    'eyebrow-center': { hi: 'भौंहों के बीच का तिल ऊँचे मान का लक्षण है। यह श्लोक स्त्रियों के प्रकरण में है।', en: 'A mole between the eyebrows is a sign of high standing. The verse is in the chapter on women.', bonus: 7 },
+    cheek: { hi: 'बाएँ गाल का लाल तिल अच्छे भोजन और सुख का लक्षण है। यह श्लोक स्त्रियों के प्रकरण में है।', en: 'A reddish mole on the left cheek is a sign of good food and comfort. The verse is in the chapter on women.', bonus: 5 },
+    palm: { hi: `हथेली के तिल का अलग श्लोक हमें नहीं मिला। ${side.hi}`, en: `We found no separate verse for a mole on the palm. ${side.en}`, bonus: 3 },
+    chin: { hi: `ठोड़ी के तिल का अलग श्लोक हमें नहीं मिला। ${side.hi}`, en: `We found no separate verse for a mole on the chin. ${side.en}`, bonus: 3 },
+    none: { hi: 'कोई खास तिल न हो तो इस हिस्से से कुछ नहीं जोड़ा जाता।', en: 'With no notable mole, nothing is added from this part.', bonus: 3 },
   };
   const mole = moleMap[sel.moleLocation];
   const score = Math.min(94, 78 + mole.bonus);

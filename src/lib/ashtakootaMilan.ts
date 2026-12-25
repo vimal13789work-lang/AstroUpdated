@@ -1,6 +1,6 @@
 import { attachMilanPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
-import { GANA_POINTS, milanCancellations, navamshaOfMoon } from './milanRules';
+import { GANA_POINTS, milanCancellations, navamshaOfMoon, yoniPoints } from './milanRules';
 import {
   KundaliData,
   RASHI_NAMES_HI,
@@ -222,24 +222,6 @@ const NAKSHATRA_TO_YONI_IDX: number[] = [
 ];
 
 // Classical 14x14 Yoni Maitri Matrix (0..4, symmetric)
-const YONI_MATRIX: number[][] = [
-  // अश्व गज मेष सर्प श्वान मार्ज मूष गौ महिष व्याघ्र मृग वानर नकुल सिंह
-  [4, 2, 2, 3, 2, 2, 2, 1, 0, 1, 3, 3, 2, 1], // 0 अश्व
-  [2, 4, 3, 3, 2, 2, 2, 2, 3, 1, 2, 3, 2, 0], // 1 गज
-  [2, 3, 4, 2, 1, 2, 1, 3, 3, 1, 2, 0, 3, 1], // 2 मेष
-  [3, 3, 2, 4, 2, 1, 1, 1, 1, 2, 2, 2, 0, 2], // 3 सर्प
-  [2, 2, 1, 2, 4, 2, 1, 2, 2, 1, 0, 2, 1, 1], // 4 श्वान
-  [2, 2, 2, 1, 2, 4, 0, 2, 2, 1, 3, 3, 2, 1], // 5 मार्जार
-  [2, 2, 1, 1, 1, 0, 4, 2, 2, 2, 2, 2, 1, 2], // 6 मूषक
-  [1, 2, 3, 1, 2, 2, 2, 4, 3, 0, 3, 2, 2, 1], // 7 गौ
-  [0, 3, 3, 1, 2, 2, 2, 3, 4, 1, 2, 2, 2, 1], // 8 महिष
-  [1, 1, 1, 2, 1, 1, 2, 0, 1, 4, 1, 1, 2, 1], // 9 व्याघ्र
-  [3, 2, 2, 2, 0, 3, 2, 3, 2, 1, 4, 2, 2, 1], // 10 मृग
-  [3, 3, 0, 2, 2, 3, 2, 2, 2, 1, 2, 4, 3, 2], // 11 वानर
-  [2, 2, 3, 0, 1, 2, 1, 2, 2, 2, 2, 3, 4, 2], // 12 नकुल
-  [1, 0, 1, 2, 1, 1, 2, 1, 1, 1, 1, 2, 2, 4], // 13 सिंह
-];
-
 // Graha Maitri: 7 classical Rashi lords (0:सूर्य, 1:चन्द्र, 2:मंगल, 3:बुध, 4:बृहस्पति, 5:शुक्र, 6:शनि)
 const RASHI_TO_LORD_IDX: number[] = [
   2, // मेष -> मंगल
@@ -461,7 +443,7 @@ function calculateAshtakootaMilanCore(
   const yoni2Idx = NAKSHATRA_TO_YONI_IDX[n2];
   const yoni1Hi = YONI_LIST_HI[yoni1Idx];
   const yoni2Hi = YONI_LIST_HI[yoni2Idx];
-  const yoniScore = YONI_MATRIX[yoni1Idx][yoni2Idx];
+  const yoniScore = yoniPoints(yoni1Idx, yoni2Idx);
   const yoniStatus: KootaStatus =
     yoniScore >= 3 ? 'uttam' : yoniScore >= 2 ? 'madhyam' : 'dosh';
 

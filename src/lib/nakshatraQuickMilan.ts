@@ -1,4 +1,4 @@
-import { GANA_POINTS, milanCancellations, navamshaOfMoon } from './milanRules';
+import { GANA_POINTS, milanCancellations, navamshaOfMoon, yoniPoints } from './milanRules';
 import { attachQuickMilanPlain, type PlainReading, withPlain } from './plainReading';
 import { AshtakootaItem, KootaStatus, MilanVerdictLevel } from './ashtakootaMilan';
 
@@ -99,23 +99,6 @@ const YONI_LIST: { hi: string; en: string }[] = [
   { hi: 'वानर', en: 'Monkey (Vanara)' },
   { hi: 'नकुल', en: 'Mongoose (Nakula)' },
   { hi: 'सिंह', en: 'Lion (Simha)' },
-];
-
-const YONI_MATRIX: number[][] = [
-  [4, 2, 2, 3, 2, 2, 2, 1, 0, 1, 3, 3, 2, 1],
-  [2, 4, 3, 3, 2, 2, 2, 2, 3, 1, 2, 3, 2, 0],
-  [2, 3, 4, 2, 1, 2, 1, 3, 3, 1, 2, 0, 3, 1],
-  [3, 3, 2, 4, 2, 1, 1, 1, 1, 2, 2, 2, 0, 2],
-  [2, 2, 1, 2, 4, 2, 1, 2, 2, 1, 0, 2, 1, 1],
-  [2, 2, 2, 1, 2, 4, 0, 2, 2, 1, 3, 3, 2, 1],
-  [2, 2, 1, 1, 1, 0, 4, 2, 2, 2, 2, 2, 1, 2],
-  [1, 2, 3, 1, 2, 2, 2, 4, 3, 0, 3, 2, 2, 1],
-  [0, 3, 3, 1, 2, 2, 2, 3, 4, 1, 2, 2, 2, 1],
-  [1, 1, 1, 2, 1, 1, 2, 0, 1, 4, 1, 1, 2, 1],
-  [3, 2, 2, 2, 0, 3, 2, 3, 2, 1, 4, 2, 2, 1],
-  [3, 3, 0, 2, 2, 3, 2, 2, 2, 1, 2, 4, 3, 2],
-  [2, 2, 3, 0, 1, 2, 1, 2, 2, 2, 2, 3, 4, 2],
-  [1, 0, 1, 2, 1, 1, 2, 1, 1, 1, 1, 2, 2, 4],
 ];
 
 const RASHI_TO_LORD_IDX: number[] = [2, 5, 3, 1, 0, 3, 5, 2, 4, 6, 6, 4];
@@ -517,7 +500,7 @@ function calculateNakshatraQuickMilanCore(
     taraScore === 3 ? 'uttam' : taraScore === 1.5 ? 'madhyam' : 'dosh';
 
   // 4. Yoni (4 pts)
-  const yoniScore = YONI_MATRIX[p1.yoniIdx][p2.yoniIdx];
+  const yoniScore = yoniPoints(p1.yoniIdx, p2.yoniIdx);
   const yoniStatus: KootaStatus =
     yoniScore >= 3 ? 'uttam' : yoniScore >= 2 ? 'madhyam' : 'dosh';
 

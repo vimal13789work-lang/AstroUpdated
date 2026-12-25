@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GANA_POINTS, milanCancellations } from '../src/lib/milanRules';
+import { GANA_POINTS, milanCancellations, yoniPoints } from '../src/lib/milanRules';
 import { calculateNakshatraQuickMilan } from '../src/lib/nakshatraQuickMilan';
 
 const quick = (n1: number, p1: 1 | 2 | 3 | 4, n2: number, p2: 1 | 2 | 3 | 4) =>
@@ -45,4 +45,12 @@ test('One-sided friendship does not cancel; two-sided friendship does', () => {
 test('Same Nakshatra: Nadi is cancelled by a different Pada, not by the same one', () => {
   assert.equal(koota(quick(3, 1, 3, 2), 'nadi').status, 'parihar');
   assert.equal(koota(quick(3, 1, 3, 1), 'nadi').status, 'dosh');
+});
+
+test('Yoni points follow the printed table (row girl, column boy)', () => {
+  assert.equal(yoniPoints(0, 2), 3); // वर अश्व, कन्या मेष
+  assert.equal(yoniPoints(5, 0), 3); // वर मार्जार, कन्या अश्व
+  assert.equal(yoniPoints(0, 5), 2); // वर अश्व, कन्या मार्जार
+  assert.equal(yoniPoints(13, 8), 3); // सिंह और महिष
+  assert.equal(yoniPoints(0, 8), 0); // महावैर
 });
