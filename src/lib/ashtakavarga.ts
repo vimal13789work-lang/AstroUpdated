@@ -124,7 +124,7 @@ const AV_PLANETS: {
 // Offsets are 1-indexed houses from each contributor's Rashi (1..12)
 // ============================================================================
 
-const PARASHARA_BAV_OFFSETS: Record<
+export const PARASHARA_BAV_OFFSETS: Record<
   AshtakavargaPlanetKey,
   Record<ContributorKey, number[]>
 > = {
@@ -139,13 +139,13 @@ const PARASHARA_BAV_OFFSETS: Record<
     saturn: [1, 2, 4, 7, 8, 9, 10, 11],
     lagna: [3, 4, 6, 10, 11, 12],
   },
-  // Chandra: 6+6+7+8+7+7+4+4 = 49
+  // Chandra: 6+7+6+8+7+7+4+4 = 49 (66.20-22 और 66.46-48, दोनों सूचियाँ एक)
   moon: {
     sun: [3, 6, 7, 8, 10, 11],
-    moon: [1, 3, 6, 7, 10, 11],
-    mars: [2, 3, 5, 6, 9, 10, 11],
+    moon: [1, 3, 6, 7, 9, 10, 11],
+    mars: [2, 3, 5, 6, 10, 11],
     mercury: [1, 3, 4, 5, 7, 8, 10, 11],
-    jupiter: [1, 4, 7, 8, 10, 11, 12],
+    jupiter: [1, 2, 4, 7, 8, 10, 11],
     venus: [3, 4, 5, 7, 9, 10, 11],
     saturn: [3, 5, 6, 11],
     lagna: [3, 6, 10, 11],
@@ -187,7 +187,7 @@ const PARASHARA_BAV_OFFSETS: Record<
   venus: {
     sun: [8, 11, 12],
     moon: [1, 2, 3, 4, 5, 8, 9, 11, 12],
-    mars: [3, 5, 6, 9, 11, 12],
+    mars: [3, 4, 6, 9, 11, 12],
     mercury: [3, 5, 6, 9, 11],
     jupiter: [5, 8, 9, 10, 11],
     venus: [1, 2, 3, 4, 5, 8, 9, 10, 11],
@@ -374,9 +374,11 @@ function applyEkadhipatyaShodhana(
     if (v1 === 0 && v2 === 0) continue;
 
     if (!occ1 && !occ2) {
-      const m = Math.min(v1, v2);
-      reduced[s1] = v1 - m;
-      reduced[s2] = v2 - m;
+      // 68.1-5: बराबर हों तो दोनों शून्य; एक शून्य हो तो शोधन नहीं; अलग हों तो दोनों को छोटी संख्या
+      if (v1 === 0 || v2 === 0) continue;
+      const m = v1 === v2 ? 0 : Math.min(v1, v2);
+      reduced[s1] = m;
+      reduced[s2] = m;
     } else if (occ1 && !occ2) {
       reduced[s2] = v2 < v1 ? 0 : v2 - v1;
     } else if (!occ1 && occ2) {

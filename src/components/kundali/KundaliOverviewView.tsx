@@ -12,6 +12,7 @@ import { buildOfflineKundaliReading, type OfflineKundaliReading } from '../../li
 import { downloadCompleteJanamPatrikaPdf } from '../../lib/janamPatrikaPdfExporter';
 import { downloadKundaliStrengthPdf } from '../../lib/kundaliStrengthPdfExporter';
 import { ElementalDonutSvg, RASHI_SHORT_EN, SkyRashiChakraSvg } from './KundaliChartVisuals';
+import { BhaveshFalCard } from './BhaveshFalCard';
 import { AshtakavargaBenchmarkReport } from './AshtakavargaBenchmarkReport';
 import { AntardashaPratyantardashaTimelineCard } from './AntardashaPratyantardashaTimelineCard';
 import { DashaForecastRemediesCard } from './DashaForecastRemediesCard';
@@ -628,6 +629,8 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
         </p>
         <PlainMeaning reading={activeReading.plain} />
       </section>
+
+      <BhaveshFalCard />
     </div>
   );
 };
