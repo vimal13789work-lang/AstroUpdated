@@ -1148,8 +1148,8 @@ const QUICK_COMMANDS: QuickCommandItem[] = [
     icon: 'casino',
     titleHi: 'रमल प्रश्नावली (१६-घर जायचा) व श्री राम शलाका',
     titleEn: 'Ramal 16-House Zaycha & Shri Ram Shalaka',
-    descHi: '३ चंदन पाँसे (१–४), गवाहान घर (१३–१६) एवं १५×१५ रामचरितमानस चौपाई चक्र',
-    descEn: '3 sandalwood dice (1–4), Gavahan witness houses & 15×15 Ramcharitmanas oracle grid',
+    descHi: 'आठ पाँसे, सोलह घर और राम शलाका',
+    descEn: 'Eight dice, sixteen houses, and Ram Shalaka',
     keywords: 'ramal prashnavali zaycha ram shalaka chaupai dice रमल राम शलाका प्रश्नावली',
   },
   {

@@ -3,6 +3,7 @@ import type { AppLanguageMode } from '../../lib/i18n';
 import { formatDateParam } from '../../lib/appRouter';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { formatDigits } from '../../lib/numeralUtils';
+import { RamalCast } from './RamalCast';
 import { SmallResultPill } from '../common/SmallResultPill';
 import { INDIAN_CITIES, type CityLocation } from '../../data/indianCities';
 import type { AshtakavargaReport } from '../../lib/ashtakavarga';
@@ -379,22 +380,17 @@ export const PrashnaQuestionPanel: React.FC<{
           <div className="rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 p-3 flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-light-on-surface dark:text-dark-on-surface">
-                {isEn ? '2. Ramal (dice made from your question, not thrown)' : '२. रमल (पाँसा सवाल से बना है, फेंका नहीं गया)'}
-              </span>
-              <span className="font-mono font-bold tabular-nums text-light-primary dark:text-dark-primary">
-                {fmt(result.ramalScore)}%
+                {isEn ? '2. Ramal' : '२. रमल'}
               </span>
             </div>
-            <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-              {isEn ? result.ramalSummaryEn : result.ramalSummaryHi}
-            </p>
+            <RamalCast isEn={isEn} topic={topic} />
           </div>
 
           {/* 3. Shri Ram Shalaka */}
           <div className="rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 p-3 flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-light-on-surface dark:text-dark-on-surface">
-                {isEn ? '3. Shri Ram Shalaka Chaupai' : '३. श्री रामचरितमानस शलाका चौपाई'}
+                {isEn ? '3. Ram Shalaka (picked from your number, not touched)' : '३. राम शलाका (चौपाई आपके अंक से चुनी, छूकर नहीं)'}
               </span>
               <span className="font-mono font-bold tabular-nums text-light-primary dark:text-dark-primary">
                 {fmt(result.shalakaScore)}%

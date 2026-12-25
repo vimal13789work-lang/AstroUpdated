@@ -8,7 +8,7 @@
     "start": "node server.ts",
     "build": "npm run test:sync && vite build",
     "test": "tsx --test tests/*.test.ts",
-    "test:sync": "tsx --test tests/sync.test.ts tests/photo.test.ts tests/prediction.test.ts tests/shastraRules.test.ts tests/ruleEngine.test.ts tests/books.test.ts tests/bhavesh.test.ts tests/grahaBhava.test.ts tests/dashaFal.test.ts",
+    "test:sync": "tsx --test tests/sync.test.ts tests/photo.test.ts tests/prediction.test.ts tests/shastraRules.test.ts tests/ruleEngine.test.ts tests/books.test.ts tests/bhavesh.test.ts tests/grahaBhava.test.ts tests/dashaFal.test.ts tests/ramal.test.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",

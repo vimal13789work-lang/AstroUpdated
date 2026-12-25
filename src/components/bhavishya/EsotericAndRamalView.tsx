@@ -12,8 +12,8 @@ import {
   RAM_SHALAKA_CHAUPAIS,
   RAM_SHALAKA_GRID,
   SWARA_VIGYAN_MAP,
-  buildRamalPrashnavali,
 } from '../../lib/ramalAndOraclesEngine';
+import { RamalCast } from './RamalCast';
 import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
 
 interface EsotericAndRamalProps {
@@ -44,11 +44,8 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
   const [breathPattern, setBreathPattern] = useState<'4-4-6' | '4-7-8' | '5-5-5'>('4-4-6');
   const [breathTick, setBreathTick] = useState(0);
 
-  // 14. Ramal Prashnavali (3 Sandalwood Dice 1..4) + Shri Ram Shalaka 15x15 Grid
+  // 14. Ramal + Shri Ram Shalaka 15x15 Grid
   const [oracleMode, setOracleMode] = useState<'ramal' | 'ram-shalaka'>('ramal');
-  const [ramalQuestion, setRamalQuestion] = useState('');
-  const [ramalDice, setRamalDice] = useState<[number, number, number]>([3, 1, 4]);
-  const [rollingDice, setRollingDice] = useState(false);
   const [shalakaSelectedCell, setShalakaSelectedCell] = useState<number | null>(null);
 
   // Trataka countdown effect
@@ -74,11 +71,6 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
     }, 1000);
     return () => window.clearInterval(id);
   }, [breathRunning]);
-
-  const ramalReading = useMemo(
-    () => buildRamalPrashnavali(ramalDice, ramalQuestion),
-    [ramalDice, ramalQuestion]
-  );
 
   /* -------------------------------------------------------------------------
    * 12. गुह्य विद्या (GUHYA VIDYA + INTERACTIVE TRATAKA TIMER)
@@ -452,20 +444,6 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
   /* -------------------------------------------------------------------------
    * 14. रमल प्रश्नावली एवं श्री राम शलाका (RAMAL 16-HOUSE ZAYCHA + RAM SHALAKA)
    * ----------------------------------------------------------------------- */
-  const handleRollRamalDice = () => {
-    if (rollingDice) return;
-    setRollingDice(true);
-    window.setTimeout(() => {
-      const next: [number, number, number] = [
-        Math.floor(Math.random() * 4) + 1,
-        Math.floor(Math.random() * 4) + 1,
-        Math.floor(Math.random() * 4) + 1,
-      ];
-      setRamalDice(next);
-      setRollingDice(false);
-    }, 350);
-  };
-
   const activeChaupai =
     shalakaSelectedCell !== null
       ? RAM_SHALAKA_CHAUPAIS[RAM_SHALAKA_GRID[shalakaSelectedCell].chaupaiIndex]
@@ -485,8 +463,8 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
             <h2 className="font-headline text-xl sm:text-2xl font-bold text-light-on-surface dark:text-dark-on-surface">
               {oracleMode === 'ramal'
                 ? isEn
-                  ? 'Ramal Prashnavali — 16-House Zaycha & Dice Oracle'
-                  : 'रमल प्रश्नावली — १६-घरीय जायचा (प्रस्तार) व पाँसा भविष्यवाणी'
+                  ? 'Ramal: eight dice, sixteen houses'
+                  : 'रमल: आठ पाँसे, सोलह घर'
                 : isEn
                   ? 'Shri Ram Shalaka Prashnavali (15×15 Sacred Grid)'
                   : 'श्री राम शलाका प्रश्नावली (१५×१५ रामचरितमानस चौपाई चक्र)'}
@@ -520,130 +498,7 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
         </div>
 
         {oracleMode === 'ramal' ? (
-          <>
-            {/* Authentic Origin Legends Summary */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-              <div className="rounded-md border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 p-3">
-                <div className="font-bold text-light-on-surface dark:text-dark-on-surface mb-1">
-                  {isEn ? 'Vedic Legend (Shiva–Bhairav & Maa Kushmanda)' : 'पौराणिक उत्पत्ति (शिव-भैरव व माँ कूष्मांडा)'}
-                </div>
-                <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-                  {isEn
-                    ? 'Tradition attributes Ramal’s 4-dot geometry to Lord Shiva and Bhairav, invoked with devotion to Maa Kushmanda using three sandalwood dice numbered 1–4.'
-                    : 'मान्यता है कि भगवान शिव व भैरव से ४ बिंदुओं की इस विद्या का प्राकट्य हुआ। माँ कूष्मांडा का स्मरण कर चंदन की लकड़ी के ३ पाँसों (अंक १ से ४) से १६ घरों का जायचा तैयार किया जाता है।'}
-                </p>
-              </div>
-              <div className="rounded-md border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 p-3">
-                <div className="font-bold text-light-on-surface dark:text-dark-on-surface mb-1">
-                  {isEn ? 'Structure of 16 Houses & 4 Elements' : '१६ घर, गवाहान (१३–१६) व ४ तत्व सिद्धांत'}
-                </div>
-                <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-                  {isEn
-                    ? 'Houses 1–12 mirror the 12 life houses across Fire, Water, Air, and Earth elements, while Houses 13–16 act as Gavahan (Witness & Supreme Judge) sealing the final verdict.'
-                    : 'घर १ से १२ जन्म कुंडली के समान जीवन के अंग दर्शाते हैं (अग्नि: १, ५, ७, १३; जल: २, ६, १०, ११, १४, १५), जबकि घर १३ से १६ ‘गवाहान’ (साक्षी व न्यायाधीश) कहलाते हैं जो अंतिम निर्णय देते हैं।'}
-                </p>
-              </div>
-            </div>
-
-            {/* Interactive 3-Dice Sandalwood Roller */}
-            <div className="rounded-md border border-amber-800/30 dark:border-amber-500/30 bg-[#FBF6EA] dark:bg-[#231D15] p-4 flex flex-col gap-3.5">
-              <div className="flex flex-col sm:flex-row gap-2.5">
-                <input aria-label="Input in Esoteric And Ramal View"
-                  type="text"
-                  value={ramalQuestion}
-                  onChange={(e) => setRamalQuestion(e.target.value)}
-                  placeholder={
-                    isEn
-                      ? 'Think of your question sincerely (e.g., Will this job / venture / journey succeed?)...'
-                      : 'माँ कूष्मांडा का स्मरण कर अपना प्रश्न लिखें (जैसे—क्या यह कार्य/यात्रा सफल होगी?)...'
-                  }
-                  className="flex-1 h-10 px-3 rounded-md border border-amber-800/30 dark:border-amber-500/30 bg-white dark:bg-[#191510] text-xs text-light-on-surface dark:text-dark-on-surface"
-                />
-                <button
-                  type="button"
-                  onClick={handleRollRamalDice}
-                  disabled={rollingDice}
-                  className="h-10 px-4 rounded-md bg-[#6E091C] hover:bg-[#8B0D24] text-white text-xs font-semibold whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
-                >
-                  {rollingDice
-                    ? isEn
-                      ? 'Casting 3 Dice...'
-                      : 'पाँसे फेंके जा रहे हैं...'
-                    : isEn
-                      ? 'Cast 3 Sandalwood Dice (1–4)'
-                      : '३ चंदन पाँसे फेंकें (१–४)'}
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  {ramalReading.dice.map((val, idx) => (
-                    <div
-                      key={idx}
-                      className="w-12 h-12 rounded-md border-2 border-[#8C6239] bg-[#F3E1C0] dark:bg-[#3A2918] flex flex-col items-center justify-center shadow-xs"
-                    >
-                      <span className="font-mono tabular-nums text-lg font-bold text-[#4A2511] dark:text-amber-100">
-                        {fmt(val)}
-                      </span>
-                      <span className="text-[10px] text-[#734C2F] dark:text-amber-300">
-                        {isEn ? `Die ${idx + 1}` : `पाँसा ${fmt(idx + 1)}`}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <div className="text-right">
-                  <div className="font-headline text-sm sm:text-base font-bold text-[#4A2511] dark:text-amber-200">
-                    {isEn ? ramalReading.verdictLabelEn : ramalReading.verdictLabelHi}
-                  </div>
-                  <div className="text-[11px] font-mono tabular-nums text-[#734C2F] dark:text-amber-300/80">
-                    {isEn
-                      ? `Fire ${ramalReading.elementCounts.fire} · Water ${ramalReading.elementCounts.water} · Air ${ramalReading.elementCounts.air} · Earth ${ramalReading.elementCounts.earth}`
-                      : `अग्नि ${fmt(ramalReading.elementCounts.fire)} · जल ${fmt(ramalReading.elementCounts.water)} · वायु ${fmt(ramalReading.elementCounts.air)} · पृथ्वी ${fmt(ramalReading.elementCounts.earth)}`}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* 16-House Zaycha / Prastar Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-              {ramalReading.houses.map((h) => (
-                <div
-                  key={h.houseNumber}
-                  className={`rounded-md border p-2.5 flex flex-col gap-1.5 ${
-                    h.isGavahan
-                      ? 'border-light-primary/60 dark:border-dark-primary/60 bg-light-primary/8 dark:bg-dark-primary/12'
-                      : 'border-light-outline-variant/70 dark:border-dark-outline-variant/70'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1 text-[11px]">
-                    <span className="font-bold text-light-on-surface dark:text-dark-on-surface truncate">
-                      {isEn ? h.titleEn : h.titleHi}
-                    </span>
-                    <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
-                      {isEn ? h.elementEn : h.elementHi}
-                    </span>
-                  </div>
-
-                  {/* 4-row Ramal Dot Figure */}
-                  <div className="flex items-center justify-between gap-2 py-1">
-                    <div className="flex flex-col items-center gap-0.5 px-2 py-1 rounded bg-light-surface-container dark:bg-dark-surface-container font-mono tabular-nums text-[10px] leading-none text-light-primary dark:text-dark-primary">
-                      {h.dots.map((d, dIdx) => (
-                        <span key={dIdx}>{d === 1 ? '●' : '● ●'}</span>
-                      ))}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
-                        {isEn ? h.shaklEn : h.shaklHi}
-                      </div>
-                      <div className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug">
-                        {isEn ? h.meaningEn : h.meaningHi}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
+          <RamalCast isEn={isEn} />
         ) : (
           /* SHRI RAM SHALAKA 15x15 INTERACTIVE GRID */
           <div className="flex flex-col gap-4">
@@ -706,10 +561,9 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
         )}
       </section>
 
-      <LaymanAnalysisVerdictStrip
-        bundle={oracleMode === 'ramal' ? ramalReading.verdict : (activeChaupai?.verdict ?? ramalReading.verdict)}
-        onOpenLalKitabStudio={() => onJumpToKundaliSubView('lal-kitab')}
-      />
+      {oracleMode === 'ram-shalaka' && activeChaupai && (
+        <LaymanAnalysisVerdictStrip bundle={activeChaupai.verdict} onOpenLalKitabStudio={() => onJumpToKundaliSubView('lal-kitab')} />
+      )}
     </div>
   );
 };

@@ -44,7 +44,6 @@ import {
 } from './lalKitabDeepEngine';
 import type { PanchapakshiSchedule } from './panchapakshi';
 import {
-  buildRamalPrashnavali,
   RAM_SHALAKA_CHAUPAIS,
   type RamShalakaChaupai,
 } from './ramalAndOraclesEngine';
@@ -116,9 +115,6 @@ export interface UnifiedPrashnaResult {
   actionStepEn: string;
   kpHorary: KPHorarySeedResult;
   liveRulingPlanets: LiveKPRulingPlanetsResult;
-  ramalScore: number;
-  ramalSummaryHi: string;
-  ramalSummaryEn: string;
   shalaka: RamShalakaChaupai;
   shalakaScore: number;
   pakshiScore: number;
@@ -142,13 +138,7 @@ export function evaluateUnifiedPrashnaQuestion(params: {
   // 1. KP Horary 1-249
   const kpHorary = evaluateKPHorarySeed(seedNumber, city, askedAt, topic);
 
-  // 2. Ramal Prashnavali (3 dice seeded deterministically from question + seed)
   const h = hashStringToInt(`${question.trim().toLowerCase()}|${seedNumber}|${topic}`);
-  const d1 = (h % 4) + 1;
-  const d2 = (Math.floor(h / 7) % 4) + 1;
-  const d3 = (Math.floor(h / 31) % 4) + 1;
-  const ramal = buildRamalPrashnavali([d1, d2, d3], question);
-  const ramalScore = clamp(ramal.verdict.goodPct, 35, 95);
 
   // 3. Shri Ram Shalaka (index 0..8 deterministically from seed + question hash)
   const shalakaIdx = (seedNumber + (h % 9)) % RAM_SHALAKA_CHAUPAIS.length;
@@ -160,7 +150,7 @@ export function evaluateUnifiedPrashnaQuestion(params: {
   const swaraAdj = activeNostril === 'left' ? 6 : 4;
   const pakshiScore = clamp(Math.round(birdPct * 0.78 + 16 + swaraAdj), 25, 95);
 
-  // उत्तर केपी से; रमल, शलाका और पक्षी अलग राय हैं, इन्हें एक अंक में मिलाने का आधार किसी ग्रंथ में नहीं
+  // उत्तर केपी से; शलाका और पक्षी अलग राय हैं, इन्हें एक अंक में मिलाने का आधार किसी ग्रंथ में नहीं
   const unifiedScore = KP_ANSWER_SCORE[kpHorary.answer];
   const verdictTier = ({ yes: 'yes', mixed: 'conditional', no: 'wait' } as const)[kpHorary.answer];
   const verdictLabelHi = { yes: 'हाँ, काम बनने के संकेत हैं', mixed: 'मिला-जुला: बनेगा, पर रुकावट के साथ', no: 'अभी रुकावट ज़्यादा है' }[kpHorary.answer];
@@ -196,9 +186,6 @@ export function evaluateUnifiedPrashnaQuestion(params: {
     actionStepEn,
     kpHorary,
     liveRulingPlanets,
-    ramalScore,
-    ramalSummaryHi: `${ramal.verdict.titleHi} (${ramalScore}%) — ${ramal.verdict.lifeStoryHi}`,
-    ramalSummaryEn: `${ramal.verdict.titleEn} (${ramalScore}%) — ${ramal.verdict.lifeStoryEn}`,
     shalaka,
     shalakaScore,
     pakshiScore,

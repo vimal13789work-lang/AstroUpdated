@@ -1,0 +1,130 @@
+[
+ {
+  "rows": "1222",
+  "hi": "लह्यान",
+  "en": "Lahyan",
+  "kind": "kharij",
+  "quality": "good",
+  "element": "fire"
+ },
+ {
+  "rows": "2121",
+  "hi": "क़ब्ज़-उल-दाख़िल",
+  "en": "Qabz-ul-Dakhil",
+  "kind": "dakhil",
+  "quality": "good",
+  "element": "earth"
+ },
+ {
+  "rows": "1212",
+  "hi": "क़ब्ज़-उल-ख़ारिज",
+  "en": "Qabz-ul-Kharij",
+  "kind": "kharij",
+  "quality": "bad",
+  "element": "fire"
+ },
+ {
+  "rows": "2222",
+  "hi": "जमात",
+  "en": "Jamat",
+  "kind": "sabit",
+  "quality": "middle",
+  "element": "earth"
+ },
+ {
+  "rows": "1121",
+  "hi": "फ़रहा",
+  "en": "Farha",
+  "kind": "munqalib",
+  "quality": "middle",
+  "element": "air"
+ },
+ {
+  "rows": "1221",
+  "hi": "उक़ला",
+  "en": "Uqla",
+  "kind": "munqalib",
+  "quality": "middle",
+  "element": "earth"
+ },
+ {
+  "rows": "2221",
+  "hi": "अंकीश",
+  "en": "Ankish",
+  "kind": "dakhil",
+  "quality": "bad",
+  "element": "earth"
+ },
+ {
+  "rows": "2122",
+  "hi": "हुमरा",
+  "en": "Humra",
+  "kind": "sabit",
+  "quality": "bad",
+  "element": "air"
+ },
+ {
+  "rows": "2212",
+  "hi": "बयाज़",
+  "en": "Bayaz",
+  "kind": "sabit",
+  "quality": "good",
+  "element": "water"
+ },
+ {
+  "rows": "1122",
+  "hi": "नुसरत-उल-ख़ारिज",
+  "en": "Nusrat-ul-Kharij",
+  "kind": "kharij",
+  "quality": "good",
+  "element": "fire"
+ },
+ {
+  "rows": "2211",
+  "hi": "नुसरत-उल-दाख़िल",
+  "en": "Nusrat-ul-Dakhil",
+  "kind": "dakhil",
+  "quality": "good",
+  "element": "water"
+ },
+ {
+  "rows": "1112",
+  "hi": "अतबे-ख़ारिज",
+  "en": "Atbe-Kharij",
+  "kind": "kharij",
+  "quality": "bad",
+  "element": "fire"
+ },
+ {
+  "rows": "1211",
+  "hi": "नक़ी",
+  "en": "Naqi",
+  "kind": "munqalib",
+  "quality": "middle",
+  "element": "water"
+ },
+ {
+  "rows": "2111",
+  "hi": "अतबे-दाख़िल",
+  "en": "Atbe-Dakhil",
+  "kind": "dakhil",
+  "quality": "good",
+  "element": "air"
+ },
+ {
+  "rows": "2112",
+  "hi": "इज्तमा",
+  "en": "Ijtima",
+  "kind": "sabit",
+  "quality": "middle",
+  "element": "air"
+ },
+ {
+  "rows": "1111",
+  "hi": "तरीक़",
+  "en": "Tariq",
+  "kind": "munqalib",
+  "quality": "middle",
+  "element": "water"
+ }
+]

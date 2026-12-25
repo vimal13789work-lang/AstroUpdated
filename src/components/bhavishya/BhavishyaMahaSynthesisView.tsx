@@ -18,7 +18,7 @@ import {
   THUMB_PATTERNS,
   calculateChineseAstrology,
 } from '../../lib/bhavishyaVidyaEngine';
-import { SWARA_VIGYAN_MAP, buildRamalPrashnavali } from '../../lib/ramalAndOraclesEngine';
+import { SWARA_VIGYAN_MAP } from '../../lib/ramalAndOraclesEngine';
 import {
   computeChouganDestinyCross,
   diagnoseLalKitabTevas,
