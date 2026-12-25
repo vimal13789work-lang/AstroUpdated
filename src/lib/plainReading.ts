@@ -1646,7 +1646,7 @@ export function attachNadiPlain(r: NandiNadiReport): NandiNadiReport {
     const tone = toneFromScore(k.strengthPct, 72, 55);
     k.plain = make(
       tone,
-      [`यह हिस्सा आपके ‘${a[0]}’ के बारे में है, ऐप का अंक ${pct(k.strengthPct)}% है।`, `This house is about your ${a[1]}; the app’s score is ${pct(k.strengthPct)}%.`],
+      [`यह हिस्सा आपके ‘${a[0]}’ के बारे में है।`, `This house is about your ${a[1]}.`],
       tone === 'good'
         ? ['इस हिस्से में आपको अच्छा सहारा मिलता है।', 'You get good support in this area.']
         : tone === 'mixed'

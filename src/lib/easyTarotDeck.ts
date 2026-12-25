@@ -1,4 +1,5 @@
 /**
+ * अर्थ ए. ई. वेट, The Pictorial Key to the Tarot (1911) से मिलाए; शब्द ऐप के अपने।
  * सिंपल मोड का "आज का टैरो": पूरी 78 पत्तों की गड्डी (22 बड़े + 56 छोटे पत्ते)।
  * हर पत्ते की तीन लाइनें: आज का हाल, किससे संभलें, क्या करें। भाषा आम बोलचाल की है।
  */
@@ -48,13 +49,13 @@ const MINORS: Record<TarotSuit, string[]> = {
   wands: [
     'आज नया जोश और नया विचार आएगा। / New energy and a new idea today. | जोश में सब कुछ एक साथ शुरू न करें। / Do not start everything at once. | एक विचार चुनकर शुरू करें। / Pick one idea and begin.',
     'आज आगे की योजना साफ़ होगी। / Your next plan will become clear. | सोच-सोचकर देर न करें। / Do not delay by overthinking. | अगले महीने की योजना लिख लें। / Write a plan for the next month.',
-    'भेजे हुए काम का जवाब आ सकता है। / You may hear back on something you sent. | जवाब के लिए बेचैन न हों। / Do not be restless for the reply. | आगे के रास्ते पर नज़र रखें। / Keep your eyes on the road ahead.',
+    'आज जमे हुए काम और व्यापार में बढ़त दिखेगी। / Settled work and trade will show growth today. | जो मदद मिले उसे परखकर लें। / Check the help you are offered. | आगे के रास्ते पर नज़र रखें। / Keep your eyes on the road ahead.',
     'आज घर में खुशी का माहौल रहेगा। / A happy mood at home today. | छोटी बात पर मज़ा खराब न करें। / Do not spoil the fun over small things. | अपनों के साथ छोटी खुशी मनाएँ। / Celebrate something small with loved ones.',
     'आज राय में टकराव हो सकता है। / Opinions may clash today. | हर बहस जीतने की कोशिश न करें। / Do not try to win every argument. | पहले दूसरे की बात पूरी सुनें। / Hear the other side out first.',
     'आज काम की तारीफ़ मिलेगी। / Your work will be praised today. | जीत पर घमंड न करें। / Do not let success go to your head. | टीम को भी श्रेय दें। / Share the credit with your team.',
     'आज अपनी बात पर टिकना पड़ेगा। / You will have to stand your ground today. | दबाव में हार न मानें। / Do not give up under pressure. | अपनी बात सबूत के साथ रखें। / Back your point with facts.',
     'आज खबरें और काम तेज़ी से आएँगे। / News and work will come fast today. | जल्दी में गलत मैसेज न भेजें। / Do not send a wrong message in haste. | ज़रूरी जवाब तुरंत दें। / Reply to important things right away.',
-    'आज थकान होगी, पर मंज़िल पास है। / You may be tired, but you are close. | हर किसी पर शक न करें। / Do not doubt everyone. | थोड़ा आराम करके आखिरी कोशिश करें। / Rest a little, then make the last push.',
+    'आज विरोध के सामने भी आप डटे रहेंगे। / You will stand firm against opposition today. | देर होने पर हिम्मत न हारें। / Do not lose heart over delay. | तैयारी रखें और सामना करें। / Stay prepared and face it.',
     'आज काम का बोझ ज़्यादा लगेगा। / The workload will feel heavy today. | सब कुछ अकेले न उठाएँ। / Do not carry it all alone. | एक काम किसी और को सौंपें। / Hand one task to someone else.',
     'आज कोई अच्छी खबर या मौका आ सकता है। / Good news or a chance may come. | हर नई चीज़ के पीछे न भागें। / Do not chase every new thing. | कुछ नया सीखना शुरू करें। / Start learning something new.',
     'आज जोश से भरा, भाग-दौड़ वाला दिन है। / An energetic, busy day. | लापरवाही से गाड़ी या काम न चलाएँ। / Do not be careless on the road or at work. | जोश को एक ही काम में लगाएँ। / Put your energy into one task.',
@@ -79,7 +80,7 @@ const MINORS: Record<TarotSuit, string[]> = {
   ],
   swords: [
     'आज दिमाग साफ़ और तेज़ चलेगा। / Your mind will be clear and sharp. | सच बोलते समय कड़वे न हों। / Do not be harsh with the truth. | एक अटका हुआ फ़ैसला ले लें। / Take one pending decision.',
-    'आज दो बातों के बीच मन उलझेगा। / You may be torn between two things. | फ़ैसले से आँख न चुराएँ। / Do not avoid the decision. | दोनों के फ़ायदे-नुकसान लिख लें। / Write the pros and cons of both.',
+    'आज दो पक्षों में संतुलन और मेल बनेगा। / Two sides find balance and accord today. | दिखावे की शांति से काम न चलाएँ। / Do not settle for a surface peace. | किसी दोस्त से बात करके सुलह करें। / Talk to a friend and make up.',
     'आज किसी की बात दिल को लग सकती है। / Someone’s words may hurt today. | दुख में कड़वा जवाब न दें। / Do not reply bitterly when hurt. | किसी भरोसेमंद से मन की बात कहें। / Talk to someone you trust.',
     'आज शरीर और मन को आराम चाहिए। / Body and mind need rest today. | थके हुए बड़ा काम न उठाएँ। / Do not take on big work when tired. | आज जल्दी सो जाएँ। / Go to bed early.',
     'आज बहस में जीतकर भी मज़ा नहीं आएगा। / Winning an argument will not feel good. | ताने और चालाकी से बचें। / Avoid taunts and tricks. | बात बढ़े तो वहाँ से हट जाएँ। / Walk away if it heats up.',

@@ -1,4 +1,3 @@
-import { NoBookNote } from '../common/NoBookNote';
 import { KundaliLinkStrip } from '../common/KundaliLinkStrip';
 import { PlainMeaning } from '../common/PlainMeaning';
 import { plainDreamSymbol } from '../../lib/plainReading';
@@ -202,11 +201,13 @@ export const SwapnaShastraView: React.FC<SwapnaShastraViewProps> = ({
   return (
     <div className="flex flex-col gap-6">
         <KundaliLinkStrip />
-      <NoBookNote
-        isEn={languageMode === 'en'}
-        hi="स्वप्न के अर्थ और किस पहर का सपना कब फलता है, ये प्रचलित बातें हैं; किसी छपे ग्रंथ के श्लोक से अभी नहीं मिलाई गईं।"
-        en="The dream meanings, and when a dream of each watch bears fruit, are popular beliefs; they have not been checked against a printed text yet."
-      />
+      <p className="text-xs leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        {pickLang(
+          languageMode,
+          'शुभ और सावधानी वाले सपने प्रश्नमार्ग अध्याय 31 से; किस पहर का सपना कब फलता है, यह पाराशर संहिता से। अच्छा सपना बुरे के बाद आए तो अच्छा ही माना जाता है। सावधानी वाले सपने पर दान, जप या पूजा कही गई है।',
+          'Good and cautionary dreams are from Prasna Marga ch. 31; when each watch bears fruit is from Parashara Samhita. A good dream that follows a bad one prevails. For a cautionary dream the text suggests charity, japa or worship.'
+        )}
+      </p>
       {/* Header Summary */}
       <section className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -426,8 +427,11 @@ export const SwapnaShastraView: React.FC<SwapnaShastraViewProps> = ({
                       {isEn ? sym.classicalMeaningEn : sym.classicalMeaningHi}
                     </p>
                     <p className="text-xs text-light-on-surface dark:text-dark-on-surface">
-                      {pickLang(languageMode, 'व्यवहार सुझाव:', 'Practice:')}{' '}
+                      {pickLang(languageMode, 'ऐप की सलाह:', 'App’s advice:')}{' '}
                       {isEn ? sym.behaviourCueEn : sym.behaviourCueHi}
+                    </p>
+                    <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {pickLang(languageMode, 'स्रोत:', 'Source:')} {isEn ? sym.sourceEn : sym.sourceHi}
                     </p>
                     <PlainMeaning reading={plainDreamSymbol(sym)} />
                   </div>

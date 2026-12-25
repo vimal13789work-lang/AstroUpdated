@@ -1,8 +1,9 @@
-import { NoBookNote } from '../common/NoBookNote';
 import React, { useMemo, useState } from 'react';
 import {
-  resolveHanumanPrashna,
-  type HanumanPrashnaOutcome,
+  HANUMAN_QUESTIONS,
+  HANUMAN_SOURCE,
+  HANUMAN_TONE_LABEL,
+  hanumanNameEn,
   type PrashnaTone,
 } from '../../data/prashnavaliData';
 import type { ShalakaVerse } from '../../lib/ramShalaka';
@@ -83,7 +84,8 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
   const isEn = languageMode === 'en';
   const [oracleMode, setOracleMode] = useState<'ram-shalaka' | 'hanuman'>('ram-shalaka');
   const [question, setQuestion] = useState('');
-  const [selectedHanumanNum, setSelectedHanumanNum] = useState<number | null>(null);
+  const [hanumanQid, setHanumanQid] = useState(HANUMAN_QUESTIONS[0].id);
+  const [hanumanCell, setHanumanCell] = useState<number | null>(null);
   const [history, setHistory] = useState<PrashnaHistoryItem[]>(() => loadHistory());
 
   const currentHora = useMemo(() => {
@@ -94,10 +96,9 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
 
   const tithiLimb = panchang.limbs.find((l) => l.key === 'tithi');
 
-  const hanumanOutcome: HanumanPrashnaOutcome | null = useMemo(() => {
-    if (selectedHanumanNum === null) return null;
-    return resolveHanumanPrashna(selectedHanumanNum);
-  }, [selectedHanumanNum]);
+  const hanumanQuestion = HANUMAN_QUESTIONS.find((q) => q.id === hanumanQid) ?? HANUMAN_QUESTIONS[0];
+  const hanumanOutcome = hanumanCell === null ? null : hanumanQuestion.cells[hanumanCell];
+  const hanumanTone = (o: { tone: keyof typeof HANUMAN_TONE_LABEL }): PrashnaTone => (o.tone === 'unclear' ? 'madhyam' : o.tone);
 
   const appendLog = (item: Omit<PrashnaHistoryItem, 'id' | 'createdAtIso'>) => {
     const entry: PrashnaHistoryItem = {
@@ -122,22 +123,22 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
       horaHi: currentHora.rulingPlanetHi ?? currentHora.nameHi,
     });
 
-  const handleSelectHanumanNumber = (num: number) => {
-    setSelectedHanumanNum(num);
-    const outcome = resolveHanumanPrashna(num);
+  const pickHanumanCell = (cell: number) => {
+    const outcome = hanumanQuestion.cells[cell];
+    setHanumanCell(cell);
     appendLog({
       system: 'hanuman',
-      question: question.trim() || (isEn ? 'Silent contemplation' : 'मौन संकल्प प्रश्न'),
-      cellOrNumber: `#${num}`,
-      titleOrChaupai: isEn ? outcome.titleEn : outcome.titleHi,
-      tone: outcome.tone,
-      toneLabel: isEn ? outcome.toneLabelEn : outcome.toneLabelHi,
+      question: question.trim() || (isEn ? hanumanQuestion.en : hanumanQuestion.hi),
+      cellOrNumber: isEn ? hanumanNameEn(outcome.name) : outcome.name,
+      titleOrChaupai: isEn ? outcome.en : outcome.hi,
+      tone: hanumanTone(outcome),
+      toneLabel: HANUMAN_TONE_LABEL[outcome.tone][isEn ? 1 : 0],
       chandraRashiHi: panchang.chandraRashiHi,
       horaHi: currentHora.rulingPlanetHi ?? currentHora.nameHi,
     });
   };
 
-  const handleRandomDraw = () => handleSelectHanumanNumber(Math.floor(Math.random() * 49) + 1);
+  const handleRandomDraw = () => pickHanumanCell(Math.floor(Math.random() * hanumanQuestion.cells.length));
 
   return (
     <div className="flex flex-col gap-6">
@@ -148,15 +149,15 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
             <div className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               {pickLang(
                 languageMode,
-                'श्री रामचरितमानस एवं संकटमोचन प्रश्नावली',
-                'Ramcharitmanas & Sankatmochan Prashnavali',
+                'श्री रामचरितमानस और हनुमान ज्योतिष',
+                'Ramcharitmanas & Hanuman Jyotish',
                 'Ram Shalaka & Hanuman Prashnavali'
               )}
             </div>
             <h2 className="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5">
               {oracleMode === 'ram-shalaka'
                 ? pickLang(languageMode, 'श्री राम शलाका प्रश्नावली (१५×१५)', 'Sri Ram Shalaka Matrix (15×15)', 'Sri Ram Shalaka Prashnavali')
-                : pickLang(languageMode, 'श्री हनुमान प्रश्नावली चक्र (१–४९)', 'Sri Hanuman Prashnavali Wheel (1–49)', 'Sri Hanuman Prashnavali')}
+                : pickLang(languageMode, 'श्री हनुमान ज्योतिष प्रश्न चक्र', 'Sri Hanuman Jyotish Prashna Chakra', 'Sri Hanuman Prashnavali')}
             </h2>
             <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
               {panchang.chandraRashiHi} · {tithiLimb?.nameHi ?? ''} ·{' '}
@@ -185,7 +186,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
                   : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface'
               }`}
             >
-              {isEn ? 'Hanuman Chakra (1–49)' : 'हनुमान प्रश्नावली (१–४९)'}
+              {isEn ? 'Hanuman Jyotish' : 'हनुमान ज्योतिष'}
             </button>
           </div>
         </div>
@@ -225,48 +226,50 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
             <RamShalakaBoard isEn={isEn} onPick={logShalaka} />
           ) : (
             <div className="flex flex-col gap-4">
-              <NoBookNote
-                isEn={isEn}
-                hi="1 से 49 अंकों वाली यह प्रश्नावली प्रचलित है, पर किसी छपी किताब में नहीं मिली। उत्तर ऐप के अपने शब्द हैं, और 49 अंकों पर सात ही उत्तर बारी-बारी आते हैं।"
-                en="This 1 to 49 oracle is popular, but we have not found it in a printed book. The answers are the app’s own, and seven answers repeat across the 49 numbers."
-              />
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <span>
-                  {isEn
-                    ? 'Focus on Sri Hanuman and select a sacred number from 1 to 49.'
-                    : 'श्री हनुमान जी का ध्यान कर १ से ४९ के मध्य कोई भी एक पवित्र अंक चुनें।'}
-                </span>
-                {selectedHanumanNum !== null && (
+              <label className="flex flex-col gap-1.5 text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span>{isEn ? '1. Choose your question' : '१. अपना सवाल चुनें'}</span>
+                <select
+                  value={hanumanQid}
+                  onChange={(e) => {
+                    setHanumanQid(e.target.value);
+                    setHanumanCell(null);
+                  }}
+                  className="min-h-[44px] px-3 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-sm text-light-on-surface dark:text-dark-on-surface"
+                >
+                  {HANUMAN_QUESTIONS.map((q) => (
+                    <option key={q.id} value={q.id}>
+                      {isEn ? q.en : q.hi}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isEn
+                  ? '2. Remember Sri Hanuman, close your eyes and touch any one cell.'
+                  : '२. श्री हनुमान जी का स्मरण करें, आँखें मूँदें और किसी एक खाने पर उँगली रखें।'}
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                {hanumanQuestion.cells.map((c, i) => (
                   <button
+                    key={c.name}
                     type="button"
-                    onClick={() => setSelectedHanumanNum(null)}
-                    className="text-orange-700 dark:text-orange-300 font-semibold hover:underline shrink-0"
+                    aria-pressed={hanumanCell === i}
+                    onClick={() => pickHanumanCell(i)}
+                    className={`min-h-[52px] rounded-xl text-sm font-bold border transition-colors motion-reduce:transition-none ${
+                      hanumanCell === i
+                        ? 'bg-orange-600 text-white border-transparent'
+                        : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-orange-500'
+                    }`}
                   >
-                    {isEn ? 'Reset' : 'रीसेट'}
+                    {isEn ? hanumanNameEn(c.name) : c.name}
                   </button>
-                )}
+                ))}
               </div>
-
-              {/* 7x7 Hanuman Prashna Grid inside sacred Chakra framing */}
-              <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-                {Array.from({ length: 49 }, (_, i) => i + 1).map((num) => {
-                  const active = selectedHanumanNum === num;
-                  return (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => handleSelectHanumanNumber(num)}
-                      className={`aspect-square min-h-[38px] rounded-xl font-mono text-sm sm:text-base font-bold tabular-nums transition-all border ${
-                        active
-                          ? 'bg-gradient-to-br from-orange-600 to-amber-600 text-white border-transparent scale-105 shadow-md'
-                          : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-orange-500 hover:bg-orange-500/10'
-                      } motion-reduce:transition-none`}
-                    >
-                      {num}
-                    </button>
-                  );
-                })}
-              </div>
+              <p className="text-[11px] leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isEn
+                  ? `Book: ${HANUMAN_SOURCE.en}. The book’s chapters on death, illness, pregnancy, children, war and prison are left out on purpose.`
+                  : `किताब: ${HANUMAN_SOURCE.hi}। मृत्यु, बीमारी, गर्भ, संतान, युद्ध और जेल वाले अध्याय जान-बूझकर नहीं लिए।`}
+              </p>
             </div>
           )}
         </div>
@@ -274,44 +277,24 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
         {/* Right Outcome & Prashna History */}
         <div className="lg:col-span-5 flex flex-col gap-4">
           {oracleMode === 'ram-shalaka' ? null : hanumanOutcome ? (
-            <article
-              className={`rounded-2xl border p-5 flex flex-col gap-3.5 ${
-                getToneClasses(hanumanOutcome.tone).border
-              }`}
-            >
+            <article className={`rounded-2xl border p-5 flex flex-col gap-3.5 ${getToneClasses(hanumanTone(hanumanOutcome)).border}`}>
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-bold tabular-nums text-orange-700 dark:text-orange-300">
-                  {isEn ? `Number #${selectedHanumanNum}` : `अंक #${selectedHanumanNum}`}
+                <span className="text-xs font-bold text-orange-700 dark:text-orange-300">
+                  {isEn ? `${hanumanNameEn(hanumanOutcome.name)}’s saying` : `${hanumanOutcome.name} का वचन`}
                 </span>
-                <span
-                  className={`px-2.5 py-0.5 rounded-md border text-[11px] font-bold ${
-                    getToneClasses(hanumanOutcome.tone).badge
-                  }`}
-                >
-                  {isEn ? hanumanOutcome.toneLabelEn : hanumanOutcome.toneLabelHi}
+                <span className={`px-2.5 py-0.5 rounded-md border text-[11px] font-bold ${getToneClasses(hanumanTone(hanumanOutcome)).badge}`}>
+                  {HANUMAN_TONE_LABEL[hanumanOutcome.tone][isEn ? 1 : 0]}
                 </span>
               </div>
-
-              <h3 className="font-headline text-xl font-bold text-light-on-surface dark:text-dark-on-surface">
-                {isEn ? hanumanOutcome.titleEn : hanumanOutcome.titleHi}
-              </h3>
-
-              <blockquote className="text-sm font-semibold text-amber-800 dark:text-amber-200 leading-relaxed">
-                “{hanumanOutcome.verseHi}”
-              </blockquote>
-
-              <p className="text-xs text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-                {isEn ? hanumanOutcome.guidanceEn : hanumanOutcome.guidanceHi}
+              <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isEn ? hanumanQuestion.en : hanumanQuestion.hi}
               </p>
-
-              <div className="p-3 rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/80 border border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-xs">
-                <span className="font-semibold text-orange-700 dark:text-orange-300">
-                  {isEn ? 'Suggested Upaya: ' : 'सरल उपाय: '}
-                </span>
-                <span className="text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? hanumanOutcome.remedyEn : hanumanOutcome.remedyHi}
-                </span>
-              </div>
+              <h3 className="font-headline text-xl font-bold leading-snug text-light-on-surface dark:text-dark-on-surface">
+                {isEn ? hanumanOutcome.en : hanumanOutcome.hi}
+              </h3>
+              <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isEn ? 'A traditional omen, not a promise. Decide with facts too.' : 'यह पारंपरिक शकुन है, पक्का वादा नहीं। फ़ैसला तथ्य देखकर ही लें।'}
+              </p>
             </article>
           ) : (
             <div className="rounded-2xl border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 text-center flex flex-col gap-2">
@@ -319,12 +302,12 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
                 brightness_7
               </span>
               <div className="font-title text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
-                {isEn ? 'Select a Number (1–49)' : 'श्री हनुमान चक्र से एक अंक चुनें'}
+                {isEn ? 'Touch one cell' : 'एक खाना छुएँ'}
               </div>
               <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
                 {isEn
-                  ? 'Pick a number intuitively from 1 to 49 to receive Sankatmochan guidance and a practical Upaya.'
-                  : 'संकटमोचन हनुमान जी का स्मरण कर १ से ४९ में से कोई एक अंक चुनें।'}
+                  ? 'The saying of the name you touch is the answer.'
+                  : 'जिस नाम पर उँगली पड़े, उसी का वचन उत्तर है।'}
               </p>
             </div>
           )}

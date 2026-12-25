@@ -99,8 +99,12 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
       `${isEn ? 'Good / Benefit' : 'शुभ / अच्छा पक्ष'}: ${isEn ? bundle.goodEn : bundle.goodHi}`,
       `${isEn ? 'Watch-Out / Bad' : 'सावधानी / चुनौती'}: ${isEn ? bundle.badEn : bundle.badHi}`,
       `${isEn ? 'Simple Everyday Remedy' : 'सरल व्यावहारिक उपाय'}: ${isEn ? bundle.laymanRemedyEn : bundle.laymanRemedyHi}`,
-      `${isEn ? 'Lal Kitab Analysis' : 'लाल किताब विश्लेषण'}: ${isEn ? bundle.lalKitabAnalysisEn : bundle.lalKitabAnalysisHi}`,
-      `${isEn ? 'Lal Kitab Remedy' : 'लाल किताब उपाय'}: ${isEn ? bundle.lalKitabRemedyEn : bundle.lalKitabRemedyHi}`,
+      ...(bundle.lalKitabRemedyHi
+        ? [
+            `${isEn ? 'Lal Kitab Analysis' : 'लाल किताब विश्लेषण'}: ${isEn ? bundle.lalKitabAnalysisEn : bundle.lalKitabAnalysisHi}`,
+            `${isEn ? 'Lal Kitab Remedy' : 'लाल किताब उपाय'}: ${isEn ? bundle.lalKitabRemedyEn : bundle.lalKitabRemedyHi}`,
+          ]
+        : []),
     ];
     if (bundle.precautionEn || bundle.precautionHi) {
       lines.push(
@@ -217,6 +221,7 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
           </p>
         </div>
 
+        {bundle.lalKitabRemedyHi && (
         <div className="rounded-xl border border-amber-200/90 dark:border-amber-800/60 bg-gradient-to-br from-amber-50/95 to-orange-50/75 dark:from-amber-950/40 dark:to-orange-950/30 p-3 flex flex-col gap-1.5">
           <span className="font-bold text-amber-800 dark:text-amber-300">
             ❖ {isEn ? 'Lal Kitab Analysis & Upaay' : 'लाल किताब विश्लेषण व उपाय'}
@@ -228,6 +233,7 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
             {isEn ? bundle.lalKitabRemedyEn : bundle.lalKitabRemedyHi}
           </p>
         </div>
+        )}
       </div>
 
       {/* Deep Life Impact & Deficiency Diagnostics Toggle Button */}

@@ -1219,6 +1219,7 @@ const NADI_TOPICS: { karaka: KundaliPlanetPosition['key']; hi: string; en: strin
   { karaka: 'sun', hi: 'पिता', en: 'Father' },
   { karaka: 'moon', hi: 'माता और मन', en: 'Mother and mind' },
 ];
+const NAKSHATRA_LORD_KEYS: readonly KundaliPlanetPosition['key'][] = ['ketu', 'venus', 'sun', 'moon', 'mars', 'rahu', 'jupiter', 'saturn', 'mercury'];
 const NADI_EN: Partial<Record<KundaliPlanetPosition['key'], string>> = {
   sun: 'Sun', moon: 'Moon', mars: 'Mars', mercury: 'Mercury', jupiter: 'Jupiter', venus: 'Venus', saturn: 'Saturn', rahu: 'Rahu', ketu: 'Ketu',
 };
@@ -1270,43 +1271,32 @@ function buildNandiNadiReportCore(kundali: KundaliData): NandiNadiReport {
     };
   });
 
-  // भाव का स्वामी अपनी जगह पर कितना मज़बूत है
-  const lordStrength = (sign: number) => {
-    const lord = getP(RASHI_LORD_KEY[sign]);
-    return placed(lord.key, lord.rashiIndex);
-  };
+  /**
+   * बारह घर: मीन नाड़ी (Nadi Jyothisha, भाग 2, भाव फल काण्ड)। घर का स्वामी जिस ग्रह के नक्षत्र में हो वह उस घर का जीव;
+   * जीव जिस ग्रह के नक्षत्र में हो वह शरीर। घर का फल जीव की दशा में खुलता है। दोनों का बल उच्च, अपनी राशि और नीच से।
+   */
+  const starLord = (p: KundaliPlanetPosition) => getP(NAKSHATRA_LORD_KEYS[p.nakshatraIndex % 9]);
+  const force = (p: KundaliPlanetPosition) => (p.dignity === 'exalted' || p.dignity === 'own' ? 1 : p.dignity === 'debilitated' ? -1 : 0);
+  const forceHi = (n: number) => (n > 0 ? 'मज़बूत' : n < 0 ? 'कमज़ोर' : 'बीच का');
+  const forceEn = (n: number) => (n > 0 ? 'strong' : n < 0 ? 'weak' : 'middling');
   const kandams: NandiNadiKandam[] = KANDAM_META.map((m, idx) => {
-    const houseNo = idx + 1;
-    const hInfo = kundali.houses[idx];
-    const occupants = hInfo?.planets ?? [];
-    const occNamesHi = occupants.map((p) => p.nameHi).join(', ');
-    const hasBenefic = occupants.some((p) => ['jupiter', 'venus', 'mercury', 'moon'].includes(p.key));
-    const hasHeavy = occupants.some((p) => ['saturn', 'rahu', 'ketu', 'mars'].includes(p.key));
-    const strengthPct = Math.min(95, Math.max(46, Math.round(
-      66 + (hasBenefic ? 12 : 0) - (hasHeavy ? 8 : 0) + (lordStrength((kundali.lagnaRashiIndex + idx) % 12) - 62) * 0.4
-    )));
-
+    const lord = getP(RASHI_LORD_KEY[(kundali.lagnaRashiIndex + idx) % 12]);
+    const jeeva = starLord(lord);
+    const shareera = starLord(jeeva);
+    const total = force(jeeva) + force(shareera);
     return {
-      kandamNumber: houseNo,
+      kandamNumber: idx + 1,
       titleHi: m.hi,
       titleEn: m.en,
       focusHi: m.focusHi,
       focusEn: m.focusEn,
       karakaHi: m.karakaHi,
       karakaEn: m.karakaEn,
-      predictionHi: occupants.length > 0
-        ? `इस भाव में ${occNamesHi} की उपस्थिति दर्शाती है कि ${m.focusHi} आपके जीवन का सक्रिय केंद्र रहेगा। सही समय पर निर्णायक पहल करने से उल्लेखनीय प्रगति होगी।`
-        : `इस भाव के स्वामी ${hInfo?.lordHi ?? 'ग्रह'} शांत गति से ${m.focusHi} में स्थायी फल देते हैं; नियमित प्रयास और धैर्य से बाधाएँ स्वयं हटती हैं।`,
-      predictionEn: occupants.length > 0
-        ? `Planetary focus here highlights ${m.focusEn.toLowerCase()} as an active life chapter. Disciplined timing unlocks tangible progress.`
-        : `This chapter unfolds smoothly through its sign lord, rewarding quiet consistency and patience in ${m.focusEn.toLowerCase()}.`,
-      remedyHi: houseNo % 2 === 1
-        ? 'सोमवार या प्रदोष को भगवान शिव एवं नंदी का स्मरण कर जल व बिल्वपत्र अर्पित करें।'
-        : 'गुरुवार को जरूरतमंद को अन्न/हल्दी दान करें और प्रातः ५ मिनट मौन प्रार्थना करें।',
-      remedyEn: houseNo % 2 === 1
-        ? 'Offer clean water & gratitude to Lord Shiva and Nandi on Mondays or Pradosh.'
-        : 'Donate food/turmeric on Thursdays and practice 5 minutes of silent morning gratitude.',
-      strengthPct,
+      predictionHi: `घर का स्वामी ${lord.nameHi}, ${lord.nakshatraNameHi} नक्षत्र में। इसलिए इस घर का जीव ${jeeva.nameHi} है (${forceHi(force(jeeva))}) और शरीर ${shareera.nameHi} (${forceHi(force(shareera))})। इस विषय का फल ज़्यादातर ${jeeva.nameHi} की दशा में सामने आता है।`,
+      predictionEn: `The house lord is ${NADI_EN[lord.key]}, in Nakshatra ${lord.nakshatraIndex + 1}. So the Jeeva of this house is ${NADI_EN[jeeva.key]} (${forceEn(force(jeeva))}) and its Shareera is ${NADI_EN[shareera.key]} (${forceEn(force(shareera))}). Results of this topic mostly show in the ${NADI_EN[jeeva.key]} dasha.`,
+      remedyHi: `${jeeva.nameHi} से जुड़ा कोई नेक काम नियम से करें।`,
+      remedyEn: `Do one good deed linked with ${NADI_EN[jeeva.key]} regularly.`,
+      strengthPct: total > 0 ? 80 : total < 0 ? 45 : 62,
     };
   });
 
@@ -1959,179 +1949,184 @@ export interface ThumbPatternMeta {
   verdict: LaymanVerdictBundle;
 }
 
+/**
+ * शंख, चक्र, सीप, तंबू और मिश्रित: भोजराज द्विवेदी, हाथ का अंगूठा, पृ. 25-31 (अंगूठे पर चक्र और यव का श्लोक भी वहीं);
+ * दसों उँगलियों की गिनती: गोपेश कुमार ओझा, हस्त-रेखा-विज्ञान, पृ. 405-406; यव: सामुद्रिकतिलक 182-183।
+ * goodPct ऐप का अपना क्रम है, पर्दे पर नहीं दिखता।
+ */
 export const THUMB_PATTERNS: Record<ThumbPatternId, ThumbPatternMeta> = {
   chakra: {
     id: 'chakra',
     nameHi: 'चक्र चिह्न (Whorl)',
     nameEn: 'Chakra (Whorl Print)',
-    nadiGroupHi: 'सूर्य-गुरु नाड़ी वर्ग',
-    nadiGroupEn: 'Solar-Jupiterian Nadi Class',
-    essenceHi: 'अंगूठे के केंद्र में गोल चक्करदार रेखाएँ—स्वतंत्र नेतृत्व, प्रबल इच्छाशक्ति और मौलिक विचारों का संकेत।',
-    essenceEn: 'Concentric circular ridges on the thumb—signals independent leadership, strong resolve, and original thinking.',
+    nadiGroupHi: 'विरासत और हिम्मत',
+    nadiGroupEn: 'Inheritance and courage',
+    essenceHi: 'अंगूठे पर चक्र: हिम्मत, धीरज और आगे बढ़ने की चाह। साथ में पूरा यव भी हो तो पिता या दादा के जोड़े धन का लाभ।',
+    essenceEn: 'A whorl on the thumb: courage, patience and drive. With a complete barley mark too, the saved wealth of father or grandfather comes to you.',
     verdict: {
       titleHi: 'अंगूठा शास्त्र · चक्र (Whorl) छाप फलित',
       titleEn: 'Angootha Shastra · Chakra (Whorl) Destiny',
-      subtitleHi: 'दक्षिण भारतीय नाड़ी वर्ग: सूर्य-गुरु प्रधान',
-      subtitleEn: 'South Indian Nadi Group: Solar-Jupiterian',
+      subtitleHi: 'विरासत और हिम्मत',
+      subtitleEn: 'Inheritance and courage',
       tone: 'good',
       goodPct: 88,
-      lifeStoryHi: 'चक्र छाप वाले जातक अपने मार्ग स्वयं गढ़ते हैं। जीवन के आरंभिक वर्षों में संघर्ष के बाद ये प्रशासन, व्यवसाय या विशेषज्ञता में ऊँचा मुकाम पाते हैं।',
-      lifeStoryEn: 'Holders of a Chakra whorl carve their own path. After self-built early years, they rise into respected authority, business, or specialist mastery.',
-      goodHi: 'प्रबल एकाग्रता, आत्मसम्मान, संपत्ति निर्माण और कठिन लक्ष्यों को पूरा करने की अद्भुत शक्ति।',
-      goodEn: 'Deep concentration, wealth-building drive, and fierce follow-through on ambitious goals.',
-      badHi: 'अधिक स्वाभिमान के कारण सहायता माँगने में संकोच या अकेले सारा बोझ उठाने की आदत।',
-      badEn: 'High pride can make you reluctant to delegate or ask for support when overloaded.',
+      lifeStoryHi: 'अंगूठे पर चक्र: हिम्मत, धीरज और आगे बढ़ने की चाह। साथ में पूरा यव भी हो तो पिता या दादा के जोड़े धन का लाभ।',
+      lifeStoryEn: 'A whorl on the thumb: courage, patience and drive. With a complete barley mark too, the saved wealth of father or grandfather comes to you.',
+      goodHi: 'चक्र को शुभ चिह्न कहा गया है। दसों उँगलियों में एक ही चक्र हो तो सुख।',
+      goodEn: 'The whorl is called a good mark. A single whorl among all ten fingers brings comfort.',
+      badHi: 'आराम कम मिलता है और मिज़ाज जल्दी बदलता है। काम के बीच रुकना सीखें।',
+      badEn: 'Rest is little and moods change fast. Learn to pause between tasks.',
       laymanRemedyHi: 'टीमवर्क व विनम्रता का अभ्यास करें; वरिष्ठों के अनुभव को सम्मान दें।',
       laymanRemedyEn: 'Delegate calmly and honor experienced counsel to accelerate growth.',
-      lalKitabAnalysisHi: 'अंगूठा शुक्र व इच्छाशक्ति का प्रतीक है; चक्र चिह्न पर सूर्य का तेज होने से नेतृत्व चमकता है।',
-      lalKitabAnalysisEn: 'Lal Kitab links the thumb to Venus and willpower; a whorl adds Solar radiance and command.',
-      lalKitabRemedyHi: 'रविवार को सूर्य को जल दें और दाहिने अंगूठे से चंदन/केसर का तिलक लगाएँ।',
-      lalKitabRemedyEn: 'Offer morning water to Sun on Sundays and apply a gentle sandalwood tilak with the thumb.',
+      lalKitabAnalysisHi: '',
+      lalKitabAnalysisEn: '',
+      lalKitabRemedyHi: '',
+      lalKitabRemedyEn: '',
     },
   },
   shankh: {
     id: 'shankh',
     nameHi: 'शंख चिह्न (Loop)',
     nameEn: 'Shankh (Loop Print)',
-    nadiGroupHi: 'चन्द्र-बुध नाड़ी वर्ग',
-    nadiGroupEn: 'Lunar-Mercurian Nadi Class',
-    essenceHi: 'लहराती शंखाकार रेखाएँ—लचीलापन, मधुर व्यवहार, विद्या-प्रेम और सामाजिक लोकप्रियता का सूचक।',
-    essenceEn: 'Flowing loop ridges—indicates adaptability, diplomacy, scholarship, and wide social warmth.',
+    nadiGroupHi: 'बदलाव में ढलने वाला मन',
+    nadiGroupEn: 'A mind that adapts',
+    essenceHi: 'अंगूठे पर शंख: भावुक मन, हर बात जानने की उत्सुकता और नई हालत में जल्दी ढलना।',
+    essenceEn: 'A loop on the thumb: a feeling mind, eager to know, quick to adapt.',
     verdict: {
       titleHi: 'अंगूठा शास्त्र · शंख (Loop) छाप फलित',
       titleEn: 'Angootha Shastra · Shankh (Loop) Destiny',
-      subtitleHi: 'दक्षिण भारतीय नाड़ी वर्ग: चन्द्र-बुध प्रधान',
-      subtitleEn: 'South Indian Nadi Group: Lunar-Mercurian',
-      tone: 'good',
+      subtitleHi: 'बदलाव में ढलने वाला मन',
+      subtitleEn: 'A mind that adapts',
+      tone: 'mixed',
       goodPct: 84,
-      lifeStoryHi: 'शंख छाप वाले व्यक्ति हर वातावरण में सहजता से ढल जाते हैं। इनकी वाणी, मित्रता और व्यावहारिक समझ इन्हें जीवन में लगातार आगे बढ़ाती है।',
-      lifeStoryEn: 'Shankh loop natives adapt effortlessly to changing environments, winning steady advancement through diplomacy, learning, and loyal alliances.',
-      goodHi: 'शिक्षा, परामर्श, जनसंपर्क, मीडिया और पारिवारिक सामंजस्य में स्वाभाविक सौभाग्य।',
-      goodEn: 'Natural harmony in education, advisory, communication, and happy family life.',
-      badHi: 'अधिक संवेदनशीलता या दूसरों को खुश रखने के चक्कर में अपने निर्णय टाल देना।',
-      badEn: 'Over-accommodating others can delay personal priorities.',
+      lifeStoryHi: 'अंगूठे पर शंख: भावुक मन, हर बात जानने की उत्सुकता और नई हालत में जल्दी ढलना।',
+      lifeStoryEn: 'A loop on the thumb: a feeling mind, eager to know, quick to adapt.',
+      goodHi: 'दाहिनी ओर घूमा शंख शुभ है। दसों उँगलियों में एक शंख हो तो विद्या।',
+      goodEn: 'A loop turning right is good. One loop among ten fingers brings learning.',
+      badHi: 'फ़ैसले जल्दी बदलते हैं, और पुश्तैनी धन पर भरोसा न रखने को कहा गया है। अपनी कमाई पर टिकें।',
+      badEn: 'Decisions change quickly, and the verse says not to count on family wealth. Rely on your own earnings.',
       laymanRemedyHi: 'सप्ताह में एक बार अपने व्यक्तिगत लक्ष्यों की समीक्षा करें और स्पष्ट प्राथमिकता तय करें।',
       laymanRemedyEn: 'Review personal goals weekly and say no politely to distractions.',
-      lalKitabAnalysisHi: 'शंख आकृति चन्द्रमा के शांत जल व बुध की बुद्धि का संगम है—संयम से अखंड लक्ष्मी प्राप्त होती है।',
-      lalKitabAnalysisEn: 'Shankh reflects Moon’s grace and Mercury’s tact—steady routines bring smooth prosperity.',
-      lalKitabRemedyHi: 'पूजा स्थल पर छोटा शंख या चाँदी की वस्तु रखें और सोमवार को जल/दूध अर्पित करें।',
-      lalKitabRemedyEn: 'Keep a small clean conch or silver accent at your altar and offer water on Mondays.',
+      lalKitabAnalysisHi: '',
+      lalKitabAnalysisEn: '',
+      lalKitabRemedyHi: '',
+      lalKitabRemedyEn: '',
     },
   },
   seep: {
     id: 'seep',
     nameHi: 'सीप / चाप चिह्न (Arch)',
     nameEn: 'Seep (Arch Print)',
-    nadiGroupHi: 'शनि-पृथ्वी नाड़ी वर्ग',
-    nadiGroupEn: 'Saturnian-Earth Nadi Class',
-    essenceHi: 'धनुषाकार लहरदार रेखाएँ—व्यावहारिकता, ईमानदारी, ठोस कार्यशैली और धीमी पर अडिग उन्नति।',
-    essenceEn: 'Layered arch ridges—signifies realism, rock-solid honesty, craftsmanship, and durable progress.',
+    nadiGroupHi: 'सरल मन, पक्का हुनर',
+    nadiGroupEn: 'Simple heart, solid skill',
+    essenceHi: 'अंगूठे पर सीप: सरल मन, हिम्मत और हुनर में पकड़। दूसरों की मदद करने वाला।',
+    essenceEn: 'An arch on the thumb: a simple heart, courage and a firm hold on craft. One who helps others.',
     verdict: {
       titleHi: 'अंगूठा शास्त्र · सीप / चाप (Arch) छाप फलित',
       titleEn: 'Angootha Shastra · Seep (Arch) Destiny',
-      subtitleHi: 'दक्षिण भारतीय नाड़ी वर्ग: शनि-पृथ्वी प्रधान',
-      subtitleEn: 'South Indian Nadi Group: Saturnian-Earth',
-      tone: 'mixed',
+      subtitleHi: 'सरल मन, पक्का हुनर',
+      subtitleEn: 'Simple heart, solid skill',
+      tone: 'good',
       goodPct: 76,
-      lifeStoryHi: 'सीप आकृति वाले जातक कोरे वादों के बजाय ठोस प्रमाण और मेहनत में विश्वास करते हैं। जीवन के मध्य भाग से इन्हें स्थायी संपत्ति और सम्मान मिलता है।',
-      lifeStoryEn: 'Arch-print individuals trust tangible work over hype, building unshakeable savings, property, and respect steadily over time.',
-      goodHi: 'ईमानदारी, वित्तीय सुरक्षा, तकनीकी कौशल और संकट में शांत रहने की क्षमता।',
-      goodEn: 'High trustworthiness, steady finances, technical precision, and calm crisis response.',
-      badHi: 'बदलाव के प्रति अधिक सतर्कता या अपनी भावनाएँ खुलकर व्यक्त न कर पाना।',
-      badEn: 'Over-caution around new opportunities or keeping emotions tightly guarded.',
+      lifeStoryHi: 'अंगूठे पर सीप: सरल मन, हिम्मत और हुनर में पकड़। दूसरों की मदद करने वाला।',
+      lifeStoryEn: 'An arch on the thumb: a simple heart, courage and a firm hold on craft. One who helps others.',
+      goodHi: 'सीप को भी शुभ चिह्न कहा गया है; शोध, मशीन और विद्या के काम में नाम।',
+      goodEn: 'The arch too is called a good mark, giving a name in research, machines and learning.',
+      badHi: 'दूसरों पर भरोसा देर से होता है। जाँच करें, पर शक को आदत न बनाएँ।',
+      badEn: 'Trust comes slowly. Check things, but do not let doubt become a habit.',
       laymanRemedyHi: 'नए अवसरों का छोटे स्तर पर परीक्षण करें और प्रियजनों से खुलकर संवाद रखें।',
       laymanRemedyEn: 'Run low-risk experiments to embrace growth and express warmth openly at home.',
-      lalKitabAnalysisHi: 'चाप रेखा शनि की मजबूत नींव बताती है; परिश्रम और सेवा से भाग्य स्थायी होता है।',
-      lalKitabAnalysisEn: 'Arch ridges align with Saturn’s firm foundation—service and discipline unlock lasting wealth.',
-      lalKitabRemedyHi: 'शनिवार को जरूरतमंद को तिल/अन्न दान करें और घर में लोहे के पुराने जंग लगे सामान न रखें।',
-      lalKitabRemedyEn: 'Donate sesame/grains on Saturdays and remove rusted unused iron clutter at home.',
+      lalKitabAnalysisHi: '',
+      lalKitabAnalysisEn: '',
+      lalKitabRemedyHi: '',
+      lalKitabRemedyEn: '',
     },
   },
   yava: {
     id: 'yava',
     nameHi: 'यव चिह्न (Barley / Phœnix Eye)',
     nameEn: 'Yava (Barley-Corn Mark)',
-    nadiGroupHi: 'लक्ष्मी-बुध नाड़ी वर्ग',
-    nadiGroupEn: 'Lakshmi-Mercurian Nadi Class',
-    essenceHi: 'अंगूठे के प्रथम व द्वितीय पोर के जोड़ पर जौ के दाने जैसी बंद आकृति—अन्न-धन, तीक्ष्ण अंतर्ज्ञान और समृद्धि का दुर्लभ योग।',
-    essenceEn: 'Closed barley-grain eye at the thumb joint—classical mark of prosperity, sharp intuition, and never lacking sustenance.',
+    nadiGroupHi: 'विद्या और अन्न-धन',
+    nadiGroupEn: 'Learning and plenty',
+    essenceHi: 'अंगूठे के बीच यव: धन और सुख। जड़ में यव: विद्या और संतान का सुख।',
+    essenceEn: 'A barley mark at the middle of the thumb: wealth and comfort. At the base: learning and joy from children.',
     verdict: {
       titleHi: 'अंगूठा शास्त्र · यव (जौ) चिह्न विशेष फलित',
       titleEn: 'Angootha Shastra · Yava (Barley Eye) Reading',
-      subtitleHi: 'अत्यंत शुभ सामुद्रिक व नाड़ी चिह्न',
-      subtitleEn: 'Highly Auspicious Classical Samudrika & Nadi Sign',
+      subtitleHi: 'विद्या और अन्न-धन',
+      subtitleEn: 'Learning and plenty',
       tone: 'good',
       goodPct: 92,
-      lifeStoryHi: 'अंगूठे के जोड़ पर स्पष्ट पूर्ण यव चिह्न अत्यंत शुभ माना जाता है। ऐसे व्यक्ति के जीवन में अन्न, धन, विद्या और सही समय पर सूझबूझ की कमी नहीं रहती।',
-      lifeStoryEn: 'A complete closed Yava mark on the thumb joint is celebrated across South & North Indian texts as a sign of lifelong sustenance, keen intuition, and family prosperity.',
-      goodHi: 'आकस्मिक आर्थिक सहायता, दूरदर्शिता, सुखी गृहस्थी और आध्यात्मिक संवेदनशीलता।',
-      goodEn: 'Strong financial cushion, uncanny intuition, domestic comfort, and spiritual grace.',
-      badHi: 'यदि यव चिह्न बीच से खुला या कटा हो, तो आय के साथ अनावश्यक खर्च बढ़ सकता है।',
-      badEn: 'If the Yava eye is open/broken at the edges, money comes in well but leaks without budgeting.',
+      lifeStoryHi: 'अंगूठे के बीच यव: धन और सुख। जड़ में यव: विद्या और संतान का सुख।',
+      lifeStoryEn: 'A barley mark at the middle of the thumb: wealth and comfort. At the base: learning and joy from children.',
+      goodHi: 'सामुद्रिकतिलक 182-183 यव को भाग्य से मिलने वाला चिह्न कहता है।',
+      goodEn: 'Samudrika Tilaka 182-183 calls the barley mark a sign that comes by good fortune.',
+      badHi: 'टूटा या अधूरा यव पूरा फल नहीं देता।',
+      badEn: 'A broken or incomplete mark does not give the full result.',
       laymanRemedyHi: 'अन्न का कभी अपमान न करें और नियमित बचत को प्रथम नियम बनाएँ।',
       laymanRemedyEn: 'Never waste food and automate savings each month to seal the prosperity cycle.',
-      lalKitabAnalysisHi: 'लाल किताब में अंगूठे का यव शुक्र व गुरु के संयुक्त आशीर्वाद का संकेत है।',
-      lalKitabAnalysisEn: 'Lal Kitab connects this mark to combined Venus-Jupiter blessings for family abundance.',
-      lalKitabRemedyHi: 'शुक्रवार को कन्याओं या जरूरतमंद परिवार को चावल/खीर भेंट करें।',
-      lalKitabRemedyEn: 'Offer rice/sweets to a deserving family on Fridays to honor Lakshmi-Shukra.',
+      lalKitabAnalysisHi: '',
+      lalKitabAnalysisEn: '',
+      lalKitabRemedyHi: '',
+      lalKitabRemedyEn: '',
     },
   },
   padma: {
     id: 'padma',
-    nameHi: 'पद्म / कमल आकृति (Peacock Eye)',
-    nameEn: 'Padma (Lotus / Composite)',
-    nadiGroupHi: 'गुरु-शुक्र नाड़ी वर्ग',
-    nadiGroupEn: 'Jupiter-Venus Nadi Class',
-    essenceHi: 'केंद्र में आंख या कमल-दल जैसी संयुक्त आकृति—कलात्मक प्रतिभा, करुणा, प्रसिद्धि और उच्च नैतिक दृष्टि।',
-    essenceEn: 'Lotus-like central pocket—denotes artistic brilliance, refinement, grace, and protective fortune.',
+    nameHi: 'मिश्रित / पद्म आकृति (Composite)',
+    nameEn: 'Mixed (Composite Print)',
+    nadiGroupHi: 'कई काम एक साथ',
+    nadiGroupEn: 'Many talents together',
+    essenceHi: 'मिला-जुला चिह्न: कई ओर चलने वाली प्रतिभा, कला और विज्ञान दोनों में रुचि।',
+    essenceEn: 'A mixed pattern: talent in many directions, with interest in both art and science.',
     verdict: {
       titleHi: 'अंगूठा शास्त्र · पद्म (कमल) छाप फलित',
       titleEn: 'Angootha Shastra · Padma (Lotus) Destiny',
-      subtitleHi: 'गुरु-शुक्र नाड़ी वर्ग · कला व सौभाग्य योग',
-      subtitleEn: 'Jupiter-Venus Class · Grace & Recognition',
+      subtitleHi: 'कई काम एक साथ',
+      subtitleEn: 'Many talents together',
       tone: 'good',
       goodPct: 89,
-      lifeStoryHi: 'पद्म चिह्न वाले व्यक्ति सौंदर्य, ज्ञान और करुणा के संगम होते हैं। ये जिस क्षेत्र में जाते हैं वहाँ अपनी विशिष्ट छाप और सम्मान छोड़ते हैं।',
-      lifeStoryEn: 'Padma-print individuals blend wisdom with aesthetic grace, earning loyal admirers and meaningful recognition in creative, scholarly, or leadership paths.',
-      goodHi: 'उच्च मान-सम्मान, आध्यात्मिक रुचि, कलात्मक सफलता और संकट से सहज बचाव।',
-      goodEn: 'High esteem, refined creativity, spiritual depth, and timely rescue from troubles.',
-      badHi: 'अधिक आदर्शवाद या कठोर प्रतिस्पर्धा वाले माहौल में भावनात्मक थकान।',
-      badEn: 'Sensitivity to harsh environments or expecting everyone to match your high ideals.',
+      lifeStoryHi: 'मिला-जुला चिह्न: कई ओर चलने वाली प्रतिभा, कला और विज्ञान दोनों में रुचि।',
+      lifeStoryEn: 'A mixed pattern: talent in many directions, with interest in both art and science.',
+      goodHi: 'दो अलग काम साथ-साथ अच्छे से कर लेते हैं। तर्क और न्याय पसंद।',
+      goodEn: 'You can do two different kinds of work well at once. You like reason and fairness.',
+      badHi: 'किताब इस आकृति को ‘मिश्रित’ कहती है, कमल नहीं। ध्यान बँटने से बचें।',
+      badEn: 'The book calls this pattern ‘mixed’, not a lotus. Avoid splitting your attention.',
       laymanRemedyHi: 'सृजनात्मक साधना व ध्यान को दिनचर्या का अंग बनाएँ और व्यावहारिक सीमाएँ रखें।',
       laymanRemedyEn: 'Protect daily creative/meditative time while keeping realistic boundaries.',
-      lalKitabAnalysisHi: 'कमल चिह्न गुरु की सात्विक ऊर्जा व शुक्र के सौंदर्य का संतुलन दिखाता है।',
-      lalKitabAnalysisEn: 'The Lotus pattern reflects balanced Jupiter wisdom and Venusian charm.',
-      lalKitabRemedyHi: 'गुरुवार को पीले पुष्प अर्पित करें और घर में स्वच्छता व सुगंध बनाए रखें।',
-      lalKitabRemedyEn: 'Offer yellow flowers on Thursdays and keep home spaces serene and fragrant.',
+      lalKitabAnalysisHi: '',
+      lalKitabAnalysisEn: '',
+      lalKitabRemedyHi: '',
+      lalKitabRemedyEn: '',
     },
   },
   dhwaj: {
     id: 'dhwaj',
-    nameHi: 'ध्वज / शूल रेखा (Tented Arch)',
-    nameEn: 'Dhwaj (Tented Ridge)',
-    nadiGroupHi: 'मंगल-केतु नाड़ी वर्ग',
-    nadiGroupEn: 'Mars-Ketu Nadi Class',
-    essenceHi: 'ऊपर की ओर उठती तीखी शिखर-रेखा—विजय, शोध, अदम्य उत्साह और आध्यात्मिक उत्थान।',
-    essenceEn: 'Upward-peaking ridge spire—signals pioneering spirit, victory in competition, and spiritual ascent.',
+    nameHi: 'तंबू / ध्वज आकृति (Tented Arch)',
+    nameEn: 'Tent (Tented Arch)',
+    nadiGroupHi: 'तेज़ चाल और हिम्मत',
+    nadiGroupEn: 'Fast pace and nerve',
+    essenceHi: 'तंबू जैसी सीप: मनोबल ऊँचा, हर काम में तेज़ी; संगीत और कला में प्रतिभा।',
+    essenceEn: 'A tented arch: high morale, speed in everything, and talent in music and art.',
     verdict: {
       titleHi: 'अंगूठा शास्त्र · ध्वज (Tented) छाप फलित',
       titleEn: 'Angootha Shastra · Dhwaj (Spire) Destiny',
-      subtitleHi: 'मंगल-केतु नाड़ी वर्ग · विजय व पराक्रम',
-      subtitleEn: 'Mars-Ketu Class · Courage & Breakthrough',
-      tone: 'good',
+      subtitleHi: 'तेज़ चाल और हिम्मत',
+      subtitleEn: 'Fast pace and nerve',
+      tone: 'mixed',
       goodPct: 83,
-      lifeStoryHi: 'ध्वज आकृति वाले जातक तीव्र ऊर्जा, साहस और नए प्रयोग करने की प्रवृत्ति रखते हैं। ये बाधाओं को पार कर अपनी अलग पहचान बनाते हैं।',
-      lifeStoryEn: 'Dhwaj-ridge individuals radiate pioneering energy, breaking through obstacles in entrepreneurship, research, or high-intensity vocations.',
-      goodHi: 'अदम्य साहस, त्वरित समस्या-समाधान, प्रतियोगिता में विजय और आध्यात्मिक झुकाव।',
-      goodEn: 'Fearless initiative, rapid troubleshooting, competitive victory, and strong intuition.',
-      badHi: 'अधीरता या ऊर्जा के अधिक वेग से बार-बार दिशा बदलने की प्रवृत्ति।',
-      badEn: 'Impatience or switching directions too quickly before reaping full rewards.',
+      lifeStoryHi: 'तंबू जैसी सीप: मनोबल ऊँचा, हर काम में तेज़ी; संगीत और कला में प्रतिभा।',
+      lifeStoryEn: 'A tented arch: high morale, speed in everything, and talent in music and art.',
+      goodHi: 'खोजबीन और गुप्त बातों के काम में सफलता।',
+      goodEn: 'Success in investigation and confidential work.',
+      badHi: 'झगड़े में मज़ा लेने की आदत से बचें। किताब इसे ‘तंबू’ कहती है, ध्वज नहीं।',
+      badEn: 'Avoid enjoying a fight. The book calls it a ‘tent’, not a flag.',
       laymanRemedyHi: 'नियमित व्यायाम व श्वास-साधना करें और हर बड़े लक्ष्य को ९० दिन लगातार निभाएँ।',
       laymanRemedyEn: 'Channel drive through daily exercise and commit to 90-day focus sprints.',
-      lalKitabAnalysisHi: 'ध्वज चिह्न केतु की ऊँचाई और मंगल के पराक्रम को जोड़ता है—संयम से अद्वितीय यश मिलता है।',
-      lalKitabAnalysisEn: 'Lal Kitab views Dhwaj as Ketu’s banner paired with Mars’s drive—calm focus brings lasting fame.',
-      lalKitabRemedyHi: 'मंगलवार को हनुमान जी का स्मरण करें और किसी धार्मिक स्थल पर ध्वजा या दीप अर्पित करें।',
-      lalKitabRemedyEn: 'Invoke Lord Hanuman on Tuesdays and light a ghee lamp at a temple or home altar.',
+      lalKitabAnalysisHi: '',
+      lalKitabAnalysisEn: '',
+      lalKitabRemedyHi: '',
+      lalKitabRemedyEn: '',
     },
   },
 };

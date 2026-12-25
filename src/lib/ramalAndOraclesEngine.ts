@@ -287,8 +287,6 @@ export interface GuhyaDiscipline {
   cautionEn: string;
   safePracticeHi: string;
   safePracticeEn: string;
-  lalKitabTieHi: string;
-  lalKitabTieEn: string;
 }
 
 export const GUHYA_DISCIPLINES: GuhyaDiscipline[] = [
@@ -298,18 +296,16 @@ export const GUHYA_DISCIPLINES: GuhyaDiscipline[] = [
     titleEn: 'Trataka Vidya (Steady Gazing)',
     taglineHi: 'एकाग्रता, स्मरणशक्ति और आज्ञा-चक्र जागरण का प्राचीन अभ्यास',
     taglineEn: 'Ancient yogic gazing for razor-sharp focus and calm mind',
-    originHi: 'हठयोग प्रदीपिका व घेरंड संहिता के षट्कर्मों में वर्णित।',
-    originEn: 'Prescribed among the six classical Shatkarmas in Hatha Yoga Pradipika.',
+    originHi: 'हठयोग प्रदीपिका 2.31-32: छोटे निशान पर एकटक देखना, जब तक आँसू न आ जाएँ।',
+    originEn: 'Hatha Yoga Pradipika 2.31-32: gaze steadily at a small mark until tears come.',
     essenceHi: 'घी के शांत दीपक की लौ या काले बिंदु पर बिना पलक झपकाए सौम्य दृष्टि टिकाने से मन के बिखरे विचार शांत होते हैं और निर्णय-शक्ति प्रखर होती है।',
     essenceEn: 'Gently resting the gaze on a calm ghee flame or dark dot stills mental scatter, sharpens memory, and deepens intuitive stillness.',
-    goodHi: 'अनिद्रा, भटकाव और मानसिक थकान कम होती है; अध्ययन व ध्यान में गहराई आती है।',
-    goodEn: 'Reduces mental restlessness, improves concentration, and supports restful sleep.',
+    goodHi: 'ग्रंथ इसे आलस्य दूर करने वाला कहता है। मन को एक जगह टिकाने का अभ्यास होता है।',
+    goodEn: 'The text says it drives away sloth. It is practice in keeping the mind in one place.',
     cautionHi: 'आँखों में जलन या सिरदर्द होने पर तुरंत पलकें बंद कर लें; बिना तनाव के केवल १–३ मिनट से आरंभ करें।',
     cautionEn: 'Never strain the eyes—close them softly the moment watering starts; begin with 1–2 minutes.',
     safePracticeHi: 'नीचे दिए इंटरैक्टिव त्राटक टाइमर में बिंदु या दीप पर शांत दृष्टि रखें, फिर आँखें बंद कर अंतर-प्रकाश अनुभव करें।',
     safePracticeEn: 'Use the interactive Trataka timer below for 60–120 seconds, then close your eyes and observe the quiet after-image.',
-    lalKitabTieHi: 'लाल किताब में एकाग्र दृष्टि सूर्य-बृहस्पति को जागृत करती है—भ्रम (राहु) स्वतः शांत होता है।',
-    lalKitabTieEn: 'Steady mental focus awakens Sun-Jupiter clarity and naturally calms Rahu confusion.',
   },
   {
     id: 'tantra',
@@ -317,8 +313,8 @@ export const GUHYA_DISCIPLINES: GuhyaDiscipline[] = [
     titleEn: 'Tantra Vidya (Sattvic Agama)',
     taglineHi: 'ऊर्जा, मंत्र, यंत्र और चेतना के विस्तार का व्यवस्थित विज्ञान',
     taglineEn: 'Systematic science of mantra, yantra, and conscious energy alignment',
-    originHi: 'आगम व निगम शास्त्र—‘तनोति त्रायते इति तंत्रम्’ (जो चेतना का विस्तार और रक्षा करे)।',
-    originEn: 'Classical Agama scriptures—“That which expands and protects consciousness.”',
+    originHi: 'इस अभ्यास का श्लोक नहीं मिला। महाकाल संहिता जैसे ग्रंथ दीक्षा वाली पूजा बताते हैं; वह यहाँ नहीं दी गई।',
+    originEn: 'No verse found for this practice. Texts such as Mahakala Samhita teach worship that needs initiation; it is not given here.',
     essenceHi: 'सात्विक तंत्र का अर्थ भय या अंधविश्वास नहीं, बल्कि मंत्र-जप, न्यास, यंत्र-ध्यान और सात्विक अनुशासन द्वारा आंतरिक शक्ति को जागृत करना है।',
     essenceEn: 'Authentic Sattvic Tantra is not superstition—it is disciplined alignment of breath, mantra vibration, sacred geometry (Yantra), and pure intent.',
     goodHi: 'भय-मुक्ति, संकल्प-शक्ति, आत्मविश्वास और आध्यात्मिक सुरक्षा का अनुभव।',
@@ -327,8 +323,6 @@ export const GUHYA_DISCIPLINES: GuhyaDiscipline[] = [
     cautionEn: 'Strictly avoid harmful intent, fearful rituals, or unverified exploitative practices.',
     safePracticeHi: 'प्रातः अपने इष्ट देव के सरल मंत्र का १०८ बार शुद्ध उच्चारण व सात्विक दीप-धूप के साथ जप करें।',
     safePracticeEn: 'Practice 108 calm repetitions of your chosen Ishta Mantra with clean intention and a simple lamp.',
-    lalKitabTieHi: 'लाल किताब के अनुसार निस्वार्थ सेवा व शुद्ध संकल्प ही सबसे बड़ा सात्विक तंत्र है।',
-    lalKitabTieEn: 'Lal Kitab teaches that pure intent and selfless charity outperform any complex ritual.',
   },
   {
     id: 'trikal',
@@ -336,8 +330,8 @@ export const GUHYA_DISCIPLINES: GuhyaDiscipline[] = [
     titleEn: 'Trikal Vidya (Three-Time Awareness)',
     taglineHi: 'भूत के अनुभव, वर्तमान के संकेत और भविष्य की प्रवृत्ति का सूक्ष्म बोध',
     taglineEn: 'Perceiving the thread linking Past causes, Present signs, and Future trends',
-    originHi: 'योगसूत्र (विभूति पाद) व प्राचीन ऋषि-परंपरा में वर्णित विवेकज ज्ञान।',
-    originEn: 'Described in Patanjali’s Yoga Sutras as deep discriminative insight across time.',
+    originHi: 'योगसूत्र 3.16: तीन परिणामों पर संयम से बीते और आने वाले का ज्ञान।',
+    originEn: 'Yoga Sutra 3.16: knowledge of past and future through samyama on the three changes.',
     essenceHi: 'जब मन राग-द्वेष से मुक्त होकर अत्यंत शांत होता है, तब अतीत के पैटर्न और वर्तमान के सूक्ष्म संकेतों से आने वाले परिणाम का स्पष्ट आभास होने लगता है।',
     essenceEn: 'When the mind drops bias and hurry, it naturally recognizes how past patterns and present cues shape upcoming outcomes.',
     goodHi: 'सही समय पर सावधानी, अवसर की पूर्व-पहचान और व्यर्थ चिंताओं से मुक्ति।',
@@ -346,8 +340,6 @@ export const GUHYA_DISCIPLINES: GuhyaDiscipline[] = [
     cautionEn: 'Never confuse anxiety or wishful thinking with intuition—verify impressions calmly.',
     safePracticeHi: 'प्रतिदिन रात्रि ५ मिनट दिन की घटनाओं का निष्पक्ष साक्षी-भाव से अवलोकन (आत्म-समीक्षा) करें।',
     safePracticeEn: 'Spend 5 quiet minutes each night reviewing the day’s causes and effects as a neutral witness.',
-    lalKitabTieHi: 'शुद्ध चन्द्रमा और शांत शनि व्यक्ति को घटनाओं का पूर्व-संकेत समझने की शक्ति देते हैं।',
-    lalKitabTieEn: 'A calm Moon and disciplined Saturn awaken accurate everyday foresight.',
   },
   {
     id: 'madhu',
@@ -355,8 +347,8 @@ export const GUHYA_DISCIPLINES: GuhyaDiscipline[] = [
     titleEn: 'Madhu Vidya (Honey Wisdom of Unity)',
     taglineHi: 'बृहदारण्यक उपनिषद् व ऋग्वेद की पारस्परिक सामंजस्य विद्या',
     taglineEn: 'Upanishadic wisdom of cosmic interdependence and inner sweetness',
-    originHi: 'बृहदारण्यक उपनिषद् (अध्याय २, ब्राह्मण ५)—दध्यङ् आथर्वण द्वारा अश्विनी कुमारों को प्रदत्त।',
-    originEn: 'Brihadaranyaka Upanishad (2.5)—taught by Sage Dadhyanch Atharvana.',
+    originHi: 'बृहदारण्यक उपनिषद् 2.5: पृथ्वी, जल, अग्नि और सब प्राणी एक-दूसरे के लिए मधु हैं।',
+    originEn: 'Brihadaranyaka Upanishad 2.5: earth, water, fire and all beings are honey to one another.',
     essenceHi: 'जैसे मधुमक्खी अनेक पुष्पों से रस लेकर मधुर मधु बनाती है, वैसे ही पृथ्वी, जल, अग्नि, वायु, सूर्य और समस्त प्राणी एक-दूसरे के लिए ‘मधु’ (पोषक अमृत) हैं।',
     essenceEn: 'Just as bees distill nectar from many blossoms, Earth, Water, Sun, and all beings mutually nourish one another as sacred honey (Madhu).',
     goodHi: 'रिश्तों में मधुरता, तनाव-मुक्ति, शारीरिक प्राण-पोषण और सृष्टि से गहरा सामंजस्य।',
@@ -365,8 +357,6 @@ export const GUHYA_DISCIPLINES: GuhyaDiscipline[] = [
     cautionEn: 'Harsh gossip, resentment, or disrespect toward nature blocks this harmonious state.',
     safePracticeHi: 'प्रातः जल, सूर्य, अन्न और परिवार के प्रति कृतज्ञता व्यक्त करें तथा पूरे दिन एक कटु वाक्य भी न बोलें।',
     safePracticeEn: 'Thank Sun, water, food, and loved ones each morning and practice one full day of gentle speech.',
-    lalKitabTieHi: 'लाल किताब में शहद (मधु) मंगल नेक व गुरु का शुभ प्रतीक है—मीठी वाणी अनेक दोष शांत करती है।',
-    lalKitabTieEn: 'In Lal Kitab, honey symbolizes Mangal Nek and sweet speech quietly neutralizes planetary friction.',
   },
   {
     id: 'indrajal',
@@ -374,8 +364,8 @@ export const GUHYA_DISCIPLINES: GuhyaDiscipline[] = [
     titleEn: 'Indrajal Vidya (Science of Illusion & Mind)',
     taglineHi: 'दृष्टि-भ्रम, मनोविज्ञान और माया के आवरण को समझने की प्राचीन कला',
     taglineEn: 'Classical study of perception, illusion, and seeing past surface appearances',
-    originHi: 'प्राचीन भारतीय कला-परंपरा एवं ६४ कलाओं में ‘इन्द्रजालयोग’ के रूप में उल्लेख।',
-    originEn: 'Listed among the traditional 64 Indian arts as mastery over perception and wonder.',
+    originHi: 'इस अभ्यास का श्लोक नहीं मिला। यहाँ की बातें ऐप की अपनी हैं।',
+    originEn: 'No verse found for this practice. The text here is the app’s own.',
     essenceHi: 'दार्शनिक व व्यावहारिक रूप से इन्द्रजाल हमें यह सिखाता है कि इंद्रियाँ कैसे भ्रमित हो सकती हैं—और सजग बुद्धि से छलावे व वास्तविकता का भेद कैसे किया जाए।',
     essenceEn: 'Practically and philosophically, Indrajal studies how senses get fooled—training sharp discernment so you see past hype and illusion.',
     goodHi: 'धोखाधड़ी व भ्रामक स्थितियों से सुरक्षा, रचनात्मक प्रस्तुति और तीव्र अवलोकन।',
@@ -384,8 +374,6 @@ export const GUHYA_DISCIPLINES: GuhyaDiscipline[] = [
     cautionEn: 'Never use psychological persuasion to mislead or manipulate others.',
     safePracticeHi: 'बड़े निर्णय या आकर्षक प्रस्ताव के समय सदैव ‘तथ्य, प्रमाण और दूसरे पक्ष’ की जाँच करें।',
     safePracticeEn: 'Before accepting dazzling offers, pause and verify underlying facts and incentives.',
-    lalKitabTieHi: 'राहु का भ्रम (मायाजाल) केवल विवेक, स्पष्ट कागज़ात और शांत बुद्धि से कटता है।',
-    lalKitabTieEn: 'Clear verification and calm intellect dissolve Rahu’s illusions instantly.',
   },
   {
     id: 'para-apara',
@@ -393,8 +381,8 @@ export const GUHYA_DISCIPLINES: GuhyaDiscipline[] = [
     titleEn: 'Para & Apara Vidya (Higher & Worldly Knowledge)',
     taglineHi: 'मुण्डक उपनिषद् का द्वैत ज्ञान—सांसारिक कौशल व आत्मज्ञान का संतुलन',
     taglineEn: 'Mundaka Upanishad’s dual mastery: worldly craft and self-knowledge',
-    originHi: 'मुण्डक उपनिषद् (१.१.४–५)—‘द्वे विद्ये वेदितव्ये... परा चैवापरा च’।',
-    originEn: 'Mundaka Upanishad (1.1.4–5)—Two knowledges are to be known: Apara and Para.',
+    originHi: 'मुण्डक उपनिषद् 1.1.4-5: जानने की दो विद्याएँ हैं, परा और अपरा।',
+    originEn: 'Mundaka Upanishad 1.1.4-5: two kinds of knowledge are to be known, higher and lower.',
     essenceHi: '‘अपरा विद्या’ में वेद, ज्योतिष, विज्ञान, गणित, व्यवसाय और कला आते हैं; ‘परा विद्या’ वह अनुभूति है जिससे अविनाशी आत्मतत्त्व व परम शांति का बोध होता है।',
     essenceEn: 'Apara Vidya covers worldly sciences, astronomy, craft, and livelihood; Para Vidya is direct realization of the timeless Self and inner peace.',
     goodHi: 'जीवन में भौतिक सफलता और आंतरिक संतोष—दोनों का सुंदर संतुलन बनता है।',
@@ -403,8 +391,6 @@ export const GUHYA_DISCIPLINES: GuhyaDiscipline[] = [
     cautionEn: 'Avoid purely worldly burnout or escapism; integrate active duty with inner stillness.',
     safePracticeHi: 'दिन के कर्म पूरे कौशल (अपरा) से करें और सुबह-शाम १० मिनट आत्म-चिंतन (परा) को दें।',
     safePracticeEn: 'Execute daily work with excellence (Apara) and guard 10 minutes morning/evening for stillness (Para).',
-    lalKitabTieHi: 'बृहस्पति (परा ज्ञान) और बुध (अपरा कौशल) का मेल जीवन को सर्वगुण-संपन्न बनाता है।',
-    lalKitabTieEn: 'Pairing Jupiter (Para wisdom) with Mercury (Apara skill) brings complete life fulfillment.',
   },
   {
     id: 'darpan',
@@ -412,8 +398,8 @@ export const GUHYA_DISCIPLINES: GuhyaDiscipline[] = [
     titleEn: 'Darpan Vidya (Mirror Reflection & Self-Reading)',
     taglineHi: 'मुख-भाव, आत्म-प्रतिबिंब और मौन साक्षी-चेतना का अभ्यास',
     taglineEn: 'Reflective self-observation for emotional clarity and poised confidence',
-    originHi: 'प्राचीन ध्यान व सामुद्रिक परंपरा में आत्म-अवलोकन (Mirror Contemplation) की विधि।',
-    originEn: 'Traditional contemplative mirror discipline for self-awareness and composure.',
+    originHi: 'इस अभ्यास का श्लोक नहीं मिला। यहाँ की बातें ऐप की अपनी हैं।',
+    originEn: 'No verse found for this practice. The text here is the app’s own.',
     essenceHi: 'शांत मन से स्वच्छ दर्पण में अपनी आँखों व भावों का अवलोकन करने से छिपा तनाव, आत्मविश्वास की स्थिति और अंतर्मन की सच्चाई तुरंत समझ आती है।',
     essenceEn: 'Calmly observing your own gaze and posture in a clean mirror reveals hidden stress, steadies presence, and deepens self-honesty.',
     goodHi: 'आत्मविश्वास, वाक्-शुद्धि, शांत व्यक्तित्व और स्वयं के प्रति स्पष्ट स्वीकार्यता।',
@@ -422,8 +408,6 @@ export const GUHYA_DISCIPLINES: GuhyaDiscipline[] = [
     cautionEn: 'Always practice in clean, gentle light with grounded affirmation—never in fearful darkness.',
     safePracticeHi: 'प्रातः स्वच्छ दर्पण के समक्ष २ मिनट शांत श्वास लें और एक सत्य व सकारात्मक संकल्प दोहराएँ।',
     safePracticeEn: 'Stand calmly before a clean mirror for 2 minutes each morning, breathe evenly, and affirm one honest intention.',
-    lalKitabTieHi: 'लाल किताब में दर्पण शुक्र व चन्द्र का सूचक है—टूटा या धुँधला शीशा घर में न रखें।',
-    lalKitabTieEn: 'Lal Kitab links mirrors to Venus & Moon—keep mirrors sparkling clean and never keep cracked glass.',
   },
 ];
 

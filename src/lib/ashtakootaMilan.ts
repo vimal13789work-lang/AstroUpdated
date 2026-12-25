@@ -1,6 +1,6 @@
 import { attachMilanPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
-import { GANA_POINTS, milanCancellations, navamshaOfMoon, yoniPoints } from './milanRules';
+import { GANA_POINTS, milanCancellations, navamshaOfMoon, yoniPoints, countToGroom, isMahendra, rajjuOf, southernRelief, streeDeergha, vedhaBetween } from './milanRules';
 import {
   KundaliData,
   RASHI_NAMES_HI,
@@ -748,59 +748,37 @@ function calculateAshtakootaMilanCore(
   }
 
   // चार अलग कूट (रज्जु, वेध, महेन्द्र, स्त्री-दीर्घ): पीयूषधारा इन्हें क्षेत्र विशेष का कहती है, 36 गुणों में नहीं
-  const rajjuInfo = (nakIdx: number): { partHi: string; dir: 'aroha' | 'avaroha' | 'peak' } => {
-    const m = nakIdx % 9;
-    if (m === 0) return { partHi: 'पाद रज्जु', dir: 'aroha' };
-    if (m === 1) return { partHi: 'कटि रज्जु', dir: 'aroha' };
-    if (m === 2) return { partHi: 'उदर रज्जु', dir: 'aroha' };
-    if (m === 3) return { partHi: 'कंठ रज्जु', dir: 'aroha' };
-    if (m === 4) return { partHi: 'शिरो रज्जु', dir: 'peak' };
-    if (m === 5) return { partHi: 'कंठ रज्जु', dir: 'avaroha' };
-    if (m === 6) return { partHi: 'उदर रज्जु', dir: 'avaroha' };
-    if (m === 7) return { partHi: 'कटि रज्जु', dir: 'avaroha' };
-    return { partHi: 'पाद रज्जु', dir: 'avaroha' };
-  };
-  const rj1 = rajjuInfo(n1);
-  const rj2 = rajjuInfo(n2);
-  const sameRajjuPart = rj1.partHi === rj2.partHi;
-  const rajjuCompatible = !sameRajjuPart;
-
-  const VEDHA_PAIRS: [number, number][] = [
-    [0, 17], [1, 16], [2, 15], [3, 14], [4, 22], [4, 13], [13, 22],
-    [5, 21], [6, 20], [7, 19], [8, 18], [9, 26], [10, 25], [11, 24], [12, 23],
-  ];
-  const hasVedha = VEDHA_PAIRS.some(
-    ([a, b]) => (a === n1 && b === n2) || (a === n2 && b === n1)
-  );
-
-  // Distance from Bride (n2) to Groom (n1), 1..27
-  const distBrideToGroom = ((n1 - n2 + 27) % 27) + 1;
-  const MAHENDRA_SET = new Set([4, 7, 10, 13, 16, 19, 22, 25]);
-  const mahendraGood = MAHENDRA_SET.has(distBrideToGroom);
-  const streeDeerghaGood = distBrideToGroom >= 13;
+  const RAJJU_HI = { pada: 'पाद रज्जु', kati: 'कटि रज्जु', nabhi: 'नाभि रज्जु', kantha: 'कंठ रज्जु', shiro: 'शिरो रज्जु' } as const;
+  const rj1 = rajjuOf(n1);
+  const rj2 = rajjuOf(n2);
+  const relief = southernRelief(moon1.rashiIndex, moon2.rashiIndex, maitriRes.score);
+  const rajjuCompatible = rj1 !== rj2 || relief;
+  const vedhaPair = vedhaBetween(n1, n2);
+  const hasVedha = vedhaPair && !relief;
+  const reliefHi = 'कालप्रकाशिका: राशि स्वामी एक या मित्र हों, या राशियाँ आमने-सामने हों तो इसे नहीं देखते।';
+  const distBrideToGroom = countToGroom(n1, n2);
+  const mahendraGood = isMahendra(distBrideToGroom);
+  const deergha = streeDeergha(distBrideToGroom);
+  const streeDeerghaGood = deergha !== 'none';
 
   const extendedChecks: ExtendedKootaCheck[] = [
     {
       id: 'rajju',
       nameHi: 'रज्जु कूट (दीर्घायु व सुरक्षा)',
       compatible: rajjuCompatible,
-      statusHi: rajjuCompatible
-        ? 'उत्तम (रज्जु दोष नहीं)'
-        : rj1.dir !== rj2.dir
-        ? 'मध्यम (विपरीत आरोह-अवरोह)'
-        : 'विचारणीय (समान रज्जु)',
-      detailHi: rajjuCompatible
-        ? `${person1.name} (${rj1.partHi}) एवं ${person2.name} (${rj2.partHi}) भिन्न रज्जु में हैं — आरोग्य व जीवन-सुरक्षा शुभ है।`
-        : `दोनों ${rj1.partHi} में हैं; भिन्न दिशा/दशा व कुंडली के अष्टम-नवमांश बल से इसकी पुष्टि करें।`,
+      statusHi: rj1 !== rj2 ? 'उत्तम (रज्जु दोष नहीं)' : relief ? 'परिहार लागू' : 'विचारणीय (समान रज्जु)',
+      detailHi: rj1 !== rj2
+        ? `${person1.name} (${RAJJU_HI[rj1]}) और ${person2.name} (${RAJJU_HI[rj2]}) अलग रज्जु में हैं, यह शुभ है।`
+        : `दोनों ${RAJJU_HI[rj1]} में हैं। ${relief ? reliefHi : 'पूरी कुंडली से इसकी पुष्टि करें।'}`,
     },
     {
       id: 'vedha',
       nameHi: 'वेध कूट (बाधा परीक्षण)',
       compatible: !hasVedha,
-      statusHi: !hasVedha ? 'शुभ (वेध रहित)' : 'नक्षत्र वेध उपस्थित',
-      detailHi: !hasVedha
-        ? `${moon1.nakshatraNameHi} व ${moon2.nakshatraNameHi} के मध्य कोई शास्त्रीय नक्षत्र वेध नहीं है।`
-        : `${moon1.nakshatraNameHi} एवं ${moon2.nakshatraNameHi} परस्पर वेध युग्म बनाते हैं — ग्रह मैत्री व D9 बल देखना उपयोगी है।`,
+      statusHi: !vedhaPair ? 'शुभ (वेध रहित)' : relief ? 'परिहार लागू' : 'नक्षत्र वेध उपस्थित',
+      detailHi: !vedhaPair
+        ? `${moon1.nakshatraNameHi} और ${moon2.nakshatraNameHi} में वेध नहीं है।`
+        : `${moon1.nakshatraNameHi} और ${moon2.nakshatraNameHi} वेध की जोड़ी है। ${relief ? reliefHi : 'पूरी कुंडली भी देखें।'}`,
     },
     {
       id: 'mahendra',
@@ -815,10 +793,8 @@ function calculateAshtakootaMilanCore(
       id: 'stree-deergha',
       nameHi: 'स्त्री-दीर्घ कूट (सौहार्द व स्थायित्व)',
       compatible: streeDeerghaGood,
-      statusHi: streeDeerghaGood ? 'उत्तम (१३+ अंतर)' : 'मध्यम',
-      detailHi: streeDeerghaGood
-        ? `वधू से वर का नक्षत्र अंतर ${distBrideToGroom} है, जो दीर्घकालिक पारिवारिक सुख व समृद्धि के लिए अनुकूल है।`
-        : `नक्षत्र अंतर ${distBrideToGroom} (< १३) है; भकूट व ग्रह मैत्री अनुकूल होने पर यह सामान्य माना जाता है।`,
+      statusHi: deergha === 'full' ? 'उत्तम (13 से आगे)' : deergha === 'some' ? 'ठीक (7 से आगे)' : 'मध्यम',
+      detailHi: `वधू से वर तक ${distBrideToGroom} नक्षत्र हैं। कालप्रकाशिका 13 से आगे को पूरा मानती है और कहती है कि कुछ आचार्य 7 से आगे भी मान लेते हैं।`,
     },
   ];
 

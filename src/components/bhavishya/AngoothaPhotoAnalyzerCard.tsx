@@ -376,7 +376,7 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
                   side: 'left' as const,
                   slot: leftSlot,
                   titleHi: 'बायाँ अंगूठा (जन्मजात / नाड़ी मूल स्वभाव)',
-                  titleEn: 'Left Thumb (Innate / Birth Nadi Class)',
+                  titleEn: 'Left Thumb (Innate)',
                 },
                 {
                   side: 'right' as const,

@@ -992,26 +992,26 @@ export function evaluateAllShastrasForTimeSpan(
       targetSubView: 'angootha',
       category: 'body',
       nameHi: thumbUsedReal ? 'अंगूठा शास्त्र (आपका लाइव स्कैन)' : 'अंगूठा शास्त्र (नाड़ी वर्ग)',
-      nameEn: thumbUsedReal ? 'Angootha Shastra (Your Saved Scan)' : 'Angootha Shastra (Nadi Class)',
+      nameEn: thumbUsedReal ? 'Angootha Shastra (Your Saved Scan)' : 'Angootha Shastra',
       score: thumbScore,
       status: toStatus(thumbScore),
       usesRealScan: thumbUsedReal,
       statusLabelHi: thumbScore >= 68 ? 'शुभ नाड़ी' : 'संतुलित',
       statusLabelEn: thumbScore >= 68 ? 'Auspicious' : 'Balanced',
-      headlineHi: thumbUsedReal ? latestThumb.result.patternSubTypeHi : effectiveThumbMeta.nameHi,
-      headlineEn: thumbUsedReal ? latestThumb.result.patternSubTypeEn : effectiveThumbMeta.nameEn,
+      headlineHi: thumbUsedReal ? latestThumb.result.patternSubTypeHi : 'अंगूठे की फ़ोटो अभी नहीं है',
+      headlineEn: thumbUsedReal ? latestThumb.result.patternSubTypeEn : 'No thumb photo yet',
       detailHi: thumbUsedReal
         ? `${latestThumb.result.yavaSummary} ${latestThumb.result.phalanxSummary}`
-        : effectiveThumbMeta.essenceHi,
+        : 'फ़ोटो के बिना अंगूठे का फल नहीं बताया जाता।',
       detailEn: thumbUsedReal
         ? `${latestThumb.result.yavaSummary} ${latestThumb.result.phalanxSummary}`
-        : effectiveThumbMeta.essenceEn,
+        : 'No thumb reading is given without a photo.',
       keyFactorHi: thumbUsedReal
         ? `यव ${latestThumb.result.yavaScore}% · इच्छा ${latestThumb.result.willpowerPct}%`
-        : effectiveThumbMeta.nadiGroupHi,
+        : 'फ़ोटो जोड़ें',
       keyFactorEn: thumbUsedReal
         ? `Yava ${latestThumb.result.yavaScore}% · Will ${latestThumb.result.willpowerPct}%`
-        : effectiveThumbMeta.nadiGroupEn,
+        : 'Add a photo',
       plainLanguageHi: 'सरल अर्थ: अंगूठे की बनावट आपकी इच्छाशक्ति (पहला पोर) और तर्कशक्ति (दूसरा पोर) के संतुलन को बताती है—यानी आप सोचने के बाद कितना ठोस अमल करते हैं।',
       plainLanguageEn: 'In plain words: thumb analysis reflects the balance between willpower (action) and logic (planning) in everyday decisions.',
       dailyLifeActionHi: 'जो भी काम हाथ में लें, पहले २ मिनट तर्क से रूपरेखा लिखें और फिर अडिग इच्छाशक्ति से उसे पूरा करके ही उठें।',

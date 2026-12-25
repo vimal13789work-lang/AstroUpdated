@@ -68,12 +68,16 @@ export const BHAVISHYA_VIDYA_TABS: VidyaTabMeta[] = [
   { id: 'ramal-shalaka', index: 14, group: 'esoteric', hi: 'रमल व राम शलाका', en: 'Ramal & Shalaka', icon: 'casino', engineHintHi: 'संचालित: इन-हाउस रमल प्रश्नावली एवं श्री राम शलाका ओरेकल इंजन', engineHintEn: 'Powered by In-House Ramal Prashnavali & Shri Ram Shalaka Oracle Engine' },
 ];
 
+/** जिन हिस्सों में किताब मिली पर उसकी हद बतानी ज़रूरी है */
+const BOOK_NOTE: Partial<Record<BhavishyaSubViewId, readonly [string, string]>> = {
+  angootha: ['अर्थ: भोजराज द्विवेदी, हाथ का अंगूठा, और सामुद्रिकतिलक। फ़ोटो से आकृति पहचानना और उसका भरोसा ऐप का अपना है।', 'Meanings: Bhojraj Dwivedi, Hath ka Angutha, and Samudrika Tilaka. Reading the pattern from a photo, and its confidence, are the app’s own.'],
+  tarot: ['अर्थ: ए. ई. वेट, The Pictorial Key to the Tarot से मिलाए। टैरो यूरोप की ताश पद्धति है, वैदिक शास्त्र नहीं।', 'Meanings checked with A. E. Waite, The Pictorial Key to the Tarot. Tarot is a European card practice, not Vedic scripture.'],
+  guhya: ['त्राटक, त्रिकाल, मधु और परा-अपरा के श्लोक मिले। तंत्र, इन्द्रजाल और दर्पण के नहीं मिले। करने का सरल तरीका हर जगह ऐप का सुझाव है।', 'Verses were found for Trataka, Trikal, Madhu and Para-Apara, but not for Tantra, Indrajal and Darpan. The simple practice steps are the app’s suggestion throughout.'],
+};
+
 /** जिन हिस्सों का ग्रंथ नहीं मिला; ग्रंथ मिलते ही पंक्ति हटे */
 const NO_BOOK: Partial<Record<BhavishyaSubViewId, readonly [string, string]>> = {
-  angootha: ['अंगूठे की आकृति से फल और प्रतिशत ऐप के अपने हैं।', 'The thumb-shape results and percentages are the app’s own.'],
   chinese: ['जानवर और तत्त्व चीनी पंचांग से निकलते हैं; स्वभाव और सलाह के शब्द ऐप के अपने हैं।', 'The animal and element come from the Chinese calendar; the nature and advice wording is the app’s own.'],
-  tarot: ['टैरो यूरोप की ताश पद्धति है, वैदिक शास्त्र नहीं। अर्थ ऐप के अपने शब्दों में हैं।', 'Tarot is a European card practice, not Vedic scripture. The meanings are in the app’s own words.'],
-  guhya: ['ये अभ्यास परिचय के लिए हैं; विधि और लाभ के वाक्य किसी ग्रंथ के श्लोक से नहीं मिलाए गए।', 'These practices are an introduction; the methods and benefits have not been checked against any verse.'],
 };
 
 /**
@@ -701,6 +705,9 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
         />
       ) : (
         <>
+          {BOOK_NOTE[subView] && (
+            <p className="text-xs leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">{BOOK_NOTE[subView]![isEn ? 1 : 0]}</p>
+          )}
           {NO_BOOK[subView] && <NoBookNote isEn={isEn} hi={NO_BOOK[subView]![0]} en={NO_BOOK[subView]![1]} />}
 
           {subView === 'ganitiya-ank' && (

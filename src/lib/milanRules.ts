@@ -92,3 +92,27 @@ const YONI_POINTS: readonly (readonly number[])[] = [
 export function yoniPoints(varYoni: number, kanyaYoni: number): number {
   return YONI_POINTS[kanyaYoni][varYoni];
 }
+
+/**
+ * दक्षिण के चार कूट: कालप्रकाशिका, विवाह अध्याय (एन. पी. सुब्रह्मण्य अय्यर, पृ. 72-76); प्रश्नमार्ग 21.24-26, 43-46।
+ * दोनों में रज्जु के पाँच वर्ग और वेध की जोड़ियाँ एक जैसी हैं। आरोह-अवरोह वाली छूट किसी में नहीं है।
+ */
+const RAJJU_OF = ['pada', 'kati', 'nabhi', 'kantha', 'shiro', 'kantha', 'nabhi', 'kati', 'pada'] as const;
+export type RajjuGroupId = (typeof RAJJU_OF)[number];
+export const rajjuOf = (nakshatra: number): RajjuGroupId => RAJJU_OF[nakshatra % 9];
+
+const VEDHA: readonly (readonly [number, number])[] = [
+  [0, 17], [1, 16], [2, 15], [3, 14], [5, 21], [6, 20], [7, 19], [8, 18], [9, 26], [10, 25], [11, 24], [12, 23], [4, 13], [4, 22], [13, 22],
+];
+export const vedhaBetween = (a: number, b: number): boolean => VEDHA.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+
+/** वधू से वर तक, दोनों को गिनकर */
+export const countToGroom = (groomNak: number, brideNak: number): number => ((groomNak - brideNak + 27) % 27) + 1;
+/** 4, 7, 10 … 25 */
+export const isMahendra = (count: number): boolean => count > 1 && count % 3 === 1;
+/** पूरा: 13 से आगे; कुछ आचार्य 7 से आगे भी मानते हैं। प्रश्नमार्ग 15 से आगे कहता है */
+export const streeDeergha = (count: number): 'full' | 'some' | 'none' => (count > 13 ? 'full' : count > 7 ? 'some' : 'none');
+
+/** कालप्रकाशिका पृ. 76: राशि स्वामी एक हो, आपस में मित्र हों, या राशियाँ आमने-सामने हों तो रज्जु और वेध नहीं देखते */
+export const southernRelief = (rashi1: number, rashi2: number, lordScore: number): boolean =>
+  lordScore === 5 || (rashi1 - rashi2 + 12) % 12 === 6;

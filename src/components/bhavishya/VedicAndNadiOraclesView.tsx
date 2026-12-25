@@ -1,4 +1,3 @@
-import { NoBookNote } from '../common/NoBookNote';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
@@ -660,11 +659,11 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
 
           {/* 12 Kandam Selector */}
           <div className="flex flex-col gap-3">
-            <NoBookNote
-              isEn={isEn}
-              hi="नीचे के बारह भाव वाले पन्ने और उनके प्रतिशत ऐप के अपने हैं; नाड़ी की जो किताब मिली उसमें यह तरीका नहीं है।"
-              en="The twelve house pages below and their percentages are the app’s own; the Nadi book we found does not use this method."
-            />
+            <p className="text-xs leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {isEn
+                ? 'Twelve houses by Meena’s Nadi Jyothisha: the star lord of the house lord is the Jeeva (life) of that house, and the star lord of the Jeeva is its Shareera (body).'
+                : 'बारह घर मीन की नाड़ी ज्योतिष से: घर का स्वामी जिस ग्रह के नक्षत्र में हो वह उस घर का जीव, और जीव जिसके नक्षत्र में हो वह शरीर।'}
+            </p>
             <div className="flex flex-wrap gap-1.5">
               {nandiReport.kandams.map((k) => {
                 const active = k.kandamNumber === selectedKandam;
@@ -698,9 +697,6 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
                       : `कारक: ${activeKandam.karakaHi} · विषय: ${activeKandam.focusHi}`}
                   </p>
                 </div>
-                <span className="font-mono tabular-nums text-xs font-bold text-[#4A2511] dark:text-amber-200">
-                  {isEn ? `App score ${activeKandam.strengthPct}%` : `ऐप का अंक ${fmt(activeKandam.strengthPct)}%`}
-                </span>
               </div>
               <p className="text-xs sm:text-sm text-[#2F1B10] dark:text-amber-50/90 leading-relaxed">
                 {isEn ? activeKandam.predictionEn : activeKandam.predictionHi}

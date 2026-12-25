@@ -92,10 +92,10 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
       badEn: activeDisc.cautionEn,
       laymanRemedyHi: activeDisc.safePracticeHi,
       laymanRemedyEn: activeDisc.safePracticeEn,
-      lalKitabAnalysisHi: activeDisc.lalKitabTieHi,
-      lalKitabAnalysisEn: activeDisc.lalKitabTieEn,
-      lalKitabRemedyHi: 'सात्विक आचरण, स्वच्छ स्थान और शांत संकल्प के साथ प्रातः ५–१० मिनट का नियम बनाएँ।',
-      lalKitabRemedyEn: 'Maintain a calm 5–10 minute morning discipline in a clean, peaceful space with pure intent.',
+      lalKitabAnalysisHi: '',
+      lalKitabAnalysisEn: '',
+      lalKitabRemedyHi: '',
+      lalKitabRemedyEn: '',
     };
 
     return (

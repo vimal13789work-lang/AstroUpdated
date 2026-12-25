@@ -1,11 +1,10 @@
-import { GANA_POINTS, milanCancellations, navamshaOfMoon, yoniPoints } from './milanRules';
+import { GANA_POINTS, milanCancellations, navamshaOfMoon, yoniPoints, countToGroom, isMahendra, southernRelief, streeDeergha, vedhaBetween } from './milanRules';
 import { attachQuickMilanPlain, type PlainReading, withPlain } from './plainReading';
 import { AshtakootaItem, KootaStatus, MilanVerdictLevel } from './ashtakootaMilan';
 
 export type PadaNumber = 1 | 2 | 3 | 4;
 
 export type RajjuGroup = 'pada' | 'kati' | 'nabhi' | 'kantha' | 'shiro';
-export type RajjuPhase = 'aroha' | 'avaroha' | 'shiro';
 
 export interface NakshatraCatalogEntry {
   index: number; // 0..26
@@ -21,7 +20,6 @@ export interface NakshatraCatalogEntry {
   ganaIdx: number;
   nadiIdx: number;
   rajjuGroup: RajjuGroup;
-  rajjuPhase: RajjuPhase;
 }
 
 export const RASHI_LIST: { nameHi: string; nameEn: string }[] = [
@@ -150,62 +148,34 @@ const RAJJU_LABELS: Record<
 
 // Classical 27 Nakshatras complete catalog
 export const NAKSHATRA_CATALOG: NakshatraCatalogEntry[] = [
-  { index: 0, nameHi: 'अश्विनी', nameEn: 'Ashwini', lordHi: 'केतु', lordEn: 'Ketu', deityHi: 'अश्विनी कुमार', deityEn: 'Ashwini Kumaras', syllablesHi: ['चू', 'चे', 'चो', 'ला'], syllablesEn: ['Chu', 'Che', 'Cho', 'La'], yoniIdx: 0, ganaIdx: 0, nadiIdx: 0, rajjuGroup: 'pada', rajjuPhase: 'aroha' },
-  { index: 1, nameHi: 'भरणी', nameEn: 'Bharani', lordHi: 'शुक्र', lordEn: 'Venus', deityHi: 'यम', deityEn: 'Yama', syllablesHi: ['ली', 'लू', 'ले', 'लो'], syllablesEn: ['Li', 'Lu', 'Le', 'Lo'], yoniIdx: 1, ganaIdx: 1, nadiIdx: 1, rajjuGroup: 'kati', rajjuPhase: 'aroha' },
-  { index: 2, nameHi: 'कृत्तिका', nameEn: 'Krittika', lordHi: 'सूर्य', lordEn: 'Sun', deityHi: 'अग्नि', deityEn: 'Agni', syllablesHi: ['अ', 'ई', 'उ', 'ए'], syllablesEn: ['A', 'Ee', 'U', 'E'], yoniIdx: 2, ganaIdx: 2, nadiIdx: 2, rajjuGroup: 'nabhi', rajjuPhase: 'aroha' },
-  { index: 3, nameHi: 'रोहिणी', nameEn: 'Rohini', lordHi: 'चन्द्र', lordEn: 'Moon', deityHi: 'ब्रह्मा', deityEn: 'Brahma', syllablesHi: ['ओ', 'वा', 'वी', 'वू'], syllablesEn: ['O', 'Va', 'Vi', 'Vu'], yoniIdx: 3, ganaIdx: 1, nadiIdx: 2, rajjuGroup: 'kantha', rajjuPhase: 'aroha' },
-  { index: 4, nameHi: 'मृगशिरा', nameEn: 'Mrigashira', lordHi: 'मंगल', lordEn: 'Mars', deityHi: 'सोम', deityEn: 'Soma', syllablesHi: ['वे', 'वो', 'का', 'की'], syllablesEn: ['Ve', 'Vo', 'Ka', 'Ki'], yoniIdx: 3, ganaIdx: 0, nadiIdx: 1, rajjuGroup: 'shiro', rajjuPhase: 'shiro' },
-  { index: 5, nameHi: 'आर्द्रा', nameEn: 'Ardra', lordHi: 'राहु', lordEn: 'Rahu', deityHi: 'रुद्र', deityEn: 'Rudra', syllablesHi: ['कू', 'घ', 'ङ', 'छ'], syllablesEn: ['Ku', 'Gha', 'Ng', 'Chha'], yoniIdx: 4, ganaIdx: 1, nadiIdx: 0, rajjuGroup: 'kantha', rajjuPhase: 'avaroha' },
-  { index: 6, nameHi: 'पुनर्वसु', nameEn: 'Punarvasu', lordHi: 'बृहस्पति', lordEn: 'Jupiter', deityHi: 'अदिति', deityEn: 'Aditi', syllablesHi: ['के', 'को', 'हा', 'ही'], syllablesEn: ['Ke', 'Ko', 'Ha', 'Hi'], yoniIdx: 5, ganaIdx: 0, nadiIdx: 0, rajjuGroup: 'nabhi', rajjuPhase: 'avaroha' },
-  { index: 7, nameHi: 'पुष्य', nameEn: 'Pushya', lordHi: 'शनि', lordEn: 'Saturn', deityHi: 'बृहस्पति', deityEn: 'Brihaspati', syllablesHi: ['हू', 'हे', 'हो', 'डा'], syllablesEn: ['Hu', 'He', 'Ho', 'Da'], yoniIdx: 2, ganaIdx: 0, nadiIdx: 1, rajjuGroup: 'kati', rajjuPhase: 'avaroha' },
-  { index: 8, nameHi: 'आश्लेषा', nameEn: 'Ashlesha', lordHi: 'बुध', lordEn: 'Mercury', deityHi: 'सर्प', deityEn: 'Nagas', syllablesHi: ['डी', 'डू', 'डे', 'डो'], syllablesEn: ['Di', 'Du', 'De', 'Do'], yoniIdx: 5, ganaIdx: 2, nadiIdx: 2, rajjuGroup: 'pada', rajjuPhase: 'avaroha' },
-  { index: 9, nameHi: 'मघा', nameEn: 'Magha', lordHi: 'केतु', lordEn: 'Ketu', deityHi: 'पितर', deityEn: 'Pitris', syllablesHi: ['मा', 'मी', 'मू', 'मे'], syllablesEn: ['Ma', 'Mi', 'Mu', 'Me'], yoniIdx: 6, ganaIdx: 2, nadiIdx: 2, rajjuGroup: 'pada', rajjuPhase: 'aroha' },
-  { index: 10, nameHi: 'पूर्वा फाल्गुनी', nameEn: 'Purva Phalguni', lordHi: 'शुक्र', lordEn: 'Venus', deityHi: 'भग', deityEn: 'Bhaga', syllablesHi: ['मो', 'टा', 'टी', 'टू'], syllablesEn: ['Mo', 'Ta', 'Ti', 'Tu'], yoniIdx: 6, ganaIdx: 1, nadiIdx: 1, rajjuGroup: 'kati', rajjuPhase: 'aroha' },
-  { index: 11, nameHi: 'उत्तरा फाल्गुनी', nameEn: 'Uttara Phalguni', lordHi: 'सूर्य', lordEn: 'Sun', deityHi: 'अर्यमा', deityEn: 'Aryaman', syllablesHi: ['टे', 'टो', 'पा', 'पी'], syllablesEn: ['Te', 'To', 'Pa', 'Pi'], yoniIdx: 7, ganaIdx: 1, nadiIdx: 0, rajjuGroup: 'nabhi', rajjuPhase: 'aroha' },
-  { index: 12, nameHi: 'हस्त', nameEn: 'Hasta', lordHi: 'चन्द्र', lordEn: 'Moon', deityHi: 'सविता', deityEn: 'Savitr', syllablesHi: ['पू', 'ष', 'ण', 'ठ'], syllablesEn: ['Pu', 'Sha', 'Na', 'Tha'], yoniIdx: 8, ganaIdx: 0, nadiIdx: 0, rajjuGroup: 'kantha', rajjuPhase: 'aroha' },
-  { index: 13, nameHi: 'चित्रा', nameEn: 'Chitra', lordHi: 'मंगल', lordEn: 'Mars', deityHi: 'त्वष्टा', deityEn: 'Tvashtar', syllablesHi: ['पे', 'पो', 'रा', 'री'], syllablesEn: ['Pe', 'Po', 'Ra', 'Ri'], yoniIdx: 9, ganaIdx: 2, nadiIdx: 1, rajjuGroup: 'shiro', rajjuPhase: 'shiro' },
-  { index: 14, nameHi: 'स्वाति', nameEn: 'Swati', lordHi: 'राहु', lordEn: 'Rahu', deityHi: 'वायु', deityEn: 'Vayu', syllablesHi: ['रू', 'रे', 'रो', 'ता'], syllablesEn: ['Ru', 'Re', 'Ro', 'Ta'], yoniIdx: 8, ganaIdx: 0, nadiIdx: 2, rajjuGroup: 'kantha', rajjuPhase: 'avaroha' },
-  { index: 15, nameHi: 'विशाखा', nameEn: 'Vishakha', lordHi: 'बृहस्पति', lordEn: 'Jupiter', deityHi: 'इन्द्राग्नि', deityEn: 'Indra-Agni', syllablesHi: ['ती', 'तू', 'ते', 'तो'], syllablesEn: ['Ti', 'Tu', 'Te', 'To'], yoniIdx: 9, ganaIdx: 2, nadiIdx: 2, rajjuGroup: 'nabhi', rajjuPhase: 'avaroha' },
-  { index: 16, nameHi: 'अनुराधा', nameEn: 'Anuradha', lordHi: 'शनि', lordEn: 'Saturn', deityHi: 'मित्र', deityEn: 'Mitra', syllablesHi: ['ना', 'नी', 'नू', 'ने'], syllablesEn: ['Na', 'Ni', 'Nu', 'Ne'], yoniIdx: 10, ganaIdx: 0, nadiIdx: 1, rajjuGroup: 'kati', rajjuPhase: 'avaroha' },
-  { index: 17, nameHi: 'ज्येष्ठा', nameEn: 'Jyeshtha', lordHi: 'बुध', lordEn: 'Mercury', deityHi: 'इन्द्र', deityEn: 'Indra', syllablesHi: ['नो', 'या', 'यी', 'यू'], syllablesEn: ['No', 'Ya', 'Yi', 'Yu'], yoniIdx: 10, ganaIdx: 2, nadiIdx: 0, rajjuGroup: 'pada', rajjuPhase: 'avaroha' },
-  { index: 18, nameHi: 'मूल', nameEn: 'Mula', lordHi: 'केतु', lordEn: 'Ketu', deityHi: 'निरृति', deityEn: 'Nirriti', syllablesHi: ['ये', 'यो', 'भा', 'भी'], syllablesEn: ['Ye', 'Yo', 'Bha', 'Bhi'], yoniIdx: 4, ganaIdx: 2, nadiIdx: 0, rajjuGroup: 'pada', rajjuPhase: 'aroha' },
-  { index: 19, nameHi: 'पूर्वाषाढ़ा', nameEn: 'Purva Ashadha', lordHi: 'शुक्र', lordEn: 'Venus', deityHi: 'आपः', deityEn: 'Apas', syllablesHi: ['भू', 'धा', 'फा', 'ढा'], syllablesEn: ['Bhu', 'Dha', 'Pha', 'Dha'], yoniIdx: 11, ganaIdx: 1, nadiIdx: 1, rajjuGroup: 'kati', rajjuPhase: 'aroha' },
-  { index: 20, nameHi: 'उत्तराषाढ़ा', nameEn: 'Uttara Ashadha', lordHi: 'सूर्य', lordEn: 'Sun', deityHi: 'विश्वेदेवा', deityEn: 'Vishvedevas', syllablesHi: ['भे', 'भो', 'जा', 'जी'], syllablesEn: ['Bhe', 'Bho', 'Ja', 'Ji'], yoniIdx: 12, ganaIdx: 1, nadiIdx: 2, rajjuGroup: 'nabhi', rajjuPhase: 'aroha' },
-  { index: 21, nameHi: 'श्रवण', nameEn: 'Shravana', lordHi: 'चन्द्र', lordEn: 'Moon', deityHi: 'विष्णु', deityEn: 'Vishnu', syllablesHi: ['खी', 'खू', 'खे', 'खो'], syllablesEn: ['Ju', 'Je', 'Jo', 'Gha'], yoniIdx: 11, ganaIdx: 0, nadiIdx: 2, rajjuGroup: 'kantha', rajjuPhase: 'aroha' },
-  { index: 22, nameHi: 'धनिष्ठा', nameEn: 'Dhanishta', lordHi: 'मंगल', lordEn: 'Mars', deityHi: 'वसु', deityEn: 'Vasus', syllablesHi: ['गा', 'गी', 'गू', 'गे'], syllablesEn: ['Ga', 'Gi', 'Gu', 'Ge'], yoniIdx: 13, ganaIdx: 2, nadiIdx: 1, rajjuGroup: 'shiro', rajjuPhase: 'shiro' },
-  { index: 23, nameHi: 'शतभिषा', nameEn: 'Shatabhisha', lordHi: 'राहु', lordEn: 'Rahu', deityHi: 'वरुण', deityEn: 'Varuna', syllablesHi: ['गो', 'सा', 'सी', 'सू'], syllablesEn: ['Go', 'Sa', 'Si', 'Su'], yoniIdx: 0, ganaIdx: 2, nadiIdx: 0, rajjuGroup: 'kantha', rajjuPhase: 'avaroha' },
-  { index: 24, nameHi: 'पूर्व भाद्रपद', nameEn: 'Purva Bhadrapada', lordHi: 'बृहस्पति', lordEn: 'Jupiter', deityHi: 'अज एकपाद', deityEn: 'Aja Ekapada', syllablesHi: ['से', 'सो', 'दा', 'दी'], syllablesEn: ['Se', 'So', 'Da', 'Di'], yoniIdx: 13, ganaIdx: 1, nadiIdx: 0, rajjuGroup: 'nabhi', rajjuPhase: 'avaroha' },
-  { index: 25, nameHi: 'उत्तर भाद्रपद', nameEn: 'Uttara Bhadrapada', lordHi: 'शनि', lordEn: 'Saturn', deityHi: 'अहिर्बुध्न्य', deityEn: 'Ahir Budhnya', syllablesHi: ['दू', 'थ', 'झ', 'ञ'], syllablesEn: ['Du', 'Tha', 'Jha', 'Na'], yoniIdx: 7, ganaIdx: 1, nadiIdx: 1, rajjuGroup: 'kati', rajjuPhase: 'avaroha' },
-  { index: 26, nameHi: 'रेवती', nameEn: 'Revati', lordHi: 'बुध', lordEn: 'Mercury', deityHi: 'पूषा', deityEn: 'Pushan', syllablesHi: ['दे', 'दो', 'चा', 'ची'], syllablesEn: ['De', 'Do', 'Cha', 'Chi'], yoniIdx: 1, ganaIdx: 0, nadiIdx: 2, rajjuGroup: 'pada', rajjuPhase: 'avaroha' },
+  { index: 0, nameHi: 'अश्विनी', nameEn: 'Ashwini', lordHi: 'केतु', lordEn: 'Ketu', deityHi: 'अश्विनी कुमार', deityEn: 'Ashwini Kumaras', syllablesHi: ['चू', 'चे', 'चो', 'ला'], syllablesEn: ['Chu', 'Che', 'Cho', 'La'], yoniIdx: 0, ganaIdx: 0, nadiIdx: 0, rajjuGroup: 'pada' },
+  { index: 1, nameHi: 'भरणी', nameEn: 'Bharani', lordHi: 'शुक्र', lordEn: 'Venus', deityHi: 'यम', deityEn: 'Yama', syllablesHi: ['ली', 'लू', 'ले', 'लो'], syllablesEn: ['Li', 'Lu', 'Le', 'Lo'], yoniIdx: 1, ganaIdx: 1, nadiIdx: 1, rajjuGroup: 'kati' },
+  { index: 2, nameHi: 'कृत्तिका', nameEn: 'Krittika', lordHi: 'सूर्य', lordEn: 'Sun', deityHi: 'अग्नि', deityEn: 'Agni', syllablesHi: ['अ', 'ई', 'उ', 'ए'], syllablesEn: ['A', 'Ee', 'U', 'E'], yoniIdx: 2, ganaIdx: 2, nadiIdx: 2, rajjuGroup: 'nabhi' },
+  { index: 3, nameHi: 'रोहिणी', nameEn: 'Rohini', lordHi: 'चन्द्र', lordEn: 'Moon', deityHi: 'ब्रह्मा', deityEn: 'Brahma', syllablesHi: ['ओ', 'वा', 'वी', 'वू'], syllablesEn: ['O', 'Va', 'Vi', 'Vu'], yoniIdx: 3, ganaIdx: 1, nadiIdx: 2, rajjuGroup: 'kantha' },
+  { index: 4, nameHi: 'मृगशिरा', nameEn: 'Mrigashira', lordHi: 'मंगल', lordEn: 'Mars', deityHi: 'सोम', deityEn: 'Soma', syllablesHi: ['वे', 'वो', 'का', 'की'], syllablesEn: ['Ve', 'Vo', 'Ka', 'Ki'], yoniIdx: 3, ganaIdx: 0, nadiIdx: 1, rajjuGroup: 'shiro' },
+  { index: 5, nameHi: 'आर्द्रा', nameEn: 'Ardra', lordHi: 'राहु', lordEn: 'Rahu', deityHi: 'रुद्र', deityEn: 'Rudra', syllablesHi: ['कू', 'घ', 'ङ', 'छ'], syllablesEn: ['Ku', 'Gha', 'Ng', 'Chha'], yoniIdx: 4, ganaIdx: 1, nadiIdx: 0, rajjuGroup: 'kantha' },
+  { index: 6, nameHi: 'पुनर्वसु', nameEn: 'Punarvasu', lordHi: 'बृहस्पति', lordEn: 'Jupiter', deityHi: 'अदिति', deityEn: 'Aditi', syllablesHi: ['के', 'को', 'हा', 'ही'], syllablesEn: ['Ke', 'Ko', 'Ha', 'Hi'], yoniIdx: 5, ganaIdx: 0, nadiIdx: 0, rajjuGroup: 'nabhi' },
+  { index: 7, nameHi: 'पुष्य', nameEn: 'Pushya', lordHi: 'शनि', lordEn: 'Saturn', deityHi: 'बृहस्पति', deityEn: 'Brihaspati', syllablesHi: ['हू', 'हे', 'हो', 'डा'], syllablesEn: ['Hu', 'He', 'Ho', 'Da'], yoniIdx: 2, ganaIdx: 0, nadiIdx: 1, rajjuGroup: 'kati' },
+  { index: 8, nameHi: 'आश्लेषा', nameEn: 'Ashlesha', lordHi: 'बुध', lordEn: 'Mercury', deityHi: 'सर्प', deityEn: 'Nagas', syllablesHi: ['डी', 'डू', 'डे', 'डो'], syllablesEn: ['Di', 'Du', 'De', 'Do'], yoniIdx: 5, ganaIdx: 2, nadiIdx: 2, rajjuGroup: 'pada' },
+  { index: 9, nameHi: 'मघा', nameEn: 'Magha', lordHi: 'केतु', lordEn: 'Ketu', deityHi: 'पितर', deityEn: 'Pitris', syllablesHi: ['मा', 'मी', 'मू', 'मे'], syllablesEn: ['Ma', 'Mi', 'Mu', 'Me'], yoniIdx: 6, ganaIdx: 2, nadiIdx: 2, rajjuGroup: 'pada' },
+  { index: 10, nameHi: 'पूर्वा फाल्गुनी', nameEn: 'Purva Phalguni', lordHi: 'शुक्र', lordEn: 'Venus', deityHi: 'भग', deityEn: 'Bhaga', syllablesHi: ['मो', 'टा', 'टी', 'टू'], syllablesEn: ['Mo', 'Ta', 'Ti', 'Tu'], yoniIdx: 6, ganaIdx: 1, nadiIdx: 1, rajjuGroup: 'kati' },
+  { index: 11, nameHi: 'उत्तरा फाल्गुनी', nameEn: 'Uttara Phalguni', lordHi: 'सूर्य', lordEn: 'Sun', deityHi: 'अर्यमा', deityEn: 'Aryaman', syllablesHi: ['टे', 'टो', 'पा', 'पी'], syllablesEn: ['Te', 'To', 'Pa', 'Pi'], yoniIdx: 7, ganaIdx: 1, nadiIdx: 0, rajjuGroup: 'nabhi' },
+  { index: 12, nameHi: 'हस्त', nameEn: 'Hasta', lordHi: 'चन्द्र', lordEn: 'Moon', deityHi: 'सविता', deityEn: 'Savitr', syllablesHi: ['पू', 'ष', 'ण', 'ठ'], syllablesEn: ['Pu', 'Sha', 'Na', 'Tha'], yoniIdx: 8, ganaIdx: 0, nadiIdx: 0, rajjuGroup: 'kantha' },
+  { index: 13, nameHi: 'चित्रा', nameEn: 'Chitra', lordHi: 'मंगल', lordEn: 'Mars', deityHi: 'त्वष्टा', deityEn: 'Tvashtar', syllablesHi: ['पे', 'पो', 'रा', 'री'], syllablesEn: ['Pe', 'Po', 'Ra', 'Ri'], yoniIdx: 9, ganaIdx: 2, nadiIdx: 1, rajjuGroup: 'shiro' },
+  { index: 14, nameHi: 'स्वाति', nameEn: 'Swati', lordHi: 'राहु', lordEn: 'Rahu', deityHi: 'वायु', deityEn: 'Vayu', syllablesHi: ['रू', 'रे', 'रो', 'ता'], syllablesEn: ['Ru', 'Re', 'Ro', 'Ta'], yoniIdx: 8, ganaIdx: 0, nadiIdx: 2, rajjuGroup: 'kantha' },
+  { index: 15, nameHi: 'विशाखा', nameEn: 'Vishakha', lordHi: 'बृहस्पति', lordEn: 'Jupiter', deityHi: 'इन्द्राग्नि', deityEn: 'Indra-Agni', syllablesHi: ['ती', 'तू', 'ते', 'तो'], syllablesEn: ['Ti', 'Tu', 'Te', 'To'], yoniIdx: 9, ganaIdx: 2, nadiIdx: 2, rajjuGroup: 'nabhi' },
+  { index: 16, nameHi: 'अनुराधा', nameEn: 'Anuradha', lordHi: 'शनि', lordEn: 'Saturn', deityHi: 'मित्र', deityEn: 'Mitra', syllablesHi: ['ना', 'नी', 'नू', 'ने'], syllablesEn: ['Na', 'Ni', 'Nu', 'Ne'], yoniIdx: 10, ganaIdx: 0, nadiIdx: 1, rajjuGroup: 'kati' },
+  { index: 17, nameHi: 'ज्येष्ठा', nameEn: 'Jyeshtha', lordHi: 'बुध', lordEn: 'Mercury', deityHi: 'इन्द्र', deityEn: 'Indra', syllablesHi: ['नो', 'या', 'यी', 'यू'], syllablesEn: ['No', 'Ya', 'Yi', 'Yu'], yoniIdx: 10, ganaIdx: 2, nadiIdx: 0, rajjuGroup: 'pada' },
+  { index: 18, nameHi: 'मूल', nameEn: 'Mula', lordHi: 'केतु', lordEn: 'Ketu', deityHi: 'निरृति', deityEn: 'Nirriti', syllablesHi: ['ये', 'यो', 'भा', 'भी'], syllablesEn: ['Ye', 'Yo', 'Bha', 'Bhi'], yoniIdx: 4, ganaIdx: 2, nadiIdx: 0, rajjuGroup: 'pada' },
+  { index: 19, nameHi: 'पूर्वाषाढ़ा', nameEn: 'Purva Ashadha', lordHi: 'शुक्र', lordEn: 'Venus', deityHi: 'आपः', deityEn: 'Apas', syllablesHi: ['भू', 'धा', 'फा', 'ढा'], syllablesEn: ['Bhu', 'Dha', 'Pha', 'Dha'], yoniIdx: 11, ganaIdx: 1, nadiIdx: 1, rajjuGroup: 'kati' },
+  { index: 20, nameHi: 'उत्तराषाढ़ा', nameEn: 'Uttara Ashadha', lordHi: 'सूर्य', lordEn: 'Sun', deityHi: 'विश्वेदेवा', deityEn: 'Vishvedevas', syllablesHi: ['भे', 'भो', 'जा', 'जी'], syllablesEn: ['Bhe', 'Bho', 'Ja', 'Ji'], yoniIdx: 12, ganaIdx: 1, nadiIdx: 2, rajjuGroup: 'nabhi' },
+  { index: 21, nameHi: 'श्रवण', nameEn: 'Shravana', lordHi: 'चन्द्र', lordEn: 'Moon', deityHi: 'विष्णु', deityEn: 'Vishnu', syllablesHi: ['खी', 'खू', 'खे', 'खो'], syllablesEn: ['Ju', 'Je', 'Jo', 'Gha'], yoniIdx: 11, ganaIdx: 0, nadiIdx: 2, rajjuGroup: 'kantha' },
+  { index: 22, nameHi: 'धनिष्ठा', nameEn: 'Dhanishta', lordHi: 'मंगल', lordEn: 'Mars', deityHi: 'वसु', deityEn: 'Vasus', syllablesHi: ['गा', 'गी', 'गू', 'गे'], syllablesEn: ['Ga', 'Gi', 'Gu', 'Ge'], yoniIdx: 13, ganaIdx: 2, nadiIdx: 1, rajjuGroup: 'shiro' },
+  { index: 23, nameHi: 'शतभिषा', nameEn: 'Shatabhisha', lordHi: 'राहु', lordEn: 'Rahu', deityHi: 'वरुण', deityEn: 'Varuna', syllablesHi: ['गो', 'सा', 'सी', 'सू'], syllablesEn: ['Go', 'Sa', 'Si', 'Su'], yoniIdx: 0, ganaIdx: 2, nadiIdx: 0, rajjuGroup: 'kantha' },
+  { index: 24, nameHi: 'पूर्व भाद्रपद', nameEn: 'Purva Bhadrapada', lordHi: 'बृहस्पति', lordEn: 'Jupiter', deityHi: 'अज एकपाद', deityEn: 'Aja Ekapada', syllablesHi: ['से', 'सो', 'दा', 'दी'], syllablesEn: ['Se', 'So', 'Da', 'Di'], yoniIdx: 13, ganaIdx: 1, nadiIdx: 0, rajjuGroup: 'nabhi' },
+  { index: 25, nameHi: 'उत्तर भाद्रपद', nameEn: 'Uttara Bhadrapada', lordHi: 'शनि', lordEn: 'Saturn', deityHi: 'अहिर्बुध्न्य', deityEn: 'Ahir Budhnya', syllablesHi: ['दू', 'थ', 'झ', 'ञ'], syllablesEn: ['Du', 'Tha', 'Jha', 'Na'], yoniIdx: 7, ganaIdx: 1, nadiIdx: 1, rajjuGroup: 'kati' },
+  { index: 26, nameHi: 'रेवती', nameEn: 'Revati', lordHi: 'बुध', lordEn: 'Mercury', deityHi: 'पूषा', deityEn: 'Pushan', syllablesHi: ['दे', 'दो', 'चा', 'ची'], syllablesEn: ['De', 'Do', 'Cha', 'Chi'], yoniIdx: 1, ganaIdx: 0, nadiIdx: 2, rajjuGroup: 'pada' },
 ];
-
-// Classical Nakshatra Vedha obstruction pairs (symmetric)
-const VEDHA_PAIRS: [number, number][] = [
-  [0, 17], // Ashwini - Jyeshtha
-  [1, 16], // Bharani - Anuradha
-  [2, 15], // Krittika - Vishakha
-  [3, 14], // Rohini - Swati
-  [5, 21], // Ardra - Shravana
-  [6, 20], // Punarvasu - Uttara Ashadha
-  [7, 19], // Pushya - Purva Ashadha
-  [8, 18], // Ashlesha - Mula
-  [9, 26], // Magha - Revati
-  [10, 25], // Purva Phalguni - Uttara Bhadrapada
-  [11, 24], // Uttara Phalguni - Purva Bhadrapada
-  [12, 23], // Hasta - Shatabhisha
-  [4, 22], // Mrigashira - Dhanishta
-  [4, 13], // Mrigashira - Chitra
-  [13, 22], // Chitra - Dhanishta
-];
-
-const MAHENDRA_COUNTS = new Set([4, 7, 10, 13, 16, 19, 22, 25]);
-
-function hasVedha(nak1: number, nak2: number): boolean {
-  if (nak1 === nak2) return false;
-  return VEDHA_PAIRS.some(
-    ([a, b]) => (a === nak1 && b === nak2) || (a === nak2 && b === nak1)
-  );
-}
 
 function getVashyaIndex(rashiIndex: number, degreeInRashi: number): number {
   switch (rashiIndex) {
@@ -297,7 +267,6 @@ export interface DerivedMoonSignature {
   nadiHi: string;
   nadiEn: string;
   rajjuGroup: RajjuGroup;
-  rajjuPhase: RajjuPhase;
   rajjuLabelHi: string;
   rajjuLabelEn: string;
 }
@@ -354,7 +323,6 @@ export function deriveMoonSignatureFromNakshatraPada(
     nadiHi: NADI_NAMES[entry.nadiIdx].hi,
     nadiEn: NADI_NAMES[entry.nadiIdx].en,
     rajjuGroup: entry.rajjuGroup,
-    rajjuPhase: entry.rajjuPhase,
     rajjuLabelHi: RAJJU_LABELS[entry.rajjuGroup].hi,
     rajjuLabelEn: RAJJU_LABELS[entry.rajjuGroup].en,
   };
@@ -427,7 +395,7 @@ export interface ExtraNakshatraCheck {
   rajju: {
     sameGroup: boolean;
     group: RajjuGroup;
-    mitigatedByPhase: boolean;
+    relieved: boolean;
     labelHi: string;
     labelEn: string;
   };
@@ -911,17 +879,15 @@ function calculateNakshatraQuickMilanCore(
   // CLASSICAL EXTRA NAKSHATRA CHECKS (RAJJU, VEDHA, MAHENDRA, STREE DEERGHA)
   // ============================================================================
   const sameRajju = p1.rajjuGroup === p2.rajjuGroup;
-  const rajjuMitigatedByPhase =
-    sameRajju &&
-    p1.rajjuGroup !== 'shiro' &&
-    p1.rajjuPhase !== p2.rajjuPhase;
+  const relief = southernRelief(p1.rashiIndex, p2.rashiIndex, gm.score);
+  const rajjuCancelled = sameRajju && relief;
+  const vedhaPresent = vedhaBetween(p1.nakshatraIndex, p2.nakshatraIndex);
+  const vedhaCancelled = vedhaPresent && relief;
 
-  const vedhaPresent = hasVedha(p1.nakshatraIndex, p2.nakshatraIndex);
-
-  // Count inclusive from Person 2 (Bride/Partner) to Person 1 (Groom/Primary)
-  const countP2ToP1 = ((p1.nakshatraIndex - p2.nakshatraIndex + 27) % 27) + 1;
-  const mahendraPresent = MAHENDRA_COUNTS.has(countP2ToP1);
-  const streeDeerghaPresent = countP2ToP1 >= 13;
+  const countP2ToP1 = countToGroom(p1.nakshatraIndex, p2.nakshatraIndex);
+  const mahendraPresent = isMahendra(countP2ToP1);
+  const deergha = streeDeergha(countP2ToP1);
+  const streeDeerghaPresent = deergha !== 'none';
 
   // ============================================================================
   // DETAILED GUNA DOSHA ANALYSIS (8 COMPREHENSIVE CHECKS)
@@ -1337,24 +1303,24 @@ function calculateNakshatraQuickMilanCore(
     category: 'nakshatra-extra',
     status: !sameRajju
       ? 'clear'
+      : rajjuCancelled
+      ? 'cancelled'
       : p1.rajjuGroup === 'shiro'
       ? 'high'
-      : rajjuMitigatedByPhase
-      ? 'cancelled'
       : 'moderate',
     statusLabelHi: !sameRajju
       ? 'रज्जु शुभ'
+      : rajjuCancelled
+      ? 'राशि स्वामी से परिहार'
       : p1.rajjuGroup === 'shiro'
       ? 'शिरो रज्जु (उच्च सावधानी)'
-      : rajjuMitigatedByPhase
-      ? 'आरोह-अवरोह परिहार'
       : `समान ${p1.rajjuLabelHi}`,
     statusLabelEn: !sameRajju
       ? 'Clear'
+      : rajjuCancelled
+      ? 'Relief by sign lords'
       : p1.rajjuGroup === 'shiro'
       ? 'Shiro Rajju (High)'
-      : rajjuMitigatedByPhase
-      ? 'Aroha–Avaroha Relief'
       : `Same ${p1.rajjuLabelEn}`,
     pointsObtained: null,
     maxPoints: null,
@@ -1365,23 +1331,23 @@ function calculateNakshatraQuickMilanCore(
       ? `${p1.rajjuLabelEn} × ${p2.rajjuLabelEn}`
       : `${p1.rajjuLabelEn} (${RAJJU_LABELS[p1.rajjuGroup].bodyPartEn})`,
     shastricRuleHi:
-      '२७ नक्षत्रों को ५ रज्जु (पाद, कटि, नाभि, कंठ, शिरो) में बाँटा गया है। समान रज्जु होने पर रज्जु दोष माना जाता है। पीयूषधारा इसे मालवा की रीति कहती है; यह बँटवारा अभी किसी छपे ग्रंथ से नहीं मिलाया गया। यह 36 गुणों में नहीं जुड़ता।',
+      '२७ नक्षत्र ५ रज्जु में बँटे हैं: पाद, कटि (ऊरु), नाभि, कंठ, शिरो। दोनों एक ही रज्जु में हों तो ध्यान देने की बात है। बँटवारा कालप्रकाशिका और प्रश्नमार्ग २१.४३ में एक जैसा है। यह ३६ गुणों से अलग है।',
     shastricRuleEn:
-      'The 27 Nakshatras map to 5 Rajju cords (Pada, Kati, Nabhi, Kantha, Shiro). Matching Rajju flags Rajju Dosha; Piyushadhara calls it a custom of Malwa; this division has not yet been checked against a printed text. It is not part of the 36 points.',
+      'The 27 Nakshatras fall into 5 Rajjus: feet, waist, navel, neck and head. Both in one Rajju calls for care. Kalaprakasika and Prasna Marga 21.43 give the same division. It is not part of the 36 points.',
     impactDomainHi: RAJJU_LABELS[p1.rajjuGroup].bodyPartHi,
     impactDomainEn: RAJJU_LABELS[p1.rajjuGroup].bodyPartEn,
-    pariharApplied: rajjuMitigatedByPhase,
+    pariharApplied: rajjuCancelled,
     pariharRuleHi: !sameRajju
       ? null
-      : rajjuMitigatedByPhase
-      ? 'आरोह–अवरोह परिहार: एक नक्षत्र आरोह (ऊर्ध्व) और दूसरा अवरोह (अधो) क्रम में होने से रज्जु दोष का तीव्र प्रभाव शांत होता है।'
+      : rajjuCancelled
+      ? 'कालप्रकाशिका: दोनों राशियों का स्वामी एक हो, स्वामी मित्र हों, या राशियाँ आमने-सामने हों तो रज्जु नहीं देखते।'
       : p1.rajjuGroup === 'shiro'
       ? 'शिरो रज्जु (मृगशिरा, चित्रा, धनिष्ठा) में दीर्घायु और सप्तम-अष्टम भाव का पूर्ण कुंडली परीक्षण अत्यंत आवश्यक है।'
       : 'समान दिशा रज्जु होने से पूर्ण कुंडली में अष्टम भाव व मांगल्य बल का मिलान अवश्य देखें।',
     pariharRuleEn: !sameRajju
       ? null
-      : rajjuMitigatedByPhase
-      ? 'Aroha–Avaroha exception: One Nakshatra is ascending and the other descending, substantially mitigating non-Shiro Rajju Dosha.'
+      : rajjuCancelled
+      ? 'Kalaprakasika: Rajju need not be considered when the two signs share a lord, their lords are friends, or the signs are opposite.'
       : p1.rajjuGroup === 'shiro'
       ? 'Shiro Rajju (Mrigashira, Chitra, Dhanishta) carries highest classical weight — verify longevity & 7th/8th houses in full charts.'
       : 'Same-direction Rajju — verify 7th/8th house strength and Jupiter protection in full birth charts.',
@@ -1411,9 +1377,9 @@ function calculateNakshatraQuickMilanCore(
     nameHi: 'वेध दोष परीक्षण (नक्षत्र अवरोध)',
     nameEn: 'Vedha Dosha Check (Obstruction Pairs)',
     category: 'nakshatra-extra',
-    status: vedhaPresent ? 'high' : 'clear',
-    statusLabelHi: vedhaPresent ? 'वेध दोष सक्रिय' : 'वेध मुक्त',
-    statusLabelEn: vedhaPresent ? 'Active Vedha' : 'Clear',
+    status: vedhaCancelled ? 'cancelled' : vedhaPresent ? 'high' : 'clear',
+    statusLabelHi: vedhaCancelled ? 'राशि स्वामी से परिहार' : vedhaPresent ? 'वेध दोष सक्रिय' : 'वेध मुक्त',
+    statusLabelEn: vedhaCancelled ? 'Relief by sign lords' : vedhaPresent ? 'Active Vedha' : 'Clear',
     pointsObtained: null,
     maxPoints: null,
     subtypeHi: vedhaPresent
@@ -1423,14 +1389,14 @@ function calculateNakshatraQuickMilanCore(
       ? `${p1.nakshatraNameEn} ↔ ${p2.nakshatraNameEn} Vedha Pair`
       : 'No Vedha obstruction pair',
     shastricRuleHi:
-      'नक्षत्रों की कुछ जोड़ियाँ (जैसे अश्विनी-ज्येष्ठा, रोहिणी-स्वाति) आपस में वेध वाली मानी जाती हैं। नारद ने वेध को दस कूटों में गिना है, पर जोड़ियों की यह सूची अभी किसी छपे ग्रंथ से नहीं मिलाई गई। यह 36 गुणों में नहीं जुड़ता।',
+      'कुछ नक्षत्र आपस में वेध वाले हैं, जैसे अश्विनी-ज्येष्ठा और रोहिणी-स्वाति। सूची कालप्रकाशिका और प्रश्नमार्ग २१.४५ में एक जैसी है। यह ३६ गुणों से अलग है।',
     shastricRuleEn:
-      'Certain Nakshatra pairs (such as Ashwini–Jyeshtha and Rohini–Swati) are held to obstruct each other. Narada names Vedha among ten kootas, but this list of pairs has not yet been checked against a printed text. It is not part of the 36 points.',
+      'Some Nakshatras obstruct each other, such as Ashwini–Jyeshtha and Rohini–Swati. Kalaprakasika and Prasna Marga 21.45 give the same list. It is not part of the 36 points.',
     impactDomainHi: 'आपसी विश्वास, अनावश्यक मनमुटाव व मानसिक अवरोध से सुरक्षा',
     impactDomainEn: 'Frictionless understanding & absence of chronic misunderstandings',
-    pariharApplied: false,
-    pariharRuleHi: null,
-    pariharRuleEn: null,
+    pariharApplied: vedhaCancelled,
+    pariharRuleHi: vedhaCancelled ? 'कालप्रकाशिका यहाँ वेध नहीं देखती। प्रश्नमार्ग २१.४६ कहता है कि वेध दूसरे मेल पर भी भारी रहता है, इसलिए दोनों मत जान लें।' : null,
+    pariharRuleEn: vedhaCancelled ? 'Kalaprakasika sets Vedha aside here. Prasna Marga 21.46 says Vedha outweighs other agreements, so know both views.' : null,
     remediesHi: !vedhaPresent
       ? ['वेध दोष नहीं है; नक्षत्र स्तर पर मार्ग निर्बाध है।']
       : [
@@ -1559,34 +1525,30 @@ function calculateNakshatraQuickMilanCore(
       streeDeergha: {
         present: streeDeerghaPresent,
         countFromP2ToP1: countP2ToP1,
-        labelHi: streeDeerghaPresent ? 'स्त्री दीर्घ शुभ' : 'स्त्री दीर्घ सामान्य',
-        labelEn: streeDeerghaPresent ? 'Stree Deergha Present' : 'Stree Deergha Short',
-        noteHi: streeDeerghaPresent
-          ? `नक्षत्र दूरी ${countP2ToP1} (≥१३) — दीर्घकालीन समृद्धि व स्थायित्व का संकेत।`
-          : `नक्षत्र दूरी ${countP2ToP1} (<१३) — सामान्य संयोग; अन्य कूट प्रबल होने पर चिंता नहीं।`,
-        noteEn: streeDeerghaPresent
-          ? `Nakshatra span is ${countP2ToP1} (≥ 13) — supports sustained household prosperity.`
-          : `Nakshatra span is ${countP2ToP1} (< 13) — neutral when core Ashtakoota is strong.`,
+        labelHi: deergha === 'full' ? 'स्त्री दीर्घ शुभ' : deergha === 'some' ? 'स्त्री दीर्घ ठीक' : 'स्त्री दीर्घ सामान्य',
+        labelEn: deergha === 'full' ? 'Stree Deergha Present' : deergha === 'some' ? 'Stree Deergha Accepted by Some' : 'Stree Deergha Short',
+        noteHi: `वधू से वर तक ${countP2ToP1} नक्षत्र। कालप्रकाशिका 13 से आगे को पूरा मानती है; कुछ आचार्य 7 से आगे भी।`,
+        noteEn: `${countP2ToP1} Nakshatras from bride to groom. Kalaprakasika wants more than 13; some authors accept more than 7.`,
       },
       rajju: {
         sameGroup: sameRajju,
         group: p1.rajjuGroup,
-        mitigatedByPhase: rajjuMitigatedByPhase,
+        relieved: rajjuCancelled,
         labelHi: !sameRajju
           ? `${p1.rajjuLabelHi} × ${p2.rajjuLabelHi} (शुभ)`
-          : rajjuMitigatedByPhase
-          ? `${p1.rajjuLabelHi} (आरोह-अवरोह परिहार)`
+          : rajjuCancelled
+          ? `${p1.rajjuLabelHi} (राशि स्वामी से परिहार)`
           : `समान ${p1.rajjuLabelHi} (दोष)`,
         labelEn: !sameRajju
           ? `${p1.rajjuLabelEn} × ${p2.rajjuLabelEn} (Clear)`
-          : rajjuMitigatedByPhase
-          ? `${p1.rajjuLabelEn} (Phase Mitigated)`
+          : rajjuCancelled
+          ? `${p1.rajjuLabelEn} (Relief by sign lords)`
           : `Same ${p1.rajjuLabelEn} (Dosha)`,
       },
       vedha: {
-        present: vedhaPresent,
-        labelHi: vedhaPresent ? 'वेध युगल उपस्थित' : 'वेध मुक्त (शुभ)',
-        labelEn: vedhaPresent ? 'Vedha Pair Active' : 'Vedha Free',
+        present: vedhaPresent && !vedhaCancelled,
+        labelHi: vedhaCancelled ? 'वेध (परिहार)' : vedhaPresent ? 'वेध युगल उपस्थित' : 'वेध मुक्त (शुभ)',
+        labelEn: vedhaCancelled ? 'Vedha (Relieved)' : vedhaPresent ? 'Vedha Pair Active' : 'Vedha Free',
       },
     },
   };

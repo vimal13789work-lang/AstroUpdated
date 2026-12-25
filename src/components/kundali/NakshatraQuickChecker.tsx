@@ -449,7 +449,7 @@ export const NakshatraQuickChecker: React.FC<NakshatraQuickCheckerProps> = ({
                 className={`font-medium ${
                   !report.extras.rajju.sameGroup
                     ? 'text-light-tertiary dark:text-dark-tertiary'
-                    : report.extras.rajju.mitigatedByPhase
+                    : report.extras.rajju.relieved
                     ? 'text-light-secondary dark:text-dark-secondary'
                     : 'text-light-error dark:text-dark-error'
                 }`}

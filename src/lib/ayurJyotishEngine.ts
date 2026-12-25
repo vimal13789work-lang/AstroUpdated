@@ -3,8 +3,7 @@
  *
  * 100% In-House Proprietary & Commercial-Safe (Zero GPL, zero external dependencies).
  * Implements:
- * - Authentic Tridosha Balance (Vata, Pitta, Kapha) from Lagna, Lagnesh, Moon, Sun,
- *   and 1st/6th/8th house occupants & afflictions
+ * - Vata, Pitta, Kapha from the Lagna sign, its lord, the Moon sign and planets in the Lagna (BPHS natures)
  * - Kalapurusha Anatomical Vulnerability Audit based on natal 6th/8th/afflicted signs
  * - Dosha-specific Preventative Diet, Dinacharya & Upaay
  */
@@ -23,34 +22,15 @@ export interface AyurJyotishReport {
   summaryEn: string;
 }
 
-const PLANET_DOSHA: Record<PlanetKey, { vata: number; pitta: number; kapha: number }> = {
-  sun: { vata: 0.2, pitta: 0.8, kapha: 0 },
-  moon: { vata: 0.35, pitta: 0, kapha: 0.65 },
-  mars: { vata: 0.15, pitta: 0.85, kapha: 0 },
-  mercury: { vata: 0.45, pitta: 0.3, kapha: 0.25 },
-  jupiter: { vata: 0.1, pitta: 0.2, kapha: 0.7 },
-  venus: { vata: 0.25, pitta: 0.1, kapha: 0.65 },
-  saturn: { vata: 0.85, pitta: 0, kapha: 0.15 },
-  rahu: { vata: 0.8, pitta: 0.15, kapha: 0.05 },
-  ketu: { vata: 0.3, pitta: 0.7, kapha: 0 },
+type Dosha = 'vata' | 'pitta' | 'kapha';
+const ALL: readonly Dosha[] = ['vata', 'pitta', 'kapha'];
+/** ग्रहों की प्रकृति: बृ.पा.हो.शा. 3.24-31 */
+export const PLANET_DOSHA: Record<PlanetKey, readonly Dosha[]> = {
+  sun: ['pitta'], moon: ['vata', 'kapha'], mars: ['pitta'], mercury: ALL, jupiter: ['kapha'],
+  venus: ['kapha', 'vata'], saturn: ['vata'], rahu: ['vata'], ketu: ['vata'],
 };
-
-// Classical Ayurveda Rashi Tatva -> Tridosha mapping:
-// Agni (0,4,8)=Pitta, Prithvi (1,5,9)=Kapha/Vata, Vayu (2,6,10)=Vata, Jala (3,7,11)=Kapha
-const RASHI_DOSHA: { vata: number; pitta: number; kapha: number }[] = [
-  { vata: 0.25, pitta: 0.75, kapha: 0 }, // 0 Mesha
-  { vata: 0.2, pitta: 0.2, kapha: 0.6 }, // 1 Vrishabha
-  { vata: 0.75, pitta: 0.15, kapha: 0.1 }, // 2 Mithuna
-  { vata: 0.1, pitta: 0.2, kapha: 0.7 }, // 3 Karka
-  { vata: 0.15, pitta: 0.85, kapha: 0 }, // 4 Simha
-  { vata: 0.55, pitta: 0.25, kapha: 0.2 }, // 5 Kanya
-  { vata: 0.7, pitta: 0.15, kapha: 0.15 }, // 6 Tula
-  { vata: 0.15, pitta: 0.65, kapha: 0.2 }, // 7 Vrishchika
-  { vata: 0.25, pitta: 0.65, kapha: 0.1 }, // 8 Dhanu
-  { vata: 0.65, pitta: 0.1, kapha: 0.25 }, // 9 Makara
-  { vata: 0.75, pitta: 0.15, kapha: 0.1 }, // 10 Kumbha
-  { vata: 0.1, pitta: 0.2, kapha: 0.7 }, // 11 Meena
-];
+/** राशियों की प्रकृति: बृ.पा.हो.शा., राशि स्वरूप 5: पित्त, वात, तीनों, कफ, यही क्रम तीन बार */
+export const RASHI_DOSHA: readonly (readonly Dosha[])[] = [['pitta'], ['vata'], ALL, ['kapha']];
 
 const KALAPURUSHA_REGION_HI = [
   'सिर, मस्तिष्क व नेत्र (मेष)',
@@ -68,54 +48,19 @@ const KALAPURUSHA_REGION_HI = [
 ];
 
 export function calculateAyurJyotish(kundali: KundaliData): AyurJyotishReport {
-  let vata = 10;
-  let pitta = 10;
-  let kapha = 10;
-
-  const addRashiWeight = (rashiIdx: number, weight: number) => {
-    const profile = RASHI_DOSHA[(rashiIdx + 12) % 12];
-    vata += profile.vata * weight;
-    pitta += profile.pitta * weight;
-    kapha += profile.kapha * weight;
-  };
-
-  const addPlanetWeight = (key: PlanetKey, weight: number) => {
-    const profile = PLANET_DOSHA[key];
-    vata += profile.vata * weight;
-    pitta += profile.pitta * weight;
-    kapha += profile.kapha * weight;
-  };
-
-  // 1. Lagna Sign & Lagnesh (Primary bodily constitution - Prakriti)
-  addRashiWeight(kundali.lagnaRashiIndex, 28);
   const lagneshKey = RASHI_LORD_KEY[kundali.lagnaRashiIndex];
-  addPlanetWeight(lagneshKey, 18);
-
-  // 2. Moon Sign & Sun Sign (Mind/Fluids & Agni/Metabolism)
   const moon = kundali.planets.find((p) => p.key === 'moon');
-  const sun = kundali.planets.find((p) => p.key === 'sun');
-  if (moon) {
-    addRashiWeight(moon.rashiIndex, 18);
-    addPlanetWeight('moon', moon.isRetrograde ? 6 : 8);
-  }
-  if (sun) {
-    addRashiWeight(sun.rashiIndex, 14);
-    addPlanetWeight('sun', sun.dignity === 'exalted' ? 12 : 8);
-  }
-
-  // 3. Planets in 1st, 6th, 8th houses & debilitated/combust/retrograde planets (Vikriti stressors)
-  const rogaPlanets = kundali.planets.filter((p) => [1, 6, 8, 12].includes(p.house));
-  for (const p of rogaPlanets) {
-    const houseWeight = p.house === 1 ? 14 : p.house === 6 ? 15 : p.house === 8 ? 12 : 7;
-    const stressMult =
-      p.dignity === 'debilitated' || p.dignity === 'enemy' || p.isCombust ? 1.35 : 1.0;
-    addPlanetWeight(p.key, houseWeight * stressMult);
-  }
-
-  const total = Math.max(1, vata + pitta + kapha);
-  const vataPct = Math.round((vata / total) * 100);
-  const pittaPct = Math.round((pitta / total) * 100);
-  const kaphaPct = Math.max(5, 100 - vataPct - pittaPct);
+  // प्रकृति ग्रंथ से है। कितने गवाह लें और सबको बराबर गिनें, यह ऐप का चुनाव है
+  const witnesses: (readonly Dosha[])[] = [
+    RASHI_DOSHA[kundali.lagnaRashiIndex % 4],
+    PLANET_DOSHA[lagneshKey],
+    ...(moon ? [RASHI_DOSHA[moon.rashiIndex % 4]] : []),
+    ...kundali.planets.filter((p) => p.house === 1).map((p) => PLANET_DOSHA[p.key]),
+  ];
+  const share = (d: Dosha) => witnesses.reduce((sum, w) => sum + (w.includes(d) ? 1 / w.length : 0), 0) / witnesses.length;
+  const vataPct = Math.round(share('vata') * 100);
+  const pittaPct = Math.round(share('pitta') * 100);
+  const kaphaPct = 100 - vataPct - pittaPct;
 
   const doshaList: { key: 'vata' | 'pitta' | 'kapha'; score: number; labelHi: string; labelEn: string }[] = [
     { key: 'vata', score: vataPct, labelHi: 'वात (Vata)', labelEn: 'Vata' },
@@ -182,7 +127,7 @@ export function calculateAyurJyotish(kundali: KundaliData): AyurJyotishReport {
     dominantDoshaHi: dominant,
     anatomicalVulnerabilitiesHi: vulnerabilities,
     preventativeUpaayHi: upaay,
-    summaryHi: `${kundali.lagnaRashiNameHi} लग्न (स्वामी ${PLANET_NAMES_HI[lagneshKey]}) और चन्द्र-सूर्य विन्यास के अनुसार आपकी प्रकृति ${dominant} है (वात ${vataPct}% · पित्त ${pittaPct}% · कफ ${kaphaPct}%)।`,
-    summaryEn: `Based on your ${kundali.lagnaRashiNameHi} Lagna, Lagnesh, Moon/Sun signs and 6th/8th houses, your natal constitution leans Vata ${vataPct}% · Pitta ${pittaPct}% · Kapha ${kaphaPct}%.`,
+    summaryHi: `${kundali.lagnaRashiNameHi} लग्न, उसका स्वामी ${PLANET_NAMES_HI[lagneshKey]}, चन्द्र राशि और लग्न में बैठे ग्रह: ${witnesses.length} गवाह। इनमें वात का हिस्सा ${vataPct}%, पित्त ${pittaPct}%, कफ ${kaphaPct}%। यह ज्योतिष का रुझान है, शरीर की जाँच नहीं।`,
+    summaryEn: `Lagna sign, its lord, the Moon sign and planets in the Lagna give ${witnesses.length} witnesses. Their shares are Vata ${vataPct}%, Pitta ${pittaPct}%, Kapha ${kaphaPct}%. This is an astrological leaning, not a medical test.`,
   };
 }

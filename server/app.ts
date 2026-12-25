@@ -1967,6 +1967,14 @@ Respond in ${languageMode === 'en' ? 'clear, warm English with key Sanskrit/Vedi
     }
   });
 
+  /** प्रश्नमार्ग 31.20-41 और पाराशर संहिता (स्वप्न-दर्शन में उद्धृत); AI अपना "शास्त्र" न गढ़े */
+  const SWAPNA_RULES = `
+For classicalLens use ONLY these rules, and name the text; if a symbol is not covered, say no verse was found for it.
+Timing (Parashara Samhita): first watch one year, second eight months, third three months, fourth one month, daybreak ten days. Daytime dreams, and dreams of things seen, heard, thought or wished, bear no fruit (Prasna Marga 31).
+Good dreams (Prasna Marga 31.36-41): deities, revered people, cows, living relatives, burning fire, clear water, rivers, ocean, white flowers or clothes, fruits, fruit trees, hillocks, house-tops, lions, elephants, horses, vehicles, travel north or east, escape from danger, pleased ancestors, getting up after a fall.
+Dreams of caution (31.20-28): losing the way on thorny paths, falling into pits or water, being dragged by a current, red flowers or clothes, falling lamps or stars, a dark abyss, falling from a height, crows circling. Remedy in the text: charity, japa, worship.
+Never mention death or illness as a result.`;
+
   app.post('/api/swapna-interpret', async (req, res) => {
     try {
       const ai = createGeminiClient();
@@ -2020,7 +2028,7 @@ Respond in ${languageMode === 'en' ? 'clear, calm English incorporating authenti
             model: 'gemini-4-hydrogen',
             contents: userPrompt,
             config: {
-              systemInstruction: systemInstruction + PLAIN_RULE,
+              systemInstruction: systemInstruction + SWAPNA_RULES + PLAIN_RULE,
               thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
               responseMimeType: 'application/json',
               responseSchema: {
