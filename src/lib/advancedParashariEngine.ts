@@ -312,7 +312,8 @@ function getTrimsamshaRashi(rashiIdx: number, deg: number): number {
   }
 }
 
-function getVargaVirupas(
+/** बृ.पा.हो.शा. 27.2-4: मूलत्रिकोण 45, स्वराशि 30, अधिमित्र 20, मित्र 15, सम 10, शत्रु 4, अधिशत्रु 2 (तीन संस्करणों में एक जैसा) */
+export function getVargaVirupas(
   planet: SevenGrahaKey,
   vargaRashi: number,
   rashiMap: Record<SevenGrahaKey, number>,
@@ -324,15 +325,15 @@ function getVargaVirupas(
   const rel = getPanchadhaRelation(planet, lord, rashiMap);
   switch (rel) {
     case 'adhi-mitra':
-      return 22.5;
+      return 20;
     case 'mitra':
       return 15;
     case 'sama':
-      return 7.5;
+      return 10;
     case 'shatru':
-      return 3.75;
+      return 4;
     case 'adhi-shatru':
-      return 1.875;
+      return 2;
   }
 }
 
@@ -599,15 +600,11 @@ function calculateFullShadbalaCore(kundali: KundaliData): ShadbalaReport {
           ? unnatha
           : 60 - unnatha;
 
-    // (b) Paksha Bala (0..60; Moon doubled in BPHS -> 0..120)
+    // (b) पक्ष बल 0..60 (27.10-11); चन्द्र का चेष्टा बल भी यही है (27.18), इसलिए यहाँ दुगुना नहीं
     const rawPaksha = pakshaAngle / 3; // 0..60
     const beneficFlag = isNaturalBenefic(key);
     const pakshaBala =
-      key === 'moon'
-        ? rawPaksha * 2
-        : beneficFlag
-          ? rawPaksha
-          : 60 - rawPaksha;
+      key === 'moon' || beneficFlag ? rawPaksha : 60 - rawPaksha;
 
     // (c) Tribhaga Bala (60 for exact day/night third ruler; Jupiter always gets 60)
     const thirdIdx = isDayBirth

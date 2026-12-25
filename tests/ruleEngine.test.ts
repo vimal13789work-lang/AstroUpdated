@@ -19,18 +19,19 @@ const chart = (i: number) =>
 const BEFORE: Record<string, number> = {
   "adhi-yoga:full": 24,
   "adhi-yoga:partial": 38,
-  "amala-yoga:full": 68,
-  "amala-yoga:partial": 38,
+  // षड्बल पाराशर 27.2-11 से ठीक हुआ, इसलिए तीन योगों में एक-एक कुंडली का दर्जा बदला
+  "amala-yoga:full": 69,
+  "amala-yoga:partial": 37,
   "budh-aditya:full": 56,
   "budh-aditya:partial": 98,
   // सिर्फ़ युति से (सारावली 15.8); पहले 33 और 16
-  "chandra-mangal:full": 14,
-  "chandra-mangal:partial": 8,
+  "chandra-mangal:full": 13,
+  "chandra-mangal:partial": 9,
   // पाराशर 13.4 की शर्त से; पहले 63 और 103
   "dhana-yoga:full": 31,
   "dhana-yoga:partial": 99,
-  "dharma-karmadhipati:full": 36,
-  "dharma-karmadhipati:partial": 54,
+  "dharma-karmadhipati:full": 35,
+  "dharma-karmadhipati:partial": 55,
   "gaja-kesari:full": 52,
   "gaja-kesari:partial": 49,
   "kemadruma:cancelled": 119,

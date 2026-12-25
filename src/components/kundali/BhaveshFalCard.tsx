@@ -43,9 +43,15 @@ export const BhaveshFalCard: React.FC = () => {
           <li key={r.lord} className="py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface">
             <div className="flex items-baseline justify-between gap-2">
               <strong>{`${r.lord}. ${AREA[r.lord - 1][l]}`}</strong>
-              <span className={`font-bold whitespace-nowrap ${WORD[r.tone][2]}`}>{WORD[r.tone][l]}</span>
+              {r.mansagari !== 'opposite' && <span className={`font-bold whitespace-nowrap ${WORD[r.tone][2]}`}>{WORD[r.tone][l]}</span>}
             </div>
-            <p>{isEn ? r.en : r.hi}</p>
+            {r.mansagari === 'opposite' ? (
+              <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isEn ? 'Two texts say opposite things here, so no result is shown.' : 'यहाँ दो ग्रंथ उल्टी बात कहते हैं, इसलिए फल नहीं दिखाया।'}
+              </p>
+            ) : (
+              <p>{isEn ? r.en : r.hi}</p>
+            )}
             {r.cancelled.length > 0 && (
               <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isEn
@@ -55,16 +61,16 @@ export const BhaveshFalCard: React.FC = () => {
             )}
             <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn
-                ? `Lord ${PLANET_NAMES_EN[r.planet]} in house ${r.house} · ${SHARE[r.share][1]} · verse 24.${r.verse}`
-                : `स्वामी ${PLANET_NAMES_HI[r.planet]}, भाव ${r.house} में · ${SHARE[r.share][0]} · श्लोक 24.${r.verse}`}
+                ? `Lord ${PLANET_NAMES_EN[r.planet]} in house ${r.house} · ${SHARE[r.share][1]} · Parashara 24.${r.verse}${r.mansagari === 'same' ? ', Manasagari' : ''}`
+                : `स्वामी ${PLANET_NAMES_HI[r.planet]}, भाव ${r.house} में · ${SHARE[r.share][0]} · पाराशर 24.${r.verse}${r.mansagari === 'same' ? ', मानसागरी' : ''}`}
             </p>
           </li>
         ))}
       </ul>
       <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
         {isEn
-          ? 'Source: Brihat Parashara Hora Shastra, ch. 24. Harsh lines are worded gently.'
-          : 'स्रोत: बृहत् पाराशर होरा शास्त्र, अध्याय 24। कड़ी बातें नरम शब्दों में लिखी हैं।'}
+          ? 'Source: Brihat Parashara Hora Shastra, ch. 24. Where the main point is also in Manasagari, its name is given. Harsh lines are worded gently.'
+          : 'स्रोत: बृहत् पाराशर होरा शास्त्र, अध्याय 24। जहाँ मुख्य बात मानसागरी में भी है, वहाँ उसका नाम लिखा है। कड़ी बातें नरम शब्दों में हैं।'}
       </p>
     </section>
   );

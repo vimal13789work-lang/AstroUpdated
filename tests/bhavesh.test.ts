@@ -2,8 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import rows from '../src/data/rules/bhavesh.json';
+import pending from '../src/data/rules/pending.json';
 import { INDIAN_CITIES } from '../src/data/indianCities';
 import { PARASHARA_BAV_OFFSETS, calculateAshtakavarga } from '../src/lib/ashtakavarga';
+import { getVargaVirupas } from '../src/lib/advancedParashariEngine';
 import { bhaveshFal, bhaveshRow, checkBhavesh, falShare, toneOf } from '../src/lib/bhavesh';
 import { calculateVedicKundali } from '../src/lib/vedicKundali';
 
@@ -66,4 +68,25 @@ test('Ekadhipatya: two empty signs of one lord both take the smaller number (68.
     }
   }
   assert.ok(checked > 20);
+});
+
+test('Results that Manasagari contradicts are hidden and listed as pending', () => {
+  const opposite = (rows as { lord: number; house: number; mansagari?: string }[]).filter((r) => r.mansagari === 'opposite');
+  assert.equal(opposite.length, 7);
+  const ids = new Set(pending.map((p) => p.id));
+  for (const r of opposite) assert.ok(ids.has(`bhavesh-${r.lord}-${r.house}`));
+  let hidden = 0;
+  for (let i = 0; i < 80; i++) for (const r of bhaveshFal(person(i))) if (r.mansagari === 'opposite') { hidden++; assert.equal(r.hi + r.en, ''); }
+  assert.ok(hidden > 10);
+});
+
+test('Seven-varga strength follows BPHS 27.2-4: own 30, great friend 20, friend 15, neutral 10, enemy 4, great enemy 2', () => {
+  const keys = ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn'] as const;
+  const seen = new Set<number>();
+  for (let i = 0; i < 40; i++) {
+    const rashi = Object.fromEntries(keys.map((k, j) => [k, ((i * (j + 2) + j * 5) % 12) + 1])) as Record<(typeof keys)[number], number>;
+    for (const k of keys) for (let r = 1; r <= 12; r++) seen.add(getVargaVirupas(k, r, rashi, false));
+  }
+  assert.deepEqual([...seen].sort((a, b) => a - b), [2, 4, 10, 15, 20, 30]);
+  assert.equal(getVargaVirupas('sun', 5, {} as never, true), 45);
 });

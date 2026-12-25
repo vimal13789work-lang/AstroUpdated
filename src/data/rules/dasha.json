@@ -660,6 +660,181 @@
    "en": "Friends, family joy, fame and wealth.",
    "sv": "42.53",
    "pd": "21.51"
+  },
+  "rahu-rahu": {
+   "tone": "care",
+   "hi": "बीमारी और मन की परेशानी; सेहत का ध्यान रखें।",
+   "en": "Illness and mental strain; look after your health.",
+   "jp": "18.97",
+   "pd": "21.30"
+  },
+  "rahu-jupiter": {
+   "tone": "good",
+   "hi": "रोग से छुटकारा और सुख।",
+   "en": "Relief from illness and happiness.",
+   "jp": "18.98",
+   "pd": "21.31"
+  },
+  "rahu-saturn": {
+   "tone": "care",
+   "hi": "वात-पित्त के रोग और अपनों से मनमुटाव।",
+   "en": "Wind and bile disorders and friction with dear ones.",
+   "jp": "18.99",
+   "pd": "21.32"
+  },
+  "rahu-mercury": {
+   "tone": "good",
+   "hi": "मित्र, संतान का सुख और धन।",
+   "en": "Friends, joy of children and wealth.",
+   "jp": "18.100",
+   "pd": "21.33"
+  },
+  "rahu-ketu": {
+   "tone": "care",
+   "hi": "कई तरह की परेशानी; अपनों का ध्यान रखें।",
+   "en": "Troubles of many kinds; look after dear ones.",
+   "jp": "18.101",
+   "pd": "21.34"
+  },
+  "rahu-venus": {
+   "tone": "mixed",
+   "hi": "वाहन और सुख-साधन; सेहत और अपनों से झगड़े का ध्यान रखें।",
+   "en": "Vehicles and comforts; mind health and quarrels with relatives.",
+   "jp": "18.102",
+   "pd": "21.35"
+  },
+  "rahu-mars": {
+   "tone": "care",
+   "hi": "हर ओर से परेशानी; सावधान रहें।",
+   "en": "Trouble from many sides; take care.",
+   "jp": "18.105",
+   "pd": "21.38"
+  },
+  "ketu-ketu": {
+   "tone": "care",
+   "hi": "धन हानि और परेशानी; झगड़ों से बचें।",
+   "en": "Loss of money and trouble; avoid quarrels.",
+   "jp": "18.146",
+   "pd": "21.66"
+  },
+  "ketu-venus": {
+   "tone": "care",
+   "hi": "घर में और अपनों से अनबन।",
+   "en": "Discord at home and with relatives.",
+   "jp": "18.147",
+   "pd": "21.67"
+  },
+  "ketu-sun": {
+   "tone": "care",
+   "hi": "शरीर की पीड़ा और परेशानी।",
+   "en": "Bodily pain and trouble.",
+   "jp": "18.148",
+   "pd": "21.68"
+  },
+  "ketu-moon": {
+   "tone": "care",
+   "hi": "मन का दुख और धन हानि।",
+   "en": "Sorrow and loss of money.",
+   "jp": "18.149",
+   "pd": "21.69"
+  },
+  "ketu-mars": {
+   "tone": "care",
+   "hi": "घर में झगड़े, विरोधी और रोग।",
+   "en": "Quarrels at home, rivals and illness.",
+   "jp": "18.150",
+   "pd": "21.70"
+  },
+  "ketu-rahu": {
+   "tone": "care",
+   "hi": "अधिकारियों और चोरों का डर, बुरे लोगों से विवाद।",
+   "en": "Fear of authority and thieves, disputes with bad people.",
+   "jp": "18.151",
+   "pd": "21.71"
+  },
+  "ketu-jupiter": {
+   "tone": "good",
+   "hi": "पूजा, सरकार से मान, ज़मीन और संतान का सुख।",
+   "en": "Worship, honour from government, land and joy of children.",
+   "jp": "18.152",
+   "pd": "21.72"
+  },
+  "ketu-saturn": {
+   "tone": "care",
+   "hi": "मतभेद, परेशानी और जगह या पद में बदलाव।",
+   "en": "Differences, trouble and a change of place or position.",
+   "jp": "18.153",
+   "pd": "21.73"
+  },
+  "sun-rahu": {
+   "tone": "care",
+   "hi": "विरोधी बढ़ते हैं और मन परेशान रहता है।",
+   "en": "Rivals increase and the mind is troubled.",
+   "jp": "18.65",
+   "pd": "21.6"
+  },
+  "sun-ketu": {
+   "tone": "care",
+   "hi": "सेहत का ध्यान रखें; परेशानी बढ़ सकती है।",
+   "en": "Look after your health; troubles may grow.",
+   "jp": "18.69",
+   "pd": "21.10"
+  },
+  "moon-ketu": {
+   "tone": "care",
+   "hi": "अपनों और धन की हानि से सावधान।",
+   "en": "Guard against loss of money and distance from dear ones.",
+   "jp": "18.80",
+   "pd": "21.18"
+  },
+  "mars-ketu": {
+   "tone": "care",
+   "hi": "परेशानी का समय; सावधान रहें।",
+   "en": "A troubled time; take care.",
+   "jp": "18.90",
+   "pd": "21.26"
+  },
+  "mercury-ketu": {
+   "tone": "care",
+   "hi": "विरोधी बढ़ते हैं और हानि होती है।",
+   "en": "Rivals increase and there are losses.",
+   "jp": "18.135",
+   "pd": "21.58"
+  },
+  "jupiter-rahu": {
+   "tone": "care",
+   "hi": "रोग, परेशानी और आमदनी में कमी।",
+   "en": "Illness, trouble and reduced income.",
+   "jp": "18.119",
+   "pd": "21.47"
+  },
+  "saturn-rahu": {
+   "tone": "care",
+   "hi": "शरीर में पीड़ा; सेहत की जाँच कराएँ।",
+   "en": "Bodily pain; have your health checked.",
+   "jp": "18.130",
+   "pd": "21.55"
+  },
+  "saturn-ketu": {
+   "tone": "care",
+   "hi": "वात रोग और झगड़े।",
+   "en": "Wind disorders and quarrels.",
+   "jp": "18.125",
+   "pd": "21.50"
+  },
+  "venus-rahu": {
+   "tone": "mixed",
+   "hi": "धन लाभ, पर आग से सावधान।",
+   "en": "Gain of wealth, but beware of fire.",
+   "jp": "18.163",
+   "pd": "21.79"
+  },
+  "venus-ketu": {
+   "tone": "care",
+   "hi": "हानि और चोट से सावधान।",
+   "en": "Beware of loss and injury.",
+   "jp": "18.167",
+   "pd": "21.83"
   }
  }
 }

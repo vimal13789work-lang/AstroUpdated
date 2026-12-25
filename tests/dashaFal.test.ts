@@ -33,11 +33,15 @@ test('State follows house, dignity and combustion; every chart gets lines', () =
   assert.ok(seen.good > 100 && seen.weak > 100 && seen.mixed > 5);
 });
 
-test('Sub-period results: 40 pairs both texts agree on; disputed pairs and nodes stay empty', () => {
-  assert.equal(Object.keys(DASHA_RULES.antar).length, 40);
+test('Sub-period results: 65 pairs two texts agree on; disputed pairs stay empty', () => {
+  assert.equal(Object.keys(DASHA_RULES.antar).length, 65);
   assert.equal(antarFal('sun', 'mars'), null);
   assert.equal(antarFal('jupiter', 'venus'), null);
   assert.equal(antarFal('rahu', 'moon'), null);
   assert.equal(antarFal('saturn', 'venus')!.sv, '42.53');
-  for (const pair of Object.keys(DASHA_RULES.antar)) assert.ok(pair.split('-').every((p) => KEYS.slice(0, 7).includes(p as PlanetKey)) && new Set(pair.split('-')).size === 2, pair);
+  assert.equal(antarFal('rahu', 'rahu')!.jp, '18.97');
+  for (const [pair, r] of Object.entries(DASHA_RULES.antar)) {
+    assert.ok(pair.split('-').every((p) => KEYS.includes(p as PlanetKey)), pair);
+    assert.equal(Boolean(r.jp), /rahu|ketu/.test(pair), pair);
+  }
 });

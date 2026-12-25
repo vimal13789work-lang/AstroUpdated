@@ -14,6 +14,8 @@ export interface BhaveshRow extends Part {
   lord: number;
   house: number;
   verse: number;
+  /** मानसागरी (अध्याय 2, भावेश फल) से मिलान: same मुख्य बात एक, opposite उल्टी (फल छिपता है), खाली तो वहाँ दूसरा विषय */
+  mansagari?: 'same' | 'opposite';
   benefic?: Part & { softens?: boolean };
   malefic?: Part;
 }
@@ -71,6 +73,7 @@ export interface BhaveshFal {
   planet: PlanetKey;
   house: number;
   verse: number;
+  mansagari?: 'same' | 'opposite';
   hi: string;
   en: string;
   gives: string[];
@@ -90,11 +93,13 @@ export function bhaveshFal(k: KundaliData): BhaveshFal[] {
     const planet = RASHI_LORD_KEY[(k.lagnaRashiIndex + i) % 12] as PlanetKey;
     const house = ((k.planets.find((p) => p.key === planet)!.rashiIndex - k.lagnaRashiIndex + 12) % 12) + 1;
     const row = bhaveshRow(lord, house);
+    if (row.mansagari === 'opposite')
+      return { lord, planet, house, verse: row.verse, mansagari: row.mansagari, hi: '', en: '', gives: [] as string[], lacks: [] as string[], share: falShare(strength[planet].shadbalaRatio) };
     const link = linkOf(k, planet);
     const extra = link === 'benefic' ? row.benefic : link === 'malefic' ? row.malefic : undefined;
     const softens = link === 'benefic' && row.benefic?.softens;
     return {
-      lord, planet, house, verse: row.verse,
+      lord, planet, house, verse: row.verse, mansagari: row.mansagari,
       hi: extra ? `${row.hi} ${extra.hi}` : row.hi, en: extra ? `${row.en} ${extra.en}` : row.en,
       gives: [...row.gives, ...(extra?.gives ?? [])], lacks: softens ? [] : [...row.lacks, ...(extra?.lacks ?? [])],
       share: falShare(strength[planet].shadbalaRatio),
