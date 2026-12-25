@@ -15,3 +15,6 @@ export const softValue = (v: number, good: number, mid: number) =>
 /** बारीक अंक से शब्द (वही बीच की सीमाएँ) */
 export const toneFromValue = (value: number): PlainTone => (value >= 0.7 ? 'good' : value >= 0.42 ? 'mixed' : 'care');
 export const gradeOf = (value: number): Grade => ({ tone: toneFromValue(clamp01(value)), value: clamp01(value) });
+
+const TONE_VALUE: Record<PlainTone, number> = { good: 1, mixed: 0.55, care: 0.15 };
+export const evidenceValue = (e: { tone: PlainTone; value?: number }): number => e.value ?? TONE_VALUE[e.tone];

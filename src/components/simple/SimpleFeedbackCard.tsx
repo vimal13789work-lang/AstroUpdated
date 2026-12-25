@@ -123,13 +123,13 @@ export const SimpleFeedbackCard: React.FC<{ city: CityLocation; today: Date; now
       )}
       <p className="text-xs leading-snug text-foreground/80">
         {formatDigits(
-          sum.learning
+          sum.total === 0
             ? isEn
-              ? `Right on ${sum.right} of ${sum.total} days so far. The shastras that were right for you now count more.`
-              : `अब तक ${sum.total} में से ${sum.right} दिन सही। जो शास्त्र आपके लिए सही रहे, उनका वज़न अब ज़्यादा है।`
+              ? 'Your answers are only a record. They do not change what the shastras say.'
+              : 'आपके जवाब सिर्फ़ रिकॉर्ड हैं, इनसे शास्त्र का नतीजा नहीं बदलता।'
             : isEn
-              ? `After ${sum.left} more answers the app starts learning which shastras are right for you.`
-              : `${sum.left} जवाब और मिलते ही ऐप सीखने लगेगी कि आपके लिए कौन सा शास्त्र सही रहता है।`,
+              ? `Right on ${sum.right} of ${sum.total} days so far. This is only a record; it does not change the result.`
+              : `अब तक ${sum.total} में से ${sum.right} दिन सही। यह सिर्फ़ रिकॉर्ड है, इससे नतीजा नहीं बदलता।`,
           numeralStyle,
         )}
       </p>

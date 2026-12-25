@@ -1,0 +1,50 @@
+/**
+ * कौन सा नियम कहाँ से है। `level`:
+ *  - verse   : श्लोक संख्या प्रकाशित पाठ से मिलाई गई
+ *  - chapter : ग्रंथ और अध्याय/प्रकरण; श्लोक संख्या अभी छपी पुस्तक से मिलानी बाकी
+ *  - modern  : 20वीं सदी की पद्धति या ऐप का अपना मेल, प्राचीन ग्रंथ का नियम नहीं
+ */
+export type SourceLevel = 'verse' | 'chapter' | 'modern';
+export interface ShastraSource { hi: string; en: string; level: SourceLevel }
+
+export const SOURCE_LEVEL_LABEL: Record<SourceLevel, readonly [string, string]> = {
+  verse: ['श्लोक मिलाया गया', 'Verse checked'],
+  chapter: ['अध्याय तक', 'Chapter only'],
+  modern: ['आधुनिक', 'Modern'],
+};
+
+/** सर्व-शास्त्र कार्ड के 14 शास्त्र */
+export const SHASTRA_SOURCE: Record<string, ShastraSource> = {
+  'parashari-dasha': { hi: 'बृहत् पाराशर होरा शास्त्र, अध्याय 46-47 (दशा)', en: 'BPHS ch. 46-47 (dashas)', level: 'chapter' },
+  'gochar-sav': { hi: 'फलदीपिका (गोचर, वेध); बृहत् पाराशर होरा शास्त्र, अध्याय 66-70 (अष्टकवर्ग)', en: 'Phaladeepika (transits, vedha); BPHS ch. 66-70 (Ashtakavarga)', level: 'chapter' },
+  'panchang-muhurat': { hi: 'मुहूर्त चिन्तामणि, शुभाशुभ व नक्षत्र प्रकरण', en: 'Muhurta Chintamani', level: 'chapter' },
+  'kp-system': { hi: 'के. एस. कृष्णमूर्ति की पद्धति (20वीं सदी)', en: 'K.S. Krishnamurti’s system (20th century)', level: 'modern' },
+  'lal-kitab': { hi: 'लाल किताब (1939 से 1952)', en: 'Lal Kitab (1939 to 1952)', level: 'modern' },
+  jaimini: { hi: 'जैमिनी सूत्र; चर दशा की गिनती के. एन. राव की रीति से', en: 'Jaimini Sutras; Chara Dasha as taught by K.N. Rao', level: 'chapter' },
+  'nandi-nadi': { hi: 'नंदी नाड़ी परंपरा; अंक ऐप के अपने', en: 'Nandi Nadi tradition; scoring is the app’s own', level: 'modern' },
+  numerology: { hi: 'आधुनिक अंक ज्योतिष', en: 'Modern numerology', level: 'modern' },
+  'micro-timing': { hi: 'पंच पक्षी (तमिल सिद्ध परंपरा) और शिव स्वरोदय; अंक ऐप के अपने', en: 'Pancha Pakshi and Shiva Svarodaya; scoring is the app’s own', level: 'modern' },
+  hastarekha: { hi: 'सामुद्रिक परंपरा; फ़ोटो से पढ़ना और अंक ऐप के अपने', en: 'Samudrika tradition; photo reading and scoring are the app’s own', level: 'modern' },
+  angootha: { hi: 'अंगूठा नाड़ी परंपरा; फ़ोटो से पढ़ना और अंक ऐप के अपने', en: 'Thumb Nadi tradition; photo reading and scoring are the app’s own', level: 'modern' },
+  'samudrika-forehead': { hi: 'सामुद्रिक परंपरा; फ़ोटो से पढ़ना और अंक ऐप के अपने', en: 'Samudrika tradition; photo reading and scoring are the app’s own', level: 'modern' },
+  'ayur-jyotish': { hi: 'त्रिदोष आयुर्वेद से; कुंडली से मेल ऐप का अपना', en: 'Tridosha from Ayurveda; the chart mapping is the app’s own', level: 'modern' },
+  'global-vastu': { hi: 'दिशा-शूल मुहूर्त परंपरा से; लग्न से दिशा का मेल ऐप का अपना', en: 'Disha-shool from muhurta tradition; Lagna direction mapping is the app’s own', level: 'modern' },
+};
+
+/** इंजन के अंदर के मुख्य नियम */
+export const RULE_SOURCES: { ruleHi: string; ruleEn: string; source: ShastraSource }[] = [
+  { ruleHi: 'मंगल दोष: लग्न से 1, 4, 7, 8, 12, शुभ दृष्टि या युति न हो तभी', ruleEn: 'Mangal dosha: houses 1, 4, 7, 8, 12 from Lagna without benefic aspect or conjunction', source: { hi: 'बृ.पा.हो.शा. 80.47', en: 'BPHS 80.47', level: 'verse' } },
+  { ruleHi: 'दोनों मांगलिक हों तो दोष कटता है', ruleEn: 'The dosha cancels when both partners have it', source: { hi: 'बृ.पा.हो.शा. 80.48-49', en: 'BPHS 80.48-49', level: 'verse' } },
+  { ruleHi: 'शनि, मंगल, गुरु की विशेष दृष्टि के अंश', ruleEn: 'Special aspects of Saturn, Mars and Jupiter by degree', source: { hi: 'बृ.पा.हो.शा. 26.9-12', en: 'BPHS 26.9-12', level: 'verse' } },
+  { ruleHi: 'ग्रह युद्ध: बल का अंतर विजेता में जुड़ता, हारे में घटता है', ruleEn: 'Planetary war: the strength gap is added to the winner and taken from the loser', source: { hi: 'बृ.पा.हो.शा. 27.20', en: 'BPHS 27.20', level: 'verse' } },
+  { ruleHi: 'षड्बल के छह बल', ruleEn: 'The six strengths (Shadbala)', source: { hi: 'बृ.पा.हो.शा., अध्याय 27', en: 'BPHS ch. 27', level: 'chapter' } },
+  { ruleHi: 'विंशांश (D20) की गिनती', ruleEn: 'Counting of D20', source: { hi: 'बृ.पा.हो.शा. 6.17', en: 'BPHS 6.17', level: 'verse' } },
+  { ruleHi: 'अक्षवेदांश (D45) की गिनती', ruleEn: 'Counting of D45', source: { hi: 'बृ.पा.हो.शा. 6.31', en: 'BPHS 6.31', level: 'verse' } },
+  { ruleHi: 'बाकी वर्ग कुंडलियाँ', ruleEn: 'The other divisional charts', source: { hi: 'बृ.पा.हो.शा., अध्याय 6', en: 'BPHS ch. 6', level: 'chapter' } },
+  { ruleHi: 'विपरीत राजयोग: 6-8-12 के स्वामी वहीं हों और दूसरे ग्रहों से न जुड़ें', ruleEn: 'Vipareeta Rajayoga: lords of 6, 8, 12 there and unconnected with others', source: { hi: 'उत्तर कालामृत 4.22', en: 'Uttara Kalamrita 4.22', level: 'verse' } },
+  { ruleHi: 'नीच भंग: नीच या उच्च राशि का स्वामी लग्न या चन्द्र से केंद्र में', ruleEn: 'Neecha Bhanga: lord of the debilitation or exaltation sign in a kendra from Lagna or Moon', source: { hi: 'फलदीपिका 7.26', en: 'Phaladeepika 7.26', level: 'verse' } },
+  { ruleHi: 'नीच भंग राजयोग के लिए कम से कम दो नियम', ruleEn: 'At least two rules for a Neecha Bhanga Rajayoga', source: { hi: 'आधुनिक ज्योतिषियों की सावधानी', en: 'A modern precaution', level: 'modern' } },
+  { ruleHi: 'विवाह लग्न शुद्धि, गुरु-शुक्र अस्त, गृह प्रवेश व भूमि पूजन के लग्न', ruleEn: 'Marriage lagna purity, Jupiter/Venus asta, griha pravesh and bhoomi pujan lagnas', source: { hi: 'मुहूर्त चिन्तामणि, विवाह व गृहप्रवेश प्रकरण', en: 'Muhurta Chintamani, Vivaha and Grihapravesha chapters', level: 'chapter' } },
+  { ruleHi: 'सर्वार्थ सिद्धि योग', ruleEn: 'Sarvartha Siddhi Yoga', source: { hi: 'मुहूर्त चिन्तामणि, शुभाशुभ प्रकरण', en: 'Muhurta Chintamani', level: 'chapter' } },
+  { ruleHi: 'नतीजे में दशा का मत दो गिनना', ruleEn: 'Counting the dasha vote twice in the result', source: { hi: 'ऐप का अपना नियम; क्रम पाराशरी का', en: 'The app’s own rule, following the Parashari order', level: 'modern' } },
+];

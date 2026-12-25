@@ -284,6 +284,10 @@ const BIOMETRIC_SYSTEM_IDS = new Set([
   'shastra-face',
 ]);
 
+/**
+ * जन्म समय और स्कैन की गुणवत्ता से वज़न घटता है। "सही निकला" वाले जवाब वज़न नहीं बदलते:
+ * वे सिर्फ़ रिकॉर्ड हैं, क्योंकि शास्त्र का नियम किसी की पसंद से नहीं बदलता।
+ */
 export function getCalibratedShastraWeight(
   systemId: string,
   baseWeight: number,
@@ -293,7 +297,6 @@ export function getCalibratedShastraWeight(
   }
 ): number {
   const normalizedId = systemId.toLowerCase();
-  const userFactor = getShastraCalibrationMultiplier(normalizedId);
 
   let confidenceFactor = 1.0;
   if (TIME_SENSITIVE_SYSTEM_IDS.has(normalizedId)) {
@@ -312,7 +315,7 @@ export function getCalibratedShastraWeight(
     confidenceFactor *= 0.72;
   }
 
-  return Math.max(0.05, Number((baseWeight * userFactor * confidenceFactor).toFixed(3)));
+  return Math.max(0.05, Number((baseWeight * confidenceFactor).toFixed(3)));
 }
 
 export interface ConflictNarrativeInputItem {

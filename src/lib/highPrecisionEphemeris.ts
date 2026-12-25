@@ -97,7 +97,7 @@ export function getIAU2000BNutation(jd: number): {
  * J2000 reference offsets relative to Mean True Lahiri (Chitrapaksha):
  *  - lahiri: 23°51'25.5" (Swiss Ephemeris SE_SIDM_LAHIRI)
  *  - true_citra: ~23°50'30" (-0°00'56" from Lahiri, fixed Spica 180°00')
- *  - pushya_paksha: ~24°50'44" (+0°59'19" from Lahiri, Delta Cancri 106°00')
+ *  - pushya_paksha: ~22°43'24" (-1°07'48" from Lahiri, Delta Cancri 106°00'; Swiss Ephemeris SE_SIDM_TRUE_PUSHYA)
  *  - kp (Krishnamurti): ~23°45'08" (-0°05'49" from Lahiri)
  *  - raman: ~22°24'38" (-1°26'47" from Lahiri)
  *  - fagan_bradley: ~24°44'15" (+0°53'00" from Lahiri)
@@ -132,7 +132,7 @@ export function getTrueLahiriAyanamsa(
           : system === 'true_citra'
             ? -0.0155
             : system === 'pushya_paksha'
-              ? 0.9885
+              ? -1.13
               : system === 'custom'
                 ? customOffset
                 : 0;

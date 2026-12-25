@@ -5,6 +5,8 @@ import { formatDigits } from '../../lib/numeralUtils';
 export interface SmallResultPillProps {
   /** The calculated percentage value (0 to 100). */
   percentage: number;
+  /** Shown in place of the percentage when the result is a rule-based verdict, not a measured score. */
+  valueText?: string;
   /** Label text (defaults to 'अनुकूलता' in Hindi, 'Favorability' in English). */
   label?: string;
   /** Tone category. Inferred from percentage if omitted. */
@@ -26,56 +28,11 @@ export interface SmallResultPillProps {
   className?: string;
 }
 
-/**
- * Generate transparent, context-aware reasoning when no explicit formula string is passed.
- */
-function resolveCalculationReason(
-  pct: number,
-  tone: 'good' | 'mixed' | 'caution' | 'neutral',
-  isEn: boolean
-): { reason: string; formula: string } {
-  if (pct >= 90) {
-    return {
-      reason: isEn
-        ? 'Supreme Auspiciousness: Natal planetary exaltation, own-house strength, or multi-point harmony adds +24% to +28% to the baseline, reflecting highest-tier constructive resonance.'
-        : 'परम शुभ / उच्च स्थिति: आधार मान (68%) में उच्च ग्रह, स्वक्षेत्री प्रभाव और त्रि-बिंदु ग्रह-मैत्री का पूर्ण योग (+24% से +28%) जुड़कर 90%+ का शीर्ष फलित बनता है।',
-      formula: isEn ? `Base 68% + Exaltation/Dual Ally (+${pct - 68}%) = ${pct}%` : `आधार 68% + उच्च/दोहरी मित्रता (+${pct - 68}%) = ${pct}%`,
-    };
-  }
-
-  if (pct >= 82) {
-    return {
-      reason: isEn
-        ? 'Classical Scoring Matrix: Base value (68%) plus +18% friendly planetary harmony yields 86% favorability. This indicates natural alliance between forces, supporting steady momentum and cooperative outcomes.'
-        : 'शास्त्रीय स्कोरिंग मैट्रिक्स: आधार मान (68%) में मित्र ग्रह (Friendly Planets) व शुभ भाव स्थिति का +18% योग जुड़कर अनुकूलता बनती है। यह स्थिति कार्य में सहज सहयोग, अनुकूल परिणाम और सकारात्मक प्रगति देती है।',
-      formula: isEn ? `Base 68% + Friendly Planetary Boost (+${pct - 68}%) = ${pct}%` : `आधार 68% + मित्र ग्रह योग (+${pct - 68}%) = ${pct}%`,
-    };
-  }
-
-  if (pct >= 75) {
-    return {
-      reason: isEn
-        ? 'Favorable Balance: Planetary friendship and supportive aspects add +10% to +14% to baseline, generating reliable, positive, and constructive life momentum.'
-        : 'शुभ व अनुकूल प्रभाव: ग्रहों की सामान्य मित्रता और सहयोगी दृष्टि का शुद्ध योग (+10% से +14%), जो दैनिक जीवन में संतुलित और सकारात्मक परिणाम देता है।',
-      formula: isEn ? `Base 68% + Ally Aspect (+${pct - 68}%) = ${pct}%` : `आधार 68% + सहयोगी दृष्टि (+${pct - 68}%) = ${pct}%`,
-    };
-  }
-
-  if (pct >= 62) {
-    return {
-      reason: isEn
-        ? 'Balanced / Neutral (Sama): Energies are neither direct allies nor adversaries. Results match conscious discipline, steady patience, and deliberate effort.'
-        : 'संतुलित / सम (Neutral): दोनों ऊर्जाएँ न तो अति-मित्र हैं न शत्रु। जीवन में प्रयास के अनुपात में परिणाम मिलता है; नियमितता व धैर्य ही सफलता की कुंजी है।',
-      formula: isEn ? `Neutral Baseline (68% ± 6%) = ${pct}%` : `सम / तटस्थ आधार मान = ${pct}%`,
-    };
-  }
-
-  return {
-    reason: isEn
-      ? 'Caution & Remedy Advised: Contrasting planetary natures or friction points reduce baseline by -12% to -20%. Practical remedies, mindful patience, and timing neutralize challenges.'
-      : 'सावधानी व उपाय आवश्यक: ग्रहों या अंकों में भिन्न प्रकृति या दृष्टि-दोष के कारण -12% से -20% का संशोधन। शास्त्रीय उपाय, संयम और सही मुहूर्त से इसे अनुकूल बनाया जा सकता है।',
-    formula: isEn ? `Base 68% - Frictional Adjustment (-${68 - pct}%) = ${pct}%` : `आधार 68% - ऊर्जा विरोधाभास (-${68 - pct}%) = ${pct}%`,
-  };
+/** What the colour means, when the caller gives no reason of its own. No formula is made up here. */
+function resolveCalculationReason(tone: 'good' | 'mixed' | 'caution' | 'neutral', isEn: boolean): string {
+  if (tone === 'good') return isEn ? 'Most of the rules checked here are favourable.' : 'यहाँ जाँचे गए ज़्यादातर नियम अनुकूल हैं।';
+  if (tone === 'caution') return isEn ? 'Most of the rules checked here ask for care.' : 'यहाँ जाँचे गए ज़्यादातर नियम सावधानी कहते हैं।';
+  return isEn ? 'Some rules checked here are favourable and some are not.' : 'यहाँ जाँचे गए कुछ नियम अनुकूल हैं और कुछ नहीं।';
 }
 
 /**
@@ -86,6 +43,7 @@ function resolveCalculationReason(
  */
 export const SmallResultPill: React.FC<SmallResultPillProps> = ({
   percentage,
+  valueText,
   label,
   tone: propTone,
   calculationReasonHi,
@@ -114,11 +72,11 @@ export const SmallResultPill: React.FC<SmallResultPillProps> = ({
 
   const displayLabel = label ?? (isEn ? 'Favorability' : 'अनुकूलता');
 
-  const defaultResolved = resolveCalculationReason(percentage, tone, isEn);
+  const defaultResolved = resolveCalculationReason(tone, isEn);
   const activeReason = isEn
-    ? calculationReasonEn || defaultResolved.reason
-    : calculationReasonHi || defaultResolved.reason;
-  const activeFormula = calculationFormula || defaultResolved.formula;
+    ? calculationReasonEn || defaultResolved
+    : calculationReasonHi || defaultResolved;
+  const activeFormula = calculationFormula;
 
   // Tone styling
   const toneClasses = {
@@ -233,8 +191,8 @@ export const SmallResultPill: React.FC<SmallResultPillProps> = ({
         aria-controls={pillId}
         title={
           isEn
-            ? `Click or hover to view exact calculation reason (${percentage}%)`
-            : `गणना विधि व तर्क देखने हेतु क्लिक या होवर करें (${fmt(percentage)}%)`
+            ? `Click or hover to view exact calculation reason (${valueText ?? `${percentage}%`})`
+            : `गणना विधि व तर्क देखने हेतु क्लिक या होवर करें (${valueText ? fmt(valueText) : `${fmt(percentage)}%`})`
         }
         className={`group inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border transition-all cursor-pointer select-none text-left ${toneClasses.pillBorder} ${toneClasses.pillBg} ${
           size === 'sm' ? 'text-[10px]' : 'text-[11px] py-1 px-2.5'
@@ -244,7 +202,7 @@ export const SmallResultPill: React.FC<SmallResultPillProps> = ({
           {displayLabel}
         </span>
         <span className={`font-mono font-bold tabular-nums ${toneClasses.pillPercent}`}>
-          {fmt(percentage)}%
+          {valueText ? fmt(valueText) : `${fmt(percentage)}%`}
         </span>
         <span
           className="material-symbols-outlined text-[13px] opacity-70 group-hover:opacity-100 transition-opacity"
@@ -311,7 +269,7 @@ export const SmallResultPill: React.FC<SmallResultPillProps> = ({
           <div className="flex items-center justify-between gap-2 bg-light-surface-container-low dark:bg-dark-surface-container-high/40 p-2 rounded">
             <div className="flex items-baseline gap-1">
               <span className="font-mono text-lg font-bold tabular-nums text-light-on-surface dark:text-dark-on-surface">
-                {fmt(percentage)}%
+                {valueText ? fmt(valueText) : `${fmt(percentage)}%`}
               </span>
               <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {displayLabel}
@@ -347,14 +305,14 @@ export const SmallResultPill: React.FC<SmallResultPillProps> = ({
               </span>
               <span>
                 {isEn
-                  ? '100% Deterministic Classical Math'
-                  : '१००% शास्त्रीय व गणितीय शुद्धता'}
+                  ? 'Calculated, not random'
+                  : 'गणना से, अंदाज़े से नहीं'}
               </span>
             </div>
             <p className="leading-snug">
               {isEn
-                ? 'This score is deterministically derived from planetary friendship, house dignities, and numerological reduction matrices—not a random figure.'
-                : 'यह मान किसी यादृच्छिक (random) अनुमान पर नहीं, बल्कि जातक की कुंडली, ग्रह-मैत्री चक्र व अंक-कंपन की शास्त्रीय गणना पर आधारित है।'}
+                ? 'The same birth details always give the same answer. It follows traditional rules and is not a scientifically proven forecast.'
+                : 'एक जैसे जन्म विवरण पर हमेशा एक ही उत्तर आता है। यह परंपरा के नियमों से है, वैज्ञानिक रूप से सिद्ध भविष्यवाणी नहीं।'}
             </p>
           </div>
         </div>

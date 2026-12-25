@@ -1,3 +1,4 @@
+import { toneFromValue } from '../../lib/softGrade';
 import { daySkyKundali } from '../../lib/daySky';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
@@ -125,6 +126,10 @@ interface LifeSphereDiagnostic {
   improvementStepsHi: string[];
   improvementStepsEn: string[];
 }
+
+/** अंक की जगह शब्द, उन्हीं सीमाओं से जिनसे नतीजा बनता है */
+const areaWord = (score: number, en: boolean): string =>
+  ({ good: ['अच्छा', 'Good'], mixed: ['मिला-जुला', 'Mixed'], care: ['सावधानी', 'Careful'] } as const)[toneFromValue(score / 100)][en ? 1 : 0];
 
 export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProps> = ({
   panchang,
@@ -811,9 +816,10 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
               percentage={overallCosmicIndex}
               label={isEn ? 'Cosmic Resonance' : 'समग्र जीवन शक्ति'}
               tone={combined.tone === 'care' ? 'caution' : combined.tone}
-              calculationReasonHi={`${combined.areas.map((x) => `${x.titleHi} ${x.score}`).join(' + ')} का औसत = ${overallCosmicIndex}`}
-              calculationReasonEn={`Average of ${combined.areas.map((x) => `${x.titleEn} ${x.score}`).join(' + ')} = ${overallCosmicIndex}`}
-              calculationFormula={`(${combined.areas.map((x) => x.score).join(' + ')}) / ${combined.areas.length} = ${overallCosmicIndex}%`}
+              valueText={areaWord(overallCosmicIndex, isEn)}
+              calculationReasonHi={`पाराशरी नियमों से हर हिस्सा: ${combined.areas.map((x) => `${x.titleHi} ${areaWord(x.score, false)}`).join(', ')}`}
+              calculationReasonEn={`By Parashari rules: ${combined.areas.map((x) => `${x.titleEn} ${areaWord(x.score, true)}`).join(', ')}`}
+              calculationFormula={isEn ? 'Other systems are shown as opinions, not added' : 'दूसरी पद्धतियाँ राय के रूप में, जोड़ी नहीं जातीं'}
               contextTitleHi="समग्र भविष्य विद्या सूचकांक"
               contextTitleEn="Master Cosmic Resilience Index"
               size="md"
@@ -1197,8 +1203,9 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
 
                   <SmallResultPill
                     percentage={sphere.score}
+                    valueText={areaWord(sphere.score, isEn)}
                     label={isEn ? 'Strength' : 'बल'}
-                    tone={sphere.score >= 82 ? 'good' : sphere.score <= 65 ? 'caution' : 'mixed'}
+                    tone={({ good: 'good', mixed: 'mixed', care: 'caution' } as const)[toneFromValue(sphere.score / 100)]}
                     contextTitleHi={sphere.titleHi}
                     contextTitleEn={sphere.titleEn}
                     showProgressBar={true}

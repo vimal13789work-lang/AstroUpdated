@@ -1,3 +1,5 @@
+import { YUDDHA_GRAHAS, yuddhaFirstWins } from './grahaYuddha';
+import { SARVARTHA_SIDDHI } from './muhuratYogas';
 import { NATURAL_FRIENDS as NAISARGIKA_FRIENDS, NATURAL_ENEMIES as NAISARGIKA_ENEMIES } from './grahaMaitri';
 import { attachShadbalaPlain, type PlainReading, withPlain } from './plainReading';
 /**
@@ -198,6 +200,7 @@ export interface PlanetShadbalaDetail {
   cheshtaBala: number; // Virupas
   naisargikaBala: number; // Virupas
   drikBala: number; // Virupas (can be negative or positive)
+  yuddhaBala: number; // ग्रह युद्ध: विजेता को +, हारे को - (युद्ध न हो तो 0)
   totalVirupas: number;
   totalRupas: number;
   requiredRupas: number;
@@ -333,7 +336,7 @@ function getVargaVirupas(
 }
 
 // Continuous Parashari Aspect (Drishti Pinda) from aspecting planet to target (0..60 Virupas)
-function calculateParashariDrishti(
+export function calculateParashariDrishti(
   aspectingPlanet: SevenGrahaKey,
   fromLon: number,
   toLon: number
@@ -357,19 +360,22 @@ function calculateParashariDrishti(
     base = 0;
   }
 
-  // Special Parashari Visesha Drishti enhancements
-  if (aspectingPlanet === 'mars') {
-    // 4th (90°..120°) and 8th (210°..240°) full 60 Virupas
-    if (angle >= 90 && angle <= 120) base = Math.max(base, 60 - Math.abs(angle - 105) * 0.6);
-    if (angle >= 210 && angle <= 240) base = Math.max(base, 60 - Math.abs(angle - 225) * 0.6);
+  // शनि, मंगल और गुरु की विशेष दृष्टि (बृ.पा.हो.शा. 26, श्लोक 9-12): ठीक 3/10, 4/8, 5/9 भाव पर पूरे 60
+  if (aspectingPlanet === 'saturn') {
+    if (angle >= 30 && angle < 60) base = (angle - 30) * 2;
+    else if (angle >= 60 && angle < 90) base = 60 - (angle - 60) / 2;
+    else if (angle >= 240 && angle < 270) base = 30 + (angle - 240);
+    else if (angle >= 270 && angle < 300) base = (300 - angle) * 2;
+  } else if (aspectingPlanet === 'mars') {
+    if (angle >= 60 && angle < 90) base = 15 + (angle - 60) * 1.5;
+    else if (angle >= 90 && angle < 120) base = 60 - (angle - 90);
+    else if (angle >= 180 && angle < 210) base = 60;
+    else if (angle >= 210 && angle < 240) base = 60 - (angle - 210);
   } else if (aspectingPlanet === 'jupiter') {
-    // 5th (120°..150°) and 9th (240°..270°) full 60 Virupas
-    if (angle >= 120 && angle <= 150) base = Math.max(base, 60 - Math.abs(angle - 135) * 0.6);
-    if (angle >= 240 && angle <= 270) base = Math.max(base, 60 - Math.abs(angle - 255) * 0.6);
-  } else if (aspectingPlanet === 'saturn') {
-    // 3rd (60°..90°) and 10th (270°..300°) full 60 Virupas
-    if (angle >= 60 && angle <= 90) base = Math.max(base, 60 - Math.abs(angle - 75) * 0.6);
-    if (angle >= 270 && angle <= 300) base = Math.max(base, 60 - Math.abs(angle - 285) * 0.6);
+    if (angle >= 90 && angle < 120) base = 45 + (angle - 90) / 2;
+    else if (angle >= 120 && angle < 150) base = 60 - (angle - 120) * 2;
+    else if (angle >= 210 && angle < 240) base = 45 + (angle - 210) / 2;
+    else if (angle >= 240 && angle < 270) base = Math.max(base, 60 - (angle - 240) * 2);
   }
 
   return Math.max(0, Math.min(60, base));
@@ -511,6 +517,7 @@ function calculateFullShadbalaCore(kundali: KundaliData): ShadbalaReport {
 
   // Precompute Ayana & Paksha so Sun/Moon Cheshta Bala can reference them accurately
   const detailsMap = {} as Record<SevenGrahaKey, PlanetShadbalaDetail>;
+  const rawTotals: Partial<Record<SevenGrahaKey, number>> = {};
 
   for (const key of SEVEN_GRAHAS) {
     const p = planetMap[key];
@@ -704,14 +711,6 @@ function calculateFullShadbalaCore(kundali: KundaliData): ShadbalaReport {
     }
     const drikBala = netDrishti / 4;
 
-    // Totals & Ishta/Kashta Phala
-    const totalVirupas =
-      sthanaBala + digBala + kalaBala + cheshtaBala + naisargikaBala + drikBala;
-    const totalRupas = totalVirupas / 60;
-    const requiredRupas = REQUIRED_SHADBALA_RUPAS[key];
-    const strengthRatio = totalRupas / requiredRupas;
-    const isShadbalaStrong = strengthRatio >= 1.0;
-
     // BPHS Ishta & Kashta Phala = geometric mean of Uchcha & Cheshta rays
     const ishtaPhala = Math.sqrt(
       Math.max(0, uchchaBala) * Math.max(0, cheshtaBala)
@@ -720,6 +719,52 @@ function calculateFullShadbalaCore(kundali: KundaliData): ShadbalaReport {
       Math.max(0, 60 - uchchaBala) * Math.max(0, 60 - cheshtaBala)
     );
 
+    detailsMap[key] = {
+      key,
+      nameHi: PLANET_NAMES_HI_MAP[key],
+      nameEn: PLANET_NAMES_EN_MAP[key],
+      symbol: PLANET_SYMBOLS[key],
+      sthanaBala: round1(sthanaBala),
+      digBala: round1(digBala),
+      kalaBala: round1(kalaBala),
+      cheshtaBala: round1(cheshtaBala),
+      naisargikaBala: round1(naisargikaBala),
+      drikBala: round1(drikBala),
+      yuddhaBala: 0,
+      totalVirupas: 0,
+      totalRupas: 0,
+      requiredRupas: REQUIRED_SHADBALA_RUPAS[key],
+      strengthRatio: 0,
+      isShadbalaStrong: false,
+      ishtaPhala: round1(ishtaPhala),
+      kashtaPhala: round1(kashtaPhala),
+      netIshtaBalance: round1(ishtaPhala - kashtaPhala),
+      rank: 1,
+      statusLabelHi: '',
+      statusLabelEn: '',
+    };
+    rawTotals[key] = sthanaBala + digBala + kalaBala + cheshtaBala + naisargikaBala + drikBala;
+  }
+
+  // ग्रह युद्ध: दोनों के षड्बल का अंतर विजेता में जुड़ता और हारे हुए से घटता है (बृ.पा.हो.शा. 27.20)
+  for (let i = 0; i < YUDDHA_GRAHAS.length; i++) {
+    for (let j = i + 1; j < YUDDHA_GRAHAS.length; j++) {
+      const a = YUDDHA_GRAHAS[i];
+      const b = YUDDHA_GRAHAS[j];
+      if (!planetMap[a] || !planetMap[b]) continue;
+      if (Math.abs(signedAngleDiff(planetMap[a].siderealLon, planetMap[b].siderealLon)) > 1) continue;
+      const gap = Math.abs((rawTotals[a] ?? 0) - (rawTotals[b] ?? 0));
+      const aWins = yuddhaFirstWins(a, b, birthJd);
+      detailsMap[a].yuddhaBala += aWins ? gap : -gap;
+      detailsMap[b].yuddhaBala += aWins ? -gap : gap;
+    }
+  }
+
+  for (const key of SEVEN_GRAHAS) {
+    const d = detailsMap[key];
+    if (!d) continue;
+    const totalVirupas = Math.max(0, (rawTotals[key] ?? 0) + d.yuddhaBala);
+    const strengthRatio = totalVirupas / 60 / d.requiredRupas;
     const statusLabelHi =
       strengthRatio >= 1.3
         ? 'अति बली (प्रचंड षड्बल)'
@@ -738,29 +783,13 @@ function calculateFullShadbalaCore(kundali: KundaliData): ShadbalaReport {
             ? 'Moderate Strength'
             : 'Below Threshold';
 
-    detailsMap[key] = {
-      key,
-      nameHi: PLANET_NAMES_HI_MAP[key],
-      nameEn: PLANET_NAMES_EN_MAP[key],
-      symbol: PLANET_SYMBOLS[key],
-      sthanaBala: round1(sthanaBala),
-      digBala: round1(digBala),
-      kalaBala: round1(kalaBala),
-      cheshtaBala: round1(cheshtaBala),
-      naisargikaBala: round1(naisargikaBala),
-      drikBala: round1(drikBala),
-      totalVirupas: round1(totalVirupas),
-      totalRupas: round2(totalRupas),
-      requiredRupas,
-      strengthRatio: round2(strengthRatio),
-      isShadbalaStrong,
-      ishtaPhala: round1(ishtaPhala),
-      kashtaPhala: round1(kashtaPhala),
-      netIshtaBalance: round1(ishtaPhala - kashtaPhala),
-      rank: 1,
-      statusLabelHi,
-      statusLabelEn,
-    };
+    d.yuddhaBala = round1(d.yuddhaBala);
+    d.totalVirupas = round1(totalVirupas);
+    d.totalRupas = round2(totalVirupas / 60);
+    d.strengthRatio = round2(strengthRatio);
+    d.isShadbalaStrong = strengthRatio >= 1;
+    d.statusLabelHi = statusLabelHi;
+    d.statusLabelEn = statusLabelEn;
   }
 
   const rankedList = Object.values(detailsMap).sort(
@@ -1313,17 +1342,6 @@ export interface SpecialMuhuratYogaReport {
   isMoonGandanta: boolean;
 }
 
-// Classical Sarvartha Siddhi Yoga table: weekday (0=Sun..6=Sat) -> 0-indexed Nakshatras (0=Ashwini..26=Revati)
-const SARVARTHA_SIDDHI_TABLE: Record<number, number[]> = {
-  0: [0, 7, 11, 12, 18, 20, 25], // Sun: Ashwini, Pushya, U.Phalguni, Hasta, Moola, U.Ashadha, U.Bhadrapada
-  1: [3, 4, 7, 16, 21], // Mon: Rohini, Mrigashira, Pushya, Anuradha, Shravana
-  2: [0, 2, 8, 20], // Tue: Ashwini, Krittika, Ashlesha, U.Ashadha
-  3: [2, 3, 4, 12, 16], // Wed: Krittika, Rohini, Mrigashira, Hasta, Anuradha
-  4: [0, 6, 7, 16, 26], // Thu: Ashwini, Punarvasu, Pushya, Anuradha, Revati
-  5: [0, 6, 16, 21, 26], // Fri: Ashwini, Punarvasu, Anuradha, Shravana, Revati
-  6: [3, 14, 21], // Sat: Rohini, Swati, Shravana
-};
-
 // Classical Amrit Siddhi Yoga pairs: weekday (0..6) -> 0-indexed Nakshatra
 const AMRIT_SIDDHI_PAIR: Record<number, number> = {
   0: 12, // Sun + Hasta
@@ -1346,7 +1364,7 @@ export function evaluateSpecialMuhuratYogas(
   const nakIdx = Math.floor(moonLon / (360 / 27)) % 27;
 
   // 1. Sarvartha Siddhi Yoga
-  const isSarvarthaSiddhi = (SARVARTHA_SIDDHI_TABLE[weekday] || []).includes(
+  const isSarvarthaSiddhi = (SARVARTHA_SIDDHI[weekday] || []).includes(
     nakIdx
   );
   if (isSarvarthaSiddhi) {

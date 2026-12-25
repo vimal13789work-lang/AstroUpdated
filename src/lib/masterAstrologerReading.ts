@@ -1176,16 +1176,12 @@ export function buildMasterAstrologerConsultation(params: {
     }
     if (p.isCombust) {
       stateTagsEn.push(
-        p.combustIntensity === 'cazimi'
-          ? 'Cazimi (heart of Sun — unusually luminous)'
-          : p.combustIntensity === 'deep'
+        p.combustIntensity === 'deep'
             ? 'Deeply Combust (overshadowed by Sun’s glare — results show inward before outward)'
             : 'Mildly Combust (slightly muted outward confidence)'
       );
       stateTagsHi.push(
-        p.combustIntensity === 'cazimi'
-          ? 'सूर्य-हृदय में अत्यंत तेजस्वी'
-          : p.combustIntensity === 'deep'
+        p.combustIntensity === 'deep'
             ? 'अत्यंत अस्त (सूर्य के समीप — बाहरी परिणाम देर से या भीतर की मेहनत से)'
             : 'आंशिक अस्त (बाहरी प्रभाव थोड़ा संकोची)'
       );

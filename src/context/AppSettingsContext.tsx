@@ -57,6 +57,9 @@ import type {
 import {
   type AyanamsaSystem,
   type LunarNodeMode,
+  type JaiminiSchool,
+  getJaiminiSchool,
+  setJaiminiSchool as persistJaiminiSchool,
   type PanchangRulesetConfig,
   getCustomAyanamsaOffsetDeg,
   getPanchangRuleset,
@@ -405,6 +408,8 @@ interface AppSettingsContextValue {
   customAyanamsaOffsetDeg: number;
   setCustomAyanamsaOffsetDeg: (offsetDeg: number) => void;
   lunarNodeMode: LunarNodeMode;
+  jaiminiSchool: JaiminiSchool;
+  setJaiminiSchool: (school: JaiminiSchool) => void;
   setLunarNodeMode: (mode: LunarNodeMode) => void;
   topocentricMoonEnabled: boolean;
   setTopocentricMoonEnabled: (enabled: boolean) => void;
@@ -494,6 +499,7 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   const [customAyanamsaOffsetDeg, setCustomAyanamsaOffsetDegState] = useState<number>(() =>
     getCustomAyanamsaOffsetDeg()
   );
+  const [jaiminiSchool, setJaiminiSchoolState] = useState<JaiminiSchool>(() => getJaiminiSchool());
   const [lunarNodeMode, setLunarNodeModeState] = useState<LunarNodeMode>(() =>
     getSelectedNodeMode()
   );
@@ -781,6 +787,12 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   const setLunarNodeMode = useCallback((mode: LunarNodeMode) => {
     persistSelectedNodeMode(mode);
     setLunarNodeModeState(getSelectedNodeMode());
+    setAstroEngineRevision((r) => r + 1);
+  }, []);
+
+  const setJaiminiSchool = useCallback((school: JaiminiSchool) => {
+    persistJaiminiSchool(school);
+    setJaiminiSchoolState(getJaiminiSchool());
     setAstroEngineRevision((r) => r + 1);
   }, []);
 
@@ -1480,6 +1492,8 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       setCustomAyanamsaOffsetDeg,
       lunarNodeMode,
       setLunarNodeMode,
+      jaiminiSchool,
+      setJaiminiSchool,
       topocentricMoonEnabled,
       setTopocentricMoonEnabled,
       panchangRuleset,
@@ -1562,6 +1576,8 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       setCustomAyanamsaOffsetDeg,
       lunarNodeMode,
       setLunarNodeMode,
+      jaiminiSchool,
+      setJaiminiSchool,
       topocentricMoonEnabled,
       setTopocentricMoonEnabled,
       panchangRuleset,

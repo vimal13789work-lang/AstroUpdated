@@ -373,6 +373,9 @@ export const MuhuratCalendarView: React.FC<MuhuratCalendarViewProps> = ({
                     <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
                       {entry.summaryHi}
                     </p>
+                    <p className="text-xs font-semibold text-light-tertiary dark:text-dark-tertiary leading-relaxed">
+                      ✓ {entry.checksHi.join(' · ')}
+                    </p>
                     <PlainMeaning reading={entry.plain} />
                   </div>
 

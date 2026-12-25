@@ -19,8 +19,12 @@ export type VargaChartId =
   | 'D10'
   | 'D12'
   | 'D16'
+  | 'D20'
   | 'D24'
+  | 'D27'
   | 'D30'
+  | 'D40'
+  | 'D45'
   | 'D60'
   | 'chalit';
 
@@ -125,6 +129,15 @@ export const VARGA_CHART_LIST: VargaChartMeta[] = [
       'प्रत्येक राशि के १६ भाग (१°५२′३०″)। वाहन, सुख-साधन और जीवन के भावनात्मक सुख-आनंद का सूक्ष्म मापक।',
   },
   {
+    id: 'D20',
+    shortLabelHi: 'D20 विंशांश',
+    titleHi: 'विंशांश कुंडली (D20 — उपासना)',
+    subtitleEn: 'D20 · Vimshamsha (Worship)',
+    domainHi: 'उपासना, भक्ति व साधना में प्रगति',
+    descriptionHi:
+      'प्रत्येक राशि के २० भाग (१°३०′ प्रति भाग)। चर राशि में मेष से, स्थिर में धनु से, द्विस्वभाव में सिंह से गिनती।',
+  },
+  {
     id: 'D24',
     shortLabelHi: 'D24 चतुर्विंशांश',
     titleHi: 'चतुर्विंशांश कुंडली (D24 — उच्च विद्या व ज्ञान)',
@@ -134,6 +147,15 @@ export const VARGA_CHART_LIST: VargaChartMeta[] = [
       'प्रत्येक राशि के २४ भाग (१°१५′ प्रति भाग)। विद्या, अकादमिक सिद्धि, शास्त्र-ज्ञान व बुद्धि की गहराई।',
   },
   {
+    id: 'D27',
+    shortLabelHi: 'D27 भांश',
+    titleHi: 'भांश कुंडली (D27 — बल व दुर्बलता)',
+    subtitleEn: 'D27 · Bhamsha (Strength)',
+    domainHi: 'स्वाभाविक बल, सहनशक्ति व कमज़ोरी',
+    descriptionHi:
+      'प्रत्येक राशि के २७ भाग (१°०६′४०″ प्रति भाग)। अग्नि राशि में मेष से, पृथ्वी में कर्क से, वायु में तुला से, जल में मकर से गिनती।',
+  },
+  {
     id: 'D30',
     shortLabelHi: 'D30 त्रिशांश',
     titleHi: 'त्रिशांश कुंडली (D30 — अरिष्ट व सुरक्षा)',
@@ -141,6 +163,24 @@ export const VARGA_CHART_LIST: VargaChartMeta[] = [
     domainHi: 'जीवन संकटों से रक्षा, स्वास्थ्य सतर्कता एवं चारित्रिक दृढ़ता',
     descriptionHi:
       'सम-विषम राशि अंश नियम से पंचतत्त्व ग्रहों द्वारा निर्मित। जीवन की चुनौतियों, स्वास्थ्य और आंतरिक संयम का विश्लेषण।',
+  },
+  {
+    id: 'D40',
+    shortLabelHi: 'D40 खवेदांश',
+    titleHi: 'खवेदांश कुंडली (D40 — शुभ-अशुभ फल)',
+    subtitleEn: 'D40 · Khavedamsha (Auspicious Effects)',
+    domainHi: 'जीवन के शुभ-अशुभ फल व मातृ पक्ष',
+    descriptionHi:
+      'प्रत्येक राशि के ४० भाग (०°४५′ प्रति भाग)। विषम राशि में मेष से, सम राशि में तुला से गिनती।',
+  },
+  {
+    id: 'D45',
+    shortLabelHi: 'D45 अक्षवेदांश',
+    titleHi: 'अक्षवेदांश कुंडली (D45 — चरित्र व समग्र फल)',
+    subtitleEn: 'D45 · Akshavedamsha (Character)',
+    domainHi: 'चरित्र, आचरण, पितृ पक्ष व समग्र फल',
+    descriptionHi:
+      'प्रत्येक राशि के ४५ भाग (०°४०′ प्रति भाग)। चर राशि में मेष से, स्थिर में सिंह से, द्विस्वभाव में धनु से गिनती।',
   },
   {
     id: 'D60',
@@ -416,6 +456,23 @@ export function getChaturvimshamshaRashiIndex(siderealLon: number): number {
   return (startSign + part) % 12;
 }
 
+/** राशि को `parts` बराबर हिस्सों में बाँटकर `start` से गिनती */
+function countedVarga(siderealLon: number, parts: number, startOf: (rashi: number) => number): number {
+  const lon = mod360(siderealLon);
+  const rashi = Math.floor(lon / 30) % 12;
+  const part = Math.min(parts - 1, Math.floor(((lon - rashi * 30) * parts) / 30));
+  return (startOf(rashi) + part) % 12;
+}
+
+/** D20 विंशांश: चर मेष, स्थिर धनु, द्विस्वभाव सिंह (बृ.पा.हो.शा. अध्याय 6, श्लोक 17) */
+export const getVimshamshaRashiIndex = (lon: number): number => countedVarga(lon, 20, (r) => [0, 8, 4][r % 3]);
+/** D27 भांश: अग्नि मेष, पृथ्वी कर्क, वायु तुला, जल मकर (बृ.पा.हो.शा. अध्याय 6) */
+export const getBhamshaRashiIndex = (lon: number): number => countedVarga(lon, 27, (r) => [0, 3, 6, 9][r % 4]);
+/** D40 खवेदांश: विषम मेष, सम तुला (बृ.पा.हो.शा. अध्याय 6) */
+export const getKhavedamshaRashiIndex = (lon: number): number => countedVarga(lon, 40, (r) => (r % 2 === 0 ? 0 : 6));
+/** D45 अक्षवेदांश: चर मेष, स्थिर सिंह, द्विस्वभाव धनु (बृ.पा.हो.शा. अध्याय 6, श्लोक 31) */
+export const getAkshavedamshaRashiIndex = (lon: number): number => countedVarga(lon, 45, (r) => [0, 4, 8][r % 3]);
+
 /** Classical Parashari D30 Trimshamsha sign */
 export function getTrimshamshaRashiIndex(siderealLon: number): number {
   const lon = mod360(siderealLon);
@@ -573,6 +630,14 @@ function getVargaRashiForLon(vargaId: VargaChartId, siderealLon: number): number
       return getDwadashamshaRashiIndex(siderealLon);
     case 'D16':
       return getShodashamshaRashiIndex(siderealLon);
+    case 'D20':
+      return getVimshamshaRashiIndex(siderealLon);
+    case 'D27':
+      return getBhamshaRashiIndex(siderealLon);
+    case 'D40':
+      return getKhavedamshaRashiIndex(siderealLon);
+    case 'D45':
+      return getAkshavedamshaRashiIndex(siderealLon);
     case 'D24':
       return getChaturvimshamshaRashiIndex(siderealLon);
     case 'D30':
@@ -760,6 +825,12 @@ function computeVargaChartCore(
   } else if (vargaId === 'D30') {
     insightHeadlineHi = `D30 त्रिशांश लग्न: ${lagnaRashiNameHi} · अरिष्ट सुरक्षा मापक`;
     insightBodyHi = `त्रिशांश के अनुसार केंद्र व त्रिकोण में ${kendraTrikona.length} ग्रह और ${strongInVarga.length} उच्च/स्वराशि ग्रह आपकी रोग-प्रतिरोधक क्षमता और संयमित चारित्रिक बल की रक्षा करते हैं।`;
+  } else if (vargaId === 'D20' || vargaId === 'D27' || vargaId === 'D40' || vargaId === 'D45') {
+    insightHeadlineHi = `${meta.shortLabelHi} लग्न: ${lagnaRashiNameHi} · ${strongInVarga.length} ग्रह उच्च/स्वराशि में`;
+    insightBodyHi =
+      strongInVarga.length > 0
+        ? `इस वर्ग में ${strongInVarga.map((p) => p.planet.nameHi).join(', ')} मज़बूत हैं, इसलिए ${meta.domainHi} के विषय में इन ग्रहों की दशा सहयोग देती है।`
+        : `इस वर्ग में कोई ग्रह उच्च या स्वराशि में नहीं है; ${meta.domainHi} के विषय में फल मुख्य कुंडली और दशा से देखें।`;
   } else if (vargaId === 'D60') {
     const beneficD60 = placements.filter((pl) => pl.shashtiamshaBenefic);
     const devataNames = placements

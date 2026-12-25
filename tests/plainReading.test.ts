@@ -386,7 +386,10 @@ test('Combined verdict joins the engines and moves when any of them moves', () =
   const strong = buildCombinedVerdict({ ...p, ashtakavargaReport: lift(38) });
   const weak = buildCombinedVerdict({ ...p, ashtakavargaReport: lift(18) });
   assert.ok(strong.score > weak.score);
-  assert.notEqual(strong.areas[0].plain.meaningHi, weak.areas[0].plain.meaningHi);
+  const base = (v: typeof strong) => v.areas[0].evidence.find((e) => e.id === 'base')!;
+  assert.equal(base(strong).tone, 'good');
+  assert.equal(base(weak).tone, 'care');
+  assert.ok(strong.areas[0].score > weak.areas[0].score);
 });
 
 test('Rashi psychology differs from chart to chart', () => {
@@ -407,7 +410,7 @@ test('PDF summary agrees with the screen and never repeats a line', () => {
   }
 });
 
-test('A real palm or thumb scan counts, belongs to one person, and a guess never counts', () => {
+test('A real palm or thumb scan is a separate opinion of one person, and a guess is never shown', () => {
   const store = new Map<string, string>();
   (globalThis as { localStorage?: unknown }).localStorage = {
     getItem: (k: string) => store.get(k) ?? null,
@@ -438,7 +441,12 @@ test('A real palm or thumb scan counts, belongs to one person, and a guess never
     assert.ok(none.areas.every((a) => a.evidence.every((e) => !['palm', 'thumb', 'face'].includes(e.id))));
     const strong = buildCombinedVerdict({ ...p, bodyScans: { palm: palm(92) as never } });
     const weak = buildCombinedVerdict({ ...p, bodyScans: { palm: palm(30) as never } });
-    assert.ok(strong.score > weak.score);
+    // स्कैन की राय दिखती है और हाथ के साथ बदलती है, पर नतीजा कुंडली से ही रहता है
+    assert.equal(strong.score, none.score);
+    assert.equal(weak.score, none.score);
+    const said = (v: typeof none) => JSON.stringify(v.areas.map((a) => a.evidence.find((e) => e.id === 'palm')));
+    assert.notEqual(said(strong), said(weak));
+    assert.ok(strong.areas.every((a) => a.evidence.filter((e) => e.id === 'palm').every((e) => e.opinion)));
     const thumb = buildCombinedVerdict({ ...p, bodyScans: { thumb: { primaryPattern: 'chakra', willpowerPct: 51, logicPct: 49, yavaScore: 80, yavaStatus: 'clear' } as never } });
     assert.ok(thumb.areas.find((a) => a.id === 'mind')?.evidence.some((e) => e.id === 'thumb'));
     assert.ok(thumb.areas.find((a) => a.id === 'money')?.evidence.some((e) => e.id === 'thumb'));

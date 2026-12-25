@@ -1,4 +1,4 @@
-/** भविष्यवाणी के नियम: आधे घंटे की जाँच, सही अंश, तीनों की सहमति, जवाबों से सीखना, जन्म समय की परख */
+/** भविष्यवाणी के नियम: आधे घंटे की जाँच, सही अंश, तीनों की सहमति, जवाब सिर्फ़ रिकॉर्ड, जन्म समय की परख */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { INDIAN_CITIES } from '../src/data/indianCities';
@@ -8,7 +8,7 @@ import { calculateAshtakavarga } from '../src/lib/ashtakavarga';
 import { evaluateAllShastrasForTimeSpan, todaySpan } from '../src/lib/allShastraTimeSpanEngine';
 import { degreeTransits } from '../src/lib/gocharDegree';
 import { readThreeSigns } from '../src/lib/threeSigns';
-import { learnedAreaShift, learnedMultipliers, type DayFeedback } from '../src/lib/dayFeedback';
+import { saveDayFeedback, loadDayFeedback } from '../src/lib/dayFeedback';
 import { calculateKPAstrology, kpShift } from '../src/lib/kpAstrologyEngine';
 import { calculateJaiminiCharaDasha } from '../src/lib/jaiminiSutramEngine';
 import { charaDashaAt, palmMeaning, rashiSees } from '../src/lib/shastraScores';
@@ -31,15 +31,18 @@ const person = (birthDateStr: string, birthTimeStr: string) => {
 };
 
 test('Not every day is a good day: verdicts really differ', () => {
-  const people = [['1990-05-15', '08:15'], ['1983-11-02', '21:40'], ['1972-08-09', '14:00'], ['2001-03-19', '03:30'], ['1966-01-08', '18:05'], ['1995-07-23', '11:50']].map(([d, t]) => person(d, t));
+  // लंबी दशा एक ही व्यक्ति को महीनों एक ही ओर रखती है, इसलिए कम दिन और ज़्यादा लोग
   const tiers: Record<string, number> = {};
-  for (const p of people) for (let i = 0; i < 40; i++) {
-    const t = p(new Date(2027, 0, 1 + i * 9)).verdictTier;
-    tiers[t] = (tiers[t] ?? 0) + 1;
+  for (let i = 0; i < 40; i++) {
+    const p = person(`${1950 + i}-${String(((i * 7) % 12) + 1).padStart(2, '0')}-${String(((i * 5) % 28) + 1).padStart(2, '0')}`, `${String((i * 11) % 24).padStart(2, '0')}:${String((i * 13) % 60).padStart(2, '0')}`);
+    for (let j = 0; j < 6; j++) {
+      const t = p(new Date(2027, 0, 1 + j * 61)).verdictTier;
+      tiers[t] = (tiers[t] ?? 0) + 1;
+    }
   }
   const good = (tiers['ati-uttam'] ?? 0) + (tiers.uttam ?? 0);
   assert.ok(good > 24 && good < 168, JSON.stringify(tiers));
-  assert.ok((tiers.savdhan ?? 0) > 12, JSON.stringify(tiers));
+  assert.ok((tiers.savdhan ?? 0) > 7, JSON.stringify(tiers));
 });
 
 test('Best time of a day never touches Rahu Kaal or another bad time', () => {
@@ -79,16 +82,24 @@ test('A sure answer needs dasha, transit and divisional charts to agree', () => 
   }
 });
 
-test('Weights move only after enough answers, slowly, and towards the shastra that was right', () => {
-  const day = (i: number, answer: DayFeedback['answer']): DayFeedback => ({
-    id: String(i), profileId: 'a', date: `2026-01-${i + 1}`, answer, told: 1, scores: { right: answer === 'yes' ? 80 : 30, wrong: answer === 'yes' ? 30 : 80, flat: 60 },
-  });
-  const list = Array.from({ length: 24 }, (_, i) => day(i, i % 2 ? 'yes' : 'worse'));
-  assert.deepEqual(learnedMultipliers(list.slice(0, 6)), {});
-  const early = learnedMultipliers(list.slice(0, 8));
-  const late = learnedMultipliers(list);
-  assert.ok(late.right > early.right && early.right > 1);
-  assert.ok(late.wrong < 1 && late.wrong >= 0.5 && late.right <= 1.75);
+test('Feedback is only a record: it never changes the result', () => {
+  const store = new Map<string, string>();
+  const g = globalThis as { localStorage?: unknown; window?: unknown };
+  const before = person('1990-05-15', '08:15')(new Date(2027, 3, 4));
+  g.localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+  g.window = { dispatchEvent: () => true };
+  try {
+    store.set('surya_panchang_active_family_id_v1', 'a');
+    for (let i = 0; i < 30; i++) saveDayFeedback({ profileId: 'a', date: `d${i}`, answer: 'worse', told: 1, scores: { 'parashari-dasha': 90, 'kp-system': 20 } });
+    assert.equal(loadDayFeedback('a').length, 30);
+    const after = person('1990-05-15', '08:15')(new Date(2027, 3, 4));
+    assert.equal(after.overallScore, before.overallScore);
+    assert.equal(after.verdictTier, before.verdictTier);
+    assert.deepEqual(after.domains.map((d) => d.tier), before.domains.map((d) => d.tier));
+  } finally {
+    delete g.localStorage;
+    delete g.window;
+  }
 });
 
 test('Birth time check uses the same dasha as the app and refuses random dates', () => {
@@ -129,8 +140,10 @@ test('Jaimini, KP and Nadi scores follow their own rules: they differ by person 
     }
   }
   for (const id of Object.keys(seen)) {
-    assert.ok(seen[id].size >= 8, `${id} gives only ${seen[id].size} values`);
-    assert.ok(moved[id] >= 8, `${id} hardly moves in three years (${moved[id]})`);
+    // केपी और जैमिनी अब तीन में से एक राय देते हैं (पक्ष, बीच, सावधानी); नाड़ी का अंक बारीक है
+    const fine = id === 'nandi-nadi';
+    assert.ok(seen[id].size >= (fine ? 8 : 2), `${id} gives only ${seen[id].size} values`);
+    assert.ok(moved[id] >= (fine ? 8 : 2), `${id} hardly moves in three years (${moved[id]})`);
   }
 });
 
@@ -182,12 +195,4 @@ test('Palm score comes from what the lines mean, not from how dark they are', ()
   const good = { lifeLine: 'deep-long', headLine: 'straight', heartLine: 'curved-up', fateLine: 'clear-saturn', signs: [] } as const;
   const weak = { lifeLine: 'chained', headLine: 'short-sharp', heartLine: 'straight-deep', fateLine: 'broken-shift', signs: ['island'] } as const;
   assert.ok(palmMeaning(good as never, [{ strength: 60 }]) > palmMeaning(weak as never, [{ strength: 95 }]) + 15);
-});
-
-test('Answers for one part of life correct only that part, and only after enough answers', () => {
-  const day = (i: number) => ({ id: String(i), profileId: 'x', date: String(i), answer: 'yes', told: 1, scores: {}, areas: { career: { told: 1, real: -1 } } }) as DayFeedback;
-  assert.deepEqual(learnedAreaShift([1, 2, 3].map(day)), {});
-  const s = learnedAreaShift(Array.from({ length: 20 }, (_, i) => day(i)));
-  assert.ok(s.career < -3 && s.career >= -8);
-  assert.equal(s.wealth, undefined);
 });

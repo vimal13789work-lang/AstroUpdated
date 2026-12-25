@@ -97,7 +97,6 @@ export function jaiminiNow(kundali: KundaliData, jaimini: JaiminiReport, at: Dat
 /* -------------------------------------------------------------------- केपी */
 
 /** [अच्छे भाव, रोकने वाले भाव] */
-export const KP_GENERAL: readonly [number[], number[]] = [[1, 2, 3, 6, 9, 10, 11], [8, 12]];
 export const KP_CAREER: readonly [number[], number[]] = [[2, 6, 10, 11], [5, 8, 9, 12]];
 
 /** ग्रह जिन भावों का कार्येश है, बल के क्रम से (A 4, B 3, C 2, D 1); -1..1 */
@@ -108,7 +107,7 @@ export function kpPromise(kp: KPAnalysisReport, key: PlanetKey, [good, bad]: rea
   ([[s.levelAHouses, 4], [s.levelBHouses, 3], [s.levelCHouses, 2], [s.levelDHouses, 1]] as const).forEach(([houses, w]) =>
     houses.forEach((h) => {
       if (good.includes(h)) yes += w;
-      else if (bad.includes(h)) no += w * 1.6;
+      else if (bad.includes(h)) no += w;
     })
   );
   return (yes - no) / Math.max(4, yes + no);
@@ -119,7 +118,7 @@ export function kpPromise(kp: KPAnalysisReport, key: PlanetKey, [good, bad]: rea
  * और गोचर का चन्द्र भी वैसे ही ग्रहों के नक्षत्र और उप में हो।
  */
 export function kpNow(
-  kundali: KundaliData, kp: KPAnalysisReport, lords: PlanetKey[], sky: KundaliData, houses: readonly [number[], number[]] = KP_GENERAL
+  kundali: KundaliData, kp: KPAnalysisReport, lords: PlanetKey[], sky: KundaliData, houses: readonly [number[], number[]] = KP_CAREER
 ): number {
   const shift = kpShift(kundali);
   const lonOf = (k: KundaliData, key: PlanetKey) => (k.planets.find((p) => p.key === key)?.siderealLon ?? 0) + kpShift(k);

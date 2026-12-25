@@ -9,6 +9,7 @@
  */
 
 import {
+  getJaiminiSchool,
   PLANET_NAMES_HI,
   RASHI_LORD_KEY,
   RASHI_NAMES_EN,
@@ -158,6 +159,7 @@ export function calculateJaiminiCharaDasha(
   currentAgeYears?: number
 ): CharaDashaPeriod[] {
   const lagnaSign = kundali.lagnaRashiIndex;
+  const school = getJaiminiSchool();
   // Standard K.N. Rao Chara Dasha progression direction depends on 9th house sign!
   const ninthSign = (lagnaSign + 8) % 12;
   const stepDir = DIRECT_PADA_SIGNS.has(ninthSign) ? 1 : -1;
@@ -189,10 +191,12 @@ export function calculateJaiminiCharaDasha(
       rawYears = distance; // 1..11 because distance != 0
     }
 
-    // Exaltation (+1 year, max 12) / Debilitation (-1 year, min 1) Jaimini adjustment
+    // दो परंपराएँ मिलाई नहीं जातीं: +1/-1 तभी जब सेटिंग में वह पद्धति चुनी हो
     let years = rawYears;
-    if (lordPlanet?.dignity === 'exalted') years = Math.min(12, years + 1);
-    else if (lordPlanet?.dignity === 'debilitated') years = Math.max(1, years - 1);
+    if (school === 'uchcha-neecha') {
+      if (lordPlanet?.dignity === 'exalted') years = Math.min(12, years + 1);
+      else if (lordPlanet?.dignity === 'debilitated') years = Math.max(1, years - 1);
+    }
 
     const startAge = cursorAge;
     const endAge = cursorAge + years;

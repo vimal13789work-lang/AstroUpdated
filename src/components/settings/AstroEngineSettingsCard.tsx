@@ -89,6 +89,8 @@ export const AstroEngineSettingsCard: React.FC<AstroEngineSettingsCardProps> = (
     setCustomAyanamsaOffsetDeg,
     lunarNodeMode,
     setLunarNodeMode,
+    jaiminiSchool,
+    setJaiminiSchool,
     topocentricMoonEnabled,
     setTopocentricMoonEnabled,
     panchangRuleset,
@@ -637,6 +639,33 @@ export const AstroEngineSettingsCard: React.FC<AstroEngineSettingsCardProps> = (
                 {isEn ? 'Instantaneous lunar orbit' : 'तात्कालिक कक्षीय स्थिति'}
               </div>
             </button>
+          </div>
+
+          <div className="flex flex-col gap-1.5" role="group" aria-label={isEn ? 'Jaimini Chara Dasha method' : 'जैमिनी चर दशा की पद्धति'}>
+            <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
+              {isEn ? 'Jaimini Chara Dasha method' : 'जैमिनी चर दशा की पद्धति'}
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              {([
+                ['kn-rao', 'के. एन. राव', 'K.N. Rao', 'गिनती जैसी है वैसी', 'Plain count of years'],
+                ['uchcha-neecha', 'उच्च-नीच सुधार', 'Exaltation rule', 'उच्च स्वामी +1, नीच -1 वर्ष', 'Exalted lord +1, debilitated -1'],
+              ] as const).map(([id, hi, en, noteHi, noteEn]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={jaiminiSchool === id}
+                  onClick={() => setJaiminiSchool(id)}
+                  className={`min-h-[44px] px-3 py-2 rounded-lg border text-left text-xs transition-colors ${
+                    jaiminiSchool === id
+                      ? 'border-light-primary dark:border-dark-primary bg-light-primary/10 dark:bg-dark-primary/15 font-semibold'
+                      : 'border-light-outline-variant dark:border-dark-outline-variant'
+                  }`}
+                >
+                  <div>{isEn ? en : hi}</div>
+                  <div className="text-[11px] opacity-75">{isEn ? noteEn : noteHi}</div>
+                </button>
+              ))}
+            </div>
           </div>
 
           <label className="flex items-center justify-between gap-3 p-3 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low cursor-pointer min-h-[44px]">
