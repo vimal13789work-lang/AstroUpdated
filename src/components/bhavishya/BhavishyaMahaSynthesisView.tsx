@@ -1,3 +1,4 @@
+import { expectedSwara } from '../../lib/swara';
 import { toneFromValue } from '../../lib/softGrade';
 import { daySkyKundali } from '../../lib/daySky';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -278,7 +279,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
   const thumbMeta = THUMB_PATTERNS[thumbPatternId];
 
 
-  const activeNostril = (Math.floor(nowMinutes / 60) % 2 === 0 ? 'left' : 'right') as 'left' | 'right';
+  const activeNostril = expectedSwara(nowMinutes, panchang).side;
   const swara = SWARA_VIGYAN_MAP[activeNostril];
 
 
@@ -1057,7 +1058,6 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
         <PrashnaQuestionPanel
           kundali={kundali}
           pakshiSchedule={pakshiSchedule}
-          activeNostril={activeNostril}
           city={panchang.city}
           languageMode={languageMode}
           onSaveToJournal={handleSaveToJournal}

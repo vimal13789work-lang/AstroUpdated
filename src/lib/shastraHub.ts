@@ -363,8 +363,8 @@ export const SHASTRAS: ShastraDef[] = [
       const s = computeDailyRealTimeSync(c.nowMinutes ?? 720, c.panchang);
       return {
         technicalHi: `${s.activeSwaraHi}, ${s.timeFormatted}`, technicalEn: `${s.activeSwaraEn}, ${s.timeFormatted}`,
-        plain: say('mixed', ['यह साँस की चाल से चलता है, जो हर घंटे बदलती मानी जाती है।', 'यह समय के हिसाब से अंदाज़ा है; असल में कौन-सी नाक से साँस चल रही है, खुद देख लें।', 'ज़रूरी काम से पहले दो मिनट धीमी साँस लें।'],
-          ['This follows the breath, said to change every hour.', 'It is an estimate from the clock; check your own breath.', 'Breathe slowly for two minutes before key work.']),
+        plain: say('mixed', ['शिव स्वरोदय के अनुसार साँस हर घंटे बदलती है; सूर्योदय का स्वर तिथि से तय होता है।', 'यह उसी क्रम का अंदाज़ा है; असल में कौन-सी नाक से साँस चल रही है, खुद देख लें।', 'ज़रूरी काम से पहले दो मिनट धीमी साँस लें।'],
+          ['Shiva Swarodaya says the breath changes every hour, starting at sunrise from a side set by the tithi.', 'This is that order, an estimate; check your own breath.', 'Breathe slowly for two minutes before key work.']),
       };
     },
   },

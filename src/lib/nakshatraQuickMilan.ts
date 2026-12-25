@@ -1,3 +1,4 @@
+import { GANA_POINTS, milanCancellations, navamshaOfMoon } from './milanRules';
 import { attachQuickMilanPlain, type PlainReading, withPlain } from './plainReading';
 import { AshtakootaItem, KootaStatus, MilanVerdictLevel } from './ashtakootaMilan';
 
@@ -145,12 +146,6 @@ const GANA_NAMES: { hi: string; en: string }[] = [
   { hi: 'देव', en: 'Deva (Divine)' },
   { hi: 'मनुष्य', en: 'Manushya (Human)' },
   { hi: 'राक्षस', en: 'Rakshasa (Fierce)' },
-];
-
-const GANA_MATRIX: number[][] = [
-  [6, 6, 1],
-  [5, 6, 0],
-  [0, 0, 6],
 ];
 
 const NADI_NAMES: { hi: string; en: string }[] = [
@@ -531,9 +526,34 @@ function calculateNakshatraQuickMilanCore(
   const gmStatus: KootaStatus =
     gm.score >= 4 ? 'uttam' : gm.score >= 3 ? 'madhyam' : 'dosh';
 
+  const cancel = milanCancellations({
+    p1,
+    p2,
+    lordScore: gm.score,
+    amshaLordScore: computeGrahaMaitri(
+      RASHI_TO_LORD_IDX[navamshaOfMoon(p1)],
+      RASHI_TO_LORD_IDX[navamshaOfMoon(p2)]
+    ).score,
+    taraScore,
+    vashyaScore,
+    sameNadi: p1.nadiIdx === p2.nadiIdx,
+  });
+
   // 6. Gana (6 pts)
-  const ganaScore = GANA_MATRIX[p1.ganaIdx][p2.ganaIdx];
-  const ganaParihar = ganaScore <= 1 && gm.score >= 4;
+  const ganaScore = GANA_POINTS[p1.ganaIdx][p2.ganaIdx];
+  const ganaParihar = ganaScore <= 1 && cancel.gana !== null;
+  const ganaRuleHi =
+    cancel.gana === 'rashi-lords'
+      ? 'राशि स्वामी एक ही हैं या आपस में मित्र हैं, इसलिए गण दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.33)।'
+      : cancel.gana === 'amsha-lords'
+      ? 'चन्द्र नवांश के स्वामी आपस में मित्र हैं, इसलिए गण दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.33)।'
+      : 'राशि या नक्षत्र एक है और दूसरा भेद मौजूद है, इसलिए गण दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.37)।';
+  const ganaRuleEn =
+    cancel.gana === 'rashi-lords'
+      ? 'The Moon-sign lords are the same or mutual friends, so Gana Dosha does not count (Muhurta Chintamani 6.33).'
+      : cancel.gana === 'amsha-lords'
+      ? 'The lords of the Moon’s navamshas are mutual friends, so Gana Dosha does not count (Muhurta Chintamani 6.33).'
+      : 'One of Rashi or Nakshatra is shared and the other differs, so Gana Dosha does not count (Muhurta Chintamani 6.37).';
   const ganaStatus: KootaStatus =
     ganaScore >= 5 ? 'uttam' : ganaParihar ? 'parihar' : 'dosh';
 
@@ -545,8 +565,23 @@ function calculateNakshatraQuickMilanCore(
   const isBhakootDoshRaw = isShadashtak || isDwirdwadash || isNavapancham;
   const bhakootScore = isBhakootDoshRaw ? 0 : 7;
   const bhakootSameLord = p1.lordIdx === p2.lordIdx;
-  const bhakootFriendlyLords = gm.score >= 4;
-  const bhakootParihar = isBhakootDoshRaw && (bhakootSameLord || bhakootFriendlyLords);
+  const bhakootParihar = isBhakootDoshRaw && cancel.bhakoot !== null;
+  const bhakootRuleHi =
+    cancel.bhakoot === 'tara-vashya'
+      ? 'नाड़ी दोष नहीं है, और दोनों ओर से तारा शुभ व राशि वश्य है, इसलिए भकूट दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.32)।'
+      : cancel.bhakoot === 'lords'
+      ? `राशि स्वामी (${p1.rashiLordHi}, ${p2.rashiLordHi}) ${bhakootSameLord ? 'एक ही हैं' : 'आपस में मित्र हैं'} और नाड़ी दोष नहीं है, इसलिए भकूट दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.32)।`
+      : !cancel.nadiClear
+      ? 'नाड़ी दोष होने पर भकूट का कोई परिहार लागू नहीं होता (मुहूर्त चिन्तामणि 6.32)।'
+      : `राशि स्वामी (${p1.rashiLordHi}, ${p2.rashiLordHi}) दोनों ओर से मित्र नहीं हैं, और तारा व वश्य भी साथ नहीं देते, इसलिए परिहार नहीं है।`;
+  const bhakootRuleEn =
+    cancel.bhakoot === 'tara-vashya'
+      ? 'There is no Nadi Dosha, both Taras are good and the signs are Vashya, so Bhakoot Dosha does not count (Muhurta Chintamani 6.32).'
+      : cancel.bhakoot === 'lords'
+      ? `The sign lords (${p1.rashiLordEn}, ${p2.rashiLordEn}) are ${bhakootSameLord ? 'the same' : 'mutual friends'} and there is no Nadi Dosha, so Bhakoot Dosha does not count (Muhurta Chintamani 6.32).`
+      : !cancel.nadiClear
+      ? 'With Nadi Dosha present, no Bhakoot cancellation applies (Muhurta Chintamani 6.32).'
+      : `The sign lords (${p1.rashiLordEn}, ${p2.rashiLordEn}) are not friends both ways, and Tara and Vashya do not help either, so there is no cancellation.`;
   const bhakootStatus: KootaStatus = !isBhakootDoshRaw
     ? 'uttam'
     : bhakootParihar
@@ -568,8 +603,21 @@ function calculateNakshatraQuickMilanCore(
     p1.nakshatraIndex === p2.nakshatraIndex &&
     p1.rashiIndex === p2.rashiIndex &&
     p1.pada !== p2.pada;
-  const nadiFullParihar = sameRashiDiffNak || sameNakDiffRashi;
-  const nadiPartialParihar = !nadiFullParihar && sameNakSameRashiDiffPada;
+  const nadiFullParihar = cancel.nadi;
+  const nadiRuleHi = sameRashiDiffNak
+    ? 'चन्द्र राशि एक है पर नक्षत्र अलग हैं, इसलिए नाड़ी दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.37)।'
+    : sameNakDiffRashi
+    ? 'नक्षत्र एक है पर चन्द्र राशि अलग है, इसलिए नाड़ी दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.37)।'
+    : sameNakSameRashiDiffPada
+    ? `नक्षत्र एक है पर चरण अलग हैं (${p1.pada} और ${p2.pada}), इसलिए नाड़ी दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.37)।`
+    : 'परिहार की कोई शर्त पूरी नहीं हुई: राशि और नक्षत्र दोनों अलग हैं, या चरण तक एक ही है।';
+  const nadiRuleEn = sameRashiDiffNak
+    ? 'Same Moon sign but different Nakshatras, so Nadi Dosha does not count (Muhurta Chintamani 6.37).'
+    : sameNakDiffRashi
+    ? 'Same Nakshatra but different Moon signs, so Nadi Dosha does not count (Muhurta Chintamani 6.37).'
+    : sameNakSameRashiDiffPada
+    ? `Same Nakshatra but different Padas (${p1.pada} and ${p2.pada}), so Nadi Dosha does not count (Muhurta Chintamani 6.37).`
+    : 'No cancellation applies: both sign and Nakshatra differ, or even the Pada is the same.';
   const nadiStatus: KootaStatus = !isSameNadi
     ? 'uttam'
     : nadiFullParihar
@@ -773,19 +821,19 @@ function calculateNakshatraQuickMilanCore(
         ganaScore >= 5
           ? 'दैनिक स्वभाव, संवेदनशीलता और जीवनशैली में मजबूत सामंजस्य है।'
           : ganaParihar
-          ? 'गण भिन्न होने के बावजूद प्रबल ग्रह मैत्री (≥४) से गण दोष का शास्त्रीय परिहार हो रहा है।'
+          ? ganaRuleHi
           : 'देव/मनुष्य और राक्षस गण के अंतर से प्रतिक्रिया शैली और सीमाओं में भिन्नता रह सकती है।',
       explanationEn:
         ganaScore >= 5
           ? 'Daily temperament, conflict response, and social rhythms harmonize cleanly.'
           : ganaParihar
-          ? 'Gana mismatch is classically mitigated because Graha Maitri is strong (≥ 4/5).'
+          ? ganaRuleEn
           : 'Contrasting Gana temperaments (e.g., Deva/Manushya vs Rakshasa) create differing emotional reflexes.',
       pariharNoteHi: ganaParihar
-        ? 'परिहार सक्रिय: चन्द्र राशि स्वामियों की मित्रता (ग्रह मैत्री ≥ ४) से गण दोष शांत माना जाता है।'
+        ? ganaRuleHi
         : null,
       pariharNoteEn: ganaParihar
-        ? 'Parihar active: Strong Moon-lord friendship (Graha Maitri ≥ 4) cancels classical Gana Dosha.'
+        ? ganaRuleEn
         : null,
     },
     {
@@ -823,23 +871,15 @@ function calculateNakshatraQuickMilanCore(
       explanationHi: !isBhakootDoshRaw
         ? 'चन्द्र राशियों का अंतर गृहस्थ समृद्धि, स्वास्थ्य और पारिवारिक विस्तार के लिए अत्यंत शुभ है।'
         : bhakootParihar
-        ? 'भकूट अंक ० होने पर भी राशि स्वामियों की समानता/मित्रता से भकूट दोष का परिहार मान्य है।'
+        ? bhakootRuleHi
         : 'चन्द्र राशियों में ६-८, २-१२ या ५-९ अंतर होने से भकूट दोष बन रहा है; विशेष विश्लेषण नीचे देखें।',
       explanationEn: !isBhakootDoshRaw
         ? 'Moon signs stand in an auspicious geometric axis supporting prosperity and family continuity.'
         : bhakootParihar
-        ? 'Raw Bhakoot is 0/7, yet same or friendly Moon-sign lords trigger classical Bhakoot cancellation.'
+        ? bhakootRuleEn
         : 'Moon signs fall on a challenging 6–8, 2–12, or 5–9 axis; inspect the Dosha panel below.',
-      pariharNoteHi: bhakootParihar
-        ? bhakootSameLord
-          ? `परिहार सक्रिय: दोनों राशियों के स्वामी समान (${p1.rashiLordHi}) होने से भकूट दोष भंग है।`
-          : 'परिहार सक्रिय: राशि स्वामियों में प्रबल ग्रह मैत्री (≥ ४) से भकूट दोष का निवारण होता है।'
-        : null,
-      pariharNoteEn: bhakootParihar
-        ? bhakootSameLord
-          ? `Parihar active: Both Moon signs share the same lord (${p1.rashiLordEn}), cancelling Bhakoot Dosha.`
-          : 'Parihar active: Strong Graha Maitri (≥ 4/5) between Moon lords cancels Bhakoot Dosha.'
-        : null,
+      pariharNoteHi: bhakootParihar ? bhakootRuleHi : null,
+      pariharNoteEn: bhakootParihar ? bhakootRuleEn : null,
     },
     {
       id: 'nadi',
@@ -859,44 +899,24 @@ function calculateNakshatraQuickMilanCore(
         ? 'शुभ नाड़ी'
         : nadiFullParihar
         ? 'नाड़ी परिहार'
-        : nadiPartialParihar
-        ? 'आंशिक परिहार (चरण भेद)'
         : 'नाड़ी दोष',
       statusLabelEn: !isSameNadi
         ? 'Clear (8/8)'
         : nadiFullParihar
         ? 'Cancelled (Parihar)'
-        : nadiPartialParihar
-        ? 'Partial Mitigation'
         : 'Nadi Dosha',
       explanationHi: !isSameNadi
         ? 'भिन्न नाड़ी (वात/पित्त/कफ पूरकता) — स्वास्थ्य, जीवनी शक्ति और संतति के लिए पूर्ण ८ गुण।'
         : nadiFullParihar
         ? 'समान नाड़ी होते हुए भी राशि/नक्षत्र भेद के कारण शास्त्रोक्त नाड़ी दोष परिहार लागू है।'
-        : nadiPartialParihar
-        ? 'समान नक्षत्र व राशि है परंतु चरण (पाद) भिन्न हैं — आंशिक परिहार माना जाता है।'
         : 'दोनों की नाड़ी समान होने से नाड़ी दोष बन रहा है; विस्तृत परिहार व उपाय नीचे देखें।',
       explanationEn: !isSameNadi
         ? 'Distinct Nadis (complementary dosha constitution) grant the full 8/8 for vitality and progeny.'
         : nadiFullParihar
         ? 'Same Nadi is classically cancelled under the distinct-Rashi or distinct-Nakshatra exception.'
-        : nadiPartialParihar
-        ? 'Same Nakshatra and Rashi but different Padas provide partial classical relief.'
         : 'Both share the same Nadi (0/8) — active Nadi Dosha requires careful evaluation.',
-      pariharNoteHi: nadiFullParihar
-        ? sameRashiDiffNak
-          ? 'परिहार सक्रिय: समान राशि परंतु भिन्न नक्षत्र होने से नाड़ी दोष भंग माना जाता है।'
-          : 'परिहार सक्रिय: समान नक्षत्र परंतु भिन्न राशि होने से नाड़ी दोष भंग माना जाता है।'
-        : nadiPartialParihar
-        ? 'आंशिक परिहार: एक ही नक्षत्र-राशि में भिन्न चरण (पाद) होने से दोष तीव्रता कम होती है।'
-        : null,
-      pariharNoteEn: nadiFullParihar
-        ? sameRashiDiffNak
-          ? 'Parihar active: Same Moon Rashi with different Nakshatras cancels Nadi Dosha.'
-          : 'Parihar active: Same Nakshatra in different Moon Rashis cancels Nadi Dosha.'
-        : nadiPartialParihar
-        ? 'Partial relief: Different Padas inside the same Nakshatra/Rashi reduce traditional severity.'
-        : null,
+      pariharNoteHi: nadiFullParihar ? nadiRuleHi : null,
+      pariharNoteEn: nadiFullParihar ? nadiRuleEn : null,
     },
   ];
 
@@ -935,22 +955,16 @@ function calculateNakshatraQuickMilanCore(
       ? 'clear'
       : nadiFullParihar
       ? 'cancelled'
-      : nadiPartialParihar
-      ? 'moderate'
       : 'high',
     statusLabelHi: !isSameNadi
       ? 'दोष मुक्त'
       : nadiFullParihar
       ? 'परिहार से भंग'
-      : nadiPartialParihar
-      ? 'आंशिक परिहार'
       : 'प्रबल दोष सक्रिय',
     statusLabelEn: !isSameNadi
       ? 'Clear'
       : nadiFullParihar
       ? 'Cancelled (Parihar)'
-      : nadiPartialParihar
-      ? 'Partial Relief'
       : 'Active High Dosha',
     pointsObtained: nadiScore,
     maxPoints: 8,
@@ -966,29 +980,9 @@ function calculateNakshatraQuickMilanCore(
       'Carries the highest weight (8/36). Occurs when both partners share the same Adi (Vata), Madhya (Pitta), or Antya (Kapha) Nadi.',
     impactDomainHi: 'जीवनी शक्ति, स्वास्थ्य संतुलन, वंश-वृद्धि एवं दीर्घकालीन ऊर्जा तालमेल',
     impactDomainEn: 'Vitality, physiological harmony, progeny & constitutional balance',
-    pariharApplied: nadiFullParihar || nadiPartialParihar,
-    pariharRuleHi: !isSameNadi
-      ? null
-      : sameRashiDiffNak
-      ? 'एकराशि भिन्ननक्षत्र परिहार: दोनों की चन्द्र राशि समान है पर नक्षत्र अलग हैं, अतः मुहूर्त चिंतामणि के अनुसार नाड़ी दोष भंग है।'
-      : sameNakDiffRashi
-      ? 'एकनक्षत्र भिन्नराशि परिहार: दोनों का नक्षत्र समान है पर चन्द्र राशि भिन्न है, अतः नाड़ी दोष स्वतः शांत है।'
-      : sameNakSameRashiDiffPada
-      ? 'चरण भेद आंशिक परिहार: एक ही नक्षत्र-राशि में पाद अलग हैं (पाद ' +
-        p1.pada +
-        ' बनाम ' +
-        p2.pada +
-        '), जिससे दोष का प्रभाव कम होता है।'
-      : 'कोई स्वतः परिहार शर्त लागू नहीं हुई (भिन्न राशि व भिन्न नक्षत्र में समान नाड़ी)।',
-    pariharRuleEn: !isSameNadi
-      ? null
-      : sameRashiDiffNak
-      ? 'Same Rashi + Different Nakshatra exception applies — classical texts declare Nadi Dosha cancelled.'
-      : sameNakDiffRashi
-      ? 'Same Nakshatra + Different Moon Rashi exception applies — Nadi Dosha is classically cancelled.'
-      : sameNakSameRashiDiffPada
-      ? `Different Pada partial relief (Pada ${p1.pada} vs Pada ${p2.pada}) reduces severity, though full chart review is advised.`
-      : 'No automatic cancellation triggered (different Rashis & different Nakshatras sharing the same Nadi).',
+    pariharApplied: nadiFullParihar,
+    pariharRuleHi: !isSameNadi ? null : nadiRuleHi,
+    pariharRuleEn: !isSameNadi ? null : nadiRuleEn,
     remediesHi: !isSameNadi
       ? ['किसी विशेष नाड़ी शांति उपाय की आवश्यकता नहीं है।']
       : [
@@ -1076,20 +1070,8 @@ function calculateNakshatraQuickMilanCore(
       ? 'Long-term vision, family planning & philosophical pacing'
       : 'Domestic prosperity, mutual growth & family harmony',
     pariharApplied: bhakootParihar,
-    pariharRuleHi: !isBhakootDoshRaw
-      ? null
-      : bhakootSameLord
-      ? `समान राशि स्वामी परिहार: दोनों राशियों के स्वामी ${p1.rashiLordHi} हैं — भकूट दोष पूर्णतः भंग है।`
-      : bhakootFriendlyLords
-      ? `ग्रह मैत्री परिहार: ${p1.rashiLordHi} और ${p2.rashiLordHi} के बीच मित्रता (ग्रह मैत्री ${gm.score}/५) से भकूट दोष शांत होता है।`
-      : `राशि स्वामी (${p1.rashiLordHi} बनाम ${p2.rashiLordHi}) में प्रबल मैत्री नहीं है, अतः भकूट परिहार लागू नहीं हुआ।`,
-    pariharRuleEn: !isBhakootDoshRaw
-      ? null
-      : bhakootSameLord
-      ? `Same Moon-sign lord (${p1.rashiLordEn}) cancels Bhakoot Dosha completely.`
-      : bhakootFriendlyLords
-      ? `Strong planetary friendship between ${p1.rashiLordEn} and ${p2.rashiLordEn} (Graha Maitri ${gm.score}/5) cancels Bhakoot Dosha.`
-      : `Moon lords (${p1.rashiLordEn} vs ${p2.rashiLordEn}) lack strong mutual friendship, so Bhakoot Dosha remains active.`,
+    pariharRuleHi: !isBhakootDoshRaw ? null : bhakootRuleHi,
+    pariharRuleEn: !isBhakootDoshRaw ? null : bhakootRuleEn,
     remediesHi: !isBhakootDoshRaw
       ? ['भकूट पूर्ण ७ अंक प्राप्त है; कोई उपाय आवश्यक नहीं।']
       : [
@@ -1152,13 +1134,13 @@ function calculateNakshatraQuickMilanCore(
     pariharRuleHi: !hasGanaMismatch
       ? null
       : ganaParihar
-      ? `ग्रह मैत्री परिहार: चन्द्र राशि स्वामियों की मैत्री (${gm.score}/५) प्रबल होने से गण दोष शांत माना जाता है।`
-      : 'ग्रह मैत्री ४ से कम होने के कारण स्वतः गण परिहार नहीं बन रहा है।',
+      ? ganaRuleHi
+      : 'राशि स्वामी या चन्द्र नवांश के स्वामी दोनों ओर से मित्र नहीं हैं, इसलिए परिहार नहीं है।',
     pariharRuleEn: !hasGanaMismatch
       ? null
       : ganaParihar
-      ? `Graha Maitri cancellation applies (${gm.score}/5) — friendly Moon lords harmonize temperament differences.`
-      : 'Graha Maitri is below 4/5, so classical Gana cancellation does not trigger.',
+      ? ganaRuleEn
+      : 'Neither the sign lords nor the Moon-navamsha lords are friends both ways, so there is no cancellation.',
     remediesHi: !hasGanaMismatch
       ? ['गण सामंजस्य उत्तम है; किसी उपाय की आवश्यकता नहीं।']
       : [
@@ -1182,18 +1164,23 @@ function calculateNakshatraQuickMilanCore(
   // 4. Yoni Vaira Dosha
   const isYoniEnemy = yoniScore === 0;
   const isYoniLow = yoniScore === 1;
+  const yoniCancelled = isYoniEnemy && vashyaScore >= 1;
   doshas.push({
     id: 'yoni-vaira',
     nameHi: 'योनि वैर दोष विश्लेषण',
     nameEn: 'Yoni Vaira (Compatibility) Analysis',
     category: 'ashtakoota',
-    status: isYoniEnemy ? 'high' : isYoniLow ? 'moderate' : 'clear',
-    statusLabelHi: isYoniEnemy
+    status: yoniCancelled ? 'cancelled' : isYoniEnemy ? 'high' : isYoniLow ? 'moderate' : 'clear',
+    statusLabelHi: yoniCancelled
+      ? 'परिहार से भंग'
+      : isYoniEnemy
       ? 'शत्रु योनि (वैर)'
       : isYoniLow
       ? 'अल्प मैत्री'
       : 'दोष मुक्त',
-    statusLabelEn: isYoniEnemy
+    statusLabelEn: yoniCancelled
+      ? 'Cancelled (Parihar)'
+      : isYoniEnemy
       ? 'Sworn Enemy Yoni'
       : isYoniLow
       ? 'Low Affinity'
@@ -1208,13 +1195,17 @@ function calculateNakshatraQuickMilanCore(
       'Across 14 animal Yonis, 7 sworn enemy pairs (Horse-Buffalo, Elephant-Lion, Sheep-Monkey, Serpent-Mongoose, Dog-Deer, Cat-Rat, Cow-Tiger) score 0/4.',
     impactDomainHi: 'दांपत्य आत्मीयता, सहज निकटता, शारीरिक-भावनात्मक लय',
     impactDomainEn: 'Intimate chemistry, instinctive comfort & affectionate rhythm',
-    pariharApplied: false,
-    pariharRuleHi: isYoniEnemy
-      ? 'यदि शुक्र और सप्तम भाव जन्मकुंडली में बली हों तथा ग्रह मैत्री ≥ ४ हो, तो व्यावहारिक प्रभाव कम होता है।'
-      : null,
-    pariharRuleEn: isYoniEnemy
-      ? 'Strong Venus, healthy 7th house in natal charts, and Graha Maitri ≥ 4 help moderate Yoni Vaira.'
-      : null,
+    pariharApplied: yoniCancelled,
+    pariharRuleHi: !isYoniEnemy
+      ? null
+      : yoniCancelled
+      ? 'दोनों राशियाँ वश्य हैं, इसलिए योनि का दोष नहीं माना जाता (अत्रि, पीयूषधारा 6.25-26 में)।'
+      : 'राशियाँ वश्य नहीं हैं, इसलिए परिहार नहीं है।',
+    pariharRuleEn: !isYoniEnemy
+      ? null
+      : yoniCancelled
+      ? 'The two signs are Vashya, so the Yoni fault does not count (Atri, quoted in Piyushadhara on 6.25-26).'
+      : 'The signs are not Vashya, so there is no cancellation.',
     remediesHi:
       !isYoniEnemy && !isYoniLow
         ? ['योनि सामंजस्य संतोषजनक है; किसी उपाय की आवश्यकता नहीं।']
@@ -1303,16 +1294,17 @@ function calculateNakshatraQuickMilanCore(
 
   // 6. Graha Maitri Dosha
   const isGrahaMaitriDosh = gm.score <= 1;
+  const gmCancelled = isGrahaMaitriDosh && !isBhakootDoshRaw;
   doshas.push({
     id: 'graha-maitri',
     nameHi: 'ग्रह मैत्री (राश्याधिपति) विश्लेषण',
     nameEn: 'Graha Maitri (Moon-Lord) Analysis',
     category: 'ashtakoota',
-    status: gm.score === 0 ? 'high' : isGrahaMaitriDosh ? 'moderate' : 'clear',
+    status: gmCancelled ? 'cancelled' : gm.score === 0 ? 'high' : isGrahaMaitriDosh ? 'moderate' : 'clear',
     statusLabelHi:
-      gm.score === 0 ? 'शत्रु स्वामित्व' : isGrahaMaitriDosh ? 'आंशिक विरोध' : 'दोष मुक्त',
+      gmCancelled ? 'परिहार से भंग' : gm.score === 0 ? 'शत्रु स्वामित्व' : isGrahaMaitriDosh ? 'आंशिक विरोध' : 'दोष मुक्त',
     statusLabelEn:
-      gm.score === 0 ? 'Mutual Enmity' : isGrahaMaitriDosh ? 'Partial Friction' : 'Clear',
+      gmCancelled ? 'Cancelled (Parihar)' : gm.score === 0 ? 'Mutual Enmity' : isGrahaMaitriDosh ? 'Partial Friction' : 'Clear',
     pointsObtained: gm.score,
     maxPoints: 5,
     subtypeHi: `${p1.rashiLordHi} × ${p2.rashiLordHi} (${gm.score}/५)`,
@@ -1323,13 +1315,17 @@ function calculateNakshatraQuickMilanCore(
       'Natural enmity between Moon-sign rulers yields 0–1/5 pts, affecting spontaneous mental rapport and also removing Bhakoot/Gana cancellations.',
     impactDomainHi: 'मित्रता, मानसिक शांति, निर्णय लेने की शैली व अहं संतुलन',
     impactDomainEn: 'Friendship, mental peace, decision-making & ego balance',
-    pariharApplied: false,
-    pariharRuleHi: isGrahaMaitriDosh
-      ? 'यदि जन्मकुंडली में बुध और चन्द्रमा शुभ दृष्ट हों तथा तात्कालिक मैत्री बनती हो, तो मानसिक तालमेल सुधरता है।'
-      : null,
-    pariharRuleEn: isGrahaMaitriDosh
-      ? 'Strong Mercury/Moon and temporary (Tatkalika) planetary friendship in full charts improve rapport.'
-      : null,
+    pariharApplied: gmCancelled,
+    pariharRuleHi: !isGrahaMaitriDosh
+      ? null
+      : gmCancelled
+      ? 'भकूट शुभ है, इसलिए राशि स्वामियों की शत्रुता का दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.33)।'
+      : 'भकूट शुभ नहीं है, इसलिए परिहार नहीं है।',
+    pariharRuleEn: !isGrahaMaitriDosh
+      ? null
+      : gmCancelled
+      ? 'Bhakoot is good, so the enmity of the sign lords does not count (Muhurta Chintamani 6.33).'
+      : 'Bhakoot is not good, so there is no cancellation.',
     remediesHi: !isGrahaMaitriDosh
       ? ['मानसिक मैत्री प्रबल है; किसी उपाय की आवश्यकता नहीं।']
       : [
@@ -1386,9 +1382,9 @@ function calculateNakshatraQuickMilanCore(
       ? `${p1.rajjuLabelEn} × ${p2.rajjuLabelEn}`
       : `${p1.rajjuLabelEn} (${RAJJU_LABELS[p1.rajjuGroup].bodyPartEn})`,
     shastricRuleHi:
-      '२७ नक्षत्रों को ५ रज्जु (पाद, कटि, नाभि, कंठ, शिरो) में बाँटा गया है। समान रज्जु होने पर रज्जु दोष माना जाता है; भिन्न आरोह-अवरोह क्रम में परिहार मिलता है।',
+      '२७ नक्षत्रों को ५ रज्जु (पाद, कटि, नाभि, कंठ, शिरो) में बाँटा गया है। समान रज्जु होने पर रज्जु दोष माना जाता है। पीयूषधारा इसे मालवा की रीति कहती है; यह बँटवारा अभी किसी छपे ग्रंथ से नहीं मिलाया गया। यह 36 गुणों में नहीं जुड़ता।',
     shastricRuleEn:
-      'The 27 Nakshatras map to 5 Rajju cords (Pada, Kati, Nabhi, Kantha, Shiro). Matching Rajju flags Rajju Dosha; opposite Aroha/Avaroha direction softens non-Shiro Rajju.',
+      'The 27 Nakshatras map to 5 Rajju cords (Pada, Kati, Nabhi, Kantha, Shiro). Matching Rajju flags Rajju Dosha; Piyushadhara calls it a custom of Malwa; this division has not yet been checked against a printed text. It is not part of the 36 points.',
     impactDomainHi: RAJJU_LABELS[p1.rajjuGroup].bodyPartHi,
     impactDomainEn: RAJJU_LABELS[p1.rajjuGroup].bodyPartEn,
     pariharApplied: rajjuMitigatedByPhase,
@@ -1444,18 +1440,14 @@ function calculateNakshatraQuickMilanCore(
       ? `${p1.nakshatraNameEn} ↔ ${p2.nakshatraNameEn} Vedha Pair`
       : 'No Vedha obstruction pair',
     shastricRuleHi:
-      'शास्त्रों में १३ विशिष्ट नक्षत्र युगलों (जैसे अश्विनी-ज्येष्ठा, भरणी-अनुराधा, रोहिणी-स्वाति आदि) को परस्पर वेधकारी माना गया है।',
+      'नक्षत्रों की कुछ जोड़ियाँ (जैसे अश्विनी-ज्येष्ठा, रोहिणी-स्वाति) आपस में वेध वाली मानी जाती हैं। नारद ने वेध को दस कूटों में गिना है, पर जोड़ियों की यह सूची अभी किसी छपे ग्रंथ से नहीं मिलाई गई। यह 36 गुणों में नहीं जुड़ता।',
     shastricRuleEn:
-      'Classical Muhurta texts identify 13 specific mutually obstructive Nakshatra pairs (e.g., Ashwini–Jyeshtha, Rohini–Swati, Hasta–Shatabhisha).',
+      'Certain Nakshatra pairs (such as Ashwini–Jyeshtha and Rohini–Swati) are held to obstruct each other. Narada names Vedha among ten kootas, but this list of pairs has not yet been checked against a printed text. It is not part of the 36 points.',
     impactDomainHi: 'आपसी विश्वास, अनावश्यक मनमुटाव व मानसिक अवरोध से सुरक्षा',
     impactDomainEn: 'Frictionless understanding & absence of chronic misunderstandings',
     pariharApplied: false,
-    pariharRuleHi: vedhaPresent
-      ? 'उच्च अष्टकूट स्कोर (≥ २४) तथा शुभ ग्रह मैत्री व गुरु-शुक्र बल होने पर वेध का प्रभाव काफी कम हो जाता है।'
-      : null,
-    pariharRuleEn: vedhaPresent
-      ? 'High overall Ashtakoota (≥ 24/36) plus strong Graha Maitri and natal Jupiter/Venus cushion Vedha effects.'
-      : null,
+    pariharRuleHi: null,
+    pariharRuleEn: null,
     remediesHi: !vedhaPresent
       ? ['वेध दोष नहीं है; नक्षत्र स्तर पर मार्ग निर्बाध है।']
       : [

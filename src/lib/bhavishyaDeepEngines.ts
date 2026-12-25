@@ -12,6 +12,7 @@
  * - 50-Feature Master Synthesis Exporter
  */
 
+import { expectedSwara } from './swara';
 import {
   PLANET_NAMES_EN,
   PLANET_NAMES_HI,
@@ -562,7 +563,6 @@ export interface RealTimeSyncPlan {
   activitiesToAvoidEn: string;
   muhurtaSyncVerdictHi: string;
   muhurtaSyncVerdictEn: string;
-  resonancePct: number;
 }
 
 export function computeDailyRealTimeSync(
@@ -573,9 +573,8 @@ export function computeDailyRealTimeSync(
   const min = nowMinutes % 60;
   const timeFormatted = `${String(hr).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
 
-  // 60-minute alternating Swara cycle anchored to sunrise
-  const cycleIndex = Math.floor(nowMinutes / 60) % 2;
-  const isIda = cycleIndex === 0;
+  const swara = expectedSwara(nowMinutes, panchang);
+  const isIda = swara.side === 'left';
 
   const activeSwaraHi = isIda ? 'इड़ा नाड़ी (चन्द्र स्वर · बायाँ नथुना)' : 'पिंगला नाड़ी (सूर्य स्वर · दायाँ नथुना)';
   const activeSwaraEn = isIda ? 'Ida Nadi (Lunar Swara · Left Nostril)' : 'Pingala Nadi (Solar Swara · Right Nostril)';
@@ -587,24 +586,20 @@ export function computeDailyRealTimeSync(
     ? 'Cooling, gentle, creative, peace-building, and enduring tasks.'
     : 'Warming, dynamic, courageous, physical execution, and decisive action.';
 
+  // शिव स्वरोदय 102-109 (इड़ा) और 114-122 (पिंगला)
   const optimumActionHi = isIda
-    ? 'महत्वपूर्ण अध्ययन, समझौते, नई मित्रता, घर के शुभ कार्य, दीर्घकालिक योजनाएँ और शांत बातचीत।'
-    : 'कठिन शारीरिक श्रम, व्यायाम, भोजन-पाचन, साहसिक निर्णय, वाद-विवाद का समाधान और यात्रा आरंभ।';
+    ? 'विवाह, लंबी यात्रा, पढ़ाई की शुरुआत, गृह प्रवेश, व्यापार, मित्रता और शांति के काम'
+    : 'भोजन, स्नान, मेहनत और कसरत, सवारी, शास्त्र का अभ्यास और थोड़े समय के काम';
   const optimumActionEn = isIda
-    ? 'Strategic study, peaceful negotiations, creative writing, diplomatic deals, and long-term commitments.'
-    : 'High-intensity execution, workouts, difficult negotiations, digestion, and launching bold initiatives.';
+    ? 'marriage, long journeys, starting studies, entering a home, trade, friendship and peaceful work'
+    : 'meals, bathing, effort and exercise, riding or driving, study practice and short-term work';
+  const activitiesToAvoidHi = isIda ? 'पूर्व और उत्तर की ओर यात्रा शुरू करना (श्लोक 75)।' : 'दक्षिण और पश्चिम की ओर यात्रा शुरू करना (श्लोक 74)।';
+  const activitiesToAvoidEn = isIda ? 'Starting a journey to the east or north (verse 75).' : 'Starting a journey to the south or west (verse 74).';
 
-  const activitiesToAvoidHi = isIda
-    ? 'उग्र वाद-विवाद, भारी शारीरिक भार उठाना या अत्यधिक क्रोध प्रकट करना।'
-    : 'शांत चिंतन, सूक्ष्म कलात्मक कार्य या संवेदनशील बातचीत में जल्दबाज़ी करना।';
-  const activitiesToAvoidEn = isIda
-    ? 'Heated confrontations, overly heavy lifting, or displaying anger.'
-    : 'Delicate artistic tasks, meditative stillness, or rushing emotionally sensitive talks.';
-
-  const resonancePct = isIda ? 86 : 84;
-
-  const muhurtaSyncVerdictHi = `वर्तमान समय (${timeFormatted}) पर आपका '${activeSwaraHi}' सक्रिय है। ${swaraNatureHi} इस समय ${optimumActionHi} करने से शास्त्रीय रूप से ${resonancePct}% सफलता का योग बनता है।`;
-  const muhurtaSyncVerdictEn = `At current time (${timeFormatted}), your '${activeSwaraEn}' is dominant. Pacing high-impact work with ${optimumActionEn} achieves ${resonancePct}% natural alignment.`;
+  const dayHi = swara.weekdaySupports ? ' आज का वार भी इस स्वर के साथ है।' : '';
+  const dayEn = swara.weekdaySupports ? ' Today’s weekday supports it too.' : '';
+  const muhurtaSyncVerdictHi = `शिव स्वरोदय के क्रम से ${timeFormatted} पर ${activeSwaraHi} चलनी चाहिए।${dayHi} अपनी साँस देख लें; वही चल रही हो तो ये काम ठीक हैं: ${optimumActionHi}।`;
+  const muhurtaSyncVerdictEn = `By the order in Shiva Swarodaya, ${activeSwaraEn} should be flowing at ${timeFormatted}.${dayEn} Check your own breath; if it matches, this suits ${optimumActionEn}.`;
 
   return {
     currentMinuteOfDay: nowMinutes,
@@ -619,6 +614,5 @@ export function computeDailyRealTimeSync(
     activitiesToAvoidEn,
     muhurtaSyncVerdictHi,
     muhurtaSyncVerdictEn,
-    resonancePct,
   };
 }

@@ -15,13 +15,14 @@ export interface PakshiBirdMeta {
   natureEn: string;
 }
 
+/** तत्त्व शुक्ल पक्ष के; कृष्ण पक्ष में birdInPaksha() बदलता है */
 export const PAKSHI_BIRDS: Record<PakshiBirdId, PakshiBirdMeta> = {
   vulture: {
     id: 'vulture',
     nameHi: 'गृध्र (गरुड़)',
     nameEn: 'Vulture (Garuda)',
-    elementHi: 'पृथ्वी तत्त्व',
-    elementEn: 'Earth Element',
+    elementHi: 'अग्नि तत्त्व',
+    elementEn: 'Fire Element',
     natureHi: 'दूरदृष्टि, धैर्य और रणनीतिक योजना',
     natureEn: 'Strategic vision, patience, and high-altitude clarity',
   },
@@ -29,8 +30,8 @@ export const PAKSHI_BIRDS: Record<PakshiBirdId, PakshiBirdMeta> = {
     id: 'owl',
     nameHi: 'उलूक',
     nameEn: 'Owl',
-    elementHi: 'जल तत्त्व',
-    elementEn: 'Water Element',
+    elementHi: 'वायु तत्त्व',
+    elementEn: 'Air Element',
     natureHi: 'गूढ़ चिंतन, विश्लेषण और रात्रिकालीन एकाग्रता',
     natureEn: 'Deep analysis, quiet observation, and focused insight',
   },
@@ -38,8 +39,8 @@ export const PAKSHI_BIRDS: Record<PakshiBirdId, PakshiBirdMeta> = {
     id: 'crow',
     nameHi: 'काक',
     nameEn: 'Crow',
-    elementHi: 'अग्नि तत्त्व',
-    elementEn: 'Fire Element',
+    elementHi: 'पृथ्वी तत्त्व',
+    elementEn: 'Earth Element',
     natureHi: 'सतर्कता, संवाद, समन्वय और त्वरित अनुकूलन',
     natureEn: 'Alertness, communication, agility, and resourcefulness',
   },
@@ -47,8 +48,8 @@ export const PAKSHI_BIRDS: Record<PakshiBirdId, PakshiBirdMeta> = {
     id: 'cock',
     nameHi: 'कुक्कुट',
     nameEn: 'Rooster (Kukkuta)',
-    elementHi: 'वायु तत्त्व',
-    elementEn: 'Air Element',
+    elementHi: 'जल तत्त्व',
+    elementEn: 'Water Element',
     natureHi: 'प्रातःकालिक स्फूर्ति, साहस और कार्य-आरंभ',
     natureEn: 'Morning initiative, courage, and decisive activation',
   },
@@ -63,6 +64,21 @@ export const PAKSHI_BIRDS: Record<PakshiBirdId, PakshiBirdMeta> = {
   },
 };
 
+/** कृष्ण पक्ष के तत्त्व (पुलिप्पाणि, पृ. 123) */
+const KRISHNA_ELEMENT: Record<PakshiBirdId, readonly [string, string]> = {
+  vulture: ['पृथ्वी तत्त्व', 'Earth Element'],
+  owl: ['जल तत्त्व', 'Water Element'],
+  crow: ['अग्नि तत्त्व', 'Fire Element'],
+  cock: ['वायु तत्त्व', 'Air Element'],
+  peacock: ['आकाश तत्त्व', 'Ether Element'],
+};
+
+export function birdInPaksha(id: PakshiBirdId, isShukla: boolean): PakshiBirdMeta {
+  if (isShukla) return PAKSHI_BIRDS[id];
+  const [elementHi, elementEn] = KRISHNA_ELEMENT[id];
+  return { ...PAKSHI_BIRDS[id], elementHi, elementEn };
+}
+
 export interface PakshiActivityMeta {
   id: PakshiActivityId;
   nameHi: string;
@@ -74,6 +90,7 @@ export interface PakshiActivityMeta {
   intentMatch: Exclude<PakshiActivityId, 'die'> extends string ? PakshiIntentFilter[] : never;
 }
 
+/** बल 1, 4/5, 3/5, 2/5, 1/5 (पुलिप्पाणि, पृ. 46, 121) */
 export const PAKSHI_ACTIVITIES: Record<PakshiActivityId, PakshiActivityMeta> = {
   rule: {
     id: 'rule',
@@ -99,7 +116,7 @@ export const PAKSHI_ACTIVITIES: Record<PakshiActivityId, PakshiActivityMeta> = {
     id: 'walk',
     nameHi: 'गमन (सक्रिय गति)',
     nameEn: 'Walk (Active Flow)',
-    strengthPct: 55,
+    strengthPct: 60,
     tier: 'moderate',
     bestForHi: 'यात्रा, सामान्य संपर्क, पत्राचार व दैनिक नियमित कार्य',
     bestForEn: 'Travel, coordination, messaging, and routine tasks',
@@ -109,7 +126,7 @@ export const PAKSHI_ACTIVITIES: Record<PakshiActivityId, PakshiActivityMeta> = {
     id: 'sleep',
     nameHi: 'निद्रा (विश्राम अवस्था)',
     nameEn: 'Sleep (Low Drive)',
-    strengthPct: 25,
+    strengthPct: 40,
     tier: 'low',
     bestForHi: 'हल्के काम, पठन, समीक्षा व मानसिक विश्राम',
     bestForEn: 'Light review, reading, quiet solo prep, and recovery',
@@ -119,7 +136,7 @@ export const PAKSHI_ACTIVITIES: Record<PakshiActivityId, PakshiActivityMeta> = {
     id: 'die',
     nameHi: 'मरण (अंतःमौन / संयम)',
     nameEn: 'Stillness (Restraint)',
-    strengthPct: 10,
+    strengthPct: 20,
     tier: 'low',
     bestForHi: 'बड़े जोखिम या विवाद टालें; ध्यान, मौन व विश्राम चुनें',
     bestForEn: 'Avoid major commitments or friction; choose stillness and rest',
@@ -145,7 +162,8 @@ export function deriveBirthPakshi(
 }
 
 /**
- * पंच पक्षी की पारंपरिक सारणी, चार हालतों के लिए (शुक्ल/कृष्ण × दिन/रात)।
+ * पंच पक्षी की सारणी, चार हालतों के लिए (शुक्ल/कृष्ण × दिन/रात)।
+ * स्रोत: डॉ. यू.एस. पुलिप्पाणि, "Biorhythms of Natal Moon: Mysteries of Pancha Pakshi" (1993), पृ. 39-45, 115-120।
  * किसी याम में पक्षी की अवस्था = cycle[(weekday[वार] + birdStep × पक्षी + याम) mod 5]
  * हर याम उसी क्रम में पाँच छोटे हिस्सों में बँटता है; हिस्से की लंबाई उसकी अवस्था से तय होती है (144 मिनट के याम पर)।
  */
@@ -155,20 +173,28 @@ interface PakshiPattern {
   birdStep: number;
   /** छोटे हिस्सों में पक्षी किस क्रम से आते हैं */
   subBirdStep: number;
-  duration: Record<PakshiActivityId, number>;
 }
 
-const DAY_DURATION: Record<PakshiActivityId, number> = { rule: 24, eat: 30, walk: 30, sleep: 24, die: 36 };
-const NIGHT_DURATION: Record<PakshiActivityId, number> = { rule: 48, eat: 30, walk: 36, sleep: 18, die: 12 };
+/** छोटे हिस्सों के मिनट: शुक्ल पृ. 46, कृष्ण पृ. 120 और 134 */
+export const PAKSHI_SUB_MINUTES: Record<'shukla' | 'krishna', Record<'day' | 'night', Record<PakshiActivityId, number>>> = {
+  shukla: {
+    day: { eat: 30, walk: 36, rule: 48, sleep: 18, die: 12 },
+    night: { eat: 30, rule: 24, die: 36, walk: 30, sleep: 24 },
+  },
+  krishna: {
+    day: { eat: 48, die: 30, sleep: 12, rule: 18, walk: 36 },
+    night: { eat: 42, sleep: 18, walk: 42, die: 24, rule: 18 },
+  },
+};
 
 const PATTERNS: Record<'shukla' | 'krishna', Record<'day' | 'night', PakshiPattern>> = {
   shukla: {
-    day: { cycle: ['eat', 'walk', 'rule', 'sleep', 'die'], weekday: [0, 4, 0, 4, 3, 2, 1], birdStep: 1, subBirdStep: 1, duration: DAY_DURATION },
-    night: { cycle: ['die', 'walk', 'sleep', 'eat', 'rule'], weekday: [0, 1, 0, 1, 2, 3, 4], birdStep: 4, subBirdStep: 4, duration: NIGHT_DURATION },
+    day: { cycle: ['eat', 'walk', 'rule', 'sleep', 'die'], weekday: [0, 4, 0, 4, 3, 2, 1], birdStep: 1, subBirdStep: 1 },
+    night: { cycle: ['die', 'walk', 'sleep', 'eat', 'rule'], weekday: [0, 1, 0, 1, 2, 3, 4], birdStep: 4, subBirdStep: 4 },
   },
   krishna: {
-    day: { cycle: ['walk', 'eat', 'die', 'sleep', 'rule'], weekday: [0, 3, 0, 2, 4, 1, 3], birdStep: 2, subBirdStep: 3, duration: DAY_DURATION },
-    night: { cycle: ['eat', 'sleep', 'walk', 'die', 'rule'], weekday: [0, 3, 0, 1, 2, 4, 3], birdStep: 4, subBirdStep: 4, duration: NIGHT_DURATION },
+    day: { cycle: ['walk', 'eat', 'die', 'sleep', 'rule'], weekday: [0, 3, 0, 2, 4, 1, 3], birdStep: 2, subBirdStep: 3 },
+    night: { cycle: ['eat', 'sleep', 'walk', 'die', 'rule'], weekday: [0, 3, 0, 1, 2, 4, 3], birdStep: 4, subBirdStep: 4 },
   },
 };
 
@@ -197,21 +223,49 @@ export interface PakshiSubSlot {
   isCurrent: boolean;
 }
 
-const BIRD_DIRECTION_HI: Record<PakshiBirdId, string> = {
-  vulture: 'उत्तर दिशा (North)',
-  owl: 'पूर्व दिशा (East)',
-  crow: 'दक्षिण दिशा (South)',
-  cock: 'पश्चिम दिशा (West)',
-  peacock: 'ईशान / ऊर्ध्व (Northeast)',
+/** पक्षी जिस दिशा में सबसे बली है: शुक्ल पृ. 50, कृष्ण पृ. 122 */
+const BIRD_DIRECTION_HI: Record<'shukla' | 'krishna', Record<PakshiBirdId, string>> = {
+  shukla: {
+    vulture: 'पूर्व दिशा (East)',
+    owl: 'दक्षिण दिशा (South)',
+    crow: 'पश्चिम व वायव्य दिशा (West, North-west)',
+    cock: 'उत्तर व ईशान दिशा (North, North-east)',
+    peacock: 'मध्य (Middle)',
+  },
+  krishna: {
+    vulture: 'पूर्व दिशा (East)',
+    owl: 'उत्तर दिशा (North)',
+    crow: 'दक्षिण दिशा (South)',
+    cock: 'मध्य (Middle)',
+    peacock: 'पश्चिम दिशा (West)',
+  },
 };
 
-// क्रम में पास के दो पक्षी मित्र, बाकी दो शत्रु
-const BIRD_FRIENDSHIP: Record<PakshiBirdId, Record<PakshiBirdId, PakshiBirdRelation>> = {
-  vulture: { vulture: 'mitra', owl: 'mitra', crow: 'shatru', cock: 'shatru', peacock: 'mitra' },
-  owl: { vulture: 'mitra', owl: 'mitra', crow: 'mitra', cock: 'shatru', peacock: 'shatru' },
-  crow: { vulture: 'shatru', owl: 'mitra', crow: 'mitra', cock: 'mitra', peacock: 'shatru' },
-  cock: { vulture: 'shatru', owl: 'shatru', crow: 'mitra', cock: 'mitra', peacock: 'mitra' },
-  peacock: { vulture: 'mitra', owl: 'shatru', crow: 'shatru', cock: 'mitra', peacock: 'mitra' },
+/** मित्र पक्षी; बाकी दो शत्रु। शुक्ल पृ. 49, कृष्ण पृ. 121 */
+const MITRA_PAKSHI: Record<'shukla' | 'krishna', Record<PakshiBirdId, readonly PakshiBirdId[]>> = {
+  shukla: {
+    vulture: ['peacock', 'owl'],
+    owl: ['vulture', 'crow'],
+    crow: ['cock', 'owl'],
+    cock: ['crow', 'peacock'],
+    peacock: ['vulture', 'cock'],
+  },
+  krishna: {
+    vulture: ['peacock', 'crow'],
+    owl: ['crow', 'cock'],
+    crow: ['vulture', 'owl'],
+    cock: ['peacock', 'owl'],
+    peacock: ['vulture', 'cock'],
+  },
+};
+
+export const pakshiRelation = (isShukla: boolean, mine: PakshiBirdId, other: PakshiBirdId): PakshiBirdRelation =>
+  mine === other || MITRA_PAKSHI[isShukla ? 'shukla' : 'krishna'][mine].includes(other) ? 'mitra' : 'shatru';
+
+/** जिस वार को पक्षी पूरे दिन-रात मृत माना जाता है (0 = रवि): शुक्ल पृ. 57, कृष्ण पृ. 124 और 133 */
+const DYING_WEEKDAYS: Record<'shukla' | 'krishna', Record<PakshiBirdId, readonly number[]>> = {
+  shukla: { vulture: [4, 6], owl: [0, 5], crow: [1], cock: [2], peacock: [3] },
+  krishna: { vulture: [2], owl: [1], crow: [0], cock: [4, 6], peacock: [3, 5] },
 };
 
 const BIRD_RELATION_LABEL_HI: Record<PakshiBirdRelation, string> = {
@@ -243,6 +297,11 @@ export interface PanchapakshiSchedule {
   slots: PakshiYamaSlot[];
   currentSlot: PakshiYamaSlot;
   currentSubSlot?: PakshiSubSlot;
+  /** पूरे दिन और पूरी रात का शासक पक्षी: जो पहले याम में भोजन करता है (पृ. 56) */
+  dayRulingBird: PakshiBirdMeta;
+  nightRulingBird: PakshiBirdMeta;
+  /** आज आपका पक्षी पूरे दिन-रात मृत अवस्था में है */
+  isUserBirdDyingToday: boolean;
 }
 
 export function buildPanchapakshiSchedule(params: {
@@ -253,11 +312,12 @@ export function buildPanchapakshiSchedule(params: {
 }): PanchapakshiSchedule {
   const { panchang, janmaNakshatraIndex, birthIsShukla, nowMinutes } = params;
   const userBirdId = deriveBirthPakshi(janmaNakshatraIndex, birthIsShukla);
-  const userBird = PAKSHI_BIRDS[userBirdId];
   const userBirdIdx = BIRD_ORDER.indexOf(userBirdId);
 
   const isTodayShukla = panchang.pakshaHi.includes('शुक्ल');
-  const wIdx = ((panchang.weekdayIndex % 7) + 7) % 7;
+  const userBird = birdInPaksha(userBirdId, isTodayShukla);
+  // सूर्योदय से पहले पिछला वार ही चल रहा है
+  const wIdx = (panchang.weekdayIndex + (nowMinutes < panchang.sunriseMinutes ? 6 : 7)) % 7;
 
   const sunrise = panchang.sunriseMinutes;
   const sunset = panchang.sunsetMinutes;
@@ -275,6 +335,7 @@ export function buildPanchapakshiSchedule(params: {
 
   const addPeriod = (period: 'day' | 'night', from: number, yamaLen: number) => {
     const pattern = PATTERNS[isTodayShukla ? 'shukla' : 'krishna'][period];
+    const minutes = PAKSHI_SUB_MINUTES[isTodayShukla ? 'shukla' : 'krishna'][period];
     const label = (a: number, b: number) =>
       `${formatTimeShortHi(Math.round(a) % 1440)} – ${formatTimeShortHi(Math.round(b) % 1440)}`;
 
@@ -285,14 +346,14 @@ export function buildPanchapakshiSchedule(params: {
       const activityId = at(userBirdIdx);
       const rulingBirdId = BIRD_ORDER[[0, 1, 2, 3, 4].find((b) => at(b) === 'rule') ?? 0];
       const hora = resolveActiveHora(panchang, ((startM + endM) / 2) % 1440);
-      const relation = BIRD_FRIENDSHIP[userBirdId][rulingBirdId];
+      const relation = pakshiRelation(isTodayShukla, userBirdId, rulingBirdId);
 
       const first = pattern.cycle.indexOf(activityId);
       const subSlots: PakshiSubSlot[] = [];
       let cursor = startM;
       for (let j = 0; j < 5; j++) {
         const subId = pattern.cycle[(first + j) % 5];
-        const sEnd = j === 4 ? endM : cursor + (yamaLen * pattern.duration[subId]) / 144;
+        const sEnd = j === 4 ? endM : cursor + (yamaLen * minutes[subId]) / 144;
         subSlots.push({
           id: `${period}-${i + 1}-sub-${j + 1}`,
           subIndex: j + 1,
@@ -319,13 +380,16 @@ export function buildPanchapakshiSchedule(params: {
         isCurrent: normNow >= startM && normNow < endM,
         birdRelation: relation,
         birdRelationLabelHi: BIRD_RELATION_LABEL_HI[relation],
-        directionHi: BIRD_DIRECTION_HI[rulingBirdId],
+        directionHi: BIRD_DIRECTION_HI[isTodayShukla ? 'shukla' : 'krishna'][rulingBirdId],
         subSlots,
       });
     }
   };
   addPeriod('day', sunrise, dayYamaLen);
   addPeriod('night', sunset, nightYamaLen);
+
+  const firstEater = (period: 'day' | 'night') =>
+    PAKSHI_BIRDS[BIRD_ORDER[[0, 1, 2, 3, 4].find((b) => pakshiActivityAt(isTodayShukla, period, wIdx, b, 0) === 'eat') ?? 0]];
 
   const currentSlot = slots.find((s) => s.isCurrent) ?? slots[0];
   const currentSubSlot =
@@ -337,5 +401,8 @@ export function buildPanchapakshiSchedule(params: {
     slots,
     currentSlot,
     currentSubSlot,
+    dayRulingBird: firstEater('day'),
+    nightRulingBird: firstEater('night'),
+    isUserBirdDyingToday: DYING_WEEKDAYS[isTodayShukla ? 'shukla' : 'krishna'][userBirdId].includes(wIdx),
   };
 }

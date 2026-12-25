@@ -613,7 +613,6 @@ test('12. Vimshottari Level-4 Sookshma, Historical Year Range, Upapada Marriage,
     new Date('2026-06-01T12:00:00Z')
   );
   assert.equal(milan.extendedChecks?.length, 4);
-  assert.ok(milan.d9SynastrySummary && milan.d9SynastrySummary.scorePct >= 42 && milan.d9SynastrySummary.scorePct <= 98);
 
   // Panchapakshi 5 sub-slots (~28m Apahara) per Yama + Swarodaya Bird Friendship
   const panchang = calculateVedicPanchang(new Date(2026, 5, 1, 10, 0), DELHI);

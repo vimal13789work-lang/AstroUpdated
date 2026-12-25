@@ -113,20 +113,18 @@ export function evaluateUnifiedPrashnaQuestion(params: {
   seedNumber: number;
   kundali: KundaliData;
   pakshiSchedule: PanchapakshiSchedule;
-  activeNostril: 'left' | 'right';
   /** जिस पल सवाल पूछा और जिस जगह से; जन्म का शहर या चुनी हुई तारीख नहीं */
   askedAt: Date;
   city: CityLocation;
 }): UnifiedPrashnaResult {
-  const { question, topic, seedNumber, kundali, pakshiSchedule, activeNostril, askedAt, city } = params;
+  const { question, topic, seedNumber, kundali, pakshiSchedule, askedAt, city } = params;
 
   // 1. KP Horary 1-249
   const kpHorary = evaluateKPHorarySeed(seedNumber, city, askedAt, topic);
 
   // 4. Live Panch-Pakshi + Swara
   const birdPct = pakshiSchedule.currentSlot.activity.strengthPct;
-  const swaraAdj = activeNostril === 'left' ? 6 : 4;
-  const pakshiScore = clamp(Math.round(birdPct * 0.78 + 16 + swaraAdj), 25, 95);
+  const pakshiScore = birdPct;
 
   // उत्तर केपी से; पक्षी अलग राय है; रमल और शलाका आप खुद फेंकते या छूते हैं, इन्हें एक अंक में मिलाने का आधार किसी ग्रंथ में नहीं
   const unifiedScore = KP_ANSWER_SCORE[kpHorary.answer];

@@ -1,3 +1,4 @@
+import { NoBookNote } from '../common/NoBookNote';
 import React, { useMemo, useState } from 'react';
 import {
   resolveHanumanPrashna,
@@ -224,6 +225,11 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
             <RamShalakaBoard isEn={isEn} onPick={logShalaka} />
           ) : (
             <div className="flex flex-col gap-4">
+              <NoBookNote
+                isEn={isEn}
+                hi="1 से 49 अंकों वाली यह प्रश्नावली प्रचलित है, पर किसी छपी किताब में नहीं मिली। उत्तर ऐप के अपने शब्द हैं, और 49 अंकों पर सात ही उत्तर बारी-बारी आते हैं।"
+                en="This 1 to 49 oracle is popular, but we have not found it in a printed book. The answers are the app’s own, and seven answers repeat across the 49 numbers."
+              />
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 <span>
                   {isEn

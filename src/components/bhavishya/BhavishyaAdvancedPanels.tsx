@@ -115,7 +115,6 @@ const PRASHNA_TOPICS: {
 export const PrashnaQuestionPanel: React.FC<{
   kundali: KundaliData;
   pakshiSchedule: PanchapakshiSchedule;
-  activeNostril: 'left' | 'right';
   /** अभी जिस शहर का पंचांग चल रहा है: सवाल पूछने की जगह */
   city: CityLocation;
   languageMode: AppLanguageMode;
@@ -123,7 +122,6 @@ export const PrashnaQuestionPanel: React.FC<{
 }> = ({
   kundali,
   pakshiSchedule,
-  activeNostril,
   city,
   languageMode,
   onSaveToJournal,
@@ -149,11 +147,10 @@ export const PrashnaQuestionPanel: React.FC<{
         seedNumber,
         kundali,
         pakshiSchedule,
-        activeNostril,
         askedAt,
         city,
       }),
-    [question, topic, seedNumber, kundali, pakshiSchedule, activeNostril, askedAt, city, isEn]
+    [question, topic, seedNumber, kundali, pakshiSchedule, askedAt, city, isEn]
   );
 
   const handleGenerateSeed = () => {

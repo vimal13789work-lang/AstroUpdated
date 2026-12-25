@@ -126,6 +126,7 @@ interface DecisionSpec {
   primaryHouses: number[];
   karakas: PlanetKey[];
   favorableNumbers: number[];
+  /** शिव स्वरोदय 102-105 (सेवा, व्यापार, विवाह, दूर की यात्रा: इड़ा), 118 (औषध लेना: पिंगला) */
   preferredSwara: 'left' | 'right';
 }
 
@@ -144,7 +145,7 @@ const DECISION_SPECS: DecisionSpec[] = [
     primaryHouses: [10, 11, 2, 6],
     karakas: ['saturn', 'sun', 'mercury'],
     favorableNumbers: [1, 3, 5, 8],
-    preferredSwara: 'right',
+    preferredSwara: 'left',
   },
   {
     id: 'property-vehicle',
@@ -204,7 +205,7 @@ const DECISION_SPECS: DecisionSpec[] = [
     primaryHouses: [9, 12, 3, 7],
     karakas: ['rahu', 'moon', 'jupiter'],
     favorableNumbers: [4, 5, 7, 9],
-    preferredSwara: 'right',
+    preferredSwara: 'left',
   },
 ];
 
@@ -373,22 +374,17 @@ function evaluateGrandConsensusDecisionsCore(params: {
 
     // 7. SWARA VIGYAN (IDA / PINGALA POLARITY)
     const swaraAligned = activeNostril === spec.preferredSwara;
-    const swaraScore = clamp(swaraAligned ? Math.max(82, swaraSync.resonancePct) : 52, 42, 94);
+    // साँस नापी नहीं गई, सिर्फ़ घड़ी से अनुमान है: इसलिए दोनों ओर "मिला-जुला" ही रहता है
+    const swaraScore = swaraAligned ? 64 : 56;
     const swaraVote: EngineDecisionVote = {
       engineId: 'swara',
       engineNameHi: 'स्वरोदय प्राण विद्या (इड़ा / पिंगला)',
       engineNameEn: 'Swara Vigyan (Nostril Bio-Rhythm)',
       score: swaraScore,
       vote: scoreToVote(swaraScore),
-      formula: swaraAligned
-        ? `PolarityMatch(${activeNostril === 'left' ? 'Ida' : 'Pingala'}) = ${swaraScore}%`
-        : `PolarityMismatch(Active:${activeNostril} vs Ideal:${spec.preferredSwara}) = ${swaraScore}%`,
-      reasonHi: swaraAligned
-        ? `वर्तमान सक्रिय ${activeNostril === 'left' ? 'इड़ा (बायाँ/चन्द्र)' : 'पिंगला (दायाँ/सूर्य)'} स्वर इस निर्णय की ऊर्जा प्रकृति से पूर्ण मेल खाता है—मन व प्राण एक लय में हैं।`
-        : `इस निर्णय के लिए ${spec.preferredSwara === 'left' ? 'इड़ा (सौम्य/बायाँ)' : 'पिंगला (सक्रिय/दायाँ)'} स्वर श्रेष्ठ है, जबकि अभी विपरीत स्वर सक्रिय है। ५ मिनट अनुलोम-विलोम कर स्वर बदलें।`,
-      reasonEn: swaraAligned
-        ? `Current active ${activeNostril === 'left' ? 'Ida (Left/Lunar)' : 'Pingala (Right/Solar)'} nostril matches this decision's ideal polarity—mind and prana are aligned.`
-        : `This decision thrives under ${spec.preferredSwara === 'left' ? 'Ida (Left/Calm)' : 'Pingala (Right/Dynamic)'} flow, while the opposite nostril is currently active. Shift breath gently before signing.`,
+      formula: `Expected(${activeNostril}) vs Suited(${spec.preferredSwara})`,
+      reasonHi: `इस काम के लिए शिव स्वरोदय ${spec.preferredSwara === 'left' ? 'इड़ा (बायाँ)' : 'पिंगला (दायाँ)'} स्वर बताता है। क्रम से अभी ${activeNostril === 'left' ? 'बायाँ' : 'दायाँ'} चलना चाहिए; पक्का अपनी साँस देखकर करें।`,
+      reasonEn: `Shiva Swarodaya suggests the ${spec.preferredSwara === 'left' ? 'left (Ida)' : 'right (Pingala)'} breath for this work. By its order the ${activeNostril} should be flowing now; check your own breath to be sure.`,
     };
 
     const engineBreakdowns: EngineDecisionVote[] = [
@@ -584,11 +580,7 @@ function resolveMultiOracleDiscrepanciesCore(params: {
   ) - Math.min(ayurJyotish.vataScore, ayurJyotish.pittaScore, ayurJyotish.kaphaScore);
   const bioScore = clamp(Math.round(hastarekha.verdict.goodPct * 0.7 + (88 - doshaImbalance) * 0.3), 42, 94);
 
-  const realtimeScore = clamp(
-    Math.round(pakshiSchedule.currentSlot.activity.strengthPct * 0.55 + swaraSync.resonancePct * 0.45),
-    24,
-    95
-  );
+  const realtimeScore = clamp(pakshiSchedule.currentSlot.activity.strengthPct, 24, 95);
 
   const layers: PredictiveLayerScore[] = [
     {
@@ -652,7 +644,7 @@ function resolveMultiOracleDiscrepanciesCore(params: {
       timeframeHi: 'वर्तमान घंटा व याम (तात्कालिक)',
       timeframeEn: 'Current Hour & Yama (Immediate)',
       score: realtimeScore,
-      formula: `Pakshi(${pakshiSchedule.currentSlot.activity.strengthPct}×.55) + Swara(${swaraSync.resonancePct}×.45) = ${realtimeScore}%`,
+      formula: `Pakshi = ${realtimeScore}%`,
       detailHi: `${pakshiSchedule.userBird.nameHi} पक्षी "${pakshiSchedule.currentSlot.activity.nameHi}" में · ${swaraSync.activeSwaraHi}।`,
       detailEn: `${pakshiSchedule.userBird.nameEn} in "${pakshiSchedule.currentSlot.activity.nameEn}" · ${swaraSync.activeSwaraEn}.`,
     },

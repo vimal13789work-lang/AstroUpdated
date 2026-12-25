@@ -164,6 +164,14 @@ export const PanchapakshiSchedulerView: React.FC<PanchapakshiSchedulerViewProps>
           </div>
         </div>
 
+        <p className="text-xs leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          {pickLang(
+            languageMode,
+            `आज दिन का शासक पक्षी ${schedule.dayRulingBird.nameHi}, रात का ${schedule.nightRulingBird.nameHi}।${schedule.isUserBirdDyingToday ? ' आज आपके पक्षी का कमज़ोर वार है, इसलिए अच्छे याम भी थोड़े हल्के मानें।' : ''} स्रोत: डॉ. पुलिप्पाणि की पंच पक्षी पुस्तक (1993), जो पुराने तमिल श्लोकों पर बनी है।`,
+            `Ruling bird today: ${schedule.dayRulingBird.nameEn} by day, ${schedule.nightRulingBird.nameEn} by night.${schedule.isUserBirdDyingToday ? ' This is a weak weekday for your bird, so take even good Yamas a little lightly.' : ''} Source: Dr Pulippani’s Pancha Pakshi manual (1993), based on old Tamil verses.`
+          )}
+        </p>
+
         {/* Plain-Language & Daily Work Implementation for Current Bird Yama */}
         <div className="rounded-lg border border-emerald-600/25 dark:border-emerald-400/25 bg-emerald-50/60 dark:bg-emerald-950/20 p-3.5 text-xs leading-relaxed flex flex-col gap-1">
           <span className="font-bold text-emerald-800 dark:text-emerald-300">

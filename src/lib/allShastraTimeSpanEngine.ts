@@ -655,7 +655,7 @@ export function evaluateAllShastrasForTimeSpan(
       0
     ) / cpCalcs.length
   );
-  const microTimingScore = calibrateScore('micro-timing', clamp(Math.round((avgPakshiScore + realTimeMid.resonancePct) / 2)));
+  const microTimingScore = calibrateScore('micro-timing', avgPakshiScore);
 
   const palmScore = calibrateScore('hastarekha', bothPalms.length > 0
     ? bothPalms.reduce((t, p) => t + palmMeaning(p.lineMappings, p.majorLines), 0) / bothPalms.length
@@ -945,9 +945,9 @@ export function evaluateAllShastrasForTimeSpan(
       statusLabelHi: microTimingScore >= 68 ? 'तीव्र बल' : microTimingScore >= 54 ? 'मध्यम' : 'विश्राम याम',
       statusLabelEn: microTimingScore >= 68 ? 'Peak Yama' : microTimingScore >= 54 ? 'Steady' : 'Rest Yama',
       headlineHi: `${midCalc.pakshi.userBird.nameHi} (${midCalc.pakshi.currentSlot.activity.nameHi}) · ${midCalc.moment.activeHora?.nameHi ?? 'होरा'}`,
-      headlineEn: `${midCalc.pakshi.userBird.nameEn} (${midCalc.pakshi.currentSlot.activity.nameEn}) · Live Swara Sync`,
-      detailHi: `पक्षी याम बल ${midCalc.pakshi.currentSlot.activity.strengthPct}% और स्वरोदय तालमेल ${realTimeMid.resonancePct}% दर्शाता है।`,
-      detailEn: `Bird Yama drive is ${midCalc.pakshi.currentSlot.activity.strengthPct}% with ${realTimeMid.resonancePct}% Swara breath alignment.`,
+      headlineEn: `${midCalc.pakshi.userBird.nameEn} (${midCalc.pakshi.currentSlot.activity.nameEn}) `,
+      detailHi: `पक्षी याम बल ${midCalc.pakshi.currentSlot.activity.strengthPct}%। क्रम से ${realTimeMid.activeSwaraHi} चलनी चाहिए; साँस नापी नहीं गई, इसलिए अंक में नहीं जुड़ी।`,
+      detailEn: `Bird Yama strength is ${midCalc.pakshi.currentSlot.activity.strengthPct}%. By the order, ${realTimeMid.activeSwaraEn} should be flowing; your breath is not measured, so it is not in the score.`,
       keyFactorHi: `${midCalc.pakshi.currentSlot.timeRangeLabel}`,
       keyFactorEn: `${midCalc.pakshi.currentSlot.timeRangeLabel}`,
       plainLanguageHi: `सरल भाषा में: दिन के अलग-अलग घंटे हमारी ऊर्जा के पीक और लो टाइम होते हैं—इस समय आपका पक्षी "${midCalc.pakshi.currentSlot.activity.nameHi}" अवस्था में है।`,

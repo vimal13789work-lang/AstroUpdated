@@ -1,5 +1,6 @@
 import { attachMilanPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
+import { GANA_POINTS, milanCancellations, navamshaOfMoon } from './milanRules';
 import {
   KundaliData,
   RASHI_NAMES_HI,
@@ -64,14 +65,6 @@ export interface ExtendedKootaCheck {
   detailHi: string;
 }
 
-export interface D9SynastrySummary {
-  scorePct: number;
-  person1D9LagnaHi: string;
-  person2D9LagnaHi: string;
-  relationLabelHi: string;
-  summaryHi: string;
-}
-
 export interface AshtakootaMilanReport {
   /** आम भाषा में मतलब */
   plain?: PlainReading;
@@ -87,7 +80,6 @@ export interface AshtakootaMilanReport {
   guidanceHi: string;
   manglikComparison: ManglikComparisonResult;
   extendedChecks?: ExtendedKootaCheck[];
-  d9SynastrySummary?: D9SynastrySummary;
   strengthsHi: string[];
   watchPointsHi: string[];
   person1Meta: {
@@ -324,13 +316,6 @@ const NAKSHATRA_TO_GANA_IDX: number[] = [
   2, 1, 1, 0, 2, 2, 1, 1, 0,
 ];
 
-// Row: Person 1 (वर), Col: Person 2 (वधू)
-const GANA_MATRIX: number[][] = [
-  [6, 6, 1], // देव
-  [5, 6, 0], // मनुष्य
-  [0, 0, 6], // राक्षस
-];
-
 // Nadi: 0 आदि (वात), 1 मध्य (पित्त), 2 अंत्य (कफ)
 const NADI_NAMES_HI = ['आदि (वात)', 'मध्य (पित्त)', 'अंत्य (कफ)'];
 const NAKSHATRA_TO_NADI_IDX: number[] = [
@@ -537,13 +522,28 @@ function calculateAshtakootaMilanCore(
     pariharNoteHi: null,
   };
 
+  const m1 = { nakshatraIndex: n1, rashiIndex: r1, pada: pada1 };
+  const m2 = { nakshatraIndex: n2, rashiIndex: r2, pada: pada2 };
+  const cancel = milanCancellations({
+    p1: m1,
+    p2: m2,
+    lordScore: maitriRes.score,
+    amshaLordScore: computeGrahaMaitriScore(
+      RASHI_TO_LORD_IDX[navamshaOfMoon(m1)],
+      RASHI_TO_LORD_IDX[navamshaOfMoon(m2)]
+    ).score,
+    taraScore,
+    vashyaScore,
+    sameNadi: NAKSHATRA_TO_NADI_IDX[n1] === NAKSHATRA_TO_NADI_IDX[n2],
+  });
+
   // 6. GANA KOOTA (Max 6)
   const gana1Idx = NAKSHATRA_TO_GANA_IDX[n1];
   const gana2Idx = NAKSHATRA_TO_GANA_IDX[n2];
   const gana1Hi = GANA_NAMES_HI[gana1Idx];
   const gana2Hi = GANA_NAMES_HI[gana2Idx];
-  const ganaScore = GANA_MATRIX[gana1Idx][gana2Idx];
-  const ganaParihar = ganaScore <= 1 && maitriRes.score >= 4;
+  const ganaScore = GANA_POINTS[gana1Idx][gana2Idx];
+  const ganaParihar = ganaScore <= 1 && cancel.gana !== null;
   const ganaStatus: KootaStatus =
     ganaScore >= 5 ? 'uttam' : ganaParihar ? 'parihar' : 'dosh';
 
@@ -568,7 +568,11 @@ function calculateAshtakootaMilanCore(
         ? `${gana1Hi} गण एवं ${gana2Hi} गण का यह संयोग दैनिक व्यवहार, पारिवारिक तालमेल और जीवन-दृष्टि में अत्यंत मधुर सामंजस्य देता है।`
         : `${gana1Hi} गण और ${gana2Hi} गण की स्वभावगत ऊर्जा भिन्न होती है, जिससे कार्यशैली या प्रतिक्रियाओं में मतभेद उभर सकते हैं।`,
     pariharNoteHi: ganaParihar
-      ? `शुभ परिहार: दोनों की चन्द्र राशियों के स्वामी (${LORD_NAMES_HI[lord1]} व ${LORD_NAMES_HI[lord2]}) में प्रबल ग्रह मैत्री होने से गण दोष का नकारात्मक प्रभाव बहुत कम हो जाता है।`
+      ? cancel.gana === 'rashi-lords'
+        ? `परिहार: दोनों चन्द्र राशियों के स्वामी (${LORD_NAMES_HI[lord1]} व ${LORD_NAMES_HI[lord2]}) एक ही हैं या आपस में मित्र हैं, इसलिए गण दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.33)।`
+        : cancel.gana === 'amsha-lords'
+        ? 'परिहार: दोनों के चन्द्र नवांश के स्वामी आपस में मित्र हैं, इसलिए गण दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.33)।'
+        : 'परिहार: राशि या नक्षत्र एक है और दूसरा भेद मौजूद है, इसलिए गण दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.37)।'
       : null,
   };
 
@@ -592,8 +596,7 @@ function calculateAshtakootaMilanCore(
   else if (relPos === 6 || relPos === 8) bhakootPairLabel = 'षडाष्टक (६-८)';
 
   const bhakootSameLord = lord1 === lord2;
-  const bhakootFriendLord = maitriRes.score >= 4;
-  const bhakootParihar = !bhakootIsGood && (bhakootSameLord || bhakootFriendLord);
+  const bhakootParihar = !bhakootIsGood && cancel.bhakoot !== null;
   const bhakootStatus: KootaStatus = bhakootIsGood
     ? 'uttam'
     : bhakootParihar
@@ -619,9 +622,13 @@ function calculateAshtakootaMilanCore(
       ? `${RASHI_NAMES_HI[r1]} व ${RASHI_NAMES_HI[r2]} के बीच ${bhakootPairLabel} का अत्यंत शुभ संयोग है। यह गृहस्थ सुख, आर्थिक उन्नति और स्थायी प्रेम का आधार बनता है।`
       : `${RASHI_NAMES_HI[r1]} एवं ${RASHI_NAMES_HI[r2]} के बीच ${bhakootPairLabel} संबंध बनने से भकूट दोष उपस्थित है, जिसमें आर्थिक नियोजन और भावनात्मक धैर्य पर विशेष ध्यान देना चाहिए।`,
     pariharNoteHi: bhakootParihar
-      ? bhakootSameLord
-        ? `शास्त्रोक्त परिहार: दोनों चन्द्र राशियों का स्वामी ग्रह एक ही (${LORD_NAMES_HI[lord1]}) होने के कारण भकूट दोष स्वतः निष्क्रिय (परिहार) माना जाता है।`
-        : `शास्त्रोक्त परिहार: दोनों राशि स्वामियों (${LORD_NAMES_HI[lord1]} व ${LORD_NAMES_HI[lord2]}) में स्वाभाविक मित्रता (ग्रह मैत्री ${maitriRes.score}/5) होने से भकूट दोष का प्रभाव शांत हो जाता है।`
+      ? cancel.bhakoot === 'tara-vashya'
+        ? 'परिहार: नाड़ी दोष नहीं है, और दोनों ओर से तारा शुभ व राशि वश्य है, इसलिए भकूट दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.32)।'
+        : bhakootSameLord
+        ? `परिहार: दोनों राशियों का स्वामी एक ही (${LORD_NAMES_HI[lord1]}) है और नाड़ी दोष नहीं है, इसलिए भकूट दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.32)।`
+        : `परिहार: दोनों राशि स्वामी (${LORD_NAMES_HI[lord1]} व ${LORD_NAMES_HI[lord2]}) आपस में मित्र हैं और नाड़ी दोष नहीं है, इसलिए भकूट दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.32)।`
+      : !bhakootIsGood && !cancel.nadiClear && maitriRes.score === 5
+      ? 'राशि स्वामी मित्र हैं, पर नाड़ी दोष होने से यह परिहार लागू नहीं होता (मुहूर्त चिन्तामणि 6.32)।'
       : null,
   };
 
@@ -635,16 +642,26 @@ function calculateAshtakootaMilanCore(
 
   let nadiPariharNote: string | null = null;
   if (!nadiDifferent) {
-    if (r1 === r2 && n1 !== n2) {
-      nadiPariharNote =
-        'शास्त्रोक्त परिहार: दोनों की चन्द्र राशि समान है किंतु जन्म नक्षत्र भिन्न हैं, अतः अनेक वैदिक परंपराओं में नाड़ी दोष का परिहार माना जाता है।';
-    } else if (n1 === n2 && r1 !== r2) {
-      nadiPariharNote =
-        'शास्त्रोक्त परिहार: जन्म नक्षत्र समान होने पर भी दोनों की चन्द्र राशियाँ भिन्न हैं, जिससे नाड़ी दोष का प्रभाव शांत माना जाता है।';
-    } else if (n1 === n2 && r1 === r2 && pada1 !== pada2) {
-      nadiPariharNote =
-        'आंशिक परिहार संकेत: समान राशि व नक्षत्र होने के बावजूद चरण (पद) भिन्न हैं; फिर भी अनुभवी ज्योतिषी से विस्तृत परामर्श लेना उचित है।';
+    if (cancel.samePlace === 'same-rashi') {
+      nadiPariharNote = 'परिहार: दोनों की चन्द्र राशि एक है पर नक्षत्र अलग हैं, इसलिए नाड़ी दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.37)।';
+    } else if (cancel.samePlace === 'same-nakshatra') {
+      nadiPariharNote = 'परिहार: दोनों का नक्षत्र एक है पर चन्द्र राशि अलग है, इसलिए नाड़ी दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.37)।';
+    } else if (cancel.samePlace === 'same-pada-differs') {
+      nadiPariharNote = 'परिहार: नक्षत्र एक है पर चरण अलग हैं, इसलिए नाड़ी दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.37)।';
     }
+  }
+
+  // अच्छा भकूट राशि स्वामियों की शत्रुता का दोष हटाता है (मुहूर्त चिन्तामणि 6.33)
+  if (bhakootIsGood && maitriRes.score <= 1) {
+    grahaMaitriItem.status = 'parihar';
+    grahaMaitriItem.pariharNoteHi =
+      'परिहार: भकूट शुभ है, इसलिए राशि स्वामियों की शत्रुता का दोष नहीं माना जाता (मुहूर्त चिन्तामणि 6.33)।';
+  }
+  // वश्य राशियाँ योनि का दोष हटाती हैं (अत्रि, पीयूषधारा 6.25-26 में)
+  if (yoniScore === 0 && vashyaScore >= 1) {
+    yoniItem.status = 'parihar';
+    yoniItem.pariharNoteHi =
+      'परिहार: दोनों राशियाँ वश्य हैं, इसलिए योनि का दोष नहीं माना जाता (अत्रि, पीयूषधारा 6.25-26 में)।';
   }
 
   const nadiStatus: KootaStatus = nadiDifferent
@@ -748,7 +765,7 @@ function calculateAshtakootaMilanCore(
     }
   }
 
-  // Extended Classical Kootas (Rajju, Vedha, Mahendra, Stree-Deergha) & D9 Cross-Synastry
+  // चार अलग कूट (रज्जु, वेध, महेन्द्र, स्त्री-दीर्घ): पीयूषधारा इन्हें क्षेत्र विशेष का कहती है, 36 गुणों में नहीं
   const rajjuInfo = (nakIdx: number): { partHi: string; dir: 'aroha' | 'avaroha' | 'peak' } => {
     const m = nakIdx % 9;
     if (m === 0) return { partHi: 'पाद रज्जु', dir: 'aroha' };
@@ -823,33 +840,6 @@ function calculateAshtakootaMilanCore(
     },
   ];
 
-  // D9 Navamsha Cross-Synastry
-  const d9Lagna1 = person1.navamshaLagnaRashiIndex;
-  const d9Lagna2 = person2.navamshaLagnaRashiIndex;
-  const d9Lord1 = RASHI_TO_LORD_IDX[d9Lagna1];
-  const d9Lord2 = RASHI_TO_LORD_IDX[d9Lagna2];
-  const d9LordMaitri = computeGrahaMaitriScore(d9Lord1, d9Lord2);
-  const d9RelPos = ((d9Lagna2 - d9Lagna1 + 12) % 12) + 1;
-  const d9Venus1 = person1.planets.find((p) => p.key === 'venus');
-  const d9Venus2 = person2.planets.find((p) => p.key === 'venus');
-  const d9CrossMatch =
-    (d9Venus1 && d9Venus1.navamshaRashiIndex === d9Lagna2) ||
-    (d9Venus2 && d9Venus2.navamshaRashiIndex === d9Lagna1);
-
-  let d9ScorePct = 62 + Math.round(d9LordMaitri.score * 4.5);
-  if ([1, 5, 7, 9, 3, 11].includes(d9RelPos)) d9ScorePct += 8;
-  else if ([6, 8, 12].includes(d9RelPos)) d9ScorePct -= 8;
-  if (d9CrossMatch) d9ScorePct += 8;
-  d9ScorePct = Math.max(42, Math.min(98, d9ScorePct));
-
-  const d9SynastrySummary: D9SynastrySummary = {
-    scorePct: d9ScorePct,
-    person1D9LagnaHi: person1.navamshaLagnaRashiNameHi,
-    person2D9LagnaHi: person2.navamshaLagnaRashiNameHi,
-    relationLabelHi: d9LordMaitri.relLabelHi,
-    summaryHi: `दोनों के नवांश (D9) लग्न (${person1.navamshaLagnaRashiNameHi} व ${person2.navamshaLagnaRashiNameHi}) स्वामियों में ${d9LordMaitri.relLabelHi} है (${d9RelPos}वाँ भाव संबंध)${d9CrossMatch ? ' तथा शुक्र-नवांश का पारस्परिक आत्मीय संयोग भी उपस्थित है।' : '।'}`,
-  };
-
   // Overall verdict
   let verdictLevel: MilanVerdictLevel;
   let verdictTitleHi: string;
@@ -915,7 +905,6 @@ function calculateAshtakootaMilanCore(
     guidanceHi,
     manglikComparison,
     extendedChecks,
-    d9SynastrySummary,
     strengthsHi,
     watchPointsHi,
     person1Meta: {
