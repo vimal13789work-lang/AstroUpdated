@@ -60,7 +60,7 @@ export const DashaFalCard: React.FC = () => {
           {sub ? (
             <>
               <p>{isEn ? sub.en : sub.hi}</p>
-              <p className={`text-label-sm ${soft}`}>{`${sub.sv ? `${BOOK_NAME.SV[l]} ${sub.sv}` : `${BOOK_NAME.JP[l]} ${sub.jp}`}; ${BOOK_NAME.PD[l]} ${sub.pd}`}</p>
+              <p className={`text-label-sm ${soft}`}>{(['sv', 'jp', 'hs', 'pd'] as const).filter((b) => sub[b]).map((b) => `${BOOK_NAME[b.toUpperCase() as 'SV' | 'JP' | 'HS' | 'PD'][l]} ${sub[b]}`).join('; ')}</p>
             </>
           ) : (
             <p className={soft}>{isEn ? 'No result here that two texts agree on.' : 'इस जोड़ी पर दो ग्रंथों में मेल नहीं मिला, इसलिए फल नहीं दिखाया।'}</p>

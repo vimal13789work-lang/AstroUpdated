@@ -835,6 +835,107 @@
    "en": "Beware of loss and injury.",
    "jp": "18.167",
    "pd": "21.83"
+  },
+  "sun-sun": {
+   "tone": "mixed",
+   "hi": "धन मिलता है, पर भटकना और मन या शरीर की परेशानी भी।",
+   "en": "Money comes, along with wandering and strain of mind or body.",
+   "jp": "18.63",
+   "pd": "21.3"
+  },
+  "moon-moon": {
+   "tone": "good",
+   "hi": "नए कपड़े, विद्वानों का साथ और सुख-आराम।",
+   "en": "New clothes, the company of learned people and comfort.",
+   "jp": "18.74",
+   "pd": "21.12"
+  },
+  "mars-mars": {
+   "tone": "care",
+   "hi": "गर्मी और पित्त के रोग; भाइयों से अनबन, अधिकारियों से सावधान।",
+   "en": "Heat and bile trouble; friction with brothers, care with authority.",
+   "jp": "18.85",
+   "pd": "21.21"
+  },
+  "mercury-mercury": {
+   "tone": "good",
+   "hi": "विद्वानों से धन, सफलता और सुख।",
+   "en": "Money through the learned, success and happiness.",
+   "jp": "18.134",
+   "pd": "21.57"
+  },
+  "jupiter-jupiter": {
+   "tone": "good",
+   "hi": "सौभाग्य, मान, अच्छे गुण और इच्छाएँ पूरी होना।",
+   "en": "Good fortune, honour, good qualities and wishes fulfilled.",
+   "jp": "18.111",
+   "pd": "21.39"
+  },
+  "venus-venus": {
+   "tone": "good",
+   "hi": "वस्त्र, धन, सुख-सुविधा और चमक।",
+   "en": "Clothes, wealth, comforts and splendour.",
+   "jp": "18.159",
+   "pd": "21.75"
+  },
+  "sun-mars": {
+   "tone": "good",
+   "hi": "सोना, रत्न और नाम; पित्त का ध्यान रखें।",
+   "en": "Gold, gems and fame; take care of bile.",
+   "sv": "42.13",
+   "jp": "18.64",
+   "hs": "18.10"
+  },
+  "jupiter-venus": {
+   "tone": "mixed",
+   "hi": "वस्त्र, सामान और सुविधाएँ; सेहत और घर के तनाव का ध्यान रखें।",
+   "en": "Clothes, goods and comforts; mind your health and tension at home.",
+   "jp": "18.115",
+   "pd": "21.43",
+   "hs": "18.37"
+  },
+  "rahu-sun": {
+   "tone": "care",
+   "hi": "कठिन समय; सेहत और सुरक्षा का ध्यान रखें।",
+   "en": "A hard time; look after health and safety.",
+   "pd": "21.36",
+   "hs": "18.56"
+  },
+  "rahu-moon": {
+   "tone": "care",
+   "hi": "मन का दुख और हानि; अपनों का साथ लें।",
+   "en": "Sorrow and loss; lean on dear ones.",
+   "pd": "21.37",
+   "hs": "18.56"
+  },
+  "moon-rahu": {
+   "tone": "care",
+   "hi": "रोग और विरोधी; खाने-पीने में सावधानी रखें।",
+   "en": "Illness and rivals; be careful with food and drink.",
+   "pd": "21.14",
+   "hs": "18.56"
+  },
+  "mars-rahu": {
+   "tone": "care",
+   "hi": "अधिकारियों और चोरों से सावधान; नुकसान से बचें।",
+   "en": "Beware of authority and thieves; guard against loss.",
+   "jp": "18.88",
+   "pd": "21.22"
+  },
+  "mercury-rahu": {
+   "tone": "mixed",
+   "hi": "मिला-जुला समय: लाभ भी, सेहत और मान की चिंता भी।",
+   "en": "A mixed time: gains, but also worry about health and honour.",
+   "jp": "18.140",
+   "pd": "21.63",
+   "hs": "18.56"
+  },
+  "ketu-mercury": {
+   "tone": "mixed",
+   "hi": "धन और संतान का सुख; विरोधियों और खेती के नुकसान से सावधान।",
+   "en": "Wealth and joy of children; beware of rivals and farm losses.",
+   "jp": "18.154",
+   "pd": "21.74"
   }
  }
 }

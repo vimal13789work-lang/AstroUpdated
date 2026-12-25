@@ -9,10 +9,10 @@ import type { RuleTone } from './bookRules';
 import { buildNormalizedPlanetMap } from './planetNormalizer';
 import type { KundaliData, KundaliPlanetPosition, PlanetKey } from './vedicKundali';
 
-export type BookCode = 'PD' | 'BJ' | 'JP' | 'CC' | 'SV' | 'BP';
+export type BookCode = 'PD' | 'BJ' | 'JP' | 'CC' | 'SV' | 'BP' | 'HS';
 export const BOOK_NAME: Record<BookCode, readonly [string, string]> = {
   PD: ['फलदीपिका', 'Phaladeepika'], BJ: ['बृहज्जातक', 'Brihat Jataka'], JP: ['जातक पारिजात', 'Jataka Parijata'], CC: ['चमत्कारचिन्तामणि', 'Chamatkara Chintamani'],
-  SV: ['सारावली', 'Saravali'], BP: ['बृहत् पाराशर', 'Brihat Parashara'],
+  SV: ['सारावली', 'Saravali'], BP: ['बृहत् पाराशर', 'Brihat Parashara'], HS: ['होरासार', 'Hora Sara'],
 };
 interface Line { hi: string; en: string }
 export interface GrahaBhavaRow extends Line {

@@ -33,15 +33,14 @@ test('State follows house, dignity and combustion; every chart gets lines', () =
   assert.ok(seen.good > 100 && seen.weak > 100 && seen.mixed > 5);
 });
 
-test('Sub-period results: 65 pairs two texts agree on; disputed pairs stay empty', () => {
-  assert.equal(Object.keys(DASHA_RULES.antar).length, 65);
-  assert.equal(antarFal('sun', 'mars'), null);
-  assert.equal(antarFal('jupiter', 'venus'), null);
-  assert.equal(antarFal('rahu', 'moon'), null);
+test('Sub-period results: 79 of 81 pairs, each from two texts or more; disputed pairs stay empty', () => {
+  const missing = KEYS.flatMap((a) => KEYS.map((b) => `${a}-${b}`)).filter((p) => !DASHA_RULES.antar[p]);
+  assert.deepEqual(missing, ['jupiter-ketu', 'saturn-saturn']);
+  assert.equal(Object.keys(DASHA_RULES.antar).length, 79);
+  assert.equal(antarFal('saturn', 'saturn'), null);
   assert.equal(antarFal('saturn', 'venus')!.sv, '42.53');
-  assert.equal(antarFal('rahu', 'rahu')!.jp, '18.97');
-  for (const [pair, r] of Object.entries(DASHA_RULES.antar)) {
-    assert.ok(pair.split('-').every((p) => KEYS.includes(p as PlanetKey)), pair);
-    assert.equal(Boolean(r.jp), /rahu|ketu/.test(pair), pair);
-  }
+  assert.equal(antarFal('rahu', 'moon')!.hs, '18.56');
+  for (const [pair, r] of Object.entries(DASHA_RULES.antar)) assert.ok([r.sv, r.jp, r.hs, r.pd].filter(Boolean).length >= 2, pair);
+  // सारावली और फलदीपिका सूर्य-मंगल पर टकराती हैं, इसलिए फलदीपिका का नाम स्रोत में नहीं
+  assert.equal(DASHA_RULES.antar['sun-mars'].pd, undefined);
 });

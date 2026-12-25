@@ -13,7 +13,7 @@ import type { KundaliData, PlanetKey } from './vedicKundali';
 export interface DashaLine { hi: string; en: string; books: BookCode[] }
 interface PlanetRule { good: DashaLine; weak: DashaLine; pd: string; bp: string }
 interface LordRule { good: DashaLine | null; weak: DashaLine; pdGood: string; pdWeak: string; bp: string }
-export interface AntarRule { tone: RuleTone; hi: string; en: string; sv?: string; jp?: string; pd: string }
+export interface AntarRule { tone: RuleTone; hi: string; en: string; sv?: string; jp?: string; hs?: string; pd?: string }
 export const DASHA_RULES = data as unknown as { planets: Record<PlanetKey, PlanetRule>; lords: Record<string, LordRule>; antar: Record<string, AntarRule> };
 
 const okLine = (l: DashaLine | null) => l === null || Boolean(l.hi && l.en && l.books.length);
@@ -21,7 +21,7 @@ if (
   Object.keys(DASHA_RULES.planets).length !== 9 || Object.keys(DASHA_RULES.lords).length !== 12 ||
   !Object.values(DASHA_RULES.planets).every((p) => p.good && p.weak && okLine(p.good) && okLine(p.weak)) ||
   !Object.values(DASHA_RULES.lords).every((p) => p.weak && okLine(p.good) && okLine(p.weak)) ||
-  !Object.values(DASHA_RULES.antar).every((a) => a.hi && a.en && (a.sv || a.jp) && a.pd && ['good', 'mixed', 'care'].includes(a.tone))
+  !Object.values(DASHA_RULES.antar).every((a) => a.hi && a.en && [a.sv, a.jp, a.hs, a.pd].filter(Boolean).length >= 2 && ['good', 'mixed', 'care'].includes(a.tone))
 ) throw new Error('dasha.json is wrong');
 
 export type DashaState = 'good' | 'mixed' | 'weak';
@@ -85,7 +85,7 @@ export function antarRelation(k: KundaliData, maha: PlanetKey, antar: PlanetKey)
 }
 
 /**
- * अन्तर्दशा का फल, जहाँ फलदीपिका 21 से दूसरा ग्रंथ सहमत हो (65 जोड़ियाँ):
- * सात ग्रहों में सारावली 42.12-53, राहु-केतु में जातक पारिजात 18.65-167। टकराने वाली जोड़ियाँ डेटा में नहीं हैं।
+ * अन्तर्दशा का फल, जहाँ कम से कम दो ग्रंथ सहमत हों (81 में से 79 जोड़ियाँ):
+ * सारावली 42.12-53, जातक पारिजात 18.63-167, फलदीपिका 21.3-83, होरासार 18.9-56। शनि-शनि और गुरु-केतु पर टकराव है, वे डेटा में नहीं हैं।
  */
 export const antarFal = (maha: PlanetKey, antar: PlanetKey): AntarRule | null => DASHA_RULES.antar[`${maha}-${antar}`] ?? null;
