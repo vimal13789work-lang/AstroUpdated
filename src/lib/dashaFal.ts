@@ -10,13 +10,13 @@ import { RASHI_LORD_KEY } from './jyotishCore';
 import { buildNormalizedPlanetMap } from './planetNormalizer';
 import type { KundaliData, PlanetKey } from './vedicKundali';
 
-export interface DashaLine { hi: string; en: string; books: BookCode[] }
+export interface DashaLine { hi: string; en: string; books: BookCode[]; also?: Partial<Record<BookCode, string>> }
 interface PlanetRule { good: DashaLine; weak: DashaLine; pd: string; bp: string }
 interface LordRule { good: DashaLine | null; weak: DashaLine; pdGood: string; pdWeak: string; bp: string }
 export interface AntarRule { tone: RuleTone; hi: string; en: string; sv?: string; jp?: string; hs?: string; pd?: string }
 export const DASHA_RULES = data as unknown as { planets: Record<PlanetKey, PlanetRule>; lords: Record<string, LordRule>; antar: Record<string, AntarRule> };
 
-const okLine = (l: DashaLine | null) => l === null || Boolean(l.hi && l.en && l.books.length);
+const okLine = (l: DashaLine | null) => l === null || Boolean(l.hi && l.en && l.books.length + Object.keys(l.also ?? {}).length >= 2);
 if (
   Object.keys(DASHA_RULES.planets).length !== 9 || Object.keys(DASHA_RULES.lords).length !== 12 ||
   !Object.values(DASHA_RULES.planets).every((p) => p.good && p.weak && okLine(p.good) && okLine(p.weak)) ||
@@ -27,12 +27,20 @@ if (
 export type DashaState = 'good' | 'mixed' | 'weak';
 const houseOf = (k: KundaliData, key: PlanetKey) => ((k.planets.find((p) => p.key === key)!.rashiIndex - k.lagnaRashiIndex + 12) % 12) + 1;
 
+/** केतु तभी अच्छा: भाव 3 या 11 (पाराशर 47.72-77, सर्वार्थ चिन्तामणि 16.34, 16.42) या गुरु-शुक्र साथ हों या देखें (16.45; जातक पारिजात 18.155) */
+function ketuHelped(k: KundaliData): boolean {
+  const house = houseOf(k, 'ketu');
+  const from = (p: PlanetKey) => (house - houseOf(k, p) + 12) % 12;
+  return house === 3 || house === 11 || [0, 6].includes(from('venus')) || [0, 4, 6, 8].includes(from('jupiter'));
+}
+
 /** अच्छी जगह या कमज़ोर; उच्च या स्वराशि का ग्रह बुरे भाव में हो तो मिला-जुला */
 export function dashaState(k: KundaliData, key: PlanetKey): DashaState {
   const p = k.planets.find((x) => x.key === key)!;
   const house = houseOf(k, key);
-  // राहु-केतु: 8, 12 खराब (दोनों ग्रंथ); छठे पर मत अलग
-  if (key === 'rahu' || key === 'ketu') return house === 8 || house === 12 ? 'weak' : house === 6 ? 'mixed' : 'good';
+  if (key === 'ketu') return [2, 8, 12].includes(house) || !ketuHelped(k) ? 'weak' : 'good';
+  // राहु: 8, 12 खराब (दोनों ग्रंथ); छठे पर मत अलग
+  if (key === 'rahu') return house === 8 || house === 12 ? 'weak' : house === 6 ? 'mixed' : 'good';
   const waning = key === 'moon' && (p.siderealLon - k.planets.find((x) => x.key === 'sun')!.siderealLon + 360) % 360 >= 240;
   const bad = [6, 8, 12].includes(house) || p.dignity === 'debilitated' || p.dignity === 'enemy' || buildNormalizedPlanetMap(k)[key].isCombust || waning;
   const strong = p.dignity === 'exalted' || p.dignity === 'own';
@@ -46,6 +54,8 @@ export interface DashaFal {
   lines: { line: DashaLine; ref: { pd: string; bp: string } }[];
   /** जिन भावों पर दोनों ग्रंथ टकराते हैं */
   disputed: number[];
+  /** केतु केंद्र, त्रिकोण या छठे में: पाराशर अच्छा कहते हैं, बाकी ग्रंथ कठिन */
+  ketuDisputed: boolean;
   houses: { house: number; lines: { line: DashaLine; ref: { pd: string; bp: string } }[] }[];
 }
 
@@ -61,6 +71,7 @@ export function dashaFal(k: KundaliData, key: PlanetKey): DashaFal {
     house: houseOf(k, key),
     state,
     lines: [...(wantGood ? [{ line: p.good, ref }] : []), ...(wantWeak ? [{ line: p.weak, ref }] : [])],
+    ketuDisputed: key === 'ketu' && state === 'weak' && ![2, 8, 12].includes(houseOf(k, key)),
     disputed: wantGood ? owned.filter((h) => !DASHA_RULES.lords[h].good) : [],
     houses: owned
       .map((h) => {

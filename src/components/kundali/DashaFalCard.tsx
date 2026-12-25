@@ -29,7 +29,10 @@ export const DashaFalCard: React.FC = () => {
     <div>
       <p>{isEn ? line.en : line.hi}</p>
       <p className={`text-label-sm ${soft}`}>
-        {line.books.map((b) => `${BOOK_NAME[b][l]} ${b === 'PD' ? refs.pd : refs.bp}`).join('; ')}
+        {[
+          ...line.books.map((b) => `${BOOK_NAME[b][l]} ${b === 'PD' ? refs.pd : refs.bp}`),
+          ...Object.entries(line.also ?? {}).map(([b, v]) => `${BOOK_NAME[b as keyof typeof BOOK_NAME][l]} ${v}`),
+        ].join('; ')}
       </p>
     </div>
   );
@@ -41,6 +44,13 @@ export const DashaFalCard: React.FC = () => {
         <span className={`font-bold whitespace-nowrap ${STATE[fal.state][2]}`}>{STATE[fal.state][l]}</span>
       </div>
       {fal.lines.map((x) => <Item key={x.line.hi} line={x.line} refs={x.ref} />)}
+      {fal.ketuDisputed && (
+        <p className={soft}>
+          {isEn
+            ? 'Parashara gives a good result for Ketu in this house; three other texts call the period hard. Take it lightly.'
+            : 'इस भाव के केतु को पाराशर अच्छा कहते हैं, बाकी तीन ग्रंथ कठिन। इसलिए इसे हल्का मानें।'}
+        </p>
+      )}
       {fal.houses.map((h) => (
         <div key={h.house} className="border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 pt-2 flex flex-col gap-1">
           <strong>{isEn ? `As lord of house ${h.house}` : `भाव ${h.house} का स्वामी होने से`}</strong>
@@ -54,9 +64,8 @@ export const DashaFalCard: React.FC = () => {
             : `भाव ${fal.disputed.join(' और ')} के स्वामी पर ग्रंथों का मत अलग है, इसलिए उसका अच्छा फल नहीं दिखाया।`}
         </p>
       )}
-      {rel && (
-        <div className="border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 pt-2">
-          <strong>{isEn ? `${name(antar)} sub-period now` : `अभी ${name(antar)} की अन्तर्दशा`}</strong>
+      <div className="border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 pt-2">
+        <strong>{isEn ? `${name(antar)} sub-period now` : `अभी ${name(antar)} की अन्तर्दशा`}</strong>
           {sub ? (
             <>
               <p>{isEn ? sub.en : sub.hi}</p>
@@ -65,14 +74,17 @@ export const DashaFalCard: React.FC = () => {
           ) : (
             <p className={soft}>{isEn ? 'No result here that two texts agree on.' : 'इस जोड़ी पर दो ग्रंथों में मेल नहीं मिला, इसलिए फल नहीं दिखाया।'}</p>
           )}
-          <p>
-            {isEn
-              ? `${name(antar)} is ${rel.count} places from ${name(maha)}: ${rel.good ? 'the two work together.' : 'some strain; go slowly.'}`
-              : `${name(antar)}, ${name(maha)} से गिनने पर ${rel.count} नंबर पर है: ${rel.good ? 'दोनों का तालमेल अच्छा है।' : 'थोड़ा तनाव रहता है, धीरज रखें।'}`}
-          </p>
-          <p className={`text-label-sm ${soft}`}>{`${BOOK_NAME.PD[l]} 20.29`}</p>
-        </div>
-      )}
+          {rel && (
+            <>
+              <p>
+                {isEn
+                  ? `${name(antar)} is ${rel.count} places from ${name(maha)}: ${rel.good ? 'the two work together.' : 'some strain; go slowly.'}`
+                  : `${name(antar)}, ${name(maha)} से गिनने पर ${rel.count} नंबर पर है: ${rel.good ? 'दोनों का तालमेल अच्छा है।' : 'थोड़ा तनाव रहता है, धीरज रखें।'}`}
+              </p>
+              <p className={`text-label-sm ${soft}`}>{`${BOOK_NAME.PD[l]} 20.29`}</p>
+            </>
+          )}
+      </div>
     </section>
   );
 };

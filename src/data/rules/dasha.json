@@ -90,11 +90,14 @@
     ]
    },
    "weak": {
-    "hi": "शुरू में चिंता और घर की परेशानी; आगे चलकर धन और मान।",
-    "en": "Worry and trouble at home at first; later wealth and honour.",
+    "hi": "घर-परिवार की चिंता और मन की परेशानी।",
+    "en": "Worry about home and family, and an uneasy mind.",
     "books": [
      "BP"
-    ]
+    ],
+    "also": {
+     "SC": "15.6, 15.14, 15.35"
+    }
    },
    "pd": "19.11, 19.22",
    "bp": "47.44-51"
@@ -161,11 +164,15 @@
   },
   "ketu": {
    "good": {
-    "hi": "वाहन, संतान का सुख और विदेश से लाभ।",
-    "en": "Vehicles, joy of children and gains from abroad.",
+    "hi": "सुख, धन और मान।",
+    "en": "Happiness, wealth and honour.",
     "books": [
      "BP"
-    ]
+    ],
+    "also": {
+     "JP": "18.155",
+     "SC": "16.34, 16.42, 16.45"
+    }
    },
    "weak": {
     "hi": "चिंता, विरोधी, धन हानि और घर से दूरी।",
@@ -190,11 +197,14 @@
     ]
    },
    "weak": {
-    "hi": "डर, सेहत और पद की चिंता।",
-    "en": "Fear, worry over health and position.",
+    "hi": "सेहत और पद की चिंता, खासकर पाप ग्रह की अन्तर्दशा में।",
+    "en": "Worry over health and position, mainly in a malefic’s sub-period.",
     "books": [
      "PD"
-    ]
+    ],
+    "also": {
+     "JP": "18.42"
+    }
    },
    "pdGood": "20.2",
    "pdWeak": "20.15",
@@ -238,11 +248,15 @@
     ]
    },
    "weak": {
-    "hi": "घर, ज़मीन और अपनों की परेशानी; पानी से सावधान।",
-    "en": "Trouble over home, land and relatives; be careful near water.",
+    "hi": "घर, ज़मीन और रिश्तेदारों से जुड़ी परेशानी, खासकर पाप ग्रह की अन्तर्दशा में।",
+    "en": "Trouble over home, land and relatives, mainly in a malefic’s sub-period.",
     "books": [
      "PD"
-    ]
+    ],
+    "also": {
+     "JP": "18.48",
+     "SC": "2.27"
+    }
    },
    "pdGood": "20.5",
    "pdWeak": "20.16",
@@ -258,11 +272,15 @@
     ]
    },
    "weak": {
-    "hi": "मन भटकता है, पेट और कमज़ोरी; संतान की चिंता।",
-    "en": "A wandering mind, stomach trouble and weakness; worry about children.",
+    "hi": "मन का भटकाव और संतान की चिंता, खासकर पाप ग्रह की अन्तर्दशा में।",
+    "en": "A wandering mind and worry about children, mainly in a malefic’s sub-period.",
     "books": [
      "PD"
-    ]
+    ],
+    "also": {
+     "JP": "18.49",
+     "SC": "2.28"
+    }
    },
    "pdGood": "20.6",
    "pdWeak": "20.17",
@@ -320,11 +338,15 @@
     ]
    },
    "weak": {
-    "hi": "परिवार की परेशानी और धन की तंगी; पिता और बड़ों का ध्यान रखें।",
-    "en": "Family trouble and tight money; look after father and elders.",
+    "hi": "अपनों से विरोध और धन की तंगी, खासकर पाप ग्रह की अन्तर्दशा में; पिता और बड़ों का ध्यान रखें।",
+    "en": "Discord with one’s own people and tight money, mainly in a malefic’s sub-period; look after father and elders.",
     "books": [
      "PD"
-    ]
+    ],
+    "also": {
+     "JP": "18.51",
+     "SC": "2.32"
+    }
    },
    "pdGood": "20.10",
    "pdWeak": "20.19",

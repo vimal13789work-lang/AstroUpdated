@@ -44,3 +44,20 @@ test('Sub-period results: 79 of 81 pairs, each from two texts or more; disputed 
   // सारावली और फलदीपिका सूर्य-मंगल पर टकराती हैं, इसलिए फलदीपिका का नाम स्रोत में नहीं
   assert.equal(DASHA_RULES.antar['sun-mars'].pd, undefined);
 });
+
+test('Every Mahadasha line now rests on two texts or more', () => {
+  for (const r of [...Object.values(DASHA_RULES.planets), ...Object.values(DASHA_RULES.lords)])
+    for (const l of [r.good, r.weak]) if (l) assert.ok(l.books.length + Object.keys(l.also ?? {}).length >= 2, l.en);
+});
+
+test('Ketu is good only in 3 or 11 or with help from Jupiter or Venus', () => {
+  const seen = { good: 0, disputed: 0, weak: 0 };
+  for (let i = 0; i < 160; i++) {
+    const k = calculateVedicKundali({ name: 'x', city, birthDateStr: `${1945 + (i % 80)}-${String((i % 12) + 1).padStart(2, '0')}-${String((i % 27) + 1).padStart(2, '0')}`, birthTimeStr: `${String((i * 5) % 24).padStart(2, '0')}:40` });
+    const f = dashaFal(k, 'ketu');
+    if (f.house === 3 || f.house === 11) assert.equal(f.state, 'good');
+    if ([2, 8, 12].includes(f.house)) { assert.equal(f.state, 'weak'); assert.equal(f.ketuDisputed, false); }
+    seen[f.ketuDisputed ? 'disputed' : (f.state as 'good' | 'weak')]++;
+  }
+  assert.ok(seen.good > 10 && seen.disputed > 10 && seen.weak > 10, JSON.stringify(seen));
+});

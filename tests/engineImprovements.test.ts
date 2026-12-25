@@ -24,7 +24,7 @@ import { analyzeKundaliYogas } from '../src/lib/kundaliYogas';
 import { calculateAshtakavarga } from '../src/lib/ashtakavarga';
 import { calculateVimshottariDasha } from '../src/lib/vimshottariDasha';
 import { buildNormalizedPlanetMap, evaluateTimeSensitivityBand } from '../src/lib/planetNormalizer';
-import { calculateLiveKPRulingPlanets } from '../src/lib/kpAstrologyEngine';
+import { calculateKPAstrology, calculateLiveKPRulingPlanets, hinduWeekday } from '../src/lib/kpAstrologyEngine';
 import {
   buildShastraConflictNarrative,
   getCalibratedShastraWeight,
@@ -365,4 +365,16 @@ test('Track F: Ingress sweep LRU caching & off-thread PDF byte assembly output',
   assert.ok(header.startsWith('%PDF-1.4'));
   assert.ok(tail.includes('%%EOF'));
   assert.equal(pctUpdates[pctUpdates.length - 1], 100);
+});
+
+test('KP day lord changes at local sunrise, not midnight', () => {
+  // कृष्णमूर्ति का अपना उदाहरण (KP रीडर 1): 1-1-1966, सुबह 3 बजे, 30 उत्तर 80 पूर्व; सूर्योदय से पहले, इसलिए शुक्रवार
+  assert.equal(hinduWeekday(Date.UTC(1965, 11, 31, 21, 30), { lat: 30, lon: 80, tzOffset: 5.5 }), 5);
+  assert.equal(hinduWeekday(Date.UTC(1966, 0, 1, 2, 30), { lat: 30, lon: 80, tzOffset: 5.5 }), 6);
+  const at = (h: number) => calculateLiveKPRulingPlanets(new Date(Date.UTC(2026, 5, 14, 24 + h - 6, 30)), DELHI).rulingPlanets.dayLord.key;
+  assert.equal(at(3), 'sun');
+  assert.equal(at(10), 'moon');
+  const born = (t: string) => calculateKPAstrology(calculateVedicKundali({ name: 'x', city: DELHI, birthDateStr: '1990-05-15', birthTimeStr: t })).rulingPlanets.dayLord.key;
+  assert.equal(born('03:00'), 'moon');
+  assert.equal(born('08:15'), 'mars');
 });

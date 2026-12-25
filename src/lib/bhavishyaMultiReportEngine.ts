@@ -628,8 +628,8 @@ function resolveMultiOracleDiscrepanciesCore(params: {
       timeframeEn: 'Exact Event Fruition (Yes/No Level)',
       score: triggerScore,
       formula: `(KPConf ${kpReport.confidenceScore} + AvgSig ${kpAvgSig}) / 2 = ${triggerScore}%`,
-      detailHi: `लग्न व कार्येश उपनक्षत्र बल औसत ${kpAvgSig}% · रूलिंग प्लैनेट दिवस स्वामी: ${kpReport.rulingPlanets.dayLord.nameHi}।`,
-      detailEn: `Average 4-fold significator strength ${kpAvgSig}% · Active Ruling Day Lord: ${PLANET_EN[kpReport.rulingPlanets.dayLord.key]}.`,
+      detailHi: `लग्न व कार्येश उपनक्षत्र बल औसत ${kpAvgSig}% · जन्म के वार का स्वामी: ${kpReport.rulingPlanets.dayLord.nameHi}।`,
+      detailEn: `Average 4-fold significator strength ${kpAvgSig}% · Birth day lord: ${PLANET_EN[kpReport.rulingPlanets.dayLord.key]}.`,
     },
     {
       id: 'bio',

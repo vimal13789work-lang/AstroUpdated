@@ -13,6 +13,7 @@
  */
 
 import {
+  calculateHighPrecisionSunTimes,
   calculatePlacidusSiderealCusps,
   getHighPrecisionAscendantTropicalLon,
   getMoonApparentTropical,
@@ -243,6 +244,23 @@ export function kpShift(kundali: KundaliData): number {
   return kundali.ayanamsa - getTrueLahiriAyanamsa(toJulianDayUTC(y, m, d, 12), 'kp');
 }
 
+const DAY_LORDS: readonly { key: PlanetKey; nameHi: string }[] = [
+  { key: 'sun', nameHi: 'सूर्य (रविवार)' },
+  { key: 'moon', nameHi: 'चन्द्र (सोमवार)' },
+  { key: 'mars', nameHi: 'मंगल (मंगलवार)' },
+  { key: 'mercury', nameHi: 'बुध (बुधवार)' },
+  { key: 'jupiter', nameHi: 'बृहस्पति (गुरुवार)' },
+  { key: 'venus', nameHi: 'शुक्र (शुक्रवार)' },
+  { key: 'saturn', nameHi: 'शनि (शनिवार)' },
+];
+
+/** वार उस जगह के सूर्योदय से बदलता है, आधी रात से नहीं (कृष्णमूर्ति पद्धति, भाग 1 "Day"; KP रीडर 3, पृ. 510)। 0 = रविवार */
+export function hinduWeekday(utcMs: number, city: Pick<CityLocation, 'lat' | 'lon' | 'tzOffset'>): number {
+  const p = utcMsToCityDateParts(utcMs, city.tzOffset);
+  const { sunriseMin } = calculateHighPrecisionSunTimes(p.year, p.month, p.day, city.lat, city.lon, city.tzOffset);
+  return p.hours * 60 + p.minutes + p.seconds / 60 < sunriseMin ? (p.weekday + 6) % 7 : p.weekday;
+}
+
 export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new Date()): KPAnalysisReport {
   const shift = kpShift(kundali);
   const baseLagnaLon =
@@ -374,23 +392,17 @@ export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new D
   const moonLon = moonPlanet ? norm360(moonPlanet.siderealLon + shift) : baseLagnaLon;
   const moonSub = getExactKPSubLords(moonLon);
 
-  const dayOfWeek = refDate.getDay();
-  const dayLordMap: Record<number, { key: PlanetKey; nameHi: string }> = {
-    0: { key: 'sun', nameHi: 'सूर्य (रविवार)' },
-    1: { key: 'moon', nameHi: 'चन्द्र (सोमवार)' },
-    2: { key: 'mars', nameHi: 'मंगल (मंगलवार)' },
-    3: { key: 'mercury', nameHi: 'बुध (बुधवार)' },
-    4: { key: 'jupiter', nameHi: 'बृहस्पति (गुरुवार)' },
-    5: { key: 'venus', nameHi: 'शुक्र (शुक्रवार)' },
-    6: { key: 'saturn', nameHi: 'शनि (शनिवार)' },
-  };
+  const [by, bm, bd] = (kundali.birthDateStr ?? '').split('-').map(Number);
+  const [bh, bmin] = (kundali.birthTimeStr ?? '').split(':').map(Number);
+  const birthMs = Date.UTC(by, bm - 1, bd, bh || 0, bmin || 0) - (kundali.city?.tzOffset ?? 5.5) * 3600000;
+  const dayLord = DAY_LORDS[Number.isFinite(birthMs) && kundali.city ? hinduWeekday(birthMs, kundali.city) : refDate.getDay()];
 
   const rulingPlanets: KPRulingPlanets = {
     lagnaLord: { key: lagnaSub.signLord, nameHi: PLANET_NAME_HI[lagnaSub.signLord] },
     lagnaNakshatraLord: { key: lagnaSub.nakshatraLord, nameHi: PLANET_NAME_HI[lagnaSub.nakshatraLord] },
     moonSignLord: { key: moonSub.signLord, nameHi: PLANET_NAME_HI[moonSub.signLord] },
     moonNakshatraLord: { key: moonSub.nakshatraLord, nameHi: PLANET_NAME_HI[moonSub.nakshatraLord] },
-    dayLord: dayLordMap[dayOfWeek] || { key: 'sun', nameHi: 'सूर्य' },
+    dayLord,
   };
 
   // Evaluate 11th Cusp Sub-Lord (House of Fulfillment of Desires) for baseline Yes/No verdict
@@ -472,22 +484,13 @@ export function calculateLiveKPRulingPlanets(
   const lagnaSub = getExactKPSubLords(liveLagnaLon);
   const moonSub = getExactKPSubLords(liveMoonLon);
 
-  const dayLordMap: Record<number, { key: PlanetKey; nameHi: string }> = {
-    0: { key: 'sun', nameHi: 'सूर्य (रविवार)' },
-    1: { key: 'moon', nameHi: 'चन्द्र (सोमवार)' },
-    2: { key: 'mars', nameHi: 'मंगल (मंगलवार)' },
-    3: { key: 'mercury', nameHi: 'बुध (बुधवार)' },
-    4: { key: 'jupiter', nameHi: 'बृहस्पति (गुरुवार)' },
-    5: { key: 'venus', nameHi: 'शुक्र (शुक्रवार)' },
-    6: { key: 'saturn', nameHi: 'शनि (शनिवार)' },
-  };
 
   const rulingPlanets: KPRulingPlanets = {
     lagnaLord: { key: lagnaSub.signLord, nameHi: PLANET_NAME_HI[lagnaSub.signLord] },
     lagnaNakshatraLord: { key: lagnaSub.nakshatraLord, nameHi: PLANET_NAME_HI[lagnaSub.nakshatraLord] },
     moonSignLord: { key: moonSub.signLord, nameHi: PLANET_NAME_HI[moonSub.signLord] },
     moonNakshatraLord: { key: moonSub.nakshatraLord, nameHi: PLANET_NAME_HI[moonSub.nakshatraLord] },
-    dayLord: dayLordMap[parts.weekday] || { key: 'sun', nameHi: 'सूर्य' },
+    dayLord: DAY_LORDS[hinduWeekday(queryDate.getTime(), safeCity)],
   };
 
   const uniquePlanetKeys = Array.from(
@@ -604,13 +607,8 @@ export function evaluateKPHorarySeed(
   const kpSub = getExactKPSubLords(slot.midLon);
   const kpReport = calculateKPAstrology(kundali, refDate);
 
-  const rpKeys: PlanetKey[] = [
-    kpReport.rulingPlanets.lagnaLord.key,
-    kpReport.rulingPlanets.lagnaNakshatraLord.key,
-    kpReport.rulingPlanets.moonSignLord.key,
-    kpReport.rulingPlanets.moonNakshatraLord.key,
-    kpReport.rulingPlanets.dayLord.key,
-  ];
+  // प्रश्न के समय के रूलिंग प्लैनेट, जन्म के नहीं (KP रीडर 1: "ruling planets at the moment of judgement")
+  const rpKeys = calculateLiveKPRulingPlanets(refDate, kundali.city).uniquePlanetKeys;
 
   const horaryTrio: PlanetKey[] = [kpSub.signLord, kpSub.nakshatraLord, kpSub.subLord];
   const rulingPlanetMatchCount = horaryTrio.filter((p) => rpKeys.includes(p)).length;
