@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import rows from '../src/data/rules/grahaBhava.json';
 import pending from '../src/data/rules/pending.json';
 import { INDIAN_CITIES } from '../src/data/indianCities';
-import { checkGrahaBhava, grahaBhavaFal, grahaBhavaRow, shareOf } from '../src/lib/grahaBhava';
+import { checkGrahaBhava, grahaBhavaFal, grahaBhavaRow, shareOf, yutiFal } from '../src/lib/grahaBhava';
 import { calculateVedicKundali } from '../src/lib/vedicKundali';
 import { buildTwelveMonthMuhuratCalendar } from '../src/lib/vedicMuhuratCalendar';
 
@@ -37,6 +37,7 @@ test('Nine lines for every chart', () => {
     const k = calculateVedicKundali({ name: 'x', city, birthDateStr: `${1950 + i}-${String((i % 12) + 1).padStart(2, '0')}-11`, birthTimeStr: `${String((i * 7) % 24).padStart(2, '0')}:20` });
     const out = grahaBhavaFal(k);
     assert.equal(out.length, 9);
+    for (const y of yutiFal(k)) assert.equal(new Set(y.pair.map((p) => k.planets.find((x) => x.key === p)!.rashiIndex)).size, 1);
     for (const r of out) assert.ok(r.row ? r.hi && r.en : r.hi === '');
   }
 });

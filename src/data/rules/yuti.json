@@ -1,0 +1,22 @@
+[
+  {"pair": ["sun", "moon"], "bj": 1, "pd": 1, "tone": "good", "hi": "मशीन और पत्थर या निर्माण के काम में कुशल।", "en": "Skilled with machines and stone or building work."},
+  {"pair": ["sun", "mars"], "bj": 1, "pd": 1, "tone": "care", "hi": "जोश बहुत है; गलत काम और गुस्से से बचें।", "en": "Great drive; avoid wrong acts and anger."},
+  {"pair": ["sun", "mercury"], "bj": 1, "pd": 1, "tone": "good", "hi": "काम में निपुण, बुद्धिमान, नामी और सुखी।", "en": "Skilful, intelligent, famous and happy."},
+  {"pair": ["sun", "jupiter"], "bj": 1, "pd": 1, "tone": "mixed", "hi": "दूसरों के काम में लगे रहते हैं; स्वभाव की कठोरता कम रखें।", "en": "Busy with others’ work; soften harshness."},
+  {"pair": ["sun", "venus"], "bj": 1, "pd": 1, "tone": "good", "hi": "मंच, खेल या औज़ारों के काम से कमाई।", "en": "Earns through stage, sport or work with tools and arms."},
+  {"pair": ["sun", "saturn"], "bj": 1, "pd": 1, "tone": "good", "hi": "धातु और मिट्टी के काम में कुशल।", "en": "Skilled in metal and clay work."},
+  {"pair": ["moon", "mars"], "bj": 2, "pd": 2, "tone": "mixed", "hi": "औज़ार, बर्तन या कला की चीज़ों का व्यापार; माता से मतभेद सँभालें।", "en": "Trade in tools, pots or craft goods; care for the bond with mother."},
+  {"pair": ["moon", "mercury"], "bj": 2, "pd": 2, "tone": "good", "hi": "मीठी वाणी, अर्थ समझाने में कुशल, लोकप्रिय और नामी।", "en": "Sweet speech, good at explaining, popular and famous."},
+  {"pair": ["moon", "jupiter"], "bj": 2, "pd": 2, "tone": "good", "hi": "विरोधियों पर जीत, कुल में प्रमुख, धनवान; मन थोड़ा चंचल।", "en": "Defeats rivals, chief in the family, wealthy; a slightly changeable mind."},
+  {"pair": ["moon", "venus"], "bj": 2, "pd": 2, "tone": "good", "hi": "कपड़े की बुनाई, सिलाई, रंगाई या व्यापार में कुशल।", "en": "Skilled in weaving, stitching, dyeing or trading cloth."},
+  {"pair": ["mars", "mercury"], "bj": 3, "pd": 3, "tone": "good", "hi": "जड़ी-बूटी, तेल, दवा या शिल्प का काम; मुकाबले में तेज़।", "en": "Work with herbs, oils, medicines or crafts; sharp in contests."},
+  {"pair": ["mars", "jupiter"], "bj": 3, "pd": 3, "tone": "good", "hi": "नगर या समूह के मुखिया, या धनवान विद्वान।", "en": "Head of a town or group, or a wealthy scholar."},
+  {"pair": ["mars", "venus"], "bj": 3, "pd": 3, "tone": "mixed", "hi": "काम में कुशल और मुकाबला पसंद; जुए से बचें, रिश्तों में ईमानदार रहें।", "en": "Skilled and fond of contests; avoid gambling and stay faithful."},
+  {"pair": ["mars", "saturn"], "bj": 3, "pd": 3, "tone": "care", "hi": "मन दुखी रहता है; सच बोलें और अपमान की बातों में न उलझें।", "en": "A troubled mind; speak the truth and stay out of insults."},
+  {"pair": ["mercury", "jupiter"], "bj": 4, "pd": 4, "tone": "good", "hi": "संगीत और नृत्य के प्रेमी, मंच पर कुशल।", "en": "Fond of music and dance, skilled on stage."},
+  {"pair": ["mercury", "venus"], "bj": 4, "pd": 4, "tone": "good", "hi": "अच्छे वक्ता, ज़मीन वाले, सभा या समूह के मुखिया।", "en": "Eloquent, with land, a head of assemblies or groups."},
+  {"pair": ["mercury", "saturn"], "bj": 4, "pd": 4, "tone": "care", "hi": "चतुराई बहुत; छल से बचें और गुरु की सलाह मानें।", "en": "Very clever; avoid deceit and heed your teacher."},
+  {"pair": ["jupiter", "venus"], "bj": 4, "pd": 4, "tone": "good", "hi": "अच्छी विद्या, धन, जीवनसाथी का सुख और बहुत गुण।", "en": "Good learning, wealth, joy of the partner and many virtues."},
+  {"pair": ["jupiter", "saturn"], "bj": 4, "pd": 4, "tone": "mixed", "hi": "हाथ के हुनर से काम, जैसे बर्तन बनाना या खाना पकाना।", "en": "Works by manual skill, such as pottery or cooking."},
+  {"pair": ["venus", "saturn"], "bj": 5, "pd": 5, "tone": "good", "hi": "लेखन और चित्रकला में कुशल, जीवनसाथी से धन बढ़ता है; आँखों की जाँच कराएँ।", "en": "Skilled in writing and painting, wealth grows through the partner; have your eyes checked."}
+]

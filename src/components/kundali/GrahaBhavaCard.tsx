@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
 import type { RuleTone } from '../../lib/bookRules';
-import { BOOK_NAME, grahaBhavaFal, type Share } from '../../lib/grahaBhava';
+import { BOOK_NAME, grahaBhavaFal, type Share, yutiFal } from '../../lib/grahaBhava';
 import { PLANET_NAMES_EN, PLANET_NAMES_HI } from '../../lib/jyotishCore';
 
 const WORD: Record<RuleTone, readonly [string, string, string]> = {
@@ -26,6 +26,7 @@ export const GrahaBhavaCard: React.FC = () => {
   const isEn = languageMode === 'en';
   const l = isEn ? 1 : 0;
   const rows = useMemo(() => grahaBhavaFal(kundali), [kundali]);
+  const pairs = useMemo(() => yutiFal(kundali), [kundali]);
   const soft = 'text-light-on-surface-variant dark:text-dark-on-surface-variant';
   return (
     <section data-graha-bhava className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-sm">
@@ -56,6 +57,25 @@ export const GrahaBhavaCard: React.FC = () => {
           </li>
         ))}
       </ul>
+      {pairs.length > 0 && (
+        <>
+          <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+            {isEn ? 'Planets sitting together' : 'साथ बैठे ग्रह'}
+          </h3>
+          <ul className="flex flex-col divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
+            {pairs.map((y) => (
+              <li key={y.pair.join('-')} className="py-2 text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                <div className="flex items-baseline justify-between gap-2">
+                  <strong>{y.pair.map((p) => (isEn ? PLANET_NAMES_EN[p] : PLANET_NAMES_HI[p])).join(isEn ? ' and ' : ' और ')}</strong>
+                  <span className={`font-bold whitespace-nowrap ${WORD[y.tone][2]}`}>{WORD[y.tone][l]}</span>
+                </div>
+                <p>{isEn ? y.en : y.hi}</p>
+                <p className={`text-label-sm ${soft}`}>{`${BOOK_NAME.BJ[l]} 14.${y.bj}, ${BOOK_NAME.PD[l]} 18.${y.pd}`}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 };

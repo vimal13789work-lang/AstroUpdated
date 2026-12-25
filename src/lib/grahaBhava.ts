@@ -4,6 +4,7 @@
  * PD फलदीपिका 8, BJ बृहज्जातक 20, JP जातक पारिजात 8, CC चमत्कारचिन्तामणि
  */
 import rows from '../data/rules/grahaBhava.json';
+import yutiRows from '../data/rules/yuti.json';
 import type { RuleTone } from './bookRules';
 import { buildNormalizedPlanetMap } from './planetNormalizer';
 import type { KundaliData, KundaliPlanetPosition, PlanetKey } from './vedicKundali';
@@ -73,3 +74,14 @@ export function grahaBhavaFal(k: KundaliData): GrahaBhavaFal[] {
     return { planet: key, house, row, hi: line.hi, en: line.en, tone, share: row.when ? null : shareOf(p, norm[key].isCombust, tone) };
   });
 }
+
+/** एक राशि में दो ग्रह: बृहज्जातक 14 और फलदीपिका 18, दोनों में एक जैसा। चन्द्र-शनि का श्लोक माता के चरित्र पर है, इसलिए नहीं लिया */
+export interface YutiRow extends Line { pair: PlanetKey[]; bj: number; pd: number; tone: RuleTone }
+export const YUTI = yutiRows as YutiRow[];
+const SEVEN_KEYS: readonly string[] = ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn'];
+if (YUTI.length !== 20 || new Set(YUTI.map((y) => y.pair.join('-'))).size !== 20 || !YUTI.every((y) => y.hi && y.en && y.pair.length === 2 && y.pair.every((p) => SEVEN_KEYS.includes(p)))) throw new Error('yuti.json is wrong');
+/** दो से ज़्यादा ग्रह हों तो हर जोड़ी का फल मिलाकर पढ़ें (फलदीपिका 18.5) */
+export const yutiFal = (k: KundaliData): YutiRow[] => {
+  const sign = (key: PlanetKey) => k.planets.find((p) => p.key === key)!.rashiIndex;
+  return YUTI.filter(({ pair: [a, b] }) => sign(a) === sign(b));
+};
