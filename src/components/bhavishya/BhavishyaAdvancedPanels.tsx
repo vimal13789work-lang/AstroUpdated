@@ -4,6 +4,7 @@ import { formatDateParam } from '../../lib/appRouter';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { formatDigits } from '../../lib/numeralUtils';
 import { RamalCast } from './RamalCast';
+import { RamShalakaBoard } from './RamShalakaBoard';
 import { SmallResultPill } from '../common/SmallResultPill';
 import { INDIAN_CITIES, type CityLocation } from '../../data/indianCities';
 import type { AshtakavargaReport } from '../../lib/ashtakavarga';
@@ -390,18 +391,10 @@ export const PrashnaQuestionPanel: React.FC<{
           <div className="rounded border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/40 dark:bg-dark-surface-container/40 p-3 flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-light-on-surface dark:text-dark-on-surface">
-                {isEn ? '3. Ram Shalaka (picked from your number, not touched)' : '३. राम शलाका (चौपाई आपके अंक से चुनी, छूकर नहीं)'}
-              </span>
-              <span className="font-mono font-bold tabular-nums text-light-primary dark:text-dark-primary">
-                {fmt(result.shalakaScore)}%
+                {isEn ? '3. Ram Shalaka' : '३. राम शलाका'}
               </span>
             </div>
-            <p className="font-semibold text-light-primary dark:text-dark-primary leading-snug">
-              “{result.shalaka.chaupaiHi}”
-            </p>
-            <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-              {isEn ? result.shalaka.verdict.lifeStoryEn : result.shalaka.verdict.lifeStoryHi}
-            </p>
+            <RamShalakaBoard key={topic} isEn={isEn} />
           </div>
 
           {/* 4. Panch-Pakshi + Swara */}

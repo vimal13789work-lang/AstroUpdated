@@ -1,0 +1,30 @@
+{
+ "grid": [
+  ["सु", "प्र", "उ", "बि", "हो", "मु", "ग", "ब", "सु", "नु", "बि", "घ", "धि", "इ", "द"],
+  ["र", "रु", "फ", "सि", "सि", "रहिं", "बस", "हि", "मं", "ल", "न", "ल", "य", "न", "अं"],
+  ["सुज", "सो", "ग", "सु", "कु", "म", "स", "ग", "त", "न", "इ", "ल", "धा", "बे", "नो"],
+  ["त्य", "र", "न", "कु", "जो", "म", "रि", "र", "र", "अ", "की", "हो", "सं", "रा", "य"],
+  ["पु", "सु", "थ", "सी", "जे", "इ", "ग", "म", "सं", "क", "रे", "हो", "स", "स", "नि"],
+  ["त", "र", "त", "र", "स", "हुँ", "ह", "ब", "ब", "प", "चि", "स", "हिं", "स", "तु"],
+  ["म", "का", "ा", "र", "र", "म", "मि", "मी", "म्हा", "ा", "जा", "हू", "हीं", "ा", "ा"],
+  ["ता", "रा", "रे", "री", "हृ", "का", "फ", "खा", "जू", "ई", "र", "रा", "पू", "द", "ल"],
+  ["नि", "को", "जो", "गो", "न", "मु", "जि", "यँ", "ने", "मनि", "क", "ज", "प", "स", "ल"],
+  ["हि", "रा", "मि", "स", "रि", "ग", "द", "न्मु", "ख", "म", "खि", "जि", "म", "त", "जं"],
+  ["सिं", "ख", "नु", "न", "को", "मि", "निज", "र्क", "ग", "धु", "ध", "सु", "का", "स", "र"],
+  ["गु", "ब", "म", "अ", "रि", "नि", "म", "ल", "ा", "न", "ढ़", "ती", "न", "क", "भ"],
+  ["ना", "पु", "व", "अ", "ा", "र", "ल", "ा", "ए", "तु", "र", "न", "नु", "वै", "थ"],
+  ["सि", "हुँ", "सु", "म्ह", "रा", "र", "स", "स", "र", "त", "न", "ख", "ा", "ज", "ा"],
+  ["र", "ा", "ा", "ला", "धी", "ा", "री", "ा", "हू", "हीं", "खा", "जू", "ई", "रा", "रे"]
+ ],
+ "verses": [
+  {"text": "सुनु सिय सत्य असीस हमारी। पूजिहि मन कामना तुम्हारी॥", "placeHi": "बालकाण्ड: गौरी का सीता जी को आशीर्वाद", "placeEn": "Balakanda: Gauri blesses Sita", "meaningHi": "सीता, हमारा सच्चा आशीर्वाद सुनो, तुम्हारे मन की इच्छा पूरी होगी।", "meaningEn": "Sita, hear my true blessing: the wish of your heart will be fulfilled.", "answer": "good", "hi": "प्रश्न उत्तम है, काम सिद्ध होगा।", "en": "A good question; the work will succeed."},
+  {"text": "प्रबिसि नगर कीजे सब काजा। हृदयँ राखि कोसलपुर राजा॥", "placeHi": "सुन्दरकाण्ड: हनुमान जी का लंका में प्रवेश", "placeEn": "Sundarakanda: Hanuman enters Lanka", "meaningHi": "राम जी को हृदय में रखकर नगर में जाओ और सब काम करो।", "meaningEn": "Keep Rama in your heart, enter the city and do all your work.", "answer": "good", "hi": "भगवान का स्मरण करके काम शुरू करें, सफलता मिलेगी।", "en": "Remember God and begin; you will succeed."},
+  {"text": "उघरहिं अंत न होइ निबाहू। कालनेमि जिमि रावन राहू॥", "placeHi": "बालकाण्ड: सत्संग का वर्णन", "placeEn": "Balakanda: on good and bad company", "meaningHi": "कपट आखिर खुल जाता है और निभता नहीं, जैसे कालनेमि, रावण और राहु का।", "meaningEn": "Pretence is exposed in the end and does not last, as with Kalanemi, Ravana and Rahu.", "answer": "doubt", "hi": "इस काम में भलाई नहीं है, सफलता में संदेह है।", "en": "There is no good in this work; success is doubtful."},
+  {"text": "बिधि बस सुजन कुसंगत परहीं। फनि मनि सम निज गुन अनुसरहीं॥", "placeHi": "बालकाण्ड: सत्संग का वर्णन", "placeEn": "Balakanda: on good and bad company", "meaningHi": "सज्जन संयोग से बुरी संगत में पड़ भी जाएँ, तो साँप की मणि की तरह अपना गुण नहीं छोड़ते।", "meaningEn": "Even if good people fall into bad company, they keep their nature, like the jewel on a snake.", "answer": "doubt", "hi": "बुरे लोगों का साथ छोड़ें; काम पूरा होने में संदेह है।", "en": "Leave bad company; completion is doubtful."},
+  {"text": "होइहि सोइ जो राम रचि राखा। को करि तर्क बढ़ावै साखा॥", "placeHi": "बालकाण्ड: शिव और पार्वती का संवाद", "placeEn": "Balakanda: Shiva and Parvati talk", "meaningHi": "होगा वही जो राम ने रच रखा है; तर्क करके बात कौन बढ़ाए।", "meaningEn": "What Rama has planned will happen; why stretch it with argument.", "answer": "doubt", "hi": "काम होने में संदेह है, इसे भगवान पर छोड़ दें।", "en": "The work is doubtful; leave it to God."},
+  {"text": "मुद मंगलमय संत समाजू। जो जग जंगम तीरथराजू॥", "placeHi": "बालकाण्ड: संत समाज का वर्णन", "placeEn": "Balakanda: in praise of the saints", "meaningHi": "संतों का समाज आनंद और मंगल से भरा है, जैसे चलता-फिरता तीर्थराज।", "meaningEn": "The company of saints is full of joy and good, like a moving Prayag.", "answer": "good", "hi": "प्रश्न उत्तम है, काम सिद्ध होगा।", "en": "A good question; the work will succeed."},
+  {"text": "गरल सुधा रिपु करहिं मिताई। गोपद सिंधु अनल सितलाई॥", "placeHi": "सुन्दरकाण्ड: हनुमान जी का लंका में प्रवेश", "placeEn": "Sundarakanda: Hanuman enters Lanka", "meaningHi": "विष अमृत बन जाता है, शत्रु मित्र, समुद्र गाय के खुर जितना और आग ठंडी।", "meaningEn": "Poison turns to nectar, enemies to friends, the sea to a hoofprint, and fire turns cool.", "answer": "good", "hi": "प्रश्न बहुत श्रेष्ठ है, काम सफल होगा।", "en": "A very good question; the work will succeed."},
+  {"text": "बरुन कुबेर सुरेस समीरा। रन सन्मुख धरि काहुँ न धीरा॥", "placeHi": "लंकाकाण्ड: रावण की मृत्यु पर मन्दोदरी का विलाप", "placeEn": "Lankakanda: Mandodari laments Ravana", "meaningHi": "वरुण, कुबेर, इन्द्र और वायु, कोई भी युद्ध में सामने टिक नहीं सका।", "meaningEn": "Varuna, Kubera, Indra and Vayu: none could stand firm before him in battle.", "answer": "doubt", "hi": "काम पूरा होने में संदेह है।", "en": "Completion of the work is doubtful."},
+  {"text": "सुफल मनोरथ होहुँ तुम्हारे। रामु लखनु सुनि भए सुखारे॥", "placeHi": "बालकाण्ड: विश्वामित्र का आशीर्वाद", "placeEn": "Balakanda: Vishvamitra’s blessing", "meaningHi": "तुम्हारे मनोरथ सफल हों; यह सुनकर राम और लक्ष्मण प्रसन्न हुए।", "meaningEn": "May your wishes bear fruit; hearing this, Rama and Lakshmana were glad.", "answer": "good", "hi": "प्रश्न बहुत उत्तम है, काम सिद्ध होगा।", "en": "A very good question; the work will succeed."}
+ ]
+}

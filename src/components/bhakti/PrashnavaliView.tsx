@@ -1,12 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
-  RAM_SHALAKA_CHAUPAIS,
-  buildRamShalakaGrid,
   resolveHanumanPrashna,
   type HanumanPrashnaOutcome,
   type PrashnaTone,
-  type RamShalakaChaupai,
 } from '../../data/prashnavaliData';
+import type { ShalakaVerse } from '../../lib/ramShalaka';
+import { RamShalakaBoard } from '../bhavishya/RamShalakaBoard';
 import { PanchangData, resolveActiveHora } from '../../lib/vedicPanchang';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
 import { emitLocalMutation } from '../../lib/syncEvents';
@@ -83,11 +82,8 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
   const isEn = languageMode === 'en';
   const [oracleMode, setOracleMode] = useState<'ram-shalaka' | 'hanuman'>('ram-shalaka');
   const [question, setQuestion] = useState('');
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [selectedHanumanNum, setSelectedHanumanNum] = useState<number | null>(null);
   const [history, setHistory] = useState<PrashnaHistoryItem[]>(() => loadHistory());
-
-  const gridCells = useMemo(() => buildRamShalakaGrid(), []);
 
   const currentHora = useMemo(() => {
     const now = new Date();
@@ -96,22 +92,6 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
   }, [panchang]);
 
   const tithiLimb = panchang.limbs.find((l) => l.key === 'tithi');
-
-  const selectedChaupai: RamShalakaChaupai | null = useMemo(() => {
-    if (selectedIndex === null) return null;
-    const cell = gridCells[selectedIndex];
-    return cell ? RAM_SHALAKA_CHAUPAIS[cell.chaupaiId] : null;
-  }, [selectedIndex, gridCells]);
-
-  const activeChainIndices = useMemo(() => {
-    if (selectedIndex === null) return new Set<number>();
-    const chaupaiId = selectedIndex % 9;
-    const set = new Set<number>();
-    for (let i = chaupaiId; i < 225; i += 9) {
-      set.add(i);
-    }
-    return set;
-  }, [selectedIndex]);
 
   const hanumanOutcome: HanumanPrashnaOutcome | null = useMemo(() => {
     if (selectedHanumanNum === null) return null;
@@ -129,22 +109,17 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
     saveHistory(next);
   };
 
-  const handleSelectShalakaCell = (idx: number) => {
-    setSelectedIndex(idx);
-    const chaupai = RAM_SHALAKA_CHAUPAIS[idx % 9];
-    const row = Math.floor(idx / 15) + 1;
-    const col = (idx % 15) + 1;
+  const logShalaka = (cell: number, v: ShalakaVerse) =>
     appendLog({
       system: 'ram-shalaka',
       question: question.trim() || (isEn ? 'Silent contemplation' : 'मौन संकल्प प्रश्न'),
-      cellOrNumber: `${row}:${col}`,
-      titleOrChaupai: chaupai.chaupaiDevanagari,
-      tone: chaupai.tone,
-      toneLabel: isEn ? chaupai.toneLabelEn : chaupai.toneLabelHi,
+      cellOrNumber: `${Math.floor(cell / 15) + 1}:${(cell % 15) + 1}`,
+      titleOrChaupai: v.text,
+      tone: v.answer === 'good' ? 'shubh' : 'madhyam',
+      toneLabel: isEn ? v.en : v.hi,
       chandraRashiHi: panchang.chandraRashiHi,
       horaHi: currentHora.rulingPlanetHi ?? currentHora.nameHi,
     });
-  };
 
   const handleSelectHanumanNumber = (num: number) => {
     setSelectedHanumanNum(num);
@@ -161,15 +136,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
     });
   };
 
-  const handleRandomDraw = () => {
-    if (oracleMode === 'ram-shalaka') {
-      const rand = Math.floor(Math.random() * 225);
-      handleSelectShalakaCell(rand);
-    } else {
-      const rand = Math.floor(Math.random() * 49) + 1;
-      handleSelectHanumanNumber(rand);
-    }
-  };
+  const handleRandomDraw = () => handleSelectHanumanNumber(Math.floor(Math.random() * 49) + 1);
 
   return (
     <div className="flex flex-col gap-6">
@@ -235,6 +202,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
             }
             className="flex-1 min-h-[42px] px-3.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs sm:text-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-amber-500"
           />
+          {oracleMode === 'hanuman' && (
           <button
             type="button"
             onClick={handleRandomDraw}
@@ -245,6 +213,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
             </span>
             <span>{isEn ? 'Intuitive Pick' : 'संकल्प से स्वतः चुनें'}</span>
           </button>
+          )}
         </div>
       </section>
 
@@ -252,60 +221,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-7 rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5">
           {oracleMode === 'ram-shalaka' ? (
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <span>
-                  {isEn
-                    ? 'Tap any Devanagari letter with calm faith (every 9th cell forms your Chaupai).'
-                    : 'शांत मन से भगवान श्रीराम का स्मरण कर किसी भी एक कोष्ठक पर स्पर्श करें (प्रत्येक ९वाँ अक्षर चौपाई रचता है)।'}
-                </span>
-                {selectedIndex !== null && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedIndex(null)}
-                    className="text-amber-700 dark:text-amber-300 font-semibold hover:underline shrink-0"
-                  >
-                    {isEn ? 'Clear' : 'साफ़ करें'}
-                  </button>
-                )}
-              </div>
-
-              <div className="sm:hidden flex items-center justify-end gap-1 text-[10px] font-medium text-amber-700 dark:text-amber-300">
-                <span className="material-symbols-outlined text-[13px]" aria-hidden="true">swipe</span>
-                <span>{isEn ? 'Swipe 15×15 grid to tap clearly' : 'स्पष्ट चयन हेतु १५×१५ तालिका दाएँ-बाएँ खिसकाएँ'}</span>
-              </div>
-
-              <div className="w-full overflow-x-auto pb-1 overscroll-x-contain">
-                <div
-                  className="grid gap-1 select-none min-w-[460px] sm:min-w-0"
-                  style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))' }}
-                  role="grid"
-                  aria-label={isEn ? 'Ram Shalaka 15 by 15 letter matrix' : 'राम शलाका १५ गुणा १५ अक्षर तालिका'}
-                >
-                  {gridCells.map((cell) => {
-                    const isOrigin = cell.index === selectedIndex;
-                    const isInChain = activeChainIndices.has(cell.index);
-                    return (
-                      <button
-                        key={cell.index}
-                        type="button"
-                        onClick={() => handleSelectShalakaCell(cell.index)}
-                        title={`(${cell.row + 1}, ${cell.col + 1}) · ${cell.akshara}`}
-                        className={`aspect-square rounded text-xs font-semibold flex items-center justify-center transition-all tabular-nums ${
-                          isOrigin
-                            ? 'bg-orange-600 text-white ring-2 ring-amber-400 scale-105 font-bold shadow-sm'
-                            : isInChain
-                              ? 'bg-amber-500/25 dark:bg-amber-500/35 text-amber-900 dark:text-amber-100 border border-amber-500/50 font-bold'
-                              : 'bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-amber-500/15 border border-light-outline-variant/40 dark:border-dark-outline-variant/40'
-                        } motion-reduce:transition-none`}
-                      >
-                        {cell.akshara}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+            <RamShalakaBoard isEn={isEn} onPick={logShalaka} />
           ) : (
             <div className="flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -351,72 +267,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
 
         {/* Right Outcome & Prashna History */}
         <div className="lg:col-span-5 flex flex-col gap-4">
-          {oracleMode === 'ram-shalaka' ? (
-            selectedChaupai ? (
-              <article
-                className={`rounded-2xl border p-5 flex flex-col gap-3.5 ${
-                  getToneClasses(selectedChaupai.tone).border
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {isEn ? selectedChaupai.kandaEn : selectedChaupai.kandaHi}
-                  </span>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-md border text-[11px] font-bold ${
-                      getToneClasses(selectedChaupai.tone).badge
-                    }`}
-                  >
-                    {isEn ? selectedChaupai.toneLabelEn : selectedChaupai.toneLabelHi}
-                  </span>
-                </div>
-
-                <blockquote className="font-headline text-xl font-bold text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-                  “{selectedChaupai.chaupaiDevanagari}”
-                </blockquote>
-
-                <div className="text-xs italic text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {selectedChaupai.chaupaiTranslit}
-                </div>
-
-                <div className="p-3 rounded-xl bg-light-surface-container-lowest/90 dark:bg-dark-surface-container/80 border border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col gap-1.5 text-xs">
-                  <div className="font-semibold text-light-on-surface dark:text-dark-on-surface">
-                    {isEn ? 'Verse Meaning' : 'चौपाई भावार्थ'}
-                  </div>
-                  <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-                    {isEn ? selectedChaupai.meaningEn : selectedChaupai.meaningHi}
-                  </p>
-                </div>
-
-                <div className="flex flex-col gap-1 text-xs">
-                  <div className="font-semibold text-light-primary dark:text-dark-primary">
-                    {isEn ? 'Action Guidance' : 'प्रश्नावली फलादेश'}
-                  </div>
-                  <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-                    {isEn ? selectedChaupai.guidanceEn : selectedChaupai.guidanceHi}
-                  </p>
-                </div>
-
-                <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 font-mono tabular-nums">
-                  {isEn ? '25-letter Chaupai chain highlighted across grid' : '९-९ अक्षरों के अंतराल से बनी २५ अक्षरी चौपाई चक्र में प्रकाशित'}
-                </div>
-              </article>
-            ) : (
-              <div className="rounded-2xl border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-6 text-center flex flex-col gap-2">
-                <span className="material-symbols-outlined text-3xl text-amber-600 dark:text-amber-400" aria-hidden="true">
-                  temple_hindu
-                </span>
-                <div className="font-title text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? 'Select a Letter on the Ram Shalaka Grid' : 'राम शलाका पटल से एक अक्षर चुनें'}
-                </div>
-                <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-                  {isEn
-                    ? 'Take three calm breaths, hold your question in awareness, and touch any Devanagari syllable.'
-                    : 'तीन शांत श्वास लें, हृदय में श्रीराम का स्मरण कर किसी एक अक्षर पर स्पर्श करें — हर ९वाँ अक्षर जुड़कर आपकी चौपाई प्रकट करेगा।'}
-                </p>
-              </div>
-            )
-          ) : hanumanOutcome ? (
+          {oracleMode === 'ram-shalaka' ? null : hanumanOutcome ? (
             <article
               className={`rounded-2xl border p-5 flex flex-col gap-3.5 ${
                 getToneClasses(hanumanOutcome.tone).border

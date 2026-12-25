@@ -44,10 +44,6 @@ import {
 } from './lalKitabDeepEngine';
 import type { PanchapakshiSchedule } from './panchapakshi';
 import {
-  RAM_SHALAKA_CHAUPAIS,
-  type RamShalakaChaupai,
-} from './ramalAndOraclesEngine';
-import {
   calculateVedicKundali,
   type KundaliData,
   type PlanetKey,
@@ -85,15 +81,6 @@ function clamp(v: number, min = 20, max = 96): number {
   return Math.max(min, Math.min(max, Math.round(v)));
 }
 
-function hashStringToInt(input: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return Math.abs(h);
-}
-
 // ============================================================================
 // 1. UNIFIED CUSTOM-QUESTION PRASHNA EVALUATOR
 // ============================================================================
@@ -115,8 +102,6 @@ export interface UnifiedPrashnaResult {
   actionStepEn: string;
   kpHorary: KPHorarySeedResult;
   liveRulingPlanets: LiveKPRulingPlanetsResult;
-  shalaka: RamShalakaChaupai;
-  shalakaScore: number;
   pakshiScore: number;
   pakshiNoteHi: string;
   pakshiNoteEn: string;
@@ -138,19 +123,12 @@ export function evaluateUnifiedPrashnaQuestion(params: {
   // 1. KP Horary 1-249
   const kpHorary = evaluateKPHorarySeed(seedNumber, city, askedAt, topic);
 
-  const h = hashStringToInt(`${question.trim().toLowerCase()}|${seedNumber}|${topic}`);
-
-  // 3. Shri Ram Shalaka (index 0..8 deterministically from seed + question hash)
-  const shalakaIdx = (seedNumber + (h % 9)) % RAM_SHALAKA_CHAUPAIS.length;
-  const shalaka = RAM_SHALAKA_CHAUPAIS[shalakaIdx] ?? RAM_SHALAKA_CHAUPAIS[0];
-  const shalakaScore = clamp(shalaka.verdict.goodPct, 40, 96);
-
   // 4. Live Panch-Pakshi + Swara
   const birdPct = pakshiSchedule.currentSlot.activity.strengthPct;
   const swaraAdj = activeNostril === 'left' ? 6 : 4;
   const pakshiScore = clamp(Math.round(birdPct * 0.78 + 16 + swaraAdj), 25, 95);
 
-  // उत्तर केपी से; शलाका और पक्षी अलग राय हैं, इन्हें एक अंक में मिलाने का आधार किसी ग्रंथ में नहीं
+  // उत्तर केपी से; पक्षी अलग राय है; रमल और शलाका आप खुद फेंकते या छूते हैं, इन्हें एक अंक में मिलाने का आधार किसी ग्रंथ में नहीं
   const unifiedScore = KP_ANSWER_SCORE[kpHorary.answer];
   const verdictTier = ({ yes: 'yes', mixed: 'conditional', no: 'wait' } as const)[kpHorary.answer];
   const verdictLabelHi = { yes: 'हाँ, काम बनने के संकेत हैं', mixed: 'मिला-जुला: बनेगा, पर रुकावट के साथ', no: 'अभी रुकावट ज़्यादा है' }[kpHorary.answer];
@@ -186,8 +164,6 @@ export function evaluateUnifiedPrashnaQuestion(params: {
     actionStepEn,
     kpHorary,
     liveRulingPlanets,
-    shalaka,
-    shalakaScore,
     pakshiScore,
     pakshiNoteHi: `जन्म पक्षी ${pakshiSchedule.userBird.nameHi} अभी "${pakshiSchedule.currentSlot.activity.nameHi}" (${birdPct}%) में है।`,
     pakshiNoteEn: `Birth bird ${pakshiSchedule.userBird.nameEn} is currently in "${pakshiSchedule.currentSlot.activity.nameEn}" (${birdPct}%).`,

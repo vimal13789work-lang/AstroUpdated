@@ -9,11 +9,10 @@ import {
   GUHYA_DISCIPLINES,
   GuhyaDiscipline,
   PANCHA_PRANA_LIST,
-  RAM_SHALAKA_CHAUPAIS,
-  RAM_SHALAKA_GRID,
   SWARA_VIGYAN_MAP,
 } from '../../lib/ramalAndOraclesEngine';
 import { RamalCast } from './RamalCast';
+import { RamShalakaBoard } from './RamShalakaBoard';
 import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
 
 interface EsotericAndRamalProps {
@@ -46,7 +45,6 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
 
   // 14. Ramal + Shri Ram Shalaka 15x15 Grid
   const [oracleMode, setOracleMode] = useState<'ramal' | 'ram-shalaka'>('ramal');
-  const [shalakaSelectedCell, setShalakaSelectedCell] = useState<number | null>(null);
 
   // Trataka countdown effect
   useEffect(() => {
@@ -444,11 +442,6 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
   /* -------------------------------------------------------------------------
    * 14. रमल प्रश्नावली एवं श्री राम शलाका (RAMAL 16-HOUSE ZAYCHA + RAM SHALAKA)
    * ----------------------------------------------------------------------- */
-  const activeChaupai =
-    shalakaSelectedCell !== null
-      ? RAM_SHALAKA_CHAUPAIS[RAM_SHALAKA_GRID[shalakaSelectedCell].chaupaiIndex]
-      : null;
-
   return (
     <div className="flex flex-col gap-5">
         <KundaliLinkStrip />
@@ -466,8 +459,8 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
                   ? 'Ramal: eight dice, sixteen houses'
                   : 'रमल: आठ पाँसे, सोलह घर'
                 : isEn
-                  ? 'Shri Ram Shalaka Prashnavali (15×15 Sacred Grid)'
-                  : 'श्री राम शलाका प्रश्नावली (१५×१५ रामचरितमानस चौपाई चक्र)'}
+                  ? 'Shri Ram Shalaka Prashnavali'
+                  : 'श्री राम शलाका प्रश्नावली'}
             </h2>
           </div>
 
@@ -500,70 +493,9 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
         {oracleMode === 'ramal' ? (
           <RamalCast isEn={isEn} />
         ) : (
-          /* SHRI RAM SHALAKA 15x15 INTERACTIVE GRID */
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              <p>
-                {isEn
-                  ? 'Close your eyes briefly, think of Lord Shri Ram and your question, then click any sacred Devanagari square in the 15×15 grid below:'
-                  : 'आँखें बंद कर भगवान श्री राम का स्मरण करें, मन में अपना प्रश्न सोचें और नीचे १५×१५ शलाका चक्र के किसी भी अक्षर पर क्लिक करें:'}
-              </p>
-              <button
-                type="button"
-                onClick={() => setShalakaSelectedCell(Math.floor(Math.random() * 225))}
-                className="px-3 py-1.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-semibold whitespace-nowrap shrink-0"
-              >
-                {isEn ? 'Auto-Touch Sacred Square' : 'स्वतः शलाका स्पर्श करें'}
-              </button>
-            </div>
-
-            <div className="overflow-x-auto overscroll-x-contain">
-              <div className="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-0.5 min-w-[420px] max-w-2xl mx-auto p-2 rounded-md border border-amber-800/35 dark:border-amber-500/35 bg-[#FBF6EA] dark:bg-[#231D15]">
-                {RAM_SHALAKA_GRID.map((cell) => {
-                  const isPicked = shalakaSelectedCell === cell.index;
-                  const isSameChaupai =
-                    shalakaSelectedCell !== null &&
-                    cell.chaupaiIndex === RAM_SHALAKA_GRID[shalakaSelectedCell].chaupaiIndex;
-                  return (
-                    <button
-                      key={cell.index}
-                      type="button"
-                      onClick={() => setShalakaSelectedCell(cell.index)}
-                      className={`aspect-square flex items-center justify-center text-[11px] sm:text-xs font-headline font-semibold rounded-[2px] transition-colors ${
-                        isPicked
-                          ? 'bg-[#6E091C] text-white font-bold shadow-xs'
-                          : isSameChaupai
-                            ? 'bg-amber-500/30 text-[#4A2511] dark:text-amber-100'
-                            : 'bg-white/80 dark:bg-[#191510] text-[#3F2312] dark:text-amber-200/90 hover:bg-amber-200/70 dark:hover:bg-amber-900/50'
-                      }`}
-                    >
-                      {cell.akshara}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {activeChaupai && (
-              <div className="rounded-md border border-amber-800/35 dark:border-amber-500/35 bg-[#FBF6EA] dark:bg-[#231D15] p-4 text-center flex flex-col gap-2">
-                <span className="text-xs font-semibold text-[#734C2F] dark:text-amber-300">
-                  {isEn ? activeChaupai.outcomeLabelEn : activeChaupai.outcomeLabelHi}
-                </span>
-                <p className="font-headline text-lg sm:text-xl font-bold text-[#6E091C] dark:text-amber-100">
-                  “{activeChaupai.chaupaiHi}”
-                </p>
-                <p className="text-xs sm:text-sm text-[#2F1B10] dark:text-amber-50/90 max-w-2xl mx-auto leading-relaxed">
-                  {isEn ? activeChaupai.meaningEn : activeChaupai.meaningHi}
-                </p>
-              </div>
-            )}
-          </div>
+          <RamShalakaBoard isEn={isEn} />
         )}
       </section>
-
-      {oracleMode === 'ram-shalaka' && activeChaupai && (
-        <LaymanAnalysisVerdictStrip bundle={activeChaupai.verdict} onOpenLalKitabStudio={() => onJumpToKundaliSubView('lal-kitab')} />
-      )}
     </div>
   );
 };
