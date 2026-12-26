@@ -14,8 +14,10 @@ export interface BhaveshRow extends Part {
   lord: number;
   house: number;
   verse: number;
-  /** मानसागरी (अध्याय 2, भावेश फल) से मिलान: same मुख्य बात एक, opposite उल्टी (फल छिपता है), खाली तो वहाँ दूसरा विषय */
+  /** मानसागरी (अध्याय 2, भावेश फल) से मिलान: same मुख्य बात एक, opposite उल्टी (तब `views` में दोनों मत दिखते हैं, गिनती में नहीं आते), खाली तो वहाँ दूसरा विषय */
   mansagari?: 'same' | 'opposite';
+  /** ग्रंथ उल्टे हों तो नाम के साथ दोनों मत; तीसरा पाठ: लोमश संहिता, भावफलाध्याय */
+  views?: { hi: string; en: string };
   benefic?: Part & { softens?: boolean };
   malefic?: Part;
 }
@@ -33,7 +35,7 @@ export function checkBhavesh(data: unknown): BhaveshRow[] {
   const list = data as BhaveshRow[];
   if (list.length !== 144) throw new Error('bhavesh.json: 144 rows are needed');
   list.forEach((r, i) => {
-    const ok = r.lord === Math.floor(i / 12) + 1 && r.house === (i % 12) + 1 && r.verse === i + 1 && okPart(r) && [r.benefic, r.malefic].every((p) => !p || okPart(p));
+    const ok = r.lord === Math.floor(i / 12) + 1 && r.house === (i % 12) + 1 && r.verse === i + 1 && okPart(r) && [r.benefic, r.malefic].every((p) => !p || okPart(p)) && (r.mansagari === 'opposite') === Boolean(r.views?.hi && r.views.en);
     if (!ok) throw new Error(`bhavesh.json: row ${i + 1}`);
   });
   return list;
@@ -94,7 +96,7 @@ export function bhaveshFal(k: KundaliData): BhaveshFal[] {
     const house = ((k.planets.find((p) => p.key === planet)!.rashiIndex - k.lagnaRashiIndex + 12) % 12) + 1;
     const row = bhaveshRow(lord, house);
     if (row.mansagari === 'opposite')
-      return { lord, planet, house, verse: row.verse, mansagari: row.mansagari, hi: '', en: '', gives: [] as string[], lacks: [] as string[], share: falShare(strength[planet].shadbalaRatio) };
+      return { lord, planet, house, verse: row.verse, mansagari: row.mansagari, hi: row.views!.hi, en: row.views!.en, gives: [] as string[], lacks: [] as string[], share: falShare(strength[planet].shadbalaRatio) };
     const link = linkOf(k, planet);
     const extra = link === 'benefic' ? row.benefic : link === 'malefic' ? row.malefic : undefined;
     const softens = link === 'benefic' && row.benefic?.softens;

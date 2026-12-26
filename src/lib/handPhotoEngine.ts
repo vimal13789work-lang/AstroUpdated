@@ -2080,7 +2080,6 @@ function synthesizeHandPhotoResponse(params: {
 
   const practicalRemedies = [
     pick(languageMode, hastarekha.verdict.laymanRemedyHi, hastarekha.verdict.laymanRemedyEn),
-    pick(languageMode, hastarekha.verdict.lalKitabRemedyHi, hastarekha.verdict.lalKitabRemedyEn),
   ];
 
   return {
@@ -2163,7 +2162,6 @@ function recalculateAnalysisWithCalibrationCore(
     watchOuts: [pick(languageMode, hastarekha.verdict.badHi, hastarekha.verdict.badEn)],
     practicalRemedies: [
       pick(languageMode, hastarekha.verdict.laymanRemedyHi, hastarekha.verdict.laymanRemedyEn),
-      pick(languageMode, hastarekha.verdict.lalKitabRemedyHi, hastarekha.verdict.lalKitabRemedyEn),
     ],
   };
 }

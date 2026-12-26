@@ -60,9 +60,9 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
 
   const improvementPlan = isEn
     ? bundle.improvementPlanEn ||
-      `1. Action Habit: ${bundle.laymanRemedyEn} 2. Lal Kitab Household Key: ${bundle.lalKitabRemedyEn} 3. Grounding Routine: Take two 5-minute conscious breath pauses daily and steer away from draining debates.`
+      `1. Action Habit: ${bundle.laymanRemedyEn} ${bundle.lalKitabRemedyEn ? `2. Lal Kitab Household Key: ${bundle.lalKitabRemedyEn} 3.` : '2.'} Grounding Routine: Take two 5-minute conscious breath pauses daily and steer away from draining debates.`
     : bundle.improvementPlanHi ||
-      `१. व्यावहारिक दिनचर्या: ${bundle.laymanRemedyHi} २. लाल किताब घरेलू युक्ति: ${bundle.lalKitabRemedyHi} ३. आंतरिक संतुलन: दिन में दो बार ५ मिनट मौन प्राणायाम करें और वाणी में सत्य व सौम्यता रखें।`;
+      `१. व्यावहारिक दिनचर्या: ${bundle.laymanRemedyHi} ${bundle.lalKitabRemedyHi ? `२. लाल किताब घरेलू युक्ति: ${bundle.lalKitabRemedyHi} ३.` : '२.'} आंतरिक संतुलन: दिन में दो बार ५ मिनट मौन प्राणायाम करें और वाणी में सत्य व सौम्यता रखें।`;
 
   const toneLabel =
     bundle.tone === 'good'

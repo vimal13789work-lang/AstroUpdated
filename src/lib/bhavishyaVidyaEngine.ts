@@ -43,10 +43,6 @@ export interface NumerologyPlanetProfile {
   badEn: string;
   laymanRemedyHi: string;
   laymanRemedyEn: string;
-  lalKitabHi: string;
-  lalKitabEn: string;
-  lalKitabRemedyHi: string;
-  lalKitabRemedyEn: string;
 }
 
 /** शुभ वार, मेल वाले और सावधानी वाले अंक: Cheiro's Book of Numbers, पृ. 38-66, 88-91। रंग: ग्रहों के प्रचलित भारतीय रंग */
@@ -71,10 +67,6 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     badEn: 'Stubbornness or dismissing quiet advice can create unnecessary friction in partnerships.',
     laymanRemedyHi: 'प्रातः उगते सूर्य को जल दें, पिता व वरिष्ठों का सम्मान करें और दिन के मुख्य काम सुबह निपटाएँ।',
     laymanRemedyEn: 'Greet the morning sun, honor elders/mentors, and schedule key work before noon.',
-    lalKitabHi: 'सूर्य का अंक १ मान-सम्मान और आत्मबल का आधार है; वादा निभाने से सूर्य सदैव नेक रहता है।',
-    lalKitabEn: 'Lal Kitab views Sun (1) as honor and vitality; keeping your word keeps it auspicious.',
-    lalKitabRemedyHi: 'तांबे के लोटे से सूर्य को जल अर्पित करें और गुड़ खाकर तथा पानी पीकर शुभ कार्य के लिए निकलें।',
-    lalKitabRemedyEn: 'Offer water from a copper vessel to Sun; take a tiny bite of jaggery + water before key meetings.',
   },
   2: {
     num: 2,
@@ -96,10 +88,6 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     badEn: 'Mood swings, overthinking, or taking minor remarks personally can sap confidence.',
     laymanRemedyHi: 'रात की नींद समय पर लें, पर्याप्त जल पिएँ और बड़े निर्णय भावुक अवस्था में न लें।',
     laymanRemedyEn: 'Protect your sleep rhythm, hydrate well, and avoid major decisions during emotional highs/lows.',
-    lalKitabHi: 'लाल किताब में चन्द्रमा (२) माता, मन और तरल धन का कारक है।',
-    lalKitabEn: 'In Lal Kitab, Moon (2) governs mother, emotional peace, and liquid cash flow.',
-    lalKitabRemedyHi: 'माता का आशीर्वाद लें, चाँदी के गिलास में जल पिएँ और घर में टपकते नल तुरंत ठीक कराएँ।',
-    lalKitabRemedyEn: 'Seek mother’s blessings, drink water from a silver tumbler, and fix leaking home taps promptly.',
   },
   3: {
     num: 3,
@@ -121,10 +109,6 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     badEn: 'Over-idealism, lecturing others, or spreading effort across too many goals can delay closure.',
     laymanRemedyHi: 'हर गुरुवार कुछ नया सीखें या किसी विद्यार्थी/सहकर्मी की निस्वार्थ सहायता करें।',
     laymanRemedyEn: 'Teach, mentor, or study something meaningful every Thursday to keep expansion active.',
-    lalKitabHi: 'लाल किताब में गुरु (३) सौभाग्य की वायु है—संयम और सत्य से यह अद्वितीय फल देता है।',
-    lalKitabEn: 'Lal Kitab calls Jupiter (3) the breath of fortune—honesty and humility multiply its blessings.',
-    lalKitabRemedyHi: 'माथे या नाभि पर केसर/हल्दी का हल्का तिलक लगाएँ और पीपल के वृक्ष को जल दें।',
-    lalKitabRemedyEn: 'Apply a faint saffron/turmeric tilak on forehead and water a Peepal tree on Thursdays.',
   },
   4: {
     num: 4,
@@ -146,10 +130,6 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     badEn: 'Sudden mood/plan reversals, over-skepticism, or risky shortcuts can derail steady progress.',
     laymanRemedyHi: 'काम की लिखित योजना रखें, दस्तावेज़ साफ रखें और अफवाहों से दूर रहें।',
     laymanRemedyEn: 'Keep written checklists, verify paperwork carefully, and avoid speculative shortcuts.',
-    lalKitabHi: 'राहु (४) विचार और अचानक घटनाओं का स्वामी है; ससुराल व स्वच्छता से इसका सीधा संबंध है।',
-    lalKitabEn: 'Lal Kitab links Rahu (4) to sudden turns, mental clarity, and home clutter discipline.',
-    lalKitabRemedyHi: 'घर की छत व सीढ़ियों के नीचे कबाड़ न रखें, चाँदी का चौकोर टुकड़ा पास रखें और पक्षियों को दाना डालें।',
-    lalKitabRemedyEn: 'Keep rooftop and under-stairs clutter-free, keep a small silver square in wallet, and feed birds.',
   },
   5: {
     num: 5,
@@ -171,10 +151,6 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     badEn: 'Restlessness, jumping to new ideas before finishing current ones, or nervous over-committing.',
     laymanRemedyHi: 'एक समय में एक मुख्य लक्ष्य पूरा करें और वाणी में मधुरता व स्पष्टता बनाए रखें।',
     laymanRemedyEn: 'Finish one priority before launching the next, and keep agreements clear and written.',
-    lalKitabHi: 'लाल किताब में बुध (५) व्यापार, बुद्धि और बहन-बेटी के सुख का प्रतिनिधि है।',
-    lalKitabEn: 'Lal Kitab links Mercury (5) to commerce, speech, and harmonious bonds with sisters/daughters.',
-    lalKitabRemedyHi: 'बुधवार को हरी मूंग या पालक गाय को खिलाएँ, घर में हरे पौधे लगाएँ और काँच के टूटे सामान हटाएँ।',
-    lalKitabRemedyEn: 'Feed green moong or spinach to cows on Wednesdays, nurture indoor green plants, and discard cracked glass.',
   },
   6: {
     num: 6,
@@ -196,10 +172,6 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     badEn: 'Overspending on appearances, procrastination, or unrealistic expectations in love.',
     laymanRemedyHi: 'मासिक बजट का सरल नियम बनाएँ और घर-कार्यस्थल को स्वच्छ व सुव्यवस्थित रखें।',
     laymanRemedyEn: 'Set a clear monthly savings rule first, and keep your living/work space clean and fragrant.',
-    lalKitabHi: 'लाल किताब में शुक्र (६) दांपत्य सुख, लक्ष्मी और जीवन की कोमलता का कारक है।',
-    lalKitabEn: 'In Lal Kitab, Venus (6) is domestic prosperity, beauty, and spousal harmony.',
-    lalKitabRemedyHi: 'शुक्रवार को स्वच्छ वस्त्र व हल्की सुगंध प्रयोग करें, जीवनसाथी का सम्मान करें और दही/खीर का दान दें।',
-    lalKitabRemedyEn: 'Wear clean pressed attire on Fridays, honor spouse/women in the family, and share sweet rice/curd.',
   },
   7: {
     num: 7,
@@ -221,10 +193,6 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     badEn: 'Withdrawing too far from loved ones, keeping worries bottled up, or restless dissatisfaction.',
     laymanRemedyHi: 'रोज़ १० मिनट शांत ध्यान या सैर करें और भरोसेमंद मित्र से खुलकर संवाद रखें।',
     laymanRemedyEn: 'Take a 10-minute silent walk daily and stay verbally connected with 1–2 trusted confidants.',
-    lalKitabHi: 'लाल किताब में केतु (७) संतान, धर्मध्वजा और सच्चे अंतर्ज्ञान का प्रतीक है।',
-    lalKitabEn: 'Lal Kitab regards Ketu (7) as spiritual banner, intuition, and grounded humility.',
-    lalKitabRemedyHi: 'कुत्ते को रोटी खिलाएँ, काले-सफेद कंबल का दान करें और गणेश जी की आराधना करें।',
-    lalKitabRemedyEn: 'Feed a stray dog kindly, donate a dual-tone blanket when able, and invoke Lord Ganesha.',
   },
   8: {
     num: 8,
@@ -246,10 +214,6 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     badEn: 'Frustration during early delays, harsh tone under pressure, or neglecting physical rest.',
     laymanRemedyHi: 'नियमित दिनचर्या रखें, अधीनस्थ कर्मियों से विनम्र रहें और धैर्यपूर्वक कदम बढ़ाएँ।',
     laymanRemedyEn: 'Maintain a reliable daily routine, treat support staff with dignity, and play the long game.',
-    lalKitabHi: 'लाल किताब में शनि (८) कर्मफल और न्याय का तराजू है; ईमानदारी से शनि महाधन देता है।',
-    lalKitabEn: 'In Lal Kitab, Saturn (8) is the scale of Karma; honest labor unlocks massive long-term stability.',
-    lalKitabRemedyHi: 'शनिवार संध्या पीपल के नीचे सरसों के तेल का दीपक जलाएँ और श्रमिकों/जरूरतमंदों की मदद करें।',
-    lalKitabRemedyEn: 'Light a mustard-oil lamp under a Peepal tree Saturday evening and support working laborers.',
   },
   9: {
     num: 9,
@@ -271,10 +235,6 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     badEn: 'Impulsive anger or sharp reactions can spark avoidable arguments or burnout.',
     laymanRemedyHi: 'नियमित व्यायाम से ऊर्जा को सही दिशा दें और क्रोध के क्षण में १० सेकंड रुककर उत्तर दें।',
     laymanRemedyEn: 'Channel energy into regular exercise and pause 10 seconds before replying when provoked.',
-    lalKitabHi: 'लाल किताब में मंगल (९) "मंगल नेक" (संयमित साहस) होने पर भाइयों व भूमि का पूरा सुख देता है।',
-    lalKitabEn: 'Lal Kitab celebrates disciplined "Mangal Nek" (9) for property, brotherhood, and fearless victory.',
-    lalKitabRemedyHi: 'मंगलवार को हनुमान चालीसा का पाठ करें, मीठी रोटी/गुड़ बाँटें और भाइयों से मधुर संबंध रखें।',
-    lalKitabRemedyEn: 'Recite Hanuman Chalisa on Tuesdays, share sweet roti/jaggery, and keep warm ties with siblings.',
   },
 };
 
@@ -403,10 +363,10 @@ export function calculateGanitiyaNumerology(
     badEn: `${mulankProfile.badEn} In Personal Year ${personalYear}: ${ANK_PLANET_TABLE[personalYear].badEn}`,
     laymanRemedyHi: `${mulankProfile.laymanRemedyHi} शुभ दिन (${mulankProfile.luckyDaysHi}) व शुभ रंग (${mulankProfile.luckyColorsHi}) महत्वपूर्ण कार्यों में चुनें।`,
     laymanRemedyEn: `${mulankProfile.laymanRemedyEn} Prefer your lucky days (${mulankProfile.luckyDaysEn}) and tones (${mulankProfile.luckyColorsEn}) for major launches.`,
-    lalKitabAnalysisHi: `${mulankProfile.lalKitabHi} ${bhagyankProfile.lalKitabHi}`,
-    lalKitabAnalysisEn: `${mulankProfile.lalKitabEn} ${bhagyankProfile.lalKitabEn}`,
-    lalKitabRemedyHi: `${mulankProfile.lalKitabRemedyHi}`,
-    lalKitabRemedyEn: `${mulankProfile.lalKitabRemedyEn}`,
+    lalKitabAnalysisHi: '',
+    lalKitabAnalysisEn: '',
+    lalKitabRemedyHi: '',
+    lalKitabRemedyEn: '',
     precautionHi: mulankProfile.cautionNumbers.length
       ? `चुनौतीपूर्ण अंक (${mulankProfile.cautionNumbers.join(', ')}) वाली तिथियों पर जल्दबाज़ी में हस्ताक्षर या बड़ा जोखिम न लें।`
       : 'आपके मूलांक के लिए कोई अंक मना नहीं है।',
@@ -1315,10 +1275,10 @@ function buildNandiNadiReportCore(kundali: KundaliData): NandiNadiReport {
     badEn: `Emotional impatience or rushing major career shifts during slow Saturn phases can create avoidable stress.`,
     laymanRemedyHi: 'हर प्रदोष या सोमवार को शिव-नंदी के समक्ष दीप जलाएँ और अपने कार्यक्षेत्र में एक निश्चित नियम का पालन करें।',
     laymanRemedyEn: 'Keep a steady weekly gratitude ritual on Mondays/Pradosh and honor one disciplined daily work habit.',
-    lalKitabAnalysisHi: 'नाड़ी के जीव (गुरु) व कर्म (शनि) का लाल किताब में भी गहरा मेल है—दोनों को शुद्ध रखने से कर्ज व अड़चनें दूर होती हैं।',
-    lalKitabAnalysisEn: 'Lal Kitab echoes Nadi’s Jupiter-Saturn axis: combining clean ethics with honest labor removes chronic obstacles.',
-    lalKitabRemedyHi: 'माथे पर केसर का तिलक लगाएँ, बुजुर्गों के चरण स्पर्श करें और शनिवार को गरीब को भोजन कराएँ।',
-    lalKitabRemedyEn: 'Apply a mild saffron tilak, respect elders daily, and offer a warm meal to someone in need on Saturdays.',
+    lalKitabAnalysisHi: '',
+    lalKitabAnalysisEn: '',
+    lalKitabRemedyHi: '',
+    lalKitabRemedyEn: '',
     calculationReasonHi: 'पढ़ने की रीति: आर. जी. राव, भृगु नंदी नाड़ी। अंक ऐप का अपना है, किताब में नहीं।',
     calculationReasonEn: 'Method: R. G. Rao, Bhrigu Nandi Nadi. The score is the app’s own and is not in the book.',
     calculationFormula: `68 + (${linkCount} × 8) = ${Math.min(92, 68 + linkCount * 8)}%`,
@@ -1526,10 +1486,10 @@ export function buildNakshatraKpReport(kundali: KundaliData): NakshatraKpReport 
     badEn: `During challenging Tara Bala transits or mismatched Sub-Lord timings, projects may face temporary friction.`,
     laymanRemedyHi: `अपने जन्म नक्षत्र (${moonKp.nakMeta.hi}) के दिन नए कार्य प्रारंभ करें और देवता ${moonKp.nakMeta.deityHi} का स्मरण करें।`,
     laymanRemedyEn: `Launch key tasks on favorable Tara days and keep a steady routine aligned with Star Lord ${moonKp.starLord.en}.`,
-    lalKitabAnalysisHi: `नक्षत्र स्वामी (${moonKp.starLord.hi}) और KP उप-स्वामी (${moonKp.subLord.hi}) के भावों को स्वच्छ व सक्रिय रखने से दशाएँ शीघ्र शुभ फल देती हैं।`,
-    lalKitabAnalysisEn: `Keeping the significations of Star Lord (${moonKp.starLord.en}) and Sub-Lord (${moonKp.subLord.en}) clean accelerates positive Dasha results.`,
-    lalKitabRemedyHi: `प्रत्येक मास जन्म नक्षत्र के दिन मीठा अन्न/फल बाँटें और घर के ईशान कोण को स्वच्छ व प्रकाशित रखें।`,
-    lalKitabRemedyEn: 'Share sweet fruit/food on your monthly Janma Nakshatra day and keep the northeast corner bright and tidy.',
+    lalKitabAnalysisHi: '',
+    lalKitabAnalysisEn: '',
+    lalKitabRemedyHi: '',
+    lalKitabRemedyEn: '',
   };
 
   return {
@@ -1901,10 +1861,10 @@ export function analyzeHastarekha(sel: PalmSelection): {
     badEn: say(cautionSigns, 1) || 'Lines change over time, so do not fear any single one.',
     laymanRemedyHi: 'प्रातः उठकर दोनों हथेलियों का दर्शन करें ("कराग्रे वसते लक्ष्मी...") और नियमित प्राणायाम से जीवन-ऊर्जा सुदृढ़ रखें।',
     laymanRemedyEn: 'Begin mornings with Karagre Vasate Lakshmi gratitude, mindful breathwork, and steady hand-craft/writing discipline.',
-    lalKitabAnalysisHi: 'लाल किताब के अनुसार हथेली के पर्वत (बृहस्पति, शनि, सूर्य, बुध, शुक्र) कुंडली के भावों का दर्पण हैं—अच्छे कर्मों से रेखाएँ स्वतः शुभ बनती हैं।',
-    lalKitabAnalysisEn: 'Lal Kitab explicitly links palm mounts to Kundali houses—conscious karmic habits literally refine palm lines over time.',
-    lalKitabRemedyHi: 'दाहिने हाथ से नियमित शुभ दान (अन्न/जल) करें, नाखून स्वच्छ रखें और चाँदी या ताँबे का सरल छल्ला आवश्यकतानुसार धारण करें।',
-    lalKitabRemedyEn: 'Practice small weekly charity with the right hand, keep hands/nails tidy, and honor Jupiter/Saturn mounts with honesty.',
+    lalKitabAnalysisHi: '',
+    lalKitabAnalysisEn: '',
+    lalKitabRemedyHi: '',
+    lalKitabRemedyEn: '',
   };
 
   return {
@@ -2189,10 +2149,10 @@ export function analyzeSamudrikaVidya(sel: SamudrikaSelection): {
     badEn: 'Chronic fatigue, harsh speech, or unmanaged stress can dull natural facial radiance (Ojas).',
     laymanRemedyHi: 'प्रातः ठंडे स्वच्छ जल से मुख प्रक्षालन, शांत मुस्कान और मधुर वाणी से सामुद्रिक तेज बढ़ता है।',
     laymanRemedyEn: 'Morning splash of cool water, calm posture, adequate rest, and gentle speech elevate natural Ojas.',
-    lalKitabAnalysisHi: 'लाल किताब में ललाट को सूर्य-गुरु और नेत्रों को सूर्य-चन्द्र माना गया है—सत्य व प्रसन्नता से ये भाव प्रबल होते हैं।',
-    lalKitabAnalysisEn: 'Lal Kitab maps the forehead to Sun-Jupiter and eyes to Sun-Moon; honesty and cheer strengthen both.',
-    lalKitabRemedyHi: 'प्रातः हल्का चंदन/केसर तिलक लगाएँ, सूर्य नमस्कार करें और दर्पण को सदैव स्वच्छ रखें।',
-    lalKitabRemedyEn: 'Apply a light sandalwood/saffron tilak, keep home mirrors spotless, and greet morning sunlight.',
+    lalKitabAnalysisHi: '',
+    lalKitabAnalysisEn: '',
+    lalKitabRemedyHi: '',
+    lalKitabRemedyEn: '',
   };
 
   return {

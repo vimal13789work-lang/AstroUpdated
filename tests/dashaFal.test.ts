@@ -33,11 +33,14 @@ test('State follows house, dignity and combustion; every chart gets lines', () =
   assert.ok(seen.good > 100 && seen.weak > 100 && seen.mixed > 5);
 });
 
-test('Sub-period results: 79 of 81 pairs, each from two texts or more; disputed pairs stay empty', () => {
+test('Sub-period results: all 81 pairs, each from two texts or more; the two disputed pairs name both views', () => {
   const missing = KEYS.flatMap((a) => KEYS.map((b) => `${a}-${b}`)).filter((p) => !DASHA_RULES.antar[p]);
-  assert.deepEqual(missing, ['jupiter-ketu', 'saturn-saturn']);
-  assert.equal(Object.keys(DASHA_RULES.antar).length, 79);
-  assert.equal(antarFal('saturn', 'saturn'), null);
+  assert.deepEqual(missing, []);
+  assert.equal(Object.keys(DASHA_RULES.antar).length, 81);
+  for (const [a, b] of [['saturn', 'saturn'], ['jupiter', 'ketu']] as const) {
+    assert.equal(antarFal(a, b)!.tone, 'mixed');
+    assert.match(antarFal(a, b)!.hi, /फलदीपिका/);
+  }
   assert.equal(antarFal('saturn', 'venus')!.sv, '42.53');
   assert.equal(antarFal('rahu', 'moon')!.hs, '18.56');
   for (const [pair, r] of Object.entries(DASHA_RULES.antar)) assert.ok([r.sv, r.jp, r.hs, r.pd].filter(Boolean).length >= 2, pair);

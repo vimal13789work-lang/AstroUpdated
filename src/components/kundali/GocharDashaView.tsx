@@ -8,6 +8,7 @@ import { useUserProfile } from '../../context/UserProfileContext';
 import { RASHI_NAMES_HI, type PlanetKey } from '../../lib/vedicKundali';
 import {
   calculatePrashnaKundali,
+  calculateVarshaMonths,
   calculateVarshaphal,
   PRASHNA_TOPICS,
   type PrashnaTopicId,
@@ -140,6 +141,11 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
   const varshaphal = useMemo(
     () => calculateVarshaphal(kundali, targetYear, birthCity, selectedDate),
     [kundali, targetYear, birthCity, selectedDate]
+  );
+  const [monthsOpen, setMonthsOpen] = useState(false);
+  const months = useMemo(
+    () => (monthsOpen ? calculateVarshaMonths(kundali, varshaphal, birthCity, selectedDate) : []),
+    [monthsOpen, kundali, varshaphal, birthCity, selectedDate]
   );
 
   const varshaHouses: SimpleHouseCell[] = useMemo(
@@ -966,6 +972,28 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                       <li key={x.id}>{isEn ? `${x.nameEn} (house ${x.house}, lord ${x.lordEn}) · ${x.textEn}` : `${x.nameHi} (भाव ${x.house}, स्वामी ${x.lordHi}) · ${x.textHi}`}</li>
                     ))}
                   </ul>
+                </div>
+                <div>
+                  <strong className="text-light-on-surface dark:text-dark-on-surface">{isEn ? 'Harsha Bala (out of 20)' : 'हर्ष बल (20 में से)'}</strong>
+                  <p>{varshaphal.harsha.map((x) => `${isEn ? x.nameEn : x.nameHi} ${x.value}`).join(' · ')}</p>
+                </div>
+                <div>
+                  <strong className="text-light-on-surface dark:text-dark-on-surface">{isEn ? 'Twelve months of this year' : 'इस साल के बारह मास'}</strong>
+                  {monthsOpen ? (
+                    <ul>
+                      {months.map((m) => (
+                        <li key={m.month} className={m.isCurrent ? 'font-semibold text-light-on-surface dark:text-dark-on-surface' : undefined}>
+                          {isEn
+                            ? `${m.month}. ${m.startLabelEn}, ${m.timeStr}: month lord ${m.lordEn} (${m.roleEn}), ${m.levelEn}`
+                            : `${m.month}. ${m.startLabelHi}, ${m.timeStr}: मासेश ${m.lordHi} (${m.roleHi}), ${m.levelHi}`}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <button type="button" onClick={() => setMonthsOpen(true)} className="block min-h-[44px] text-light-primary dark:text-dark-primary font-semibold">
+                      {isEn ? 'Show the months' : 'मास दिखाएँ'}
+                    </button>
+                  )}
                 </div>
                 <p>
                   {isEn ? 'Source' : 'स्रोत'}: {isEn ? varshaphal.varshesh.source.en : varshaphal.varshesh.source.hi}; {isEn ? varshaphal.muntha.source.en : varshaphal.muntha.source.hi}

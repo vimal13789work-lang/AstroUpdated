@@ -45,13 +45,12 @@ export const BhaveshFalCard: React.FC = () => {
               <strong>{`${r.lord}. ${AREA[r.lord - 1][l]}`}</strong>
               {r.mansagari !== 'opposite' && <span className={`font-bold whitespace-nowrap ${WORD[r.tone][2]}`}>{WORD[r.tone][l]}</span>}
             </div>
-            {r.mansagari === 'opposite' ? (
+            {r.mansagari === 'opposite' && (
               <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {isEn ? 'Two texts say opposite things here, so no result is shown.' : 'यहाँ दो ग्रंथ उल्टी बात कहते हैं, इसलिए फल नहीं दिखाया।'}
+                {isEn ? 'The texts differ, so this is not counted either way.' : 'ग्रंथों में दो मत हैं, इसलिए इसे अच्छे या बुरे में नहीं गिना।'}
               </p>
-            ) : (
-              <p>{isEn ? r.en : r.hi}</p>
             )}
+            <p>{isEn ? r.en : r.hi}</p>
             {r.cancelled.length > 0 && (
               <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isEn

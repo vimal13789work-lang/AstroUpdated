@@ -225,26 +225,55 @@ export function patyayini(c: TajikaChart): PatyamshaPart[] {
 
 /* ----------------------------------------------------------------- सहम */
 
-export type SahamaId = 'punya' | 'vidya' | 'yashas' | 'artha' | 'putra' | 'vivaha' | 'roga' | 'karya-siddhi';
+export type SahamaId =
+  | 'punya' | 'vidya' | 'yashas' | 'artha' | 'putra' | 'vivaha' | 'roga' | 'karya-siddhi' | 'mitra' | 'mahatmya' | 'asha' | 'samarthya' | 'bhratri' | 'gaurava'
+  | 'raja' | 'mata' | 'karma' | 'shastra' | 'bandhu' | 'deshantara' | 'anya-karma' | 'vanik' | 'shraddha' | 'priti' | 'vyapara' | 'upaya' | 'guruta' | 'jalapatha' | 'kanya' | 'ashva';
 export interface Sahama { id: SahamaId; lon: number; lord: Seven; tone: 'good' | 'mixed' | 'care' }
 
-/** सहमाध्याय 5, 6, 11, 12, 15, 17: क - ख + ग; ग अगर ख से क के बीच न हो तो एक राशि और */
+/**
+ * सहमाध्याय 5-24। गुरु = विद्या, बल और देह = यश, अम्बु = माता, शौर्य = माहात्म्य, तात = राज: सूत्र एक ही हैं।
+ * मृत्यु, बन्धन, शत्रु, दरिद्र जैसे डराने वाले सहम जान-बूझकर नहीं लिए। क - ख + ग; ग अगर ख से क के बीच न हो तो एक राशि और */
 export function sahamas(c: TajikaChart): Sahama[] {
   const day = isDayEntry(c);
   const make = (a: number, b: number, add: number) => mod360(a - b + add + (mod360(add - b) <= mod360(a - b) ? 0 : 30));
   const flip = (a: number, b: number, add = c.lagna) => (day ? make(a, b, add) : make(b, a, add));
-  const { sun, moon, jupiter, venus, saturn } = c.lon;
+  const { sun, moon, mars, mercury, jupiter, venus, saturn } = c.lon;
   const punya = flip(moon, sun);
+  const vidya = flip(sun, moon);
+  const lagnesh = lordOf(sign(c.lagna));
   const second = mod360(c.lagna + 30);
+  const ninth = mod360(c.lagna + 240);
   const all: [SahamaId, number][] = [
     ['punya', punya],
-    ['vidya', flip(sun, moon)],
+    ['vidya', vidya],
     ['yashas', flip(jupiter, punya)],
     ['artha', make(second, c.lon[lordOf(sign(second))], c.lagna)],
     ['putra', make(jupiter, moon, c.lagna)],
     ['vivaha', make(venus, saturn, c.lagna)],
     ['roga', make(c.lagna, moon, c.lagna)],
     ['karya-siddhi', day ? make(saturn, sun, c.lon[lordOf(sign(sun))]) : make(saturn, moon, c.lon[lordOf(sign(moon))])],
+    ['mitra', flip(vidya, punya, venus)], // 7
+    ['mahatmya', flip(punya, mars)], // 8
+    ['asha', flip(saturn, venus)], // 8
+    ['samarthya', lagnesh === 'mars' ? make(jupiter, mars, c.lagna) : flip(mars, c.lon[lagnesh])], // 9
+    ['bhratri', make(jupiter, saturn, c.lagna)], // 9
+    ['gaurava', day ? make(jupiter, moon, sun) : make(jupiter, sun, moon)], // 10
+    ['raja', flip(saturn, sun)], // 10
+    ['mata', flip(moon, venus)], // 11
+    ['karma', flip(mars, mercury)], // 12
+    ['shastra', flip(jupiter, saturn, mercury)], // 13
+    ['bandhu', make(mercury, moon, c.lagna)], // 14
+    ['deshantara', make(ninth, c.lon[lordOf(sign(ninth))], c.lagna)], // 15
+    ['anya-karma', flip(moon, saturn)], // 16
+    ['vanik', make(moon, mercury, c.lagna)], // 16
+    ['shraddha', make(venus, mars, c.lagna)], // 19
+    ['priti', make(vidya, punya, c.lagna)], // 19
+    ['vyapara', make(mars, mercury, c.lagna)], // 20
+    ['upaya', flip(saturn, jupiter)], // 21
+    ['guruta', day ? make(10, sun, c.lagna) : make(33, moon, c.lagna)], // 22
+    ['jalapatha', flip(105, saturn)], // 23
+    ['kanya', make(venus, moon, c.lagna)], // 24
+    ['ashva', flip(punya, sun, mod360(c.lagna + 300))], // 24
   ];
   return all.map(([id, lon]) => {
     const lord = lordOf(sign(lon));
@@ -260,4 +289,37 @@ export function sahamas(c: TajikaChart): Sahama[] {
     // रोग सहम का बली होना रोग को बढ़ाता है, इसलिए उलटा (62)
     return { id, lon, lord, tone: id === 'roga' ? (up === 'good' ? 'care' : up === 'care' ? 'good' : 'mixed') : up };
   });
+}
+
+/* ------------------------------------------------------- हर्ष बल और मास */
+
+const HARSHA_HOUSE: Record<Seven, number> = { sun: 9, moon: 3, mars: 6, mercury: 1, jupiter: 11, venus: 5, saturn: 12 };
+const EXALT: Record<Seven, number> = { sun: 0, moon: 1, mars: 9, mercury: 5, jupiter: 3, venus: 11, saturn: 6 };
+const MALE: readonly Seven[] = ['sun', 'mars', 'jupiter'];
+
+/** षोडशयोगाध्याय 76: चार हर्ष स्थान, हर एक के 5, कुल 20। ताजिक में बुध और शनि भी स्त्री ग्रह हैं */
+export function harshaBala(c: TajikaChart, p: Seven): number {
+  const house = placeFrom(c.lagna, c.lon[p]);
+  const male = MALE.includes(p);
+  const femaleSide = [1, 2, 3, 7, 8, 9].includes(house);
+  const own = lordOf(sign(c.lon[p])) === p || sign(c.lon[p]) === EXALT[p];
+  return 5 * [house === HARSHA_HOUSE[p], own, male !== femaleSide, male === isDayEntry(c)].filter(Boolean).length;
+}
+
+export type MonthRole = 'month-lagna' | 'muntha' | 'natal-lagna' | 'trirashi' | 'day-night' | 'year-lagna';
+/** मासदिनफलाध्याय 3-5: छह अधिकारियों में सबसे बली जो मास लग्न को देखता हो; कोई न देखे तो सबसे बली (यह हद ग्रंथ में नहीं, ऐप की) */
+export function monthLord(c: TajikaChart, natalLagnaSign: number, yearLagnaSign: number, munthaLon: number): { planet: Seven; roles: MonthRole[]; strength: number; seesLagna: boolean } {
+  const day = isDayEntry(c);
+  const list: [MonthRole, Seven][] = [
+    ['month-lagna', lordOf(sign(c.lagna))],
+    ['muntha', lordOf(sign(munthaLon))],
+    ['natal-lagna', lordOf(natalLagnaSign)],
+    ['trirashi', trirashiLord(c.lagna, day)],
+    ['day-night', lordOf(sign(day ? c.lon.sun : c.lon.moon))],
+    ['year-lagna', lordOf(yearLagnaSign)],
+  ];
+  const all = list.map(([, planet]) => ({ planet, strength: panchaVargiya(c, planet).total, seesLagna: ![2, 6, 8, 12].includes(placeFrom(c.lon[planet], c.lagna)) }));
+  const seeing = all.filter((x) => x.seesLagna);
+  const best = [...(seeing.length ? seeing : all)].sort((a, b) => b.strength - a.strength)[0];
+  return { ...best, roles: list.filter(([, p]) => p === best.planet).map(([r]) => r) };
 }

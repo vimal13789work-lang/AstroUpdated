@@ -7,10 +7,10 @@ import { evaluateGocharVedhaAndAshtakavarga } from '../src/lib/advancedParashari
 import { checkGochar, gocharFal, gocharHalf, gocharToday, janmaNakshatraFal } from '../src/lib/bookRules';
 import { lagnaPurity } from '../src/lib/muhuratShuddhi';
 import {
-  HADDA, SEVEN, type Seven, type TajikaChart, drishtiKala, haddaLord, isDayEntry, pairYoga, panchaVargiya, patyayini,
+  HADDA, SEVEN, type Seven, type TajikaChart, drishtiKala, haddaLord, harshaBala, isDayEntry, pairYoga, panchaVargiya, patyayini,
   sahamas, strengthOf, tajikaChart, tajikaDrekkanaLord, trirashiLord, workYoga, yearLord,
 } from '../src/lib/tajika';
-import { calculateVarshaphal } from '../src/lib/varshaphalAndPrashna';
+import { calculateVarshaMonths, calculateVarshaphal } from '../src/lib/varshaphalAndPrashna';
 import { calculateVedicKundali } from '../src/lib/vedicKundali';
 import { buildTwelveMonthMuhuratCalendar } from '../src/lib/vedicMuhuratCalendar';
 
@@ -166,4 +166,40 @@ test('Marriage: no Sunday, Tuesday or Saturday; Moon not with Sun, Mars, Saturn,
 test('tajikaChart reads the seven planets of a real chart', () => {
   const c = tajikaChart(person(4));
   assert.ok(SEVEN.every((p) => c.lon[p] >= 0 && c.lon[p] < 360 && c.speed[p] >= 0));
+});
+
+test('Harsha Bala: four places of 5 each (Shodasha-yoga 76)', () => {
+  // दिन (सूर्य 280, लग्न 0): सूर्य 10वें में: पुरुष पक्ष + दिन = 10
+  const c = sky({ sun: 280, moon: 75, jupiter: 315, saturn: 345, venus: 135 }, 0);
+  assert.equal(isDayEntry(c), true);
+  assert.equal(harshaBala(c, 'sun'), 10);
+  assert.equal(harshaBala(c, 'moon'), 10); // तीसरे में: अपना स्थान + स्त्री पक्ष
+  assert.equal(harshaBala(c, 'jupiter'), 15); // ग्यारहवें में: अपना स्थान + पुरुष पक्ष + दिन
+  assert.equal(harshaBala(c, 'saturn'), 5); // बारहवें में: केवल अपना स्थान
+  assert.equal(harshaBala(c, 'venus'), 5);
+});
+
+test('Sahamas: thirty points, each a valid longitude; day and night swap where the verse says so', () => {
+  const day = sky({ sun: 280, moon: 20, mars: 50, mercury: 270, jupiter: 100, venus: 300, saturn: 200 }, 10);
+  const all = sahamas(day);
+  assert.equal(new Set(all.map((x) => x.id)).size, 30);
+  assert.ok(all.every((x) => x.lon >= 0 && x.lon < 360));
+  const at = (id: string) => all.find((x) => x.id === id)!.lon;
+  // कर्म: मंगल - बुध + लग्न = 50 - 270 + 10 = 150; लग्न बीच में है
+  assert.equal(Math.round(at('karma')), 150);
+  // भ्रातृ: गुरु - शनि + लग्न = 270; लग्न 200 से 100 के बीच में है
+  assert.equal(Math.round(at('bhratri')), 270);
+});
+
+test('Month entry: the Sun moves one sign each month and the first month is the year entry', () => {
+  const k = person(7);
+  const y = calculateVarshaphal(k, 2026, DELHI, new Date('2026-06-15T00:00:00Z'));
+  const m = calculateVarshaMonths(k, y, DELHI, new Date('2026-06-15T00:00:00Z'));
+  assert.equal(m.length, 12);
+  assert.ok(Math.abs(m[0].startDate.getTime() - y.solarReturnDate.getTime()) < 120000);
+  assert.equal(m[0].lagnaIndex, y.varshaKundali.lagnaRashiIndex);
+  for (let i = 1; i < 12; i++) {
+    const days = (m[i].startDate.getTime() - m[i - 1].startDate.getTime()) / 86400000;
+    assert.ok(days > 29 && days < 32, `${i}: ${days}`);
+  }
 });

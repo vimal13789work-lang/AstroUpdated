@@ -70,14 +70,18 @@ test('Ekadhipatya: two empty signs of one lord both take the smaller number (68.
   assert.ok(checked > 20);
 });
 
-test('Results that Manasagari contradicts are hidden and listed as pending', () => {
+test('Results that Manasagari contradicts show both views by name and are not counted', () => {
   const opposite = (rows as { lord: number; house: number; mansagari?: string }[]).filter((r) => r.mansagari === 'opposite');
   assert.equal(opposite.length, 7);
-  const ids = new Set(pending.map((p) => p.id));
-  for (const r of opposite) assert.ok(ids.has(`bhavesh-${r.lord}-${r.house}`));
-  let hidden = 0;
-  for (let i = 0; i < 80; i++) for (const r of bhaveshFal(person(i))) if (r.mansagari === 'opposite') { hidden++; assert.equal(r.hi + r.en, ''); }
-  assert.ok(hidden > 10);
+  assert.ok(!pending.some((p) => p.id.startsWith('bhavesh-')));
+  let seen = 0;
+  for (let i = 0; i < 80; i++) for (const r of bhaveshFal(person(i))) if (r.mansagari === 'opposite') {
+    seen++;
+    assert.match(r.hi, /पाराशर/);
+    assert.match(r.hi, /मानसागरी/);
+    assert.deepEqual([r.gives, r.lacks], [[], []]);
+  }
+  assert.ok(seen > 10);
 });
 
 test('Seven-varga strength follows BPHS 27.2-4: own 30, great friend 20, friend 15, neutral 10, enemy 4, great enemy 2', () => {

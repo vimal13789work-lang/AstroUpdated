@@ -130,7 +130,7 @@ export function computeChouganDestinyCross(kundali: KundaliData): ChouganDestiny
       improvementStepsHi: [
         'प्रातः सूर्य नमस्कार करें और पूर्व दिशा की ओर मुख करके ३ घूँट जल पिएँ।',
         'गायत्री मंत्र का १०८ बार शांत जप करें और लाल/नारंगी वस्त्र प्राथमिकता दें।',
-        'लाल किताब: ताँबे का चौकोर टुकड़ा अपने पर्स या टेबल पर रखें।'
+        'परंपरा से उपाय: ताँबे का चौकोर टुकड़ा अपने पर्स या टेबल पर रखें।'
       ],
       improvementStepsEn: [
         'Practice Surya Namaskar facing East at dawn.',
@@ -156,12 +156,12 @@ export function computeChouganDestinyCross(kundali: KundaliData): ChouganDestiny
       improvementStepsHi: [
         'शनिवार को वृद्ध या सफाईकर्मी की आर्थिक सहायता करें और न्यायप्रिय रहें।',
         'कार्यस्थल पर दक्षिण या पश्चिम की दीवार पर भारी फर्नीचर या मजबूत आधार रखें।',
-        'लाल किताब: शनिवार को सरसो के तेल में अपनी छाया देखकर दान करें।'
+        'परंपरा से उपाय: शनिवार को सरसो के तेल में अपनी छाया देखकर दान करें।'
       ],
       improvementStepsEn: [
         'Support sanitation or service workers on Saturdays with clean intention.',
         'Anchor heavy furniture along the South/West wall of your workspace.',
-        'Perform Lal Kitab shadow-vessel oil donation on Saturdays.'
+        'Perform the traditional shadow-vessel oil donation on Saturdays.'
       ]
     },
     {
@@ -182,7 +182,7 @@ export function computeChouganDestinyCross(kundali: KundaliData): ChouganDestiny
       improvementStepsHi: [
         'बृहस्पतिवार को चने की दाल व गुड़ गाय को खिलाएँ और माता-पिता के चरण स्पर्श करें।',
         'धार्मिक पुस्तकों का सम्मानपूर्वक स्वाध्याय करें और केसर का तिलक लगाएँ।',
-        'लाल किताब: गले में शुद्ध चाँदी का चौकोर सिक्का पीले धागे में पहनें।'
+        'परंपरा से उपाय: गले में शुद्ध चाँदी का चौकोर सिक्का पीले धागे में पहनें।'
       ],
       improvementStepsEn: [
         'Offer soaked yellow gram and jaggery to a cow on Thursdays.',
@@ -208,7 +208,7 @@ export function computeChouganDestinyCross(kundali: KundaliData): ChouganDestiny
       improvementStepsHi: [
         'घर की उत्तर दिशा को हमेशा स्वच्छ, हल्का और जल तत्व (जैसे पानी का कलश) से युक्त रखें।',
         'रात्रि को सोने से पहले ५ मिनट पैर धोकर शांत प्राणायाम करें।',
-        'लाल किताब: रात को सिरहाने ताँबे के लोटे में जल रखें और सुबह उसे बबूल/गमले में डालें।'
+        'परंपरा से उपाय: रात को सिरहाने ताँबे के लोटे में जल रखें और सुबह उसे बबूल/गमले में डालें।'
       ],
       improvementStepsEn: [
         'Keep the North sector of home clean, uncluttered, and lightly scented.',

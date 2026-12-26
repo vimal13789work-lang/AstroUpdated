@@ -751,10 +751,10 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
     badEn: 'Avoid signing big contracts, confronting rivals, or taking risks during Sleep or Stillness (Death) Yamas.',
     laymanRemedyHi: 'नीचे दी सारणी से आज के ‘शासन’ और ‘भोजन’ याम चुनकर अपने सबसे महत्वपूर्ण फोन-कॉल, मीटिंग व निर्णय उसी समय करें।',
     laymanRemedyEn: 'Schedule crucial calls, proposals, and launches inside your Rule (100%) or Eat (80%) Yama slots below.',
-    lalKitabAnalysisHi: 'पंच पक्षी के पाँच तत्त्व (पृथ्वी, जल, अग्नि, वायु, आकाश) सीधे लाल किताब के तत्व-संतुलन से मेल खाते हैं।',
-    lalKitabAnalysisEn: 'The five Panch Pakshi elements correspond directly to Lal Kitab’s elemental harmony.',
-    lalKitabRemedyHi: 'प्रातः पक्षियों को दाना व स्वच्छ जल दें—यह पंच पक्षी व राहु-बुध दोनों को अत्यंत अनुकूल करता है।',
-    lalKitabRemedyEn: 'Offer clean water and grains to birds each morning—calms Rahu/Mercury and empowers your Birth Bird.',
+    lalKitabAnalysisHi: '',
+    lalKitabAnalysisEn: '',
+    lalKitabRemedyHi: '',
+    lalKitabRemedyEn: '',
   };
 
   return (

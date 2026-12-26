@@ -403,6 +403,8 @@
   }
  },
  "antar": {
+  "saturn-saturn": {"tone": "mixed", "hi": "ग्रंथों में दो मत हैं। फलदीपिका: खेती, सेवक और धन की बढ़त। जातक पारिजात: अपनों से विरोध और घर में परेशानी।", "en": "The texts differ. Phaladeepika: gains in farming, helpers and money. Jataka Parijata: opposition and trouble at home.", "jp": "18.123", "pd": "21.48"},
+  "jupiter-ketu": {"tone": "mixed", "hi": "ग्रंथों में दो मत हैं। जातक पारिजात: तीर्थ, रत्न और धन। फलदीपिका: मन की चिंता; सँभलकर चलें।", "en": "The texts differ. Jataka Parijata: pilgrimage, gems and money. Phaladeepika: worry of mind; move with care.", "jp": "18.114", "pd": "21.42"},
   "sun-moon": {
    "tone": "good",
    "hi": "विरोधियों पर जीत, धन और सुख।",

@@ -33,8 +33,6 @@ export interface MysticTarotCard {
   badEn: string;
   remedyHi: string;
   remedyEn: string;
-  lalKitabTipHi: string;
-  lalKitabTipEn: string;
 }
 
 export const MYSTIC_TAROT_11_DECK: MysticTarotCard[] = [
@@ -52,8 +50,6 @@ export const MYSTIC_TAROT_11_DECK: MysticTarotCard[] = [
     badEn: 'Do not overlook fine print out of sheer excitement.',
     remedyHi: 'प्रातः सूर्य को जल अर्पित करें और अपने मुख्य कार्य सुबह आरंभ करें।',
     remedyEn: 'Offer morning gratitude to sunlight and tackle key work early.',
-    lalKitabTipHi: 'गुड़ और जल लेकर घर से शुभ कार्य के लिए निकलें (सूर्य नेक उपाय)।',
-    lalKitabTipEn: 'Take a small bit of jaggery with water before stepping out (Sun Nek Upaay).',
   },
   {
     id: 2, numeral: 'II', nameHi: 'भाग्य चक्र (Wheel of Fortune)', nameEn: 'Wheel of Fortune',
@@ -69,8 +65,6 @@ export const MYSTIC_TAROT_11_DECK: MysticTarotCard[] = [
     badEn: 'Avoid knee-jerk choices while circumstances are still turning.',
     remedyHi: 'बदलाव का स्वागत करें और अवसर आते ही पहला ठोस कदम बढ़ाएँ।',
     remedyEn: 'Stay agile and take the first concrete step when the opening appears.',
-    lalKitabTipHi: 'घर की बंद पड़ी घड़ियाँ ठीक कराएँ या हटाएँ (समय-चक्र शुद्धता)।',
-    lalKitabTipEn: 'Repair or remove stopped wall clocks at home to unblock time flow.',
   },
   {
     id: 3, numeral: 'III', nameHi: 'विजय रथ (The Chariot)', nameEn: 'The Chariot',
@@ -86,8 +80,6 @@ export const MYSTIC_TAROT_11_DECK: MysticTarotCard[] = [
     badEn: 'Do not steamroll quiet collaborators while pushing hard.',
     remedyHi: 'दैनिक लक्ष्य कागज़ पर लिखें और शांत मन से आगे बढ़ें।',
     remedyEn: 'Write your top daily priority and steer with composed focus.',
-    lalKitabTipHi: 'मंगलवार को हनुमान चालीसा पढ़ें और वाहन/यात्रा से पूर्व शांति का संकल्प लें।',
-    lalKitabTipEn: 'Recite Hanuman Chalisa on Tuesdays and keep calm composure during travel.',
   },
   {
     id: 4, numeral: 'IV', nameHi: 'अंतर्ज्ञानी ऋषि (The Hermit)', nameEn: 'The Hermit',
@@ -103,8 +95,6 @@ export const MYSTIC_TAROT_11_DECK: MysticTarotCard[] = [
     badEn: 'Avoid rushing under peer pressure before inner certainty arrives.',
     remedyHi: 'रोज़ १० मिनट मौन ध्यान करें और किसी अनुभवी गुरु/वरिष्ठ से परामर्श लें।',
     remedyEn: 'Take 10 quiet minutes daily and consult a seasoned mentor.',
-    lalKitabTipHi: 'गुरुवार को केसर तिलक लगाएँ और मंदिर/पुस्तकालय में सेवा दें।',
-    lalKitabTipEn: 'Apply a faint saffron tilak on Thursdays and honor teachers/books.',
   },
   {
     id: 5, numeral: 'V', nameHi: 'श्री समृद्धि (The Empress)', nameEn: 'The Empress',
@@ -120,8 +110,6 @@ export const MYSTIC_TAROT_11_DECK: MysticTarotCard[] = [
     badEn: 'Guard against over-indulgence or impulse spending.',
     remedyHi: 'घर में हरे पौधे सींचें और माता/परिवार की स्त्रियों का सम्मान करें।',
     remedyEn: 'Tend living plants and express gratitude to maternal figures.',
-    lalKitabTipHi: 'शुक्रवार को खीर/दही का प्रसाद बाँटें और रसोई स्वच्छ रखें (शुक्र-चन्द्र उपाय)।',
-    lalKitabTipEn: 'Share sweet curd/kheer on Fridays and keep the kitchen serene (Venus-Moon).',
   },
   {
     id: 6, numeral: 'VI', nameHi: 'ध्रुव तारा (The Star)', nameEn: 'The Star',
@@ -137,8 +125,6 @@ export const MYSTIC_TAROT_11_DECK: MysticTarotCard[] = [
     badEn: 'Anchor high hopes with one practical action every day.',
     remedyHi: 'संध्या समय शांत मन से प्रार्थना करें और जल का सेवन बढ़ाएँ।',
     remedyEn: 'Offer quiet evening gratitude and prioritize restorative sleep.',
-    lalKitabTipHi: 'चाँदी के पात्र से जल पिएँ और किसी जरूरतमंद को दवा या जल सेवा दें।',
-    lalKitabTipEn: 'Drink water from a silver vessel and offer clean water or healing aid.',
   },
   {
     id: 7, numeral: 'VII', nameHi: 'अंतर-शक्ति (Strength)', nameEn: 'Strength',
@@ -154,8 +140,6 @@ export const MYSTIC_TAROT_11_DECK: MysticTarotCard[] = [
     badEn: 'Do not let momentary provocation undo weeks of composure.',
     remedyHi: 'गहरी श्वास लें और कठिन बातचीत में मधुर पर दृढ़ स्वर रखें।',
     remedyEn: 'Breathe deeply and speak firmly yet kindly during tense moments.',
-    lalKitabTipHi: 'मंगलवार को मीठा दान करें और किसी पशु/पक्षी को प्रेमपूर्वक भोजन दें।',
-    lalKitabTipEn: 'Share sweets on Tuesdays and feed animals with gentle kindness.',
   },
   {
     id: 8, numeral: 'VIII', nameHi: 'धर्म तुला (Justice)', nameEn: 'Justice',
@@ -171,8 +155,6 @@ export const MYSTIC_TAROT_11_DECK: MysticTarotCard[] = [
     badEn: 'Avoid verbal-only promises or skipping verification.',
     remedyHi: 'सभी समझौते लिखित रखें और पूर्ण पारदर्शिता से निर्णय लें।',
     remedyEn: 'Keep records transparent and weigh both sides fairly.',
-    lalKitabTipHi: 'शनिवार संध्या सरसों के तेल का दीपक जलाएँ और श्रमिकों का उचित सम्मान करें (शनि न्याय)।',
-    lalKitabTipEn: 'Light a mustard-oil lamp Saturday evening and deal fairly with workers (Saturn).',
   },
   {
     id: 9, numeral: 'IX', nameHi: 'चन्द्र माया (The Moon)', nameEn: 'The Moon',
@@ -188,8 +170,6 @@ export const MYSTIC_TAROT_11_DECK: MysticTarotCard[] = [
     badEn: 'Do not act on rumors or midnight anxiety.',
     remedyHi: 'निर्णय दिन के उजाले में लें और अपने विचार कागज़ पर लिखकर स्पष्ट करें।',
     remedyEn: 'Journal worries onto paper and finalize choices in clear daylight.',
-    lalKitabTipHi: 'सिरहाने तांबे/चाँदी का जल रखकर सोएँ और सुबह पौधों में डालें (चन्द्र शांति)।',
-    lalKitabTipEn: 'Keep water by your bedside overnight and pour it onto plants at dawn (Moon peace).',
   },
   {
     id: 10, numeral: 'X', nameHi: 'सृजन साधक (The Magician)', nameEn: 'The Magician',
@@ -205,8 +185,6 @@ export const MYSTIC_TAROT_11_DECK: MysticTarotCard[] = [
     badEn: 'Keep promises grounded in real preparation rather than showmanship.',
     remedyHi: 'विचार को आज ही छोटे कार्यात्मक कदम में बदलें।',
     remedyEn: 'Convert your best idea into a concrete first step today.',
-    lalKitabTipHi: 'बुधवार को हरे मूंग/पौधों की सेवा करें और वाणी में स्पष्टता रखें (बुध सिद्धि)।',
-    lalKitabTipEn: 'Nurture green plants or donate green moong on Wednesdays (Mercury).',
   },
   {
     id: 11, numeral: 'XI', nameHi: 'पूर्ण विश्व (The World)', nameEn: 'The World',
@@ -222,8 +200,6 @@ export const MYSTIC_TAROT_11_DECK: MysticTarotCard[] = [
     badEn: 'Pause to celebrate and consolidate before starting the next climb.',
     remedyHi: 'सहयोगियों के प्रति कृतज्ञता व्यक्त करें और पुराने अधूरे काम समेटें।',
     remedyEn: 'Thank everyone who helped you reach here and tie up remaining loose ends.',
-    lalKitabTipHi: 'किसी पवित्र स्थान या जरूरतमंद को सप्त-अनाज/मिठाई भेंट करें (पूर्णता धन्यवाद)।',
-    lalKitabTipEn: 'Offer grains or sweets in gratitude to seal a completed chapter auspiciously.',
   },
 ];
 
@@ -260,10 +236,10 @@ export function synthesizeTarotSpread(
     badEn: `${present.card.badEn} ${future.card.badEn}`,
     laymanRemedyHi: future.card.remedyHi,
     laymanRemedyEn: future.card.remedyEn,
-    lalKitabAnalysisHi: `भविष्य कार्ड (${future.card.nameHi}, तत्व: ${future.card.elementHi}) के अनुसार संतुलित कर्म और सरल घरेलू उपाय बाधा को अवसर में बदल देंगे।`,
-    lalKitabAnalysisEn: `Future card ${future.card.nameEn} (${future.card.elementEn} element) responds best to steady conduct and a grounding household Upaay.`,
-    lalKitabRemedyHi: future.card.lalKitabTipHi,
-    lalKitabRemedyEn: future.card.lalKitabTipEn,
+    lalKitabAnalysisHi: '',
+    lalKitabAnalysisEn: '',
+    lalKitabRemedyHi: '',
+    lalKitabRemedyEn: '',
   };
 }
 
@@ -462,10 +438,10 @@ export const SWARA_VIGYAN_MAP: Record<'left' | 'right' | 'both', SwaraAdvice> = 
       badEn: 'High-intensity physical confrontation or heavy digestion may feel sluggish.',
       laymanRemedyHi: 'घर से शुभ कार्य हेतु निकलते समय जो स्वर चल रहा हो, वही कदम (बायाँ) पहले बाहर रखें।',
       laymanRemedyEn: 'When stepping out for an important peaceful task, lead with your left foot while Ida flows.',
-      lalKitabAnalysisHi: 'इड़ा स्वर चन्द्रमा की शांति का प्रतीक है—यह मानसिक तनाव और अनावश्यक क्रोध को शांत करता है।',
-      lalKitabAnalysisEn: 'Ida resonates with a peaceful Moon, dissolving mental restlessness and harsh speech.',
-      lalKitabRemedyHi: 'थोड़ा सा स्वच्छ जल पीकर और माता/वरिष्ठों का स्मरण करके कार्य आरंभ करें।',
-      lalKitabRemedyEn: 'Sip clean water mindfully and begin with calm gratitude.',
+      lalKitabAnalysisHi: '',
+      lalKitabAnalysisEn: '',
+      lalKitabRemedyHi: '',
+      lalKitabRemedyEn: '',
       calculationReasonHi: 'शिव स्वरोदय, श्लोक 102-109: इड़ा (बायाँ स्वर) स्थायी और शांत कामों, विवाह, लंबी यात्रा और व्यापार के लिए अच्छी है। प्रतिशत ऐप का अपना है।',
       calculationReasonEn: 'Shiva Swarodaya, verses 102-109: Ida (left breath) suits lasting and calm work, marriage, long journeys and trade. The percentage is the app’s own.',
       calculationFormula: 'शिव स्वरोदय 102-109',
@@ -506,10 +482,10 @@ export const SWARA_VIGYAN_MAP: Record<'left' | 'right' | 'both', SwaraAdvice> = 
       badEn: 'Watch out for impatience or overly blunt tone in sensitive talks.',
       laymanRemedyHi: 'महत्वपूर्ण कार्य हेतु निकलते समय दायाँ कदम पहले बढ़ाएँ और ३ धीमी श्वास लें।',
       laymanRemedyEn: 'Lead with your right foot for bold missions and take 3 grounding breaths first.',
-      lalKitabAnalysisHi: 'पिंगला स्वर सूर्य-मंगल की कर्म-ऊर्जा को जागृत करता है—संयमित उपयोग से विजय निश्चित होती है।',
-      lalKitabAnalysisEn: 'Pingala activates Sun-Mars vitality; disciplined focus brings swift wins.',
-      lalKitabRemedyHi: 'सूर्य का स्मरण कर गुड़/जल का एक घूँट लें और स्पष्ट लक्ष्य पर काम करें।',
-      lalKitabRemedyEn: 'Take a sip of water with steady posture and focus on your highest-impact task.',
+      lalKitabAnalysisHi: '',
+      lalKitabAnalysisEn: '',
+      lalKitabRemedyHi: '',
+      lalKitabRemedyEn: '',
       calculationReasonHi: 'शिव स्वरोदय, श्लोक 114-122: पिंगला (दायाँ स्वर) मेहनत, सवारी, भोजन और थोड़े समय के कामों के लिए अच्छी है। प्रतिशत ऐप का अपना है।',
       calculationReasonEn: 'Shiva Swarodaya, verses 114-122: Pingala (right breath) suits effort, riding, meals and short-term work. The percentage is the app’s own.',
       calculationFormula: 'शिव स्वरोदय 114-122',
@@ -550,10 +526,10 @@ export const SWARA_VIGYAN_MAP: Record<'left' | 'right' | 'both', SwaraAdvice> = 
       badEn: 'Rushed financial or worldly commitments during transition can lack stability.',
       laymanRemedyHi: '५ मिनट आँखें बंद कर शांत श्वास पर ध्यान दें, फिर अगले कार्य में लगें।',
       laymanRemedyEn: 'Sit silently for 5 minutes enjoying balanced breath before resuming worldly deals.',
-      lalKitabAnalysisHi: 'सुषुम्ना संतुलन केतु और गुरु की सात्विक शांति लाता है—अंतर्मन शुद्ध होता है।',
-      lalKitabAnalysisEn: 'Sushumna harmonizes Ketu and Jupiter, clarifying intuition and inner peace.',
-      lalKitabRemedyHi: 'इस क्षण में अपने इष्ट का स्मरण करें और किसी के प्रति शुभ कामना भेजें।',
-      lalKitabRemedyEn: 'Silently send goodwill to loved ones and remember your guiding deity.',
+      lalKitabAnalysisHi: '',
+      lalKitabAnalysisEn: '',
+      lalKitabRemedyHi: '',
+      lalKitabRemedyEn: '',
       calculationReasonHi: 'शिव स्वरोदय, श्लोक 123-132: सुषुम्ना में दुनियादारी के काम टालें; ईश्वर का स्मरण और योग करें। प्रतिशत ऐप का अपना है।',
       calculationReasonEn: 'Shiva Swarodaya, verses 123-132: during Sushumna leave worldly work and turn to prayer and yoga. The percentage is the app’s own.',
       calculationFormula: 'शिव स्वरोदय 123-132',
