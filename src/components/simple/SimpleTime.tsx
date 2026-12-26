@@ -6,6 +6,7 @@ import { clock, clockWord, dayAnswer, nextGood, type Span } from '../../lib/simp
 import { calculateVedicPanchang } from '../../lib/vedicPanchang';
 import { cn } from '../../lib/utils';
 import { BackButton, BigButton, SunArc, useSay } from '../app/kit';
+import { AvoidMark, TimeRow } from '../app/TimeRow';
 import { SHORT_DAY } from './SimpleToday';
 
 export const SimpleTime: React.FC<{ now: Date; city: CityLocation; onBack: () => void }> = ({ now, city, onBack }) => {
@@ -64,13 +65,15 @@ export const SimpleTime: React.FC<{ now: Date; city: CityLocation; onBack: () =>
       </section>
 
       <div className="flex flex-col gap-3 px-5 py-4">
-        <ul className="flex flex-col gap-[5px]">
-          {rows.map((s) => (
-            <li key={`${s.good}-${s.start}`} className={cn('flex min-h-[48px] items-center justify-between gap-3 rounded-xl px-4 text-lg font-semibold', s.good ? 'bg-go text-white' : 'border border-stop/35 bg-stop-soft text-stop-text')}>
-              <span>{range(s)}</span>
-              <span className="font-bold">{s.good ? say('अच्छा', 'Good') : say('बचें', 'Avoid')}</span>
-            </li>
-          ))}
+        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-sheet text-text">
+          {rows.map((s) => {
+            const [from, to] = [s.start, s.end].map((m) => (isEn ? clockWord(m, true).slice(-2) : clockWord(m, false).split(' ')[0]));
+            return (
+              <li key={`${s.good}-${s.start}`}>
+                <TimeRow look={s.good ? 'good' : 'avoid'} name={s.good ? say('अच्छा', 'Good') : say('बचें', 'Avoid')} word={s.good ? say('नया काम करें', 'Start new work') : say('नया काम न करें', 'No new work')} time={num(`${clock(s.start)} ${say('से', 'to')} ${clock(s.end)}`)} note={from === to ? from : `${from} ${say('से', 'to')} ${to}`} now={s.start <= minute && s.end > minute} mark={s.good ? undefined : <AvoidMark className="h-8 w-8 shrink-0" />} />
+              </li>
+            );
+          })}
         </ul>
         {best && (
           <BigButton look="sun" onClick={() => remind(date, best, say('अच्छा समय शुरू', 'Good time starts'))}>

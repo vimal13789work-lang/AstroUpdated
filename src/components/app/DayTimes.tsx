@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Ban, BellPlus, Check, ChevronRight, Minus } from 'lucide-react';
+import { BellPlus, ChevronRight, Sunrise, Sunset } from 'lucide-react';
 import { clock, clockWord, dayTimes, isMainTime, lengthWord, type DayTime, type Span } from '../../lib/simpleDay';
 import { remind } from '../../lib/remind';
 import type { PanchangData } from '../../lib/vedicPanchang';
 import { cn } from '../../lib/utils';
 import { BigButton, BottomSheet, useSay } from './kit';
+import { AvoidMark, TimeRow } from './TimeRow';
 
 /** सुबह 9:47 से 11:04; पहर बदले तो दोनों ओर लिखा जाए */
 export function rangeWord(s: Span, isEn: boolean): string {
@@ -13,14 +14,14 @@ export function rangeWord(s: Span, isEn: boolean): string {
   return `${a} से ${a.split(' ')[0] === b.split(' ')[0] ? clock(s.end) : b}`;
 }
 
-const MARK = {
-  avoid: { icon: Ban, box: 'bg-stop text-white', hi: 'टालें', en: 'Avoid' },
-  good: { icon: Check, box: 'bg-go text-white', hi: 'अच्छा', en: 'Good' },
-  puja: { icon: Check, box: 'bg-tint text-text', hi: 'पूजा', en: 'Puja' },
-  neutral: { icon: Minus, box: 'bg-tint text-text', hi: 'सामान्य', en: 'Neutral' },
+const WORD = {
+  avoid: ['टालें', 'Avoid'],
+  good: ['शुभ', 'Good'],
+  puja: ['पूजा', 'Puja'],
+  neutral: ['सामान्य', 'Neutral'],
 } as const;
 
-/** पहले पन्ने का मुहूर्त: राहुकाल और अभिजित बड़े, बाकी एक पंक्ति में */
+/** पहले पन्ने का मुहूर्त: राहुकाल और अभिजित सबसे ऊपर, हर समय एक रंगीन पंक्ति */
 export const DayTimes: React.FC<{
   panchang: PanchangData;
   date: Date;
@@ -46,62 +47,54 @@ export const DayTimes: React.FC<{
   /** शुभ समय किसी वर्जित समय में दबा हो तो साफ़ बताओ */
   const cut = (t: DayTime): string | null => {
     if (t.kind !== 'good' || !t.cutBy) return null;
-    if (t.clean.length === 0) return say(`${t.cutBy.hi} में है, न लें`, `Falls in ${t.cutBy.en}, skip it`);
-    return num(say(`सिर्फ़ ${t.clean.map((c) => `${clock(c.start)} से ${clock(c.end)}`).join(', ')} लें`, `Use only ${t.clean.map((c) => `${clock(c.start)} to ${clock(c.end)}`).join(', ')}`));
+    if (t.clean.length === 0) return say(`${t.cutBy.hi} में है, न लें`, `falls in ${t.cutBy.en}`);
+    return num(say(`सिर्फ़ ${t.clean.map((c) => `${clock(c.start)} से ${clock(c.end)}`).join(', ')} लें`, `use only ${t.clean.map((c) => `${clock(c.start)} to ${clock(c.end)}`).join(', ')}`));
   };
   const state = (t: DayTime): string => {
-    if (over(t)) return say('बीत गया', 'Over');
+    if (over(t)) return say('बीत गया', 'over');
     const c = cut(t);
     if (c) return c;
-    if (running(t)) return num(say(`अभी चल रहा है`, `Running now`));
-    if (minute !== null && t.start - minute <= 360) return num(say(`${lengthWord(t.start - minute, false)} बाद`, `In ${lengthWord(t.start - minute, true)}`));
-    return t.kind === 'avoid' ? say('नया काम न करें', 'Do not start new work') : t.kind === 'good' ? say('शुभ काम करें', 'Good for new work') : say('सामान्य समय', 'A neutral time');
+    if (running(t)) return num(say(`अभी चल रहा है`, `running now`));
+    if (minute !== null && t.start - minute <= 120) return num(say(`${lengthWord(t.start - minute, false)} बाद`, `in ${lengthWord(t.start - minute, true)}`));
+    return t.kind === 'avoid' ? say('नया काम न करें', 'no new work') : t.kind === 'good' ? say('नया काम करें', 'start new work') : say('रोज़ के काम करें', 'daily work');
   };
   /** दबा हुआ शुभ समय हरा न दिखे */
   const kindOf = (t: DayTime) => (t.kind === 'good' && t.clean.length === 0 ? 'neutral' : t.kind);
   const RING = 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-sun';
+  /** घड़ी के अंक बड़े, पहर नीचे: सुबह, या सुबह से रात */
+  const part = (t: DayTime) => {
+    const [a, b] = [t.start, t.end].map((m) => (isEn ? clockWord(m, true).slice(-2) : clockWord(m, false).split(' ')[0]));
+    return a === b ? a : `${a} ${say('से', 'to')} ${b}`;
+  };
 
   return (
     <section data-day-times className="overflow-hidden rounded-2xl border border-line bg-sheet text-text">
-      {(title || aside) && <header className="flex min-h-[56px] items-center justify-between gap-3 px-4">
+      {(title || aside) && <header className="flex min-h-[56px] items-center justify-between gap-3 border-b border-line px-4">
         <h2 className="text-xl font-bold leading-snug">{title}</h2>
         {aside}
       </header>}
-
-      <div className="grid grid-cols-2 divide-x divide-line border-b border-line [header+&]:border-t">
-        {top.map((t) => {
-          const kind = kindOf(t);
-          const Icon = MARK[kind].icon;
-          return (
-            <button key={t.id} type="button" data-time={t.id} onClick={() => setOpenId(t.id)} className={cn('flex min-w-0 flex-col items-start px-[min(1rem,3.4vw)] pb-3.5 pt-3 text-left', RING, running(t) && (kind === 'avoid' ? 'bg-stop-soft' : kind === 'good' ? 'bg-go-soft' : 'bg-tint'))}>
-              <span className="flex items-center gap-2 text-base font-bold leading-tight">
-                <span aria-hidden="true" className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-md', MARK[kind].box)}><Icon className="h-4 w-4" strokeWidth={3} /></span>
-                {name(t)}
-              </span>
-              <strong className={cn('mt-2 whitespace-nowrap text-[min(1.5rem,5.2vw)] md:text-2xl font-extrabold leading-tight', over(t) && 'text-dim')}>{num(`${clock(t.start)} ${say('से', 'to')} ${clock(t.end)}`)}</strong>
-              <span className="mt-0.5 text-[0.9375rem] leading-snug text-dim">{isEn ? clockWord(t.start, true).slice(-2) : clockWord(t.start, false).split(' ')[0]}</span>
-              <span className={cn('mt-1.5 text-[0.9375rem] font-bold leading-snug', over(t) || kind === 'neutral' || kind === 'puja' ? 'text-dim' : kind === 'avoid' ? 'text-stop-text' : 'text-go-text')}>{state(t)}</span>
-            </button>
-          );
-        })}
+      <div className="grid grid-cols-[45%_1fr] border-b border-line bg-tint text-base font-semibold leading-snug">
+        <span className="flex min-h-[46px] items-center gap-1.5 border-r border-line pl-3 pr-1"><Sunrise className="h-5 w-5 shrink-0" aria-hidden="true" />{num(`${say('उदय', 'Rise')} ${clock(panchang.sunriseMinutes)}`)}</span>
+        <span className="flex min-h-[46px] items-center gap-2 px-2.5"><Sunset className="h-5 w-5 shrink-0" aria-hidden="true" />{num(`${say('सूर्यास्त', 'Sunset')} ${clock(panchang.sunsetMinutes)}`)}</span>
       </div>
 
       <ul className="divide-y divide-line">
-        {rest.map((t) => {
+        {[...top, ...rest].map((t) => {
           const kind = kindOf(t);
-          const Icon = MARK[kind].icon;
-          const note = over(t) ? say('बीत गया', 'Over') : cut(t) ?? (running(t) ? say('अभी', 'Now') : MARK[kind][isEn ? 'en' : 'hi']);
+          const look = kind === 'avoid' ? 'avoid' : kind === 'neutral' ? 'neutral' : 'good';
           return (
             <li key={t.id}>
-              <button type="button" data-time={t.id} onClick={() => setOpenId(t.id)} className={cn('flex min-h-[52px] w-full items-center gap-2.5 px-4 py-1.5 text-left', RING, running(t) && (kind === 'avoid' ? 'bg-stop-soft' : kind === 'good' ? 'bg-go-soft' : 'bg-tint'))}>
-                <span aria-hidden="true" className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-md', MARK[kind].box)}><Icon className="h-4 w-4" strokeWidth={3} /></span>
-                <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
-                <span className="min-w-0">
-                  <span className="block text-base font-bold leading-snug">{name(t)}</span>
-                  <span className="block text-[0.9375rem] leading-snug text-dim">{note}</span>
-                </span>
-                <span className={cn('text-base font-semibold', over(t) && 'text-dim')}>{num(rangeWord(t, isEn))}</span>
-                </span>
+              <button type="button" data-time={t.id} onClick={() => setOpenId(t.id)} className={cn('block w-full', RING)}>
+                <TimeRow
+                  look={look}
+                  name={name(t)}
+                  word={t.kind === 'good' && kind === 'neutral' ? say('न लें', 'Skip') : WORD[kind][isEn ? 1 : 0]}
+                  time={num(`${clock(t.start)} ${say('से', 'to')} ${clock(t.end)}`)}
+                  note={num(`${part(t)}, ${state(t)}`)}
+                  now={running(t)}
+                  past={over(t)}
+                  mark={look === 'avoid' ? <AvoidMark rahu={t.id === 'rahu-kaal'} className="h-7 w-7 shrink-0" /> : undefined}
+                />
               </button>
             </li>
           );
@@ -117,7 +110,7 @@ export const DayTimes: React.FC<{
           <>
             <p className="text-[1.625rem] font-extrabold leading-tight">{num(rangeWord(open, isEn))}</p>
             <p className="text-lg leading-snug">
-              {cut(open) ? `${cut(open)}${say('।', '.')}` : open.kind === 'avoid' ? say('इस बीच कोई नया या शुभ काम शुरू न करें। चल रहा काम करते रहें।', 'Do not start anything new now. Work already going on can continue.') : open.kind === 'good' ? say('नया काम, सौदा या यात्रा शुरू करने के लिए अच्छा समय।', 'A good time to start new work, a deal or a trip.') : open.kind === 'puja' ? say('पूजा, ध्यान और पढ़ाई का समय।', 'A time for puja, meditation and study.') : say('न खास अच्छा, न मना। रोज़ के काम करते रहें।', 'Neither special nor forbidden. Carry on with daily work.')}
+              {cut(open) ? `${cut(open)!.charAt(0).toUpperCase()}${cut(open)!.slice(1)}${say('।', '.')}` : open.kind === 'avoid' ? say('इस बीच कोई नया या शुभ काम शुरू न करें। चल रहा काम करते रहें।', 'Do not start anything new now. Work already going on can continue.') : open.kind === 'good' ? say('नया काम, सौदा या यात्रा शुरू करने के लिए अच्छा समय।', 'A good time to start new work, a deal or a trip.') : open.kind === 'puja' ? say('पूजा, ध्यान और पढ़ाई का समय।', 'A time for puja, meditation and study.') : say('न खास अच्छा, न मना। रोज़ के काम करते रहें।', 'Neither special nor forbidden. Carry on with daily work.')}
             </p>
             {full && !isEn && <p className="border-t border-line pt-3 text-base leading-relaxed text-dim">{num(open.detailHi)}</p>}
             {(minute === null || open.start > minute) && (
