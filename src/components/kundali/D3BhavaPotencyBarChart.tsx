@@ -28,7 +28,7 @@ export const D3BhavaPotencyBarChart: React.FC<D3BhavaPotencyBarChartProps> = ({ 
         shortLabel: `H${h}`,
         potency: bindus,
         occupants: occupantNames,
-        tier: savEntry?.tier ?? (bindus >= 30 ? 'strong' : bindus >= 25 ? 'balanced' : 'effort'),
+        tier: savEntry?.tier ?? (bindus > 30 ? 'strong' : bindus >= 25 ? 'balanced' : 'effort'),
       };
     });
   }, [ashtakavargaReport, kundali, isEn]);

@@ -1,5 +1,6 @@
 import { isHidden } from '../data/unverifiedFeatures';
 import { HORA_WORKS } from './horaWorks';
+import { AMAVASYA_WORK, KARANA_WORKS, TITHI_WORKS, nakshatraWork, yogaWork } from './limbWorks';
 import { cityAtLocal, cityAtUtc } from './cityTime';
 import { attachMomentPlain, attachPanchangPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
@@ -185,14 +186,15 @@ export const ACTIVITY_FILTERS: { id: ActivityCategory; labelHi: string }[] = [
   { id: 'manglik', labelHi: 'मांगलिक कार्य' },
 ];
 
+/** देवता: पाराशर 3.18; दिशाशूल का परिहार: गुरु का श्लोक, पीयूषधारा, यात्रा प्रकरण */
 const VARA_META = [
-  { lord: 'सूर्य देव', deity: 'भगवान सूर्य', nature: 'स्थिर एवं तेजस्वी', dishaShool: 'पश्चिम दिशा', remedy: 'दलिया या घी खाकर प्रस्थान करें', guidance: 'सरकारी कार्य, औषधि निर्माण, स्वर्ण क्रय एवं सूर्य उपासना हेतु श्रेष्ठ वार।' },
-  { lord: 'चन्द्र देव', deity: 'भगवान शिव', nature: 'चर एवं सौम्य', dishaShool: 'पूर्व दिशा', remedy: 'दर्पण देखकर या दूध पीकर प्रस्थान करें', guidance: 'कृषि, जल संबंधी कार्य, वस्त्र क्रय, यात्रा एवं शांति कर्म हेतु शुभ वार।' },
-  { lord: 'मंगल देव', deity: 'श्री हनुमान जी', nature: 'उग्र एवं पराक्रमी', dishaShool: 'उत्तर दिशा', remedy: 'गुड़ खाकर प्रस्थान करें', guidance: 'भूमि, भवन, साहसपूर्ण कार्य, वाद-विवाद समाधान एवं शक्ति उपासना हेतु उपयुक्त।' },
-  { lord: 'बुध देव', deity: 'भगवान गणेश एवं विष्णु', nature: 'मिश्र एवं बौद्धिक', dishaShool: 'उत्तर दिशा', remedy: 'धनिया या तिल खाकर प्रस्थान करें', guidance: 'व्यापार आरंभ, लेखा-जोखा, विद्याध्ययन, संवाद एवं कला कार्यों हेतु उत्तम।' },
-  { lord: 'बृहस्पति देव', deity: 'भगवान विष्णु', nature: 'क्षिप्र एवं सर्वाधिक शुभ', dishaShool: 'दक्षिण दिशा', remedy: 'दही या जीरा खाकर प्रस्थान करें', guidance: 'मांगलिक संस्कार, शिक्षा आरंभ, धार्मिक अनुष्ठान, निवेश एवं नवीन कार्य हेतु अत्यंत शुभ।' },
-  { lord: 'शुक्र देव', deity: 'माँ लक्ष्मी एवं दुर्गा', nature: 'मृदु एवं कलात्मक', dishaShool: 'पश्चिम दिशा', remedy: 'जौ या दही खाकर प्रस्थान करें', guidance: 'आभूषण, वाहन क्रय, गृह सज्जा, संगीत, कला एवं सामाजिक उत्सव हेतु शुभ वार।' },
-  { lord: 'शनि देव', deity: 'श्री भैरव एवं हनुमान जी', nature: 'दारुण एवं स्थायी', dishaShool: 'पूर्व दिशा', remedy: 'अदरक या उड़द का सेवन कर प्रस्थान करें', guidance: 'गृह निर्माण, यंत्र-मशीनरी स्थापना, लोहा एवं दीर्घकालिक स्थिर कार्यों हेतु अनुकूल।' },
+  { lord: 'सूर्य देव', deity: 'अग्नि', nature: 'स्थिर एवं तेजस्वी', dishaShool: 'पश्चिम दिशा', remedy: 'घी खाकर प्रस्थान करें' },
+  { lord: 'चन्द्र देव', deity: 'जल', nature: 'चर एवं सौम्य', dishaShool: 'पूर्व दिशा', remedy: 'दूध पीकर प्रस्थान करें' },
+  { lord: 'मंगल देव', deity: 'कार्तिकेय', nature: 'उग्र एवं पराक्रमी', dishaShool: 'उत्तर दिशा', remedy: 'गुड़ खाकर प्रस्थान करें' },
+  { lord: 'बुध देव', deity: 'विष्णु', nature: 'मिश्र एवं बौद्धिक', dishaShool: 'उत्तर दिशा', remedy: 'तिल खाकर प्रस्थान करें' },
+  { lord: 'बृहस्पति देव', deity: 'इन्द्र', nature: 'क्षिप्र एवं सर्वाधिक शुभ', dishaShool: 'दक्षिण दिशा', remedy: 'दही खाकर प्रस्थान करें' },
+  { lord: 'शुक्र देव', deity: 'इन्द्राणी', nature: 'मृदु एवं कलात्मक', dishaShool: 'पश्चिम दिशा', remedy: 'जौ खाकर प्रस्थान करें' },
+  { lord: 'शनि देव', deity: 'ब्रह्मा', nature: 'दारुण एवं स्थायी', dishaShool: 'पूर्व दिशा', remedy: 'उड़द खाकर प्रस्थान करें' },
 ];
 
 const TITHI_NAMES_15 = [
@@ -201,30 +203,32 @@ const TITHI_NAMES_15 = [
   'एकादशी', 'द्वादशी', 'त्रयोदशी', 'चतुर्दशी', 'पूर्णिमा',
 ];
 
-const TITHI_META: { deity: string; group: string; quality: QualityLevel; guidance: string }[] = [
-  { deity: 'अग्नि देव', group: 'नन्दा तिथि', quality: 'samanya', guidance: 'गृह प्रवेश, नवीन योजना, धार्मिक संकल्प व उत्सव हेतु अनुकूल (शुक्ल प्रतिपदा में सावधानी अपेक्षित)।' },
-  { deity: 'ब्रह्मा जी', group: 'भद्रा तिथि', quality: 'shubh', guidance: 'यात्रा, नींव पूजन, वाहन क्रय, विवाह व दीर्घकालिक कार्यों हेतु अत्यंत शुभ।' },
-  { deity: 'माँ गौरी', group: 'जया तिथि', quality: 'ati-shubh', guidance: 'अन्नप्राशन, संगीत, शिल्प, कला, व्यापार आरंभ एवं मांगलिक कार्यों हेतु श्रेष्ठ।' },
-  { deity: 'भगवान गणेश', group: 'रिक्ता तिथि', quality: 'ashubh', guidance: 'विघ्नहर्ता गणेश पूजन व शत्रु शमन हेतु उत्तम; नवीन मांगलिक आरंभ टालना श्रेयस्कर।' },
-  { deity: 'नाग देव', group: 'पूर्णा तिथि', quality: 'ati-shubh', guidance: 'विद्या आरंभ, औषधि सेवन, नवीन व्यवसाय, संस्कार व आध्यात्मिक उन्नति हेतु श्रेष्ठ।' },
-  { deity: 'स्वामी कार्तिकेय', group: 'नन्दा तिथि', quality: 'shubh', guidance: 'गृह निर्माण, वस्त्र-आभूषण क्रय, मित्र मिलन व सरकारी कार्यों हेतु शुभ।' },
-  { deity: 'सूर्य देव', group: 'भद्रा तिथि', quality: 'shubh', guidance: 'यात्रा, वाहन क्रय, संगीत, गृह प्रवेश एवं राजकीय कार्यों हेतु अत्यंत शुभ।' },
-  { deity: 'भगवान शिव', group: 'जया तिथि', quality: 'samanya', guidance: 'शक्ति साधना, कला, शिल्प, वस्त्र निर्माण व रक्षा संबंधी कार्यों हेतु अनुकूल।' },
-  { deity: 'माँ दुर्गा', group: 'रिक्ता तिथि', quality: 'ashubh', guidance: 'माँ दुर्गा उपासना व साधना हेतु उत्तम; सामान्यतः नवीन मांगलिक अनुबंध से बचें।' },
-  { deity: 'धर्मराज / यम', group: 'पूर्णा तिथि', quality: 'ati-shubh', guidance: 'गृह प्रवेश, यात्रा, विवाह, राजकीय कार्य एवं सर्वार्थ सिद्धि हेतु अत्यंत शुभ।' },
-  { deity: 'विश्वेदेवा / विष्णु', group: 'नन्दा तिथि', quality: 'ati-shubh', guidance: 'व्रत, भगवान विष्णु आराधना, दान-पुण्य, उपवास व मांगलिक कार्यों हेतु पावन तिथि।' },
-  { deity: 'भगवान विष्णु', group: 'भद्रा तिथि', quality: 'shubh', guidance: 'धार्मिक अनुष्ठान, पारण, विवाह, गृह कार्य व स्थिर संपत्ति क्रय हेतु शुभ।' },
-  { deity: 'कामदेव / प्रदोष शिव', group: 'जया तिथि', quality: 'ati-shubh', guidance: 'प्रदोष व्रत, शिव आराधना, यात्रा, वस्त्र-आभूषण एवं नवीन संबंध हेतु उत्तम।' },
-  { deity: 'भगवान शिव', group: 'रिक्ता तिथि', quality: 'ashubh', guidance: 'रुद्राभिषेक, मंत्र साधना व तांत्रिक कर्म हेतु श्रेष्ठ; मांगलिक आरंभ वर्जित।' },
-  { deity: 'चन्द्र देव', group: 'पूर्णा तिथि', quality: 'ati-shubh', guidance: 'सत्यनारायण कथा, स्नान-दान, यज्ञ, ध्यान एवं सर्वशुभ कार्यों हेतु सर्वोत्तम।' },
+const TITHI_META: { deity: string; group: string; quality: QualityLevel }[] = [
+  { deity: 'अग्नि देव', group: 'नन्दा तिथि', quality: 'samanya' },
+  { deity: 'ब्रह्मा जी', group: 'भद्रा तिथि', quality: 'shubh' },
+  { deity: 'माँ गौरी', group: 'जया तिथि', quality: 'ati-shubh' },
+  { deity: 'भगवान गणेश', group: 'रिक्ता तिथि', quality: 'ashubh' },
+  { deity: 'नाग देव', group: 'पूर्णा तिथि', quality: 'ati-shubh' },
+  { deity: 'स्वामी कार्तिकेय', group: 'नन्दा तिथि', quality: 'shubh' },
+  { deity: 'सूर्य देव', group: 'भद्रा तिथि', quality: 'shubh' },
+  { deity: 'भगवान शिव', group: 'जया तिथि', quality: 'samanya' },
+  { deity: 'माँ दुर्गा', group: 'रिक्ता तिथि', quality: 'ashubh' },
+  { deity: 'धर्मराज / यम', group: 'पूर्णा तिथि', quality: 'ati-shubh' },
+  { deity: 'विश्वेदेवा / विष्णु', group: 'नन्दा तिथि', quality: 'ati-shubh' },
+  { deity: 'भगवान विष्णु', group: 'भद्रा तिथि', quality: 'shubh' },
+  { deity: 'कामदेव / प्रदोष शिव', group: 'जया तिथि', quality: 'ati-shubh' },
+  { deity: 'भगवान शिव', group: 'रिक्ता तिथि', quality: 'ashubh' },
+  { deity: 'चन्द्र देव', group: 'पूर्णा तिथि', quality: 'ati-shubh' },
 ];
 
 const AMAVASYA_META = {
   deity: 'पितृ देव',
   group: 'पूर्णा (दर्श) तिथि',
-  quality: 'samanya' as QualityLevel,
-  guidance: 'पितृ तर्पण, श्राद्ध, दान-पुण्य, पवित्र स्नान व आध्यात्मिक चिंतन हेतु विशेष; नवीन मांगलिक कार्य वर्जित।',
+  quality: 'samanya' as QualityLevel
 };
+
+/** 27 योगों के देवता, विष्कम्भ से: नारद (बृहद्दैवज्ञरञ्जन, योग प्रकरण 7-8) */
+export const YOGA_DEITIES = ['यम', 'विष्णु', 'चन्द्र', 'ब्रह्मा', 'गुरु', 'चन्द्र', 'इन्द्र', 'जल', 'सर्प', 'अग्नि', 'सूर्य', 'भूमि', 'वायु', 'भग', 'वरुण', 'गणेश', 'रुद्र', 'कुबेर', 'विश्वकर्मा', 'मित्र', 'कार्तिकेय', 'सावित्री', 'लक्ष्मी', 'गौरी', 'अश्विनी कुमार', 'पितर', 'दिति'];
 
 const NAKSHATRA_DATA: {
   name: string;
@@ -233,79 +237,78 @@ const NAKSHATRA_DATA: {
   nature: string;
   quality: QualityLevel;
   amritGhatiStart: number; // traditional start in Ghatis from Nakshatra start (out of 60)
-  guidance: string;
 }[] = [
-  { name: 'अश्विनी', lord: 'केतु', deity: 'अश्विनी कुमार', nature: 'क्षिप्र (लघु)', quality: 'ati-shubh', amritGhatiStart: 42, guidance: 'औषधि ग्रहण, यात्रा, वाहन क्रय, शिक्षा आरंभ एवं व्यापार हेतु अत्यंत शुभ।' },
-  { name: 'भरणी', lord: 'शुक्र', deity: 'यम देव', nature: 'उग्र (क्रूर)', quality: 'samanya', amritGhatiStart: 48, guidance: 'कृषि कार्य, अग्नि कर्म एवं साहसिक निर्णयों हेतु उपयुक्त; कोमल मांगलिक कार्य टालें।' },
-  { name: 'कृत्तिका', lord: 'सूर्य', deity: 'अग्नि देव', nature: 'मिश्र (साधारण)', quality: 'samanya', amritGhatiStart: 54, guidance: 'अग्निहोत्र, धातु कर्म, वाद-विवाद एवं प्रशासनिक कार्यों हेतु अनुकूल।' },
-  { name: 'रोहिणी', lord: 'चन्द्र', deity: 'ब्रह्मा जी', nature: 'ध्रुव (स्थिर)', quality: 'ati-shubh', amritGhatiStart: 52, guidance: 'विवाह, गृह प्रवेश, भूमि पूजन, वृक्षारोपण एवं स्थायी निवेश हेतु सर्वोत्तम।' },
-  { name: 'मृगशिरा', lord: 'मंगल', deity: 'सोम (चन्द्र)', nature: 'मृदु (मैत्र)', quality: 'ati-shubh', amritGhatiStart: 38, guidance: 'यात्रा, संगीत, वस्त्र-आभूषण क्रय, मित्रता एवं मांगलिक संस्कार हेतु शुभ।' },
-  { name: 'आर्द्रा', lord: 'राहु', deity: 'रुद्र (शिव)', nature: 'तीक्ष्ण (दारुण)', quality: 'ashubh', amritGhatiStart: 35, guidance: 'शिव आराधना, शोध एवं गूढ़ ज्ञान हेतु उपयुक्त; नवीन मांगलिक कार्य से बचें।' },
-  { name: 'पुनर्वसु', lord: 'बृहस्पति', deity: 'अदिति', nature: 'चर (चल)', quality: 'ati-shubh', amritGhatiStart: 54, guidance: 'गृह प्रवेश, वाहन क्रय, यात्रा, पूजा-पाठ एवं व्यापार आरंभ हेतु अत्यंत शुभ।' },
-  { name: 'पुष्य', lord: 'शनि', deity: 'बृहस्पति देव', nature: 'क्षिप्र (सर्वश्रेष्ठ)', quality: 'ati-shubh', amritGhatiStart: 44, guidance: 'नक्षत्रों का राजा — स्वर्ण क्रय, व्यापार, शिक्षा, निवेश व लगभग सभी शुभ कार्यों हेतु श्रेष्ठ।' },
-  { name: 'आश्लेषा', lord: 'बुध', deity: 'सर्प देव', nature: 'तीक्ष्ण (दारुण)', quality: 'ashubh', amritGhatiStart: 56, guidance: 'मंत्र साधना व गूढ़ चिंतन हेतु अनुकूल; धन उधार व मांगलिक कार्य टालें।' },
-  { name: 'मघा', lord: 'केतु', deity: 'पितृ गण', nature: 'उग्र (क्रूर)', quality: 'samanya', amritGhatiStart: 54, guidance: 'पितृ कार्य, राजकीय सम्मान, कृषि एवं वैदिक अनुष्ठान हेतु अनुकूल।' },
-  { name: 'पूर्वा फाल्गुनी', lord: 'शुक्र', deity: 'भग देव', nature: 'उग्र', quality: 'samanya', amritGhatiStart: 44, guidance: 'कला, मनोरंजन, वस्त्र सज्जा एवं रचनात्मक कार्यों हेतु उपयोगी।' },
-  { name: 'उत्तरा फाल्गुनी', lord: 'सूर्य', deity: 'अर्यमा', nature: 'ध्रुव (स्थिर)', quality: 'ati-shubh', amritGhatiStart: 42, guidance: 'विवाह, गृह प्रवेश, पदभार ग्रहण एवं दीर्घकालिक अनुबंध हेतु अत्यंत शुभ।' },
-  { name: 'हस्त', lord: 'चन्द्र', deity: 'सविता (सूर्य)', nature: 'क्षिप्र (लघु)', quality: 'ati-shubh', amritGhatiStart: 45, guidance: 'व्यापार, हस्तशिल्प, वाहन क्रय, विद्या आरंभ एवं यात्रा हेतु सर्वोत्तम।' },
-  { name: 'चित्रा', lord: 'मंगल', deity: 'त्वष्टा (विश्वकर्मा)', nature: 'मृदु (मैत्र)', quality: 'shubh', amritGhatiStart: 44, guidance: 'वास्तुकला, आभूषण निर्माण, गृह सज्जा एवं नवीन वस्त्र धारण हेतु शुभ।' },
-  { name: 'स्वाति', lord: 'राहु', deity: 'वायु देव', nature: 'चर (चल)', quality: 'ati-shubh', amritGhatiStart: 38, guidance: 'व्यापार विस्तार, यात्रा, वाहन क्रय, शिक्षा व संगीत हेतु अत्यंत शुभ।' },
-  { name: 'विशाखा', lord: 'बृहस्पति', deity: 'इन्द्राग्नि', nature: 'मिश्र', quality: 'samanya', amritGhatiStart: 38, guidance: 'संकल्प सिद्धि, कृषि, आभूषण व यज्ञादि कार्यों हेतु मध्यम शुभ।' },
-  { name: 'अनुराधा', lord: 'शनि', deity: 'मित्र देव', nature: 'मृदु (मैत्र)', quality: 'ati-shubh', amritGhatiStart: 34, guidance: 'यात्रा, गृह प्रवेश, मित्र संधि, व्यापार एवं आध्यात्मिक साधना हेतु श्रेष्ठ।' },
-  { name: 'ज्येष्ठा', lord: 'बुध', deity: 'इन्द्र देव', nature: 'तीक्ष्ण', quality: 'ashubh', amritGhatiStart: 38, guidance: 'प्रशासनिक नियंत्रण एवं रक्षा कार्यों हेतु अनुकूल; विवाह व शुभ आरंभ से बचें।' },
-  { name: 'मूल', lord: 'केतु', deity: 'निर्ऋति', nature: 'तीक्ष्ण', quality: 'ashubh', amritGhatiStart: 44, guidance: 'बागवानी, औषधि संग्रह एवं आध्यात्मिक त्याग हेतु उपयुक्त; सामान्य शुभ कार्य टालें।' },
-  { name: 'पूर्वाषाढ़ा', lord: 'शुक्र', deity: 'जल देव (आपः)', nature: 'उग्र', quality: 'samanya', amritGhatiStart: 48, guidance: 'जलाशय निर्माण, कला एवं साहसिक कार्यों हेतु अनुकूल।' },
-  { name: 'उत्तराषाढ़ा', lord: 'सूर्य', deity: 'विश्वेदेवा', nature: 'ध्रुव (स्थिर)', quality: 'ati-shubh', amritGhatiStart: 44, guidance: 'गृह प्रवेश, राज्याभिषेक, विवाह, नींव पूजन एवं स्थायी समृद्धि हेतु सर्वोत्तम।' },
-  { name: 'श्रवण', lord: 'चन्द्र', deity: 'भगवान विष्णु', nature: 'चर (चल)', quality: 'ati-shubh', amritGhatiStart: 34, guidance: 'विद्या आरंभ, यात्रा, गृह प्रवेश, वाहन क्रय एवं मंत्र दीक्षा हेतु अत्यंत शुभ।' },
-  { name: 'धनिष्ठा', lord: 'मंगल', deity: 'अष्ट वसु', nature: 'चर (चल)', quality: 'shubh', amritGhatiStart: 34, guidance: 'संगीत, नृत्य, वाहन क्रय, यात्रा एवं धार्मिक उत्सव हेतु शुभ।' },
-  { name: 'शतभिषा', lord: 'राहु', deity: 'वरुण देव', nature: 'चर (चल)', quality: 'shubh', amritGhatiStart: 42, guidance: 'चिकित्सा, औषधि सेवन, वाहन क्रय एवं शोध कार्यों हेतु शुभ।' },
-  { name: 'पूर्व भाद्रपद', lord: 'बृहस्पति', deity: 'अज एकपाद', nature: 'उग्र', quality: 'samanya', amritGhatiStart: 40, guidance: 'आध्यात्मिक साधना व कृषि कार्यों हेतु अनुकूल; सामान्य मांगलिक कार्य टालें।' },
-  { name: 'उत्तर भाद्रपद', lord: 'शनि', deity: 'अहिर्बुध्न्य', nature: 'ध्रुव (स्थिर)', quality: 'ati-shubh', amritGhatiStart: 48, guidance: 'गृह प्रवेश, विवाह, दान-पुण्य एवं दीर्घकालिक कल्याणकारी कार्यों हेतु श्रेष्ठ।' },
-  { name: 'रेवती', lord: 'बुध', deity: 'पूषा देव', nature: 'मृदु (मैत्र)', quality: 'ati-shubh', amritGhatiStart: 54, guidance: 'यात्रा, विवाह, व्यापार आरंभ, वाहन क्रय एवं सर्वशुभ कार्यों हेतु सर्वोत्तम।' },
+  { name: 'अश्विनी', lord: 'केतु', deity: 'अश्विनी कुमार', nature: 'क्षिप्र (लघु)', quality: 'ati-shubh', amritGhatiStart: 42 },
+  { name: 'भरणी', lord: 'शुक्र', deity: 'यम देव', nature: 'उग्र (क्रूर)', quality: 'samanya', amritGhatiStart: 48 },
+  { name: 'कृत्तिका', lord: 'सूर्य', deity: 'अग्नि देव', nature: 'मिश्र (साधारण)', quality: 'samanya', amritGhatiStart: 54 },
+  { name: 'रोहिणी', lord: 'चन्द्र', deity: 'ब्रह्मा जी', nature: 'ध्रुव (स्थिर)', quality: 'ati-shubh', amritGhatiStart: 52 },
+  { name: 'मृगशिरा', lord: 'मंगल', deity: 'सोम (चन्द्र)', nature: 'मृदु (मैत्र)', quality: 'ati-shubh', amritGhatiStart: 38 },
+  { name: 'आर्द्रा', lord: 'राहु', deity: 'रुद्र (शिव)', nature: 'तीक्ष्ण (दारुण)', quality: 'ashubh', amritGhatiStart: 35 },
+  { name: 'पुनर्वसु', lord: 'बृहस्पति', deity: 'अदिति', nature: 'चर (चल)', quality: 'ati-shubh', amritGhatiStart: 54 },
+  { name: 'पुष्य', lord: 'शनि', deity: 'बृहस्पति देव', nature: 'क्षिप्र (सर्वश्रेष्ठ)', quality: 'ati-shubh', amritGhatiStart: 44 },
+  { name: 'आश्लेषा', lord: 'बुध', deity: 'सर्प देव', nature: 'तीक्ष्ण (दारुण)', quality: 'ashubh', amritGhatiStart: 56 },
+  { name: 'मघा', lord: 'केतु', deity: 'पितृ गण', nature: 'उग्र (क्रूर)', quality: 'samanya', amritGhatiStart: 54 },
+  { name: 'पूर्वा फाल्गुनी', lord: 'शुक्र', deity: 'भग देव', nature: 'उग्र', quality: 'samanya', amritGhatiStart: 44 },
+  { name: 'उत्तरा फाल्गुनी', lord: 'सूर्य', deity: 'अर्यमा', nature: 'ध्रुव (स्थिर)', quality: 'ati-shubh', amritGhatiStart: 42 },
+  { name: 'हस्त', lord: 'चन्द्र', deity: 'सविता (सूर्य)', nature: 'क्षिप्र (लघु)', quality: 'ati-shubh', amritGhatiStart: 45 },
+  { name: 'चित्रा', lord: 'मंगल', deity: 'त्वष्टा (विश्वकर्मा)', nature: 'मृदु (मैत्र)', quality: 'shubh', amritGhatiStart: 44 },
+  { name: 'स्वाति', lord: 'राहु', deity: 'वायु देव', nature: 'चर (चल)', quality: 'ati-shubh', amritGhatiStart: 38 },
+  { name: 'विशाखा', lord: 'बृहस्पति', deity: 'इन्द्राग्नि', nature: 'मिश्र', quality: 'samanya', amritGhatiStart: 38 },
+  { name: 'अनुराधा', lord: 'शनि', deity: 'मित्र देव', nature: 'मृदु (मैत्र)', quality: 'ati-shubh', amritGhatiStart: 34 },
+  { name: 'ज्येष्ठा', lord: 'बुध', deity: 'इन्द्र देव', nature: 'तीक्ष्ण', quality: 'ashubh', amritGhatiStart: 38 },
+  { name: 'मूल', lord: 'केतु', deity: 'निर्ऋति', nature: 'तीक्ष्ण', quality: 'ashubh', amritGhatiStart: 44 },
+  { name: 'पूर्वाषाढ़ा', lord: 'शुक्र', deity: 'जल देव (आपः)', nature: 'उग्र', quality: 'samanya', amritGhatiStart: 48 },
+  { name: 'उत्तराषाढ़ा', lord: 'सूर्य', deity: 'विश्वेदेवा', nature: 'ध्रुव (स्थिर)', quality: 'ati-shubh', amritGhatiStart: 44 },
+  { name: 'श्रवण', lord: 'चन्द्र', deity: 'भगवान विष्णु', nature: 'चर (चल)', quality: 'ati-shubh', amritGhatiStart: 34 },
+  { name: 'धनिष्ठा', lord: 'मंगल', deity: 'अष्ट वसु', nature: 'चर (चल)', quality: 'shubh', amritGhatiStart: 34 },
+  { name: 'शतभिषा', lord: 'राहु', deity: 'वरुण देव', nature: 'चर (चल)', quality: 'shubh', amritGhatiStart: 42 },
+  { name: 'पूर्व भाद्रपद', lord: 'बृहस्पति', deity: 'अज एकपाद', nature: 'उग्र', quality: 'samanya', amritGhatiStart: 40 },
+  { name: 'उत्तर भाद्रपद', lord: 'शनि', deity: 'अहिर्बुध्न्य', nature: 'ध्रुव (स्थिर)', quality: 'ati-shubh', amritGhatiStart: 48 },
+  { name: 'रेवती', lord: 'बुध', deity: 'पूषा देव', nature: 'मृदु (मैत्र)', quality: 'ati-shubh', amritGhatiStart: 54 },
 ];
 
-const YOGA_DATA: { name: string; quality: QualityLevel; guidance: string }[] = [
-  { name: 'विष्कम्भ', quality: 'ashubh', guidance: 'प्रथम 3 घटी त्याग कर शेष समय सामान्य कार्यों हेतु प्रयोग करें।' },
-  { name: 'प्रीति', quality: 'ati-shubh', guidance: 'प्रेम, सौहार्द, विवाह एवं नवीन संबंध आरंभ हेतु अत्यंत शुभ योग।' },
-  { name: 'आयुष्मान', quality: 'ati-shubh', guidance: 'दीर्घायु, स्वास्थ्य लाभ, औषधि एवं मांगलिक संस्कार हेतु श्रेष्ठ योग।' },
-  { name: 'सौभाग्य', quality: 'ati-shubh', guidance: 'मंगलकारी योग — विवाह, गृह प्रवेश व समृद्धि के कार्यों हेतु सर्वोत्तम।' },
-  { name: 'शोभन', quality: 'shubh', guidance: 'यात्रा, वस्त्र-आभूषण एवं कलात्मक कार्यों में सफलता देने वाला शुभ योग।' },
-  { name: 'अतिगण्ड', quality: 'ashubh', guidance: 'प्रारंभिक भाग में विघ्न संभव; सावधानीपूर्वक नित्य कर्म करें।' },
-  { name: 'सुकर्मा', quality: 'ati-shubh', guidance: 'धर्म, दान, नवीन उद्यम व पुण्य कार्यों में निश्चित सफलतादायक योग।' },
-  { name: 'धृति', quality: 'shubh', guidance: 'धैर्य, स्थिरता, गृह निर्माण व दीर्घकालिक योजनाओं हेतु अत्यंत शुभ।' },
-  { name: 'शूल', quality: 'ashubh', guidance: 'नवीन यात्रा व बड़े निवेश से बचें; शिव आराधना से शांति प्राप्त होती है।' },
-  { name: 'गण्ड', quality: 'ashubh', guidance: 'नवीन मांगलिक कार्य टालें; नियमित दिनचर्या व ध्यान हेतु उपयुक्त।' },
-  { name: 'वृद्धि', quality: 'ati-shubh', guidance: 'धन, व्यापार, निवेश एवं उन्नति के कार्यों में निरंतर वृद्धि करने वाला योग।' },
-  { name: 'ध्रुव', quality: 'ati-shubh', guidance: 'स्थिर संपत्ति, भवन, वाहन एवं स्थायी कार्यों हेतु अत्यंत शुभ योग।' },
-  { name: 'व्याघात', quality: 'ashubh', guidance: 'कार्य में बाधा की आशंका; महत्वपूर्ण निर्णय स्थगित करना उत्तम।' },
-  { name: 'हर्षण', quality: 'shubh', guidance: 'उत्सव, आनंद, मंगल कार्य एवं शुभ समाचार हेतु श्रेष्ठ योग।' },
-  { name: 'वज्र', quality: 'samanya', guidance: 'प्रारंभिक 3 घटी छोड़कर दृढ़ निश्चय व साहसिक कार्यों हेतु अनुकूल।' },
-  { name: 'सिद्धि', quality: 'ati-shubh', guidance: 'संकल्प सिद्धि, विद्या आरंभ, मंत्र जाप एवं नवीन व्यवसाय हेतु सर्वोत्तम।' },
-  { name: 'व्यतीपात', quality: 'ashubh', guidance: 'मांगलिक कार्य वर्जित; दान-पुण्य व प्रभु स्मरण हेतु उपयुक्त।' },
-  { name: 'वरीयान', quality: 'shubh', guidance: 'सुख-समृद्धि, शांति एवं पारिवारिक मंगल कार्यों हेतु शुभ योग।' },
-  { name: 'परिघ', quality: 'ashubh', guidance: 'पूर्वार्ध में शुभ कार्य न करें; शत्रु विजय व सुरक्षा कार्यों हेतु उपयुक्त।' },
-  { name: 'शिव', quality: 'ati-shubh', guidance: 'कल्याणकारी योग — पूजा-पाठ, विवाह, यात्रा व सभी शुभ कार्यों हेतु श्रेष्ठ।' },
-  { name: 'सिद्ध', quality: 'ati-shubh', guidance: 'कार्य सिद्धि, कौशल विकास, परीक्षा व नवीन आरंभ हेतु अत्यंत शुभ।' },
-  { name: 'साध्य', quality: 'shubh', guidance: 'साधना, लक्ष्य प्राप्ति एवं योजनाबद्ध कार्यों की सफलता हेतु उत्तम।' },
-  { name: 'शुभ', quality: 'ati-shubh', guidance: 'नाम के अनुरूप सर्वशुभ — प्रत्येक मांगलिक एवं धार्मिक कार्य हेतु श्रेष्ठ।' },
-  { name: 'शुक्ल', quality: 'shubh', guidance: 'विद्या, कला, संगीत, धर्म व सात्विक कार्यों हेतु शुभ योग।' },
-  { name: 'ब्रह्म', quality: 'ati-shubh', guidance: 'ज्ञान, वेद अध्ययन, यज्ञ, व्यापार एवं मांगलिक कार्यों हेतु उत्तम।' },
-  { name: 'इन्द्र', quality: 'shubh', guidance: 'राजकीय कार्य, नेतृत्व, प्रतिष्ठा व बड़े निर्णयों हेतु अत्यंत शुभ।' },
-  { name: 'वैधृति', quality: 'ashubh', guidance: 'नवीन मांगलिक कार्य वर्जित; ध्यान, जप व नियमित कर्म करें।' },
+const YOGA_DATA: { name: string; quality: QualityLevel }[] = [
+  { name: 'विष्कम्भ', quality: 'ashubh' },
+  { name: 'प्रीति', quality: 'ati-shubh' },
+  { name: 'आयुष्मान', quality: 'ati-shubh' },
+  { name: 'सौभाग्य', quality: 'ati-shubh' },
+  { name: 'शोभन', quality: 'shubh' },
+  { name: 'अतिगण्ड', quality: 'ashubh' },
+  { name: 'सुकर्मा', quality: 'ati-shubh' },
+  { name: 'धृति', quality: 'shubh' },
+  { name: 'शूल', quality: 'ashubh' },
+  { name: 'गण्ड', quality: 'ashubh' },
+  { name: 'वृद्धि', quality: 'ati-shubh' },
+  { name: 'ध्रुव', quality: 'ati-shubh' },
+  { name: 'व्याघात', quality: 'ashubh' },
+  { name: 'हर्षण', quality: 'shubh' },
+  { name: 'वज्र', quality: 'samanya' },
+  { name: 'सिद्धि', quality: 'ati-shubh' },
+  { name: 'व्यतीपात', quality: 'ashubh' },
+  { name: 'वरीयान', quality: 'shubh' },
+  { name: 'परिघ', quality: 'ashubh' },
+  { name: 'शिव', quality: 'ati-shubh' },
+  { name: 'सिद्ध', quality: 'ati-shubh' },
+  { name: 'साध्य', quality: 'shubh' },
+  { name: 'शुभ', quality: 'ati-shubh' },
+  { name: 'शुक्ल', quality: 'shubh' },
+  { name: 'ब्रह्म', quality: 'ati-shubh' },
+  { name: 'इन्द्र', quality: 'shubh' },
+  { name: 'वैधृति', quality: 'ashubh' },
 ];
 
-const KARANA_META: Record<string, { lord: string; deity: string; nature: string; quality: QualityLevel; guidance: string }> = {
-  'किंस्तुघ्न': { lord: 'बुध', deity: 'वायु देव', nature: 'स्थिर करण', quality: 'shubh', guidance: 'मांगलिक, धार्मिक व स्थायी कार्यों हेतु शुभ करण।' },
-  'बव': { lord: 'सूर्य', deity: 'इन्द्र देव', nature: 'चर करण', quality: 'ati-shubh', guidance: 'सभी शुभ कार्य, यात्रा, व्यापार एवं स्वास्थ्य लाभ हेतु श्रेष्ठ।' },
-  'बालव': { lord: 'चन्द्र', deity: 'ब्रह्मा जी', nature: 'चर करण', quality: 'ati-shubh', guidance: 'धार्मिक अनुष्ठान, शिक्षा, विवाह व नवीन आरंभ हेतु अत्यंत शुभ।' },
-  'कौलव': { lord: 'मंगल', deity: 'मित्र देव', nature: 'चर करण', quality: 'shubh', guidance: 'मित्रता, साझेदारी, विवाह एवं सामाजिक कार्यों हेतु शुभ।' },
-  'तैतिल': { lord: 'बुध', deity: 'सूर्य / अर्यमा', nature: 'चर करण', quality: 'shubh', guidance: 'संपत्ति क्रय, गृह निर्माण एवं धन वृद्धि के कार्यों हेतु शुभ।' },
-  'गर': { lord: 'बृहस्पति', deity: 'पृथ्वी देवी', nature: 'चर करण', quality: 'shubh', guidance: 'कृषि, भूमि कार्य, गृह निर्माण एवं परिश्रम के कार्यों हेतु उत्तम।' },
-  'वणिज': { lord: 'शुक्र', deity: 'माँ लक्ष्मी', nature: 'चर करण', quality: 'ati-shubh', guidance: 'व्यापार, क्रय-विक्रय, निवेश एवं आर्थिक सौदों हेतु सर्वोत्तम।' },
-  'विष्टि (भद्रा)': { lord: 'शनि', deity: 'यम देव', nature: 'चर (भद्रा) करण', quality: 'ashubh', guidance: 'भद्रा काल में नवीन मांगलिक कार्य, यात्रा व गृह प्रवेश वर्जित माने जाते हैं।' },
-  'शकुनि': { lord: 'राहु', deity: 'काली देवी', nature: 'स्थिर करण', quality: 'samanya', guidance: 'औषधि, उपचार व मंत्र साधना हेतु उपयुक्त; मांगलिक कार्य टालें।' },
-  'चतुष्पाद': { lord: 'सूर्य', deity: 'रुद्र (शिव)', nature: 'स्थिर करण', quality: 'samanya', guidance: 'पशु-धन, पितृ कार्य व राजकीय विषयों हेतु अनुकूल।' },
-  'नाग': { lord: 'केतु', deity: 'नाग देव', nature: 'स्थिर करण', quality: 'ashubh', guidance: 'सामान्यतः शुभ आरंभ टालें; नियमित कार्य व साधना करें।' },
+const KARANA_META: Record<string, { lord: string; deity: string; nature: string; quality: QualityLevel }> = {
+  'किंस्तुघ्न': { lord: 'बुध', deity: 'वायु देव', nature: 'स्थिर करण', quality: 'shubh' },
+  'बव': { lord: 'सूर्य', deity: 'इन्द्र देव', nature: 'चर करण', quality: 'ati-shubh' },
+  'बालव': { lord: 'चन्द्र', deity: 'ब्रह्मा जी', nature: 'चर करण', quality: 'ati-shubh' },
+  'कौलव': { lord: 'मंगल', deity: 'मित्र देव', nature: 'चर करण', quality: 'shubh' },
+  'तैतिल': { lord: 'बुध', deity: 'अर्यमा', nature: 'चर करण', quality: 'shubh' },
+  'गर': { lord: 'बृहस्पति', deity: 'पृथ्वी देवी', nature: 'चर करण', quality: 'shubh' },
+  'वणिज': { lord: 'शुक्र', deity: 'माँ लक्ष्मी', nature: 'चर करण', quality: 'ati-shubh' },
+  'विष्टि (भद्रा)': { lord: 'शनि', deity: 'यम देव', nature: 'चर (भद्रा) करण', quality: 'ashubh' },
+  'शकुनि': { lord: 'राहु', deity: 'काली देवी', nature: 'स्थिर करण', quality: 'samanya' },
+  'चतुष्पाद': { lord: 'सूर्य', deity: 'रुद्र (शिव)', nature: 'स्थिर करण', quality: 'samanya' },
+  'नाग': { lord: 'केतु', deity: 'नाग देव', nature: 'स्थिर करण', quality: 'ashubh' },
 };
 
 const RASHI_NAMES = [
@@ -644,7 +647,7 @@ function getTithiDisplay(tithiIdx0: number): {
   name: string;
   paksha: string;
   isShukla: boolean;
-  meta: { deity: string; group: string; quality: QualityLevel; guidance: string };
+  meta: { deity: string; group: string; quality: QualityLevel };
 } {
   const isShukla = tithiIdx0 < 15;
   const paksha = isShukla ? 'शुक्ल पक्ष' : 'कृष्ण पक्ष';
@@ -1099,7 +1102,7 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
       natureHi: tithiDisp.meta.group,
       quality: tithiDisp.meta.quality,
       qualityLabelHi: getQualityLabelHi(tithiDisp.meta.quality),
-      guidanceHi: tithiDisp.meta.guidance,
+      guidanceHi: tithiDisp.meta === AMAVASYA_META ? AMAVASYA_WORK : TITHI_WORKS[TITHI_META.indexOf(tithiDisp.meta as (typeof TITHI_META)[number])],
     },
     {
       key: 'vara',
@@ -1118,7 +1121,7 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
           : weekdayIndex === 5 || weekdayIndex === 1 || weekdayIndex === 3
           ? 'शुभ'
           : 'सामान्य',
-      guidanceHi: varaMeta.guidance,
+      guidanceHi: HORA_WORKS[weekdayIndex].bestForHi,
     },
     {
       key: 'nakshatra',
@@ -1132,7 +1135,7 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
       natureHi: nakMeta.nature,
       quality: nakMeta.quality,
       qualityLabelHi: getQualityLabelHi(nakMeta.quality),
-      guidanceHi: nakMeta.guidance,
+      guidanceHi: nakshatraWork(NAKSHATRA_DATA.indexOf(nakMeta)),
     },
     {
       key: 'yoga',
@@ -1141,12 +1144,12 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
       subInfoHi: getQualityLabelHi(yogaMeta.quality),
       endTimeMinutes: yogaTrans.endMinutes,
       nextNameHi: nextYogaMeta.name,
-      deityHi: 'सूर्य-चन्द्र संयुक्त ऊर्जा',
+      deityHi: YOGA_DEITIES[yogaIdx],
       lordHi: 'पंचांग योग',
       natureHi: yogaMeta.quality === 'ashubh' ? 'सावधानी अपेक्षित' : 'सिद्धिदायक',
       quality: yogaMeta.quality,
       qualityLabelHi: getQualityLabelHi(yogaMeta.quality),
-      guidanceHi: yogaMeta.guidance,
+      guidanceHi: yogaWork(yogaIdx),
     },
     {
       key: 'karana',
@@ -1160,7 +1163,7 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
       natureHi: karanaMeta1.nature,
       quality: karanaMeta1.quality,
       qualityLabelHi: getQualityLabelHi(karanaMeta1.quality),
-      guidanceHi: karanaMeta1.guidance,
+      guidanceHi: KARANA_WORKS[karanaName1],
     },
   ];
 
@@ -2013,7 +2016,7 @@ function buildNakshatraSpiritualSignificance(nakIdx: number): {
       : 'यह तीव्र व अंतर्मुखी नक्षत्र गोचर है, जो बाह्य विस्तार के स्थान पर साधना, मंत्र जप और आत्मसंयम के लिए विशेष उपयोगी है।';
 
   return {
-    spiritualSignificanceHi: `${nak.name} नक्षत्र के अधिपति ${nak.deity} और स्वामी ग्रह ${nak.lord} हैं (${nak.nature} स्वभाव)। ${natureNote} ${nak.guidance}`,
+    spiritualSignificanceHi: `${nak.name} नक्षत्र के अधिपति ${nak.deity} और स्वामी ग्रह ${nak.lord} हैं (${nak.nature} स्वभाव)। ${natureNote} ${nakshatraWork(NAKSHATRA_DATA.indexOf(nak))}`,
     sadhanaTipHi: `${nak.deity} का स्मरण, शांत श्वास-प्रश्वास एवं ${nak.lord} ग्रह की शांति हेतु सात्विक आचरण करें।`,
   };
 }

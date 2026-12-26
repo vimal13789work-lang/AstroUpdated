@@ -1282,12 +1282,12 @@ export function calculateVedicKundali(params: {
         : 'तृतीय चरण (अस्त)';
     sadeSatiStatusHi = `शनि साढ़ेसाती — ${phaseLabel}`;
     sadeSatiDescHi = `वर्तमान गोचर में शनि ${RASHI_NAMES_HI[transitSaturnRashiIdx]} राशि (जन्म राशि ${moon.rashiNameHi} से ${saturnHouseFromMoon}वाँ भाव) में हैं। ${saturnFal.hi} (बृहत्संहिता, भाग 2, 57.${saturnFal.verse})`;
-    sadeSatiAdviceHi = 'उधार और जोखिम से बचें, और सब्र रखें।';
+    sadeSatiAdviceHi = 'शनि का जप और दान (पाराशर, अध्याय 84)।';
   } else if (saturnHouseFromMoon === 4 || saturnHouseFromMoon === 8) {
     sadeSatiActive = true;
     sadeSatiStatusHi = `शनि ढैया (${saturnHouseFromMoon === 4 ? 'चतुर्थ' : 'अष्टम'} भाव)`;
     sadeSatiDescHi = `वर्तमान में शनि ${RASHI_NAMES_HI[transitSaturnRashiIdx]} राशि (आपकी चन्द्र राशि से ${saturnHouseFromMoon}वें भाव) में गोचर कर रहे हैं, जिसे ढैया कहते हैं। ${saturnFal.hi} (बृहत्संहिता, भाग 2, 57.${saturnFal.verse})`;
-    sadeSatiAdviceHi = 'उधार और जोखिम से बचें, और बहस टालें।';
+    sadeSatiAdviceHi = 'शनि का जप और दान (पाराशर, अध्याय 84)।';
   }
 
   const sadeSati: KundaliYogaCheck = {
@@ -1707,13 +1707,13 @@ function calculateKundaliDoshasCore(kundali: KundaliData, all = false): KundaliD
       mangalSubtype = isChandraManglik ? 'लग्न व चन्द्र मांगलिक' : 'लग्न मांगलिक योग';
       mangalExplanation = `मंगल लग्न से ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में हैं। असर मध्यम माना गया है; पाराशर (80.47) इसे शादीशुदा जीवन के लिए सावधानी वाली स्थिति मानते हैं।`;
     } else {
-      mangalSeverity = 'mild';
+      // पाराशर 80.47 सिर्फ़ लग्न से और शुभ दृष्टि न हो तभी मानते हैं: कटा हुआ या चन्द्र-शुक्र वाला योग दोष नहीं गिना जाता
       mangalSubtype = isLagnaManglik
         ? 'मांगलिक, पर दोष कटा हुआ (भंग)'
         : 'केवल चन्द्र/शुक्र मांगलिक (सौम्य)';
       mangalExplanation = manglikEval.summaryHi;
     }
-    mangalRemedy =
+    if (mangalSeverity !== 'none') mangalRemedy =
       'शादी से पहले दोनों की कुंडली देखें। दोनों में यह योग हो तो असर नहीं माना जाता (पाराशर 80.48-49)।';
   }
 
@@ -2000,7 +2000,7 @@ function calculateKundaliDoshasCore(kundali: KundaliData, all = false): KundaliD
   } else if (highestSeverity === 'mild') {
     overallStatusHi = `${presentCount} सौम्य / आंशिक प्रभाव`;
     overallSummaryHi =
-      'केवल हल्के या आंशिक प्रभाव पाए गए हैं, जो दैनिक जीवन में कोई बड़ी बाधा नहीं डालते।';
+      'कोई भारी दोष नहीं; जो मिला उसका असर हल्का है। फल नीचे ग्रंथ के नाम के साथ है।';
   }
 
   return {

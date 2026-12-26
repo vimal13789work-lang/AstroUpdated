@@ -434,12 +434,9 @@ export function attachDoshPlain(report: KundaliDoshReport): KundaliDoshReport {
       continue;
     }
     if (!d.present) {
-      d.plain = make(
-        'good',
-        ['यह दोष आपकी कुंडली में नहीं है।', 'This dosha is not in your chart.'],
-        [`‘${t.topic[0]}’ को लेकर इसकी वजह से चिंता की ज़रूरत नहीं।`, `No need to worry about ${t.topic[1]} because of it.`],
-        ['इसका कोई उपाय कराने की ज़रूरत नहीं।', 'No remedy is needed for it.']
-      );
+      d.plain = d.subtypeHi
+        ? make('good', ['यह योग कुंडली में है, पर ग्रंथ के नियम से दोष नहीं गिना जाता।', 'The position is there, but by the text it does not count as a dosha.'], NONE, NONE)
+        : make('good', ['यह दोष आपकी कुंडली में नहीं है।', 'This dosha is not in your chart.'], NONE, NONE);
       continue;
     }
     const level: Pair =
@@ -563,7 +560,10 @@ export function attachVarshaphalPlain(report: VarshaphalReport): VarshaphalRepor
       `यह साल आपके लिए ${tone === 'good' ? 'अच्छा' : tone === 'mixed' ? 'मिला-जुला' : 'सँभलकर चलने वाला'} है।`,
       `This year looks ${tone === 'good' ? 'good' : tone === 'mixed' ? 'mixed' : 'like one for caution'} for you.`,
     ],
-    [munthaFal(report.muntha.houseInVarsha).hi, munthaFal(report.muntha.houseInVarsha).en],
+    [
+      `${munthaFal(report.muntha.houseInVarsha).hi} साल के स्वामी ${report.varshesh.planetNameHi} से: ${report.varshesh.interpretationHi}`,
+      `${munthaFal(report.muntha.houseInVarsha).en} From the year lord ${cap(report.varshesh.planetKey)}: ${report.varshesh.interpretationEn}`,
+    ],
     NONE
   );
   return report;
@@ -802,12 +802,13 @@ export function attachDashaAlertPlain(a: AntardashaTransitionAlertInfo | null): 
   return a;
 }
 
+const bare = (name: string) => name.split(' (')[0];
 /** fal: अन्तर्दशा का फल और महादशा की पंक्ति, src/data/rules/dasha.json से; कुंडली न हो तो नहीं */
 export function attachDashaAnalysisPlain(r: ComprehensiveDashaAnalysis, fal?: { tone: PlainTone; hi: string; en: string }): ComprehensiveDashaAnalysis {
   const tier = r.guidance.harmonyTier;
   r.plain = make(
     fal?.tone ?? (tier === 'sensitive' ? 'care' : tier === 'balanced' ? 'mixed' : 'good'),
-    [`अभी ${r.mahaPlanet.nameHi} का बड़ा दौर और उसमें ${r.antarPlanet.nameHi} का छोटा दौर चल रहा है।`, `You are in the ${r.antarPlanet.nameEn} sub-period of the ${r.mahaPlanet.nameEn} period.`],
+    [`अभी ${bare(r.mahaPlanet.nameHi)} का बड़ा दौर और उसमें ${bare(r.antarPlanet.nameHi)} का छोटा दौर चल रहा है।`, `You are in the ${r.antarPlanet.nameEn} sub-period of the ${r.mahaPlanet.nameEn} period.`],
     fal ? [fal.hi, fal.en] : NONE,
     NONE
   );
@@ -882,21 +883,12 @@ export function attachTransitOverlayPlain(o: DashaTransitOverlayData): DashaTran
  * पंचांग और आज का दिन
  * ------------------------------------------------------------------------- */
 
-const LIMB_TOPIC: Record<PanchangLimbDetail['key'], Pair> = {
-  tithi: ['चाँद के हिसाब से आज का दिन', 'today by the Moon’s calendar'],
-  vara: ['आज का वार', 'today’s weekday'],
-  nakshatra: ['चाँद आज जिस तारा-समूह में है', 'the star group the Moon is in today'],
-  yoga: ['सूरज और चाँद का आज का मेल', 'how the Sun and Moon combine today'],
-  karana: ['दिन का यह आधा हिस्सा', 'this half of the lunar day'],
-};
-
 export function attachPanchangPlain(p: PanchangData): PanchangData {
   for (const l of p.limbs) {
-    const t = topicOf(LIMB_TOPIC, l.key, l.labelHi);
     const tone = toneFromQuality(l.quality);
     l.plain = make(
       tone,
-      [`यह ${t[0]} बताता है; आज यह ${tone === 'good' ? 'अच्छा' : tone === 'mixed' ? 'सामान्य' : 'कमज़ोर'} है।`, `This shows ${t[1]}; today it is ${tone === 'good' ? 'good' : tone === 'mixed' ? 'average' : 'weak'}.`],
+      [`आज ${l.labelHi} ${tone === 'good' ? (l.key === 'tithi' ? 'अच्छी' : 'अच्छा') : tone === 'mixed' ? 'सामान्य' : 'कमज़ोर'} ${l.key === 'tithi' ? 'मानी गई' : 'माना गया'} है।`, `Today’s ${l.key} is counted ${tone === 'good' ? 'good' : tone === 'mixed' ? 'average' : 'weak'}.`],
       tone === 'good' ? ['शुभ काम के लिए ठीक है।', 'Suited to auspicious work.'] : tone === 'care' ? ['शुभ काम इसमें शुरू न करें।', 'Do not begin auspicious work in it.'] : NONE,
       NONE
     );
@@ -1630,10 +1622,11 @@ export function plainPanchangDay(p: PanchangData): PlainReading {
   const abhijit = p.shubhMuhurats.find((m) => m.id === 'abhijit');
   const best = abhijit && cleanPart(abhijit, p.ashubhKaals.filter((k) => k.quality === 'ashubh'));
   const avoid = p.ashubhKaals.find((k) => k.id === 'rahu-kaal');
+  const bhadra = p.ashubhKaals.find((k) => k.id.startsWith('bhadra') && k.quality === 'ashubh');
   return make(
     tone,
-    [`आज का दिन कुल मिलाकर ${tone === 'good' ? 'अच्छा' : tone === 'mixed' ? 'सामान्य' : 'सँभलकर चलने वाला'} है।`, `Overall today is ${tone === 'good' ? 'good' : tone === 'mixed' ? 'average' : 'a day for care'}.`],
-    [`पंचांग की ${total} में से ${good} बातें अच्छी हैं${weak > 0 ? ` और ${weak} कमज़ोर` : ''}।`, `${good} of ${total} Panchang factors are good${weak > 0 ? ` and ${weak} weak` : ''}.`],
+    [`आज पंचांग की ${total} में से ${good} बातें अच्छी हैं${weak > 0 ? ` और ${weak} कमज़ोर` : ''}।`, `${good} of ${total} Panchang factors are good today${weak > 0 ? ` and ${weak} weak` : ''}.`],
+    bhadra ? [`भद्रा ${clock(bhadra.startMinutes)} से ${clock(bhadra.endMinutes)} तक है; उसमें शुभ काम न करें।`, `Bhadra runs from ${clock(bhadra.startMinutes)} to ${clock(bhadra.endMinutes)}; do no auspicious work in it.`] : NONE,
     [
       `${best ? `ज़रूरी काम ${clock(best.startMinutes)} से ${clock(best.endMinutes)} के बीच करें। ` : ''}${avoid ? `${clock(avoid.startMinutes)} से ${clock(avoid.endMinutes)} तक नया काम शुरू न करें।` : ''}`,
       `${best ? `Do important work between ${clock(best.startMinutes)} and ${clock(best.endMinutes)}. ` : ''}${avoid ? `Do not start new work from ${clock(avoid.startMinutes)} to ${clock(avoid.endMinutes)}.` : ''}`,

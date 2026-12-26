@@ -7,6 +7,7 @@ import {
   formatTimeHi,
   formatTimeShortHi,
   resolveActiveHora,
+  type TimeWindow,
 } from './vedicPanchang';
 
 export type PanchangExportFormat = 'pdf' | 'png';
@@ -347,7 +348,7 @@ async function renderPanchangReportCanvas(
   y += 22;
 
   const shubhList = panchang.shubhMuhurats.slice(0, 6);
-  const ashubhList = panchang.ashubhKaals.slice(0, 4);
+  const ashubhList = barredForReport(panchang.ashubhKaals);
   const activeHoraState = resolveActiveHora(panchang, panchang.sunriseMinutes + 60);
 
   const panelH = 445;
@@ -398,33 +399,17 @@ async function renderPanchangReportCanvas(
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
+  const barH = 292 / Math.max(6, ashubhList.length);
   ashubhList.forEach((w, idx) => {
-    const ry = y + 22 + idx * 72;
-    if (idx > 0) {
-      ctx.strokeStyle = '#EFE9DD';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(rightX + 20, ry - 14);
-      ctx.lineTo(rightX + colW - 20, ry - 14);
-      ctx.stroke();
-    }
+    const ry = y + 18 + idx * barH + barH / 2 + 6;
     ctx.fillStyle = '#1C1814';
-    ctx.font = `600 22px ${FONT_SANS}`;
+    ctx.font = `600 18px ${FONT_SANS}`;
     ctx.textAlign = 'left';
-    ctx.fillText(w.nameHi, rightX + 22, ry + 14);
-
-    ctx.fillStyle = '#645B50';
-    ctx.font = `400 17px ${FONT_SANS}`;
-    ctx.fillText(w.subtitleHi.slice(0, 42), rightX + 22, ry + 40);
-
+    ctx.fillText(w.nameHi, rightX + 22, ry);
     ctx.fillStyle = '#9F2B2B';
-    ctx.font = `600 20px ${FONT_MONO}`;
+    ctx.font = `600 18px ${FONT_MONO}`;
     ctx.textAlign = 'right';
-    ctx.fillText(
-      `${formatTimeShortHi(w.startMinutes)} — ${formatTimeShortHi(w.endMinutes)}`,
-      rightX + colW - 22,
-      ry + 24
-    );
+    ctx.fillText(`${formatTimeShortHi(w.startMinutes)} — ${formatTimeShortHi(w.endMinutes)}`, rightX + colW - 22, ry);
     ctx.textAlign = 'left';
   });
 
@@ -521,7 +506,7 @@ async function renderPanchangReportCanvas(
 
   ctx.fillStyle = '#B83B1D';
   ctx.font = `600 20px ${FONT_SANS}`;
-  ctx.fillText('दैनिक वैदिक मार्गदर्शन सार', MARGIN_X + 24, y + 36);
+  ctx.fillText('आज की तिथि और नक्षत्र में कौन से काम', MARGIN_X + 24, y + 36);
 
   ctx.fillStyle = '#352F29';
   ctx.font = `400 21px ${FONT_SANS}`;
@@ -585,6 +570,20 @@ function buildSafeFilename(panchang: PanchangData, ext: PanchangExportFormat): s
   const d = String(panchang.date.getDate()).padStart(2, '0');
   const citySlug = panchang.city.id.replace(/[^a-z0-9-]+/gi, '-');
   return `surya-panchang-${citySlug}-${y}-${m}-${d}.${ext}`;
+}
+
+/** कार्ड में दस पंक्तियों की जगह है: ज़्यादा हों तो ज़रूरी पहले, फिर समय के क्रम में */
+const BARRED_ORDER = ['rahu-kaal', 'bhadra', 'yamaganda', 'ardhayama', 'durmuhurta', 'visha-ghati', 'kulika', 'kalavela', 'kantaka'];
+export function barredForReport(list: readonly TimeWindow[]): TimeWindow[] {
+  const rank = (w: TimeWindow) => {
+    const i = BARRED_ORDER.findIndex((id) => w.id.startsWith(id));
+    return i < 0 ? BARRED_ORDER.length : i;
+  };
+  return list
+    .filter((w) => w.quality === 'ashubh')
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, 10)
+    .sort((a, b) => a.startMinutes - b.startMinutes);
 }
 
 export async function downloadDailyPanchangReport(

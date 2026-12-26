@@ -63,8 +63,7 @@ export const D3AshtakavargaHeatmap: React.FC<D3AshtakavargaHeatmapProps> = ({
 
     // Color scale: Amber / Emerald gradient based on bindus (>28 is auspicious)
     const colorScale = (bindus: number) => {
-      if (bindus >= 30) return '#059669'; // Emerald strong
-      if (bindus >= 28) return '#10b981'; // Good
+      if (bindus > 30) return '#059669'; // Emerald strong
       if (bindus >= 25) return '#f59e0b'; // Neutral amber
       return '#f43f5e'; // Weak rose
     };

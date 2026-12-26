@@ -920,10 +920,6 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
               />
               <div className="flex flex-col gap-gutter-sm text-body-sm">
                 <PlainMeaning reading={varshaphal.plain} />
-                <p className="text-light-on-surface dark:text-dark-on-surface">
-                  <strong>{isEn ? `Year lord ${PLANET_NAME_EN[varshaphal.varshesh.planetKey]}: ` : `वर्षेश ${varshaphal.varshesh.planetNameHi}: `}</strong>
-                  {isEn ? varshaphal.varshesh.interpretationEn : varshaphal.varshesh.interpretationHi}
-                </p>
                 <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {isEn ? varshaphal.timingEn : varshaphal.timingHi}
                 </p>

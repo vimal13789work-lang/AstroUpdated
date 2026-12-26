@@ -46,6 +46,7 @@ import {
   VimshottariResult,
   calculateVimshottariDasha,
 } from './vimshottariDasha';
+import { buildComprehensiveDashaAnalysis } from './vedicDashaPsychology';
 import { buildLalKitabDeepSuite } from './lalKitabDeepEngine';
 
 export type JanamPatrikaSectionKey =
@@ -468,7 +469,7 @@ function renderCoverPage(
   ctx.fillStyle = '#B83B1D';
   ctx.font = `600 17px ${FONT_SANS}`;
   ctx.fillText(
-    'सूर्य पंचांग  ·  लाहिड़ी चित्रपक्ष अयनांश आधारित प्रमाणित कुंडली एवं १२० वर्षीय दशा ग्रंथ',
+    'सूर्य पंचांग  ·  लाहिड़ी चित्रपक्ष अयनांश आधारित कुंडली एवं १२० वर्षीय दशा ग्रंथ',
     PAGE_W / 2,
     460
   );
@@ -741,7 +742,7 @@ function renderChartsAndPlanetsPage(
   drawRunningHeader(
     ctx,
     kundali,
-    'अध्याय ०१ · लग्न, नवांश, अवकाहड़ा एवं नवग्रह स्पष्ट',
+    `अध्याय ${toDevanagariNum(pageNumber - 1)} · लग्न, नवांश, अवकाहड़ा एवं नवग्रह स्पष्ट`,
     'जन्म चक्र, अवकाहड़ा व नवग्रह स्थिति',
     pageNumber,
     totalPages
@@ -987,7 +988,7 @@ function renderChartsAndPlanetsPage(
   ctx.fillStyle = '#645B50';
   ctx.font = `500 13.5px ${FONT_SANS}`;
   ctx.fillText(
-    'प्रबल (≥30 बिंदु: हरा)  ·  संतुलित (25–29: स्वर्ण)  ·  परिश्रम योग्य (<25: लाल)',
+    'प्रबल (30 से ज़्यादा: हरा)  ·  मध्यम (25–30: स्वर्ण)  ·  परिश्रम योग्य (<25: लाल)',
     PAGE_W - MARGIN_X,
     savTitleY + 1
   );
@@ -1025,7 +1026,7 @@ function renderChartsAndPlanetsPage(
     const clampedBindu = Math.min(45, Math.max(8, h.savBindus));
     const bh = (clampedBindu / 45) * maxBarH;
     const barColor =
-      h.savBindus >= 30 ? '#1B6B46' : h.savBindus >= 25 ? '#C48A2A' : '#B83B1D';
+      h.savBindus > 30 ? '#1B6B46' : h.savBindus >= 25 ? '#C48A2A' : '#B83B1D';
 
     drawRoundedRect(ctx, cx - barW / 2, baselineY - bh, barW, bh, 5);
     ctx.fillStyle = barColor;
@@ -1091,11 +1092,7 @@ function renderChartsAndPlanetsPage(
   const exaltedNames = kundali.planets
     .filter((p) => p.dignity === 'exalted' || p.dignity === 'own')
     .map((p) => p.nameHi);
-  const strongNote =
-    exaltedNames.length > 0
-      ? `कुंडली में ${exaltedNames.join(', ')} उच्च या स्वराशि में होकर विशेष शुभ बल प्रदान कर रहे हैं।`
-      : 'कुंडली के ग्रह संतुलित स्थिति में हैं जो कर्म और अनुशासन से स्थिर उन्नति देते हैं।';
-  const synthesisText = `${kundali.lagnaRashiNameHi} लग्न (स्वामी ${kundali.avakahada.lagnaLordHi}) व ${kundali.avakahada.janmaRashiHi} चन्द्र राशि (${kundali.avakahada.janmaNakshatraHi} नक्षत्र) जातक को ${kundali.avakahada.tattvaHi} तत्व प्रधान व्यक्तित्व देते हैं। ${strongNote}`;
+  const synthesisText = `लग्न ${kundali.lagnaRashiNameHi} (स्वामी ${kundali.avakahada.lagnaLordHi}), चन्द्र राशि ${kundali.avakahada.janmaRashiHi}, नक्षत्र ${kundali.avakahada.janmaNakshatraHi}।${exaltedNames.length ? ` उच्च या अपनी राशि में: ${exaltedNames.join(', ')}।` : ''}`;
   drawWrappedText(ctx, synthesisText, MARGIN_X + 20, noteY + 40, CONTENT_W - 40, 22, 2);
 
   drawRunningFooter(ctx, pageNumber, totalPages);
@@ -1118,7 +1115,7 @@ function renderDasha120Page(
   drawRunningHeader(
     ctx,
     kundali,
-    'अध्याय ०२ · संपूर्ण १२० वर्षीय विंशोत्तरी दशा चक्र',
+    `अध्याय ${toDevanagariNum(pageNumber - 1)} · संपूर्ण १२० वर्षीय विंशोत्तरी दशा चक्र`,
     '१२० वर्षीय विंशोत्तरी महादशा एवं अन्तर्दशा सारणी',
     pageNumber,
     totalPages
@@ -1205,7 +1202,7 @@ function renderDasha120Page(
   ctx.font = `400 13.5px ${FONT_SANS}`;
   drawWrappedText(
     ctx,
-    dasha.spiritualSynthesisHi,
+    (buildComprehensiveDashaAnalysis(dasha, kundali).plain?.effectHi ?? ''),
     MARGIN_X + 22,
     spotY + 126,
     CONTENT_W - 44,
@@ -1436,7 +1433,7 @@ function renderYogasPage(
   drawRunningHeader(
     ctx,
     kundali,
-    'अध्याय ०३ · राजयोग, धनयोग, महापुरुष योग एवं संयम योग',
+    `अध्याय ${toDevanagariNum(pageNumber - 1)} · राजयोग, धनयोग, महापुरुष योग एवं संयम योग`,
     'संपूर्ण वैदिक योग विश्लेषण (१२ प्रमुख योग)',
     pageNumber,
     totalPages
@@ -1629,7 +1626,7 @@ function renderDoshasPage(
   drawRunningHeader(
     ctx,
     kundali,
-    isHidden('other-doshas') ? 'मंगल दोष व शनि साढ़ेसाती' : 'अध्याय ०४ · मंगल, कालसर्प, पितृ, ग्रहण, गुरु-चांडाल एवं साढ़ेसाती',
+    isHidden('other-doshas') ? `अध्याय ${toDevanagariNum(pageNumber - 1)} · मंगल दोष व शनि साढ़ेसाती` : `अध्याय ${toDevanagariNum(pageNumber - 1)} · मंगल, कालसर्प, पितृ, ग्रहण, गुरु-चांडाल एवं साढ़ेसाती`,
     isHidden('other-doshas') ? 'दोष परीक्षण' : 'संपूर्ण कुंडली दोष परीक्षण एवं शांति विश्लेषण',
     pageNumber,
     totalPages
@@ -1786,7 +1783,7 @@ function renderDoshasPage(
 
     ctx.fillStyle = '#B83B1D';
     ctx.font = `600 14px ${FONT_SANS}`;
-    ctx.fillText(dosh.present ? 'प्रमुख शांति उपाय एवं गृह साधना' : 'संतुलन बनाए रखने हेतु सुझाव', rightX, bodyY);
+    ctx.fillText(dosh.present ? 'क्या करें' : 'उपाय', rightX, bodyY);
 
     ctx.fillStyle = '#1C1814';
     ctx.font = `500 14px ${FONT_SANS}`;
@@ -1856,7 +1853,7 @@ function renderRemediesPage(
   drawRunningHeader(
     ctx,
     kundali,
-    'अध्याय ०५ · ग्रह बल, सात्त्विक गृह उपाय, मंत्र एवं नक्षत्र साधना',
+    `अध्याय ${toDevanagariNum(pageNumber - 1)} · ग्रह बल, सात्त्विक गृह उपाय, मंत्र एवं नक्षत्र साधना`,
     'व्यक्तिगत वैदिक उपाय एवं साधना संदर्शिका',
     pageNumber,
     totalPages
@@ -2280,7 +2277,7 @@ function renderLalKitabPage(
   drawRunningHeader(
     ctx,
     kundali,
-    'अध्याय ०७ · लाल किताब विश्लेषण व सरल आम-जीवन मार्गदर्शन',
+    `अध्याय ${toDevanagariNum(pageNumber - 1)} · लाल किताब विश्लेषण व सरल आम-जीवन मार्गदर्शन`,
     'लाल किताब वर्षफल, शुभ-अशुभ, कर्मिक ऋण एवं व्यावहारिक उपाय',
     pageNumber,
     totalPages
@@ -2301,7 +2298,7 @@ function renderLalKitabPage(
   ctx.fillStyle = '#B83B1D';
   ctx.font = `700 17px ${FONT_SANS}`;
   ctx.fillText(
-    `सरल जीवन-सार · ${isHidden('own-scores') ? '' : `नेक संतुलन ${toDevanagariNum(deep.nekScorePct)}% `}(नेक ${toDevanagariNum(deep.nekCount)} · मिश्रित ${toDevanagariNum(deep.mixedCount)} · उपाय योग्य ${toDevanagariNum(deep.badCount)})`,
+    `लाल किताब सार · ${isHidden('own-scores') ? '' : `नेक संतुलन ${toDevanagariNum(deep.nekScorePct)}% `}(नेक ${toDevanagariNum(deep.nekCount)} · मिश्रित ${toDevanagariNum(deep.mixedCount)} · उपाय योग्य ${toDevanagariNum(deep.badCount)})`,
     MARGIN_X + 22,
     topY + 18
   );
@@ -2338,7 +2335,7 @@ function renderLalKitabPage(
     {
       x: MARGIN_X + 22,
       y: topY + 206,
-      title: '◆ सरल व्यावहारिक उपाय (Layman)',
+      title: '◆ क्या दान न करें',
       color: '#1D4ED8',
       text: deep.overallLaymanVerdict.laymanRemedyHi,
     },
@@ -2466,7 +2463,7 @@ function renderLalKitabPage(
     bottomY + 16
   );
 
-  const activeRins = deep.extendedRins.filter((r) => r.present).slice(0, 4);
+  const activeRins = deep.extendedRins.filter((r) => r.present);
   if (activeRins.length === 0) {
     ctx.fillStyle = '#1B6B46';
     ctx.font = `600 14px ${FONT_SANS}`;
@@ -2547,7 +2544,7 @@ function renderPlainSummaryPage(
   drawRunningHeader(
     ctx,
     bundle.kundali,
-    'अध्याय ०८ · आसान भाषा में',
+    `अध्याय ${toDevanagariNum(pageNumber - 1)} · आसान भाषा में`,
     'आपकी पत्रिका का सीधा मतलब',
     pageNumber,
     totalPages

@@ -84,7 +84,7 @@ export interface AshtakavargaReport {
   houses: HouseSavSummary[];
   totalSavBindus: number; // Always 337 in Parashari Ashtakavarga
   totalShodhyaPinda: number;
-  strongHouses: HouseSavSummary[]; // >= 30
+  strongHouses: HouseSavSummary[]; // > 30
   balancedHouses: HouseSavSummary[]; // 25..29
   effortHouses: HouseSavSummary[]; // <= 24
   topThreeHouses: HouseSavSummary[];
@@ -310,7 +310,8 @@ const HOUSE_OUTCOME_COPY: Record<
 };
 
 function getHouseTier(sav: number): { tier: HouseStrengthTier; labelHi: string } {
-  if (sav >= 30) return { tier: 'strong', labelHi: 'अति सबल' };
+  // पाराशर 72.3-6: 30 से ज़्यादा शुभ, 25 से 30 मध्यम, 25 से कम कमज़ोर
+  if (sav > 30) return { tier: 'strong', labelHi: 'अति सबल' };
   if (sav >= 25) return { tier: 'balanced', labelHi: 'संतुलित' };
   return { tier: 'effort', labelHi: 'श्रमसाध्य' };
 }

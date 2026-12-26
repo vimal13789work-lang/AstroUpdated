@@ -454,7 +454,7 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
               </h4>
               <span className="font-mono tabular-nums text-xs font-semibold text-light-primary dark:text-dark-primary">
                 SAV {d(inspectedSav)} {isEn ? 'Bindus' : 'बिंदु'} ·{' '}
-                {inspectedSav >= 30
+                {inspectedSav > 30
                   ? isEn
                     ? '● Strong'
                     : '● प्रबल'
@@ -515,8 +515,8 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
 
             <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed pt-1 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50">
               {isEn
-                ? `Astrologer Verdict: Because House ${selectedHouse} carries ${inspectedSav} Sarvashtakavarga bindus and its lord ${getPlanetNameEn(inspectedLordKey)} sits in House ${inspectedLordPlanet?.house ?? 1}, results in this life domain unfold through House ${inspectedLordPlanet?.house ?? 1} themes. ${inspectedSav >= 30 ? 'Naturally supportive — lean into opportunities here.' : inspectedSav <= 25 ? 'Steady patience, preparation, and consistent routines turn this house into a quiet strength.' : 'Balanced results that reward disciplined timing.'}`
-                : `आचार्य निष्कर्ष: भाव ${d(selectedHouse)} में ${d(inspectedSav)} सर्वाष्टकवर्ग बिंदु हैं और इसके स्वामी ${inspectedLordPlanet?.nameHi ?? ''} भाव ${d(inspectedLordPlanet?.house ?? 1)} में बैठे हैं। अतः इस क्षेत्र के परिणाम भाव ${d(inspectedLordPlanet?.house ?? 1)} के कर्मों से जुड़कर मिलते हैं। ${inspectedSav >= 30 ? 'यह भाव स्वाभाविक रूप से सहयोगी है।' : inspectedSav <= 25 ? 'नियमित अभ्यास व धैर्य से इस क्षेत्र में स्थायी सफलता मिलेगी।' : 'संतुलित प्रयास से उत्तम परिणाम प्राप्त होंगे।'}`}
+                ? `Astrologer Verdict: Because House ${selectedHouse} carries ${inspectedSav} Sarvashtakavarga bindus and its lord ${getPlanetNameEn(inspectedLordKey)} sits in House ${inspectedLordPlanet?.house ?? 1}, results in this life domain unfold through House ${inspectedLordPlanet?.house ?? 1} themes. ${inspectedSav > 30 ? 'Naturally supportive — lean into opportunities here.' : inspectedSav <= 25 ? 'Steady patience, preparation, and consistent routines turn this house into a quiet strength.' : 'Balanced results that reward disciplined timing.'}`
+                : `आचार्य निष्कर्ष: भाव ${d(selectedHouse)} में ${d(inspectedSav)} सर्वाष्टकवर्ग बिंदु हैं और इसके स्वामी ${inspectedLordPlanet?.nameHi ?? ''} भाव ${d(inspectedLordPlanet?.house ?? 1)} में बैठे हैं। अतः इस क्षेत्र के परिणाम भाव ${d(inspectedLordPlanet?.house ?? 1)} के कर्मों से जुड़कर मिलते हैं। ${inspectedSav > 30 ? 'यह भाव स्वाभाविक रूप से सहयोगी है।' : inspectedSav <= 25 ? 'नियमित अभ्यास व धैर्य से इस क्षेत्र में स्थायी सफलता मिलेगी।' : 'संतुलित प्रयास से उत्तम परिणाम प्राप्त होंगे।'}`}
             </p>
           </div>
         </div>

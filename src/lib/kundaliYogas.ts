@@ -739,7 +739,7 @@ function analyzeKundaliYogasCore(kundali: KundaliData, only?: 'khala'): KundaliY
   const partialCount = yogasGraded.filter((y) => y.grade === 'partial' && y.nature === 'auspicious').length;
   const overallSummaryHi =
     `पूरे शुभ योग: ${activeAuspicious.length}। आधे-अधूरे शुभ योग: ${partialCount}। सावधानी वाले योग: ${activeChallenging.length}। ` +
-    'फल हर योग के नीचे लिखे ग्रंथ से है; ‘क्या करें’ ऐप की सामान्य सलाह है।';
+    'फल हर योग के नीचे लिखे ग्रंथ से है।';
 
   return {
     yogas: yogasGraded,

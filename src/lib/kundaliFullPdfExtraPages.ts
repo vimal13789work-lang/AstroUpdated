@@ -649,14 +649,15 @@ export function renderDivisionalJaiminiPage(
     y,
     isEn
       ? 'Jaimini 7-Charakarakas, Ishta Devata & Panchatatva / Triguna Temperament'
-      : 'जैमिनी ७-चरकारक, इष्ट देव एवं पंचतत्व / त्रिगुण प्रकृति संतुलन',
+      : isHidden('element-guna') ? 'जैमिनी ७-चरकारक एवं इष्ट देव' : 'जैमिनी ७-चरकारक, इष्ट देव एवं पंचतत्व / त्रिगुण प्रकृति संतुलन',
     isEn
       ? `Karakamsa: ${RASHI_NAMES_EN[jaimini.karakamsaRashiIndex]}`
       : `कारकांश राशि: ${RASHI_NAMES_HI[jaimini.karakamsaRashiIndex]}`
   );
 
-  const boxH = PAGE_H - y - 106;
-  const leftW = Math.round(CONTENT_W * 0.56);
+  const soloJaimini = isHidden('element-guna');
+  const boxH = soloJaimini ? 52 + 7 * 42 + 12 + 78 + 14 : PAGE_H - y - 106;
+  const leftW = soloJaimini ? CONTENT_W : Math.round(CONTENT_W * 0.56);
   const rightW = CONTENT_W - leftW - 22;
   const rightX = MARGIN_X + leftW + 22;
 
@@ -705,7 +706,7 @@ export function renderDivisionalJaiminiPage(
 
   // Ishta Devata strip inside bottom of Jaimini box
   const ishtaY = y + 52 + 7 * 42 + 12;
-  drawRoundedRect(ctx, MARGIN_X + 14, ishtaY, leftW - 28, Math.max(105, y + boxH - ishtaY - 14), 8);
+  drawRoundedRect(ctx, MARGIN_X + 14, ishtaY, leftW - 28, y + boxH - ishtaY - 14, 8);
   ctx.fillStyle = '#F7F1E5';
   ctx.fill();
   ctx.strokeStyle = '#DDD1C0';
@@ -729,6 +730,7 @@ export function renderDivisionalJaiminiPage(
     MARGIN_X + 26,
     ishtaY + 54
   );
+  if (!soloJaimini) {
   ctx.fillStyle = '#2C241D';
   ctx.font = `500 14.5px ${FONT_SANS}`;
   drawWrappedText(
@@ -740,6 +742,7 @@ export function renderDivisionalJaiminiPage(
     20,
     2
   );
+  }
 
   // Right Card: Panchatatva & Triguna Balance
   if (isHidden('element-guna')) return canvas;
@@ -1453,8 +1456,8 @@ export function renderLalKitabFullPage(
     MARGIN_X,
     y,
     isEn
-      ? 'Plain-Spoken Layman General Life Narration & Lal Kitab Overall Verdict'
-      : 'सरल जीवन-सार (Layman Narration) एवं लाल किताब समग्र निष्कर्ष',
+      ? 'Lal Kitab: Your Planets, Results and Remedies'
+      : 'लाल किताब: आपके ग्रह, फल और उपाय',
     isEn
       ? `${isHidden('own-scores') ? '' : `Nek Balance: ${lk.nekScorePct}% `}(${lk.nekCount} Nek · ${lk.badCount} Needs Upaay)`
       : `${isHidden('own-scores') ? '' : `नेक संतुलन: ${lk.nekScorePct}% `}(${lk.nekCount} नेक · ${lk.badCount} उपाय योग्य)`
@@ -1473,7 +1476,7 @@ export function renderLalKitabFullPage(
   ctx.fillStyle = '#6E091C';
   ctx.font = `700 16px ${FONT_SANS}`;
   ctx.fillText(
-    isEn ? 'GENERAL LIFE NARRATION (IN EVERYDAY LANGUAGE):' : 'सामान्य जीवन-सार (सरल आम भाषा में):',
+    isEn ? 'SUMMARY:' : 'सार:',
     MARGIN_X + 18,
     y + 28
   );
@@ -1509,7 +1512,7 @@ export function renderLalKitabFullPage(
       border: '#DFB8B8',
     },
     {
-      title: isEn ? '◆ EVERYDAY LAYMAN REMEDY' : '◆ सरल व्यावहारिक उपाय',
+      title: isEn ? '◆ DO NOT DONATE' : '◆ क्या दान न करें',
       body: isEn ? verdict.laymanRemedyEn : verdict.laymanRemedyHi,
       color: '#1D4ED8',
       bg: '#F7FAFD',
@@ -1678,7 +1681,7 @@ export function renderLalKitabFullPage(
   );
   ly += 28;
 
-  const activeRins = lk.extendedRins.filter((r) => r.present).slice(0, 4);
+  const activeRins = lk.extendedRins.filter((r) => r.present);
   if (activeRins.length === 0) {
     ctx.fillStyle = '#1B6B46';
     ctx.font = `600 15px ${FONT_SANS}`;

@@ -776,14 +776,14 @@ function renderPage2PlanetaryStrength(
     MARGIN_X,
     y,
     isEn ? '12-House Sarvashtakavarga (337 Bindus) & Lagna Roles' : '१२-भाव सर्वाष्टकवर्ग (३३७ बिंदु) एवं लग्न भूमिका',
-    isEn ? '30+ Strong · 25–29 Balanced · ≤24 Effort' : '३०+ प्रबल · २५–२९ संतुलित · ≤२४ प्रयास'
+    isEn ? 'Over 30 strong · 25–30 medium · under 25 weak' : '30 से ज़्यादा प्रबल · 25–30 मध्यम · 25 से कम कमज़ोर'
   );
 
   const savCellW = CONTENT_W / 12;
   const savBoxH = 98;
   ashtakavargaReport.houses.forEach((h, idx) => {
     const cx = MARGIN_X + idx * savCellW;
-    ctx.fillStyle = h.savBindus >= 30 ? '#EDF7F1' : h.savBindus <= 24 ? '#FCEEEE' : '#FAF6EE';
+    ctx.fillStyle = h.savBindus > 30 ? '#EDF7F1' : h.savBindus <= 24 ? '#FCEEEE' : '#FAF6EE';
     ctx.fillRect(cx, y, savCellW, savBoxH);
     ctx.strokeStyle = '#D4C5B3';
     ctx.lineWidth = 1;
@@ -795,7 +795,7 @@ function renderPage2PlanetaryStrength(
     ctx.font = `700 15px ${FONT_MONO}`;
     ctx.fillText(`H${h.houseNumber}`, cx + savCellW / 2, y + 20);
 
-    ctx.fillStyle = h.savBindus >= 30 ? '#1B6B46' : h.savBindus <= 24 ? '#9F2B2B' : '#9A6314';
+    ctx.fillStyle = h.savBindus > 30 ? '#1B6B46' : h.savBindus <= 24 ? '#9F2B2B' : '#9A6314';
     ctx.font = `700 28px ${FONT_MONO}`;
     ctx.fillText(String(h.savBindus), cx + savCellW / 2, y + 52);
 

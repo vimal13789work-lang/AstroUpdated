@@ -6,7 +6,9 @@ import { computeLiveWindowCountdown } from '../src/lib/dailyTimingIntelligence';
 import { cleanPart } from '../src/lib/timeWindows';
 import { isHidden } from '../src/data/unverifiedFeatures';
 import { lagnaPurity } from '../src/lib/muhuratShuddhi';
-import { type TimeWindow, VARA_DOSHA_TO, VISHA_GHATI, varaDoshaPart, calculateVedicPanchang, inspectMomentOfDay } from '../src/lib/vedicPanchang';
+import { TITHI_WORKS, nakshatraGroup } from '../src/lib/limbWorks';
+import { barredForReport } from '../src/lib/panchangReportExporter';
+import { YOGA_DEITIES, type TimeWindow, VARA_DOSHA_TO, VISHA_GHATI, varaDoshaPart, calculateVedicPanchang, inspectMomentOfDay } from '../src/lib/vedicPanchang';
 import { balaOrder, compareInOrder, moonStrength, skyAt, taraStrength, tithiStrength } from '../src/lib/muhuratRules';
 import { findMultiPersonMuhurats } from '../src/lib/multiPersonMuhurat';
 import { planBestUpcomingMuhurats } from '../src/lib/muhuratPlanner';
@@ -171,4 +173,22 @@ test('cleanPart keeps the longest free piece', () => {
   assert.deepEqual(cleanPart(w(700, 750), [w(690, 715)]), w(715, 750));
   assert.equal(cleanPart(w(700, 750), [w(690, 730)]), null);
   assert.deepEqual(cleanPart(w(700, 750), []), w(700, 750));
+});
+
+test('Star groups are the seven of Muhurta Chintamani 2.2-8 and every limb has its work', () => {
+  const count = new Map<string, number>();
+  for (let i = 0; i < 27; i++) count.set(nakshatraGroup(i), (count.get(nakshatraGroup(i)) ?? 0) + 1);
+  assert.deepEqual(Object.fromEntries(count), { kshipra: 3, ugra: 5, mishra: 2, dhruva: 4, mridu: 4, tikshna: 4, chara: 5 });
+  assert.equal(TITHI_WORKS.length, 15);
+  assert.equal(YOGA_DEITIES.length, 27);
+  for (let d = 0; d < 60; d++) for (const l of calculateVedicPanchang(new Date(2026, 11, 1 + d), city).limbs) assert.ok(l.guidanceHi && l.deityHi, `${l.key} ${l.nameHi}`);
+});
+
+test('The daily report never drops Rahu Kaal or Bhadra', () => {
+  for (let d = 0; d < 60; d++) {
+    const p = calculateVedicPanchang(new Date(2026, 11, 1 + d), city);
+    const shown = barredForReport(p.ashubhKaals).map((w) => w.id);
+    assert.ok(shown.length <= 10 && shown.includes('rahu-kaal'));
+    for (const w of p.ashubhKaals) if (w.id.startsWith('bhadra')) assert.ok(shown.includes(w.id));
+  }
 });

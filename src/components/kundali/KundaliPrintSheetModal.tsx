@@ -949,7 +949,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                 : '१२-भाव सर्वाष्टकवर्ग (३३७ बिंदु) व लग्न भूमिका'}
             </h3>
             <span className="font-mono tabular-nums text-[10px] text-[#645B50]">
-              {isEn ? '30+ Strong · 25–29 Balanced · ≤24 Effort' : '३०+ प्रबल · २५–२९ संतुलित · ≤२४ प्रयास'}
+              {isEn ? 'Over 30 strong · 25–30 medium · under 25 weak' : '30 से ज़्यादा प्रबल · 25–30 मध्यम · 25 से कम कमज़ोर'}
             </span>
           </div>
 
@@ -958,7 +958,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
               <div
                 key={h.houseNumber}
                 className={`rounded border border-[#D4C5B3] py-1.5 px-1 text-center ${
-                  h.savBindus >= 30
+                  h.savBindus > 30
                     ? 'bg-[#EDF7F1]'
                     : h.savBindus <= 24
                       ? 'bg-[#FCEEEE]'
@@ -968,7 +968,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                 <div className="font-mono tabular-nums text-[10px] text-[#645B50]">H{h.houseNumber}</div>
                 <div
                   className={`font-mono text-sm font-bold tabular-nums ${
-                    h.savBindus >= 30
+                    h.savBindus > 30
                       ? 'text-[#1B6B46]'
                       : h.savBindus <= 24
                         ? 'text-[#9F2B2B]'

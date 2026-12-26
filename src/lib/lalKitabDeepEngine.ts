@@ -1250,6 +1250,8 @@ export function buildLalKitabDeepSuite(
   const focusSpec = LAL_KITAB_PLANET_SHORT[primaryFocusLk.planet.key];
   const strongSpec = LAL_KITAB_PLANET_SHORT[strongestLk.planet.key];
 
+  const strongFal = lkHouseResult(strongestLk.planet.key, strongestLk.planet.house);
+  const focusFal = lkHouseResult(primaryFocusLk.planet.key, primaryFocusLk.planet.house);
   const overallLaymanVerdict: LaymanVerdictBundle = {
     titleEn: `Your Chart in Simple Everyday Words (Age Year ${runningAge})`,
     titleHi: `आपकी कुंडली का सरल जीवन-सार (वर्षफल आयु ${runningAge})`,
@@ -1257,18 +1259,18 @@ export function buildLalKitabDeepSuite(
     subtitleHi: `${nekCount} नेक (शुभ) · ${mixedCount} मिश्रित · ${badCount} सुधार योग्य · ${activeExtendedRinCount} सक्रिय ऋण`,
     tone: nekScorePct >= 66 ? 'good' : nekScorePct >= 48 ? 'mixed' : 'caution',
     goodPct: nekScorePct,
-    lifeStoryEn: `In everyday life, your ${kundali.lagnaRashiNameHi} Lagna chart works best when you lean on your natural ${PLANET_NAMES_EN[strongestLk.planet.key]} strength (House ${strongestLk.planet.house}) while calmly managing ${PLANET_NAMES_EN[primaryFocusLk.planet.key]} in House ${primaryFocusLk.planet.house}. Right now, your Lal Kitab 35-Year Cycle is guided by ${activeCycle35.planetEn} (${activeCycle35.lifeThemeEn.toLowerCase()}).`,
-    lifeStoryHi: `सामान्य जीवन में आपकी ${kundali.lagnaRashiNameHi} लग्न कुंडली तब सबसे अच्छा फल देती है जब आप अपने नेक ग्रह ${strongestLk.planet.nameHi} (भाव ${strongestLk.planet.house}) की शक्ति का उपयोग करें और ${primaryFocusLk.planet.nameHi} (भाव ${primaryFocusLk.planet.house}) के प्रति शांत सावधानी रखें। वर्तमान में आपका लाल किताब ३५-वर्षीय चक्र ${activeCycle35.planetHi} (${activeCycle35.lifeThemeHi}) के अधीन है।`,
-    goodEn: `${PLANET_NAMES_EN[strongestLk.planet.key]} is in a supportive Lal Kitab position: ${strongSpec.goodEn}`,
-    goodHi: `${strongestLk.planet.nameHi} लाल किताब में नेक स्थिति में है: ${strongestLk.goodEffectsHi[0]}`,
-    badEn: `${PLANET_NAMES_EN[primaryFocusLk.planet.key]} (House ${primaryFocusLk.planet.house}) asks for patience: ${focusSpec.badEn}`,
-    badHi: `${primaryFocusLk.planet.nameHi} (भाव ${primaryFocusLk.planet.house}) विशेष ध्यान माँगता है: ${primaryFocusLk.badEffectsHi[0]}`,
-    laymanRemedyEn: focusSpec.laymanFixEn,
-    laymanRemedyHi: focusSpec.laymanFixHi,
+    lifeStoryEn: `Of nine planets, ${nekCount} are good, ${mixedCount} mixed and ${badCount} need a remedy. The ${activeCycle35.planetEn} period of the 35-year cycle is running.`,
+    lifeStoryHi: `नौ ग्रहों में ${nekCount} नेक, ${mixedCount} मिश्रित और ${badCount} उपाय वाले हैं। अभी 35 साल के चक्र में ${activeCycle35.planetHi} का समय है।`,
+    goodEn: `${PLANET_NAMES_EN[strongestLk.planet.key]}, house ${strongestLk.planet.house}: ${strongFal.en}`,
+    goodHi: `${strongestLk.planet.nameHi}, भाव ${strongestLk.planet.house}: ${strongFal.hi}`,
+    badEn: `${PLANET_NAMES_EN[primaryFocusLk.planet.key]}, house ${primaryFocusLk.planet.house}: ${focusFal.en}`,
+    badHi: `${primaryFocusLk.planet.nameHi}, भाव ${primaryFocusLk.planet.house}: ${focusFal.hi}`,
+    laymanRemedyEn: `Do not donate items of your strong ${PLANET_NAMES_EN[strongestLk.planet.key]} (${strongSpec.itemsEn}).`,
+    laymanRemedyHi: `अपने नेक ग्रह ${strongestLk.planet.nameHi} की वस्तुएँ (${strongSpec.itemsHi}) दान न करें।`,
     lalKitabAnalysisEn: `Lal Kitab places ${activeCycle35.planetEn} as your active 35-year cycle ruler, with ${activeExtendedRinCount} Karmic Rin check(s) and ${sleepingPlanets.filter((s) => s.isSleeping).length} sleeping planet(s) ready to awaken.`,
     lalKitabAnalysisHi: `लाल किताब अनुसार अभी ${activeCycle35.planetHi} चक्र सक्रिय है; ${activeExtendedRinCount} ऋण योग और ${sleepingPlanets.filter((s) => s.isSleeping).length} सोए हुए ग्रहों के उपाय से जीवन की गति सहज होती है।`,
-    lalKitabRemedyEn: `${focusSpec.lkRemedyEn} (Practice during daytime for 43 days, one remedy at a time.)`,
-    lalKitabRemedyHi: `${focusSpec.lkRemedyHi} (दिन के समय ४३ दिन तक एक समय में एक ही उपाय करें।)`,
+    lalKitabRemedyEn: focusFal.remedyEn || focusSpec.lkRemedyEn,
+    lalKitabRemedyHi: focusFal.remedyHi || focusSpec.lkRemedyHi,
     precautionEn: `Do not donate items of your strong ${PLANET_NAMES_EN[strongestLk.planet.key]} (${strongSpec.itemsEn}); avoid accepting free gifts linked to ${PLANET_NAMES_EN[primaryFocusLk.planet.key]}.`,
     precautionHi: `अपने नेक ग्रह ${strongestLk.planet.nameHi} की वस्तुएँ (${strongSpec.itemsHi}) दान न करें और ${primaryFocusLk.planet.nameHi} से जुड़ी मुफ़्त वस्तुएँ न लें।`,
   };

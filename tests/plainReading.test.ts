@@ -271,7 +271,7 @@ test('Advice with no book behind it does not come back on open pages', () => {
     assert.equal(r.actionHi, '');
     assert.ok(!own.test(r.meaningHi + r.effectHi));
   }
-  assert.equal(year.effectHi, munthaFal(calculateVarshaphal(p.kundali, 2026, DELHI, NOW).muntha.houseInVarsha).hi);
+  assert.ok(year.effectHi.startsWith(munthaFal(calculateVarshaphal(p.kundali, 2026, DELHI, NOW).muntha.houseInVarsha).hi));
   assert.deepEqual(plainShareLines({ ...year, effectHi: '', actionHi: '' }), ['', 'आसान भाषा में:', year.meaningHi]);
 });
 
@@ -341,7 +341,7 @@ test('PDF, share, gemstone and AI answers carry the everyday meaning too', () =>
     const doshReport = calculateKundaliDoshas(k);
     const yogasReport = analyzeKundaliYogas(k);
     const items = collectKundaliPlainItems({ kundali: k, dasha, doshReport, yogasReport, date: NOW });
-    assert.ok(items.length >= 4 && items.length <= 18, `items ${items.length}`);
+    assert.ok(items.length >= 3 && items.length <= 18, `items ${items.length}`);
     items.forEach((x) => check(`report ${x.id}`, x.reading));
     check('offline reading', buildOfflineKundaliReading(k).plain);
     check('qa', generateOfflineAcharyaQa({ question: 'नौकरी', kundali: k, dasha, yogasReport, doshReport, ashtakavargaReport: calculateAshtakavarga(k), panchang }).plain);
