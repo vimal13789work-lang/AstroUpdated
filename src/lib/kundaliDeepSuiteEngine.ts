@@ -104,6 +104,10 @@ export interface JaiminiProfileReport {
   ishtaDevataHi: string;
   ishtaMantraHi: string;
   ishtaMantraEn: string;
+  /** कारकांश से बारहवाँ खाली: देवता राशि के स्वामी से लिया गया, जो आज की रीति है, सूत्र नहीं */
+  ishtaFromEmptyHouse: boolean;
+  /** जैमिनि 1.4.43: भ्रातृकारक से भक्ति का स्वरूप */
+  devotion: { planetKey: PlanetKey; hi: string; en: string };
   soulLessonEn: string;
   soulLessonHi: string;
 }
@@ -202,6 +206,36 @@ const AK_LESSONS: Record<PlanetKey, { en: string; hi: string }> = {
   ketu: { en: 'Spiritual detachment and insight.', hi: 'आध्यात्मिक विवेक और सहज वैराग्य।' },
 };
 
+// उच्च राशियाँ: सूर्य मेष, चन्द्र वृष, मंगल मकर, बुध कन्या, गुरु कर्क, शुक्र मीन, शनि तुला
+const DEVATA_EXALT_SIGN: Partial<Record<PlanetKey, number>> = {
+  sun: 0, moon: 1, mars: 9, mercury: 5, jupiter: 3, venus: 11, saturn: 6,
+};
+
+/**
+ * जैमिनि सूत्र 1.4.43 (अमात्यानुचराद्देवताभक्तिः): अमात्यकारक के बाद वाला ग्रह, यानी भ्रातृकारक।
+ * टीकाएँ (काशीराम, सीताराम झा, सुरेश चन्द्र मिश्र): शुभ ग्रह से सौम्य, पाप ग्रह से उग्र देवता;
+ * उच्च या अपनी राशि में भक्ति दृढ़, नीच या शत्रु राशि में अस्थिर।
+ */
+export function devotionFromBhratrikaraka(planet: PlanetKey, nameHi: string, sign: number): JaiminiProfileReport['devotion'] {
+  const gentle = ['moon', 'mercury', 'jupiter', 'venus'].includes(planet);
+  const lord = RASHI_LORD_KEY[sign] as PlanetKey;
+  const exalt = DEVATA_EXALT_SIGN[planet];
+  const firm = lord === planet || exalt === sign;
+  const wavering =
+    !firm &&
+    ((exalt !== undefined && (exalt + 6) % 12 === sign) ||
+      (NAISARGIKA_ENEMIES[planet] ?? []).includes(lord));
+  const formHi = gentle ? 'देवता के सौम्य रूप (जैसे विष्णु, कृष्ण)' : 'देवता के तेजस्वी रूप (जैसे काली, रुद्र, भैरव)';
+  const formEn = gentle ? 'a gentle form of the deity (such as Vishnu or Krishna)' : 'a fierce, protective form (such as Kali, Rudra or Bhairava)';
+  const holdHi = firm ? ' भक्ति टिकने वाली है।' : wavering ? ' मन बदल सकता है, इसलिए छोटा रोज़ का नियम रखें।' : '';
+  const holdEn = firm ? ' Devotion tends to stay firm.' : wavering ? ' Interest may come and go, so keep a small daily habit.' : '';
+  return {
+    planetKey: planet,
+    hi: `भ्रातृकारक ${nameHi} से: ${formHi} की ओर झुकाव।${holdHi} (जैमिनि 1.4.43, टीका सहित)`,
+    en: `From the Bhratrikaraka, ${getPlanetNameEn(planet)}: a pull towards ${formEn}.${holdEn} (Jaimini 1.4.43 with commentary)`,
+  };
+}
+
 function calculateJaiminiProfileCore(kundali: KundaliData): JaiminiProfileReport {
   const sevenKeys: PlanetKey[] = [
     'sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn',
@@ -272,6 +306,8 @@ function calculateJaiminiProfileCore(kundali: KundaliData): JaiminiProfileReport
     ishtaDevataHi: deity.hi,
     ishtaMantraHi: deity.mantraHi,
     ishtaMantraEn: deity.mantraEn,
+    ishtaFromEmptyHouse: occupants12.length === 0,
+    devotion: devotionFromBhratrikaraka(karakas[2].planetKey, karakas[2].planetNameHi, karakas[2].rashiIndex),
     soulLessonEn: lesson.en,
     soulLessonHi: lesson.hi,
   };

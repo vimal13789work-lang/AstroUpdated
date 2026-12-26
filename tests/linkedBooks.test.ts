@@ -1,3 +1,4 @@
+import { devotionFromBhratrikaraka } from '../src/lib/kundaliDeepSuiteEngine';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { countToGroom, isMahendra, rajjuOf, southernRelief, streeDeergha, vedhaBetween } from '../src/lib/milanRules';
@@ -69,9 +70,19 @@ test('Dreams: every symbol names its source; unsourced ones are neither good nor
 });
 
 test('Guhya: practices without a verse say so; thumb patterns quote no Lal Kitab', () => {
-  const none = GUHYA_DISCIPLINES.filter((d) => d.originHi.includes('श्लोक नहीं मिला')).map((d) => d.id);
-  assert.deepEqual(none, ['tantra', 'darpan']);
+  const own = GUHYA_DISCIPLINES.filter((d) => d.originHi.includes('ऐप का अपना')).map((d) => d.id);
+  assert.deepEqual(own, ['darpan']);
+  assert.match(GUHYA_DISCIPLINES.find((d) => d.id === 'tantra')!.originHi, /कुलार्णव तंत्र 15\.25/);
   for (const p of Object.values(THUMB_PATTERNS)) assert.equal(p.verdict.lalKitabRemedyHi, '');
+});
+
+test('Jaimini 1.4.43: Bhratrikaraka gives the form and steadiness of devotion', () => {
+  const own = devotionFromBhratrikaraka('jupiter', 'गुरु', 8);
+  assert.match(own.hi, /सौम्य/); assert.match(own.hi, /टिकने/);
+  assert.match(devotionFromBhratrikaraka('mars', 'मंगल', 3).hi, /तेजस्वी.*मन बदल/); // नीच
+  assert.match(devotionFromBhratrikaraka('saturn', 'शनि', 4).hi, /मन बदल/); // शत्रु राशि
+  assert.match(devotionFromBhratrikaraka('mars', 'मंगल', 9).hi, /टिकने/); // उच्च
+  assert.doesNotMatch(devotionFromBhratrikaraka('venus', 'शुक्र', 2).hi, /टिकने|बदल/); // मित्र राशि
 });
 
 test('Nadi houses: Jeeva is the star lord of the house lord, Shareera the star lord of the Jeeva', () => {

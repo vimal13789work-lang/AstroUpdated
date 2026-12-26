@@ -549,6 +549,16 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
               <p className="font-headline text-body-sm text-light-primary dark:text-dark-primary">
                 {isEn ? jaimini.ishtaMantraEn : jaimini.ishtaMantraHi}
               </p>
+              {jaimini.ishtaFromEmptyHouse && (
+                <p className="leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {isEn
+                    ? 'No planet is in this 12th sign, so the deity comes from its lord. This is modern practice, not a sutra; some astrologers first look at a planet aspecting the sign.'
+                    : 'इस बारहवीं राशि में कोई ग्रह नहीं है, इसलिए देवता राशि के स्वामी से लिया है। यह आज की रीति है, सूत्र नहीं; कुछ ज्योतिषी पहले राशि को देखने वाला ग्रह लेते हैं।'}
+                </p>
+              )}
+              <p className="leading-relaxed text-light-on-surface dark:text-dark-on-surface">
+                {isEn ? jaimini.devotion.en : jaimini.devotion.hi}
+              </p>
             </div>
           </div>
 
