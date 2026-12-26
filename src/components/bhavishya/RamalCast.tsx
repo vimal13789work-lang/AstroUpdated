@@ -97,7 +97,6 @@ export const RamalCast: React.FC<{ isEn: boolean; topic?: RamalTopic }> = ({ isE
                 : `आपका सवाल घर ${r.house} का है (${RAMAL_HOUSES[r.house - 1][0]})। फैसला करने वाली शकल ${r.decider.hi} है: ${RAMAL_KIND_TEXT[r.decider.kind][0]}, ${RAMAL_QUALITY_TEXT[r.decider.quality][0]}।`}
             </p>
             {!r.agree && topic !== 'health' && <p className={soft}>{isEn ? `Houses ${r.house}, 14 and 15 did not agree, so houses ${r.house} and 14 were joined into one figure.` : `घर ${r.house}, 14 और 15 एक जैसे नहीं थे, इसलिए घर ${r.house} और 14 को जोड़कर यह शकल बनी।`}</p>}
-            {r.answer === 'unclear' && <p>{isEn ? 'The verse and its commentary differ on this figure, so no answer is given.' : 'इस शकल पर मूल श्लोक और टीका अलग कहते हैं, इसलिए उत्तर नहीं दिया।'}</p>}
             <p className={`text-label-sm ${soft}`}>{isEn ? `Source: Ramal Navaratna ${topic === 'health' ? '5.74-75' : '5.7-17'}` : `स्रोत: रमलनवरत्न ${topic === 'health' ? '5.74-75' : '5.7-17'}`}</p>
           </div>
           <details open={!given}>

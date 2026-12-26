@@ -306,20 +306,42 @@ export function harshaBala(c: TajikaChart, p: Seven): number {
   return 5 * [house === HARSHA_HOUSE[p], own, male !== femaleSide, male === isDayEntry(c)].filter(Boolean).length;
 }
 
-export type MonthRole = 'month-lagna' | 'muntha' | 'natal-lagna' | 'trirashi' | 'day-night' | 'year-lagna';
-/** मासदिनफलाध्याय 3-5: छह अधिकारियों में सबसे बली जो मास लग्न को देखता हो; कोई न देखे तो सबसे बली (यह हद ग्रंथ में नहीं, ऐप की) */
-export function monthLord(c: TajikaChart, natalLagnaSign: number, yearLagnaSign: number, munthaLon: number): { planet: Seven; roles: MonthRole[]; strength: number; seesLagna: boolean } {
-  const day = isDayEntry(c);
-  const list: [MonthRole, Seven][] = [
-    ['month-lagna', lordOf(sign(c.lagna))],
-    ['muntha', lordOf(sign(munthaLon))],
-    ['natal-lagna', lordOf(natalLagnaSign)],
-    ['trirashi', trirashiLord(c.lagna, day)],
-    ['day-night', lordOf(sign(day ? c.lon.sun : c.lon.moon))],
-    ['year-lagna', lordOf(yearLagnaSign)],
-  ];
+export type MonthRole = 'day-lagna' | 'month-lagna' | 'muntha' | 'natal-lagna' | 'trirashi' | 'day-night' | 'year-lagna';
+type Officer = { planet: Seven; roles: MonthRole[]; strength: number; seesLagna: boolean };
+/** अधिकारियों में सबसे बली जो लग्न को देखता हो; कोई न देखे तो सबसे बली (यह हद ग्रंथ में नहीं, ऐप की) */
+function pickOfficer(c: TajikaChart, list: [MonthRole, Seven][]): Officer {
   const all = list.map(([, planet]) => ({ planet, strength: panchaVargiya(c, planet).total, seesLagna: ![2, 6, 8, 12].includes(placeFrom(c.lon[planet], c.lagna)) }));
   const seeing = all.filter((x) => x.seesLagna);
   const best = [...(seeing.length ? seeing : all)].sort((a, b) => b.strength - a.strength)[0];
   return { ...best, roles: list.filter(([, p]) => p === best.planet).map(([r]) => r) };
+}
+function sharedOfficers(c: TajikaChart, natalLagnaSign: number, munthaLon: number): [MonthRole, Seven][] {
+  const day = isDayEntry(c);
+  return [
+    ['muntha', lordOf(sign(munthaLon))],
+    ['natal-lagna', lordOf(natalLagnaSign)],
+    ['trirashi', trirashiLord(c.lagna, day)],
+    ['day-night', lordOf(sign(day ? c.lon.sun : c.lon.moon))],
+  ];
+}
+/** मासदिनफलाध्याय 3-5: मासेश के छह अधिकारी */
+export const monthLord = (c: TajikaChart, natalLagnaSign: number, yearLagnaSign: number, munthaLon: number): Officer =>
+  pickOfficer(c, [['month-lagna', lordOf(sign(c.lagna))], ...sharedOfficers(c, natalLagnaSign, munthaLon), ['year-lagna', lordOf(yearLagnaSign)]]);
+/** मासदिनफलाध्याय 17: दिनेश के सात अधिकारी */
+export const dayLord = (c: TajikaChart, natalLagnaSign: number, yearLagnaSign: number, monthLagnaSign: number, munthaLon: number): Officer =>
+  pickOfficer(c, [['day-lagna', lordOf(sign(c.lagna))], ...sharedOfficers(c, natalLagnaSign, munthaLon), ['month-lagna', lordOf(monthLagnaSign)], ['year-lagna', lordOf(yearLagnaSign)]]);
+
+/**
+ * मासदिनफलाध्याय 18-19: शुभ ग्रह चन्द्र या लग्न से 1, 4, 5, 7, 9, 10, 11 में और पाप 3, 6, 11 में: सुख;
+ * दिनेश, मासेश, वर्षेश, मुन्थेश चारों केन्द्र, त्रिकोण या 11 में: सुख; चारों पाप ग्रह के साथ 6, 8, 12 में: सावधानी।
+ */
+export function dayTone(c: TajikaChart, lords: readonly Seven[]): 'good' | 'mixed' | 'care' {
+  const place = (p: Seven) => placeFrom(c.lagna, c.lon[p]);
+  const goodPlaces = [1, 4, 5, 7, 9, 10, 11];
+  const bad: readonly Seven[] = ['sun', 'mars', 'saturn'];
+  const fits = (from: number) =>
+    (['mercury', 'jupiter', 'venus'] as const).every((p) => goodPlaces.includes(placeFrom(from, c.lon[p]))) && bad.every((p) => [3, 6, 11].includes(placeFrom(from, c.lon[p])));
+  if (fits(c.lagna) || fits(c.lon.moon) || lords.every((p) => goodPlaces.includes(place(p)))) return 'good';
+  const withBad = (p: Seven) => bad.some((b) => b !== p && sign(c.lon[b]) === sign(c.lon[p]));
+  return lords.every((p) => [6, 8, 12].includes(place(p)) && withBad(p)) ? 'care' : 'mixed';
 }

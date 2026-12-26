@@ -70,7 +70,7 @@ test('Dreams: every symbol names its source; unsourced ones are neither good nor
 
 test('Guhya: practices without a verse say so; thumb patterns quote no Lal Kitab', () => {
   const none = GUHYA_DISCIPLINES.filter((d) => d.originHi.includes('श्लोक नहीं मिला')).map((d) => d.id);
-  assert.deepEqual(none, ['tantra', 'indrajal', 'darpan']);
+  assert.deepEqual(none, ['tantra', 'darpan']);
   for (const p of Object.values(THUMB_PATTERNS)) assert.equal(p.verdict.lalKitabRemedyHi, '');
 });
 

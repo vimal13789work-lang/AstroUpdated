@@ -7,10 +7,10 @@ import { evaluateGocharVedhaAndAshtakavarga } from '../src/lib/advancedParashari
 import { checkGochar, gocharFal, gocharHalf, gocharToday, janmaNakshatraFal } from '../src/lib/bookRules';
 import { lagnaPurity } from '../src/lib/muhuratShuddhi';
 import {
-  HADDA, SEVEN, type Seven, type TajikaChart, drishtiKala, haddaLord, harshaBala, isDayEntry, pairYoga, panchaVargiya, patyayini,
+  HADDA, SEVEN, type Seven, type TajikaChart, dayTone, drishtiKala, haddaLord, harshaBala, isDayEntry, pairYoga, panchaVargiya, patyayini,
   sahamas, strengthOf, tajikaChart, tajikaDrekkanaLord, trirashiLord, workYoga, yearLord,
 } from '../src/lib/tajika';
-import { calculateVarshaMonths, calculateVarshaphal } from '../src/lib/varshaphalAndPrashna';
+import { calculateVarshaDay, calculateVarshaMonths, calculateVarshaphal } from '../src/lib/varshaphalAndPrashna';
 import { calculateVedicKundali } from '../src/lib/vedicKundali';
 import { buildTwelveMonthMuhuratCalendar } from '../src/lib/vedicMuhuratCalendar';
 
@@ -202,4 +202,25 @@ test('Month entry: the Sun moves one sign each month and the first month is the 
     const days = (m[i].startDate.getTime() - m[i - 1].startDate.getTime()) / 86400000;
     assert.ok(days > 29 && days < 32, `${i}: ${days}`);
   }
+});
+
+test('Day entry: starts within a day before the chosen moment; none outside the year', () => {
+  const k = person(7);
+  const now = new Date('2026-06-15T06:00:00Z');
+  const y = calculateVarshaphal(k, 2026, DELHI, now);
+  for (const probe of [30, 100, 200, 350]) {
+    const when = new Date(y.solarReturnDate.getTime() + probe * 86400000);
+    const d = calculateVarshaDay(k, y, calculateVarshaMonths(k, y, DELHI, when), DELHI, when)!;
+    const gap = (when.getTime() - d.startDate.getTime()) / 86400000;
+    assert.ok(gap >= -0.001 && gap < 1.06, String(gap));
+  }
+  const before = new Date(y.solarReturnDate.getTime() - 5 * 86400000);
+  assert.equal(calculateVarshaDay(k, y, calculateVarshaMonths(k, y, DELHI, before), DELHI, before), null);
+});
+
+test('Day result follows verses 18-19', () => {
+  // लग्न 0: शुभ 1, 4, 10 में; पाप 3, 6, 11 में
+  assert.equal(dayTone(sky({ mercury: 5, jupiter: 95, venus: 275, sun: 65, mars: 155, saturn: 305, moon: 45 }, 0), ['sun']), 'good');
+  // चारों स्वामी आठवें में पाप के साथ
+  assert.equal(dayTone(sky({ mars: 215, saturn: 220, sun: 225, mercury: 35, jupiter: 35, venus: 35, moon: 40 }, 0), ['mars', 'saturn', 'sun', 'mars']), 'care');
 });

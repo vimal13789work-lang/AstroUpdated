@@ -13,7 +13,7 @@ import { NILAKANTHI, munthaFal, yearLordFal, type RuleTone } from './bookRules';
 import type { ShastraSource } from './shastraSources';
 import {
   type PanchaVargiya, type SahamaId, type Seven, type Strength, type WorkYoga, type YearCandidate, type YearRole,
-  type MonthRole, harshaBala, isDayEntry, monthLord, panchaVargiya, patyayini, SEVEN, placeFrom, sahamas, strengthOf, tajikaChart, wholeChartYoga, workYoga, yearLord,
+  type MonthRole, dayLord, dayTone, harshaBala, isDayEntry, monthLord, panchaVargiya, patyayini, SEVEN, placeFrom, sahamas, strengthOf, tajikaChart, wholeChartYoga, workYoga, yearLord,
 } from './tajika';
 import {
   KundaliData,
@@ -499,20 +499,22 @@ function calculateVarshaphalCore(
 /* ------------------------------------------------------------- मास प्रवेश */
 
 const MONTH_ROLE: Record<MonthRole, readonly [string, string]> = {
-  'month-lagna': ['मास लग्नेश', 'month Lagna lord'], muntha: ['मुंथेश', 'Muntha lord'], 'natal-lagna': ['जन्म लग्नेश', 'birth Lagna lord'],
+  'day-lagna': ['दिन लग्नेश', 'day Lagna lord'], 'month-lagna': ['मास लग्नेश', 'month Lagna lord'], muntha: ['मुंथेश', 'Muntha lord'], 'natal-lagna': ['जन्म लग्नेश', 'birth Lagna lord'],
   trirashi: ['त्रिराशिपति', 'Tri-rashi lord'], 'day-night': ['दिन-रात्रि स्वामी', 'day/night lord'], 'year-lagna': ['वर्ष लग्नेश', 'year Lagna lord'],
 };
 export interface VarshaMonth {
-  month: number; startDate: Date; startLabelHi: string; startLabelEn: string; timeStr: string; lagnaHi: string; lagnaIndex: number; lordHi: string; lordEn: string; roleHi: string; roleEn: string; level: Strength; levelHi: string; levelEn: string; isCurrent: boolean;
+  month: number; startDate: Date; startLabelHi: string; startLabelEn: string; timeStr: string; lagnaHi: string; lagnaIndex: number; lordKey: Seven; lordHi: string; lordEn: string; roleHi: string; roleEn: string; level: Strength; levelHi: string; levelEn: string; isCurrent: boolean;
 }
+
+const sunOf = (k: KundaliData) => k.planets.find((p) => p.key === 'sun')!.siderealLon;
+const skyAt = (natal: KundaliData, city: CityLocation) => (ms: number) => {
+  const parts = utcMsToCityDateParts(ms, cityAtUtc(city, ms).tzOffset);
+  return { parts, kundali: calculateVedicKundali({ name: natal.name, birthDateStr: parts.dateStr, birthTimeStr: parts.timeWithSecStr, city, referenceDate: new Date(ms) }) };
+};
 
 /** संज्ञातन्त्र (मास-दिन प्रवेश 6) और मासदिनफलाध्याय 1-5: सूर्य एक-एक राशि बढ़े तो नया मास; मुंथा हर मास 2.5 अंश बढ़ती है */
 export function calculateVarshaMonths(natal: KundaliData, year: VarshaphalReport, city: CityLocation, today: Date = new Date()): VarshaMonth[] {
-  const sunOf = (k: KundaliData) => k.planets.find((p) => p.key === 'sun')!.siderealLon;
-  const at = (ms: number) => {
-    const parts = utcMsToCityDateParts(ms, cityAtUtc(city, ms).tzOffset);
-    return { parts, kundali: calculateVedicKundali({ name: natal.name, birthDateStr: parts.dateStr, birthTimeStr: parts.timeWithSecStr, city, referenceDate: new Date(ms) }) };
-  };
+  const at = skyAt(natal, city);
   const start = sunOf(natal);
   const munthaStart = year.muntha.rashiIndex * 30 + (natal.lagnaLon % 30);
   let ms = year.solarReturnDate.getTime();
@@ -534,11 +536,40 @@ export function calculateVarshaMonths(natal: KundaliData, year: VarshaphalReport
     const until = list[i + 1]?.ms ?? year.solarReturnDate.getTime() + 365.256363 * 86400000;
     return {
       month: i + 1, startDate: new Date(from), startLabelHi: `${parts.day} ${HI_MONTHS_SHORT[parts.month - 1]} ${parts.year}`, startLabelEn: `${parts.day} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][parts.month - 1]} ${parts.year}`, timeStr: parts.timeStr,
-      lagnaHi: RASHI_NAMES_HI[kundali.lagnaRashiIndex], lagnaIndex: kundali.lagnaRashiIndex, lordHi: PLANET_NAMES_HI[lord.planet], lordEn: PLANET_NAMES_EN[lord.planet],
+      lagnaHi: RASHI_NAMES_HI[kundali.lagnaRashiIndex], lagnaIndex: kundali.lagnaRashiIndex, lordKey: lord.planet, lordHi: PLANET_NAMES_HI[lord.planet], lordEn: PLANET_NAMES_EN[lord.planet],
       roleHi: lord.roles.map((r) => MONTH_ROLE[r][0]).join(', '), roleEn: lord.roles.map((r) => MONTH_ROLE[r][1]).join(', '),
       level, levelHi: LEVEL[level][0], levelEn: LEVEL[level][1], isCurrent: today.getTime() >= from && today.getTime() < until,
     };
   });
+}
+
+export interface VarshaDay { startDate: Date; startLabelHi: string; timeStr: string; lagnaHi: string; lordHi: string; lordEn: string; roleHi: string; roleEn: string; level: Strength; levelHi: string; levelEn: string; tone: 'good' | 'mixed' | 'care' }
+
+/** दिन प्रवेश: सूर्य जन्म के अंश से एक-एक अंश बढ़े तो नया दिन; मुंथा हर दिन 5 कला (2.5 अंश का तीसवाँ भाग)। चुना दिन इस वर्ष में न हो तो null */
+export function calculateVarshaDay(natal: KundaliData, year: VarshaphalReport, months: VarshaMonth[], city: CityLocation, today: Date): VarshaDay | null {
+  const month = months.find((m) => m.isCurrent);
+  if (!month) return null;
+  const at = skyAt(natal, city);
+  const start = sunOf(natal);
+  const elapsed = Math.floor((((sunOf(at(today.getTime()).kundali) - start) % 360) + 360) % 360);
+  let ms = today.getTime();
+  let here = at(ms);
+  for (let n = 0; n < 8; n++) {
+    const diff = signedAngleDiff((start + elapsed) % 360, sunOf(here.kundali));
+    if (Math.abs(diff) < 0.0005) break;
+    ms += (diff / 0.985647) * 86400000;
+    here = at(ms);
+  }
+  const sky = tajikaChart(here.kundali);
+  const munthaLon = year.muntha.rashiIndex * 30 + (natal.lagnaLon % 30) + elapsed / 12;
+  const lord = dayLord(sky, natal.lagnaRashiIndex, year.varshaKundali.lagnaRashiIndex, month.lagnaIndex, munthaLon);
+  const munthesh = RASHI_LORD_KEY[Math.floor((munthaLon % 360) / 30)] as Seven;
+  const level = strengthOf(lord.strength);
+  return {
+    startDate: new Date(ms), startLabelHi: `${here.parts.day} ${HI_MONTHS_SHORT[here.parts.month - 1]} ${here.parts.year}`, timeStr: here.parts.timeStr, lagnaHi: RASHI_NAMES_HI[here.kundali.lagnaRashiIndex],
+    lordHi: PLANET_NAMES_HI[lord.planet], lordEn: PLANET_NAMES_EN[lord.planet], roleHi: lord.roles.map((r) => MONTH_ROLE[r][0]).join(', '), roleEn: lord.roles.map((r) => MONTH_ROLE[r][1]).join(', '),
+    level, levelHi: LEVEL[level][0], levelEn: LEVEL[level][1], tone: dayTone(sky, [lord.planet, month.lordKey, year.varshesh.planetKey as Seven, munthesh]),
+  };
 }
 
 // ============================================================================

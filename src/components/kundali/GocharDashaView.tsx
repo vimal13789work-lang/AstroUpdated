@@ -9,6 +9,7 @@ import { useUserProfile } from '../../context/UserProfileContext';
 import { RASHI_NAMES_HI, type PlanetKey } from '../../lib/vedicKundali';
 import {
   calculatePrashnaKundali,
+  calculateVarshaDay,
   calculateVarshaMonths,
   calculateVarshaphal,
   PRASHNA_TOPICS,
@@ -147,6 +148,10 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
   const months = useMemo(
     () => (monthsOpen ? calculateVarshaMonths(kundali, varshaphal, birthCity, selectedDate) : []),
     [monthsOpen, kundali, varshaphal, birthCity, selectedDate]
+  );
+  const yearDay = useMemo(
+    () => (months.length ? calculateVarshaDay(kundali, varshaphal, months, birthCity, selectedDate) : null),
+    [months, kundali, varshaphal, birthCity, selectedDate]
   );
 
   const varshaHouses: SimpleHouseCell[] = useMemo(
@@ -980,7 +985,14 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                   <p>{varshaphal.harsha.map((x) => `${isEn ? x.nameEn : x.nameHi} ${x.value}`).join(' · ')}</p>
                 </div>
                 <div>
-                  <strong className="text-light-on-surface dark:text-dark-on-surface">{isEn ? 'Twelve months of this year' : 'इस साल के बारह मास'}</strong>
+                  <strong className="text-light-on-surface dark:text-dark-on-surface">{isEn ? 'Months and the chosen day' : 'बारह मास और चुना हुआ दिन'}</strong>
+                  {yearDay && (
+                    <p>
+                      {isEn
+                        ? `Chosen day: entry at ${yearDay.timeStr}, day lord ${yearDay.lordEn} (${yearDay.roleEn}), ${yearDay.levelEn}. ${yearDay.tone === 'good' ? 'A day of comfort by the text.' : yearDay.tone === 'care' ? 'The text asks for care.' : 'No special day yoga.'}`
+                        : `चुना हुआ दिन: प्रवेश ${yearDay.timeStr}, दिनेश ${yearDay.lordHi} (${yearDay.roleHi}), ${yearDay.levelHi}। ${yearDay.tone === 'good' ? 'ग्रंथ इसे सुख का दिन कहता है।' : yearDay.tone === 'care' ? 'ग्रंथ सँभलकर चलने को कहता है।' : 'दिन का कोई खास योग नहीं।'}`}
+                    </p>
+                  )}
                   {monthsOpen ? (
                     <ul>
                       {months.map((m) => (

@@ -60,14 +60,14 @@ export function ramalChart(m: readonly RamalFigure[]): RamalFigure[] {
   return f;
 }
 
-export type RamalAnswer = 'yes' | 'effort' | 'delay' | 'mixed' | 'no' | 'unclear';
+export type RamalAnswer = 'yes' | 'effort' | 'delay' | 'mixed' | 'no';
 
 /** 5.8-15: किस किस्म की शकल किस तरह के सवाल में क्या कहती है */
 export function ramalJudge(aim: RamalAim, kind: RamalKind, quality: RamalQuality): RamalAnswer {
   if (aim === 'gain') {
     if (kind === 'dakhil') return quality === 'bad' ? 'effort' : 'yes';
-    // अशुभ साबित: मूल श्लोक "पापे न सिद्धिः", टीका "सिद्धि होती है"
-    if (kind === 'sabit') return quality === 'good' ? 'delay' : quality === 'middle' ? 'mixed' : 'unclear';
+    // अशुभ साबित: मूल श्लोक "पापे न सिद्धिः" और रमल दानियाल (कार्यावाप्ति प्रश्न 7, "अशुभ हो तो नहीं पावे") एक मत; टीका अलग है
+    if (kind === 'sabit') return quality === 'good' ? 'delay' : quality === 'middle' ? 'mixed' : 'no';
     return 'no';
   }
   if (aim === 'leave') {
@@ -97,7 +97,7 @@ export function ramalReading(dice: readonly RamalDie[], topic: RamalTopic): Rama
 
 export const RAMAL_ANSWER_TEXT: Record<RamalAnswer, readonly [string, string]> = {
   yes: ['हाँ, काम आसानी से बनता है', 'Yes, it comes about easily'], effort: ['मेहनत के बाद बनता है', 'It comes about after hard work'], delay: ['बनता है, पर देर से', 'It comes about, but late'],
-  mixed: ['बीच का फल', 'A middling result'], no: ['अभी बनने का संकेत नहीं', 'No sign of it for now'], unclear: ['उत्तर साफ़ नहीं', 'No clear answer'],
+  mixed: ['बीच का फल', 'A middling result'], no: ['अभी बनने का संकेत नहीं', 'No sign of it for now'],
 };
 export const RAMAL_KIND_TEXT: Record<RamalKind, readonly [string, string]> = { kharij: ['ख़ारिज (जाना)', 'Kharij (going out)'], dakhil: ['दाख़िल (आना)', 'Dakhil (coming in)'], sabit: ['साबित (टिकना)', 'Sabit (staying)'], munqalib: ['मुन्क़लिब (बदलना)', 'Munqalib (changing)'] };
 export const RAMAL_QUALITY_TEXT: Record<RamalQuality, readonly [string, string]> = { good: ['शुभ', 'good'], middle: ['मध्यम', 'middling'], bad: ['अशुभ', 'difficult'] };

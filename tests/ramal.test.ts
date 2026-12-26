@@ -38,7 +38,7 @@ test('Answers follow 5.8-15 and the illness rule 5.74-75', () => {
   assert.equal(ramalJudge('gain', 'kharij', 'good'), 'no');
   assert.equal(ramalJudge('leave', 'kharij', 'good'), 'yes');
   assert.equal(ramalJudge('stay', 'munqalib', 'middle'), 'no');
-  assert.equal(ramalJudge('gain', 'sabit', 'bad'), 'unclear');
+  assert.equal(ramalJudge('gain', 'sabit', 'bad'), 'no');
   const topics: RamalTopic[] = ['general', 'career', 'wealth', 'marriage', 'property', 'health', 'travel'];
   for (const t of topics) {
     const got = new Set<string>();
