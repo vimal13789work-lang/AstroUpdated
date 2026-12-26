@@ -90,6 +90,10 @@ test('Chinese zodiac: Doré’s six opposed pairs are cautions on both sides; no
   for (const [a, b] of [[6, 1], [0, 7], [10, 9], [5, 2], [3, 4], [8, 11]]) {
     assert.ok(CHINESE_ANIMALS[a].cautionMatchIndices.includes(b) && CHINESE_ANIMALS[b].cautionMatchIndices.includes(a), `${a}-${b}`);
   }
+  for (const x of CHINESE_ANIMALS) {
+    for (const i of x.bestMatchIndices) assert.ok(CHINESE_ANIMALS[i].bestMatchIndices.includes(x.index), `good ${x.index}-${i}`);
+    for (const i of x.cautionMatchIndices) assert.ok(CHINESE_ANIMALS[i].cautionMatchIndices.includes(x.index), `care ${x.index}-${i}`);
+  }
   for (const x of CHINESE_ANIMALS) assert.ok(!x.bestMatchIndices.some((i) => x.cautionMatchIndices.includes(i)), x.nameEn);
 });
 

@@ -1571,8 +1571,8 @@ export interface ChineseAnimalMeta {
 }
 
 /**
- * स्वभाव और मेल: पॉला डेलसोल, Chinese Astrology (1969; अंग्रेज़ी 1972), आधुनिक लोकप्रिय किताब, हमारे शब्दों में।
- * सावधानी वाले मेल में हेनरी डोरे, Researches into Chinese Superstitions भाग 4 (पृ. 326) की छह विरोधी जोड़ियाँ भी हैं।
+ * मेल: थियोडोरा लाऊ, The Handbook of Chinese Horoscopes की बारह तालिकाएँ (पृ. 46-230)। स्वभाव: पॉला डेलसोल, Chinese Astrology। दोनों आधुनिक, हमारे शब्दों में।
+ * सावधानी वाले मेल में हेनरी डोरे, Researches into Chinese Superstitions भाग 4 (पृ. 326) की छह विरोधी जोड़ियाँ और डेलसोल की चेतावनियाँ भी हैं।
  * शुभ अंक और रंग का स्रोत नहीं मिला, इसलिए नहीं दिखाते।
  */
 export const CHINESE_ANIMALS: ChineseAnimalMeta[] = [
@@ -1581,7 +1581,7 @@ export const CHINESE_ANIMALS: ChineseAnimalMeta[] = [
     yinYangHi: 'यांग (Yang)', yinYangEn: 'Yang', fixedElementHi: 'जल (Water)', fixedElementEn: 'Water',
     traitsHi: 'मिलनसार और आकर्षक, पर भीतर से बेचैन। बात मन में रखते हैं।',
     traitsEn: 'Sociable and charming, yet restless inside. Keeps things private.',
-    bestMatchIndices: [4, 1, 8], cautionMatchIndices: [6, 7],
+    bestMatchIndices: [1, 4, 8], cautionMatchIndices: [6, 7],
     goodHi: 'कल्पना तेज़, परख अच्छी; जो काम उठाएँ उसे आखिर तक ले जाते हैं।',
     goodEn: 'Vivid imagination, good judgement, and sees every task through.',
     badHi: 'चिढ़ और शिकायत जल्दी आती है। आज में ही न जिएँ, आगे का भी सोचें।',
@@ -1594,7 +1594,7 @@ export const CHINESE_ANIMALS: ChineseAnimalMeta[] = [
     yinYangHi: 'यिन (Yin)', yinYangEn: 'Yin', fixedElementHi: 'पृथ्वी (Earth)', fixedElementEn: 'Earth',
     traitsHi: 'शांत, धैर्यवान और नियम से चलने वाले। लोग इन पर भरोसा करते हैं।',
     traitsEn: 'Calm, patient and methodical. People confide in them.',
-    bestMatchIndices: [9, 0, 5], cautionMatchIndices: [7, 8, 2, 6],
+    bestMatchIndices: [0, 5, 9], cautionMatchIndices: [2, 6, 7, 8, 10],
     goodHi: 'मेहनत से परिवार को खुशहाल करते हैं; ज़रूरत पर अच्छा बोलते हैं।',
     goodEn: 'Hard work brings the family prosperity; speaks well when needed.',
     badHi: 'ज़िद और कभी-कभी तेज़ गुस्सा; नई चीज़ें देर से अपनाते हैं।',
@@ -1607,7 +1607,7 @@ export const CHINESE_ANIMALS: ChineseAnimalMeta[] = [
     yinYangHi: 'यांग (Yang)', yinYangEn: 'Yang', fixedElementHi: 'काष्ठ (Wood)', fixedElementEn: 'Wood',
     traitsHi: 'साहसी और जोशीले; अपने आदर्श के लिए खड़े होते हैं।',
     traitsEn: 'Bold and intense; stands up for ideals.',
-    bestMatchIndices: [6, 4, 10], cautionMatchIndices: [5, 8],
+    bestMatchIndices: [6, 10, 11], cautionMatchIndices: [1, 3, 5, 8],
     goodHi: 'बड़े जोखिम उठाकर नेतृत्व स्थापित करना और कठिन चुनौतियों में प्रेरणा बनना।',
     goodEn: 'Bold leadership, fierce loyalty, and inspiring others through decisive action.',
     badHi: 'आवेग में कदम उठाना या अधीरता से सहयोगियों पर दबाव बनाना।',
@@ -1620,7 +1620,7 @@ export const CHINESE_ANIMALS: ChineseAnimalMeta[] = [
     yinYangHi: 'यिन (Yin)', yinYangEn: 'Yin', fixedElementHi: 'काष्ठ (Wood)', fixedElementEn: 'Wood',
     traitsHi: 'सलीके वाले, विनम्र और सबके साथ घुलने वाले। शांति पसंद है।',
     traitsEn: 'Refined, polite and good company. They love a quiet life.',
-    bestMatchIndices: [7, 10, 11], cautionMatchIndices: [9, 2, 4],
+    bestMatchIndices: [7, 10, 11], cautionMatchIndices: [2, 4, 6, 9],
     goodHi: 'सावधानी से सोचकर चलते हैं; पैसे के मामले में समझदार।',
     goodEn: 'Weighs things carefully; sensible with money.',
     badHi: 'कठिन बात कहने से बचते हैं; ऊपरी बातों पर ज़्यादा ध्यान।',
@@ -1633,7 +1633,7 @@ export const CHINESE_ANIMALS: ChineseAnimalMeta[] = [
     yinYangHi: 'यांग (Yang)', yinYangEn: 'Yang', fixedElementHi: 'पृथ्वी (Earth)', fixedElementEn: 'Earth',
     traitsHi: 'सीधे, उत्साही और ऊँचे आदर्श वाले। अपने से और दूसरों से बहुत चाहते हैं।',
     traitsEn: 'Direct, keen and idealistic. Asks much of self and others.',
-    bestMatchIndices: [8, 0, 5, 9], cautionMatchIndices: [10, 2, 3],
+    bestMatchIndices: [0, 5, 8, 9], cautionMatchIndices: [3, 10],
     goodHi: 'प्रतिभाशाली और उदार; जिस काम में लगें उसमें सफल।',
     goodEn: 'Gifted and generous; succeeds in whatever they take up.',
     badHi: 'गुस्सा जल्दी, ज़ुबान मन से आगे; घमंड से बचें।',
@@ -1646,7 +1646,7 @@ export const CHINESE_ANIMALS: ChineseAnimalMeta[] = [
     yinYangHi: 'यिन (Yin)', yinYangEn: 'Yin', fixedElementHi: 'अग्नि (Fire)', fixedElementEn: 'Fire',
     traitsHi: 'गहरा सोचने वाले, कम बोलने वाले, सजने-सँवरने के शौकीन।',
     traitsEn: 'Deep thinkers who waste no words and like to dress well.',
-    bestMatchIndices: [1, 9], cautionMatchIndices: [11, 2],
+    bestMatchIndices: [1, 4, 9], cautionMatchIndices: [2, 11],
     goodHi: 'मन की आवाज़ तेज़; फ़ैसला जल्दी और पक्का।',
     goodEn: 'Strong intuition; decides quickly and firmly.',
     badHi: 'अपनों पर हक़ जताने की आदत; मदद भी हद में रखें।',
@@ -1659,7 +1659,7 @@ export const CHINESE_ANIMALS: ChineseAnimalMeta[] = [
     yinYangHi: 'यांग (Yang)', yinYangEn: 'Yang', fixedElementHi: 'अग्नि (Fire)', fixedElementEn: 'Fire',
     traitsHi: 'हँसमुख, लोकप्रिय और फुर्तीले। भीड़ और खेल पसंद।',
     traitsEn: 'Cheerful, popular and quick. Loves crowds and sport.',
-    bestMatchIndices: [7, 10, 2], cautionMatchIndices: [0, 1],
+    bestMatchIndices: [2, 7, 10], cautionMatchIndices: [0, 1, 3],
     goodHi: 'हाथ और दिमाग दोनों से कुशल; लोगों को साथ ले आते हैं।',
     goodEn: 'Skilled with hands and mind; can win people over.',
     badHi: 'जल्दी गरम होते हैं और सलाह कम सुनते हैं। गुस्से पर काबू सफलता की चाबी है।',
@@ -1672,7 +1672,7 @@ export const CHINESE_ANIMALS: ChineseAnimalMeta[] = [
     yinYangHi: 'यिन (Yin)', yinYangEn: 'Yin', fixedElementHi: 'पृथ्वी (Earth)', fixedElementEn: 'Earth',
     traitsHi: 'कलाप्रिय, कोमल और प्रकृति से प्रेम करने वाले। सहारा मिले तो खिलते हैं।',
     traitsEn: 'Artistic, gentle and fond of nature. Blooms with support.',
-    bestMatchIndices: [3, 11, 6], cautionMatchIndices: [1, 10, 0],
+    bestMatchIndices: [3, 6, 11], cautionMatchIndices: [0, 1, 10],
     goodHi: 'दयालु, बाँटने वाले, शिष्ट; हर हाल में ढल जाते हैं।',
     goodEn: 'Kind, sharing and well mannered; adapts to any life.',
     badHi: 'हिचक, चिंता और समय की ढिलाई। अपना फ़ैसला खुद लें।',
@@ -1685,7 +1685,7 @@ export const CHINESE_ANIMALS: ChineseAnimalMeta[] = [
     yinYangHi: 'यांग (Yang)', yinYangEn: 'Yang', fixedElementHi: 'धातु (Metal)', fixedElementEn: 'Metal',
     traitsHi: 'शरारती, मज़ाकिया और बहुत जिज्ञासु। याददाश्त कमाल की।',
     traitsEn: 'Playful, witty and very curious, with a superb memory.',
-    bestMatchIndices: [4, 0], cautionMatchIndices: [2, 11],
+    bestMatchIndices: [0, 4], cautionMatchIndices: [1, 2, 11],
     goodHi: 'कठिन सवाल तेज़ी से सुलझाते हैं; नई सूझ वाले।',
     goodEn: 'Solves hard problems fast; inventive and original.',
     badHi: 'चालाकी और अपने को ऊपर समझना रिश्ते बिगाड़ता है; देर हो तो मन हट जाता है।',
@@ -1698,7 +1698,7 @@ export const CHINESE_ANIMALS: ChineseAnimalMeta[] = [
     yinYangHi: 'यिन (Yin)', yinYangEn: 'Yin', fixedElementHi: 'धातु (Metal)', fixedElementEn: 'Metal',
     traitsHi: 'साफ़ बोलने वाले, सपने देखने वाले; नज़र में रहना पसंद।',
     traitsEn: 'Outspoken dreamers who like to be noticed.',
-    bestMatchIndices: [1, 5, 4], cautionMatchIndices: [3, 10],
+    bestMatchIndices: [1, 4, 5], cautionMatchIndices: [3, 10],
     goodHi: 'साथ रोचक, और मौके पर सचमुच बहादुर।',
     goodEn: 'Lively company, and truly brave when it counts.',
     badHi: 'कड़वी साफ़गोई से दिल दुखता है; योजना ज़मीन से जुड़ी रखें।',
@@ -1711,7 +1711,7 @@ export const CHINESE_ANIMALS: ChineseAnimalMeta[] = [
     yinYangHi: 'यांग (Yang)', yinYangEn: 'Yang', fixedElementHi: 'पृथ्वी (Earth)', fixedElementEn: 'Earth',
     traitsHi: 'वफ़ादार, ईमानदार और कर्तव्य मानने वाले। अन्याय सहन नहीं।',
     traitsEn: 'Loyal, honest and dutiful. Cannot bear injustice.',
-    bestMatchIndices: [6, 2, 3], cautionMatchIndices: [4, 7, 9],
+    bestMatchIndices: [2, 3, 6], cautionMatchIndices: [1, 4, 7, 9],
     goodHi: 'राज़ रखते हैं, ध्यान से सुनते हैं; भरोसे के लायक।',
     goodEn: 'Keeps secrets, listens well and earns trust.',
     badHi: 'चिंता और निराशा जल्दी; हर बात में कमी न ढूँढें।',
@@ -1724,7 +1724,7 @@ export const CHINESE_ANIMALS: ChineseAnimalMeta[] = [
     yinYangHi: 'यिन (Yin)', yinYangEn: 'Yin', fixedElementHi: 'जल (Water)', fixedElementEn: 'Water',
     traitsHi: 'सच्चे, भोले और निभाने वाले। अच्छा खाना और साथ पसंद।',
     traitsEn: 'Sincere, innocent and dependable. Enjoys good living and company.',
-    bestMatchIndices: [3, 7], cautionMatchIndices: [5, 8],
+    bestMatchIndices: [2, 3, 7], cautionMatchIndices: [5, 8],
     goodHi: 'मन लगाकर कर्तव्य पूरा करते हैं; दूसरों की भूल माफ़ करते हैं।',
     goodEn: 'Does their duty with full strength; forgives others’ faults.',
     badHi: 'जल्दी भरोसा कर लेते हैं; पैसे के काग़ज़ जाँचें।',
