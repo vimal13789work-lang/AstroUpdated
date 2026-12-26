@@ -17,7 +17,7 @@ export interface AccentPaletteMeta {
 
 /** swatchLight = मुख्य रंग, swatchDark = साथ का चमकीला रंग */
 export const ACCENT_PALETTES: AccentPaletteMeta[] = [
-  { id: 'classic', labelEn: 'Midnight and marigold', labelHi: 'नीला और हल्दी', descEn: 'The original look', descHi: 'मूल रंग', swatchLight: '#1B2559', swatchDark: '#FFC93C' },
+  { id: 'classic', labelEn: 'Midnight and marigold', labelHi: 'नीला और हल्दी', descEn: 'The original look', descHi: 'मूल रंग', swatchLight: '#111A45', swatchDark: '#FFC93C' },
   { id: 'rose', labelEn: 'Gulal pink', labelHi: 'गुलाल', descEn: 'Pink and lilac', descHi: 'गुलाबी और बैंगनी', swatchLight: '#7A1F45', swatchDark: '#E9BFFF' },
   { id: 'saffron', labelEn: 'Kesar', labelHi: 'केसर', descEn: 'Saffron and yellow', descHi: 'केसरिया और पीला', swatchLight: '#6B2A0C', swatchDark: '#FFC46B' },
   { id: 'emerald', labelEn: 'Mehendi', labelHi: 'मेहंदी', descEn: 'Green and lime', descHi: 'हरा और धानी', swatchLight: '#0E4632', swatchDark: '#C8E27A' },

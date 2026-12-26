@@ -9,6 +9,8 @@ import type { SettingsSubViewId } from '../../lib/appRouter';
 import { cn } from '../../lib/utils';
 import { KundaliAddModal } from '../kundali/KundaliAddModal';
 import { CitySheet } from './CitySheet';
+import { setSwipeOn, useSwipeOn } from '../../lib/gesturePrefs';
+import { Switch } from '../ui';
 import { BackButton, BigButton, BottomSheet, Row, useSay } from './kit';
 
 export interface SettingsHubProps {
@@ -31,6 +33,7 @@ export const SettingsHub: React.FC<SettingsHubProps> = ({ mode, onMode, onBack, 
   const [sheet, setSheet] = useState<'city' | 'language' | 'people' | null>(null);
   const [birthForm, setBirthForm] = useState<'single' | 'edit' | null>(null);
   const close = () => setSheet(null);
+  const swipe = useSwipeOn();
 
   const palette = ACCENT_PALETTES.find((p) => p.id === accentPalette);
   const themeName = autoTheme && !profile.isDefault ? say('कुंडली से', 'From chart') : isEn ? palette?.labelEn : palette?.labelHi;
@@ -50,8 +53,8 @@ export const SettingsHub: React.FC<SettingsHubProps> = ({ mode, onMode, onBack, 
         {modes.map((m) => {
           const on = m.id === mode;
           return (
-            <button key={m.id} type="button" data-mode={m.id} aria-pressed={on} onClick={() => onMode(m.id)} className={cn('flex min-h-[148px] flex-col items-start justify-start rounded-[26px] p-[18px] text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun', on ? 'bg-sun text-sun-fg' : 'bg-ink text-white')}>
-              <span className="block text-[2rem] font-extrabold leading-tight">{m.title}</span>
+            <button key={m.id} type="button" data-mode={m.id} aria-pressed={on} onClick={() => onMode(m.id)} className={cn('flex min-h-[132px] flex-col items-start justify-start rounded-2xl border p-[18px] text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun', on ? 'border-solid bg-solid text-solid-fg' : 'border-line bg-sheet text-text')}>
+              <span className="block text-[1.625rem] font-extrabold leading-tight">{m.title}</span>
               <span className="mt-1 block text-lg leading-snug">{m.text}</span>
               {on && <span className="mt-2 block text-base font-bold">{say('अभी यही चालू है', 'In use now')}</span>}
             </button>
@@ -59,8 +62,12 @@ export const SettingsHub: React.FC<SettingsHubProps> = ({ mode, onMode, onBack, 
         })}
       </div>
 
-      <div className="flex flex-col divide-y divide-border rounded-[26px] bg-sheet px-5 py-1.5">
+      <div className="flex flex-col divide-y divide-line rounded-2xl border border-line bg-sheet px-5 py-1.5">
         <Row label={say('थीम', 'Theme')} value={themeName} onClick={() => onOpen('theme')} />
+        <label data-swipe-setting className="flex min-h-[54px] items-center justify-between gap-3 text-lg font-semibold leading-snug">
+          {say('स्वाइप से टैब बदलें', 'Swipe to change tabs')}
+          <Switch checked={swipe} onCheckedChange={setSwipeOn} aria-label={say('स्वाइप से टैब बदलें', 'Swipe to change tabs')} />
+        </label>
         <Row label={say('भाषा', 'Language')} value={LANGUAGE_MODE_META[languageMode].nativeLabel} onClick={() => setSheet('language')} />
         <Row label={say('शहर', 'City')} value={isEn ? city.nameEn ?? city.nameHi : city.nameHi} onClick={() => setSheet('city')} />
         <Row label={say('कुंडलियाँ', 'Charts')} value={profile.isDefault ? say('जोड़ें', 'Add') : profile.name} onClick={() => setSheet('people')} />
@@ -71,7 +78,7 @@ export const SettingsHub: React.FC<SettingsHubProps> = ({ mode, onMode, onBack, 
       </div>
 
       {extra.length > 0 && (
-        <div className="mt-4 flex flex-col divide-y divide-border rounded-[26px] bg-sheet px-5 py-1.5">
+        <div className="mt-4 flex flex-col divide-y divide-line rounded-2xl border border-line bg-sheet px-5 py-1.5">
           {extra.map((x) => <Row key={x.label} label={x.label} onClick={x.onClick} />)}
         </div>
       )}

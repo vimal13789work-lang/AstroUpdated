@@ -40,7 +40,7 @@ export const SimpleNumberCard: React.FC<{ today: Date }> = ({ today }) => {
   };
 
   return (
-    <section data-simple-number className="bg-card border border-border rounded-xl p-3 flex flex-col gap-2.5">
+    <section data-simple-number className="bg-card border border-line rounded-xl p-3 flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-h-[36px]">
         <h2 className="text-base font-bold text-foreground whitespace-nowrap">{isEn ? 'Number and colour for today' : 'आज का अंक और रंग'}</h2>
         {profile.isDefault && (
@@ -51,7 +51,7 @@ export const SimpleNumberCard: React.FC<{ today: Date }> = ({ today }) => {
               value={typed}
               min="1900-01-01"
               onChange={(e) => onType(e.target.value)}
-              className="min-w-0 h-11 px-2 rounded-lg border border-border bg-background text-sm text-foreground"
+              className="min-w-0 h-11 px-2 rounded-lg border border-line bg-background text-sm text-foreground"
             />
           </label>
         )}

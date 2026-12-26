@@ -1,4 +1,5 @@
-import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useSwipe } from '../../hooks/useSwipe';
 import type { CityLocation } from '../../data/indianCities';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useOnChartChange, useUserProfile } from '../../context/UserProfileContext';
@@ -8,6 +9,7 @@ import { vedicDayAt } from '../../lib/simpleDay';
 import { triggerHaptic } from '../../lib/uxEnhancements';
 import { cn } from '../../lib/utils';
 import { CitySheet } from '../app/CitySheet';
+import { Dock } from '../app/Dock';
 import { BackButton, useSay } from '../app/kit';
 import { SettingsHub } from '../app/SettingsHub';
 import { ThemeScreen } from '../app/ThemeScreen';
@@ -120,8 +122,18 @@ export const SimpleApp: React.FC<{
 
   const first = moonRashi === null && (screen === 'today' || screen === 'me');
   const openSetting = (view: SettingsSubViewId) => (view === 'homepage' ? onPro({ activeTab: 'settings', settingsSubView: view }) : go(view));
-  const tabs = [['today', 'आज', 'Today'], ['ask', 'पूछें', 'Ask'], ['me', 'मैं', 'Me']] as const;
+  const tabs = [
+    { id: 'today' as const, label: say('आज', 'Today'), icon: <><circle cx="12" cy="12" r="4.5" /><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400" /></> },
+    { id: 'ask' as const, label: say('पूछें', 'Ask'), icon: <><path d="M20.500 11.500a8.300 8.300 0 0 1-12 7.400L3.500 20.500l1.600-4.700a8.300 8.300 0 1 1 15.400-4.300z" /><path d="M9.700 9.400a2.400 2.400 0 0 1 4.700.8c0 1.600-2.400 2-2.400 3.200M12 16h.01" /></> },
+    { id: 'me' as const, label: say('मैं', 'Me'), icon: <><circle cx="12" cy="8" r="4" /><path d="M4.500 20.500c.8-4 3.800-6 7.500-6s6.700 2 7.500 6" /></> },
+  ];
   const inTabs = !first && (screen === 'today' || screen === 'ask' || screen === 'me');
+
+  // टैब पर बाएँ-दाएँ स्वाइप = अगला-पिछला टैब; अंदर के पन्ने पर दाएँ स्वाइप = वापस
+  const page = useRef<HTMLElement>(null);
+  const at = tabs.findIndex((t) => t.id === screen);
+  const side = (i: number) => (tabs[i] ? { label: tabs[i].label, go: () => go(tabs[i].id) } : null);
+  useSwipe(page, first || screen === 'time' ? null : inTabs ? { next: side(at + 1), prev: side(at - 1) } : { prev: { label: say('वापस', 'Back'), go: back } });
 
   let body: React.ReactNode;
   if (first || screen === 'rashi')
@@ -134,13 +146,13 @@ export const SimpleApp: React.FC<{
         </header>
         <div className="grid grid-cols-3 gap-2.5">
           {RASHI_NAMES_HI.map((name, i) => (
-            <button key={name} type="button" aria-pressed={i === moonRashi} onClick={() => pick(i)} className={cn('flex h-[92px] flex-col items-center justify-center rounded-[22px] active:scale-95 transition-transform motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun', i === moonRashi ? 'bg-sun text-sun-fg' : 'bg-tint text-text')}>
+            <button key={name} type="button" aria-pressed={i === moonRashi} onClick={() => pick(i)} className={cn('flex h-[92px] flex-col items-center justify-center rounded-xl border active:scale-95 transition-transform motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun', i === moonRashi ? 'border-solid bg-solid text-solid-fg' : 'border-line bg-sheet text-text')}>
               <span aria-hidden="true" className="text-[1.875rem] leading-tight">{SIGNS[i]}{'\uFE0E'}</span>
               <span className="text-lg font-bold leading-tight">{isEn ? RASHI_NAMES_EN[i] : name}</span>
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => setBirthForm(true)} className="min-h-[56px] rounded-full bg-solid px-5 text-lg font-bold text-solid-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun">
+        <button type="button" onClick={() => setBirthForm(true)} className="min-h-[56px] rounded-xl bg-solid px-5 text-lg font-bold text-solid-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun">
           {say('राशि नहीं पता? जन्म तारीख डालें', 'Not sure? Add your birth date')}
         </button>
         <button type="button" onClick={() => setCitySheet(true)} className="min-h-[44px] text-center text-base">
@@ -166,17 +178,9 @@ export const SimpleApp: React.FC<{
 
   const plainPage = screen === 'settings' || screen === 'theme' || screen === 'general' || screen === 'alerts' || screen === 'data-pwa';
   return (
-    <div className={cn('min-h-[100dvh]', plainPage ? 'bg-canvas' : 'bg-page md:bg-canvas')}>
-      <main className={cn('mx-auto w-full max-w-[640px]', !plainPage && 'min-h-[100dvh] bg-page', inTabs && 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]')}>{body}</main>
-      {inTabs && (
-        <nav aria-label={say('मुख्य मेन्यू', 'Main menu')} className="fixed inset-x-0 bottom-0 z-40 mx-auto grid max-w-[640px] grid-cols-3 gap-2 bg-page px-5 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2 print:hidden">
-          {tabs.map(([id, hi, en]) => (
-            <button key={id} type="button" aria-current={screen === id ? 'page' : undefined} onClick={() => { triggerHaptic('light'); go(id); }} className={cn('h-[52px] rounded-full text-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun', screen === id ? 'bg-solid font-bold text-solid-fg' : 'font-semibold text-text')}>
-              {say(hi, en)}
-            </button>
-          ))}
-        </nav>
-      )}
+    <div className={cn('min-h-[100dvh]', plainPage ? 'bg-canvas' : 'bg-page')}>
+      <main ref={page} className={cn('mx-auto w-full max-w-[640px]', !plainPage && 'min-h-[100dvh] bg-page', inTabs && 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]')}>{body}</main>
+      {inTabs && <Dock items={tabs} current={screen as (typeof tabs)[number]['id']} onTab={go} className="mx-auto max-w-[640px]" />}
       <CitySheet open={citySheet} onClose={() => setCitySheet(false)} city={city} onPick={onCity} />
       <KundaliAddModal isOpen={birthForm} initialMode={profile.isDefault ? 'single' : 'edit'} languageMode={languageMode} onClose={() => setBirthForm(false)} onTimeUnknown={() => go('rashi')} hideMatchmaking />
     </div>

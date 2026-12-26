@@ -14,10 +14,10 @@ export interface ResultDetail {
 /** प्रो का एक ही ढंग: पहले नतीजा, फिर वजह, फिर ग्रंथ */
 export const ResultBlocks: React.FC<{ detail: Omit<ResultDetail, 'title'>; inset?: boolean }> = ({ detail, inset = false }) => {
   const { say } = useSay();
-  const box = cn('rounded-[26px] px-5 pb-[18px] pt-4 text-text', inset ? 'bg-tint' : 'bg-sheet');
+  const box = cn('rounded-2xl border border-line px-5 pb-[18px] pt-4 text-text', inset ? 'bg-tint' : 'bg-sheet');
   return (
     <>
-      <section className={cn('rounded-[26px] px-5 pb-5 pt-[18px]', detail.tone === 'good' ? 'bg-go-soft text-go-text' : detail.tone === 'care' ? 'bg-stop-soft text-stop-text' : 'bg-sun text-sun-fg')}>
+      <section className={cn('rounded-2xl px-5 pb-5 pt-[18px]', detail.tone === 'good' ? 'border border-go/35 bg-go-soft text-go-text' : detail.tone === 'care' ? 'border border-stop/35 bg-stop-soft text-stop-text' : 'bg-sun text-sun-fg')}>
         <h2 className="text-lg font-bold">{say('नतीजा', 'Result')}</h2>
         <p className="mt-1 text-2xl font-bold leading-snug">{detail.result}</p>
       </section>

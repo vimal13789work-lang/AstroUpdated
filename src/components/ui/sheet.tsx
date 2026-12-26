@@ -3,6 +3,7 @@ import * as SheetPrimitive from '@radix-ui/react-dialog';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { pullToClose } from '../../hooks/useSwipe';
 
 const Sheet = SheetPrimitive.Root;
 const SheetTrigger = SheetPrimitive.Trigger;
@@ -28,7 +29,7 @@ const sheetVariants = cva(
       side: {
         top: 'inset-x-0 top-0 border-b rounded-b-3xl p-5 max-h-[85dvh]',
         bottom:
-          'inset-x-0 bottom-0 border-t rounded-t-3xl px-4 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] max-h-[88dvh] animate-sheet-up',
+          'inset-x-0 bottom-0 border-t rounded-t-2xl px-4 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] max-h-[88dvh] animate-sheet-up',
         left: 'inset-y-0 left-0 h-full w-[86vw] max-w-xs border-r p-5 animate-sheet-left',
         right: 'inset-y-0 right-0 h-full w-[92vw] max-w-sm border-l p-5 animate-sheet-right',
       },
@@ -48,27 +49,42 @@ interface SheetContentProps
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
->(({ side = 'right', className, children, showHandle, ...props }, ref) => (
+>(({ side = 'right', className, children, showHandle, ...props }, ref) => {
+  const closeRef = React.useRef<HTMLButtonElement>(null);
+  const stop = React.useRef<(() => void) | null>(null);
+  // नीचे वाली हर पर्ची को नीचे खींचकर बंद कर सकते हैं
+  const setNode = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      stop.current?.();
+      stop.current = node && side === 'bottom' ? pullToClose(node, () => closeRef.current?.click()) : null;
+      if (typeof ref === 'function') ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref, side],
+  );
+  return (
   <SheetPortal>
     <SheetOverlay />
     <SheetPrimitive.Content
-      ref={ref}
+      ref={setNode}
       className={cn(sheetVariants({ side }), className)}
       {...props}
     >
       {(showHandle ?? side === 'bottom') && (
-        <div className="mx-auto mb-1 h-1.5 w-12 rounded-full bg-border shrink-0" aria-hidden="true" />
+        <div className="mx-auto mb-1 h-1.5 w-12 rounded-full bg-dim/50 shrink-0" aria-hidden="true" />
       )}
       {children}
       <SheetPrimitive.Close
-        className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border/70 bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+        ref={closeRef}
+        className="absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border/70 bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
         aria-label="Close panel"
       >
         <X className="h-4 w-4" />
       </SheetPrimitive.Close>
     </SheetPrimitive.Content>
   </SheetPortal>
-));
+  );
+});
 SheetContent.displayName = SheetPrimitive.Content.displayName;
 
 const SheetHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

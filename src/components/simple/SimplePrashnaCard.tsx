@@ -99,7 +99,7 @@ export const SimplePrashnaCard: React.FC<{ city: CityLocation }> = ({ city }) =>
 
   return (
     <section data-simple-prashna className="flex flex-col gap-3.5">
-      <h1 className="text-[1.5625rem] font-extrabold leading-snug text-text">{isEn ? 'Think of your question, then tap its topic' : 'मन में सवाल सोचें, फिर विषय छुएँ'}</h1>
+      <h1 className="text-[1.4375rem] font-extrabold leading-snug text-text">{isEn ? 'Think of your question, then tap its topic' : 'मन में सवाल सोचें, फिर विषय छुएँ'}</h1>
       <div className="grid grid-cols-3 gap-2">
         {EASY_PRASHNA_TOPICS.map((t) => (
           <button
@@ -107,15 +107,15 @@ export const SimplePrashnaCard: React.FC<{ city: CityLocation }> = ({ city }) =>
             type="button"
             aria-pressed={open === t.id}
             onClick={() => onTopic(t.id)}
-            className={`min-h-[52px] rounded-full px-1 text-[1.0625rem] font-semibold leading-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun ${open === t.id ? 'bg-solid text-solid-fg' : 'bg-tint text-text'}`}
+            className={`min-h-[52px] rounded-xl px-1 text-[1.0625rem] font-semibold leading-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun ${open === t.id ? 'bg-solid text-solid-fg' : 'border border-line bg-sheet text-text'}`}
           >
             {isEn ? t.en : t.hi}
           </button>
         ))}
       </div>
       {answer && reading && plain && choice && (
-        <div aria-live="polite" data-answer={choiceOf(reading.verdictLevel)} className={`flex min-h-[250px] flex-col justify-end rounded-[32px] px-6 pb-6 pt-5 ${choice.color} ${expired ? 'opacity-60' : ''}`}>
-          <p className="text-[clamp(3.5rem,24vw,7rem)] font-extrabold leading-[1.3]" style={{ fontStretch: '120%' }}>{isEn ? choice.en : choice.hi}</p>
+        <div aria-live="polite" data-answer={choiceOf(reading.verdictLevel)} className={`flex min-h-[180px] flex-col justify-end rounded-2xl px-6 pb-6 pt-5 ${choice.color} ${expired ? 'opacity-60' : ''}`}>
+          <p className="text-[clamp(2.75rem,15vw,4.5rem)] font-extrabold leading-[1.3]" style={{ fontStretch: '120%' }}>{isEn ? choice.en : choice.hi}</p>
           <p className="text-[1.375rem] font-semibold leading-snug">{fmt(isEn ? plain.meaningEn : plain.meaningHi)}</p>
           {speed && <p className="mt-1 text-lg leading-snug">{speed}</p>}
         </div>

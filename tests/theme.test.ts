@@ -40,7 +40,9 @@ test('text stays readable in every theme, light and dark', () => {
       assert.ok(contrast(v['--app-solid'], v['--app-solid-fg']) >= 7);
       assert.ok(contrast(v['--app-sun'], v['--app-sun-fg']) >= 4.5);
       assert.ok(contrast(v['--app-text'], v['--app-tint']) >= 7);
-      assert.ok(contrast(v['--app-text'], v['--app-card']) >= 7);
+      assert.ok(contrast(v['--app-text'], v['--app-card']) >= 12);
+      assert.ok(contrast(v['--app-dim'], v['--app-tint']) >= 5.5);
+      assert.ok(contrast(v['--app-dim'], v['--app-card']) >= 7);
       assert.ok(contrast(v['--color-theme-700'], '#FFFFFF') >= 4.5);
     }
   }

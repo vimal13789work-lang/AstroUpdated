@@ -47,19 +47,19 @@ export const CitySheet: React.FC<{ open: boolean; onClose: () => void; city: Cit
         <LocateFixed className="h-5 w-5" aria-hidden="true" />
         {busy ? say('ढूँढ रहे हैं…', 'Finding…') : say('मेरी लोकेशन लें', 'Use my location')}
       </BigButton>
-      {problem && <p role="alert" className="rounded-2xl bg-stop-soft px-4 py-2.5 text-base text-stop-text">{problem}</p>}
+      {problem && <p role="alert" className="rounded-xl bg-stop-soft px-4 py-2.5 text-base text-stop-text">{problem}</p>}
       <input
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         aria-label={say('शहर का नाम लिखें', 'Type a city name')}
         placeholder={say('शहर का नाम लिखें', 'Type a city name')}
-        className="h-[52px] w-full shrink-0 rounded-full bg-tint px-5 text-lg text-text placeholder:text-text/70 focus:outline-none focus:ring-4 focus:ring-sun"
+        className="h-[52px] w-full shrink-0 rounded-xl bg-tint px-5 text-lg text-text placeholder:text-text/70 focus:outline-none focus:ring-4 focus:ring-sun"
       />
       <ul className="flex flex-col">
         {list.map((c) => (
           <li key={c.id}>
-            <button type="button" aria-pressed={c.id === city.id} onClick={() => choose(c)} className={`flex w-full min-h-[48px] items-center justify-between gap-3 rounded-2xl px-4 text-left text-lg ${c.id === city.id ? 'bg-solid font-bold text-solid-fg' : 'text-text'}`}>
+            <button type="button" aria-pressed={c.id === city.id} onClick={() => choose(c)} className={`flex w-full min-h-[48px] items-center justify-between gap-3 rounded-xl px-4 text-left text-lg ${c.id === city.id ? 'bg-solid font-bold text-solid-fg' : 'text-text'}`}>
               <span>{isEn ? c.nameEn ?? c.nameHi : c.nameHi}</span>
               <span className="text-base">{c.stateHi}</span>
             </button>

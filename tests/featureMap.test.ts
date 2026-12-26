@@ -1,3 +1,4 @@
+import { hasFeatureIcon } from '../src/components/app/featureIcons';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { applyRoutePatch, buildPathFromRoute, DEFAULT_ROUTE_STATE, parseLocationToRoute, type AppRouteState } from '../src/lib/appRouter';
@@ -35,4 +36,8 @@ test('search works in Hindi, Hinglish and English', () => {
   assert.ok(searchFeatures('hanuman chalisa').length > 0);
   assert.ok(searchFeatures('shaadi').some((f) => f.go.kundaliSubView === 'compatibility'));
   assert.equal(searchFeatures('   ').length, 0);
+});
+
+test('every page tile has its own icon', () => {
+  assert.deepEqual(FEATURES.filter((x) => !hasFeatureIcon(x.id)).map((x) => x.id), []);
 });

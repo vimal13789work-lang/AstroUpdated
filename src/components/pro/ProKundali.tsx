@@ -84,15 +84,15 @@ export const ProKundali: React.FC<{ date: Date; city: CityLocation; onGo: (p: Pa
   return (
     <div data-pro-kundali className="flex flex-col gap-3">
       {profile.isDefault && (
-        <Panel className="bg-sun text-sun-fg">
+        <Panel className="border-transparent bg-sun text-sun-fg">
           <p className="mb-3 text-lg font-semibold leading-snug">{say('यह सिर्फ़ नमूना कुंडली है। अपनी देखने के लिए जन्म विवरण डालें।', 'This is only a sample chart. Add your birth details to see yours.')}</p>
-          <button type="button" onClick={onAddBirth} className="min-h-[48px] w-full rounded-full bg-ink text-lg font-bold text-white">{say('जन्म विवरण जोड़ें', 'Add birth details')}</button>
+          <button type="button" onClick={onAddBirth} className="min-h-[48px] w-full rounded-xl bg-ink text-lg font-bold text-white">{say('जन्म विवरण जोड़ें', 'Add birth details')}</button>
         </Panel>
       )}
       <Pills<View> label={say('चक्र', 'Chart')} value={view} onChange={setView} items={[{ id: 'lagna', label: say('लग्न', 'Lagna') }, { id: 'navamsha', label: say('नवांश', 'Navamsha') }, { id: 'gochar', label: say('गोचर', 'Transit') }]} />
       <HouseChart houses={houses} active={house} onPick={(h) => setChosen({ view, id: `${kundali.birthDateStr}${kundali.birthTimeStr}`, house: h })} label={say('कुंडली चक्र, कोई भाव छुएँ', 'Chart, tap a house')} />
       {houses.some((h) => h.planets.some((p) => p.retro && p.key !== 'rahu' && p.key !== 'ketu')) && <p className="-mt-1 text-center text-base text-text">{say('* वक्री ग्रह', '* Retrograde')}</p>}
-      <section aria-live="polite" className="rounded-3xl bg-sheet px-4 py-3.5 text-text">
+      <section aria-live="polite" className="rounded-2xl border border-line bg-sheet px-4 py-3.5 text-text">
         <h2 className="text-xl font-bold leading-snug">{houseTitle}</h2>
         {view === 'gochar' && <p className="text-base">{say('चन्द्र राशि से गिनती', 'Counted from the Moon sign')}</p>}
         <ul>
@@ -108,7 +108,7 @@ export const ProKundali: React.FC<{ date: Date; city: CityLocation; onGo: (p: Pa
           {lines.length === 0 && <li className="py-1.5 text-base">{say('इस भाव में कोई ग्रह नहीं है।', 'No planet is in this house.')}</li>}
         </ul>
         {view === 'lagna' && lordRow && (
-          <p className="mt-1.5 border-t border-border pt-2.5 text-base leading-snug">
+          <p className="mt-1.5 border-t border-line pt-2.5 text-base leading-snug">
             <strong className="font-bold">{say(`इस भाव के स्वामी ${planetName(lordRow.planet)}, ${HOUSE_WORD[lordRow.house]} भाव में:`, `Its lord ${planetName(lordRow.planet)} is in house ${lordRow.house}:`)}</strong> {isEn ? lordRow.en : lordRow.hi} <span className="whitespace-nowrap text-[0.9375rem]">({say('बृ.पा.हो.शा.', 'BPHS')} {num(`24.${lordRow.verse}`)})</span>
           </p>
         )}

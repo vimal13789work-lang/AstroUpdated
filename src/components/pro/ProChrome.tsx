@@ -1,12 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import type { CityLocation } from '../../data/indianCities';
 import { useUserProfile } from '../../context/UserProfileContext';
 import type { AppRouteState } from '../../lib/appRouter';
 import { featureOf, inGroup, type Feature } from '../../lib/featureMap';
-import { triggerHaptic } from '../../lib/uxEnhancements';
 import { cn } from '../../lib/utils';
 import type { WorkspaceTabId } from '../../types/navigation';
+import { useSwipe } from '../../hooks/useSwipe';
+import { Dock } from '../app/Dock';
 import { BackButton, BottomSheet, TileGrid, useSay } from '../app/kit';
 import { dayLabel } from '../simple/SimpleToday';
 import { FeatureSearch } from './ProTools';
@@ -31,22 +32,7 @@ export const DOCK: { id: WorkspaceTabId; hi: string; en: string; icon: React.Rea
 /** फ़ोन पर नीचे के पाँच टैब; बड़ी स्क्रीन पर बाईं पट्टी काम करती है */
 export const ProDock: React.FC<{ active: WorkspaceTabId; onTab: (tab: WorkspaceTabId) => void; onInk: boolean }> = ({ active, onTab, onInk }) => {
   const { say } = useSay();
-  const current = dockTabOf(active);
-  return (
-    <nav aria-label={say('मुख्य मेन्यू', 'Main menu')} className={cn('fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 px-2 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-1.5 md:hidden print:hidden', onInk ? 'bg-ink text-white' : 'border-t border-border bg-sheet text-text')}>
-      {DOCK.map((t) => {
-        const on = t.id === current;
-        return (
-          <button key={t.id} type="button" aria-current={on ? 'page' : undefined} onClick={() => { triggerHaptic('light'); onTab(t.id); }} className={cn('flex min-h-[54px] flex-col items-center gap-0.5 rounded-2xl text-[0.875rem] leading-tight', RING, on ? 'font-bold' : 'font-medium')}>
-            <span className={cn('flex h-8 w-14 items-center justify-center rounded-full', on && 'bg-sun text-sun-fg')}>
-              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{t.icon}</svg>
-            </span>
-            {say(t.hi, t.en)}
-          </button>
-        );
-      })}
-    </nav>
-  );
+  return <Dock className="md:hidden" items={DOCK.map((t) => ({ id: t.id, label: say(t.hi, t.en), icon: t.icon }))} current={dockTabOf(active)} onTab={onTab} onInk={onInk} />;
 };
 
 export interface ProHeaderProps {
@@ -81,8 +67,13 @@ export const ProHeader: React.FC<ProHeaderProps> = ({ route, date, isToday, city
     : { home: say('आज', 'Today'), panchang: say('पंचांग', 'Panchang'), kundali: name ? say(`${name} की कुंडली`, `${name}'s chart`) : say('कुंडली', 'Kundali'), bhavishya: say('विद्याएँ', 'Vidyas'), sadhana: say('साधना', 'Sadhana') }[route.activeTab as string] ?? '';
   const dated = DATED.has(route.activeTab) && !(route.hub && route.activeTab === 'bhavishya');
 
+  // तारीख की पट्टी पर स्वाइप = अगला-पिछला दिन
+  const dateBar = useRef<HTMLElement>(null);
+  const shifted = (n: number) => num(dayLabel(new Date(date.getFullYear(), date.getMonth(), date.getDate() + n), isEn));
+  useSwipe(dateBar, dated ? { next: { label: shifted(1), go: () => onShiftDate(1) }, prev: { label: shifted(-1), go: () => onShiftDate(-1) } } : null);
+
   return (
-    <header className="sticky top-0 z-30 bg-ink text-white print:hidden md:static">
+    <header ref={dateBar} className="sticky top-0 z-30 bg-ink text-white print:hidden md:static">
       <div className="mx-auto flex w-full max-w-[1100px] items-center gap-1.5 px-4 pb-2 pt-[calc(0.6rem+env(safe-area-inset-top))] md:px-6">
         {!route.hub && <BackButton onClick={onBack} className="ml-[-0.6rem]" />}
         <div className="min-w-0 flex-1">
@@ -96,7 +87,7 @@ export const ProHeader: React.FC<ProHeaderProps> = ({ route, date, isToday, city
             <h1 className={cn('truncate py-1 font-bold leading-normal text-white', route.hub ? 'text-[1.625rem]' : 'text-[1.375rem]')}>{title}</h1>
           )}
         </div>
-        <button type="button" data-search onClick={() => setSheet('search')} aria-label={say('कोई भी पन्ना खोजें', 'Find any page')} className={cn(ICON_BTN, 'bg-ink-soft')}><Search className="h-5 w-5" aria-hidden="true" /></button>
+        <button type="button" data-search onClick={() => setSheet('search')} aria-label={say('कोई भी पन्ना खोजें', 'Find any page')} className={cn(ICON_BTN, 'border border-white/20 bg-ink-soft')}><Search className="h-5 w-5" aria-hidden="true" /></button>
         <button type="button" data-open-settings onClick={onOpenSettings} aria-label={say('सेटिंग', 'Settings')} className={cn(ICON_BTN, 'bg-sun text-xl font-bold text-sun-fg')}>
           {name ? Array.from(new Intl.Segmenter('hi', { granularity: 'grapheme' }).segment(name))[0]?.segment.toUpperCase() : '☰'}
         </button>
@@ -108,16 +99,16 @@ export const ProHeader: React.FC<ProHeaderProps> = ({ route, date, isToday, city
             {num(dayLabel(date, isEn))}, {isEn ? city.nameEn ?? city.nameHi : city.nameHi.split(' (')[0]}
           </button>
           <button type="button" onClick={() => onShiftDate(1)} aria-label={say('अगला दिन', 'Next day')} className={ICON_BTN}><ChevronRight className="h-6 w-6" aria-hidden="true" /></button>
-          {!isToday && <button type="button" data-today onClick={() => onShiftDate(0)} className={cn('ml-auto min-h-[44px] shrink-0 rounded-full bg-sun px-4 text-base font-bold text-sun-fg', RING)}>{say('आज', 'Today')}</button>}
+          {!isToday && <button type="button" data-today onClick={() => onShiftDate(0)} className={cn('ml-auto min-h-[44px] shrink-0 rounded-xl bg-sun px-4 text-base font-bold text-sun-fg', RING)}>{say('आज', 'Today')}</button>}
         </div>
       )}
       {children && <div className="mx-auto w-full max-w-[640px] px-5 pb-5">{children}</div>}
 
       <BottomSheet open={sheet === 'pages'} onClose={close} title={say('और पन्ने', 'More pages')}>
-        <TileGrid items={siblings.map((f) => ({ id: f.id, label: isEn ? f.en : f.hi }))} onPick={goTo(go)} color="bg-tint text-text" />
+        <TileGrid items={siblings.map((f) => ({ id: f.id, label: isEn ? f.en : f.hi }))} onPick={goTo(go)} color="border-line bg-tint text-text" />
       </BottomSheet>
       <BottomSheet open={sheet === 'search'} onClose={close} title={say('क्या खोलना है?', 'What do you want to open?')}>
-        <div className="flex min-h-[45dvh] flex-col gap-3 rounded-3xl bg-tint p-3">
+        <div className="flex min-h-[45dvh] flex-col gap-3 rounded-2xl bg-tint p-3">
           <FeatureSearch autoFocus onGo={go} />
         </div>
       </BottomSheet>

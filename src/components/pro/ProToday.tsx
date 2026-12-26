@@ -9,6 +9,7 @@ import { PLANET_NAMES_EN, PLANET_NAMES_HI } from '../../lib/jyotishCore';
 import { clockWord, dayAnswer, nowAnswer } from '../../lib/simpleDay';
 import type { PlanetKey } from '../../lib/vedicKundali';
 import type { PanchangData } from '../../lib/vedicPanchang';
+import { DayTimes } from '../app/DayTimes';
 import { BigButton, Panel, TileGrid, ToneTag, useSay } from '../app/kit';
 import { ResultSheet, type ResultDetail } from './ResultSheet';
 
@@ -45,9 +46,9 @@ export const NowStrip: React.FC<{ panchang: PanchangData; minute: number | null 
         <span className="shrink-0 text-base">{right}</span>
       </div>
       <div aria-hidden="true" className="relative h-6">
-        <div className="absolute inset-x-0 top-1.5 h-3 rounded-full bg-white/25" />
-        {day.bad.filter((s) => s.end > from && s.start < to).map((s) => <div key={s.start} className="absolute top-1.5 h-3 rounded-full bg-[#F0487D]" style={span(s)} />)}
-        {day.good.map((s) => <div key={s.start} className="absolute top-1.5 h-3 rounded-full bg-[#4FD69B]" style={span(s)} />)}
+        <div className="absolute inset-x-0 top-2 h-2 rounded-sm bg-white/25" />
+        {day.bad.filter((s) => s.end > from && s.start < to).map((s) => <div key={s.start} className="absolute top-2 h-2 rounded-sm bg-[#FF5C85]" style={span(s)} />)}
+        {day.good.map((s) => <div key={s.start} className="absolute top-2 h-2 rounded-sm bg-go-lit" style={span(s)} />)}
         {minute !== null && minute >= from && minute <= to && <div className="absolute top-0 h-6 w-6 -translate-x-1/2 rounded-full border-[3px] border-ink bg-sun" style={{ left: part(minute) }} />}
       </div>
     </div>
@@ -57,12 +58,13 @@ export const NowStrip: React.FC<{ panchang: PanchangData; minute: number | null 
 export const ProToday: React.FC<{
   panchang: PanchangData;
   date: Date;
+  minute: number | null;
   city: CityLocation;
   onGo: (patch: Partial<AppRouteState>) => void;
   onAddBirth: () => void;
   onChat: () => void;
   onShare: () => void;
-}> = ({ panchang, date, city, onGo, onAddBirth, onChat, onShare }) => {
+}> = ({ panchang, date, minute, city, onGo, onAddBirth, onChat, onShare }) => {
   const { isEn, say, num } = useSay();
   const { profile, kundali, dasha } = useUserProfile();
   const [detail, setDetail] = useState<ResultDetail | null>(null);
@@ -82,16 +84,17 @@ export const ProToday: React.FC<{
   const name = (p: { key: string; nameHi: string }) => (isEn ? PLANET_NAMES_EN[p.key as PlanetKey] : p.nameHi);
 
   return (
-    <div data-pro-today className="flex flex-col gap-3">
+    <div data-pro-today className="flex flex-col gap-4">
+      <DayTimes full panchang={panchang} date={date} minute={minute} title={say('मुहूर्त', 'Muhurat')} onAll={() => onGo({ activeTab: 'panchang', panchangSubView: 'muhurat' })} />
       <div className="grid grid-cols-2 gap-2">
         {facts.map((x) => (
-          <button key={x.k} type="button" onClick={() => onGo({ activeTab: 'panchang' })} className="rounded-[18px] bg-sheet px-3.5 py-2.5 text-left text-text focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun">
-            <span className="block text-[0.9375rem]">{x.k}</span>
+          <button key={x.k} type="button" onClick={() => onGo({ activeTab: 'panchang' })} className="rounded-xl border border-line bg-sheet px-3.5 py-2.5 text-left text-text focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun">
+            <span className="block text-[0.9375rem] text-dim">{x.k}</span>
             <strong className="block text-xl font-bold leading-snug">{x.v}</strong>
-            <span className="block text-[0.9375rem]">{x.n}</span>
+            <span className="block text-[0.9375rem] text-dim">{x.n}</span>
           </button>
         ))}
-        <button type="button" onClick={() => (profile.isDefault ? onAddBirth() : onGo({ activeTab: 'kundali', kundaliSubView: 'dasha-now' }))} className="rounded-[18px] bg-sun px-3.5 py-2.5 text-left text-sun-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-solid">
+        <button type="button" onClick={() => (profile.isDefault ? onAddBirth() : onGo({ activeTab: 'kundali', kundaliSubView: 'dasha-now' }))} className="rounded-xl bg-sun px-3.5 py-2.5 text-left text-sun-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-solid">
           <span className="block text-[0.9375rem]">{say('दशा', 'Dasha')}</span>
           <strong className="block text-xl font-bold leading-snug">{profile.isDefault ? say('जन्म विवरण जोड़ें', 'Add birth details') : say(`${name(maha)} में ${name(antar)}`, `${name(antar)} in ${name(maha)}`)}</strong>
           {!profile.isDefault && <span className="block text-[0.9375rem]">{say('देखें', 'See')}</span>}

@@ -22,21 +22,21 @@ export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void 
         <h1 className="text-[1.625rem] font-bold">{say('थीम', 'Theme')}</h1>
       </header>
 
-      <div aria-hidden="true" className="mb-4 overflow-hidden rounded-[28px] border border-border bg-tint">
+      <div aria-hidden="true" className="mb-4 overflow-hidden rounded-2xl border border-line bg-tint">
         <div className="bg-ink px-5 pt-4 text-white">
           <SunArc from={360} to={1080} bad={[]} good={[{ start: 640, end: 760 }]} mark={690} badColor="#000" label="">
             <span className="text-3xl font-extrabold leading-tight">{say('नमस्ते', 'Hello')}</span>
           </SunArc>
         </div>
         <div className="flex gap-2 p-4">
-          <span className="flex-1 rounded-full bg-solid py-2.5 text-center font-bold text-solid-fg">{say('आज', 'Today')}</span>
-          <span className="flex-1 rounded-full bg-sun py-2.5 text-center font-bold text-sun-fg">{say('पूछें', 'Ask')}</span>
-          <span className="flex-1 rounded-full bg-sheet py-2.5 text-center font-bold text-text">{say('मैं', 'Me')}</span>
+          <span className="flex-1 rounded-xl bg-solid py-2.5 text-center font-bold text-solid-fg">{say('आज', 'Today')}</span>
+          <span className="flex-1 rounded-xl bg-sun py-2.5 text-center font-bold text-sun-fg">{say('पूछें', 'Ask')}</span>
+          <span className="flex-1 rounded-xl bg-sheet py-2.5 text-center font-bold text-text">{say('मैं', 'Me')}</span>
         </div>
       </div>
 
       <div className="flex flex-col gap-4">
-        <section className="rounded-3xl bg-sheet p-4">
+        <section className="rounded-2xl border border-line bg-sheet p-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-xl font-bold">{say('मेरी कुंडली के रंग', 'Colours from my chart')}</h2>
             <Switch checked={auto} disabled={!chart} onCheckedChange={(on) => s.setAutoTheme(on)} aria-label={say('मेरी कुंडली के रंग', 'Colours from my chart')} />
@@ -49,13 +49,13 @@ export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void 
               <p className="text-base leading-snug">{isEn ? chart.reasonEn : chart.reasonHi}</p>
             </>
           ) : (
-            <button type="button" onClick={onAddBirth} className="mt-2 min-h-[44px] rounded-full bg-sun px-5 text-base font-bold text-sun-fg">
+            <button type="button" onClick={onAddBirth} className="mt-2 min-h-[44px] rounded-xl bg-sun px-5 text-base font-bold text-sun-fg">
               {say('जन्म विवरण जोड़ें', 'Add birth details')}
             </button>
           )}
         </section>
 
-        <section className="rounded-3xl bg-sheet p-4">
+        <section className="rounded-2xl border border-line bg-sheet p-4">
           <h2 className="mb-3 text-xl font-bold">{say('या खुद चुनें', 'Or choose one')}</h2>
           <div className="grid grid-cols-3 gap-2.5">
             {ACCENT_PALETTES.map((p) => {
@@ -70,7 +70,7 @@ export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void 
                     triggerHaptic('light');
                     s.setAccentPalette(p.id);
                   }}
-                  className={cn('flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-[20px] border-[3px] px-1 text-center text-base font-semibold leading-tight', on ? 'border-solid' : 'border-transparent bg-tint')}
+                  className={cn('flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-xl border-[3px] px-1 text-center text-base font-semibold leading-tight', on ? 'border-solid' : 'border-transparent bg-tint')}
                 >
                   <span className="relative h-10 w-10 overflow-hidden rounded-full" style={{ backgroundColor: p.swatchLight }} aria-hidden="true">
                     <span className="absolute inset-y-0 right-0 w-1/2" style={{ backgroundColor: p.swatchDark }} />
@@ -83,7 +83,7 @@ export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void 
           </div>
         </section>
 
-        <section className="rounded-3xl bg-sheet p-4">
+        <section className="rounded-2xl border border-line bg-sheet p-4">
           <h2 className="mb-3 text-xl font-bold">{say('रोशनी', 'Brightness')}</h2>
           <div role="group" aria-label={say('रोशनी', 'Brightness')} className="grid grid-cols-3 gap-2">
             {([['light', Sun, 'दिन', 'Light'], ['dark', Moon, 'रात', 'Dark'], ['phone', Monitor, 'फ़ोन जैसी', 'As phone']] as const).map(([id, Icon, hi, en]) => (
@@ -93,7 +93,7 @@ export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void 
                 data-light={id}
                 aria-pressed={light === id}
                 onClick={() => (id === 'phone' ? s.setFollowSystemTheme(true) : s.setThemeMode(id))}
-                className={cn('flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-[18px] text-base font-semibold', light === id ? 'bg-solid text-solid-fg' : 'bg-tint text-text')}
+                className={cn('flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-xl text-base font-semibold', light === id ? 'bg-solid text-solid-fg' : 'bg-tint text-text')}
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
                 {say(hi, en)}
@@ -102,7 +102,7 @@ export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void 
           </div>
         </section>
 
-        <section className="rounded-3xl bg-sheet p-4">
+        <section className="rounded-2xl border border-line bg-sheet p-4">
           <h2 className="mb-3 text-xl font-bold">{say('अक्षर का आकार', 'Text size')}</h2>
             <Pills<TextScaleOption>
               onSheet

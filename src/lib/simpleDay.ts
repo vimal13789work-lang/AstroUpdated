@@ -6,7 +6,7 @@
  * गुलिक जैसे "सामान्य" समय किसी मुहूर्त को नहीं काटते।
  */
 import type { CityLocation } from '../data/indianCities';
-import { calculateVedicPanchang, type PanchangData } from './vedicPanchang';
+import { calculateVedicPanchang, type PanchangData, type TimeWindow } from './vedicPanchang';
 
 export interface Span {
   start: number;
@@ -113,4 +113,49 @@ export function clockWord(min: number, isEn: boolean): string {
   if (isEn) return `${clock(min)} ${h < 12 ? 'AM' : 'PM'}`;
   const part = h < 4 ? 'रात' : h < 12 ? 'सुबह' : h < 16 ? 'दोपहर' : h < 20 ? 'शाम' : 'रात';
   return `${part} ${clock(min)}`;
+}
+
+/* ------------------------------ पहले पन्ने के समय ------------------------------ */
+
+const EN_NAME: Record<string, string> = { 'rahu-kaal': 'Rahu Kaal', yamaganda: 'Yamaganda', gulika: 'Gulika', kulika: 'Kulika', kalavela: 'Kalavela', kantaka: 'Kantaka', ardhayama: 'Ardhaprahara', abhijit: 'Abhijit', vijay: 'Vijay', godhuli: 'Godhuli', brahma: 'Brahma', 'pratah-sandhya': 'Dawn Sandhya', 'sayahna-sandhya': 'Dusk Sandhya', nishita: 'Nishita', 'amrit-kaal': 'Amrit Kaal' };
+const enName = (id: string) => EN_NAME[id] ?? (id.startsWith('bhadra') ? 'Bhadra' : id.startsWith('durmuhurta') ? 'Durmuhurta' : id.startsWith('visha') ? 'Visha Ghati' : id);
+const hiName = (s: string) => s.replace(/ \(विष्टि करण\)| \(वर्ज्य\)/, '').replace(/ (काल|मुहूर्त)$/, '');
+
+export interface DayTime extends Span {
+  id: string;
+  hi: string;
+  en: string;
+  /** avoid = टालें, good = अच्छा, puja = सिर्फ़ पूजा का, neutral = सामान्य */
+  kind: 'avoid' | 'good' | 'puja' | 'neutral';
+  /** शुभ समय का वह हिस्सा जो किसी वर्जित समय में नहीं पड़ता */
+  clean: Span[];
+  /** शुभ समय को सबसे ज़्यादा काटने वाला वर्जित समय */
+  cutBy: { hi: string; en: string } | null;
+  detailHi: string;
+}
+
+/** दिन के सारे समय क्रम से; शुभ समय के साथ यह भी कि वह किस वर्जित समय में दब रहा है */
+export function dayTimes(p: PanchangData): DayTime[] {
+  const { bad } = dayAnswer(p);
+  const base = (w: TimeWindow) => ({ id: w.id, hi: hiName(w.nameHi), en: enName(w.id), start: Math.round(w.startMinutes), end: Math.round(w.endMinutes), detailHi: w.descriptionHi });
+  const avoid = p.ashubhKaals.map((w): DayTime => ({ ...base(w), kind: w.quality === 'samanya' ? 'neutral' : 'avoid', clean: [], cutBy: null }));
+  const good = p.shubhMuhurats.map((w): DayTime => {
+    const t = base(w);
+    const kind = PUJA_ONLY.has(w.id) ? 'puja' : w.quality === 'samanya' ? 'neutral' : 'good';
+    if (kind !== 'good') return { ...t, kind, clean: [{ start: t.start, end: t.end }], cutBy: null };
+    const over = (k: Span) => Math.min(k.end, t.end) - Math.max(k.start, t.start);
+    const top = avoid.filter((k) => k.kind === 'avoid' && over(k) > 0).sort((a, b) => over(b) - over(a))[0];
+    return { ...t, kind, clean: subtractSpans(t, bad).filter((s) => s.end - s.start >= SHORTEST), cutBy: top ? { hi: top.hi, en: top.en } : null };
+  });
+  return [...avoid, ...good].sort((a, b) => a.start - b.start || a.end - b.end);
+}
+
+/** पहले पन्ने पर दिखने वाले समय; राहुकाल और अभिजित सबसे ऊपर अलग से */
+export const isMainTime = (t: DayTime): boolean => /^(rahu-kaal|yamaganda|gulika|bhadra|abhijit|vijay|godhuli)/.test(t.id);
+
+/** 95 मिनट = 1 घंटा 35 मिनट */
+export function lengthWord(min: number, isEn: boolean): string {
+  const [h, m] = [Math.floor(min / 60), Math.round(min % 60)];
+  if (isEn) return [h ? `${h} hr` : '', m || !h ? `${m} min` : ''].filter(Boolean).join(' ');
+  return [h ? `${h} ${h === 1 ? 'घंटा' : 'घंटे'}` : '', m || !h ? `${m} मिनट` : ''].filter(Boolean).join(' ');
 }

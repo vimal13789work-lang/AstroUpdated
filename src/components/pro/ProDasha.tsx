@@ -41,11 +41,11 @@ export const ProDasha: React.FC<{ onGo: (p: Partial<AppRouteState>) => void; onA
 
   return (
     <div data-pro-dasha className="flex flex-col gap-3">
-      <div className="flex gap-1.5 rounded-3xl bg-ink p-3 text-white">
+      <div className="flex gap-1.5 rounded-2xl bg-ink p-3 text-white">
         {near.map((m) => {
           const on = m === near.find((x) => x.planet.key === maha);
           return (
-            <div key={m.planet.key} className={cn('min-w-0 rounded-2xl px-3 py-2.5 leading-tight', on ? 'flex-[1.7] bg-sun text-sun-fg' : 'flex-1 bg-ink-soft')}>
+            <div key={m.planet.key} className={cn('min-w-0 rounded-xl px-3 py-2.5 leading-tight', on ? 'flex-[1.7] bg-sun text-sun-fg' : 'flex-1 bg-ink-soft')}>
               <strong className="block text-lg font-bold">{name(m.planet.key)}</strong>
               <span className="text-[0.9375rem]">{num(on ? say(`${m.startDate.getFullYear()} से ${m.endDate.getFullYear()}`, `${m.startDate.getFullYear()} to ${m.endDate.getFullYear()}`) : say(`${m.endDate.getFullYear()} तक`, `until ${m.endDate.getFullYear()}`))}</span>
             </div>

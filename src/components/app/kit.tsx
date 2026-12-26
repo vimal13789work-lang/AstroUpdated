@@ -8,6 +8,7 @@ import type { RuleTone } from '../../lib/bookRules';
 import { cn } from '../../lib/utils';
 import { triggerHaptic } from '../../lib/uxEnhancements';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '../ui';
+import { featureIcon, hasFeatureIcon } from './featureIcons';
 
 export function useSay() {
   const { languageMode, numeralStyle } = useAppSettings();
@@ -25,12 +26,12 @@ type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { look?: 'solid'
 const LOOK: Record<NonNullable<BtnProps['look']>, string> = {
   solid: 'bg-solid text-solid-fg',
   sun: 'bg-sun text-sun-fg',
-  soft: 'bg-tint text-text',
+  soft: 'border border-line bg-tint text-text',
   white: 'bg-white text-stop-deep',
-  ink: 'bg-ink-soft text-white',
+  ink: 'border border-white/20 bg-ink-soft text-white',
 };
 export const BigButton: React.FC<BtnProps> = ({ look = 'solid', className, children, ...rest }) => (
-  <button type="button" className={cn('w-full min-h-[52px] rounded-full px-5 text-lg font-bold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform motion-reduce:transition-none', LOOK[look], FOCUS, className)} {...rest}>
+  <button type="button" className={cn('w-full min-h-[52px] rounded-xl px-5 text-lg font-bold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform motion-reduce:transition-none', LOOK[look], FOCUS, className)} {...rest}>
     {children}
   </button>
 );
@@ -38,7 +39,7 @@ export const BigButton: React.FC<BtnProps> = ({ look = 'solid', className, child
 /** एक पंक्ति में 2-5 गोल विकल्प */
 export function Pills<T extends string>({ items, value, onChange, label, onInk = false, onSheet = false }: { items: { id: T; label: string }[]; value: T; onChange: (id: T) => void; label: string; onInk?: boolean; onSheet?: boolean }) {
   return (
-    <div role="group" aria-label={label} className="flex gap-2">
+    <div role="group" aria-label={label} className={cn('flex gap-1 rounded-2xl border p-1', onInk ? 'border-white/20 bg-white/10' : onSheet ? 'border-line bg-tint' : 'border-line bg-sheet')}>
       {items.map((x) => {
         const on = x.id === value;
         return (
@@ -50,7 +51,7 @@ export function Pills<T extends string>({ items, value, onChange, label, onInk =
               triggerHaptic('light');
               onChange(x.id);
             }}
-            className={cn('flex-1 min-w-0 min-h-[44px] rounded-full px-2 text-base', FOCUS, on ? (onInk ? 'bg-white text-ink font-bold' : 'bg-solid text-solid-fg font-bold') : onInk ? 'bg-ink-soft text-white font-medium' : onSheet ? 'bg-tint text-text font-medium' : 'bg-sheet text-text font-medium')}
+            className={cn('flex-1 min-w-0 min-h-[44px] rounded-xl px-2 text-base', FOCUS, on ? (onInk ? 'bg-white text-ink font-bold' : 'bg-solid text-solid-fg font-bold') : onInk ? 'text-white font-medium' : 'text-dim font-medium')}
           >
             {x.label}
           </button>
@@ -61,7 +62,7 @@ export function Pills<T extends string>({ items, value, onChange, label, onInk =
 }
 
 export const Panel: React.FC<React.HTMLAttributes<HTMLElement> & { title?: string }> = ({ title, className, children, ...rest }) => (
-  <section className={cn('rounded-3xl bg-sheet text-text px-4 py-3.5', className)} {...rest}>
+  <section className={cn('rounded-2xl border border-line bg-sheet text-text px-4 py-3.5', className)} {...rest}>
     {title && <h2 className="mb-1 text-xl font-bold leading-snug">{title}</h2>}
     {children}
   </section>
@@ -75,15 +76,16 @@ const TONE_WORD: Record<RuleTone, readonly [string, string, string]> = {
 export const ToneTag: React.FC<{ tone: RuleTone }> = ({ tone }) => {
   const { isEn } = useSay();
   const [hi, en, color] = TONE_WORD[tone];
-  return <span className={cn('shrink-0 min-w-[68px] rounded-full px-2.5 py-1 text-center text-[0.9375rem] leading-tight font-bold', color)}>{isEn ? en : hi}</span>;
+  return <span className={cn('shrink-0 min-w-[68px] rounded-md px-2.5 py-1 text-center text-[0.9375rem] leading-tight font-bold', color)}>{isEn ? en : hi}</span>;
 };
 
 /** बड़े बटनों की जाली: विद्याएँ, कैलेंडर, पाठ */
-export const TileGrid: React.FC<{ items: { id: string; label: string; note?: string }[]; onPick: (id: string) => void; color?: string; cols?: 2 | 3 }> = ({ items, onPick, color = 'bg-sheet text-text', cols = 3 }) => (
+export const TileGrid: React.FC<{ items: { id: string; label: string; note?: string }[]; onPick: (id: string) => void; color?: string; cols?: 2 | 3 }> = ({ items, onPick, color = 'border-line bg-sheet text-text', cols = 3 }) => (
   <div className={cn('grid gap-2', items.length === 1 ? 'grid-cols-1' : cols === 3 ? 'grid-cols-3 md:grid-cols-4' : 'grid-cols-2 md:grid-cols-3')}>
     {items.map((x) => (
-      <button key={x.id} type="button" onClick={() => onPick(x.id)} className={cn('min-h-[60px] rounded-[18px] px-2 py-1.5 text-[1.0625rem] leading-tight font-bold flex flex-col items-center justify-center text-center active:scale-[0.97] transition-transform motion-reduce:transition-none', color, FOCUS)}>
-        {x.label}
+      <button key={x.id} type="button" onClick={() => onPick(x.id)} className={cn('min-h-[84px] rounded-xl border px-2 py-2.5 gap-1.5 text-base leading-tight font-semibold flex flex-col items-center justify-center text-center active:scale-[0.97] transition-transform motion-reduce:transition-none', color, FOCUS)}>
+        {hasFeatureIcon(x.id) && React.createElement(featureIcon(x.id), { className: 'h-6 w-6 shrink-0', strokeWidth: 1.8, 'aria-hidden': true })}
+        <span>{x.label}</span>
         {x.note && <span className="text-sm font-medium">{x.note}</span>}
       </button>
     ))}
@@ -137,8 +139,9 @@ export const SunArc: React.FC<{
   night?: boolean;
   badColor: string;
   label: string;
+  className?: string;
   children: React.ReactNode;
-}> = ({ from, to, bad, good = [], mark, night = false, badColor, label, children }) => {
+}> = ({ from, to, bad, good = [], mark, night = false, badColor, label, className, children }) => {
   const part = (m: number) => (m - from) / (to - from);
   const arc = (s: Span) => {
     const [a, b] = [part(s.start), part(s.end)];
@@ -149,13 +152,13 @@ export const SunArc: React.FC<{
   };
   const dot = mark === null || mark === undefined ? null : point(part(mark));
   return (
-    <div className="relative mx-auto w-full max-w-[380px]">
+    <div className={cn('relative mx-auto w-full max-w-[380px]', className)}>
       <svg viewBox="0 0 350 190" className="block w-full" role="img" aria-label={label}>
-        <path d={arc({ start: from, end: to })!} fill="none" stroke="#FFFFFF" strokeOpacity="0.42" strokeWidth="12" strokeLinecap="round" />
-        {bad.map((s) => <path key={s.start} d={arc(s) ?? ''} fill="none" stroke={badColor} strokeWidth="12" />)}
-        {good.map((s) => <path key={s.start} d={arc(s) ?? ''} fill="none" stroke="var(--app-sun)" strokeWidth="18" />)}
-        {dot && <circle cx={dot[0]} cy={dot[1]} r="17" fill={night ? '#E3E8FF' : 'var(--app-sun)'} stroke="#FFFFFF" strokeWidth="4" />}
-        {dot && night && <circle cx={dot[0] + 6} cy={dot[1] - 5} r="10" fill="var(--app-ink)" />}
+        <path d={arc({ start: from, end: to })!} fill="none" stroke="#FFFFFF" strokeOpacity="0.28" strokeWidth="8" strokeLinecap="round" />
+        {bad.map((s) => <path key={s.start} d={arc(s) ?? ''} fill="none" stroke={badColor} strokeWidth="8" />)}
+        {good.map((s) => <path key={s.start} d={arc(s) ?? ''} fill="none" stroke="#4FE0A2" strokeWidth="14" />)}
+        {dot && <circle cx={dot[0]} cy={dot[1]} r="14" fill={night ? '#E3E8FF' : 'var(--app-sun)'} stroke="#FFFFFF" strokeWidth="4" />}
+        {dot && night && <circle cx={dot[0] + 6} cy={dot[1] - 5} r="8" fill="var(--app-ink)" />}
       </svg>
       <div className="absolute inset-x-[15%] top-[34%] flex flex-col items-center text-center">{children}</div>
     </div>

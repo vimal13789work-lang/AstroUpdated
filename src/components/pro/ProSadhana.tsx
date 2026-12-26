@@ -65,7 +65,7 @@ export const ProSadhana: React.FC<{ onGo: (p: Partial<AppRouteState>) => void }>
                 const on = inMala >= i * 2 + 1;
                 return <circle key={i} cx={160 + 142 * Math.cos(a)} cy={160 + 142 * Math.sin(a)} r={on ? 7.5 : 6} fill={on ? 'var(--app-sun)' : 'rgba(255,255,255,0.3)'} />;
               })}
-              <circle cx="160" cy="18" r="11" fill="#F0487D" />
+              <circle cx="160" cy="18" r="11" fill="#FF5C85" />
             </svg>
             <span aria-live="polite" className="relative block text-[6.25rem] font-extrabold leading-none" style={{ fontStretch: '110%' }}>{num(inMala)}</span>
             <span className="relative block text-xl">{num(say('108 में से', 'of 108'))}</span>
@@ -76,11 +76,11 @@ export const ProSadhana: React.FC<{ onGo: (p: Partial<AppRouteState>) => void }>
             <BigButton look="ink" onClick={() => setChoosing(true)}>{say('मंत्र बदलें', 'Change mantra')}</BigButton>
             <BigButton look="ink" onClick={resetJap}>{say('फिर से शुरू', 'Start again')}</BigButton>
           </div>
-          <TileGrid cols={2} items={japaTiles} onPick={goTo(onGo)} color="bg-ink-soft text-white" />
+          <TileGrid cols={2} items={japaTiles} onPick={goTo(onGo)} color="border-white/20 bg-ink-soft text-white" />
         </>
       )}
-      {view === 'read' && <TileGrid items={readTiles.map((t) => { const c = FEATURES.find((f) => f.id === t.id)!.go.bhaktiCategory; return { ...t, note: c && counts[c] ? num(counts[c]) : undefined }; })} onPick={goTo(onGo)} color="bg-sun text-sun-fg" />}
-      {view === 'sankalp' && <TileGrid cols={2} items={resolveTiles} onPick={goTo(onGo)} color="bg-sun text-sun-fg" />}
+      {view === 'read' && <TileGrid items={readTiles.map((t) => { const c = FEATURES.find((f) => f.id === t.id)!.go.bhaktiCategory; return { ...t, note: c && counts[c] ? num(counts[c]) : undefined }; })} onPick={goTo(onGo)} color="border-white/20 bg-ink-soft text-white" />}
+      {view === 'sankalp' && <TileGrid cols={2} items={resolveTiles} onPick={goTo(onGo)} color="border-white/20 bg-ink-soft text-white" />}
 
       <BottomSheet open={choosing} onClose={() => setChoosing(false)} title={say('कौन सा मंत्र?', 'Which mantra?')}>
         {[...SHORT_MANTRAS, { id: FREE, text: say('अपना मंत्र', 'Your own mantra') }].map((m) => (

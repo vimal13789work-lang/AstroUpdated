@@ -13,7 +13,7 @@ export const SimpleAsk: React.FC<{ city: CityLocation }> = ({ city }) => {
       {tarot ? (
         <SimpleTarotCard />
       ) : (
-        <section className="flex items-center gap-4 rounded-[32px] bg-sun px-5 py-[18px] text-sun-fg">
+        <section className="flex items-center gap-4 rounded-2xl bg-sun px-5 py-[18px] text-sun-fg">
           <svg width="76" height="112" viewBox="0 0 84 124" aria-hidden="true" className="shrink-0">
             <rect x="2" y="2" width="80" height="120" rx="12" fill="var(--app-ink)" />
             <rect x="9" y="9" width="66" height="106" rx="7" fill="none" stroke="var(--app-sun)" strokeWidth="2" />
@@ -22,7 +22,7 @@ export const SimpleAsk: React.FC<{ city: CityLocation }> = ({ city }) => {
           </svg>
           <div className="flex flex-col items-start gap-2.5">
             <h2 className="text-[1.375rem] font-bold leading-snug">{say('आज का टैरो', 'Tarot for today')}</h2>
-            <button type="button" onClick={() => setTarot(true)} className="min-h-[48px] rounded-full bg-ink px-6 text-lg font-bold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white">
+            <button type="button" onClick={() => setTarot(true)} className="min-h-[48px] rounded-xl bg-ink px-6 text-lg font-bold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white">
               {say('कार्ड खोलें', 'Open cards')}
             </button>
           </div>

@@ -13,7 +13,7 @@ export const FeatureSearch: React.FC<{ onGo: (p: Partial<AppRouteState>) => void
   const empty = query.trim() === '';
   return (
     <>
-      <label className="flex h-[52px] shrink-0 items-center gap-2.5 rounded-full border-2 border-transparent bg-sheet px-[18px] text-text focus-within:border-solid">
+      <label className="flex h-[52px] shrink-0 items-center gap-2.5 rounded-xl border-2 border-line bg-sheet px-[18px] text-text focus-within:border-solid">
         <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
         <input type="search" autoFocus={autoFocus} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={say('कोई भी पन्ना खोजें', 'Find any page')} placeholder={say('कोई भी पन्ना खोजें', 'Find any page')} className="h-full min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-text/75" />
       </label>
@@ -30,10 +30,10 @@ export const ProTools: React.FC<{ onGo: (p: Partial<AppRouteState>) => void }> =
   const { say } = useSay();
   const go = goTo(onGo);
   const groups = [
-    { title: say('कुंडली से', 'From your chart'), items: useTiles('from-chart'), color: 'bg-sun text-sun-fg' },
-    { title: say('फ़ोटो से', 'From a photo'), items: useTiles('from-photo'), color: 'bg-ink text-white', photo: true },
-    { title: say('सवाल पूछें', 'Ask a question'), items: useTiles('ask'), color: 'bg-stop-soft text-stop-text' },
-    { title: say('देखें और सीखें', 'See and learn'), items: useTiles('explore'), color: 'bg-go-soft text-go-text' },
+    { title: say('कुंडली से', 'From your chart'), items: useTiles('from-chart'), color: 'border-line bg-sheet text-text' },
+    { title: say('फ़ोटो से', 'From a photo'), items: useTiles('from-photo'), color: 'border-line bg-sheet text-text', photo: true },
+    { title: say('सवाल पूछें', 'Ask a question'), items: useTiles('ask'), color: 'border-line bg-sheet text-text' },
+    { title: say('देखें और सीखें', 'See and learn'), items: useTiles('explore'), color: 'border-line bg-sheet text-text' },
   ];
   return (
     <div data-pro-tools className="flex flex-col gap-4">

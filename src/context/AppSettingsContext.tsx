@@ -878,7 +878,7 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
     const themeMetas = document.querySelectorAll('meta[name="theme-color"]');
     themeMetas.forEach((meta) => {
       if (!meta.hasAttribute('media')) {
-        meta.setAttribute('content', themeMode === 'dark' ? '#0C1130' : '#1B2559');
+        meta.setAttribute('content', themeMode === 'dark' ? '#060A1C' : '#111A45');
       }
     });
     try {

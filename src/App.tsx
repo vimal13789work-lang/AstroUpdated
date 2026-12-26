@@ -41,7 +41,8 @@ import {
 import { BackButton } from './components/app/kit';
 import { SettingsHub } from './components/app/SettingsHub';
 import { ThemeScreen } from './components/app/ThemeScreen';
-import { ProDock, ProHeader, dockTabOf } from './components/pro/ProChrome';
+import { useSwipe } from './hooks/useSwipe';
+import { DOCK, ProDock, ProHeader, dockTabOf } from './components/pro/ProChrome';
 import { ProPanchang } from './components/pro/ProPanchang';
 import { NowStrip, ProToday } from './components/pro/ProToday';
 import { ProTools } from './components/pro/ProTools';
@@ -882,6 +883,11 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
     routeState.hub ||
     (routeState.activeTab === 'kundali' && routeState.kundaliSubView === 'dasha-now') ||
     (routeState.activeTab === 'settings' && routeState.settingsSubView === 'theme');
+  /** पहले पन्नों पर स्वाइप = अगला-पिछला टैब; अंदर के पन्ने पर दाएँ स्वाइप = वापस */
+  const mainRef = useRef<HTMLElement>(null);
+  const dockAt = routeState.hub ? DOCK.findIndex((t) => t.id === dockTabOf(routeState.activeTab)) : -1;
+  const dockSide = (i: number) => (DOCK[i] ? { label: languageMode === 'en' ? DOCK[i].en : DOCK[i].hi, go: () => handleSelectTab(DOCK[i].id) } : null);
+  useSwipe(mainRef, routeState.activeTab === 'observatory' ? null : dockAt >= 0 ? { next: dockSide(dockAt + 1), prev: dockSide(dockAt - 1) } : { prev: { label: languageMode === 'en' ? 'Back' : 'वापस', go: goBack } });
   const inkPage = showHub && routeState.activeTab === 'sadhana';
 
   return (
@@ -929,20 +935,21 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
           )}
 
           <main
+            ref={mainRef}
             id="main-content"
             tabIndex={-1}
             className={
               routeState.activeTab === 'observatory'
                 ? 'app-detail flex-1 w-full flex flex-col focus:outline-none'
                 : showHub
-                  ? `flex-1 w-full max-w-[640px] mx-auto focus:outline-none ${routeState.activeTab === 'settings' ? '' : 'px-5 pt-4'}`
+                  ? `flex-1 w-full max-w-[640px] mx-auto focus:outline-none ${routeState.activeTab === 'settings' ? '' : 'px-4 pt-4'}`
                   : `app-detail flex-1 w-full mx-auto px-3 sm:px-5 lg:px-6 pt-4 focus:outline-none ${isPageFullscreen ? 'max-w-none' : 'max-w-7xl'}`
             }
           >
             {showHub ? (
               <Suspense fallback={<WorkspaceLoadingFallback />}>
                 {routeState.activeTab === 'home' ? (
-                  <ProToday panchang={panchang} date={selectedDate} city={selectedCity} onGo={goPage} onAddBirth={addBirth} onChat={() => window.dispatchEvent(new CustomEvent('astropi-toggle-astrologer-chat'))} onShare={() => openShareStudio('panchang', null)} />
+                  <ProToday panchang={panchang} date={selectedDate} minute={isToday ? effectiveNowMinutes : null} city={selectedCity} onGo={goPage} onAddBirth={addBirth} onChat={() => window.dispatchEvent(new CustomEvent('astropi-toggle-astrologer-chat'))} onShare={() => openShareStudio('panchang', null)} />
                 ) : routeState.activeTab === 'panchang' ? (
                   <ProPanchang panchang={panchang} date={selectedDate} city={selectedCity} onDate={setSelectedDate} onGo={goPage} />
                 ) : routeState.activeTab === 'kundali' ? (

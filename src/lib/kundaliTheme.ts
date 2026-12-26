@@ -106,17 +106,19 @@ function themeVars(tones: Tone[], k: number, dark: boolean, highContrast: boolea
     '--color-dark-primary-container': css(0.36, main.c * 0.6, main.h),
     '--color-dark-secondary': css(0.8, second.c * k * 0.7, second.h),
     // नई स्क्रीनों के रंग: गहरी पट्टी (ink), चमकीला साथी (sun), पन्ने की झलक (tint)
-    '--app-ink': css(dark ? 0.27 : 0.29, Math.min(main.c * 0.62, 0.1), main.h),
-    '--app-ink-soft': css(dark ? 0.37 : 0.41, Math.min(main.c * 0.62, 0.1), main.h),
-    '--app-solid': dark ? css(0.92, main.c * 0.2, main.h) : css(0.29, Math.min(main.c * 0.62, 0.1), main.h),
-    '--app-solid-fg': dark ? css(0.24, Math.min(main.c * 0.5, 0.08), main.h) : '#FFFFFF',
-    '--app-text': dark ? '#F4F6FF' : css(0.27, Math.min(main.c * 0.5, 0.08), main.h),
+    '--app-ink': css(0.245, Math.min(main.c * 0.55, 0.085), main.h),
+    '--app-ink-soft': css(dark ? 0.37 : 0.36, Math.min(main.c * 0.62, 0.1), main.h),
+    '--app-solid': dark ? css(0.92, main.c * 0.2, main.h) : css(0.245, Math.min(main.c * 0.55, 0.085), main.h),
+    '--app-solid-fg': dark ? css(0.2, Math.min(main.c * 0.4, 0.06), main.h) : '#FFFFFF',
+    '--app-text': dark ? '#FFFFFF' : css(0.2, Math.min(main.c * 0.35, 0.05), main.h),
+    '--app-dim': dark ? css(0.85, tint(main, 0.3), main.h) : css(0.4, Math.min(main.c * 0.35, 0.05), main.h),
+    '--app-line': dark ? css(0.42, tint(main, 0.3), main.h) : css(0.85, tint(main, 0.2), main.h),
     '--app-sun': css(0.86, Math.min(second.c * k * 0.9, 0.14), second.h),
-    '--app-sun-fg': css(0.27, Math.min(main.c * 0.5, 0.08), main.h),
-    '--app-page': dark ? css(0.17, tint(main, 0.2), main.h) : '#FFFFFF',
-    '--app-canvas': dark ? css(0.17, tint(main, 0.2), main.h) : css(0.955, tint(main, 0.11), main.h),
-    '--app-tint': dark ? css(0.32, tint(main, 0.3), main.h) : css(0.955, tint(main, 0.11), main.h),
-    '--app-card': dark ? css(0.235, tint(main, 0.24), main.h) : '#FFFFFF',
+    '--app-sun-fg': css(0.2, Math.min(main.c * 0.35, 0.05), main.h),
+    '--app-page': dark ? css(0.14, tint(main, 0.18), main.h) : css(0.972, tint(main, 0.07), main.h),
+    '--app-canvas': dark ? css(0.14, tint(main, 0.18), main.h) : css(0.972, tint(main, 0.07), main.h),
+    '--app-tint': dark ? css(0.29, tint(main, 0.28), main.h) : css(0.955, tint(main, 0.11), main.h),
+    '--app-card': dark ? css(0.21, tint(main, 0.22), main.h) : '#FFFFFF',
     '--ui-primary': dark ? css(0.8, main.c * 0.8, main.h) : css(0.47, main.c * 0.95, main.h),
     '--ui-primary-foreground': dark ? css(0.2, main.c * 0.3, main.h) : '#FFFFFF',
     '--ui-ring': css(dark ? 0.8 : 0.6, main.c, main.h),
@@ -128,8 +130,8 @@ function themeVars(tones: Tone[], k: number, dark: boolean, highContrast: boolea
     '--ui-muted': dark ? css(0.255, tint(second, 0.2), second.h) : css(0.955, tint(second, 0.15), second.h),
   });
   if (!highContrast) {
-    vars['--ui-border'] = dark ? css(0.37, tint(second, 0.25), second.h) : css(0.885, tint(second, 0.24), second.h);
-    vars['--ui-input'] = dark ? css(0.42, tint(second, 0.25), second.h) : css(0.84, tint(second, 0.28), second.h);
+    vars['--ui-border'] = dark ? css(0.42, tint(second, 0.25), second.h) : css(0.85, tint(second, 0.24), second.h);
+    vars['--ui-input'] = dark ? css(0.55, tint(second, 0.25), second.h) : css(0.68, tint(second, 0.28), second.h);
   }
   return vars;
 }

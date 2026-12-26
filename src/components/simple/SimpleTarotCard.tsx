@@ -53,7 +53,7 @@ export const SimpleTarotCard: React.FC = () => {
   };
 
   return (
-    <section data-simple-tarot className="rounded-[32px] bg-tint p-4 text-text flex flex-col gap-3">
+    <section data-simple-tarot className="rounded-2xl bg-tint p-4 text-text flex flex-col gap-3">
       <style>{SHUFFLE_CSS}</style>
       <div className="flex items-center justify-between gap-2 min-h-[36px]">
         <h2 className="text-[1.375rem] font-bold">{isEn ? 'Tarot for today' : 'आज का टैरो'}</h2>
@@ -116,12 +116,12 @@ export const SimpleTarotCard: React.FC = () => {
       )}
 
       {picked.length > 0 && (
-        <ul className="flex flex-col divide-y divide-border border-t border-border" aria-live="polite">
+        <ul className="flex flex-col divide-y divide-line border-t border-line" aria-live="polite">
           {picked.map((deckIdx, slot) => {
             const card = deck[deckIdx];
             return (
               <li key={card.id} className="py-2 last:pb-0 flex items-center gap-3 text-base leading-snug">
-                <TarotArt art={card.art} className="w-14 h-[84px] shrink-0 rounded-md border border-border" />
+                <TarotArt art={card.art} className="w-14 h-[84px] shrink-0 rounded-md border border-line" />
                 <div className="min-w-0">
                   <p className={`font-bold ${SLOTS[slot].tone}`}>
                     {isEn ? SLOTS[slot].en : SLOTS[slot].hi}
