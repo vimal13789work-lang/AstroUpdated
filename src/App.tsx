@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
-import type { SadhanaModeId } from './components/bhakti/BhaktiPoojaWorkspace';
+
 import { CityLocation, DEFAULT_CITY, INDIAN_CITIES } from './data/indianCities';
 import { BHAKTI_ENTRIES, BhaktiCategoryId } from './data/bhaktiLibrary';
 import { calculateVedicPanchang } from './lib/vedicPanchang';
@@ -10,12 +10,12 @@ import {
   JyotishSubViewId,
   PanchangSubViewId,
   SettingsSubViewId,
+  applyRoutePatch,
   buildPathFromRoute,
   formatDateParam,
   getWorkspacePageTitle,
   parseDateParam,
   parseLocationToRoute,
-  withoutHiddenViews,
 } from './lib/appRouter';
 import {
   BehaviourCheckInEntry,
@@ -30,23 +30,29 @@ import { AppUpdateNotice } from './components/common/AppUpdateNotice';
 import { UserProfileProvider, useUserProfile } from './context/UserProfileContext';
 import { CloudSyncProvider } from './context/CloudSyncContext';
 import { AmbientAudioProvider, useAmbientAudio } from './context/AmbientAudioContext';
-import { BhavishyaSubViewId, KundaliSubViewId, WorkspaceTabId } from './types/navigation';
-import { AppShellHeader, AppShellSidebar } from './components/AppShellHeader';
+import { BhavishyaSubViewId, KundaliSubViewId, SadhanaModeId, WorkspaceTabId } from './types/navigation';
+import { AppShellSidebar } from './components/AppShellSidebar';
+import { openPreferencesFile, savePreferencesFile } from './components/app/companionFile';
 import {
   DateCityModal,
   QuickJumpModal,
   STORAGE_CUSTOM_GPS_CITY_KEY,
 } from './components/GlobalModals';
-import { HomeDashboard } from './components/HomeDashboard';
+import { BackButton } from './components/app/kit';
+import { SettingsHub } from './components/app/SettingsHub';
+import { ThemeScreen } from './components/app/ThemeScreen';
+import { ProDock, ProHeader, dockTabOf } from './components/pro/ProChrome';
+import { ProPanchang } from './components/pro/ProPanchang';
+import { NowStrip, ProToday } from './components/pro/ProToday';
+import { ProTools } from './components/pro/ProTools';
+import { KundaliAddModal } from './components/kundali/KundaliAddModal';
 import type { GlossaryJumpTarget } from './components/VedicGlossaryModal';
 import type { StudioTemplateMode } from './components/share/VisualShareCardStudio';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { FirebaseErrorBoundary } from './components/FirebaseErrorBoundary';
 import { AmbientAudioMiniBar } from './components/common/AmbientAudioMiniBar';
 import { ToastProvider, useToast } from './context/ToastContext';
-import { ReadingProgressBar } from './components/common/ReadingProgressBar';
 import type { ShortcutActionId } from './components/common/KeyboardShortcutsModal';
-import { WorkspaceBreadcrumbsBar } from './components/common/WorkspaceBreadcrumbsBar';
 import { WorkspaceLoadingFallback } from './components/ui';
 import { getPlanetNameEn } from './lib/dashaTransitionEngine';
 import {
@@ -57,7 +63,11 @@ import {
   triggerHaptic, getPreferredScrollBehavior } from './lib/uxEnhancements';
 import type { UpgradeCatalogItem } from './data/upgradesCatalog250';
 
-const SimpleHome = lazy(() => import('./components/simple/SimpleHome'));
+const SimpleApp = lazy(() => import('./components/simple/SimpleApp'));
+const ProKundali = lazy(() => import('./components/pro/ProKundali').then((m) => ({ default: m.ProKundali })));
+const ProDasha = lazy(() => import('./components/pro/ProDasha').then((m) => ({ default: m.ProDasha })));
+const ProSadhana = lazy(() => import('./components/pro/ProSadhana').then((m) => ({ default: m.ProSadhana })));
+const HomeDashboard = lazy(() => import('./components/HomeDashboard').then((m) => ({ default: m.HomeDashboard })));
 
 // Route-level code splitting so Home loads fast without downloading Three.js, D3, or secondary workspaces upfront
 const PanchangWorkspace = lazy(() =>
@@ -233,8 +243,8 @@ const FloatingScrollTopButton: React.FC<{
       title={languageMode === 'en' ? `Back to top (${clampedPct}%)` : `शीर्ष पर जाएँ (${clampedPct}%)`}
       className={`fixed ${
         isPlaying
-          ? 'bottom-[calc(142px+env(safe-area-inset-bottom))] md:bottom-5'
-          : 'bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-5'
+          ? 'bottom-[calc(158px+env(safe-area-inset-bottom))] md:bottom-5'
+          : 'bottom-[calc(92px+env(safe-area-inset-bottom))] md:bottom-5'
       } ${leftOffsetClass} z-[35] w-11 h-11 rounded-full bg-light-surface-container-lowest/95 dark:bg-dark-surface-container/95 text-amber-700 dark:text-amber-300 shadow-lg shadow-orange-500/20 border border-amber-300/70 dark:border-amber-500/40 hover:scale-105 active:scale-95 transition-transform motion-reduce:transition-none inline-flex items-center justify-center print:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60`}
     >
       <svg
@@ -283,9 +293,8 @@ interface InnerAppProps {
   setSelectedCity: (city: CityLocation) => void;
   customTimeMinutes: number | null;
   setCustomTimeMinutes: (minutes: number | null) => void;
-  onOpenCloudSettings: () => void;
-  effectiveMode: 'simple' | 'advanced';
   onSwitchToSimple: () => void;
+  startUnverified: boolean;
 }
 
 const AstroPiShell: React.FC<InnerAppProps> = ({
@@ -297,9 +306,8 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
   setSelectedCity,
   customTimeMinutes,
   setCustomTimeMinutes,
-  onOpenCloudSettings,
-  effectiveMode,
   onSwitchToSimple,
+  startUnverified,
 }) => {
   const {
     languageMode,
@@ -313,8 +321,13 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
     toggleZenReading,
     toggleNumeralStyle,
     astroEngineRevision,
+    uiMode,
+    toggleUiMode,
   } = useAppSettings();
-  const { dasha, kundali, setIsProfileEditorOpen } = useUserProfile();
+  const { dasha, profile, setIsProfileEditorOpen } = useUserProfile();
+  const [birthForm, setBirthForm] = useState(false);
+  const [unverifiedStart, setUnverifiedStart] = useState(startUnverified);
+  const addBirth = useCallback(() => setBirthForm(true), []);
   const { showToast } = useToast();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
@@ -602,7 +615,6 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
   }, [selectedDate, selectedCity, astroEngineRevision]);
 
   // Old "मन" links for tools that moved: send them to their new home (साधना / भविष्य विद्या).
-  const [sadhanaModeRequest, setSadhanaModeRequest] = useState<SadhanaModeId | null>(null);
   useEffect(() => {
     if (routeState.activeTab !== 'mann' && routeState.activeTab !== 'jyotish') return;
     const moved = MOVED_MANN_VIEWS[routeState.jyotishSubView];
@@ -613,8 +625,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
       updateRoute({ activeTab: 'mann', jyotishSubView: 'behaviour-hub' });
       setGlossaryOpen(true);
     } else {
-      setSadhanaModeRequest(moved);
-      updateRoute({ activeTab: 'sadhana' });
+      updateRoute({ activeTab: 'sadhana', sadhanaMode: moved });
     }
   }, [routeState.activeTab, routeState.jyotishSubView, updateRoute]);
 
@@ -729,15 +740,33 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
             tracker: 'tracker',
           };
           if (modeMap[subView]) {
-            setSadhanaModeRequest(modeMap[subView]);
+            patch.sadhanaMode = modeMap[subView];
           }
         }
       }
       updateRoute(patch);
-      const savedY = subView ? 0 : (scrollByTabRef.current[tab] ?? 0);
+      const savedY = subView || routeState.activeTab === tab ? 0 : (scrollByTabRef.current[tab] ?? 0);
       window.requestAnimationFrame(() => {
         window.scrollTo({ top: savedY, behavior: 'auto' });
       });
+    },
+    [routeState.activeTab, updateRoute]
+  );
+
+  /** अंदर के पन्ने से वापस: ऐप में ही पीछे कुछ हो तो वहीं, नहीं तो उस टैब का पहला पन्ना */
+  const goBack = useCallback(() => {
+    if ((window.history.state as { inApp?: boolean } | null)?.inApp) window.history.back();
+    else {
+      const home = dockTabOf(routeState.activeTab) ?? 'home';
+      updateRoute({ activeTab: routeState.activeTab === 'settings' && !routeState.hub ? 'settings' : home, hub: true });
+    }
+  }, [routeState.activeTab, routeState.hub, updateRoute]);
+
+  const goPage = useCallback(
+    (patch: Partial<AppRouteState>) => {
+      scrollByTabRef.current[routeState.activeTab] = window.scrollY;
+      updateRoute(patch);
+      window.requestAnimationFrame(() => window.scrollTo(0, 0));
     },
     [routeState.activeTab, updateRoute]
   );
@@ -847,22 +876,20 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
     setBehaviourLogs(deleteBehaviourCheckIn(id));
   }, []);
 
+  const isToday = getDateKey(selectedDate) === getTodayDateKey();
+  /** नया पहला पन्ना, या उसी ढंग के दो अंदर वाले पन्ने (दशा, थीम) */
+  const showHub =
+    routeState.hub ||
+    (routeState.activeTab === 'kundali' && routeState.kundaliSubView === 'dasha-now') ||
+    (routeState.activeTab === 'settings' && routeState.settingsSubView === 'theme');
+  const inkPage = showHub && routeState.activeTab === 'sadhana';
+
   return (
     <AmbientAudioProvider behaviourLogs={behaviourLogs} selectedDate={selectedDate}>
-      <div className="min-h-[100dvh] flex bg-background text-foreground vedic-cosmic-bg transition-colors duration-300">
+      <div className={`min-h-[100dvh] flex text-foreground ${inkPage ? 'bg-ink' : 'bg-canvas'} transition-colors duration-300`}>
         {/* Desktop Collapsible Sidebar & Tablet Icon Rail */}
         {!isPageFullscreen && (
-          <AppShellSidebar
-            activeTab={routeState.activeTab}
-            onSelectTab={handleSelectTab}
-            languageMode={languageMode}
-            panchang={panchang}
-            collapsed={sidebarCollapsed}
-            onToggleCollapsed={toggleSidebarCollapsed}
-            onOpenDateCity={() => setDateCityOpen(true)}
-            city={selectedCity}
-            selectedDate={selectedDate}
-          />
+          <AppShellSidebar activeTab={routeState.activeTab} collapsed={sidebarCollapsed} onToggleCollapsed={toggleSidebarCollapsed} onGo={goPage} />
         )}
 
         {/* Right Primary Column: Sticky Topbar + Workspace Canvas */}
@@ -870,7 +897,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
           className={`flex-1 min-w-0 flex flex-col ${
             isPageFullscreen
               ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-4'
-              : 'pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-10'
+              : 'pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10'
           }`}
         >
           <a href="#main-content" className="skip-to-main">
@@ -879,63 +906,97 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
           <div className="sr-only" aria-live="polite" aria-atomic="true">
             {pageMeta.sectionLabel} — {pageMeta.subLabel}
           </div>
-          <ReadingProgressBar hidden={routeState.activeTab === 'observatory'} />
-
-          <AppShellHeader
-            activeTab={routeState.activeTab}
-            onSelectTab={handleSelectTab}
-            city={selectedCity}
-            selectedDate={selectedDate}
-            customTimeMinutes={customTimeMinutes}
-            onClearCustomTime={() => setCustomTimeMinutes(null)}
-            languageMode={languageMode}
-            onCycleLanguage={cycleLanguageMode}
-            isDarkMode={isDarkMode}
-            onToggleTheme={toggleThemeMode}
-            onOpenDateCity={() => setDateCityOpen(true)}
-            onOpenQuickJump={() => setQuickJumpOpen(true)}
-            onOpenShareStudio={() => openShareStudio('panchang', null)}
-            onOpenGlossary={() => setGlossaryOpen(true)}
-            onOpenShortcuts={() => setShortcutsOpen(true)}
-            onOpenUpgrades={() => setUpgradesOpen(true)}
-            onOpenCloudSettings={onOpenCloudSettings}
-            onOpenWhatsAppBulletin={() => setWhatsAppModalOpen(true)}
-            panchang={panchang}
-            onShiftDate={handleShiftDate}
-            onResetToday={() => {
-              setSelectedDate(new Date());
-              setCustomTimeMinutes(null);
-            }}
-            sidebarCollapsed={sidebarCollapsed}
-            onToggleSidebarCollapsed={toggleSidebarCollapsed}
-            effectiveMode={effectiveMode}
-            onSwitchToSimple={onSwitchToSimple}
-          />
+          {routeState.activeTab !== 'settings' && !isPageFullscreen && (
+            <ProHeader
+              route={routeState}
+              date={selectedDate}
+              isToday={isToday && customTimeMinutes === null}
+              city={selectedCity}
+              onBack={goBack}
+              onGo={goPage}
+              onShiftDate={(days) => {
+                if (days !== 0) return handleShiftDate(days);
+                setSelectedDate(new Date());
+                setCustomTimeMinutes(null);
+              }}
+              onOpenDateCity={() => setDateCityOpen(true)}
+              onOpenSettings={() => goPage({ activeTab: 'settings' })}
+            >
+              {routeState.hub && routeState.activeTab === 'home' && (
+                <NowStrip panchang={panchang} minute={isToday ? effectiveNowMinutes : null} />
+              )}
+            </ProHeader>
+          )}
 
           <main
             id="main-content"
             tabIndex={-1}
             className={
               routeState.activeTab === 'observatory'
-                ? 'flex-1 w-full flex flex-col focus:outline-none'
-                : isPageFullscreen
-                  ? 'flex-1 w-full max-w-none mx-auto px-3 sm:px-5 lg:px-6 pt-3 focus:outline-none'
-                  : 'flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 lg:px-6 pt-4 lg:pt-6 focus:outline-none'
+                ? 'app-detail flex-1 w-full flex flex-col focus:outline-none'
+                : showHub
+                  ? `flex-1 w-full max-w-[640px] mx-auto focus:outline-none ${routeState.activeTab === 'settings' ? '' : 'px-5 pt-4'}`
+                  : `app-detail flex-1 w-full mx-auto px-3 sm:px-5 lg:px-6 pt-4 focus:outline-none ${isPageFullscreen ? 'max-w-none' : 'max-w-7xl'}`
             }
           >
-            <WorkspaceBreadcrumbsBar
-              sectionLabel={pageMeta.sectionLabel}
-              subLabel={pageMeta.subLabel}
-              activeTab={routeState.activeTab}
-              activeProfileName={kundali.name.trim() || undefined}
-              recentViews={recentViews}
-              languageMode={languageMode}
-              onGoHome={() => handleSelectTab('home')}
-              onJumpRecent={(item) => handleSelectTab(item.tab, item.subView)}
-              onOpenUpgrades={() => setUpgradesOpen(true)}
-            />
-
-            {routeState.activeTab === 'home' ? (
+            {showHub ? (
+              <Suspense fallback={<WorkspaceLoadingFallback />}>
+                {routeState.activeTab === 'home' ? (
+                  <ProToday panchang={panchang} date={selectedDate} city={selectedCity} onGo={goPage} onAddBirth={addBirth} onChat={() => window.dispatchEvent(new CustomEvent('astropi-toggle-astrologer-chat'))} onShare={() => openShareStudio('panchang', null)} />
+                ) : routeState.activeTab === 'panchang' ? (
+                  <ProPanchang panchang={panchang} date={selectedDate} city={selectedCity} onDate={setSelectedDate} onGo={goPage} />
+                ) : routeState.activeTab === 'kundali' ? (
+                  routeState.hub ? (
+                    <ProKundali date={selectedDate} city={selectedCity} onGo={goPage} onAddBirth={addBirth} />
+                  ) : (
+                    <ProDasha onGo={goPage} onAddBirth={addBirth} />
+                  )
+                ) : routeState.activeTab === 'bhavishya' ? (
+                  <ProTools onGo={goPage} />
+                ) : routeState.activeTab === 'sadhana' ? (
+                  <ProSadhana onGo={goPage} />
+                ) : routeState.hub ? (
+                  <SettingsHub
+                    mode="pro"
+                    onMode={(m) => m === 'simple' && onSwitchToSimple()}
+                    onBack={goBack}
+                    city={selectedCity}
+                    onCity={setSelectedCity}
+                    onOpen={(settingsSubView) => {
+                      setUnverifiedStart(false);
+                      goPage({ activeTab: 'settings', settingsSubView });
+                    }}
+                    onOpenUnverified={() => {
+                      setUnverifiedStart(true);
+                      goPage({ activeTab: 'settings', settingsSubView: 'general' });
+                    }}
+                    extra={[
+                      { label: languageMode === 'en' ? 'Share card' : 'शेयर कार्ड', onClick: () => openShareStudio('panchang', null) },
+                      { label: languageMode === 'en' ? 'Morning message for WhatsApp' : 'व्हाट्सऐप का सुबह वाला संदेश', onClick: () => setWhatsAppModalOpen(true) },
+                      { label: languageMode === 'en' ? `Extra depth: ${uiMode === 'expert' ? 'on' : 'off'}` : `और गहराई: ${uiMode === 'expert' ? 'चालू' : 'बंद'}`, onClick: toggleUiMode },
+                      { label: languageMode === 'en' ? 'Dashboard layout' : 'डैशबोर्ड की सजावट', onClick: () => goPage({ activeTab: 'settings', settingsSubView: 'homepage' }) },
+                      { label: languageMode === 'en' ? 'Glossary' : 'शब्दकोश', onClick: () => setGlossaryOpen(true) },
+                      { label: languageMode === 'en' ? 'Save my preferences to a file' : 'मेरी पसंद फ़ाइल में सहेजें', onClick: savePreferencesFile },
+                      {
+                        label: languageMode === 'en' ? 'Bring preferences from a file' : 'फ़ाइल से पसंद वापस लाएँ',
+                        onClick: () =>
+                          openPreferencesFile((res) => {
+                            const en = languageMode === 'en';
+                            if ('count' in res) {
+                              showToast(en ? `${res.count} preferences are back. Reloading.` : `${res.count} पसंद वापस आ गईं। ऐप दोबारा खुल रही है।`, { tone: 'success' });
+                              window.setTimeout(() => window.location.reload(), 1200);
+                            } else showToast(res.error === 'size' ? (en ? 'The file is over 5 MB. Choose the AstroPI settings file.' : 'फ़ाइल 5 MB से बड़ी है। AstroPI की सेटिंग वाली फ़ाइल चुनें।') : en ? 'This is not an AstroPI settings file.' : 'यह AstroPI की सेटिंग वाली फ़ाइल नहीं है।', { tone: 'warning' });
+                          }),
+                      },
+                      { label: languageMode === 'en' ? 'List of improvements' : 'सुधारों की सूची', onClick: () => setUpgradesOpen(true) },
+                    ]}
+                  />
+                ) : (
+                  <ThemeScreen onBack={goBack} onAddBirth={addBirth} />
+                )}
+              </Suspense>
+            ) : routeState.activeTab === 'home' ? (
+              <Suspense fallback={<WorkspaceLoadingFallback />}>
               <HomeDashboard
                 panchang={panchang}
                 selectedDate={selectedDate}
@@ -963,6 +1024,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
                 recentViews={recentViews}
                 onOpenUpgrades={() => setUpgradesOpen(true)}
               />
+              </Suspense>
             ) : (
               <Suspense fallback={<WorkspaceLoadingFallback />}>
                 {routeState.activeTab === 'panchang' ? (
@@ -1047,7 +1109,8 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
                     panchang={panchang}
                     languageMode={languageMode}
                     selectedDate={selectedDate}
-                    requestedMode={sadhanaModeRequest}
+                    requestedMode={routeState.sadhanaMode}
+                    onModeChange={(sadhanaMode) => updateRoute({ activeTab: 'sadhana', sadhanaMode })}
                     routeCategory={routeState.bhaktiCategory}
                     routeEntryId={routeState.bhaktiEntryId}
                     onRouteChange={(category: BhaktiCategoryId, entryId: string | null) =>
@@ -1078,7 +1141,10 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
                     }}
                   />
                 ) : (
+                  <>
+                  <BackButton onClick={goBack} className="mb-1 ml-0 text-text" />
                   <SettingsWorkspace
+                    startUnverified={unverifiedStart}
                     panchang={panchang}
                     selectedDate={selectedDate}
                     onSelectDate={setSelectedDate}
@@ -1086,7 +1152,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
                     onSelectCity={setSelectedCity}
                     languageMode={languageMode}
                     onOpenShareStudio={() => openShareStudio('panchang', null)}
-                    initialSubTab={routeState.settingsSubView}
+                    initialSubTab={routeState.settingsSubView === 'theme' ? 'general' : routeState.settingsSubView}
                     onChangeSubTab={(tab: SettingsSubViewId) =>
                       updateRoute({ activeTab: 'settings', settingsSubView: tab })
                     }
@@ -1099,6 +1165,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
                       onDeleteBehaviourLog: handleDeleteBehaviourLog,
                     }}
                   />
+                  </>
                 )}
               </Suspense>
             )}
@@ -1257,10 +1324,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
 
           <FloatingAstrologerChatDrawer
             panchang={panchang}
-            isHidden={
-              routeState.activeTab === 'kundali' &&
-              routeState.kundaliSubView === 'acharya-qa'
-            }
+            isHidden={showHub || (routeState.activeTab === 'kundali' && routeState.kundaliSubView === 'acharya-qa')}
           />
         </Suspense>
 
@@ -1279,6 +1343,8 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         />
 
         <OfflineIndicator languageMode={languageMode} />
+        {!isPageFullscreen && <ProDock active={routeState.activeTab} onTab={(tab) => handleSelectTab(tab)} onInk={inkPage} />}
+        <KundaliAddModal isOpen={birthForm} initialMode={profile.isDefault ? 'single' : 'edit'} languageMode={languageMode} onClose={() => setBirthForm(false)} />
       </div>
     </AmbientAudioProvider>
   );
@@ -1299,7 +1365,6 @@ interface AppModeRouterProps {
   handleSelectCity: (city: CityLocation) => void;
   customTimeMinutes: number | null;
   setCustomTimeMinutes: (minutes: number | null) => void;
-  handleOpenCloudSettings: () => void;
   initialWasDeepLink: boolean;
 }
 
@@ -1312,7 +1377,6 @@ const AppModeRouter: React.FC<AppModeRouterProps> = ({
   handleSelectCity,
   customTimeMinutes,
   setCustomTimeMinutes,
-  handleOpenCloudSettings,
   initialWasDeepLink,
 }) => {
   const { appMode, setAppMode } = useAppSettings();
@@ -1325,32 +1389,30 @@ const AppModeRouter: React.FC<AppModeRouterProps> = ({
     setAppMode('advanced');
   }, [setAppMode]);
 
-  const handleOpenBhavishyaSubViewFromHome = useCallback(
-    (subView: BhavishyaSubViewId) => {
-      setDeepLinkOverride(false);
-      setAppMode('advanced');
-      updateRoute({ activeTab: 'bhavishya', bhavishyaSubView: subView });
+  const [startUnverified, setStartUnverified] = useState(false);
+  const handleOpenPro = useCallback(
+    (patch?: Partial<AppRouteState>, unverified = false) => {
+      setStartUnverified(unverified);
+      // सरल मोड के #ask जैसे पते प्रो में न रहें
+      window.history.pushState({ inApp: true }, '', window.location.pathname + window.location.search);
+      handleSwitchToAdvanced();
+      updateRoute(patch ?? { activeTab: 'home' });
+      window.scrollTo(0, 0);
     },
-    [setAppMode, updateRoute]
+    [handleSwitchToAdvanced, updateRoute]
   );
 
   const handleSwitchToSimple = useCallback(() => {
     setDeepLinkOverride(false);
     setAppMode('simple');
-    if (routeState.activeTab !== 'home') {
-      updateRoute({ activeTab: 'home' });
-    }
-  }, [setAppMode, routeState.activeTab, updateRoute]);
+    updateRoute({ activeTab: 'home' });
+    window.scrollTo(0, 0);
+  }, [setAppMode, updateRoute]);
 
   if (effectiveMode === 'simple') {
     return (
       <Suspense fallback={<WorkspaceLoadingFallback />}>
-        <SimpleHome
-          currentCity={selectedCity}
-          onSelectCity={handleSelectCity}
-          onSwitchToAdvanced={handleSwitchToAdvanced}
-          onOpenBhavishyaSubView={handleOpenBhavishyaSubViewFromHome}
-        />
+<SimpleApp city={selectedCity} onCity={handleSelectCity} onPro={handleOpenPro} />
       </Suspense>
     );
   }
@@ -1365,9 +1427,8 @@ const AppModeRouter: React.FC<AppModeRouterProps> = ({
       setSelectedCity={handleSelectCity}
       customTimeMinutes={customTimeMinutes}
       setCustomTimeMinutes={setCustomTimeMinutes}
-      onOpenCloudSettings={handleOpenCloudSettings}
-      effectiveMode={effectiveMode}
       onSwitchToSimple={handleSwitchToSimple}
+      startUnverified={startUnverified}
     />
   );
 };
@@ -1407,7 +1468,7 @@ export default function App() {
   const didMountUrlSyncRef = useRef(false);
 
   const updateRoute = useCallback((patch: Partial<AppRouteState>) => {
-    setRouteState((prev) => withoutHiddenViews({ ...prev, ...patch }));
+    setRouteState((prev) => applyRoutePatch(prev, patch));
   }, []);
 
   useEffect(() => {
@@ -1425,9 +1486,9 @@ export default function App() {
     if (targetUrl !== currentUrl) {
       try {
         if (!didMountUrlSyncRef.current) {
-          window.history.replaceState(null, '', targetUrl);
+          window.history.replaceState(window.history.state, '', targetUrl);
         } else {
-          window.history.pushState(null, '', targetUrl);
+          window.history.pushState({ inApp: true }, '', targetUrl);
         }
       } catch {
         // Ignore History API errors inside restricted iframe sandboxes
@@ -1481,10 +1542,6 @@ export default function App() {
     }
   }, []);
 
-  const handleOpenCloudSettings = useCallback(() => {
-    updateRoute({ activeTab: 'settings', settingsSubView: 'data-pwa' });
-  }, [updateRoute]);
-
   return (
     <FirebaseErrorBoundary>
       <ToastProvider>
@@ -1505,7 +1562,6 @@ export default function App() {
                 handleSelectCity={handleSelectCity}
                 customTimeMinutes={customTimeMinutes}
                 setCustomTimeMinutes={setCustomTimeMinutes}
-                handleOpenCloudSettings={handleOpenCloudSettings}
                 initialWasDeepLink={initialWasDeepLink}
               />
             </UserProfileProvider>

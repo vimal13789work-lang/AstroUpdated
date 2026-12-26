@@ -72,7 +72,7 @@ export function collectKundaliPlainItems(params: {
 
 export const PLAIN_TONE_HEX: Record<PlainTone, string> = { good: '#1B6B46', mixed: '#B45309', care: '#9F2B2B' };
 
-const SANS = '"Noto Sans Devanagari", sans-serif';
+const SANS = '"Anek Devanagari Variable", sans-serif';
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   const lines: string[] = [];

@@ -43,6 +43,7 @@ import {
   triggerHaptic,
 } from '../../lib/uxEnhancements';
 import { MotionSubTabBar } from '../ui';
+import type { SadhanaModeId } from '../../types/navigation';
 
 const STORAGE_BHAKTI_FAVS_KEY = 'surya_panchang_bhakti_favorites_v1';
 const STORAGE_BHAKTI_FONT_KEY = 'surya_panchang_bhakti_fontsize_v1';
@@ -169,19 +170,8 @@ interface BhaktiPoojaWorkspaceProps {
   selectedDate?: Date;
   /** Open a specific section (e.g. from an old "मन" link). */
   requestedMode?: SadhanaModeId | null;
+  onModeChange?: (mode: SadhanaModeId) => void;
 }
-
-export type SadhanaModeId =
-  | 'library'
-  | 'katha'
-  | 'shastra'
-  | 'prashnavali'
-  | 'mala'
-  | 'mantra-rituals'
-  | 'yantra'
-  | 'sankalp'
-  | 'anushthan'
-  | 'tracker';
 
 /** 10 Sadhana sections in 3 simple groups. */
 const SADHANA_GROUPS: {
@@ -316,6 +306,7 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
   onRouteChange,
   selectedDate,
   requestedMode,
+  onModeChange,
 }) => {
   const isEn = languageMode === 'en';
   const { showToast } = useToast();
@@ -372,9 +363,13 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
   const [copiedEntry, setCopiedEntry] = useState<boolean>(false);
   const [activeManualStanza, setActiveManualStanza] = useState<number | null>(null);
   const [checkedSamagri, setCheckedSamagri] = useState<Record<string, boolean>>({});
-  const [workspaceMode, setWorkspaceMode] = useState<SadhanaModeId>(allowedMode(requestedMode ?? 'library'));
+  const [workspaceMode, setModeState] = useState<SadhanaModeId>(allowedMode(requestedMode ?? 'library'));
+  const setWorkspaceMode = (mode: SadhanaModeId) => {
+    setModeState(mode);
+    onModeChange?.(mode);
+  };
   useEffect(() => {
-    if (requestedMode) setWorkspaceMode(allowedMode(requestedMode));
+    if (requestedMode) setModeState(allowedMode(requestedMode));
   }, [requestedMode]);
   const activeSadhanaGroup = findSadhanaGroup(workspaceMode);
 
@@ -850,6 +845,7 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
         <section className="flex flex-col gap-3 rounded-2xl border border-amber-200/80 dark:border-amber-800/50 bg-gradient-to-br from-amber-50/85 via-white to-rose-50/75 dark:from-amber-950/30 dark:via-dark-surface-container-low dark:to-rose-950/20 p-3.5 shadow-xs">
           {/* Step 1: pick a group (3) — Step 2: pick a section inside it */}
           <MotionSubTabBar
+            className="ws-nav"
             layoutId="bhakti-group-subtabs"
             ariaLabel={isEn ? 'Sadhana groups' : 'साधना समूह'}
             accent="rose"
@@ -866,6 +862,7 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
             }))}
           />
           <MotionSubTabBar
+            className="ws-nav"
             layoutId="bhakti-mode-subtabs"
             ariaLabel={isEn ? 'Sadhana sections' : 'साधना अनुभाग'}
             accent="amber"

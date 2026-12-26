@@ -1011,7 +1011,7 @@ export function renderPalmOverlayCanvas(
   if (options.showMounts) {
     ctx.save();
     const fontSize = Math.max(11, Math.round(w / 38));
-    ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif`;
+    ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", "Anek Devanagari Variable", system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 

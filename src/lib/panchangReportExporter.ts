@@ -27,8 +27,8 @@ const PAGE_H = 2339;
 const MARGIN_X = 76;
 const CONTENT_W = PAGE_W - MARGIN_X * 2;
 
-const FONT_DISPLAY = '"Tiro Devanagari Hindi", "Noto Sans Devanagari", serif';
-const FONT_SANS = '"Noto Sans Devanagari", sans-serif';
+const FONT_DISPLAY = '"Tiro Devanagari Hindi", "Anek Devanagari Variable", serif';
+const FONT_SANS = '"Anek Devanagari Variable", sans-serif';
 const FONT_MONO = '"IBM Plex Mono", monospace';
 
 function drawRoundedRect(

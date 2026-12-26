@@ -49,10 +49,11 @@ import {
   setSelectedAstroEngineTier,
 } from '../lib/swissEphManager';
 
-import type {
-  AccentPaletteId,
-  ReadingComfortId,
-  UiDensityId,
+import {
+  ACCENT_PALETTE_IDS,
+  type AccentPaletteId,
+  type ReadingComfortId,
+  type UiDensityId,
 } from '../lib/uxEnhancements';
 import {
   type AyanamsaSystem,
@@ -91,6 +92,7 @@ const STORAGE_APP_SETTINGS_KEY = 'surya_panchang_app_settings_v1';
 const STORAGE_HOMEPAGE_CONFIG_KEY = 'surya_panchang_homepage_config_v2';
 const STORAGE_LEGACY_HOMEPAGE_KEY = 'surya_panchang_homepage_config_v1';
 const STORAGE_THEME_KEY = 'surya_panchang_theme_v1';
+const STORAGE_FOLLOW_SYSTEM_KEY = 'ui.followSystemTheme';
 const STORAGE_LANGUAGE_KEY = 'surya_panchang_language_v1';
 const STORAGE_TEXT_SCALE_KEY = 'ui.textScale';
 const STORAGE_UI_MODE_KEY = 'ui.mode';
@@ -117,7 +119,19 @@ const DEFAULT_SETTINGS: AppConnectionSettings = {
   onlineManualOnly: false,
 };
 
+const systemTheme = (): AppThemeMode =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+function loadFollowSystemTheme(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_FOLLOW_SYSTEM_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 function loadInitialTheme(): AppThemeMode {
+  if (loadFollowSystemTheme()) return systemTheme();
   try {
     const raw = localStorage.getItem(STORAGE_THEME_KEY);
     if (raw === 'dark' || raw === 'light') return raw;
@@ -207,7 +221,8 @@ function loadInitialAutoTheme(): boolean {
 function loadInitialAccentPalette(): AccentPaletteId {
   try {
     const raw = localStorage.getItem(STORAGE_ACCENT_PALETTE_KEY);
-    if (raw === 'indigo' || raw === 'emerald' || raw === 'saffron') return raw;
+    const known = ACCENT_PALETTE_IDS.find((id) => id === raw);
+    if (known) return known;
   } catch {
     // ignore
   }
@@ -328,6 +343,9 @@ interface AppSettingsContextValue {
   themeMode: AppThemeMode;
   isDarkMode: boolean;
   setThemeMode: (theme: AppThemeMode) => void;
+  /** फ़ोन का लाइट/डार्क ही ऐप का भी */
+  followSystemTheme: boolean;
+  setFollowSystemTheme: (on: boolean) => void;
   toggleThemeMode: () => void;
   languageMode: AppLanguageMode;
   setLanguageMode: (lang: AppLanguageMode) => void;
@@ -462,6 +480,7 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
     loadInitialNarrationStyle()
   );
   const [autoTheme, setAutoTheme] = useState<boolean>(loadInitialAutoTheme);
+  const [followSystemTheme, setFollowSystemThemeState] = useState<boolean>(loadFollowSystemTheme);
   const [accentPalette, setAccentPaletteState] = useState<AccentPaletteId>(() =>
     loadInitialAccentPalette()
   );
@@ -859,7 +878,7 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
     const themeMetas = document.querySelectorAll('meta[name="theme-color"]');
     themeMetas.forEach((meta) => {
       if (!meta.hasAttribute('media')) {
-        meta.setAttribute('content', themeMode === 'dark' ? '#0B0D1C' : '#FFFBF4');
+        meta.setAttribute('content', themeMode === 'dark' ? '#0C1130' : '#1B2559');
       }
     });
     try {
@@ -1123,10 +1142,30 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   }, []);
 
   const setThemeMode = useCallback((theme: AppThemeMode) => {
+    setFollowSystemThemeState(false);
     setThemeModeState(theme);
   }, []);
 
+  const setFollowSystemTheme = useCallback((on: boolean) => {
+    setFollowSystemThemeState(on);
+    if (on) setThemeModeState(systemTheme());
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_FOLLOW_SYSTEM_KEY, String(followSystemTheme));
+    } catch {
+      // ignore
+    }
+    if (!followSystemTheme || typeof window === 'undefined' || !window.matchMedia) return;
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => setThemeModeState(systemTheme());
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, [followSystemTheme]);
+
   const toggleThemeMode = useCallback(() => {
+    setFollowSystemThemeState(false);
     setThemeModeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
@@ -1421,6 +1460,8 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       themeMode,
       isDarkMode: themeMode === 'dark',
       setThemeMode,
+      followSystemTheme,
+      setFollowSystemTheme,
       toggleThemeMode,
       languageMode,
       setLanguageMode,
@@ -1505,6 +1546,8 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       setOnlineManualOnly,
       themeMode,
       setThemeMode,
+      followSystemTheme,
+      setFollowSystemTheme,
       toggleThemeMode,
       languageMode,
       setLanguageMode,

@@ -29,8 +29,8 @@ export default defineConfig(() => {
           short_name: 'AstroPI',
           description:
             'Vedic Astrology, Human Behaviour & Daily Panchang — offline-ready Hindi/English Kundali, Muhurat, Bhakti & Sadhana platform.',
-          theme_color: '#EA580C',
-          background_color: '#FFFBF4',
+          theme_color: '#1B2559',
+          background_color: '#EEF1FB',
           display: 'standalone',
           start_url: '/',
           scope: '/',

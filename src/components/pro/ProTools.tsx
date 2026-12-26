@@ -1,0 +1,50 @@
+import React, { useState } from 'react';
+import { Camera, Search } from 'lucide-react';
+import type { AppRouteState } from '../../lib/appRouter';
+import { searchFeatures } from '../../lib/featureMap';
+import { TileGrid, useSay } from '../app/kit';
+import { goTo, useTiles } from './ProPanchang';
+
+/** खोज: पंचांग से साधना तक ऐप का कोई भी पन्ना */
+export const FeatureSearch: React.FC<{ onGo: (p: Partial<AppRouteState>) => void; autoFocus?: boolean; children?: React.ReactNode }> = ({ onGo, autoFocus, children }) => {
+  const { isEn, say } = useSay();
+  const [query, setQuery] = useState('');
+  const found = searchFeatures(query);
+  const empty = query.trim() === '';
+  return (
+    <>
+      <label className="flex h-[52px] shrink-0 items-center gap-2.5 rounded-full border-2 border-transparent bg-sheet px-[18px] text-text focus-within:border-solid">
+        <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
+        <input type="search" autoFocus={autoFocus} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={say('कोई भी पन्ना खोजें', 'Find any page')} placeholder={say('कोई भी पन्ना खोजें', 'Find any page')} className="h-full min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-text/75" />
+      </label>
+      {empty ? children : found.length > 0 ? (
+        <TileGrid items={found.map((f) => ({ id: f.id, label: isEn ? f.en : f.hi }))} onPick={goTo(onGo)} />
+      ) : (
+        <p role="status" className="px-1 text-lg leading-snug text-text">{say('कुछ नहीं मिला। छोटा शब्द लिखें, जैसे "मिलान" या "आरती"।', 'Nothing found. Try a shorter word, such as "match" or "aarti".')}</p>
+      )}
+    </>
+  );
+};
+
+export const ProTools: React.FC<{ onGo: (p: Partial<AppRouteState>) => void }> = ({ onGo }) => {
+  const { say } = useSay();
+  const go = goTo(onGo);
+  const groups = [
+    { title: say('कुंडली से', 'From your chart'), items: useTiles('from-chart'), color: 'bg-sun text-sun-fg' },
+    { title: say('फ़ोटो से', 'From a photo'), items: useTiles('from-photo'), color: 'bg-ink text-white', photo: true },
+    { title: say('सवाल पूछें', 'Ask a question'), items: useTiles('ask'), color: 'bg-stop-soft text-stop-text' },
+    { title: say('देखें और सीखें', 'See and learn'), items: useTiles('explore'), color: 'bg-go-soft text-go-text' },
+  ];
+  return (
+    <div data-pro-tools className="flex flex-col gap-4">
+      <FeatureSearch onGo={onGo}>
+        {groups.map((g) => (
+          <section key={g.title}>
+            <h2 className="mb-1.5 flex items-center gap-2 text-lg font-bold text-text">{g.photo && <Camera className="h-5 w-5" aria-hidden="true" />}{g.title}</h2>
+            <TileGrid items={g.items} onPick={go} color={g.color} />
+          </section>
+        ))}
+      </FeatureSearch>
+    </div>
+  );
+};

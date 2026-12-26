@@ -315,7 +315,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
     <div className="flex flex-col gap-6">
       {/* Structured 3-Category Segmented Strip + Single-Row Scrollable Sub-View Tabs */}
       <section
-        className={`md:sticky md:top-14 ${
+        className={`ws-nav md:sticky md:top-0 ${
           isPageFullscreen
             ? '-mx-2.5 sm:-mx-4 lg:-mx-6 px-2.5 sm:px-4 lg:px-5'
             : '-mx-3 sm:-mx-5 lg:-mx-6 px-3 sm:px-5 lg:px-6'
@@ -503,7 +503,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
       {/* Live Solar, Muhurat Context Ribbon + Quick Date Stepper + Copy / ICS / Print Actions */}
       <section
         aria-label={isEn ? 'Solar context and quick date tools' : 'सूर्य समय व त्वरित तिथि उपकरण'}
-        className="rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 bg-gradient-to-r from-emerald-50/85 via-white to-teal-50/80 dark:from-emerald-950/35 dark:via-dark-surface-container-low dark:to-teal-950/30 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs shadow-xs print:hidden"
+        className={`${subView === 'summary' || subView === 'table' ? '' : 'ws-nav '}rounded-2xl border border-emerald-200/80 dark:border-emerald-800/50 bg-gradient-to-r from-emerald-50/85 via-white to-teal-50/80 dark:from-emerald-950/35 dark:via-dark-surface-container-low dark:to-teal-950/30 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs shadow-xs print:hidden`}
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
           <span className="font-bold text-emerald-950 dark:text-emerald-100 inline-flex items-center gap-1">
@@ -537,7 +537,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex items-center rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-white/90 dark:bg-dark-surface-container p-0.5 text-[11px]">
+          <div className="ws-nav inline-flex items-center rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-white/90 dark:bg-dark-surface-container p-0.5 text-[11px]">
             <button type="button" onClick={() => onShiftDate(-7)} className="px-2 py-1 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/50 font-mono tabular-nums font-bold cursor-pointer transition-colors">
               -7d
             </button>
@@ -605,6 +605,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
       </section>
 
       {/* 7-Day Interactive Panchang & Moon Phase Strip */}
+      <div className={subView === 'summary' ? '' : 'ws-nav'}>
       <WeeklyPanchangStrip
         selectedDate={selectedDate}
         city={panchang.city}
@@ -612,6 +613,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
         onShiftDate={onShiftDate}
         onSelectDate={onSelectDate}
       />
+      </div>
 
       {/* Active Sub-View Content */}
       {subView === 'summary' && (

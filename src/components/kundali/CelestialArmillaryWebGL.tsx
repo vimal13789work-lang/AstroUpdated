@@ -331,7 +331,7 @@ function createRetrogradeBadgeTexture(
   ctx.clearRect(0, 0, 192, 56);
 
   const label = en ? '℞ RETROGRADE' : '℞ वक्री';
-  ctx.font = '700 18px "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif';
+  ctx.font = '700 18px "Plus Jakarta Sans", "Anek Devanagari Variable", sans-serif';
   const pillW = Math.min(180, Math.max(96, ctx.measureText(label).width + 26));
   const pillH = 34;
   const x = (192 - pillW) / 2;
@@ -1425,7 +1425,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
               fontSize: 22,
               fontFamily: en
                 ? '"Space Mono", monospace'
-                : '"Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif',
+                : '"Plus Jakarta Sans", "Anek Devanagari Variable", sans-serif',
               fontWeight: '600',
             },
             maxAniso
@@ -2341,7 +2341,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
                 fontSize: isTransitRing ? 20 : 22,
                 fontFamily: en
                   ? '"Plus Jakarta Sans", sans-serif'
-                  : '"Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif',
+                  : '"Plus Jakarta Sans", "Anek Devanagari Variable", sans-serif',
                 fontWeight: isPrimarySelected ? '700' : '600',
               },
               maxAniso

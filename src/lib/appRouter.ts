@@ -4,6 +4,7 @@ import {
   BhavishyaSubViewId,
   ChartSubModeId,
   KundaliSubViewId,
+  SadhanaModeId,
   WorkspaceTabId,
 } from '../types/navigation';
 
@@ -33,6 +34,7 @@ export type JyotishSubViewId =
   | 'vastu-shastra';
 
 export type SettingsSubViewId =
+  | 'theme'
   | 'general'
   | 'homepage'
   | 'alerts'
@@ -40,6 +42,9 @@ export type SettingsSubViewId =
 
 export interface AppRouteState {
   activeTab: WorkspaceTabId;
+  /** true: टैब का नया पहला पन्ना; false: उसके अंदर का पूरा पन्ना */
+  hub: boolean;
+  sadhanaMode: SadhanaModeId;
   panchangSubView: PanchangSubViewId;
   kundaliSubView: KundaliSubViewId;
   chartSubMode: ChartSubModeId;
@@ -67,6 +72,8 @@ export function withoutHiddenViews(state: AppRouteState): AppRouteState {
 
 export const DEFAULT_ROUTE_STATE: AppRouteState = {
   activeTab: 'home',
+  hub: true,
+  sadhanaMode: 'library',
   panchangSubView: 'summary',
   kundaliSubView: 'overview',
   chartSubMode: 'main',
@@ -93,7 +100,15 @@ const PANCHANG_SLUG_TO_ID: Record<string, PanchangSubViewId> = {
   gochar: 'gochar',
 };
 
+/** पते में नाम; 'katha' और 'mantra' श्रेणियाँ भी हैं, इसलिए अलग */
+const SADHANA_SLUG_TO_MODE: Record<string, SadhanaModeId> = {
+  mala: 'mala', kahani: 'katha', granth: 'shastra', prashnavali: 'prashnavali', 'aaj-ke-mantra': 'mantra-rituals',
+  yantra: 'yantra', diary: 'tracker', sankalp: 'sankalp', anushthan: 'anushthan',
+};
+const SADHANA_MODE_TO_SLUG = Object.fromEntries(Object.entries(SADHANA_SLUG_TO_MODE).map(([slug, id]) => [id, slug])) as Record<SadhanaModeId, string>;
+
 const KUNDALI_SLUG_TO_ID: Record<string, KundaliSubViewId> = {
+  'dasha-now': 'dasha-now',
   overview: 'overview',
   charts: 'charts',
   varshaphal: 'varshaphal-prashna',
@@ -124,6 +139,7 @@ const KUNDALI_SLUG_TO_ID: Record<string, KundaliSubViewId> = {
 
 const KUNDALI_ID_TO_SLUG: Record<KundaliSubViewId, string> = {
   overview: 'overview',
+  'dasha-now': 'dasha-now',
   charts: 'charts',
   'varshaphal-prashna': 'varshaphal',
   'yogas-doshas': 'yogas',
@@ -232,6 +248,7 @@ const BHAVISHYA_SLUG_TO_ID: Record<string, BhavishyaSubViewId> = {
 };
 
 const SETTINGS_SLUG_TO_ID: Record<string, SettingsSubViewId> = {
+  theme: 'theme',
   general: 'general',
   datetime: 'general',
   'datetime-place': 'general',
@@ -247,6 +264,7 @@ const SETTINGS_SLUG_TO_ID: Record<string, SettingsSubViewId> = {
 };
 
 const SETTINGS_ID_TO_SLUG: Record<SettingsSubViewId, string> = {
+  theme: 'theme',
   general: 'general',
   homepage: 'homepage',
   alerts: 'alerts',
@@ -310,7 +328,8 @@ export function toFriendlyBhaktiSlug(
 }
 
 export function parseLocationToRoute(...args: Parameters<typeof parseLocation>): AppRouteState {
-  return withoutHiddenViews(parseLocation(...args));
+  const state = parseLocation(...args);
+  return withoutHiddenViews({ ...state, hub: state.hub && HUB_TABS.has(state.activeTab) });
 }
 
 function parseLocation(
@@ -332,12 +351,13 @@ function parseLocation(
     .filter(Boolean)
     .map((s) => s.toLowerCase());
 
-  if (segments.length === 0 || segments[0] === 'home') {
+  const [root, sub, third] = segments;
+  state.hub = !sub;
+
+  if (!root || root === 'home') {
     state.activeTab = 'home';
     return state;
   }
-
-  const [root, sub, third] = segments;
 
   if (root === 'panchang') {
     state.activeTab = 'panchang';
@@ -374,7 +394,9 @@ function parseLocation(
 
   if (root === 'sadhana' || root === 'pooja' || root === 'bhakti') {
     state.activeTab = 'sadhana';
-    if (sub && BHAKTI_VALID_CATS.has(sub as BhaktiCategoryId)) {
+    if (sub && SADHANA_SLUG_TO_MODE[sub]) {
+      state.sadhanaMode = SADHANA_SLUG_TO_MODE[sub];
+    } else if (sub && BHAKTI_VALID_CATS.has(sub as BhaktiCategoryId)) {
       state.bhaktiCategory = sub as BhaktiCategoryId;
       if (third) {
         state.bhaktiEntryId = knownBhaktiIds
@@ -412,19 +434,31 @@ function parseLocation(
   return state;
 }
 
+type RoutePatch = Partial<AppRouteState>;
+/** जिन टैबों का नया पहला पन्ना है */
+export const HUB_TABS: ReadonlySet<WorkspaceTabId> = new Set<WorkspaceTabId>(['home', 'panchang', 'kundali', 'bhavishya', 'sadhana', 'settings']);
+const SUB_KEYS = ['panchangSubView', 'kundaliSubView', 'bhavishyaSubView', 'jyotishSubView', 'settingsSubView', 'bhaktiCategory', 'bhaktiEntryId', 'sadhanaMode'] as const;
+
+/** सिर्फ़ टैब बदला तो उसका पहला पन्ना; अंदर का कोई पन्ना माँगा तो वही */
+export function applyRoutePatch(prev: AppRouteState, patch: RoutePatch): AppRouteState {
+  const deeper = SUB_KEYS.some((k) => k in patch);
+  const next = { ...prev, ...patch };
+  const hub = patch.hub ?? (deeper ? false : patch.activeTab ? true : prev.hub);
+  return withoutHiddenViews({ ...next, hub: hub && HUB_TABS.has(next.activeTab) });
+}
+
 export function buildPathFromRoute(
   state: AppRouteState,
   includeDateParam: string | null
 ): string {
   let path = '/';
 
-  if (state.activeTab === 'panchang') {
-    path =
-      state.panchangSubView === 'summary'
-        ? '/panchang'
-        : `/panchang/${state.panchangSubView}`;
+  if (state.activeTab === 'home') {
+    path = state.hub ? '/' : '/home/dashboard';
+  } else if (state.activeTab === 'panchang') {
+    path = state.hub ? '/panchang' : `/panchang/${state.panchangSubView}`;
   } else if (state.activeTab === 'kundali') {
-    if (state.kundaliSubView === 'overview') {
+    if (state.hub) {
       path = '/kundali';
     } else if (state.kundaliSubView === 'charts') {
       path =
@@ -439,8 +473,10 @@ export function buildPathFromRoute(
   } else if (state.activeTab === 'transits') {
     path = '/transits';
   } else if (state.activeTab === 'sadhana' || state.activeTab === 'pooja') {
-    path = `/sadhana/${state.bhaktiCategory}`;
-    if (state.bhaktiEntryId) {
+    path = state.hub
+      ? '/sadhana'
+      : `/sadhana/${state.sadhanaMode === 'library' ? state.bhaktiCategory : SADHANA_MODE_TO_SLUG[state.sadhanaMode]}`;
+    if (!state.hub && state.sadhanaMode === 'library' && state.bhaktiEntryId) {
       const slug = toFriendlyBhaktiSlug(
         state.bhaktiCategory,
         state.bhaktiEntryId
@@ -450,12 +486,9 @@ export function buildPathFromRoute(
   } else if (state.activeTab === 'mann' || state.activeTab === 'jyotish') {
     path = `/mann/${JYOTISH_ID_TO_SLUG[state.jyotishSubView]}`;
   } else if (state.activeTab === 'bhavishya') {
-    path =
-      state.bhavishyaSubView === 'kundali-jyotish'
-        ? '/bhavishya'
-        : `/bhavishya/${state.bhavishyaSubView}`;
+    path = state.hub ? '/bhavishya' : `/bhavishya/${state.bhavishyaSubView}`;
   } else if (state.activeTab === 'settings') {
-    path = `/settings/${SETTINGS_ID_TO_SLUG[state.settingsSubView]}`;
+    path = state.hub ? '/settings' : `/settings/${SETTINGS_ID_TO_SLUG[state.settingsSubView]}`;
   }
 
   if (includeDateParam) {
@@ -486,6 +519,7 @@ export const PANCHANG_SUB_LABELS: Record<PanchangSubViewId, string> = {
 
 export const KUNDALI_SUB_LABELS: Record<KundaliSubViewId, string> = {
   overview: 'कुंडली अवलोकन',
+  'dasha-now': 'अभी की दशा',
   charts: 'लग्न, वर्ग व आकाश चक्र',
   'varshaphal-prashna': 'वर्षफल व प्रश्न कुंडली',
   'yogas-doshas': 'योग, दोष व उपाय',
@@ -546,6 +580,7 @@ export const BHAVISHYA_SUB_LABELS: Record<BhavishyaSubViewId, string> = {
 };
 
 export const SETTINGS_SUB_LABELS: Record<SettingsSubViewId, string> = {
+  theme: 'थीम',
   general: 'सामान्य, तिथि, समय व स्थान',
   homepage: 'होमपेज कॉन्फ़िगरेशन',
   alerts: 'सूचनाएँ व अलर्ट',
@@ -574,6 +609,7 @@ export const PANCHANG_SUB_LABELS_EN: Record<PanchangSubViewId, string> = {
 
 export const KUNDALI_SUB_LABELS_EN: Record<KundaliSubViewId, string> = {
   overview: 'Kundali Overview',
+  'dasha-now': 'Dasha now',
   charts: 'Lagna, Varga & Sky Charts',
   'varshaphal-prashna': 'Varshaphal & Prashna',
   'yogas-doshas': 'Yogas, Doshas & Remedies',
@@ -626,6 +662,7 @@ export const BHAVISHYA_SUB_LABELS_EN: Record<BhavishyaSubViewId, string> = {
 };
 
 export const SETTINGS_SUB_LABELS_EN: Record<SettingsSubViewId, string> = {
+  theme: 'Theme',
   general: 'General, Appearance & Location',
   homepage: 'Homepage Layout Builder',
   alerts: 'Notifications & Alerts',

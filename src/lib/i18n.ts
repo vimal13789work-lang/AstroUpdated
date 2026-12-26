@@ -164,6 +164,7 @@ export const PANCHANG_SUB_I18N: Record<PanchangSubViewId, TrilingualText> = {
 };
 
 export const KUNDALI_SUB_I18N: Record<KundaliSubViewId, TrilingualText> = {
+  'dasha-now': { hi: 'अभी की दशा', en: 'Dasha now', hinglish: 'Abhi ki Dasha' },
   overview: {
     hi: 'कुंडली अवलोकन',
     en: 'Chart Overview',
@@ -343,6 +344,7 @@ export const JYOTISH_SUB_I18N: Record<JyotishSubViewId, TrilingualText> = {
 };
 
 export const SETTINGS_SUB_I18N: Record<SettingsSubViewId, TrilingualText> = {
+  theme: { hi: 'थीम', en: 'Theme', hinglish: 'Theme' },
   general: {
     hi: 'सामान्य, तिथि, समय व स्थान',
     en: 'General, Date, Time & City',

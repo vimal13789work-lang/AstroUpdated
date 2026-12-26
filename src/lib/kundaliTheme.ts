@@ -105,6 +105,18 @@ function themeVars(tones: Tone[], k: number, dark: boolean, highContrast: boolea
     '--color-dark-on-primary': css(0.2, main.c * 0.3, main.h),
     '--color-dark-primary-container': css(0.36, main.c * 0.6, main.h),
     '--color-dark-secondary': css(0.8, second.c * k * 0.7, second.h),
+    // नई स्क्रीनों के रंग: गहरी पट्टी (ink), चमकीला साथी (sun), पन्ने की झलक (tint)
+    '--app-ink': css(dark ? 0.27 : 0.29, Math.min(main.c * 0.62, 0.1), main.h),
+    '--app-ink-soft': css(dark ? 0.37 : 0.41, Math.min(main.c * 0.62, 0.1), main.h),
+    '--app-solid': dark ? css(0.92, main.c * 0.2, main.h) : css(0.29, Math.min(main.c * 0.62, 0.1), main.h),
+    '--app-solid-fg': dark ? css(0.24, Math.min(main.c * 0.5, 0.08), main.h) : '#FFFFFF',
+    '--app-text': dark ? '#F4F6FF' : css(0.27, Math.min(main.c * 0.5, 0.08), main.h),
+    '--app-sun': css(0.86, Math.min(second.c * k * 0.9, 0.14), second.h),
+    '--app-sun-fg': css(0.27, Math.min(main.c * 0.5, 0.08), main.h),
+    '--app-page': dark ? css(0.17, tint(main, 0.2), main.h) : '#FFFFFF',
+    '--app-canvas': dark ? css(0.17, tint(main, 0.2), main.h) : css(0.955, tint(main, 0.11), main.h),
+    '--app-tint': dark ? css(0.32, tint(main, 0.3), main.h) : css(0.955, tint(main, 0.11), main.h),
+    '--app-card': dark ? css(0.235, tint(main, 0.24), main.h) : '#FFFFFF',
     '--ui-primary': dark ? css(0.8, main.c * 0.8, main.h) : css(0.47, main.c * 0.95, main.h),
     '--ui-primary-foreground': dark ? css(0.2, main.c * 0.3, main.h) : '#FFFFFF',
     '--ui-ring': css(dark ? 0.8 : 0.6, main.c, main.h),
@@ -124,9 +136,11 @@ function themeVars(tones: Tone[], k: number, dark: boolean, highContrast: boolea
 
 /** हाथ से चुने रंग; 'classic' में साइट के मूल रंग */
 const MANUAL: Record<Exclude<AccentPaletteId, 'classic'>, Tone[]> = {
-  indigo: [{ h: 272, c: 0.17 }, { h: 260, c: 0.12 }],
-  emerald: [{ h: 160, c: 0.13 }, { h: 170, c: 0.1 }],
-  saffron: [{ h: 45, c: 0.17 }, { h: 65, c: 0.13 }],
+  rose: [{ h: 0, c: 0.17 }, { h: 315, c: 0.12 }],
+  saffron: [{ h: 45, c: 0.17 }, { h: 78, c: 0.15 }],
+  emerald: [{ h: 160, c: 0.13 }, { h: 118, c: 0.15 }],
+  ocean: [{ h: 215, c: 0.12 }, { h: 50, c: 0.1 }],
+  indigo: [{ h: 292, c: 0.17 }, { h: 355, c: 0.1 }],
 };
 
 export function resolveThemeVars(input: {

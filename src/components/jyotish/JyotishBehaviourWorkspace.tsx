@@ -379,7 +379,7 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
     <div className="flex flex-col gap-5">
       {/* Structured 2-Category Selector + Single-Row Scrollable Sub-Tabs */}
       <section
-        className={`md:sticky md:top-14 ${
+        className={`ws-nav md:sticky md:top-0 ${
           isPageFullscreen
             ? '-mx-2.5 sm:-mx-4 lg:-mx-6 px-2.5 sm:px-4 lg:px-6'
             : '-mx-3 sm:-mx-5 lg:-mx-6 px-3 sm:px-5 lg:px-6'

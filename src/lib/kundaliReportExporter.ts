@@ -15,8 +15,8 @@ export const PAGE_H = 2339;
 export const MARGIN_X = 76;
 export const CONTENT_W = PAGE_W - MARGIN_X * 2;
 
-export const FONT_DISPLAY = '"Tiro Devanagari Hindi", "Noto Sans Devanagari", serif';
-export const FONT_SANS = '"Noto Sans Devanagari", sans-serif';
+export const FONT_DISPLAY = '"Tiro Devanagari Hindi", "Anek Devanagari Variable", serif';
+export const FONT_SANS = '"Anek Devanagari Variable", sans-serif';
 export const FONT_MONO = '"IBM Plex Mono", monospace';
 
 // Authentic North Indian diamond geometry scaled to unit 0..400 box

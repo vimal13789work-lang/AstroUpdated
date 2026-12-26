@@ -1,0 +1,126 @@
+import React from 'react';
+import { Check, Monitor, Moon, Sun } from 'lucide-react';
+import { useAppSettings, type TextScaleOption } from '../../context/AppSettingsContext';
+import { ACCENT_PALETTES, triggerHaptic } from '../../lib/uxEnhancements';
+import { cn } from '../../lib/utils';
+import { useKundaliTheme } from '../common/ThemeEngine';
+import { Switch } from '../ui';
+import { BackButton, Pills, SunArc, useSay } from './kit';
+
+/** थीम: कुंडली के रंग, हाथ से चुने रंग, लाइट/डार्क, अक्षर। ऊपर का नमूना उसी पल बदलता है। */
+export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void }> = ({ onBack, onAddBirth }) => {
+  const { isEn, say } = useSay();
+  const s = useAppSettings();
+  const chart = useKundaliTheme();
+  const auto = s.autoTheme && chart !== null;
+  const light = s.followSystemTheme ? 'phone' : s.themeMode;
+
+  return (
+    <div className="mx-auto w-full max-w-[640px] px-5 pb-8 pt-4 text-text">
+      <header className="mb-3 flex items-center gap-1">
+        <BackButton onClick={onBack} />
+        <h1 className="text-[1.625rem] font-bold">{say('थीम', 'Theme')}</h1>
+      </header>
+
+      <div aria-hidden="true" className="mb-4 overflow-hidden rounded-[28px] border border-border bg-tint">
+        <div className="bg-ink px-5 pt-4 text-white">
+          <SunArc from={360} to={1080} bad={[]} good={[{ start: 640, end: 760 }]} mark={690} badColor="#000" label="">
+            <span className="text-3xl font-extrabold leading-tight">{say('नमस्ते', 'Hello')}</span>
+          </SunArc>
+        </div>
+        <div className="flex gap-2 p-4">
+          <span className="flex-1 rounded-full bg-solid py-2.5 text-center font-bold text-solid-fg">{say('आज', 'Today')}</span>
+          <span className="flex-1 rounded-full bg-sun py-2.5 text-center font-bold text-sun-fg">{say('पूछें', 'Ask')}</span>
+          <span className="flex-1 rounded-full bg-sheet py-2.5 text-center font-bold text-text">{say('मैं', 'Me')}</span>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <section className="rounded-3xl bg-sheet p-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-xl font-bold">{say('मेरी कुंडली के रंग', 'Colours from my chart')}</h2>
+            <Switch checked={auto} disabled={!chart} onCheckedChange={(on) => s.setAutoTheme(on)} aria-label={say('मेरी कुंडली के रंग', 'Colours from my chart')} />
+          </div>
+          {chart ? (
+            <>
+              <div className="my-2.5 flex gap-2" aria-hidden="true">
+                {chart.swatches.map((c) => <span key={c} className="h-9 w-9 rounded-full" style={{ backgroundColor: c }} />)}
+              </div>
+              <p className="text-base leading-snug">{isEn ? chart.reasonEn : chart.reasonHi}</p>
+            </>
+          ) : (
+            <button type="button" onClick={onAddBirth} className="mt-2 min-h-[44px] rounded-full bg-sun px-5 text-base font-bold text-sun-fg">
+              {say('जन्म विवरण जोड़ें', 'Add birth details')}
+            </button>
+          )}
+        </section>
+
+        <section className="rounded-3xl bg-sheet p-4">
+          <h2 className="mb-3 text-xl font-bold">{say('या खुद चुनें', 'Or choose one')}</h2>
+          <div className="grid grid-cols-3 gap-2.5">
+            {ACCENT_PALETTES.map((p) => {
+              const on = !auto && s.accentPalette === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  data-palette={p.id}
+                  aria-pressed={on}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    s.setAccentPalette(p.id);
+                  }}
+                  className={cn('flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-[20px] border-[3px] px-1 text-center text-base font-semibold leading-tight', on ? 'border-solid' : 'border-transparent bg-tint')}
+                >
+                  <span className="relative h-10 w-10 overflow-hidden rounded-full" style={{ backgroundColor: p.swatchLight }} aria-hidden="true">
+                    <span className="absolute inset-y-0 right-0 w-1/2" style={{ backgroundColor: p.swatchDark }} />
+                    {on && <Check className="absolute inset-0 m-auto h-6 w-6 text-white drop-shadow-[0_0_3px_rgba(0,0,0,0.9)]" />}
+                  </span>
+                  {isEn ? p.labelEn : p.labelHi}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="rounded-3xl bg-sheet p-4">
+          <h2 className="mb-3 text-xl font-bold">{say('रोशनी', 'Brightness')}</h2>
+          <div role="group" aria-label={say('रोशनी', 'Brightness')} className="grid grid-cols-3 gap-2">
+            {([['light', Sun, 'दिन', 'Light'], ['dark', Moon, 'रात', 'Dark'], ['phone', Monitor, 'फ़ोन जैसी', 'As phone']] as const).map(([id, Icon, hi, en]) => (
+              <button
+                key={id}
+                type="button"
+                data-light={id}
+                aria-pressed={light === id}
+                onClick={() => (id === 'phone' ? s.setFollowSystemTheme(true) : s.setThemeMode(id))}
+                className={cn('flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-[18px] text-base font-semibold', light === id ? 'bg-solid text-solid-fg' : 'bg-tint text-text')}
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                {say(hi, en)}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-3xl bg-sheet p-4">
+          <h2 className="mb-3 text-xl font-bold">{say('अक्षर का आकार', 'Text size')}</h2>
+            <Pills<TextScaleOption>
+              onSheet
+              label={say('अक्षर का आकार', 'Text size')}
+              value={s.textScale}
+              onChange={s.setTextScale}
+              items={[{ id: '100', label: say('सामान्य', 'Normal') }, { id: '112.5', label: say('बड़ा', 'Large') }, { id: '125', label: say('बहुत बड़ा', 'Largest') }]}
+            />
+          <label className="mt-3 flex min-h-[44px] items-center justify-between gap-3 text-lg font-semibold">
+            {say('ज़्यादा साफ़ रंग', 'High contrast')}
+            <Switch checked={s.highContrast} onCheckedChange={s.toggleHighContrast} aria-label={say('ज़्यादा साफ़ रंग', 'High contrast')} />
+          </label>
+          <label className="flex min-h-[44px] items-center justify-between gap-3 text-lg font-semibold">
+            {say('कम एनीमेशन', 'Less motion')}
+            <Switch checked={s.reducedMotion} onCheckedChange={s.toggleReducedMotion} aria-label={say('कम एनीमेशन', 'Less motion')} />
+          </label>
+        </section>
+      </div>
+    </div>
+  );
+};

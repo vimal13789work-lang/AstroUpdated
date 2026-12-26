@@ -11,6 +11,19 @@ export type WorkspaceTabId =
   | 'jyotish'
   | 'settings';
 
+/** साधना के दस हिस्से */
+export type SadhanaModeId =
+  | 'library'
+  | 'katha'
+  | 'shastra'
+  | 'prashnavali'
+  | 'mala'
+  | 'mantra-rituals'
+  | 'yantra'
+  | 'tracker'
+  | 'sankalp'
+  | 'anushthan';
+
 export type BhavishyaSubViewId =
   | 'kundali-jyotish'
   | 'lal-kitab'
@@ -44,6 +57,7 @@ export type KundaliSubViewId =
   | 'charts'
   | 'varshaphal-prashna'
   | 'yogas-doshas'
+  | 'dasha-now'
   | 'gochar-dasha'
   | 'dasha-calendar'
   | 'life-events'

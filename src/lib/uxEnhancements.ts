@@ -1,6 +1,7 @@
 import { WorkspaceTabId } from '../types/navigation';
 
-export type AccentPaletteId = 'classic' | 'indigo' | 'emerald' | 'saffron';
+export const ACCENT_PALETTE_IDS = ['classic', 'rose', 'saffron', 'emerald', 'ocean', 'indigo'] as const;
+export type AccentPaletteId = (typeof ACCENT_PALETTE_IDS)[number];
 export type UiDensityId = 'compact' | 'comfortable' | 'spacious';
 export type ReadingComfortId = 'standard' | 'relaxed' | 'dyslexia';
 
@@ -14,43 +15,14 @@ export interface AccentPaletteMeta {
   swatchDark: string;
 }
 
+/** swatchLight = मुख्य रंग, swatchDark = साथ का चमकीला रंग */
 export const ACCENT_PALETTES: AccentPaletteMeta[] = [
-  {
-    id: 'classic',
-    labelEn: 'Surya Utsav',
-    labelHi: 'सूर्य उत्सव (मूल)',
-    descEn: 'Vibrant solar vermilion & warm gold',
-    descHi: 'जीवंत सूर्य सिंदूरी व स्वर्ण आभा',
-    swatchLight: '#C2311B',
-    swatchDark: '#FF9A52',
-  },
-  {
-    id: 'indigo',
-    labelEn: 'Neel Akash',
-    labelHi: 'नील आकाश (ज्योतिष)',
-    descEn: 'Celestial indigo & starlight blue',
-    descHi: 'खगोलीय नील व नक्षत्र आभा',
-    swatchLight: '#283593',
-    swatchDark: '#8FA8FF',
-  },
-  {
-    id: 'emerald',
-    labelEn: 'Tulsi Harit',
-    labelHi: 'तुलसी हरित (सात्विक)',
-    descEn: 'Sacred forest emerald & mint jade',
-    descHi: 'सात्विक तुलसी व शांत हरित',
-    swatchLight: '#145A3C',
-    swatchDark: '#52D196',
-  },
-  {
-    id: 'saffron',
-    labelEn: 'Kesariya Agni',
-    labelHi: 'केसरिया अग्नि (सूर्य)',
-    descEn: 'Solar vermilion & warm marigold',
-    descHi: 'सूर्य केसरिया व दीप्तिमान आभा',
-    swatchLight: '#9A3412',
-    swatchDark: '#F59E0B',
-  },
+  { id: 'classic', labelEn: 'Midnight and marigold', labelHi: 'नीला और हल्दी', descEn: 'The original look', descHi: 'मूल रंग', swatchLight: '#1B2559', swatchDark: '#FFC93C' },
+  { id: 'rose', labelEn: 'Gulal pink', labelHi: 'गुलाल', descEn: 'Pink and lilac', descHi: 'गुलाबी और बैंगनी', swatchLight: '#7A1F45', swatchDark: '#E9BFFF' },
+  { id: 'saffron', labelEn: 'Kesar', labelHi: 'केसर', descEn: 'Saffron and yellow', descHi: 'केसरिया और पीला', swatchLight: '#6B2A0C', swatchDark: '#FFC46B' },
+  { id: 'emerald', labelEn: 'Mehendi', labelHi: 'मेहंदी', descEn: 'Green and lime', descHi: 'हरा और धानी', swatchLight: '#0E4632', swatchDark: '#C8E27A' },
+  { id: 'ocean', labelEn: 'Lagoon', labelHi: 'फ़िरोज़ी', descEn: 'Teal and peach', descHi: 'फ़िरोज़ी और आड़ू', swatchLight: '#0C4250', swatchDark: '#FFC2A1' },
+  { id: 'indigo', labelEn: 'Jamun', labelHi: 'जामुनी', descEn: 'Purple and pink', descHi: 'जामुनी और गुलाबी', swatchLight: '#3A2470', swatchDark: '#FFBBD6' },
 ];
 
 export const UX_STORAGE_KEYS = {

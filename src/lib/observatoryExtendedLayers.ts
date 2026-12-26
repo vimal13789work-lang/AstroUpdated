@@ -24,7 +24,7 @@ function makeTagTexture(
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  const font = `600 ${fontSize}px "Plus Jakarta Sans", "Noto Sans Devanagari", monospace`;
+  const font = `600 ${fontSize}px "Plus Jakarta Sans", "Anek Devanagari Variable", monospace`;
   ctx.font = font;
   const measured = ctx.measureText(text).width;
   const w = Math.min(304, Math.max(82, measured + 28));

@@ -1,13 +1,14 @@
 @import "tailwindcss";
+@import "@fontsource-variable/anek-devanagari/standard.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   /* AstroPI Surya Utsav (Vibrant Light) & Nakshatra Deep (Luminous Dark) Palette */
-  --color-brand: #C81E3A;
-  --color-accent: #EA580C;
-  --color-good: #059669;
+  --color-brand: #C9184F;
+  --color-accent: #2F55D4;
+  --color-good: #0F7A4F;
   --color-caution: #D97706;
-  --color-bad: #E11D48;
+  --color-bad: #C9184F;
 
   --color-success: #059669;
   --color-warning: #D97706;
@@ -24,28 +25,28 @@
   --color-ketu: #14B8A6;
 
   /* साइट का मुख्य रंग: थीम इंजन (kundaliTheme.ts) यही बदलता है। amber "सावधानी" के लिए है, वह नहीं बदलता। */
-  --color-theme-50: oklch(0.987 0.022 95.277);
-  --color-theme-100: oklch(0.962 0.059 95.617);
-  --color-theme-200: oklch(0.924 0.12 95.746);
-  --color-theme-300: oklch(0.879 0.169 91.605);
-  --color-theme-400: oklch(0.828 0.189 84.429);
-  --color-theme-500: oklch(0.769 0.188 70.08);
-  --color-theme-600: oklch(0.666 0.179 58.318);
-  --color-theme-700: oklch(0.555 0.163 48.998);
-  --color-theme-800: oklch(0.473 0.137 46.201);
-  --color-theme-900: oklch(0.414 0.112 45.904);
-  --color-theme-950: oklch(0.279 0.077 45.635);
+  --color-theme-50: oklch(0.98 0.0156 272);
+  --color-theme-100: oklch(0.95 0.0364 272);
+  --color-theme-200: oklch(0.905 0.0650 272);
+  --color-theme-300: oklch(0.85 0.0936 272);
+  --color-theme-400: oklch(0.78 0.1196 272);
+  --color-theme-500: oklch(0.69 0.1300 272);
+  --color-theme-600: oklch(0.57 0.1300 272);
+  --color-theme-700: oklch(0.49 0.1196 272);
+  --color-theme-800: oklch(0.42 0.1040 272);
+  --color-theme-900: oklch(0.36 0.0845 272);
+  --color-theme-950: oklch(0.26 0.0585 272);
 
   /* Light Mode — Surya Utsav (Radiant Warm Ivory + Vivid Jewel Accents) */
-  --color-light-primary: #C81E3A;
+  --color-light-primary: #2B3A8C;
   --color-light-on-primary: #FFFFFF;
-  --color-light-primary-container: #FFE4E9;
-  --color-light-on-primary-container: #68091C;
-  --color-light-secondary: #EA580C;
+  --color-light-primary-container: #E1E6FB;
+  --color-light-on-primary-container: #1B2559;
+  --color-light-secondary: #2F55D4;
   --color-light-on-secondary: #FFFFFF;
-  --color-light-secondary-container: #FFEDD5;
-  --color-light-on-secondary-container: #7C2D12;
-  --color-light-tertiary: #059669;
+  --color-light-secondary-container: #FFF0C7;
+  --color-light-on-secondary-container: #4A3500;
+  --color-light-tertiary: #0F7A4F;
   --color-light-on-tertiary: #FFFFFF;
   --color-light-tertiary-container: #D1FAE5;
   --color-light-on-tertiary-container: #064E3B;
@@ -53,28 +54,28 @@
   --color-light-on-error: #FFFFFF;
   --color-light-error-container: #FEE2E2;
   --color-light-on-error-container: #7F1D1D;
-  --color-light-background: #FFFBF4;
-  --color-light-on-background: #1A1423;
-  --color-light-surface: #FFFBF4;
-  --color-light-surface-dim: #F7EBDA;
+  --color-light-background: #EEF1FB;
+  --color-light-on-background: #1B2559;
+  --color-light-surface: #EEF1FB;
+  --color-light-surface-dim: #DDE2F4;
   --color-light-surface-bright: #FFFFFF;
   --color-light-surface-container-lowest: #FFFFFF;
-  --color-light-surface-container-low: #FFF6EA;
-  --color-light-surface-container: #FDEFD9;
-  --color-light-surface-container-high: #F9E3C2;
-  --color-light-surface-container-highest: #F3D4AA;
-  --color-light-on-surface: #1A1423;
-  --color-light-surface-variant: #F6E6D2;
-  --color-light-on-surface-variant: #5B4E66;
-  --color-light-outline: #9A8496;
-  --color-light-outline-variant: #E7D4C0;
-  --color-light-inverse-surface: #1E1B3A;
-  --color-light-inverse-on-surface: #FFFBF4;
-  --color-light-inverse-primary: #FFB703;
+  --color-light-surface-container-low: #F6F8FE;
+  --color-light-surface-container: #EEF1FB;
+  --color-light-surface-container-high: #E1E6F7;
+  --color-light-surface-container-highest: #D3DAF1;
+  --color-light-on-surface: #1B2559;
+  --color-light-surface-variant: #E4E8F7;
+  --color-light-on-surface-variant: #4A5488;
+  --color-light-outline: #7680AE;
+  --color-light-outline-variant: #D5DBF0;
+  --color-light-inverse-surface: #1B2559;
+  --color-light-inverse-on-surface: #FFFFFF;
+  --color-light-inverse-primary: #FFC93C;
 
   /* Dark Mode — Nakshatra Deep (Luminous Starlit Indigo Sanctuary) */
-  --color-dark-primary: #FFB703;
-  --color-dark-on-primary: #1F1200;
+  --color-dark-primary: #FFC93C;
+  --color-dark-on-primary: #1B2559;
   --color-dark-primary-container: #5C3A00;
   --color-dark-on-primary-container: #FFE8A3;
   --color-dark-secondary: #FB7185;
@@ -89,16 +90,16 @@
   --color-dark-on-error: #3B0000;
   --color-dark-error-container: #7F1D1D;
   --color-dark-on-error-container: #FEE2E2;
-  --color-dark-background: #0B0D1C;
+  --color-dark-background: #0C1130;
   --color-dark-on-background: #F8F5FF;
-  --color-dark-surface: #0F1226;
-  --color-dark-surface-dim: #080915;
+  --color-dark-surface: #0C1130;
+  --color-dark-surface-dim: #080C22;
   --color-dark-surface-bright: #1E2447;
-  --color-dark-surface-container-lowest: #0D1022;
-  --color-dark-surface-container-low: #141831;
-  --color-dark-surface-container: #1B2040;
-  --color-dark-surface-container-high: #232952;
-  --color-dark-surface-container-highest: #2C3366;
+  --color-dark-surface-container-lowest: #161D48;
+  --color-dark-surface-container-low: #1A2250;
+  --color-dark-surface-container: #202A5E;
+  --color-dark-surface-container-high: #28336E;
+  --color-dark-surface-container-highest: #33407F;
   --color-dark-on-surface: #F8F5FF;
   --color-dark-surface-variant: #252B52;
   --color-dark-on-surface-variant: #BFC5E6;
@@ -107,6 +108,29 @@
   --color-dark-inverse-surface: #FFFBF4;
   --color-dark-inverse-on-surface: #1A1423;
   --color-dark-inverse-primary: #C81E3A;
+
+  /* नई स्क्रीनें: ink = गहरी पट्टी, solid = चुना हुआ बटन, sun = चमकीला साथी, tint = पन्ना, go/stop = नतीजा (थीम से नहीं बदलते) */
+  --color-ink: var(--app-ink);
+  --color-ink-soft: var(--app-ink-soft);
+  --color-solid: var(--app-solid);
+  --color-solid-fg: var(--app-solid-fg);
+  --color-text: var(--app-text);
+  --color-sun: var(--app-sun);
+  --color-sun-fg: var(--app-sun-fg);
+  --color-tint: var(--app-tint);
+  /* सरल मोड का पन्ना: दिन में सफ़ेद */
+  --color-page: var(--app-page);
+  /* प्रो और सेटिंग का पन्ना, जिस पर सफ़ेद डिब्बे बैठते हैं */
+  --color-canvas: var(--app-canvas);
+  --color-sheet: var(--app-card);
+  --color-go: #0F7A4F;
+  --color-go-deep: #063D27;
+  --color-go-soft: var(--app-go-soft);
+  --color-go-text: var(--app-go-text);
+  --color-stop: #C9184F;
+  --color-stop-deep: #6E0A2B;
+  --color-stop-soft: var(--app-stop-soft);
+  --color-stop-text: var(--app-stop-text);
 
   /* shadcn/ui Semantic Color Bridges */
   --color-background: var(--ui-background);
@@ -126,12 +150,12 @@
   --color-ring: var(--ui-ring);
 
   /* Typography Stacks */
-  --font-display: "Noto Serif Devanagari", "Plus Jakarta Sans", Georgia, serif;
-  --font-headline: "Noto Serif Devanagari", "Plus Jakarta Sans", Georgia, serif;
-  --font-title: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
-  --font-body: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
-  --font-label: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Anek Devanagari Variable", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-headline: "Anek Devanagari Variable", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-title: "Anek Devanagari Variable", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-body: "Anek Devanagari Variable", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-label: "Anek Devanagari Variable", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-mono: "Anek Devanagari Variable", "Noto Sans Devanagari", system-ui, sans-serif;
 
   /* Type Scale Tokens used across AstroPI workspaces */
   --text-display-lg: 2rem;
@@ -176,39 +200,67 @@
 }
 
 :root {
-  --ui-background: #FFFBF4;
-  --ui-foreground: #1A1423;
+  --ui-background: #EEF1FB;
+  --ui-foreground: #1B2559;
   --ui-card: #FFFFFF;
-  --ui-card-foreground: #1A1423;
+  --ui-card-foreground: #1B2559;
   --ui-popover: #FFFFFF;
-  --ui-popover-foreground: #1A1423;
-  --ui-primary: #C81E3A;
+  --ui-popover-foreground: #1B2559;
+  --ui-primary: #2B3A8C;
   --ui-primary-foreground: #FFFFFF;
-  --ui-secondary: #FFF1E0;
-  --ui-secondary-foreground: #7C2D12;
-  --ui-muted: #F9EFE2;
-  --ui-muted-foreground: #5B4E66;
-  --ui-border: #EAD6C3;
-  --ui-input: #E2C9B2;
-  --ui-ring: #EA580C;
+  --ui-secondary: #E1E6FB;
+  --ui-secondary-foreground: #1B2559;
+  --ui-muted: #E9EDF9;
+  --ui-muted-foreground: #4A5488;
+  --ui-border: #D5DBF0;
+  --ui-input: #B9C2E4;
+  --ui-ring: #2F55D4;
+  --app-ink: #1B2559;
+  --app-ink-soft: #33407F;
+  --app-solid: #1B2559;
+  --app-solid-fg: #FFFFFF;
+  --app-text: #1B2559;
+  --app-sun: #FFC93C;
+  --app-sun-fg: #1B2559;
+  --app-page: #FFFFFF;
+  --app-canvas: #EEF1FB;
+  --app-tint: #EEF1FB;
+  --app-card: #FFFFFF;
+  --app-go-soft: #DDF5E8;
+  --app-go-text: #0B4A31;
+  --app-stop-soft: #FFE3EB;
+  --app-stop-text: #7A0C30;
 }
 
 .dark {
-  --ui-background: #0B0D1C;
+  --ui-background: #0C1130;
   --ui-foreground: #F8F5FF;
-  --ui-card: #141831;
+  --ui-card: #1A2250;
   --ui-card-foreground: #F8F5FF;
-  --ui-popover: #161B36;
+  --ui-popover: #1D2657;
   --ui-popover-foreground: #F8F5FF;
-  --ui-primary: #FFB703;
-  --ui-primary-foreground: #1F1200;
-  --ui-secondary: #21274D;
+  --ui-primary: #FFC93C;
+  --ui-primary-foreground: #1B2559;
+  --ui-secondary: #28336E;
   --ui-secondary-foreground: #F8F5FF;
-  --ui-muted: #1B2040;
+  --ui-muted: #202A5E;
   --ui-muted-foreground: #BFC5E6;
-  --ui-border: #2E3663;
-  --ui-input: #363F73;
-  --ui-ring: #FFB703;
+  --ui-border: #33407F;
+  --ui-input: #4A5796;
+  --ui-ring: #FFC93C;
+  --app-ink: #1B2559;
+  --app-ink-soft: #33407F;
+  --app-solid: #E3E8FF;
+  --app-solid-fg: #1B2559;
+  --app-text: #F4F6FF;
+  --app-page: #0C1130;
+  --app-canvas: #0C1130;
+  --app-tint: #28336E;
+  --app-card: #1A2250;
+  --app-go-soft: #0E4631;
+  --app-go-text: #C5F5DD;
+  --app-stop-soft: #571330;
+  --app-stop-text: #FFD5E1;
 }
 
 @layer base {
@@ -221,7 +273,7 @@
   }
 
   ::selection {
-    background-color: rgba(234, 88, 12, 0.22);
+    background-color: rgba(47, 85, 212, 0.2);
     color: inherit;
   }
 
@@ -316,6 +368,12 @@
 }
 
 .material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  -webkit-font-smoothing: antialiased;
   display: inline-block;
   width: 1em;
   height: 1em;
@@ -375,59 +433,54 @@ html[data-zen-reading="true"] main {
   max-width: 58rem !important;
 }
 
-/* Custom Accent Palettes (WCAG AA contrast in Light & Dark) */
-html[data-accent-palette="indigo"] {
-  --color-light-primary: #4338CA;
-  --color-light-primary-container: #E0E7FF;
-  --color-light-on-primary-container: #1E1B4B;
-  --color-light-secondary: #7C3AED;
-  --color-dark-primary: #818CF8;
-  --color-dark-on-primary: #0F133D;
-  --color-dark-primary-container: #312E81;
-  --color-dark-secondary: #C084FC;
-  --ui-primary: #4338CA;
-  --ui-ring: #6366F1;
+/* ------------------------------------------------------------------
+   अंदर के पुराने पन्ने (.app-detail): नई थीम के रंग, सपाट डिब्बे, और
+   फ़ोन पर छूने लायक बटन। अंदर का मेन्यू (.ws-nav) फ़ोन पर हेडर में है।
+   ------------------------------------------------------------------ */
+@media (max-width: 767px) {
+  .ws-nav {
+    display: none !important;
+  }
 }
 
-html.dark[data-accent-palette="indigo"] {
-  --ui-primary: #818CF8;
-  --ui-ring: #818CF8;
+/* रंग-बिरंगे हल्के ग्रेडिएंट की जगह एक सा डिब्बा */
+.app-detail :is(section, article, header, aside, div, details, li)[class*="bg-gradient-to"]:is([class*="from-white"], [class*="via-white"], [class*="-50/"], [class*="-50 "], [class*="/10"], [class*="/15"]):not([class*="text-white"]) {
+  background-image: none;
+  background-color: var(--app-card);
+  border-color: var(--ui-border);
+}
+/* रंगीन ग्रेडिएंट वाले बटन और चुने हुए टैब: थीम का एक ठोस रंग */
+.app-detail :is(button, a, [role="tab"], label)[class*="bg-gradient-to"][class*="text-white"],
+.app-detail [role="tab"] > span[aria-hidden="true"][class*="bg-gradient-to"] {
+  background-image: none;
+  background-color: var(--app-ink);
+  box-shadow: none;
+}
+.app-detail :is(section, header, div)[class*="bg-gradient-to"][class*="text-white"] {
+  background-image: none;
+  background-color: var(--app-ink);
+}
+.app-detail [class*="bg-clip-text"] {
+  background-image: none !important;
+  color: var(--app-text);
+  -webkit-text-fill-color: currentColor;
 }
 
-html[data-accent-palette="emerald"] {
-  --color-light-primary: #047857;
-  --color-light-primary-container: #D1FAE5;
-  --color-light-on-primary-container: #022C22;
-  --color-light-secondary: #0D9488;
-  --color-dark-primary: #34D399;
-  --color-dark-on-primary: #00291B;
-  --color-dark-primary-container: #065F46;
-  --color-dark-secondary: #2DD4BF;
-  --ui-primary: #047857;
-  --ui-ring: #10B981;
+/* 12px से छोटे अक्षर नहीं */
+.app-detail :is([class~="text-[8px]"], [class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[10.5px]"], [class~="text-[11px]"], .text-label-xs) {
+  font-size: 0.8125rem;
+  line-height: 1.35;
 }
 
-html.dark[data-accent-palette="emerald"] {
-  --ui-primary: #34D399;
-  --ui-ring: #34D399;
-}
-
-html[data-accent-palette="saffron"] {
-  --color-light-primary: #C2410C;
-  --color-light-primary-container: #FFEDD5;
-  --color-light-on-primary-container: #431407;
-  --color-light-secondary: #EA580C;
-  --color-dark-primary: #FB923C;
-  --color-dark-on-primary: #2B1200;
-  --color-dark-primary-container: #7C2D12;
-  --color-dark-secondary: #FBBF24;
-  --ui-primary: #C2410C;
-  --ui-ring: #F97316;
-}
-
-html.dark[data-accent-palette="saffron"] {
-  --ui-primary: #FB923C;
-  --ui-ring: #FB923C;
+@media (max-width: 767px) {
+  .app-detail :is(button, select, summary, a[class*="rounded"]):not([role="switch"]):not([class*="absolute"]):not([class*="w-1."]):not([class*="h-2"]):not([data-small]) {
+    min-height: 44px;
+  }
+  .app-detail :is(button)[class*="w-7"]:not([class*="absolute"]),
+  .app-detail :is(button)[class*="w-8"]:not([class*="absolute"]),
+  .app-detail :is(button)[class*="w-9"]:not([class*="absolute"]) {
+    min-width: 44px;
+  }
 }
 
 /* UI Density Modes */

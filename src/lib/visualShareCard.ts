@@ -59,8 +59,8 @@ export const SHARE_CARD_DIMENSIONS: Record<
   },
 };
 
-const FONT_DISPLAY = '"Noto Serif Devanagari", "Instrument Serif", Georgia, serif';
-const FONT_SANS = '"Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif';
+const FONT_DISPLAY = '"Anek Devanagari Variable", "Instrument Serif", Georgia, serif';
+const FONT_SANS = '"Plus Jakarta Sans", "Anek Devanagari Variable", system-ui, sans-serif';
 const FONT_MONO = '"JetBrains Mono", "Space Mono", monospace';
 
 interface ThemePalette {
@@ -1088,7 +1088,7 @@ export async function renderVisualShareCardDataUrl(
       options.rashifal;
 
     ctx.fillStyle = p.muted;
-    ctx.font = '500 22px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 22px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(
       `${panchang.dateStrHi}, ${panchang.weekdayHi}${
         options.profileName ? ` · ${options.profileName}` : ''
@@ -1102,7 +1102,7 @@ export async function renderVisualShareCardDataUrl(
     ctx.fillText(`${rashiMeta.nameHi} राशि — दैनिक राशिफल`, 80, 302);
 
     ctx.fillStyle = p.accent;
-    ctx.font = '600 24px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 24px "Anek Devanagari Variable", sans-serif';
     const metaLine = `${forecast.toneHi}  ·  चन्द्र गोचर (${todayMoonRashiHi}): भाव ${gocharHouse} (${forecast.chandrabalaLabelHi})${
       tarabala ? `  ·  ताराबल: ${tarabala.nameHi}` : ''
     }`;
@@ -1116,7 +1116,7 @@ export async function renderVisualShareCardDataUrl(
     ctx.stroke();
 
     ctx.fillStyle = p.ink;
-    ctx.font = '500 26px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 26px "Anek Devanagari Variable", sans-serif';
     const summaryLines = wrapTextLines(ctx, forecast.summaryHi, width - 224, 4);
     summaryLines.forEach((line, idx) => {
       ctx.fillText(line, 112, 434 + idx * 38);
@@ -1145,11 +1145,11 @@ export async function renderVisualShareCardDataUrl(
       ctx.stroke();
 
       ctx.fillStyle = dom.color;
-      ctx.font = '600 23px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '600 23px "Anek Devanagari Variable", sans-serif';
       ctx.fillText(dom.title, cx + 26, cy + 44);
 
       ctx.fillStyle = p.muted;
-      ctx.font = '400 21px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '400 21px "Anek Devanagari Variable", sans-serif';
       const lines = wrapTextLines(ctx, dom.body, colW - 52, 4);
       lines.forEach((ln, li) => {
         ctx.fillText(ln, cx + 26, cy + 84 + li * 33);
@@ -1165,7 +1165,7 @@ export async function renderVisualShareCardDataUrl(
     ctx.stroke();
 
     ctx.fillStyle = p.ink;
-    ctx.font = '600 22px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 22px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(
       isHidden('day-number-color')
         ? `स्वामी ग्रह: ${rashiMeta.lordHi}`
@@ -1175,7 +1175,7 @@ export async function renderVisualShareCardDataUrl(
     );
 
     ctx.fillStyle = p.muted;
-    ctx.font = '500 21px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 21px "Anek Devanagari Variable", sans-serif';
     const upayaLines = wrapTextLines(
       ctx,
       `दैनिक उपाय: ${rashiMeta.dailyUpayaHi}`,
@@ -1193,7 +1193,7 @@ export async function renderVisualShareCardDataUrl(
 
     // Top event date / category bar
     ctx.fillStyle = p.muted;
-    ctx.font = '500 22px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 22px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(
       truncateLine(
         ctx,
@@ -1230,7 +1230,7 @@ export async function renderVisualShareCardDataUrl(
 
     // Eyebrow
     ctx.fillStyle = isEk ? p.shubh : p.accent;
-    ctx.font = '600 23px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 23px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(`॥ ${eyebrow} ॥`, 122, heroY + 62);
 
     // Festival / Ekadashi Title (wrapped up to 2 lines cleanly)
@@ -1257,7 +1257,7 @@ export async function renderVisualShareCardDataUrl(
     ctx.stroke();
 
     ctx.fillStyle = p.gold;
-    ctx.font = '600 24px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 24px "Anek Devanagari Variable", sans-serif';
     const wishLine = isEk
       ? 'भगवान श्रीहरि विष्णु की कृपा से आपके जीवन में सुख, शांति व समृद्धि का वास हो।'
       : 'आपको एवं आपके समस्त परिवार को इस पावन अवसर की मंगलमय शुभकामनाएँ।';
@@ -1299,7 +1299,7 @@ export async function renderVisualShareCardDataUrl(
       ctx.stroke();
 
       ctx.fillStyle = p.muted;
-      ctx.font = '500 18px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '500 18px "Anek Devanagari Variable", sans-serif';
       ctx.fillText(cell.label, cx + 20, metaY + 34);
 
       ctx.fillStyle = p.ink;
@@ -1307,7 +1307,7 @@ export async function renderVisualShareCardDataUrl(
       ctx.fillText(truncateLine(ctx, cell.value, metaColW - 40), cx + 20, metaY + 74);
 
       ctx.fillStyle = cell.subColor;
-      ctx.font = '500 18px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '500 18px "Anek Devanagari Variable", sans-serif';
       ctx.fillText(truncateLine(ctx, cell.sub, metaColW - 40), cx + 20, metaY + 106);
     });
 
@@ -1327,7 +1327,7 @@ export async function renderVisualShareCardDataUrl(
       ctx.fillText(isEk ? 'एकादशी व्रत का पावन महत्व' : 'पर्व एवं तिथि का महत्व', 112, descY + 46);
 
       ctx.fillStyle = p.ink;
-      ctx.font = '400 24px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '400 24px "Anek Devanagari Variable", sans-serif';
       const descLines = wrapTextLines(ctx, ev.descriptionHi, width - 240, 3);
       descLines.forEach((ln, idx) => {
         ctx.fillText(ln, 120, descY + 90 + idx * 38);
@@ -1344,7 +1344,7 @@ export async function renderVisualShareCardDataUrl(
       ctx.stroke();
 
       ctx.fillStyle = p.gold;
-      ctx.font = '600 22px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '600 22px "Anek Devanagari Variable", sans-serif';
       ctx.fillText(
         isEk ? 'व्रत विधि, तुलसी अर्चना एवं पारण संकेत' : 'पूजन विधि एवं शुभ संकल्प',
         112,
@@ -1352,7 +1352,7 @@ export async function renderVisualShareCardDataUrl(
       );
 
       ctx.fillStyle = p.ink;
-      ctx.font = '400 23px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '400 23px "Anek Devanagari Variable", sans-serif';
       const obsLines = wrapTextLines(ctx, ev.observanceNoteHi, width - 224, 3);
       obsLines.forEach((ln, idx) => {
         ctx.fillText(ln, 112, obsY + 86 + idx * 36);
@@ -1392,7 +1392,7 @@ export async function renderVisualShareCardDataUrl(
 
     // Eyebrow & Couple Headline
     ctx.fillStyle = p.accent;
-    ctx.font = '600 22px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 22px "Anek Devanagari Variable", sans-serif';
     ctx.fillText('वैदिक अष्टकूट कुंडली गुण मिलान सारांश', 80, 220);
 
     ctx.fillStyle = p.ink;
@@ -1433,7 +1433,7 @@ export async function renderVisualShareCardDataUrl(
       ctx.stroke();
 
       ctx.fillStyle = p.muted;
-      ctx.font = '500 17px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '500 17px "Anek Devanagari Variable", sans-serif';
       ctx.fillText(person.role, cx + 22, pairY + 30);
 
       ctx.fillStyle = p.ink;
@@ -1441,7 +1441,7 @@ export async function renderVisualShareCardDataUrl(
       ctx.fillText(truncateLine(ctx, person.rashi, pairColW - 44), cx + 22, pairY + 66);
 
       ctx.fillStyle = p.accent;
-      ctx.font = '500 18px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '500 18px "Anek Devanagari Variable", sans-serif';
       ctx.fillText(truncateLine(ctx, person.meta, pairColW - 44), cx + 22, pairY + 98);
     });
 
@@ -1493,7 +1493,7 @@ export async function renderVisualShareCardDataUrl(
     );
 
     ctx.fillStyle = p.ink;
-    ctx.font = '400 22px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '400 22px "Anek Devanagari Variable", sans-serif';
     const verdictLines = wrapTextLines(ctx, report.verdictSummaryHi, textMaxW, 3);
     verdictLines.forEach((ln, idx) => {
       ctx.fillText(ln, textStartX, heroY + 94 + idx * 31);
@@ -1521,7 +1521,7 @@ export async function renderVisualShareCardDataUrl(
 
       // Koota name
       ctx.fillStyle = p.ink;
-      ctx.font = '600 22px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '600 22px "Anek Devanagari Variable", sans-serif';
       ctx.fillText(koota.nameHi, cx + 20, cy + 34);
 
       // Score right-aligned
@@ -1533,7 +1533,7 @@ export async function renderVisualShareCardDataUrl(
 
       // Person1 ↔ Person2 values + status label
       ctx.fillStyle = p.muted;
-      ctx.font = '500 18px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '500 18px "Anek Devanagari Variable", sans-serif';
       const pairVal = truncateLine(
         ctx,
         `${koota.person1ValueHi} ↔ ${koota.person2ValueHi}`,
@@ -1542,7 +1542,7 @@ export async function renderVisualShareCardDataUrl(
       ctx.fillText(pairVal, cx + 20, cy + 62);
 
       ctx.fillStyle = statusColor;
-      ctx.font = '600 17px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '600 17px "Anek Devanagari Variable", sans-serif';
       const statusW = ctx.measureText(koota.statusLabelHi).width;
       ctx.fillText(koota.statusLabelHi, cx + kootaColW - 20 - statusW, cy + 62);
 
@@ -1575,7 +1575,7 @@ export async function renderVisualShareCardDataUrl(
 
     const mangColor = report.manglikComparison.compatible ? p.shubh : p.ashubh;
     ctx.fillStyle = mangColor;
-    ctx.font = '600 22px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 22px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(
       truncateLine(
         ctx,
@@ -1594,7 +1594,7 @@ export async function renderVisualShareCardDataUrl(
     ctx.stroke();
 
     ctx.fillStyle = p.ink;
-    ctx.font = '400 20px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '400 20px "Anek Devanagari Variable", sans-serif';
     const guideLines = wrapTextLines(ctx, report.guidanceHi, width - 224, 2);
     guideLines.forEach((ln, idx) => {
       ctx.fillText(ln, 112, mangY + 96 + idx * 32);
@@ -1605,7 +1605,7 @@ export async function renderVisualShareCardDataUrl(
     const holderName = (options.profileName || k.name || (isEn ? 'Birth Profile' : 'जातक विवरण')).trim();
 
     ctx.fillStyle = p.accent;
-    ctx.font = '600 22px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 22px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(
       isEn ? 'VEDIC JANAM KUNDALI SUMMARY' : 'वैदिक जन्म कुंडली सारांश',
       80,
@@ -1617,7 +1617,7 @@ export async function renderVisualShareCardDataUrl(
     ctx.fillText(truncateLine(ctx, holderName, width - 160), 80, 290);
 
     ctx.fillStyle = p.muted;
-    ctx.font = '500 22px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 22px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(
       truncateLine(
         ctx,
@@ -1671,7 +1671,7 @@ export async function renderVisualShareCardDataUrl(
       ctx.stroke();
 
       ctx.fillStyle = p.muted;
-      ctx.font = '500 19px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '500 19px "Anek Devanagari Variable", sans-serif';
       ctx.fillText(cell.label, cx + 24, cy + 40);
 
       ctx.fillStyle = p.ink;
@@ -1679,7 +1679,7 @@ export async function renderVisualShareCardDataUrl(
       ctx.fillText(truncateLine(ctx, cell.value, pColW - 48), cx + 24, cy + 86);
 
       ctx.fillStyle = p.accent;
-      ctx.font = '500 19px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '500 19px "Anek Devanagari Variable", sans-serif';
       ctx.fillText(truncateLine(ctx, cell.sub, pColW - 48), cx + 24, cy + 122);
     });
 
@@ -1713,7 +1713,7 @@ export async function renderVisualShareCardDataUrl(
         ctx.stroke();
       }
       ctx.fillStyle = p.ink;
-      ctx.font = '600 21px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '600 21px "Anek Devanagari Variable", sans-serif';
       ctx.fillText(
         `${pl.nameHi}${pl.isRetrograde ? ' (व)' : ''}`,
         112,
@@ -1721,11 +1721,11 @@ export async function renderVisualShareCardDataUrl(
       );
 
       ctx.fillStyle = p.accent;
-      ctx.font = '500 20px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '500 20px "Anek Devanagari Variable", sans-serif';
       ctx.fillText(`${pl.rashiNameHi} · ${isEn ? 'H' : 'भाव '}${pl.house}`, 360, ry);
 
       ctx.fillStyle = p.muted;
-      ctx.font = '500 19px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '500 19px "Anek Devanagari Variable", sans-serif';
       ctx.fillText(
         truncateLine(ctx, `${pl.nakshatraNameHi} (${pl.nakshatraPada})`, 240),
         600,
@@ -1744,7 +1744,7 @@ export async function renderVisualShareCardDataUrl(
     const holderName = (options.profileName || (isEn ? 'Seeker' : 'साधक')).trim();
 
     ctx.fillStyle = p.shubh;
-    ctx.font = '600 22px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 22px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(
       isEn
         ? `ASTROPI HUMAN BEHAVIOUR PULSE · ${panchang.dateStrHi}`
@@ -1762,7 +1762,7 @@ export async function renderVisualShareCardDataUrl(
     );
 
     ctx.fillStyle = p.muted;
-    ctx.font = '500 22px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 22px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(
       truncateLine(
         ctx,
@@ -1796,13 +1796,13 @@ export async function renderVisualShareCardDataUrl(
     ctx.fillText(hs, rcx - hsw / 2, rcy + 8);
 
     ctx.fillStyle = p.muted;
-    ctx.font = '500 16px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 16px "Anek Devanagari Variable", sans-serif';
     const hl = isEn ? 'Harmony' : 'संतुलन';
     const hlw = ctx.measureText(hl).width;
     ctx.fillText(hl, rcx - hlw / 2, rcy + 32);
 
     ctx.fillStyle = p.ink;
-    ctx.font = '500 24px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 24px "Anek Devanagari Variable", sans-serif';
     const toneLines = wrapTextLines(
       ctx,
       isEn ? bp.mindToneEn : bp.mindToneHi,
@@ -1827,11 +1827,11 @@ export async function renderVisualShareCardDataUrl(
     ctx.stroke();
 
     ctx.fillStyle = p.shubh;
-    ctx.font = '600 24px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 24px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(isEn ? 'Aligned Action Today' : 'आज का सार्थक अभ्यास', 106, cardY + 46);
 
     ctx.fillStyle = p.ink;
-    ctx.font = '400 23px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '400 23px "Anek Devanagari Variable", sans-serif';
     const doLines = wrapTextLines(
       ctx,
       isEn ? bp.doActionEn : bp.doActionHi,
@@ -1852,11 +1852,11 @@ export async function renderVisualShareCardDataUrl(
     ctx.stroke();
 
     ctx.fillStyle = p.ashubh;
-    ctx.font = '600 24px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 24px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(isEn ? 'Watch Out For' : 'मानसिक सावधानी', avoidX + 26, cardY + 46);
 
     ctx.fillStyle = p.ink;
-    ctx.font = '400 23px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '400 23px "Anek Devanagari Variable", sans-serif';
     const avoidLines = wrapTextLines(
       ctx,
       isEn ? bp.avoidActionEn : bp.avoidActionHi,
@@ -1878,7 +1878,7 @@ export async function renderVisualShareCardDataUrl(
     ctx.stroke();
 
     ctx.fillStyle = p.gold;
-    ctx.font = '600 23px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 23px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(
       isEn ? 'Daily Cosmic Rhythm & Grounding Cue' : 'दैनिक खगोलीय लय व साधना संकेत',
       112,
@@ -1910,10 +1910,10 @@ export async function renderVisualShareCardDataUrl(
         ctx.stroke();
       }
       ctx.fillStyle = p.muted;
-      ctx.font = '500 20px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '500 20px "Anek Devanagari Variable", sans-serif';
       ctx.fillText(r.k, 112, ry);
       ctx.fillStyle = p.ink;
-      ctx.font = '600 21px "Noto Sans Devanagari", sans-serif';
+      ctx.font = '600 21px "Anek Devanagari Variable", sans-serif';
       const fitted = truncateLine(ctx, r.v, width - 420);
       const vw = ctx.measureText(fitted).width;
       ctx.fillText(fitted, width - 112 - vw, ry);
@@ -1935,7 +1935,7 @@ export async function renderVisualShareCardDataUrl(
 
     // Kicker & Title
     ctx.fillStyle = p.accent;
-    ctx.font = '600 22px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 22px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(
       isEn ? 'VIMSHOTTARI DASHA & PSYCHOLOGICAL INSIGHT' : 'वैदिक विंशोत्तरी दशा एवं चेतना अंतर्दृष्टि',
       80,
@@ -1950,7 +1950,7 @@ export async function renderVisualShareCardDataUrl(
     ctx.fillText(truncateLine(ctx, mainTitle, width - 160), 80, 288);
 
     ctx.fillStyle = p.muted;
-    ctx.font = '500 21px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 21px "Anek Devanagari Variable", sans-serif';
     const progressPct = Math.round(d.activeAntardasha.progressPct);
     const dashaSub = `${holderName} · ${isEn ? 'Active until' : 'अवधि:'} ${d.activeAntardasha.endStrHi} · ${progressPct}% ${isEn ? 'elapsed' : 'पूर्ण'}`;
     ctx.fillText(truncateLine(ctx, dashaSub, width - 160), 80, 330);
@@ -1968,7 +1968,7 @@ export async function renderVisualShareCardDataUrl(
     ctx.stroke();
 
     ctx.fillStyle = p.accent;
-    ctx.font = '600 18px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 18px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(isEn ? `MAHADASHA LORD (${maha.years} YRS)` : `महादशा स्वामी (${maha.years} वर्ष)`, 104, 390);
 
     ctx.fillStyle = p.ink;
@@ -1976,7 +1976,7 @@ export async function renderVisualShareCardDataUrl(
     ctx.fillText(`${maha.symbol}  ${maha.nameHi}`, 104, 432);
 
     ctx.fillStyle = p.muted;
-    ctx.font = '500 18px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 18px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(truncateLine(ctx, mahaHouseStr ? `${mahaHouseStr} · ${maha.elementHi}` : maha.mahadashaThemeHi, pColW - 48), 104, 470);
 
     // Right: Antardasha Lord
@@ -1988,7 +1988,7 @@ export async function renderVisualShareCardDataUrl(
     ctx.stroke();
 
     ctx.fillStyle = p.accent;
-    ctx.font = '600 18px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 18px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(isEn ? 'ACTIVE ANTARDASHA (SUB-CYCLE)' : 'सक्रिय अन्तर्दशा (उप-दशा)', 80 + pColW + 48, 390);
 
     ctx.fillStyle = p.ink;
@@ -1996,7 +1996,7 @@ export async function renderVisualShareCardDataUrl(
     ctx.fillText(`${antar.symbol}  ${antar.nameHi}`, 80 + pColW + 48, 432);
 
     ctx.fillStyle = p.muted;
-    ctx.font = '500 18px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 18px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(truncateLine(ctx, antarHouseStr ? `${antarHouseStr} · ${antar.elementHi}` : antar.antardashaNuanceHi, pColW - 48), 80 + pColW + 48, 470);
 
     // 2. Antardasha Progress Bar
@@ -2022,16 +2022,16 @@ export async function renderVisualShareCardDataUrl(
     ctx.stroke();
 
     ctx.fillStyle = p.primary;
-    ctx.font = '600 22px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 22px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(isEn ? 'Active Psychological Current & Cognitive Tone' : 'वर्तमान मानसिक प्रवाह एवं संज्ञानात्मक स्वर', 108, synthY + 40);
 
     ctx.fillStyle = p.accent;
-    ctx.font = '600 19px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 19px "Anek Devanagari Variable", sans-serif';
     const hw = ctx.measureText(guidance.harmonyLabelHi).width;
     ctx.fillText(guidance.harmonyLabelHi, width - 108 - hw, synthY + 40);
 
     ctx.fillStyle = p.ink;
-    ctx.font = '500 20px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 20px "Anek Devanagari Variable", sans-serif';
     const synthLines = wrapTextLines(ctx, guidance.behaviourSummaryHi, trackW - 56, 3);
     synthLines.forEach((ln, idx) => {
       ctx.fillText(ln, 108, synthY + 84 + idx * 36);
@@ -2050,11 +2050,11 @@ export async function renderVisualShareCardDataUrl(
     ctx.stroke();
 
     ctx.fillStyle = p.shubh;
-    ctx.font = '600 21px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 21px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(`✓  ${isEn ? 'Cognitive Asset (Superpower)' : 'सक्रिय मानसिक शक्ति व सामर्थ्य'}`, 104, splitY + 40);
 
     ctx.fillStyle = p.ink;
-    ctx.font = '500 19px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 19px "Anek Devanagari Variable", sans-serif';
     const powerText = guidance.positiveBehaviourHi.join(' ');
     const powerLines = wrapTextLines(ctx, powerText, pColW - 48, 4);
     powerLines.forEach((ln, idx) => {
@@ -2070,11 +2070,11 @@ export async function renderVisualShareCardDataUrl(
     ctx.stroke();
 
     ctx.fillStyle = p.ashubh;
-    ctx.font = '600 21px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 21px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(`⚠  ${isEn ? 'Stress Blindspot (Watch Out)' : 'मानसिक छाया व सावधानी'}`, 80 + pColW + 48, splitY + 40);
 
     ctx.fillStyle = p.ink;
-    ctx.font = '500 19px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 19px "Anek Devanagari Variable", sans-serif';
     const watchText = guidance.behaviourWatchoutsHi.join(' ');
     const watchLines = wrapTextLines(ctx, watchText, pColW - 48, 4);
     watchLines.forEach((ln, idx) => {
@@ -2093,11 +2093,11 @@ export async function renderVisualShareCardDataUrl(
 
     // Left sub-half: Grounding Anchor
     ctx.fillStyle = p.gold;
-    ctx.font = '600 21px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 21px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(`⚓  ${isEn ? 'Daily Mindset Grounding' : 'दैनिक मानसिक संतुलन अभ्यास'}`, 108, groundY + 40);
 
     ctx.fillStyle = p.ink;
-    ctx.font = '500 19px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 19px "Anek Devanagari Variable", sans-serif';
     const groundLines = wrapTextLines(ctx, guidance.emotionalGroundingHi, 420, 4);
     groundLines.forEach((ln, idx) => {
       ctx.fillText(ln, 108, groundY + 80 + idx * 32);
@@ -2113,19 +2113,19 @@ export async function renderVisualShareCardDataUrl(
 
     // Right sub-half: Vedic Peace Mantra
     ctx.fillStyle = p.primary;
-    ctx.font = '600 21px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 21px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(`ॐ  ${isEn ? `${antar.nameHi} Peace Mantra` : `${antar.nameHi} शांति बीज मंत्र`}`, 588, groundY + 40);
 
     ctx.fillStyle = p.ink;
-    ctx.font = '600 23px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '600 23px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(truncateLine(ctx, antar.mantraHi, 384), 588, groundY + 84);
 
     ctx.fillStyle = p.muted;
-    ctx.font = '500 18px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 18px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(`${isEn ? 'Deity' : 'आराध्य'}: ${antar.deityHi} · ${isEn ? 'Element' : 'तत्व'}: ${antar.elementHi}`, 588, groundY + 124);
 
     ctx.fillStyle = p.accent;
-    ctx.font = '500 18px "Noto Sans Devanagari", sans-serif';
+    ctx.font = '500 18px "Anek Devanagari Variable", sans-serif';
     ctx.fillText(truncateLine(ctx, antar.sadhanaUpayaHi, 384), 588, groundY + 164);
   } else if (options.mode === 'monthly-trend' && options.monthlyTrend) {
     const tr = options.monthlyTrend;

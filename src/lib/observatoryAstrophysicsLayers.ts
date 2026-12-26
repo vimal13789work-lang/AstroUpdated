@@ -159,7 +159,7 @@ function makeSmallLabelTexture(
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, 256, 64);
 
-  const font = `600 ${fontSize}px "Plus Jakarta Sans", "Noto Sans Devanagari", monospace`;
+  const font = `600 ${fontSize}px "Plus Jakarta Sans", "Anek Devanagari Variable", monospace`;
   ctx.font = font;
   if (bgColor) {
     const w = Math.min(238, Math.max(64, ctx.measureText(text).width + 24));
@@ -650,7 +650,7 @@ export function composeObservatorySnapshotPNG(
     const scale = Math.max(0.85, outCanvas.width / 1280);
 
     ctx.fillStyle = caption.isDark ? '#F3ECE2' : '#191C1C';
-    ctx.font = `700 ${Math.round(22 * scale)}px "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif`;
+    ctx.font = `700 ${Math.round(22 * scale)}px "Plus Jakarta Sans", "Anek Devanagari Variable", sans-serif`;
     ctx.textBaseline = 'top';
     ctx.fillText(caption.title, padX, y0 + Math.round(16 * scale));
 
@@ -660,7 +660,7 @@ export function composeObservatorySnapshotPNG(
 
     ctx.fillStyle = caption.isDark ? '#BEC9C7' : '#3F4947';
     ctx.textAlign = 'right';
-    ctx.font = `500 ${Math.round(14 * scale)}px "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif`;
+    ctx.font = `500 ${Math.round(14 * scale)}px "Plus Jakarta Sans", "Anek Devanagari Variable", sans-serif`;
     ctx.fillText(caption.subtitle, outCanvas.width - padX, y0 + Math.round(18 * scale));
     ctx.fillText(caption.footer, outCanvas.width - padX, y0 + Math.round(48 * scale));
 

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import type { CityLocation } from '../../data/indianCities';
 import { formatDigits } from '../../lib/numeralUtils';
+import { clockWord } from '../../lib/simpleDay';
 import {
   EASY_PRASHNA_TOPICS,
   calculatePrashnaKundali,
@@ -49,11 +50,11 @@ function restore(city: CityLocation): { answers: Answers; open: PrashnaTopicId |
   return { answers, open };
 }
 
-const CHOICES = [
-  { id: 'yes', hi: 'हाँ', en: 'Yes', on: 'bg-emerald-700 text-white' },
-  { id: 'maybe', hi: 'शायद, देर से', en: 'Maybe, later', on: 'bg-amber-400 text-stone-900' },
-  { id: 'no', hi: 'अभी नहीं', en: 'Not now', on: 'bg-rose-700 text-white' },
-] as const;
+const CHOICES = {
+  yes: { hi: 'हाँ', en: 'Yes', color: 'bg-go text-white' },
+  maybe: { hi: 'शायद', en: 'Maybe', color: 'bg-sun text-sun-fg' },
+  no: { hi: 'अभी नहीं', en: 'Not now', color: 'bg-stop text-white' },
+} as const;
 
 const choiceOf = (level: PrashnaReading['verdictLevel']) => (level === 'wait' ? 'no' : level === 'delayed' ? 'maybe' : 'yes');
 
@@ -91,71 +92,39 @@ export const SimplePrashnaCard: React.FC<{ city: CityLocation }> = ({ city }) =>
   const reading = answer?.reading;
   const plain = reading?.plain;
   const expired = Boolean(answer && answer.untilMs < now);
-  const choice = reading ? choiceOf(reading.verdictLevel) : null;
-
-  const rows =
-    reading && plain
-      ? [
-          { id: 'effect', name: isEn ? 'Meaning' : 'मतलब', text: isEn ? `${plain.meaningEn} ${plain.effectEn}` : `${plain.meaningHi} ${plain.effectHi}`, tone: 'text-emerald-700 dark:text-emerald-300' },
-          { id: 'action', name: isEn ? 'What to do' : 'क्या करें', text: isEn ? plain.actionEn : plain.actionHi, tone: 'text-amber-800 dark:text-amber-300' },
-          { id: 'when', name: isEn ? 'By when' : 'कब तक', text: prashnaSpeed(reading, isEn), tone: 'text-foreground' },
-          { id: 'why', name: isEn ? 'Why' : 'क्यों', text: reading.ruling.main[isEn ? 1 : 0], tone: 'text-foreground' },
-        ].filter((r) => r.text.trim())
-      : [];
+  const choice = reading ? CHOICES[choiceOf(reading.verdictLevel)] : null;
+  const [uh, um] = (answer?.untilStr ?? '0:0').split(':').map(Number);
+  const untilText = clockWord(uh * 60 + um, isEn);
+  const speed = reading ? prashnaSpeed(reading, isEn).replace(/ *\([^)]*\)/g, '') : '';
 
   return (
-    <section data-simple-prashna className="bg-card border border-border rounded-xl p-3 flex flex-col gap-2.5">
-      <div className="flex items-center justify-between gap-2 min-h-[36px]">
-        <h2 className="text-base font-bold text-foreground whitespace-nowrap">{isEn ? 'Prashna Kundali' : 'प्रश्न कुंडली'}</h2>
-        <span className="text-xs text-foreground/75 text-right">
-          {isEn ? 'Think of your question, then tap its topic' : 'मन में सवाल सोचें, फिर विषय दबाएँ'}
-        </span>
-      </div>
-      <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+    <section data-simple-prashna className="flex flex-col gap-3.5">
+      <h1 className="text-[1.5625rem] font-extrabold leading-snug text-text">{isEn ? 'Think of your question, then tap its topic' : 'मन में सवाल सोचें, फिर विषय छुएँ'}</h1>
+      <div className="grid grid-cols-3 gap-2">
         {EASY_PRASHNA_TOPICS.map((t) => (
           <button
             key={t.id}
             type="button"
             aria-pressed={open === t.id}
             onClick={() => onTopic(t.id)}
-            className={`min-h-[44px] px-1 rounded-full border text-sm font-semibold ${
-              open === t.id
-                ? 'border-theme-600 bg-theme-500/15 text-theme-900 dark:text-theme-200'
-                : 'border-border text-foreground hover:bg-muted'
-            }`}
+            className={`min-h-[52px] rounded-full px-1 text-[1.0625rem] font-semibold leading-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun ${open === t.id ? 'bg-solid text-solid-fg' : 'bg-tint text-text'}`}
           >
             {isEn ? t.en : t.hi}
           </button>
         ))}
       </div>
-      {answer && reading && plain && (
-        <div aria-live="polite" className={expired ? 'opacity-60' : ''}>
-          <ul className="grid grid-cols-3 rounded-lg overflow-hidden border border-border divide-x divide-border text-center text-sm font-bold">
-            {CHOICES.map((c) => (
-              <li key={c.id} aria-current={choice === c.id} className={`py-2 px-1 ${choice === c.id ? c.on : 'bg-muted/50 text-foreground/70 font-semibold'}`}>
-                {isEn ? c.en : c.hi}
-              </li>
-            ))}
-          </ul>
-          <ul className="flex flex-col divide-y divide-border">
-            {rows.map((r) => (
-              <li key={r.id} className="py-2 flex gap-2.5 text-sm leading-snug">
-                <span className={`w-[72px] shrink-0 font-bold ${r.tone}`}>{r.name}</span>
-                <span className="text-foreground">{fmt(r.text)}</span>
-              </li>
-            ))}
-          </ul>
+      {answer && reading && plain && choice && (
+        <div aria-live="polite" data-answer={choiceOf(reading.verdictLevel)} className={`flex min-h-[250px] flex-col justify-end rounded-[32px] px-6 pb-6 pt-5 ${choice.color} ${expired ? 'opacity-60' : ''}`}>
+          <p className="text-[clamp(3.5rem,24vw,7rem)] font-extrabold leading-[1.3]" style={{ fontStretch: '120%' }}>{isEn ? choice.en : choice.hi}</p>
+          <p className="text-[1.375rem] font-semibold leading-snug">{fmt(isEn ? plain.meaningEn : plain.meaningHi)}</p>
+          {speed && <p className="mt-1 text-lg leading-snug">{speed}</p>}
         </div>
       )}
       {answer && reading && (
-        <p data-prashna-validity className="rounded-lg bg-muted/60 px-3 py-2 text-xs leading-snug text-foreground">
+        <p data-prashna-validity className="text-base leading-snug text-text">
           {expired
-            ? isEn
-              ? `This answer was good until ${answer.untilStr}. Tap the topic to ask again.`
-              : fmt(`यह जवाब ${answer.untilStr} बजे तक का था। दोबारा पूछने के लिए विषय दबाएँ।`)
-            : isEn
-              ? `Asked at ${reading.castTimeStr}. This answer stays the same until ${answer.untilStr}.`
-              : fmt(`${reading.castTimeStr} बजे पूछा। यही जवाब ${answer.untilStr} बजे तक रहेगा।`)}
+            ? isEn ? 'This answer is over. Tap the topic to ask again.' : 'इस जवाब का समय निकल गया। दोबारा पूछने के लिए विषय छुएँ।'
+            : isEn ? `The answer stays the same until ${untilText}.` : fmt(`${untilText} तक यही जवाब रहेगा।`)}
           {reading.topic.id === 'health' && (isEn ? ' For any illness, follow your doctor.' : ' बीमारी में डॉक्टर की सलाह ही मानें।')}
         </p>
       )}

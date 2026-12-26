@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { PLANET_THEME, resolveThemeVars, type KundaliTheme } from '../src/lib/kundaliTheme';
+import { ACCENT_PALETTES, ACCENT_PALETTE_IDS } from '../src/lib/uxEnhancements';
+import type { PlanetKey } from '../src/lib/vedicKundali';
+
+function luminance(color: string): number {
+  if (color.startsWith('#')) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  const [L, c, h] = color.match(/[\d.]+/g)!.map(Number);
+  const [a, b] = [c * Math.cos((h * Math.PI) / 180), c * Math.sin((h * Math.PI) / 180)];
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  return 0.2126 * clamp(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s) + 0.7152 * clamp(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s) + 0.0722 * clamp(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s);
+}
+const contrast = (a: string, b: string) => {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+
+test('every palette has a name and a colour set', () => {
+  assert.deepEqual(ACCENT_PALETTES.map((p) => p.id), [...ACCENT_PALETTE_IDS]);
+});
+
+test('text stays readable in every theme, light and dark', () => {
+  const planets = Object.keys(PLANET_THEME) as PlanetKey[];
+  const autos = planets.flatMap((a) => planets.map((b) => ({ tones: [a, b, b], vividness: 1.1 }) as unknown as KundaliTheme));
+  for (const dark of [false, true]) {
+    const all = [
+      ...ACCENT_PALETTE_IDS.filter((p) => p !== 'classic').map((palette) => resolveThemeVars({ auto: null, palette, dark, highContrast: false })),
+      ...autos.map((auto) => resolveThemeVars({ auto, palette: 'classic', dark, highContrast: false })),
+    ];
+    for (const v of all) {
+      assert.ok(contrast(v['--app-ink'], '#FFFFFF') >= 7);
+      assert.ok(contrast(v['--app-ink-soft'], '#FFFFFF') >= 4.5);
+      assert.ok(contrast(v['--app-solid'], v['--app-solid-fg']) >= 7);
+      assert.ok(contrast(v['--app-sun'], v['--app-sun-fg']) >= 4.5);
+      assert.ok(contrast(v['--app-text'], v['--app-tint']) >= 7);
+      assert.ok(contrast(v['--app-text'], v['--app-card']) >= 7);
+      assert.ok(contrast(v['--color-theme-700'], '#FFFFFF') >= 4.5);
+    }
+  }
+});

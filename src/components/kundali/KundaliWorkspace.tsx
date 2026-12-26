@@ -433,7 +433,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
       {/* Top Kundali Profile & Partner Bar (Sticky only on desktop so mobile stays spacious) */}
       <section
         aria-label={isEn ? 'Family Kundali Vault Selector' : 'पारिवारिक कुंडली कोष'}
-        className={`md:sticky md:top-14 ${
+        className={`md:sticky md:top-0 ${
           isPageFullscreen
             ? '-mx-2.5 sm:-mx-4 lg:-mx-6 px-2.5 sm:px-4 lg:px-6'
             : '-mx-3 sm:-mx-5 lg:-mx-6 px-3 sm:px-5 lg:px-6'
@@ -441,7 +441,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
       >
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-100/80 dark:bg-indigo-950/60 font-body text-[11px] font-bold text-indigo-700 dark:text-indigo-300 uppercase tracking-wider whitespace-nowrap">
+            <span className="ws-nav inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-100/80 dark:bg-indigo-950/60 font-body text-[11px] font-bold text-indigo-700 dark:text-indigo-300 uppercase tracking-wider whitespace-nowrap">
               <span className="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
               {isEn ? 'Family Vault' : 'कुंडली कोष'}
             </span>
@@ -648,7 +648,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
         </div>
 
         {/* Persistent Natal Identity Ribbon across all 20 Kundali views */}
-        <div className="mt-2 pt-2 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="ws-nav mt-2 pt-2 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
             <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Lagna' : 'लग्न'}: {kundali.lagnaRashiNameHi} ({kundali.lagnaDegreeInRashi.toFixed(1)}°)
@@ -700,7 +700,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
       </section>
 
       {/* Structured 3-Category Selector + Single-Row Scrollable Sub-View Strip */}
-      <section className="flex flex-col gap-2.5 rounded-2xl border border-indigo-200/75 dark:border-indigo-800/50 bg-gradient-to-r from-indigo-50/75 via-white to-violet-50/70 dark:from-indigo-950/30 dark:via-dark-surface-container-low dark:to-violet-950/25 p-3 shadow-xs print:hidden">
+      <section className="ws-nav flex flex-col gap-2.5 rounded-2xl border border-indigo-200/75 dark:border-indigo-800/50 bg-gradient-to-r from-indigo-50/75 via-white to-violet-50/70 dark:from-indigo-950/30 dark:via-dark-surface-container-low dark:to-violet-950/25 p-3 shadow-xs print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
             role="group"

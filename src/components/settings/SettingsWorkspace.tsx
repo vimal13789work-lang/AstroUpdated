@@ -65,7 +65,9 @@ interface SettingsWorkspaceProps {
   onChangeSubTab?: (tab: SettingsTabId) => void;
   onOpenUpgrades?: () => void;
   onOpenShortcuts?: () => void;
-  unverified: UnverifiedExtras;
+  unverified?: UnverifiedExtras;
+  /** सेटिंग के पहले पन्ने से सीधे पॉपअप खोलना */
+  startUnverified?: boolean;
 }
 
 const FEATURED_CITY_IDS = ['varanasi', 'delhi', 'mumbai', 'ujjain', 'jaipur', 'bengaluru'];
@@ -98,8 +100,9 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
   onOpenUpgrades,
   onOpenShortcuts,
   unverified,
+  startUnverified = false,
 }) => {
-  const [unverifiedOpen, setUnverifiedOpen] = useState(false);
+  const [unverifiedOpen, setUnverifiedOpen] = useState(startUnverified);
   const isEn = languageMode === 'en';
   const { showToast } = useToast();
   const {
@@ -519,7 +522,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
       </section>
 
       {/* जिन फीचर्स की किताब नहीं मिली: सिर्फ़ यहीं, पॉपअप में */}
-      <button
+      {unverified && (<button
         type="button"
         data-unverified-open
         onClick={() => setUnverifiedOpen(true)}
@@ -534,8 +537,8 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
           </span>
         </span>
         <span className="material-symbols-outlined shrink-0 text-amber-900 dark:text-amber-200" aria-hidden="true">chevron_right</span>
-      </button>
-      {unverifiedOpen && (
+      </button>)}
+      {unverified && unverifiedOpen && (
         <UnverifiedFeaturesDialog
           {...unverified}
           panchang={panchang}

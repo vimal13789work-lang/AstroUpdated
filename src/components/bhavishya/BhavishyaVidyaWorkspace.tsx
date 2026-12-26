@@ -260,7 +260,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
       {/* Vibrant Oracle Workspace Masthead */}
       <header className="rounded-2xl border border-fuchsia-200/80 dark:border-fuchsia-800/50 bg-gradient-to-br from-fuchsia-50/80 via-white to-amber-50/70 dark:from-fuchsia-950/30 dark:via-dark-surface-container-low dark:to-amber-950/20 p-4 sm:p-5 flex flex-col gap-4 shadow-sm">
         {/* Dedicated Logged-In User & Active Birth Kundali Banner */}
-        <div className="rounded-xl border border-fuchsia-200/70 dark:border-fuchsia-800/40 bg-white/85 dark:bg-dark-surface-container/75 p-3 sm:p-3.5 flex flex-col gap-2.5">
+        <div className="ws-nav rounded-xl border border-fuchsia-200/70 dark:border-fuchsia-800/40 bg-white/85 dark:bg-dark-surface-container/75 p-3 sm:p-3.5 flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="material-symbols-outlined text-base text-emerald-700 dark:text-emerald-400" aria-hidden="true">
@@ -359,7 +359,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
 
         {/* Utility Row: Instant Oracle Search + Pin + Stepper + Save Reading + Notebook + Copy/Print */}
         <div className="print:hidden flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="ws-nav flex flex-wrap items-center gap-1.5">
             <div className="relative flex items-center">
               <span className="material-symbols-outlined text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 pointer-events-none" aria-hidden="true">
                 search
@@ -633,7 +633,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
         )}
 
         {/* Dual-Tier Spring-Animated Category Filter + Oracle Sub-Tab Bars */}
-        <div className="pt-2.5 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col gap-2">
+        <div className="ws-nav pt-2.5 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col gap-2">
           <MotionSubTabBar
             layoutId="bhavishya-group-tabs"
             ariaLabel={isEn ? 'Oracle Categories' : 'भविष्य विद्या श्रेणियाँ'}
