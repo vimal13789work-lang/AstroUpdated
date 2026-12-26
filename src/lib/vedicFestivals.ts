@@ -1,5 +1,5 @@
 import { isHidden } from '../data/unverifiedFeatures';
-import { MIN, buildTithiSpans, observedDay, type Kaal, type ObservanceDay, type TithiSpan } from './observance';
+import { MIN, TIE_RULES, buildTithiSpans, observedDay, shivaratriDay, type Kaal, type TieRule, type ObservanceDay, type TithiSpan } from './observance';
 import { CityLocation } from '../data/indianCities';
 import { cityAtLocal } from './cityTime';
 import {
@@ -698,6 +698,13 @@ const MAJOR_KAAL: Record<string, Kaal> = {
   'फाल्गुन|K|14': 'nishita',
 };
 
+const MAJOR_TIE: Record<string, TieRule> = {
+  'चैत्र|S|9': TIE_RULES.ramNavami,
+  'भाद्रपद|K|8': TIE_RULES.janmashtami,
+  'भाद्रपद|S|4': TIE_RULES.ganesh,
+  'आश्विन|S|10': TIE_RULES.vijayadashami,
+};
+
 interface FestivalDay extends ObservanceDay {
   panchang: PanchangData;
 }
@@ -990,7 +997,7 @@ export function getUpcomingVedicFestivals(
     const n = isShukla ? span.tithi : span.tithi - 15;
     const month = lunarMonthAtMs((span.start + span.end) / 2);
     const key = `${month}|${isShukla ? 'S' : 'K'}|${n}`;
-    const on = (kaal: Kaal) => observedDay(span, kaal, list);
+    const on = (kaal: Kaal, tie?: TieRule) => observedDay(span, kaal, list, tie);
 
     if (key === 'फाल्गुन|S|15') {
       const h = holikaDay(span, list);
@@ -1007,7 +1014,7 @@ export function getUpcomingVedicFestivals(
       key === 'ज्येष्ठ|S|10' && lunarMonthAtMs((span.start + span.end) / 2 - 29.5 * 86400000).startsWith('अधिक');
     const major = Boolean(MAJOR_LUNAR_FESTIVALS[key]) && !gangaDone;
     if (major) {
-      let day = on(MAJOR_KAAL[key] ?? 'udaya');
+      let day = key === 'फाल्गुन|K|14' ? shivaratriDay(span, list) : on(MAJOR_KAAL[key] ?? 'udaya', MAJOR_TIE[key]);
       if (key === 'भाद्रपद|S|4') ganeshDay = day;
       if (key === 'भाद्रपद|S|5' && day <= ganeshDay) day = ganeshDay + 1; // ऋषि पंचमी गणेश चतुर्थी के बाद
       add(day, 'major', month, span);
@@ -1027,9 +1034,9 @@ export function getUpcomingVedicFestivals(
     if (n === 11) add(on('udaya'), 'ekadashi', month, span);
     if (n === 13 && key !== 'कार्तिक|K|13') add(on('pradosh'), 'pradosh', month, span);
     if (major) continue;
-    if (n === 4) add(on(isShukla ? 'madhyahna' : 'moonrise'), 'chaturthi', month, span);
+    if (n === 4) add(isShukla ? on('madhyahna', TIE_RULES.ganesh) : on('moonrise'), 'chaturthi', month, span);
     if (n === 8) add(on('udaya'), 'ashtami', month, span);
-    if (n === 14 && !isShukla) add(on('nishita'), 'masik-shivaratri', month, span);
+    if (n === 14 && !isShukla) add(shivaratriDay(span, list), 'masik-shivaratri', month, span);
     if (n === 15) add(on('udaya'), isShukla ? 'purnima' : 'amavasya', month, span);
   }
 

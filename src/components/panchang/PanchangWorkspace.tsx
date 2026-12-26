@@ -106,7 +106,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
   );
   const [subSearch, setSubSearch] = useState('');
   const [pinnedIds, setPinnedIds] = useState<string[]>(() => loadPinnedTools('panchang'));
-  const [timingSuiteCollapsed, setTimingSuiteCollapsed] = useState<boolean>(false);
+  const [timingSuiteCollapsed, setTimingSuiteCollapsed] = useState<boolean>(() => window.matchMedia('(max-width: 767px)').matches);
 
   const PANCHANG_CATEGORIES = useMemo(
     () => [

@@ -1,6 +1,7 @@
 import { LK_OWN } from '../../lib/lalKitabAnalysis';
 import { isHidden } from '../../data/unverifiedFeatures';
 import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
+import { PhoneFold, unfold } from '../common/PhoneFold';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useToast } from '../../context/ToastContext';
@@ -372,8 +373,9 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
   };
 
   const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'start' });
+    unfold(id);
+    // हिस्सा खुलने के बाद उसकी जगह पक्की होती है
+    requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'start' })));
   };
 
   const homeAuditDoneCount = deepSuite.homeAuditItems.filter((item) => homeAuditChecked[item.id]).length;
@@ -420,7 +422,7 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 md:shrink-0">
             <button
               type="button"
               onClick={() => setShowCompareDrawer((v) => !v)}
@@ -673,6 +675,7 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
 
       {/* 6-Topic Layman Life Chapters Quick Switcher (#31) */}
       {own && (
+      <PhoneFold foldId="lk-chapters" title={isEn ? 'Life topics' : 'जीवन के विषय'} force={searchQuery.trim() !== ''}>
       <section
         id="lk-chapters"
         className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 scroll-mt-28"
@@ -757,9 +760,11 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
           ))}
         </div>
       </section>
+      </PhoneFold>
       )}
 
       {/* Interactive Lal Kitab Varshaphal Annual House Rotation Chart (#3, #14) */}
+      <PhoneFold foldId="lk-varshaphal" title={isEn ? 'Varshaphal' : 'वर्षफल'} force={searchQuery.trim() !== ''} open>
       <section
         id="lk-varshaphal"
         className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 scroll-mt-28"
@@ -855,8 +860,10 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
           ))}
         </div>
       </section>
+      </PhoneFold>
 
       {/* 35-Year Lal Kitab Planetary Chakra Timeline (#6, #21) */}
+      <PhoneFold foldId="lk-35yr" title={isEn ? '35-year cycle' : '35 साल का चक्र'} force={searchQuery.trim() !== ''}>
       <section
         id="lk-35yr"
         className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 scroll-mt-28"
@@ -933,8 +940,10 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
           </div>
         </div>
       </section>
+      </PhoneFold>
 
       {/* 9-Planet Layman & Lal Kitab Story Cards (#15) */}
+      <PhoneFold foldId="lk-planets" title={isEn ? 'Nine planets' : 'नौ ग्रहों का फल'} force={searchQuery.trim() !== ''}>
       <section id="lk-planets" className="space-y-3 scroll-mt-28">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -979,8 +988,10 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
           ))}
         </div>
       </section>
+      </PhoneFold>
 
       {/* 12-House Layman Life Chapters Explorer (#16) */}
+      <PhoneFold foldId="lk-houses" title={isEn ? 'Twelve houses' : 'बारह भाव'} force={searchQuery.trim() !== ''}>
       <section
         id="lk-houses"
         className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 scroll-mt-28"
@@ -1096,8 +1107,10 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
           );
         })()}
       </section>
+      </PhoneFold>
 
       {/* Teva Types (#4), 9 Extended Karmic Rins (#7) & Sleeping Planets (#5, #19) */}
+      <PhoneFold foldId="lk-teva-rins" title={isEn ? 'Teva, debts and sleeping planets' : 'टेवा, ऋण और सोए ग्रह'} force={searchQuery.trim() !== ''}>
       <section id="lk-teva-rins" className="space-y-4 scroll-mt-28">
         {/* Teva Types */}
         <div className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5">
@@ -1256,8 +1269,10 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
           </div>
         </div>
       </section>
+      </PhoneFold>
 
       {/* Special Lal Kitab Drishti (#8) & Masnui Conjunctions (#9, #20) */}
+      <PhoneFold foldId="lk-drishti-masnui" title={isEn ? 'Aspects and artificial planets' : 'दृष्टि और बनावटी ग्रह'} force={searchQuery.trim() !== ''}>
       <section id="lk-drishti-masnui" className="grid grid-cols-1 lg:grid-cols-2 gap-4 scroll-mt-28">
         <div className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5">
           <h3 className="text-sm font-bold text-light-on-surface dark:text-dark-on-surface mb-2.5">
@@ -1351,9 +1366,11 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
           )}
         </div>
       </section>
+      </PhoneFold>
 
       {/* Interactive Life Problem -> Instant Chart-Matched Remedy Finder (#37) */}
       {own && (
+      <PhoneFold foldId="lk-problem-finder" title={isEn ? 'Problem finder' : 'समस्या और समाधान'} force={searchQuery.trim() !== ''}>
       <section
         id="lk-problem-finder"
         className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 scroll-mt-28"
@@ -1433,9 +1450,11 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
           </div>
         )}
       </section>
+      </PhoneFold>
       )}
 
       {/* Personalized "Do NOT Donate / Do NOT Accept Free" Caution Table (#18) */}
+      <PhoneFold foldId="lk-donation" title={isEn ? 'What not to donate' : 'क्या दान न करें'} force={searchQuery.trim() !== ''}>
       <section
         id="lk-donation"
         className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 scroll-mt-28"
@@ -1491,8 +1510,10 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
           </table>
         </div>
       </section>
+      </PhoneFold>
 
       {/* Persistent 43-Day Lal Kitab Upaay Sankalp Tracker (#17) */}
+      <PhoneFold foldId="lk-43day" title={isEn ? '43-day remedy' : '43 दिन का उपाय'} force={searchQuery.trim() !== ''}>
       <section
         id="lk-43day"
         className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 scroll-mt-28"
@@ -1568,9 +1589,11 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
           })}
         </div>
       </section>
+      </PhoneFold>
 
       {/* 6-Room Household Object & Vastu-Grah Audit Checklist (#11, #22) */}
       {own && (
+      <PhoneFold foldId="lk-home-audit" title={isEn ? 'Home check' : 'घर की चीज़ों की जाँच'} force={searchQuery.trim() !== ''}>
       <section
         id="lk-home-audit"
         className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 scroll-mt-28"
@@ -1640,6 +1663,7 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
           })}
         </div>
       </section>
+      </PhoneFold>
       )}
     </div>
   );

@@ -4,10 +4,12 @@ import {
   Compass, Cat, Dices, Eclipse, FileText, Flag, Flame, Gauge, Gem, Globe, GraduationCap, Grid3x3, Hand, HandHeart, Hash, Heart, HeartHandshake, House, KeyRound,
   LayoutDashboard, ListTree, MessageCircleQuestion, Moon, MoonStar, Music, NotebookPen, Orbit, Palette, Repeat, ScanFace, ScrollText, Settings, Share2, Sparkles, Star,
   Sun, Sunrise, Table, Target, ThumbsUp, Timer, TrendingUp, User, Users, UtensilsCrossed, Wind, CloudUpload, Bell, Brain, GitCompare, WalletCards, Scale,
+  GalleryHorizontalEnd, AlarmClockCheck, Link2, Telescope, BellRing,
   type LucideIcon,
 } from 'lucide-react';
 
 const ICONS: Record<string, LucideIcon> = {
+  'n-year': GalleryHorizontalEnd, 'n-work': AlarmClockCheck, 'n-match': Link2, 'n-point': Telescope, 'n-family': Users, 'n-alerts': BellRing,
   'p-summary': Sun, 'p-muhurat': Clock, 'p-table': Table, 'p-pakshi': Bird, 'p-calendar': CalendarDays, 'p-muhurat-cal': CalendarRange, 'p-personal': CalendarHeart, 'p-parana': UtensilsCrossed, 'p-compare': GitCompare,
   'p-sky': MoonStar, 'p-grahan': Eclipse, 'p-gochar': Orbit, 'mn-moon': Moon,
   'k-overview': FileText, 'k-charts': Grid3x3, 'k-yogas': Scale, 'k-lalkitab': BookText, 'k-family': Users, 'k-dasha-now': Target, 'k-gochar': Orbit, 'k-dasha-cal': CalendarClock, 'k-dasha-tree': ListTree, 'k-varsha': Repeat,

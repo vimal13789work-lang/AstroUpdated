@@ -68,6 +68,8 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
     { id: 'avatar', hi: 'अवतार व भक्त लीला', en: 'Avatars & Bhakti', icon: 'temple_hindu' },
   ];
 
+  /** फ़ोन पर एक बार में आठ कथाएँ */
+  const [shownOnPhone, setShownOnPhone] = useState(8);
   const filteredStories = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return VEDIC_KATHA_ENTRIES.filter((item) => {
@@ -355,7 +357,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
 
         {/* 28 Nakshatra Quick Jump Strip (When nakshatra category selected or all) */}
         {(selectedCategory === 'all' || selectedCategory === 'nakshatra') && (
-          <div className="flex items-center gap-1.5 flex-wrap py-1.5 border-y border-amber-200/50 dark:border-amber-800/40 my-0.5">
+          <div className={`${selectedCategory === 'all' ? 'max-md:hidden ' : ''}flex items-center gap-1.5 flex-wrap py-1.5 border-y border-amber-200/50 dark:border-amber-800/40 my-0.5`}>
             <span className="text-[11px] font-bold text-amber-900 dark:text-amber-300 shrink-0 uppercase tracking-wider pl-1 flex items-center gap-1">
               <span className="material-symbols-outlined text-[14px]" aria-hidden="true">flare</span>
               <span>{isEn ? '28 Nakshatras:' : '२८ नक्षत्र त्वरित चयन:'}</span>
@@ -377,8 +379,9 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
 
       {/* Stories Card Grid */}
       {filteredStories.length > 0 ? (
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredStories.map((story) => {
+          {filteredStories.map((story, storyAt) => {
             const isNakshatra = story.category === 'nakshatra';
             const pills = getStoryAstroPills(story);
             const nakshatraInfluence = isEn ? pills.nakshatraInfluenceEn : pills.nakshatraInfluenceHi;
@@ -397,7 +400,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                     handleOpenStory(story);
                   }
                 }}
-                className={`cursor-pointer rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-all group relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/70 ${
+                className={`${storyAt >= shownOnPhone ? 'max-md:hidden ' : ''}cursor-pointer rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-all group relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/70 ${
                   isCurrentPlaying
                     ? 'border-amber-500 bg-amber-500/10 dark:bg-amber-950/30 shadow-md ring-2 ring-amber-500/40'
                     : 'border-amber-200/90 dark:border-amber-800/80 bg-light-surface-container-lowest dark:bg-dark-surface-container-low hover:border-amber-400 dark:hover:border-amber-600 hover:shadow-md'
@@ -406,7 +409,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                 {/* Visual Content Block */}
                 <div className="flex flex-col gap-2.5">
                   {/* Top Badges: Origin Tag & Planetary Ruler */}
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center justify-between gap-2 flex-wrap max-md:hidden">
                     {isNakshatra ? (
                       <span className="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-2xs inline-flex items-center gap-1">
                         <span className="material-symbols-outlined text-[13px]" aria-hidden="true">flare</span>
@@ -446,7 +449,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                   </div>
 
                   {/* Small Pill Tags: Specific Nakshatra Influence & Hidden Astrological Meaning */}
-                  <div className="flex flex-col gap-1.5 pt-0.5">
+                  <div className="flex flex-col gap-1.5 pt-0.5 max-md:hidden">
                     {/* Pill Tag 1: Nakshatra Influence */}
                     <div
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-medium bg-amber-500/10 dark:bg-amber-400/10 text-amber-950 dark:text-amber-200 border border-amber-300/80 dark:border-amber-700/80 shadow-2xs transition-colors hover:bg-amber-500/20"
@@ -477,7 +480,7 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
                   </div>
 
                   {/* Story Narrative Preview + Daily Life Sutra */}
-                  <div className="space-y-1.5 mt-1">
+                  <div className="space-y-1.5 mt-1 max-md:hidden">
                     <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2 bg-white/60 dark:bg-dark-surface-container/40 p-2.5 rounded-lg border border-light-outline-variant/50 dark:border-dark-outline-variant/40">
                       {story.storyHi[0]}
                     </p>
@@ -533,6 +536,12 @@ export const VedicKathaStoriesView: React.FC<VedicKathaStoriesViewProps> = ({ la
             );
           })}
         </div>
+        {filteredStories.length > shownOnPhone && (
+          <button type="button" onClick={() => setShownOnPhone((n) => n + 8)} className="min-h-[52px] w-full rounded-xl border border-line bg-tint text-lg font-bold text-text focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun md:hidden">
+            {isEn ? `Show more (${filteredStories.length - shownOnPhone})` : `और कथाएँ (${filteredStories.length - shownOnPhone})`}
+          </button>
+        )}
+        </>
       ) : (
         <div className="p-8 rounded-2xl border border-amber-200 dark:border-amber-800 bg-white/70 dark:bg-dark-surface-container text-center flex flex-col items-center gap-3">
           <span className="material-symbols-outlined text-3xl text-amber-600" aria-hidden="true">search_off</span>

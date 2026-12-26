@@ -8,7 +8,7 @@
     "start": "node server.ts",
     "build": "npm run test:sync && vite build",
     "test": "tsx --test tests/*.test.ts",
-    "test:sync": "tsx --test tests/sync.test.ts tests/photo.test.ts tests/prediction.test.ts tests/shastraRules.test.ts tests/ruleEngine.test.ts tests/books.test.ts tests/bhavesh.test.ts tests/grahaBhava.test.ts tests/dashaFal.test.ts tests/ramal.test.ts tests/ramShalaka.test.ts tests/milanRules.test.ts tests/unverifiedFeatures.test.ts tests/panchapakshi.test.ts tests/swara.test.ts tests/lalKitabRules.test.ts tests/jaiminiVastu.test.ts tests/linkedBooks.test.ts tests/simpleDay.test.ts tests/theme.test.ts tests/chartLayout.test.ts tests/featureMap.test.ts tests/iconFont.test.ts",
+    "test:sync": "tsx --test tests/sync.test.ts tests/photo.test.ts tests/prediction.test.ts tests/shastraRules.test.ts tests/ruleEngine.test.ts tests/books.test.ts tests/bhavesh.test.ts tests/grahaBhava.test.ts tests/dashaFal.test.ts tests/ramal.test.ts tests/ramShalaka.test.ts tests/milanRules.test.ts tests/unverifiedFeatures.test.ts tests/panchapakshi.test.ts tests/swara.test.ts tests/lalKitabRules.test.ts tests/jaiminiVastu.test.ts tests/linkedBooks.test.ts tests/simpleDay.test.ts tests/observance.test.ts tests/webpush.test.ts tests/plus.test.ts tests/theme.test.ts tests/chartLayout.test.ts tests/featureMap.test.ts tests/iconFont.test.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",

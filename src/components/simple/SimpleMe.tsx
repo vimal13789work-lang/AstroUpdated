@@ -14,6 +14,7 @@ import { BigButton, useSay } from '../app/kit';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { DashaCards } from '../gold/DashaCards';
 import { RashiEmblem } from '../gold/art';
+import { YearBanner } from '../plus/PlusShelf';
 import { BirthTimeNotice } from '../common/BirthTimeNotice';
 import { ReverseChartCard } from '../common/ReverseChartCard';
 
@@ -105,6 +106,7 @@ export const SimpleMe: React.FC<{ now: Date; city: CityLocation; moonRashi: numb
             </div>
           ))}
         </div>
+        <YearBanner now={now} always />
         {goldLook && <DashaCards now={now} onOpen={onDasha} />}
         <BigButton look="soft" onClick={onOpenPro}>{say('पूरी कुंडली प्रो में देखें', 'See the full chart in Pro')}<ChevronRight className="h-5 w-5" aria-hidden="true" /></BigButton>
       </div>

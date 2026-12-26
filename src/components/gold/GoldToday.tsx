@@ -11,6 +11,8 @@ import { SkyCard } from '../app/SkyCard';
 import { useSay } from '../app/kit';
 import { SHORT_MONTH } from '../pro/ProPanchang';
 import { SHORT_DAY, dayLabel, useTodayLines } from '../simple/SimpleToday';
+import { DayCheckCard } from '../plus/DayCheckCard';
+import { PlusShelf, YearBanner } from '../plus/PlusShelf';
 import { FestivalBlock } from './FestivalBlock';
 import { GoldHeading, GoldLine, LotusMark } from './art';
 
@@ -120,6 +122,9 @@ export const GoldToday: React.FC<{
             </div>
           </>
         )}
+        <DayCheckCard now={now} city={city} moonRashi={moonRashi} />
+        <YearBanner now={now} />
+        <PlusShelf ids={['work', 'point', 'family', 'alerts']} />
         <FestivalBlock date={date} city={city} />
         <p className="pt-1 text-center text-[0.9375rem] leading-snug text-dim">{say('यह पारंपरिक ज्योतिष पर आधारित मार्गदर्शन है।', 'This is guidance based on traditional astrology.')}</p>
       </div>

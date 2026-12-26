@@ -17,6 +17,7 @@ import { GoldHeading, LotusMark } from '../gold/art';
 import { DayTimes } from '../app/DayTimes';
 import { SkyCard } from '../app/SkyCard';
 import { BigButton, Panel, TileGrid, ToneTag, useSay } from '../app/kit';
+import { PlusShelf, YearBanner } from '../plus/PlusShelf';
 import { ResultSheet, type ResultDetail } from './ResultSheet';
 
 const ORDER = ['moon', 'sun', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'];
@@ -130,6 +131,9 @@ export const ProToday: React.FC<{
           </ul>
         </Panel>
       )}
+
+      <YearBanner now={new Date()} />
+      <PlusShelf ids={['work', 'match', 'point', 'family']} />
 
       {goldLook && (
         <>

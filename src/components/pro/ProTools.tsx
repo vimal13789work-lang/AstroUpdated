@@ -31,6 +31,7 @@ export const FeatureSearch: React.FC<{ onGo: (p: Partial<AppRouteState>) => void
 export const ProTools: React.FC<{ date: Date; city: CityLocation; onGo: (p: Partial<AppRouteState>) => void }> = ({ date, city, onGo }) => {
   const { say } = useSay();
   const go = goTo(onGo);
+  const news = useTiles('new');
   const groups = [
     { title: say('कुंडली से', 'From your chart'), items: useTiles('from-chart'), color: 'border-line bg-sheet text-text' },
     { title: say('फ़ोटो से', 'From a photo'), items: useTiles('from-photo'), color: 'border-line bg-sheet text-text', photo: true },
@@ -41,6 +42,7 @@ export const ProTools: React.FC<{ date: Date; city: CityLocation; onGo: (p: Part
     <div data-pro-tools className="flex flex-col gap-4">
       <FeatureSearch onGo={onGo}>
         <SkyCard date={date} city={city} onOpen={() => onGo({ activeTab: 'observatory' })} />
+        <TileGrid items={news} onPick={go} />
         {groups.map((g) => (
           <section key={g.title}>
             <h2 className="mb-1.5 flex items-center gap-2 text-lg font-bold text-text">{g.photo && <Camera className="h-5 w-5" aria-hidden="true" />}{g.title}</h2>

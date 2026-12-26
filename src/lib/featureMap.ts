@@ -3,6 +3,7 @@
  * नया पन्ना जोड़ें तो यहाँ एक पंक्ति लिखें। बिना किताब वाले पन्ने अपने आप हट जाते हैं (unverifiedFeatures.ts)।
  */
 import { isHidden, isJyotishViewHidden, isKundaliViewHidden } from '../data/unverifiedFeatures';
+import type { PlusId } from './plus';
 import { buildPathFromRoute, DEFAULT_ROUTE_STATE, applyRoutePatch, type AppRouteState } from './appRouter';
 
 export type FeatureGroup =
@@ -10,7 +11,7 @@ export type FeatureGroup =
   | 'chart' | 'time' | 'match' | 'learn'
   | 'from-chart' | 'from-photo' | 'ask' | 'explore'
   | 'read' | 'japa' | 'resolve'
-  | 'app';
+  | 'app' | 'new';
 
 export interface Feature {
   id: string;
@@ -20,11 +21,22 @@ export interface Feature {
   /** खोज के लिए और नाम */
   words: string;
   go: Partial<AppRouteState>;
+  /** ऐप के ऊपर खुलने वाला पन्ना (plus.ts); तब go खाली */
+  plus?: PlusId;
 }
 
 const f = (id: string, group: FeatureGroup, hi: string, en: string, words: string, go: Partial<AppRouteState>): Feature => ({ id, group, hi, en, words, go });
 
+const plusPage = (plus: PlusId, hi: string, en: string, words: string): Feature => ({ id: `n-${plus}`, group: 'new', hi, en, words, go: {}, plus });
+
 const ALL: Feature[] = [
+  plusPage('year', 'मेरा साल', 'My year', 'year story 2027 saal varsh card share naya'),
+  plusPage('work', 'मेरे काम का मुहूर्त', 'Best time for my work', 'interview yatra travel kaam muhurat job deal'),
+  plusPage('match', 'लिंक से मिलान', 'Match by link', 'match link milan partner dost shaadi share'),
+  plusPage('point', 'आसमान में ढूँढें', 'Find it in the sky', 'sky point phone planet graha akash compass'),
+  plusPage('family', 'आज सबका दिन', 'Everyone today', 'family parivar aaj sab'),
+  plusPage('alerts', 'समय की सूचना', 'Time alerts', 'notification alert suchna rahukaal push'),
+
   f('p-summary', 'day', 'दिन का सार', 'Day summary', 'panchang summary ghati aaj saar', { activeTab: 'panchang', panchangSubView: 'summary' }),
   f('p-muhurat', 'day', 'मुहूर्त और होरा', 'Muhurat and hora', 'muhurat hora rahu kaal abhijit shubh samay', { activeTab: 'panchang', panchangSubView: 'muhurat' }),
   f('p-table', 'day', 'पूरी तालिका', 'Full table', 'panchang table tithi nakshatra yoga karana print', { activeTab: 'panchang', panchangSubView: 'table' }),
@@ -123,10 +135,10 @@ const pathOf = (go: Partial<AppRouteState>): string => buildPathFromRoute(applyR
 /** अभी खुला पन्ना सूची में कौन सा है; एक ही पन्ना दो जगह हो तो पहला */
 export function featureOf(state: AppRouteState): Feature | null {
   const here = buildPathFromRoute(state, null);
-  const exact = FEATURES.find((x) => pathOf(x.go) === here);
+  const exact = FEATURES.find((x) => !x.plus && pathOf(x.go) === here);
   if (exact) return exact;
   // किसी एक पाठ के अंदर हों तो उसकी श्रेणी
-  return FEATURES.find((x) => here.startsWith(`${pathOf(x.go)}/`)) ?? null;
+  return FEATURES.find((x) => !x.plus && here.startsWith(`${pathOf(x.go)}/`)) ?? null;
 }
 
 const plain = (s: string) => s.toLowerCase().normalize('NFC').trim();
@@ -136,7 +148,7 @@ export function searchFeatures(query: string): Feature[] {
   const seen = new Set<string>();
   return FEATURES.filter((x) => {
     const text = plain(`${x.hi} ${x.en} ${x.words}`);
-    const path = pathOf(x.go);
+    const path = x.plus ? `#${x.plus}` : pathOf(x.go);
     if (!parts.every((p) => text.includes(p)) || seen.has(path)) return false;
     seen.add(path);
     return true;

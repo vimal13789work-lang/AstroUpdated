@@ -181,8 +181,9 @@ export function computeUpcomingVratParanaList(
         ekadashiSchoolApplied: ekadashiSchool,
       });
     } else if (kind === 'pradosh') {
-      const pradoshStart = vratP.sunsetMinutes - 72;
-      const pradoshEnd = vratP.sunsetMinutes + 72;
+      // सूर्यास्तोत्तरं त्रिमुहूर्तं प्रदोषः (धर्मसिन्धु पृ. 9): सूर्यास्त के बाद 144 मिनट
+      const pradoshStart = vratP.sunsetMinutes;
+      const pradoshEnd = vratP.sunsetMinutes + 144;
       const paranaStart = paranaP.sunriseMinutes;
       const paranaEnd = paranaP.sunriseMinutes + 120;
 

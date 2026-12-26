@@ -97,8 +97,39 @@ export function kaalWindow(kaal: Kaal, d: ObservanceDay): [number, number] {
   }
 }
 
+/**
+ * तिथि दोनों दिन अपने काल में पूरी हो, या किसी दिन न हो, तब कौन सा दिन।
+ * राम नवमी: कालनिर्णय पृ. 229-230. जन्माष्टमी: तिथितत्त्व; निर्णयसिन्धु पृ. 128-130. गणेश चतुर्थी, विजयादशमी
+ * (निर्णयसिन्धु पृ. 189) और शिवरात्रि (माधव): काणे, धर्मशास्त्र का इतिहास 5.1, पृ. 88, 134-135, 145-146, 188-189, 230.
+ */
+export interface TieRule {
+  both: 'first' | 'later';
+  neither: 'first' | 'later';
+}
+export const TIE_RULES = {
+  ramNavami: { both: 'later', neither: 'later' },
+  janmashtami: { both: 'later', neither: 'later' },
+  ganesh: { both: 'first', neither: 'later' },
+  vijayadashami: { both: 'first', neither: 'first' },
+} satisfies Record<string, TieRule>;
+
+const coverOf = (span: TithiSpan, kaal: Kaal, d: ObservanceDay): number => {
+  const [a, b] = kaalWindow(kaal, d);
+  return Math.max(0, Math.min(b, span.end) - Math.max(a, span.start)) / (b - a);
+};
+
+/** माधव का नियम: आधी रात दोनों दिन हो या किसी दिन न हो, तो प्रदोष तय करता है */
+export function shivaratriDay(span: TithiSpan, days: ObservanceDay[]): number {
+  const night = days.flatMap((d, i) => (coverOf(span, 'nishita', d) > 0 ? [i] : []));
+  if (night.length === 1) return night[0];
+  const dusk = days.flatMap((d, i) => (coverOf(span, 'pradosh', d) > 0 ? [i] : []));
+  if (night.length === 0) return dusk.length > 0 ? dusk[0] : observedDay(span, 'nishita', days);
+  const full = night.filter((i) => coverOf(span, 'pradosh', days[i]) > 0.999);
+  return full.length > 0 ? full[0] : observedDay(span, 'nishita', days);
+}
+
 /** तिथि का यह दौर किस दिन (days का index) मनेगा */
-export function observedDay(span: TithiSpan, kaal: Kaal, days: ObservanceDay[]): number {
+export function observedDay(span: TithiSpan, kaal: Kaal, days: ObservanceDay[], tie?: TieRule): number {
   let best = -1;
   let bestCover = 0;
   let startsOn = -1;
@@ -106,14 +137,15 @@ export function observedDay(span: TithiSpan, kaal: Kaal, days: ObservanceDay[]):
     const d = days[i];
     if (d.sunrise > span.end + 2 * 86400000) break;
     if (span.start >= d.sunrise && span.start < d.nextSunrise) startsOn = i;
-    const [a, b] = kaalWindow(kaal, d);
-    const cover = Math.max(0, Math.min(b, span.end) - Math.max(a, span.start)) / (b - a);
+    const cover = coverOf(span, kaal, d);
     if (cover > bestCover + 0.001) {
       best = i;
       bestCover = cover;
     }
   }
   if (best >= 0 && kaal === 'udaya3' && best > 0 && span.end < days[best].sunrise + 144 * MIN) return best - 1;
+  if (tie && best >= 0 && tie.both === 'later' && bestCover > 0.999 && days[best + 1] && coverOf(span, kaal, days[best + 1]) > 0.999) return best + 1;
+  if (tie && best < 0 && startsOn >= 0) return tie.neither === 'first' ? startsOn : Math.min(startsOn + 1, days.length - 1);
   // क्षय तिथि या काल न छुए: जिस सूर्योदय पर तिथि हो, नहीं तो जिस दिन वह शुरू हो
   if (best >= 0) return best;
   const atSunrise = days.findIndex((d) => d.sunrise >= span.start && d.sunrise < span.end);
@@ -147,7 +179,7 @@ export function lunarObservances(days: ObservanceDay[]): Map<number, LunarObserv
   for (const span of buildTithiSpans(days[0].sunrise, days[days.length - 1].nextSunrise)) {
     const rule = OBSERVANCE_RULE[span.tithi];
     if (!rule) continue;
-    const at = observedDay(span, rule[1], days);
+    const at = rule[0] === 'shivaratri' ? shivaratriDay(span, days) : observedDay(span, rule[1], days, rule[0] === 'vinayaka' ? TIE_RULES.ganesh : undefined);
     if (at < 0) continue;
     const list = out.get(at) ?? [];
     if (!list.includes(rule[0])) list.push(rule[0]);

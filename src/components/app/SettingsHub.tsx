@@ -6,6 +6,7 @@ import { UNVERIFIED_FEATURES } from '../../data/unverifiedFeatures';
 import { LANGUAGE_MODE_META, type AppLanguageMode } from '../../lib/i18n';
 import { ACCENT_PALETTES } from '../../lib/uxEnhancements';
 import type { SettingsSubViewId } from '../../lib/appRouter';
+import { openPlus } from '../../lib/plus';
 import { cn } from '../../lib/utils';
 import { KundaliAddModal } from '../kundali/KundaliAddModal';
 import { CitySheet } from './CitySheet';
@@ -71,7 +72,7 @@ export const SettingsHub: React.FC<SettingsHubProps> = ({ mode, onMode, onBack, 
         <Row label={say('भाषा', 'Language')} value={LANGUAGE_MODE_META[languageMode].nativeLabel} onClick={() => setSheet('language')} />
         <Row label={say('शहर', 'City')} value={isEn ? city.nameEn ?? city.nameHi : city.nameHi} onClick={() => setSheet('city')} />
         <Row label={say('कुंडलियाँ', 'Charts')} value={profile.isDefault ? say('जोड़ें', 'Add') : profile.name} onClick={() => setSheet('people')} />
-        <Row label={say('समय की सूचना', 'Time alerts')} onClick={() => onOpen('alerts')} />
+        <Row label={say('समय की सूचना', 'Time alerts')} onClick={() => openPlus('alerts')} />
         <Row label={say('बैकअप और ऑफ़लाइन', 'Backup and offline')} onClick={() => onOpen('data-pwa')} />
         <Row label={say('गणना और बाकी सेटिंग', 'Calculation and more')} onClick={() => onOpen('general')} />
         <Row label={say('अनवेरिफ़ाइड फीचर्स', 'Unverified features')} value={num(UNVERIFIED_FEATURES.filter((x) => !x.approved).length)} onClick={onOpenUnverified} />

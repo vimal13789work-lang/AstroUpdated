@@ -1,4 +1,5 @@
 import { PlainMeaning } from '../common/PlainMeaning';
+import { PhoneFold } from '../common/PhoneFold';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ACTIVITY_FILTERS,
@@ -383,17 +384,20 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
       })()}
 
       {/* 24-Hour Muhurat Day Ribbon */}
+      <PhoneFold title={pickLang(languageMode, 'दिन की पट्टी', 'Day at a glance')} open>
       <DayRibbonTimeline
         panchang={panchang}
         nowMinutes={nowMinutes}
         languageMode={languageMode}
         onSelectTime={(m) => setScrubMinutes(m)}
       />
+      </PhoneFold>
 
       {/* Instant Action Advisor */}
       {!isHidden('instant-advisor') && <InstantActionAdvisorCard panchang={panchang} nowMinutes={inspectedMinutes} languageMode={languageMode} />}
 
       {/* Interactive 24-Hour Solar Muhurat Dial (5 cols) + Choghadiya Explorer (7 cols) */}
+      <PhoneFold title={pickLang(languageMode, '24 घंटे का चक्र', '24-hour dial')}>
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Interactive 24-Hour Solar Muhurat Dial with Live Time Scrubber */}
         <article className={`${hasChog ? 'lg:col-span-5' : 'lg:col-span-12'} rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-5 flex flex-col justify-between gap-4`}>
@@ -788,8 +792,10 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
         </article>
         )}
       </section>
+      </PhoneFold>
 
       {/* Monthly Muhurat Quick Search (Feature #11) */}
+      <PhoneFold title={pickLang(languageMode, 'पूरे महीने के मुहूर्त', 'Muhurats of the month')}>
       <MonthlyMuhuratQuickSearchCard
         selectedDate={selectedDate}
         city={panchang.city}
@@ -799,8 +805,10 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
         }}
         onOpenFullMuhuratCalendar={onOpenMuhuratCalendar}
       />
+      </PhoneFold>
 
       {/* Shubh Muhurats & Ashubh Kaals Side-by-Side Ledger */}
+      <PhoneFold title={pickLang(languageMode, 'शुभ और अशुभ समय', 'Good and avoid times')}>
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
         <article className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col gap-3">
           <header className="flex items-center justify-between gap-2">
@@ -886,6 +894,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
           </div>
         </article>
       </section>
+      </PhoneFold>
 
       {/* Constructive Psychological Framing & Reframe Banner */}
       <section className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-5 flex flex-col gap-2">
@@ -907,6 +916,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
       </section>
 
       {/* 24-Hour Graha Hora Schedule Table */}
+      <PhoneFold title={pickLang(languageMode, 'ग्रह होरा', 'Planet hora')}>
       <section className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low overflow-hidden">
         <div className="px-5 py-4 border-b border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1052,16 +1062,21 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
           </table>
         </div>
       </section>
+      </PhoneFold>
 
+      <PhoneFold title={pickLang(languageMode, 'यात्रा की दिशा', 'Travel direction')}>
       <DishaShoolTravelAdvisorCard panchang={panchang} languageMode={languageMode} />
+      </PhoneFold>
 
       {/* 60-Day Goal-Based Shubh Muhurat Quick-Planner */}
+      <PhoneFold title={pickLang(languageMode, 'काम का मुहूर्त खोजें', 'Find a time for your work')}>
       <ShubhMuhuratQuickPlannerCard
         selectedDate={selectedDate}
         city={panchang.city}
         languageMode={languageMode}
         onSelectDate={onSelectDate}
       />
+      </PhoneFold>
     </div>
   );
 };

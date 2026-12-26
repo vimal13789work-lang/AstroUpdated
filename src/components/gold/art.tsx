@@ -30,7 +30,7 @@ export const GoldHeading: React.FC<{ children: React.ReactNode; hint?: string; a
 export const GoldLine: React.FC<{ className?: string }> = ({ className }) => <div aria-hidden="true" className={cn('h-px w-full bg-[linear-gradient(90deg,transparent,#8A7038_20%,#F3DFA6_50%,#8A7038_80%,transparent)]', className)} />;
 
 /** बारह राशियों के चिह्न, 100 के खाने में */
-const SIGN = [
+export const SIGN = [
   'M50 84V44C50 24 40 16 30 18C19 20 18 34 28 38M50 44C50 24 60 16 70 18C81 20 82 34 72 38',
   'M50 42a21 21 0 1 0 .1 0M24 16C28 34 38 42 50 42C62 42 72 34 76 16',
   'M24 20C41 28 59 28 76 20M24 80C41 72 59 72 76 80M40 26V74M60 26V74',

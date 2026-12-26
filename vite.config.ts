@@ -56,6 +56,8 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          // ऐप बंद हो तब की सूचनाएँ (public/push-sw.js)
+          importScripts: ['/push-sw.js'],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           globIgnores: ['**/assets/aistudio/**', '**/ephemeris/**', '**/mediapipe/**'],
           // पेज हमेशा पहले सर्वर से आता है, ताकि डिप्लॉय के बाद एक ही रिफ्रेश में नया वर्शन दिखे।

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { CityLocation } from '../../data/indianCities';
 import type { AppRouteState } from '../../lib/appRouter';
+import { openPlus } from '../../lib/plus';
 import { FEATURES, inGroup, type FeatureGroup } from '../../lib/featureMap';
 import { clock, clockWord, dayAnswer, dayTimes, isMainTime } from '../../lib/simpleDay';
 import { getUpcomingVedicFestivals } from '../../lib/vedicFestivals';
@@ -15,7 +16,11 @@ export const useTiles = (...groups: FeatureGroup[]) => {
   const { isEn } = useSay();
   return inGroup(...groups).map((f) => ({ id: f.id, label: isEn ? f.en : f.hi }));
 };
-export const goTo = (onGo: (p: Partial<AppRouteState>) => void) => (id: string) => onGo(FEATURES.find((f) => f.id === id)!.go);
+export const goTo = (onGo: (p: Partial<AppRouteState>) => void) => (id: string) => {
+  const f = FEATURES.find((x) => x.id === id)!;
+  if (f.plus) openPlus(f.plus);
+  else onGo(f.go);
+};
 
 export const ProPanchang: React.FC<{ panchang: PanchangData; date: Date; city: CityLocation; onDate: (d: Date) => void; onGo: (p: Partial<AppRouteState>) => void }> = ({ panchang, date, city, onDate, onGo }) => {
   const { isEn, say, num } = useSay();

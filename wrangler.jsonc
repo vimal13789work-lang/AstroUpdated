@@ -20,6 +20,9 @@
   // Shared cache for AI answers. No "id" needed: `wrangler deploy` creates it automatically
   // (when deploying from the Cloudflare dashboard/GitHub, the ID is shown in the dashboard instead).
   "kv_namespaces": [{ "binding": "AI_CACHE" }],
+  // फ़ोन की सूचनाएँ (worker/push.ts): हर फ़ोन की सूची और उसका अलार्म। पहली बार deploy पर खुद बनता है।
+  "durable_objects": { "bindings": [{ "name": "ALERTS", "class_name": "AlertBox" }] },
+  "exports": { "AlertBox": { "type": "durable-object", "storage": "sqlite" } },
   "observability": { "enabled": true }
   // Secret (not in this file): run `npx wrangler secret put GEMINI_API_KEY`
 }

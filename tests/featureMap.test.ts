@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { applyRoutePatch, buildPathFromRoute, DEFAULT_ROUTE_STATE, parseLocationToRoute, type AppRouteState } from '../src/lib/appRouter';
 import { FEATURES, featureOf, searchFeatures } from '../src/lib/featureMap';
+import { PLUS_IDS, readPlus } from '../src/lib/plus';
 import { BHAKTI_CATEGORY_TABS } from '../src/data/bhaktiLibrary';
 import { isKundaliViewHidden } from '../src/data/unverifiedFeatures';
 
 test('every page opens at its own address and comes back to the same page', () => {
-  for (const f of FEATURES) {
+  for (const f of FEATURES.filter((x) => !x.plus)) {
     const state = applyRoutePatch(DEFAULT_ROUTE_STATE, f.go);
     const path = buildPathFromRoute(state, null);
     const back = parseLocationToRoute(path, '');
@@ -29,6 +30,12 @@ test('no page of the app is left without a way to reach it', () => {
   for (const id of ['overview', 'charts', 'lal-kitab', 'yogas-doshas', 'family-pulse', 'gochar-dasha', 'varshaphal-prashna', 'dasha-calendar', 'dasha-tree', 'compatibility', 'baby-names', 'acharya-qa'] as const) assert.ok(isKundaliViewHidden(id) || has('kundaliSubView', id), id);
   for (const id of ['kundali-jyotish', 'ganitiya-ank', 'nandi-nadi', 'hastarekha', 'nakshatra-kp', 'angootha', 'samudrika', 'chinese', 'tarot', 'guhya', 'prana', 'ramal-shalaka', 'vastu']) assert.ok(has('bhavishyaSubView', id), id);
   for (const c of BHAKTI_CATEGORY_TABS) assert.ok(has('bhaktiCategory', c.id) || c.id === 'katha' || c.id === 'vrat', c.id);
+});
+
+test('the pages that open over the app are all listed', () => {
+  assert.deepEqual(FEATURES.flatMap((f) => f.plus ?? []).sort(), [...PLUS_IDS].sort());
+  for (const id of PLUS_IDS) assert.equal(readPlus(`#plus-${id}`), id);
+  assert.equal(readPlus('#ask'), null);
 });
 
 test('search works in Hindi, Hinglish and English', () => {

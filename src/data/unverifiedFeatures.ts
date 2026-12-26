@@ -302,15 +302,15 @@ export const isSynthTabHidden = via(SYNTH_TAB);
 export interface PendingWork { id: string; hi: string; en: string; whyHi: string; whyEn: string; needHi: string; needEn: string }
 export const PENDING_WORK: PendingWork[] = [
   {
-    id: 'festival-days', hi: 'त्योहार और व्रत की तारीख का नियम', en: 'Rule for festival and fast dates',
-    whyHi: 'तिथि पंचांग से गिनी जाती है। पर कौन सा त्योहार सुबह, दोपहर, शाम या आधी रात की तिथि से मने, यह नियम किताब से नहीं मिलाया। तारीखें ऐप में दिख रही हैं।',
-    whyEn: 'The tithi is calculated, but whether a festival goes by the tithi at sunrise, noon, dusk or midnight was not matched with a book. The dates are showing in the app.',
+    id: 'festival-days', hi: 'कुछ त्योहारों की तारीख का नियम', en: 'Date rule for some festivals',
+    whyHi: 'राम नवमी, जन्माष्टमी, गणेश चतुर्थी, विजयादशमी, शिवरात्रि, नृसिंह चतुर्दशी, करवा चौथ और संकष्टी का नियम काणे के धर्मशास्त्र के इतिहास से मिल गया। रक्षाबंधन, दीपावली, धनतेरस, होलिका दहन, भाई दूज और वसंत पंचमी में तिथि दो दिन हो तो कौन सा दिन, यह नियम अभी नहीं मिला।',
+    whyEn: 'The rules for Ram Navami, Janmashtami, Ganesh Chaturthi, Vijayadashami, Shivaratri, Narasimha Chaturdashi, Karwa Chauth and Sankashti match Kane’s History of Dharmashastra. For Raksha Bandhan, Diwali, Dhanteras, Holika Dahan, Bhai Dooj and Vasant Panchami, the rule for a tithi that spans two days is still not matched.',
     needHi: 'धर्मसिन्धु या निर्णयसिन्धु', needEn: 'Dharmasindhu or Nirnayasindhu',
   },
   {
-    id: 'parana', hi: 'एकादशी, प्रदोष और पूर्णिमा का पूजा और पारण समय', en: 'Puja and fast-breaking times for Ekadashi, Pradosh and Purnima',
-    whyHi: 'हरिवासर, दशमी वेध और पारण की सीमा का श्लोक ऐप में दर्ज नहीं है। समय ऐप में दिख रहे हैं।',
-    whyEn: 'No verse is recorded for Harivasara, Dashami vedha and the limits for breaking the fast. The times are showing in the app.',
+    id: 'parana', hi: 'हरिवासर और पारण का आखिरी समय', en: 'Harivasara and the latest time to break the fast',
+    whyHi: 'दशमी वेध, द्वादशी रहते पारण और प्रदोष का समय (सूर्यास्त के बाद तीन मुहूर्त) किताब से मिल गए। हरिवासर द्वादशी का पहला चौथाई है, यह सिर्फ़ दूसरों के लेख में मिला, श्लोक में नहीं। सुबह के पारण की आखिरी सीमा ऐप की अपनी है।',
+    whyEn: 'Dashami vedha, breaking the fast within Dwadashi, and the Pradosh time (three muhurtas after sunset) match the book. That Harivasara is the first quarter of Dwadashi was found only in secondary writing, not in a verse. The morning cut-off for breaking the fast is the app’s own.',
     needHi: 'धर्मसिन्धु या निर्णयसिन्धु का एकादशी प्रकरण', needEn: 'The Ekadashi section of Dharmasindhu or Nirnayasindhu',
   },
   {
