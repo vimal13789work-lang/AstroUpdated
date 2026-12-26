@@ -206,6 +206,8 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
   const [internalPerspectiveFrame, setInternalPerspectiveFrame] =
     useState<ObservatoryPerspectiveFrame>('geocentric');
   const isMobileScreen = typeof window !== 'undefined' && window.innerWidth < 768;
+  /** फ़ोन पर पहले सिर्फ़ ग्रह का नाम और अंश, ताकि मॉडल दिखे; बाकी "जानकारी" छूने पर */
+  const [detailsOpen, setDetailsOpen] = useState(!isMobileScreen);
   const [fastLoadMode, setFastLoadMode] = useState<boolean>(isMobileScreen);
   const [showNakshatraBelt, setShowNakshatraBelt] = useState(true);
   const [showNakshatraSphere, setShowNakshatraSphere] = useState<boolean>(false);
@@ -2083,7 +2085,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
       {/* Always-Open Selected Details Card + Collapsed Tools Toggle */}
       <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 sm:top-3.5 sm:left-3.5 sm:right-3.5 z-10 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
         <div className={`pointer-events-auto rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 w-full sm:w-auto sm:max-w-sm flex flex-col gap-1 ${surfacePanelClass}`}>
-          {variant !== 'compact' && (
+          {variant !== 'compact' && detailsOpen && (
             <div className="flex items-center justify-between gap-2 text-[10px] font-mono tabular-nums uppercase tracking-wider text-light-primary dark:text-dark-primary">
               <span className="truncate">
                 {isEn ? 'Selected Details' : 'चयनित विवरण'} · {modeBadgeLabel}
@@ -2148,16 +2150,16 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     </span>
                   </div>
                 </div>
-                <div className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                {detailsOpen && <div className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
                   {selectedNode.nakshatraNameHi} ({isEn ? 'P' : 'च'}.{selectedNode.nakshatraPada})
                   {observatoryControls?.pakshaLabel ? ` · ${observatoryControls.pakshaLabel}` : ''}
-                </div>
-                {variant !== 'compact' && (
+                </div>}
+                {variant !== 'compact' && detailsOpen && (
                   <p className="text-[11px] leading-snug text-light-on-surface dark:text-dark-on-surface line-clamp-2">
                     {isEn ? plainGuide.plainMeaningEn : plainGuide.plainMeaningHi}
                   </p>
                 )}
-                {selectedArc && variant !== 'compact' && (
+                {selectedArc && variant !== 'compact' && detailsOpen && (
                   <div className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums text-amber-700 dark:text-amber-300 truncate">
                     <span
                       className="w-1.5 h-1.5 rounded-full shrink-0"
@@ -2171,7 +2173,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                     </span>
                   </div>
                 )}
-                {variant !== 'compact' && observatoryControls && (
+                {variant !== 'compact' && detailsOpen && observatoryControls && (
                   <div className="mt-0.5 pt-1 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 flex items-center justify-between gap-1.5 text-[10px] font-mono tabular-nums">
                     <div className="inline-flex items-center gap-1">
                       <button
@@ -2240,6 +2242,18 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
         {/* Top-Right Observatory Tools (Collapsed by default behind single 44px Tools toggle) */}
         <div className="pointer-events-auto flex flex-col items-end gap-2 max-w-full">
           <div className="flex items-center justify-end gap-1.5 flex-wrap">
+            {variant !== 'compact' && isMobileScreen && (
+              <button
+                type="button"
+                data-sky-details
+                aria-expanded={detailsOpen}
+                onClick={() => setDetailsOpen((v) => !v)}
+                className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold text-light-on-surface dark:text-dark-on-surface ${surfacePanelClass}`}
+              >
+                <span>{isEn ? 'Details' : 'जानकारी'}</span>
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{detailsOpen ? 'expand_less' : 'expand_more'}</span>
+              </button>
+            )}
             {variant !== 'compact' && (
               <button
                 type="button"

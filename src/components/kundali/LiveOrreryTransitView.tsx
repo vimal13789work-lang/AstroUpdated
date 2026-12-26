@@ -1233,7 +1233,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
             ? isPageFullscreen
               ? 'max-w-none w-full mx-auto px-2.5 sm:px-4 lg:px-6'
               : 'max-w-7xl w-full mx-auto px-4 lg:px-6'
-            : 'w-full'
+            : 'w-full px-4'
         } py-5 flex flex-col gap-4`}
       >
         <header className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-light-outline-variant dark:border-dark-outline-variant">

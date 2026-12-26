@@ -959,7 +959,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
                     <ProDasha onGo={goPage} onAddBirth={addBirth} />
                   )
                 ) : routeState.activeTab === 'bhavishya' ? (
-                  <ProTools onGo={goPage} />
+                  <ProTools date={selectedDate} city={selectedCity} onGo={goPage} />
                 ) : routeState.activeTab === 'sadhana' ? (
                   <ProSadhana onGo={goPage} />
                 ) : routeState.hub ? (

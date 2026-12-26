@@ -24,8 +24,10 @@ import { SimpleToday } from './SimpleToday';
 
 const SettingsWorkspace = lazy(() => import('../settings/SettingsWorkspace').then((m) => ({ default: m.SettingsWorkspace })));
 
+const LiveSky = lazy(() => import('../kundali/LiveOrreryTransitView').then((m) => ({ default: m.LiveOrreryTransitView })));
+
 const STORAGE_SIMPLE_RASHI_KEY = 'astropi_simple_rashi_v1';
-const SCREENS = ['today', 'ask', 'me', 'time', 'rashi', 'settings', 'theme', 'general', 'alerts', 'data-pwa'] as const;
+const SCREENS = ['today', 'ask', 'me', 'time', 'sky', 'rashi', 'settings', 'theme', 'general', 'alerts', 'data-pwa'] as const;
 type Screen = (typeof SCREENS)[number];
 
 const readScreen = (): Screen => SCREENS.find((s) => s === window.location.hash.slice(1)) ?? 'today';
@@ -95,6 +97,7 @@ export const SimpleApp: React.FC<{
   const now = useNow();
   const [screen, go, back] = useScreen();
   const [picked, setPicked] = useState<number | null>(savedRashi);
+  const [skyDate, setSkyDate] = useState(() => new Date());
   const [citySheet, setCitySheet] = useState(false);
   const [birthForm, setBirthForm] = useState(false);
 
@@ -135,8 +138,12 @@ export const SimpleApp: React.FC<{
   const page = useRef<HTMLElement>(null);
   const at = tabs.findIndex((t) => t.id === screen);
   const side = (i: number) => (tabs[i] ? { label: tabs[i].label, go: () => go(tabs[i].id) } : null);
-  useSwipe(page, first || screen === 'time' ? null : inTabs ? { next: side(at + 1), prev: side(at - 1) } : { prev: { label: say('वापस', 'Back'), go: back } });
+  useSwipe(page, first || screen === 'time' || screen === 'sky' ? null : inTabs ? { next: side(at + 1), prev: side(at - 1) } : { prev: { label: say('वापस', 'Back'), go: back } });
 
+  const openSky = () => {
+    setSkyDate(new Date());
+    go('sky');
+  };
   let body: React.ReactNode;
   if (first || screen === 'rashi')
     body = (
@@ -162,8 +169,20 @@ export const SimpleApp: React.FC<{
         </button>
       </div>
     );
-  else if (screen === 'today' && goldLook) body = <GoldToday now={now} city={city} moonRashi={moonRashi} onCity={() => setCitySheet(true)} onSettings={() => go('settings')} onTime={() => go('time')} onAsk={() => go('ask')} />;
-  else if (screen === 'today') body = <SimpleToday now={now} city={city} moonRashi={moonRashi} onCity={() => setCitySheet(true)} onSettings={() => go('settings')} onTime={() => go('time')} onAsk={() => go('ask')} onOpenAdvanced={() => onPro()} />;
+  else if (screen === 'today' && goldLook) body = <GoldToday now={now} city={city} moonRashi={moonRashi} onCity={() => setCitySheet(true)} onSettings={() => go('settings')} onTime={() => go('time')} onAsk={() => go('ask')} onSky={openSky} />;
+  else if (screen === 'today') body = <SimpleToday now={now} city={city} moonRashi={moonRashi} onCity={() => setCitySheet(true)} onSettings={() => go('settings')} onTime={() => go('time')} onAsk={() => go('ask')} onSky={openSky} onOpenAdvanced={() => onPro()} />;
+  else if (screen === 'sky')
+    body = (
+      <div data-simple-sky className="app-detail">
+        <header className="flex items-center gap-1 bg-ink px-4 pb-2 pt-[calc(0.6rem+env(safe-area-inset-top))] text-white">
+          <BackButton onClick={back} className="-ml-2" />
+          <div className="min-w-0"><h1 className="text-[1.375rem] font-bold leading-snug text-white">{say('3D खगोल', '3D sky')}</h1><p className="text-base leading-snug text-white/90">{say('उँगली से घुमाएँ, दो उँगलियों से ज़ूम करें', 'Drag to turn, pinch to zoom')}</p></div>
+        </header>
+        <Suspense fallback={<WorkspaceLoadingFallback />}>
+          <LiveSky panchang={vedicDayAt(skyDate, city).panchang} selectedDate={skyDate} onSelectDate={setSkyDate} />
+        </Suspense>
+      </div>
+    );
   else if (screen === 'time') body = <SimpleTime now={now} city={city} onBack={back} />;
   else if (screen === 'ask') body = goldLook ? <GoldAsk city={city} /> : <SimpleAsk city={city} />;
   else if (screen === 'me') body = <SimpleMe now={now} city={city} moonRashi={moonRashi} onRashi={() => go('rashi')} onBirth={() => setBirthForm(true)} onOpenPro={() => onPro({ activeTab: 'kundali' })} onDasha={() => onPro({ activeTab: 'kundali', kundaliSubView: 'dasha-now' })} />;
@@ -182,7 +201,7 @@ export const SimpleApp: React.FC<{
   const plainPage = screen === 'settings' || screen === 'theme' || screen === 'general' || screen === 'alerts' || screen === 'data-pwa';
   return (
     <div className={cn('min-h-[100dvh]', plainPage ? 'bg-canvas' : 'bg-page')}>
-      <main ref={page} className={cn('mx-auto w-full max-w-[640px]', !plainPage && 'min-h-[100dvh] bg-page', inTabs && 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]')}>{body}</main>
+      <main ref={page} className={cn('mx-auto w-full', screen === 'sky' ? 'max-w-[1100px]' : 'max-w-[640px]', !plainPage && 'min-h-[100dvh] bg-page', inTabs && 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]')}>{body}</main>
       {inTabs && <Dock items={tabs} current={screen as (typeof tabs)[number]['id']} onTab={go} className="mx-auto max-w-[640px]" />}
       <CitySheet open={citySheet} onClose={() => setCitySheet(false)} city={city} onPick={onCity} />
       <KundaliAddModal isOpen={birthForm} initialMode={profile.isDefault ? 'single' : 'edit'} languageMode={languageMode} onClose={() => setBirthForm(false)} onTimeUnknown={() => go('rashi')} hideMatchmaking />

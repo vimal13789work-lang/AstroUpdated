@@ -15,6 +15,7 @@ import { DashaCards } from '../gold/DashaCards';
 import { FestivalBlock } from '../gold/FestivalBlock';
 import { GoldHeading, LotusMark } from '../gold/art';
 import { DayTimes } from '../app/DayTimes';
+import { SkyCard } from '../app/SkyCard';
 import { BigButton, Panel, TileGrid, ToneTag, useSay } from '../app/kit';
 import { ResultSheet, type ResultDetail } from './ResultSheet';
 
@@ -92,6 +93,7 @@ export const ProToday: React.FC<{
 
   return (
     <div data-pro-today className="flex flex-col gap-4">
+      <SkyCard date={date} city={city} onOpen={() => onGo({ activeTab: 'observatory' })} />
       <DayTimes full panchang={panchang} date={date} minute={minute} title={say('मुहूर्त', 'Muhurat')} onAll={() => onGo({ activeTab: 'panchang', panchangSubView: 'muhurat' })} />
       <div className="grid grid-cols-2 gap-2">
         {facts.map((x) => (
