@@ -1382,7 +1382,7 @@ export interface KundaliAspectAnalysis {
   mutualCount: number;
 }
 
-const VEDIC_ASPECT_OFFSETS: Record<PlanetKey, number[]> = {
+export const VEDIC_ASPECT_OFFSETS: Record<PlanetKey, number[]> = {
   sun: [7],
   moon: [7],
   mercury: [7],

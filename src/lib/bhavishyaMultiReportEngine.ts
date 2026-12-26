@@ -745,7 +745,7 @@ function resolveMultiOracleDiscrepanciesCore(params: {
       'प्राथमिकता नियम: अवसर का पूरा लाभ तभी मिलता है जब जैविक ऊर्जा (आयुर्ज्योतिष) दशा के साथ कदम मिलाए।',
       'Priority Rule: Destiny opportunities only convert fully when physical stamina (Ayur-Jyotish) matches external demand.',
       ayurJyotish.preventativeUpaayHi[0] ?? 'प्रातः सूर्योदय के साथ १० मिनट प्राणायाम व सात्त्विक जल ग्रहण करें।',
-      `Balance your ${ayurJyotish.dominantDoshaHi} constitution with morning copper-water hydration, sunlight, and 10 minutes of gentle Pranayama.`
+      `Balance your ${ayurJyotish.dominantDoshaHi} constitution with regular meals, regular sleep and a few minutes of slow breathing.`
     ),
   ];
 

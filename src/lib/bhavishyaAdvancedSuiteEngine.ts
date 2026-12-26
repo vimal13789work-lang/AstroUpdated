@@ -699,7 +699,7 @@ export function buildUnified43DayRemedyPlan(params: {
       titleHi: 'त्रिदोष व प्राण-ऊर्जा दैनिक अभ्यास',
       titleEn: 'Tridosha & Prana Daily Vitality',
       instructionHi: ayurJyotish.preventativeUpaayHi[0] ?? 'प्रातः तांबे के बर्तन का जल पिएँ व ७ मिनट अनुलोम-विलोम करें।',
-      instructionEn: 'Drink copper-infused lukewarm water upon waking and practice 7 minutes of Anulom-Vilom breathwork.',
+      instructionEn: 'Keep meals and sleep at fixed times and take a few minutes of slow, easy breathing.',
       timingHi: 'प्रातः सूर्योदय समय',
       timingEn: 'Dawn / Sunrise',
       whyItWorksHi: 'शारीरिक और तंत्रिका बल मजबूत रहने पर ही कुंडली के शुभ योग वास्तविक सफलता में परिवर्तित होते हैं।',

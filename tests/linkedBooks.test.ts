@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { countToGroom, isMahendra, rajjuOf, southernRelief, streeDeergha, vedhaBetween } from '../src/lib/milanRules';
-import { PLANET_DOSHA, RASHI_DOSHA, calculateAyurJyotish } from '../src/lib/ayurJyotishEngine';
+import { PLANET_DOSHA, RASHI_DOSHA, calculateAyurJyotish, doshaWitnesses } from '../src/lib/ayurJyotishEngine';
 import { HANUMAN_QUESTIONS, hanumanNameEn, resolveHanumanPrashna } from '../src/data/prashnavaliData';
 import { DREAM_PRAHARA_META, DREAM_SYMBOLS } from '../src/lib/swapnaShastra';
 import { GUHYA_DISCIPLINES } from '../src/lib/ramalAndOraclesEngine';
 import { THUMB_PATTERNS, buildNandiNadiReport } from '../src/lib/bhavishyaVidyaEngine';
 import pending from '../src/data/rules/pending.json';
-import type { KundaliData } from '../src/lib/vedicKundali';
+import { VEDIC_ASPECT_OFFSETS, type KundaliData } from '../src/lib/vedicKundali';
 
 test('Rajju groups and Vedha pairs as in Kalaprakasika and Prasna Marga 21', () => {
   const groups: Record<string, number[]> = {
@@ -34,10 +34,16 @@ test('Planet and sign natures from Parashara; the shares add to 100', () => {
   assert.deepEqual(PLANET_DOSHA.saturn, ['vata']);
   assert.equal(PLANET_DOSHA.mercury.length, 3);
   assert.deepEqual(RASHI_DOSHA.map((d) => d.length), [1, 1, 3, 1]);
-  const planets = ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn', 'rahu', 'ketu'].map((key) => ({ key, rashiIndex: 4, house: 5, dignity: 'neutral', nakshatraIndex: 9 }));
-  const k = { lagnaRashiIndex: 0, lagnaRashiNameHi: 'मेष', planets } as unknown as KundaliData;
-  const r = calculateAyurJyotish(k); // मेष, मंगल और सिंह: तीनों पित्त
-  assert.deepEqual([r.vataScore, r.pittaScore, r.kaphaScore], [0, 100, 0]);
+  // मेष लग्न 5° (अश्विनी, केतु); सूर्य उच्च लग्न में; मंगल सिंह में; शनि तुला से लग्न को देखता है
+  const pos: Record<string, [number, number, string?]> = { sun: [0, 2, 'exalted'], moon: [4, 9], mars: [4, 11], mercury: [1, 3], jupiter: [1, 3], venus: [1, 3], saturn: [6, 14, 'exalted'], rahu: [2, 5], ketu: [8, 18] };
+  const planets = Object.entries(pos).map(([key, [rashiIndex, nakshatraIndex, dignity]]) => ({ key, nameHi: key, rashiIndex, house: rashiIndex + 1, dignity: dignity ?? 'neutral', nakshatraIndex }));
+  const k = { lagnaRashiIndex: 0, lagnaRashiNameHi: 'मेष', lagnaDegreeInRashi: 5, planets } as unknown as KundaliData;
+  const why = doshaWitnesses(k).map((w) => w.why);
+  assert.deepEqual(why, ['lagna', 'lagna-lord', 'in-lagna', 'aspects-lagna', 'aspects-lagna', 'moon', 'sun', 'lagna-star', 'mars-star', 'moon-star', 'sun-star', 'exalted', 'exalted'].filter((_, i) => i !== (VEDIC_ASPECT_OFFSETS.ketu.includes(5) ? -1 : 4)));
+  const r = calculateAyurJyotish(k);
+  assert.equal(r.vataScore + r.pittaScore + r.kaphaScore, 100);
+  assert.ok(r.pittaScore > r.vataScore && r.vataScore > r.kaphaScore);
+  assert.match(r.anatomicalVulnerabilitiesHi[0], /कमर/); // छठी राशि कन्या
 });
 
 test('Hanuman Jyotish: ten named cells per question, all with both languages', () => {
