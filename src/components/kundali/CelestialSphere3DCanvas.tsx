@@ -109,6 +109,7 @@ export interface ObservatoryDockControls {
 }
 
 interface CelestialSphere3DCanvasProps {
+  showAdvice?: boolean;
   primaryNodes: ObservatoryPlanetNode[];
   overlayNodes: ObservatoryPlanetNode[];
   aspects: ObservatoryAspectChord[];
@@ -185,6 +186,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
   onToggleFullscreen: controlledToggleFullscreen,
   fullBleed = false,
   observatoryControls,
+  showAdvice = false,
 }) => {
   const isEn = languageMode === 'en';
   const isHinglish = languageMode === 'hinglish';
@@ -1674,7 +1676,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
           {hoveredTarget.target.kind === 'planet' &&
             (() => {
               const node = hoveredTarget.target.node;
-              const impactText = isEn ? node.personalImpactEn : node.personalImpactHi;
+              const impactText = !showAdvice ? '' : isEn ? node.personalImpactEn : node.personalImpactHi;
               const tone = toneChipMeta(node.personalTone);
               const houseSav = observatoryControls?.savHouses?.find(
                 (h) => h.houseNumber === node.house
@@ -1877,17 +1879,17 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       )}
                     </div>
                   )}
-                  {(asp.personalEffectTitleEn || asp.personalEffectTitleHi) && (
+                  {showAdvice && (asp.personalEffectTitleEn || asp.personalEffectTitleHi) && (
                     <div className="mt-1 font-title text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                       {isEn ? asp.personalEffectTitleEn : asp.personalEffectTitleHi}
                     </div>
                   )}
-                  {(asp.personalEffectEn || asp.personalEffectHi) && (
+                  {showAdvice && (asp.personalEffectEn || asp.personalEffectHi) && (
                     <p className="mt-1 pt-1 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-body text-[11px] leading-snug text-light-on-surface dark:text-dark-on-surface">
                       {isEn ? asp.personalEffectEn : asp.personalEffectHi}
                     </p>
                   )}
-                  {(() => {
+                  {showAdvice && (() => {
                     const g = buildAspectPracticalGuidance(asp, languageMode);
                     return (
                       <div className="mt-1.5 pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1 text-[10px]">
@@ -1968,7 +1970,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       )}
                     </div>
                   )}
-                  {(arc.personalEffectEn || arc.personalEffectHi) && (
+                  {showAdvice && (arc.personalEffectEn || arc.personalEffectHi) && (
                     <p className="mt-1.5 pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-body text-[11px] leading-snug text-light-on-surface dark:text-dark-on-surface">
                       {isEn ? arc.personalEffectEn : arc.personalEffectHi}
                     </p>
@@ -2039,9 +2041,9 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                             .join(', ')}
                         </div>
                       )}
-                      <p className="mt-1.5 pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-body text-[11px] leading-snug text-light-on-surface dark:text-dark-on-surface">
+                      {showAdvice && <p className="mt-1.5 pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-body text-[11px] leading-snug text-light-on-surface dark:text-dark-on-surface">
                         {isEn ? profile.personalEffectEn : profile.personalEffectHi}
-                      </p>
+                      </p>}
                       {hoverPairSynthesis && (
                         <div className="mt-1.5 pt-1.5 border-t border-amber-500/40 bg-amber-500/10 rounded-lg px-2 py-1.5">
                           <div className="flex items-center justify-between gap-1 font-mono tabular-nums text-[10px] font-semibold text-amber-800 dark:text-amber-300">
@@ -2152,10 +2154,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                 </div>
                 {variant !== 'compact' && (
                   <p className="text-[11px] leading-snug text-light-on-surface dark:text-dark-on-surface line-clamp-2">
-                    {isEn ? plainGuide.plainMeaningEn : plainGuide.plainMeaningHi}{' '}
-                    <span className="font-medium text-light-primary dark:text-dark-primary">
-                      {isEn ? plainGuide.dailyLifeStepEn : plainGuide.dailyLifeStepHi}
-                    </span>
+                    {isEn ? plainGuide.plainMeaningEn : plainGuide.plainMeaningHi}
                   </p>
                 )}
                 {selectedArc && variant !== 'compact' && (
@@ -2199,7 +2198,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                         +1d
                       </button>
                     </div>
-                    {observatoryControls.telemetryByPlanet?.[selectedNode.key] && (() => {
+                    {showAdvice && observatoryControls.telemetryByPlanet?.[selectedNode.key] && (() => {
                       const quickG = buildPlanetQuickGuidance(
                         selectedNode,
                         observatoryControls.telemetryByPlanet?.[selectedNode.key],
@@ -2864,6 +2863,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                       .slice(0, 4);
                     return (
                       <>
+                        {showAdvice && (
                         <div className="pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1 text-[11px]">
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-[10px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -2889,6 +2889,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                             {pGuide.precautionAvoid}
                           </p>
                         </div>
+                        )}
 
                         {planetAspects.length > 0 && (
                           <div className="pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1">
@@ -2918,6 +2919,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                                         ? `${asp.fromNameEn.split(' ')[0]} → ${asp.toNameEn.split(' ')[0]}`
                                         : `${asp.fromNameHi} → ${asp.toNameHi}`}
                                     </span>
+                                    {showAdvice && (
                                     <span
                                       className={`font-mono tabular-nums text-[10px] shrink-0 px-1 rounded ${
                                         pol === 'benefic'
@@ -2929,6 +2931,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                                     >
                                       {pol === 'benefic' ? 'शुभ' : pol === 'malefic' ? 'सावधानी' : 'संतुलित'}
                                     </span>
+                                    )}
                                   </button>
                                 );
                               })}
@@ -2945,7 +2948,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
       </div>
 
       {/* Selected 3D Aspect Practical Effect & Precautions HUD Card */}
-      {selectedAspectId &&
+      {showAdvice && selectedAspectId &&
         exploredNakIndex === null &&
         !lockedPairSynthesis &&
         (() => {
@@ -3205,12 +3208,12 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                 </div>
               )}
 
-              <p className="font-body text-[11px] sm:text-xs text-light-on-surface dark:text-dark-on-surface leading-snug">
+              {showAdvice && <p className="font-body text-[11px] sm:text-xs text-light-on-surface dark:text-dark-on-surface leading-snug">
                 <span className="font-semibold text-light-primary dark:text-dark-primary">
                   {isEn ? 'Personalized Effect: ' : 'कुंडली पर प्रभाव: '}
                 </span>
                 {isEn ? profile.personalEffectEn : profile.personalEffectHi}
-              </p>
+              </p>}
             </div>
           );
         })()}
@@ -3290,11 +3293,11 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                 </span>
               </div>
 
-              <p className="font-body text-[11px] sm:text-xs text-light-on-surface dark:text-dark-on-surface leading-snug">
+              {showAdvice && <p className="font-body text-[11px] sm:text-xs text-light-on-surface dark:text-dark-on-surface leading-snug">
                 {isEn
                   ? lockedPairSynthesis.personalSummaryEn
                   : lockedPairSynthesis.personalSummaryHi}
-              </p>
+              </p>}
             </div>
           );
         })()}

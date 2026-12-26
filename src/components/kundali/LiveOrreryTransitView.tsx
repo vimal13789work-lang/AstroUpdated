@@ -13,6 +13,7 @@ import {
   classifyAspectPolarity,
 } from '../../lib/aspectPracticalGuidance';
 import { getPlanetPlainGuide } from '../../lib/plainLanguageGuidance';
+import { isHidden } from '../../data/unverifiedFeatures';
 import {
   DAILY_MOOD_CONFIGS,
   DailyCheckinMoodId,
@@ -65,6 +66,8 @@ interface LiveOrreryTransitViewProps {
   initialFilterGroup?: TransitPlanetFilterGroup;
   initialHorizonDays?: TransitHorizonDays;
   showProfileSelector?: boolean;
+  /** ऐप की अपनी सलाह; सिर्फ़ अनवेरिफ़ाइड पॉपअप में */
+  showAdvice?: boolean;
 }
 
 const INGRESS_PLANET_CHIPS: {
@@ -128,6 +131,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
   initialFilterGroup,
   initialHorizonDays,
   showProfileSelector = false,
+  showAdvice = !isHidden('sky-advice'),
 }) => {
   const { languageMode, isDarkMode, isPageFullscreen } = useAppSettings();
   const {
@@ -817,6 +821,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
       >
         {stageTab === 'sphere' ? (
           <CelestialSphere3DCanvas
+            showAdvice={showAdvice}
             primaryNodes={sceneData.primaryNodes}
             overlayNodes={sceneData.overlayNodes}
             aspects={sceneData.aspects}
@@ -1210,9 +1215,6 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                       <p className="text-light-on-surface dark:text-dark-on-surface">
                         {isEn ? plainGuide.plainMeaningEn : plainGuide.plainMeaningHi}
                       </p>
-                      <p className="mt-1 font-medium text-light-primary dark:text-dark-primary">
-                        {isEn ? `Daily action: ${plainGuide.dailyLifeStepEn}` : `दैनिक जीवन में उपयोग: ${plainGuide.dailyLifeStepHi}`}
-                      </p>
                     </div>
                     <PlainMeaning reading={selectedIngressEvent.plain} />
                   </div>
@@ -1454,8 +1456,8 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                       {isEn ? 'Status & Altitude' : 'स्थिति व ऊँचाई'}
                     </span>
                     <strong className="text-light-on-surface dark:text-dark-on-surface">
-                      {selQuick ? selQuick.badgeLabel : isEn ? 'Active' : 'सक्रिय'}
-                      {selTel ? ` · ${selTel.isAboveHorizon ? '↑' : '↓'}${Math.round(selTel.horizonAltDeg)}°` : ''}
+                      {showAdvice && selQuick ? `${selQuick.badgeLabel} · ` : ''}
+                      {selTel ? `${selTel.isAboveHorizon ? '↑' : '↓'}${Math.round(selTel.horizonAltDeg)}°` : ''}
                     </strong>
                   </div>
                 </div>
@@ -1468,17 +1470,11 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                       {isEn ? 'In Plain Words: ' : 'आम भाषा में अर्थ: '}
                     </strong>
                     {isEn ? selPlain.plainMeaningEn : selPlain.plainMeaningHi}
-                    {selPrimaryNode && (isEn ? selPrimaryNode.personalImpactEn : selPrimaryNode.personalImpactHi)
+                    {showAdvice && selPrimaryNode && (isEn ? selPrimaryNode.personalImpactEn : selPrimaryNode.personalImpactHi)
                       ? ` — ${isEn ? selPrimaryNode.personalImpactEn : selPrimaryNode.personalImpactHi}`
                       : ''}
                   </p>
-                  <p className="text-light-on-surface dark:text-dark-on-surface">
-                    <strong className="text-emerald-700 dark:text-emerald-300">
-                      {isEn ? 'Daily-Life Implementation: ' : 'दैनिक जीवन में उपयोग: '}
-                    </strong>
-                    {isEn ? selPlain.dailyLifeStepEn : selPlain.dailyLifeStepHi}
-                  </p>
-                  {selQuick?.precautionAvoid && (
+                  {showAdvice && selQuick?.precautionAvoid && (
                     <p className="text-rose-700 dark:text-rose-300">
                       <strong>
                         {isEn ? 'Precaution / Avoid: ' : 'सावधानी व क्या टालें: '}
@@ -1506,6 +1502,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                       {isEn ? 'Clear beam' : 'किरण हटाएँ'}
                     </button>
                   </div>
+                  {showAdvice && (<>
                   <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                     {selectedAspectGuidance.realLifeEffect}
                   </p>
@@ -1523,6 +1520,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                       {selectedAspectGuidance.precautionAvoid}
                     </div>
                   </div>
+                  </>)}
                 </div>
               )}
 
@@ -1777,6 +1775,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
         </section>
 
         {/* COLLAPSIBLE 2: Real-Life Practical Effects & Precautions Center (Collapsed by default) */}
+        {showAdvice && (
         <section
           ref={practicalSectionRef}
           aria-label={
@@ -2103,6 +2102,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
             </div>
           )}
         </section>
+        )}
 
         {/* COLLAPSIBLE 3: Active 3D Beams & Tightest Orbs (Collapsed by default) */}
         <section className="rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low overflow-hidden">

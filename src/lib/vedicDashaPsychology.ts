@@ -1,3 +1,4 @@
+import { antarFal, dashaFal } from './dashaFal';
 import { attachDashaAnalysisPlain, type PlainReading, withPlain } from './plainReading';
 import {
   DashaPlanetKey,
@@ -1447,5 +1448,15 @@ function buildComprehensiveDashaAnalysisCore(
 export function buildComprehensiveDashaAnalysis(
   ...args: Parameters<typeof buildComprehensiveDashaAnalysisCore>
 ): ReturnType<typeof buildComprehensiveDashaAnalysisCore> {
-  return withPlain(attachDashaAnalysisPlain, buildComprehensiveDashaAnalysisCore(...args));
+  const [dasha, kundali] = args;
+  const maha = dasha.activeMahadasha.planet.key;
+  const antar = dasha.activeAntardasha.planet.key;
+  const book = antarFal(maha, antar);
+  const line = kundali && dashaFal(kundali, maha).lines;
+  const fal = line && {
+    tone: book?.tone ?? ('mixed' as const),
+    hi: `${book ? book.hi : 'इस छोटे दौर पर ग्रंथों के मत अलग हैं।'} बड़े दौर का फल: ${line.map((x) => x.line.hi).join(' ')}`,
+    en: `${book ? book.en : 'The texts disagree on this sub-period.'} Result of the main period: ${line.map((x) => x.line.en).join(' ')}`,
+  };
+  return withPlain((r) => attachDashaAnalysisPlain(r, fal), buildComprehensiveDashaAnalysisCore(...args));
 }

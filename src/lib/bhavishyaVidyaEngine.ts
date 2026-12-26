@@ -60,14 +60,14 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     luckyDaysEn: 'Sunday, Monday',
     friendlyNumbers: [1, 2, 4, 7],
     cautionNumbers: [],
-    coreTraitHi: 'नेतृत्व, आत्मसम्मान, स्वतंत्र निर्णय और स्पष्ट उद्देश्य।',
-    coreTraitEn: 'Leadership, self-respect, independent decision-making, and clear purpose.',
-    goodHi: 'आप जिस कार्य की जिम्मेदारी लेते हैं उसे आगे बढ़कर पूरा करते हैं; प्रशासन व पहल में स्वाभाविक प्रतिभा होती है।',
-    goodEn: 'You naturally step up to lead projects and earn authority when you stay consistent.',
-    badHi: 'अहंकार, जल्दबाज़ी या दूसरों की सलाह न सुनने से रिश्तों व साझेदारी में खिंचाव आ सकता है।',
-    badEn: 'Stubbornness or dismissing quiet advice can create unnecessary friction in partnerships.',
-    laymanRemedyHi: 'प्रातः उगते सूर्य को जल दें, पिता व वरिष्ठों का सम्मान करें और दिन के मुख्य काम सुबह निपटाएँ।',
-    laymanRemedyEn: 'Greet the morning sun, honor elders/mentors, and schedule key work before noon.',
+    coreTraitHi: 'नया रचने वाला, अपनी पहचान वाला और पक्के इरादे का स्वभाव।',
+    coreTraitEn: 'Creative, individual and firm of purpose.',
+    goodHi: 'जिस काम में हों, उसमें ऊपर उठते हैं; मुखिया बनकर मान पाते हैं।',
+    goodEn: 'Rises in any occupation and earns respect as a head.',
+    badHi: 'रोक-टोक पसंद नहीं; ज़िद आ सकती है।',
+    badEn: 'Dislikes restraint; can be obstinate.',
+    laymanRemedyHi: 'कीरो ज़रूरी काम अपने जन्म अंक वाली तारीख पर शुरू करने को कहते हैं।',
+    laymanRemedyEn: 'Cheiro advises starting key work on a date of your birth number.',
   },
   2: {
     num: 2,
@@ -81,14 +81,14 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     luckyDaysEn: 'Monday, Sunday, Friday',
     friendlyNumbers: [1, 2, 4, 7],
     cautionNumbers: [],
-    coreTraitHi: 'संवेदनशीलता, कल्पनाशक्ति, सौम्य व्यवहार और दूसरों के मन को समझने की कला।',
-    coreTraitEn: 'Empathy, imagination, diplomacy, and deep emotional intuition.',
-    goodHi: 'रचनात्मकता, जनसंपर्क, कला, सलाहकारी और परिवार को जोड़ने की अद्भुत क्षमता।',
-    goodEn: 'Strong creative flow, people-skills, healing presence, and ability to unite groups.',
-    badHi: 'मन जल्दी विचलित होना, अनिर्णय या छोटी बातों को दिल से लगा लेना ऊर्जा घटाता है।',
-    badEn: 'Mood swings, overthinking, or taking minor remarks personally can sap confidence.',
-    laymanRemedyHi: 'रात की नींद समय पर लें, पर्याप्त जल पिएँ और बड़े निर्णय भावुक अवस्था में न लें।',
-    laymanRemedyEn: 'Protect your sleep rhythm, hydrate well, and avoid major decisions during emotional highs/lows.',
+    coreTraitHi: 'नरम, कल्पनाशील और कला-प्रेमी स्वभाव।',
+    coreTraitEn: 'Gentle, imaginative and artistic.',
+    goodHi: 'नए विचार देते हैं; मन की ताकत शरीर से ज़्यादा।',
+    goodEn: 'Inventive; stronger in mind than in body.',
+    badHi: 'विचारों को अमल में लाने का ज़ोर कम रहता है।',
+    badEn: 'Less forceful in carrying ideas out.',
+    laymanRemedyHi: 'कीरो ज़रूरी काम अपने जन्म अंक वाली तारीख पर शुरू करने को कहते हैं।',
+    laymanRemedyEn: 'Cheiro advises starting key work on a date of your birth number.',
   },
   3: {
     num: 3,
@@ -102,14 +102,14 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     luckyDaysEn: 'Thursday, Friday, Tuesday',
     friendlyNumbers: [3, 6, 9],
     cautionNumbers: [],
-    coreTraitHi: 'ज्ञान, अनुशासन, मार्गदर्शन, नैतिकता और दीर्घकालीन उन्नति।',
-    coreTraitEn: 'Wisdom, discipline, mentorship, ethics, and steady long-term expansion.',
-    goodHi: 'शिक्षा, वित्त, प्रबंधन, कानून या परामर्श में विश्वसनीय प्रतिष्ठा और सही समय पर सहायता मिलती है।',
-    goodEn: 'Trusted reputation in education, finance, advisory, or leadership with timely good counsel.',
-    badHi: 'अत्यधिक आदर्शवाद, सबको सुधारने की प्रवृत्ति या एक साथ बहुत काम फैलाने से थकान हो सकती है।',
-    badEn: 'Over-idealism, lecturing others, or spreading effort across too many goals can delay closure.',
-    laymanRemedyHi: 'हर गुरुवार कुछ नया सीखें या किसी विद्यार्थी/सहकर्मी की निस्वार्थ सहायता करें।',
-    laymanRemedyEn: 'Teach, mentor, or study something meaningful every Thursday to keep expansion active.',
+    coreTraitHi: 'ऊँचे पद की चाह, अनुशासन और ज़िम्मेदारी।',
+    coreTraitEn: 'Ambitious, disciplined and dutiful.',
+    goodHi: 'भरोसे और अधिकार वाले पदों पर अच्छा करते हैं; कर्तव्य ईमानदारी से निभाते हैं।',
+    goodEn: 'Does well in posts of trust and authority; conscientious.',
+    badHi: 'हुक्म चलाने की आदत से विरोधी बन सकते हैं।',
+    badEn: 'A dictatorial streak can make enemies.',
+    laymanRemedyHi: 'कीरो ज़रूरी काम अपने जन्म अंक वाली तारीख पर शुरू करने को कहते हैं।',
+    laymanRemedyEn: 'Cheiro advises starting key work on a date of your birth number.',
   },
   4: {
     num: 4,
@@ -123,14 +123,14 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     luckyDaysEn: 'Saturday, Sunday, Monday',
     friendlyNumbers: [1, 2, 7],
     cautionNumbers: [4, 8],
-    coreTraitHi: 'लीक से हटकर सोच, तकनीकी दक्षता, व्यावहारिक सुधार और अचानक अवसर।',
-    coreTraitEn: 'Unconventional thinking, technical mastery, practical disruption, and sudden breakthroughs.',
-    goodHi: 'जटिल समस्याओं का अनूठा समाधान निकालते हैं; तकनीक, शोध, सिस्टम और रणनीति में तेज पकड़।',
-    goodEn: 'Sharp problem-solving in tech, research, systems, and spotting opportunities others overlook.',
-    badHi: 'अचानक उतार-चढ़ाव, अनावश्यक शंका या शॉर्टकट लेने से बना काम अटक सकता है।',
-    badEn: 'Sudden mood/plan reversals, over-skepticism, or risky shortcuts can derail steady progress.',
-    laymanRemedyHi: 'काम की लिखित योजना रखें, दस्तावेज़ साफ रखें और अफवाहों से दूर रहें।',
-    laymanRemedyEn: 'Keep written checklists, verify paperwork carefully, and avoid speculative shortcuts.',
+    coreTraitHi: 'हर बात को अलग नज़र से देखने वाला, सुधार पसंद स्वभाव।',
+    coreTraitEn: 'Sees things from another side; drawn to reform.',
+    goodHi: 'समाज के सवालों और सुधार में मन लगता है।',
+    goodEn: 'Interested in social questions and reform.',
+    badHi: 'नियमों से टकराव, दोस्त कम; धन जोड़ने में मन कम।',
+    badEn: 'Clashes with rules, few friends; little interest in piling up wealth.',
+    laymanRemedyHi: 'कीरो ज़रूरी काम अपने जन्म अंक वाली तारीख पर शुरू करने को कहते हैं।',
+    laymanRemedyEn: 'Cheiro advises starting key work on a date of your birth number.',
   },
   5: {
     num: 5,
@@ -144,14 +144,14 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     luckyDaysEn: 'Wednesday, Friday',
     friendlyNumbers: [1, 2, 3, 4, 5, 6, 7, 8, 9],
     cautionNumbers: [],
-    coreTraitHi: 'बुद्धिमत्ता, वाक्-पटुता, व्यापारिक सूझबूझ और शीघ्र अनुकूलन।',
-    coreTraitEn: 'Quick intellect, persuasive speech, commercial instinct, and rapid adaptability.',
-    goodHi: 'संवाद, व्यापार, लेखन, मीडिया, विश्लेषण और नई परिस्थितियों में तुरंत घुलने-मिलने का गुण।',
-    goodEn: 'Thrives in business, communication, analytics, writing, and multi-skill environments.',
-    badHi: 'धैर्य की कमी, एक काम अधूरा छोड़कर दूसरे पर कूदना या अधिक बोलने से उलझन।',
-    badEn: 'Restlessness, jumping to new ideas before finishing current ones, or nervous over-committing.',
-    laymanRemedyHi: 'एक समय में एक मुख्य लक्ष्य पूरा करें और वाणी में मधुरता व स्पष्टता बनाए रखें।',
-    laymanRemedyEn: 'Finish one priority before launching the next, and keep agreements clear and written.',
+    coreTraitHi: 'तेज़ सोच, जल्दी फ़ैसला और मिलनसार स्वभाव।',
+    coreTraitEn: 'Quick in thought and decision; makes friends easily.',
+    goodHi: 'नए विचारों से कमाई; झटके से जल्दी उबरते हैं।',
+    goodEn: 'Earns through new ideas; recovers quickly from blows.',
+    badHi: 'जल्दबाज़ी और जोखिम; दिमाग पर ज़ोर से थकान और चिड़चिड़ापन।',
+    badEn: 'Impulse and risk; nervous strain brings irritability.',
+    laymanRemedyHi: 'कीरो ज़रूरी काम अपने जन्म अंक वाली तारीख पर शुरू करने को कहते हैं।',
+    laymanRemedyEn: 'Cheiro advises starting key work on a date of your birth number.',
   },
   6: {
     num: 6,
@@ -165,14 +165,14 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     luckyDaysEn: 'Friday, Thursday, Tuesday',
     friendlyNumbers: [3, 6, 9],
     cautionNumbers: [],
-    coreTraitHi: 'सौंदर्यबोध, स्नेह, सुख-सुविधा, कला और सामंजस्यपूर्ण जीवनशैली।',
-    coreTraitEn: 'Aesthetic taste, warmth, comfort, artistry, and relational harmony.',
-    goodHi: 'आकर्षक व्यक्तित्व, कला-डिज़ाइन, आतिथ्य, परिवार प्रेम और संसाधनों का सुंदर प्रबंधन।',
-    goodEn: 'Natural grace, design/hospitality flair, warm relationships, and ability to attract comfort.',
-    badHi: 'दिखावे में खर्च, आलस्य या रिश्तों में अत्यधिक अपेक्षाएँ तनाव ला सकती हैं।',
-    badEn: 'Overspending on appearances, procrastination, or unrealistic expectations in love.',
-    laymanRemedyHi: 'मासिक बजट का सरल नियम बनाएँ और घर-कार्यस्थल को स्वच्छ व सुव्यवस्थित रखें।',
-    laymanRemedyEn: 'Set a clear monthly savings rule first, and keep your living/work space clean and fragrant.',
+    coreTraitHi: 'लोगों को खींचने वाला, स्नेही और सुंदरता पसंद स्वभाव।',
+    coreTraitEn: 'Magnetic, affectionate and fond of beauty.',
+    goodHi: 'घर सजाते हैं, सबको खुश रखते हैं, कला पर उदार।',
+    goodEn: 'Makes an artistic home, keeps others happy, generous to art.',
+    badHi: 'अपनी बात पर अड़ना; झगड़ा और जलन सहन नहीं।',
+    badEn: 'Can be unyielding; cannot stand discord and jealousy.',
+    laymanRemedyHi: 'कीरो ज़रूरी काम अपने जन्म अंक वाली तारीख पर शुरू करने को कहते हैं।',
+    laymanRemedyEn: 'Cheiro advises starting key work on a date of your birth number.',
   },
   7: {
     num: 7,
@@ -186,14 +186,14 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     luckyDaysEn: 'Monday, Sunday',
     friendlyNumbers: [1, 2, 4, 7],
     cautionNumbers: [],
-    coreTraitHi: 'गहन शोध, अंतर्ज्ञान, आध्यात्मिक जिज्ञासा और सूक्ष्म विश्लेषण।',
-    coreTraitEn: 'Deep research, sharp intuition, spiritual curiosity, and behind-the-scenes insight.',
-    goodHi: 'सतह के नीचे का सच जल्दी भाँप लेते हैं; शोध, चिकित्सा, लेखन, ध्यान व गहन अध्ययन में उत्कृष्ट।',
-    goodEn: 'Sees beneath surface noise; excels in research, healing, writing, philosophy, and analysis.',
-    badHi: 'अकेलेपन की प्रवृत्ति, अपनी बात न कह पाना या बिना कारण असंतोष महसूस करना।',
-    badEn: 'Withdrawing too far from loved ones, keeping worries bottled up, or restless dissatisfaction.',
-    laymanRemedyHi: 'रोज़ १० मिनट शांत ध्यान या सैर करें और भरोसेमंद मित्र से खुलकर संवाद रखें।',
-    laymanRemedyEn: 'Take a 10-minute silent walk daily and stay verbally connected with 1–2 trusted confidants.',
+    coreTraitHi: 'स्वतंत्र, मौलिक और दार्शनिक सोच।',
+    coreTraitEn: 'Independent, original and philosophical.',
+    goodHi: 'लिखने, चित्र और कविता में अच्छे; यात्रा और दूर देशों में रुचि।',
+    goodEn: 'Good at writing, painting and poetry; loves travel.',
+    badHi: 'मन एक जगह नहीं टिकता; आगे की चिंता रहती है।',
+    badEn: 'Restless; anxious about the future.',
+    laymanRemedyHi: 'कीरो ज़रूरी काम अपने जन्म अंक वाली तारीख पर शुरू करने को कहते हैं।',
+    laymanRemedyEn: 'Cheiro advises starting key work on a date of your birth number.',
   },
   8: {
     num: 8,
@@ -207,14 +207,14 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     luckyDaysEn: 'Saturday, Sunday, Monday',
     friendlyNumbers: [1, 3, 5, 6],
     cautionNumbers: [4, 8],
-    coreTraitHi: 'कर्मठता, न्यायप्रियता, सहनशीलता और देर से पर स्थायी सफलता।',
-    coreTraitEn: 'Perseverance, justice, endurance, and slow-built unshakeable success.',
-    goodHi: 'मेहनत और व्यवस्था के बल पर बड़े संगठन, संपत्ति और दीर्घकालिक प्रतिष्ठा बनाते हैं।',
-    goodEn: 'Builds durable wealth, institutions, and lasting authority through steady discipline.',
-    badHi: 'आरंभिक देरी से निराशा, कठोर वाणी या काम के बोझ में सेहत की अनदेखी।',
-    badEn: 'Frustration during early delays, harsh tone under pressure, or neglecting physical rest.',
-    laymanRemedyHi: 'नियमित दिनचर्या रखें, अधीनस्थ कर्मियों से विनम्र रहें और धैर्यपूर्वक कदम बढ़ाएँ।',
-    laymanRemedyEn: 'Maintain a reliable daily routine, treat support staff with dignity, and play the long game.',
+    coreTraitHi: 'गहरा और मज़बूत स्वभाव।',
+    coreTraitEn: 'Deep and intense, with a strong personality.',
+    goodHi: 'जो काम उठाते हैं, विरोध में भी पूरा करने की कोशिश; दबे हुए लोगों के लिए नरम दिल।',
+    goodEn: 'Carries a cause through opposition; warm toward the oppressed.',
+    badHi: 'बाहर से ठंडे लगते हैं, मन में अकेलापन; सफलता या असफलता, दोनों बड़ी।',
+    badEn: 'Seems cold and feels lonely; great success or great failure.',
+    laymanRemedyHi: 'कीरो ज़रूरी काम अपने जन्म अंक वाली तारीख पर शुरू करने को कहते हैं।',
+    laymanRemedyEn: 'Cheiro advises starting key work on a date of your birth number.',
   },
   9: {
     num: 9,
@@ -228,14 +228,14 @@ export const ANK_PLANET_TABLE: Record<number, NumerologyPlanetProfile> = {
     luckyDaysEn: 'Tuesday, Thursday, Friday',
     friendlyNumbers: [3, 6, 9],
     cautionNumbers: [],
-    coreTraitHi: 'साहस, ऊर्जा, करुणा, सेवा-भाव और चुनौतियों से लड़ने की शक्ति।',
-    coreTraitEn: 'Courage, high vitality, protective compassion, and fierce determination.',
-    goodHi: 'कठिन समय में डटकर खड़े रहते हैं; खेल, सुरक्षा, सर्जरी, उद्यम व समाजसेवा में प्रभावशाली।',
-    goodEn: 'Fearless in crisis; strong in entrepreneurship, sports, engineering, medicine, and public service.',
-    badHi: 'आवेश, क्रोध या जल्द प्रतिक्रिया देने से विवाद और अनावश्यक चोट/नुकसान हो सकता है।',
-    badEn: 'Impulsive anger or sharp reactions can spark avoidable arguments or burnout.',
-    laymanRemedyHi: 'नियमित व्यायाम से ऊर्जा को सही दिशा दें और क्रोध के क्षण में १० सेकंड रुककर उत्तर दें।',
-    laymanRemedyEn: 'Channel energy into regular exercise and pause 10 seconds before replying when provoked.',
+    coreTraitHi: 'जुझारू, हिम्मती और अपना मालिक खुद।',
+    coreTraitEn: 'A fighter: courageous and independent.',
+    goodHi: 'शुरू में कठिनाई, पर हिम्मत और इच्छाशक्ति से सफल; संगठन अच्छा।',
+    goodEn: 'Hard early years, then success by grit and will; good at organising.',
+    badHi: 'जल्दी गुस्सा और बिना सोचे कदम; आग और चोट से सावधानी।',
+    badEn: 'Hasty temper and rash steps; take care with fire and injury.',
+    laymanRemedyHi: 'कीरो ज़रूरी काम अपने जन्म अंक वाली तारीख पर शुरू करने को कहते हैं।',
+    laymanRemedyEn: 'Cheiro advises starting key work on a date of your birth number.',
   },
 };
 
@@ -340,28 +340,16 @@ export function calculateGanitiyaNumerology(
   const verdict: LaymanVerdictBundle = {
     titleHi: `मूलांक ${mulank} (${mulankProfile.planetHi}) व भाग्यांक ${bhagyank} (${bhagyankProfile.planetHi}) का जीवन-योग`,
     titleEn: `Driver ${mulank} (${mulankProfile.planetEn}) & Destiny ${bhagyank} (${bhagyankProfile.planetEn}) Synthesis`,
-    subtitleHi: `नामांक ${nameNumber} · व्यक्तिगत वर्ष ${personalYear} (${ANK_PLANET_TABLE[personalYear].planetHi})`,
-    subtitleEn: `Name No. ${nameNumber} · Personal Year ${personalYear} (${ANK_PLANET_TABLE[personalYear].planetEn})`,
+    subtitleHi: `नामांक ${nameNumber} (${nameProfile.planetHi})`,
+    subtitleEn: `Name No. ${nameNumber} (${nameProfile.planetEn})`,
     tone,
     goodPct: harmonyScore,
-    lifeStoryHi: `आपका स्वभाव मूलांक ${mulank} (${mulankProfile.planetHi}) से चलता है और जीवन का दीर्घकालिक मार्ग भाग्यांक ${bhagyank} (${bhagyankProfile.planetHi}) तय करता है। ${
-      isFriendly
-        ? 'दोनों अंकों में स्वाभाविक मित्रता है—इसलिए आपके प्रयास अपेक्षाकृत सरलता से परिणाम देते हैं।'
-        : isCaution
-          ? 'दोनों अंकों की ऊर्जाएँ भिन्न स्वभाव की हैं—धैर्य और योजना से आप इस विरोधाभास को बड़ी ताकत बना सकते हैं।'
-          : 'दोनों अंक मिलकर संतुलित व व्यावहारिक जीवन पथ बनाते हैं; निरंतरता ही आपकी सबसे बड़ी कुंजी है।'
-    }`,
-    lifeStoryEn: `Your daily nature runs on Driver ${mulank} (${mulankProfile.planetEn}) while your long-term destiny follows Conductor ${bhagyank} (${bhagyankProfile.planetEn}). ${
-      isFriendly
-        ? 'These two numbers are natural allies, helping your efforts align smoothly with life opportunities.'
-        : isCaution
-          ? 'These two planetary vibrations pull in different rhythms—conscious planning turns that contrast into rare mastery.'
-          : 'Together they create a balanced, grounded life curve where steady habits outperform sudden bursts.'
-    }`,
+    lifeStoryHi: `मूलांक ${mulank}: ${mulankProfile.coreTraitHi} ${isFriendly ? `भाग्यांक ${bhagyank} इससे मेल खाता है।` : isCaution ? `भाग्यांक ${bhagyank} इससे मेल नहीं खाता।` : `भाग्यांक ${bhagyank} से न ख़ास मेल है, न विरोध।`}`,
+    lifeStoryEn: `Birth number ${mulank}: ${mulankProfile.coreTraitEn} ${isFriendly ? `Destiny number ${bhagyank} is in harmony with it.` : isCaution ? `Destiny number ${bhagyank} is not in harmony with it.` : `Destiny number ${bhagyank} is neither in harmony nor against it.`}`,
     goodHi: `${mulankProfile.goodHi} साथ ही भाग्यांक ${bhagyank} से: ${bhagyankProfile.goodHi}`,
     goodEn: `${mulankProfile.goodEn} Destiny ${bhagyank} adds: ${bhagyankProfile.goodEn}`,
-    badHi: `${mulankProfile.badHi} व्यक्तिगत वर्ष ${personalYear} में ${ANK_PLANET_TABLE[personalYear].badHi}`,
-    badEn: `${mulankProfile.badEn} In Personal Year ${personalYear}: ${ANK_PLANET_TABLE[personalYear].badEn}`,
+    badHi: mulankProfile.badHi,
+    badEn: mulankProfile.badEn,
     laymanRemedyHi: `${mulankProfile.laymanRemedyHi} शुभ दिन (${mulankProfile.luckyDaysHi})${isHidden('number-colors') ? '' : ` व शुभ रंग (${mulankProfile.luckyColorsHi})`} महत्वपूर्ण कार्यों में चुनें।`,
     laymanRemedyEn: `${mulankProfile.laymanRemedyEn} Prefer your lucky days (${mulankProfile.luckyDaysEn})${isHidden('number-colors') ? '' : ` and tones (${mulankProfile.luckyColorsEn})`} for major launches.`,
     lalKitabAnalysisHi: '',
@@ -369,10 +357,10 @@ export function calculateGanitiyaNumerology(
     lalKitabRemedyHi: '',
     lalKitabRemedyEn: '',
     precautionHi: mulankProfile.cautionNumbers.length
-      ? `चुनौतीपूर्ण अंक (${mulankProfile.cautionNumbers.join(', ')}) वाली तिथियों पर जल्दबाज़ी में हस्ताक्षर या बड़ा जोखिम न लें।`
+      ? `चुनौतीपूर्ण अंक (${mulankProfile.cautionNumbers.join(', ')}) वाला घर का नंबर न लें, और नाम का अंक भी ये न हो।`
       : 'आपके मूलांक के लिए कोई अंक मना नहीं है।',
     precautionEn: mulankProfile.cautionNumbers.length
-      ? `Avoid rushed contracts or impulsive risks on caution-number dates (${mulankProfile.cautionNumbers.join(', ')}).`
+      ? `Avoid a house number or name number of ${mulankProfile.cautionNumbers.join(', ')}.`
       : 'No number is ruled out for your birth number.',
     calculationReasonHi: `मूलांक ${mulank} (${mulankProfile.planetHi}) व भाग्यांक ${bhagyank} (${bhagyankProfile.planetHi}): आधार मान 68% + ${isFriendly ? 'मित्र ग्रह योग (+18%)' : isCaution ? 'विरोधी ऊर्जा समायोजन (-12%)' : 'सम ग्रह (+6%)'} + ${nameFriendly ? 'नामांक मित्रता (+10%)' : 'नामांक तटस्थ (+0%)'} = ${harmonyScore}%`,
     calculationReasonEn: `Driver ${mulank} (${mulankProfile.planetEn}) & Destiny ${bhagyank} (${bhagyankProfile.planetEn}): Base 68% + ${isFriendly ? 'Planetary friendship (+18%)' : isCaution ? 'Opposing energy adjust (-12%)' : 'Neutral (+6%)'} + ${nameFriendly ? 'Name harmony (+10%)' : 'Neutral (+0%)'} = ${harmonyScore}%`,
@@ -1072,7 +1060,7 @@ function checkVibrationCompatibilityCore(
     compatibility === 'best'
       ? `यह संख्या अंक ${reduced} (${prof.planetHi}) का उत्तम कंपन रखती है, जो आपके मूलांक ${mulank} व भाग्यांक ${bhagyank} दोनों के लिए परम शुभ है।`
       : compatibility === 'friendly'
-        ? `यह संख्या अंक ${reduced} (${prof.planetHi}) का अनुकूल कंपन देती है, जो आपके लक्ष्यों को गति देने में सहायक है।`
+        ? `यह संख्या अंक ${reduced} (${prof.planetHi}) की है, जो आपके जन्म के अंकों से मेल खाता है।`
         : compatibility === 'caution'
           ? `यह संख्या अंक ${reduced} (${prof.planetHi}) का कंपन देती है, जो आपके मूलांक/भाग्यांक से थोड़ा विरोधी है; यदि संभव हो तो अंक ${mulankProf.friendlyNumbers[0]} या ${bhagyankProf.friendlyNumbers[0]} का योग चुनें।`
           : `यह संख्या अंक ${reduced} (${prof.planetHi}) का सामान्य/तटस्थ कंपन रखती है।`;
@@ -1081,7 +1069,7 @@ function checkVibrationCompatibilityCore(
     compatibility === 'best'
       ? `This yields Root Number ${reduced} (${prof.planetEn}), harmonizing exceptionally with your Driver ${mulank} and Destiny ${bhagyank}.`
       : compatibility === 'friendly'
-        ? `This gives favorable vibration ${reduced} (${prof.planetEn}), naturally supporting your efforts.`
+        ? `This gives favorable vibration ${reduced} (${prof.planetEn}), which agrees with your birth numbers.`
         : compatibility === 'caution'
           ? `This yields vibration ${reduced} (${prof.planetEn}), which creates slight friction with your birth numbers. Aim for ${mulankProf.friendlyNumbers[0]} or ${bhagyankProf.friendlyNumbers[0]} if choosing anew.`
           : `This holds neutral baseline vibration ${reduced} (${prof.planetEn}).`;

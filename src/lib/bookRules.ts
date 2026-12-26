@@ -5,11 +5,13 @@
  * वाक्य ऐप के अपने शब्दों में हैं; श्लोक संख्या साथ है।
  */
 import gocharRows from '../data/rules/gochar.json';
+import rahuRows from '../data/rules/gocharRahu.json';
+import grahanRows from '../data/rules/grahanFal.json';
 import nakshatraRows from '../data/rules/janmaNakshatra.json';
 import varsha from '../data/rules/varshaphal.json';
 import type { ShastraSource } from './shastraSources';
 import type { Seven, Strength } from './tajika';
-import type { KundaliData } from './vedicKundali';
+import type { KundaliData, PlanetKey } from './vedicKundali';
 
 export type RuleTone = 'good' | 'mixed' | 'care';
 export interface BookLine { hi: string; en: string; verse: number }
@@ -42,6 +44,17 @@ if (nakshatraRows.length !== 27 || !nakshatraRows.every(okLine)) throw new Error
 if (varsha.muntha.length !== 12 || !varsha.muntha.every((m) => okLine(m) && TONES.includes(m.tone))) throw new Error('varshaphal.json: muntha is incomplete');
 
 export const gocharFal = (planet: Seven, house: number): GocharFal => GOCHAR.get(`${planet}-${house}`)!;
+if (rahuRows.rows.length !== 12 || !rahuRows.rows.every(([t, hi, en]) => TONES.includes(t) && hi && en)) throw new Error('gocharRahu.json is incomplete');
+if (grahanRows.rows.length !== 12 || !grahanRows.rows.every(([hi, en]) => hi && en)) throw new Error('grahanFal.json is incomplete');
+
+/** राहु: फलदीपिका 26.24; केतु: शनि जैसा फल (शार्ङ्गधर, पीयूषधारा 4.5 में); बाकी सात बृहत्संहिता से */
+export function gocharAny(planet: PlanetKey, house: number): { tone: RuleTone; hi: string; en: string } {
+  if (planet !== 'rahu') return gocharFal(planet === 'ketu' ? 'saturn' : planet, house);
+  const [tone, hi, en] = rahuRows.rows[house - 1];
+  return { tone: tone as RuleTone, hi, en };
+}
+/** ग्रहण जन्म राशि से किस स्थान में पड़ा */
+export const grahanFal = (house: number): { hi: string; en: string } => ({ hi: grahanRows.rows[house - 1][0], en: grahanRows.rows[house - 1][1] });
 export const janmaNakshatraFal = (index: number): BookLine => nakshatraRows[index];
 export const munthaFal = (house: number): BookLine & { tone: RuleTone } => varsha.muntha[house - 1] as BookLine & { tone: RuleTone };
 export const yearLordFal = (planet: Seven, strength: Strength): BookLine => varsha.varshesh[planet][strength];

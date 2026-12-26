@@ -18,6 +18,7 @@ import {
 } from '../../lib/bhavishyaVidyaEngine';
 import { faceSelectionFor, palmSelectionFor, thumbPatternFor } from '../../lib/bodyScans';
 import { ChartOnlyNotice } from '../common/ChartOnlyNotice';
+import { isHidden } from '../../data/unverifiedFeatures';
 import { BodyChartCard } from '../common/BodyChartCard';
 import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
 import { savedPhotoOf, type PhotoSlot } from '../../lib/scanPhoto';
@@ -154,13 +155,15 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
                 </button>
               </div>
               )}
-              <button
+              {!isHidden('body-chart') && (
+<button
                 type="button"
                 onClick={() => setPalmSel(getRecommendedPalmSelection(kundali))}
                 className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap transition-colors"
               >
                 {isEn ? 'Sync with Natal Kundali' : 'कुंडली अनुसार सिंक करें'}
               </button>
+)}
             </div>
           </div>
 
@@ -435,7 +438,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
           )}
         </section>
 
-        <BodyChartCard group="palm" />
+        {!isHidden('body-chart') && <BodyChartCard group="palm" />}
 
         <LaymanAnalysisVerdictStrip
           bundle={palmReport.verdict}
@@ -581,13 +584,15 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
                 </button>
               </div>
               )}
-              <button
+              {!isHidden('body-chart') && (
+<button
                 type="button"
                 onClick={() => setThumbPattern(getRecommendedThumbPattern(kundali))}
                 className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0 transition-colors"
               >
                 {isEn ? 'Sync with Natal Lagna' : 'जन्म लग्न अनुसार सिंक करें'}
               </button>
+)}
             </div>
           </div>
 
@@ -703,7 +708,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
           )}
         </section>
 
-        <BodyChartCard group="thumb" />
+        {!isHidden('body-chart') && <BodyChartCard group="thumb" />}
 
         <LaymanAnalysisVerdictStrip
           bundle={activeThumb.verdict}
@@ -729,7 +734,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
       />
       )}
 
-      <BodyChartCard group="face" />
+      {!isHidden('body-chart') && <BodyChartCard group="face" />}
 
       <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
@@ -743,13 +748,15 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
               {isEn ? 'Samudrika Vidya — Face & Body Structure Analyzer' : 'सामुद्रिक विद्या — मुख, ललाट व शरीर लक्षण फलित'}
             </h2>
           </div>
-          <button
+          {!isHidden('body-chart') && (
+<button
             type="button"
             onClick={() => setSamudrikaSel(getRecommendedSamudrika(kundali))}
             className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-xs font-semibold text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container whitespace-nowrap shrink-0 transition-colors"
           >
             {isEn ? 'Sync with Natal Lagna' : 'जन्म लग्न अनुसार सिंक करें'}
           </button>
+)}
         </div>
 
         {/* Interactive Feature Selectors */}

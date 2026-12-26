@@ -10,7 +10,6 @@ import { AshtakootaRadarSvg } from './KundaliChartVisuals';
 import { KundaliSynergyMatchRadar } from './KundaliSynergyMatchRadar';
 import { NakshatraQuickChecker } from './NakshatraQuickChecker';
 import { SmallResultPill } from '../common/SmallResultPill';
-import { getGunaMilanDailyGuide } from '../../lib/plainLanguageGuidance';
 
 interface GunaMilanViewProps {
   selectedDate: Date;
@@ -330,23 +329,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
               <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
                 {milanReport.verdictSummaryHi}
               </p>
-              {(() => {
-                const milanGuide = getGunaMilanDailyGuide(
-                  milanReport.totalObtained,
-                  milanReport.manglikComparison.compatible
-                );
-                return (
-                  <div className="mt-1 rounded border border-light-tertiary/30 dark:border-dark-tertiary/30 bg-light-tertiary/6 dark:bg-dark-tertiary/10 p-2.5 text-xs leading-snug flex flex-col gap-1">
-                    <span className="text-light-on-surface dark:text-dark-on-surface">
-                      {isEn ? milanGuide.plainMeaningEn : milanGuide.plainMeaningHi}
-                    </span>
-                    <span className="text-light-tertiary dark:text-dark-tertiary font-medium">
-                      <strong>{isEn ? 'Daily Harmony Tip: ' : 'दैनिक सामंजस्य सूत्र: '}</strong>
-                      {isEn ? milanGuide.dailyLifeStepEn : milanGuide.dailyLifeStepHi}
-                    </span>
-                  </div>
-                );
-              })()}
+              <PlainMeaning reading={milanReport.plain} />
             </div>
           </div>
 

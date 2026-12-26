@@ -24,6 +24,8 @@ interface NumerologyCalculatorProps {
   nowMinutes?: number;
   languageMode: AppLanguageMode;
   onJumpToKundaliSubView: (sub: KundaliSubViewId) => void;
+  /** अनवेरिफ़ाइड पॉपअप: सिर्फ़ लो-शू, निजी साल, मोबाइल और गाड़ी */
+  extraOnly?: boolean;
 }
 
 type NumerologySectionTab = 'core' | 'letters' | 'loshu' | 'cycle' | 'vibration';
@@ -32,14 +34,16 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
   selectedDate,
   languageMode,
   onJumpToKundaliSubView,
+  extraOnly = false,
 }) => {
+  const hideExtra = !extraOnly && isHidden('number-extra');
   const isEn = languageMode === 'en';
   const { numeralStyle } = useAppSettings();
   const fmt = (v: string | number) => formatDigits(v, numeralStyle);
   const { kundali, profile } = useUserProfile();
 
   // Active section inside the Numerology Calculator
-  const [activeSection, setActiveSection] = useState<NumerologySectionTab>('core');
+  const [activeSection, setActiveSection] = useState<NumerologySectionTab>(extraOnly ? 'loshu' : 'core');
 
   // Input states (initialized to logged-in user's profile and auto-synced)
   const [calcDob, setCalcDob] = useState<string>(() => kundali.birthDateStr);
@@ -50,8 +54,8 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
   const [tuningName, setTuningName] = useState<string>('');
 
   // Vibration quick checker state
-  const [vibrationInput, setVibrationInput] = useState<string>('9876543210');
-  const [vibrationCategory, setVibrationCategory] = useState<'phone' | 'vehicle' | 'house'>('phone');
+  const [vibrationInput, setVibrationInput] = useState<string>(hideExtra ? '402' : '9876543210');
+  const [vibrationCategory, setVibrationCategory] = useState<'phone' | 'vehicle' | 'house'>(hideExtra ? 'house' : 'phone');
 
   // Re-sync with active user profile whenever it changes
   useEffect(() => {
@@ -138,8 +142,8 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
             </h2>
             <p className="text-xs sm:text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
               {isEn
-                ? 'Explore your Driver (Mulank), Destiny (Bhagyank), Expression (Name Number), Soul Urge, Personality, 3×3 Lo Shu Grid, and 9-Year Personal Cycles with live letter tuning and vibration compatibility.'
-                : 'मूलांक, भाग्यांक, नामांक, आत्म अंक, व्यक्तित्व अंक, ३×३ लो-शू ग्रिड, ९-वर्षीय व्यक्तिगत महाचक्र और अक्षरवार नाम संशोधन—अपनी जन्म तिथि व नाम के अनुसार सटीक व समग्र विश्लेषण।'}
+                ? 'Explore your Driver (Mulank), Destiny (Bhagyank), Expression (Name Number), Soul Urge, Personality and house number, with live letter tuning.'
+                : 'मूलांक, भाग्यांक, नामांक, आत्म अंक, व्यक्तित्व अंक, घर का नंबर और अक्षरवार नाम संशोधन, आपकी जन्म तिथि और नाम से।'}
             </p>
           </div>
 
@@ -228,8 +232,10 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
             { id: 'letters', hi: '२. अक्षरवार नाम संशोधन', en: '2. Name Letter Tuning', icon: 'spellcheck' },
             { id: 'loshu', hi: '३. ३×३ लो-शू ग्रिड व उपाय', en: '3. 3×3 Lo Shu Grid', icon: 'grid_on' },
             { id: 'cycle', hi: '४. व्यक्तिगत वर्ष व महाचक्र', en: '4. Personal Cycles', icon: 'event_repeat' },
-            { id: 'vibration', hi: '५. मोबाइल व वाहन परीक्षक', en: '5. Phone & Vehicle', icon: 'phone_iphone' },
-          ].map((tab) => {
+            hideExtra
+              ? { id: 'vibration', hi: '३. घर का नंबर', en: '3. House Number', icon: 'home' }
+              : { id: 'vibration', hi: '५. मोबाइल व वाहन परीक्षक', en: '5. Phone & Vehicle', icon: 'phone_iphone' },
+          ].filter((t) => (extraOnly ? t.id !== 'core' && t.id !== 'letters' : !hideExtra || (t.id !== 'loshu' && t.id !== 'cycle'))).map((tab) => {
             const active = activeSection === tab.id;
             return (
               <button
@@ -867,13 +873,13 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
             <div className="flex flex-col gap-1 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2">
               <h3 className="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
                 {isEn
-                  ? 'Phone Number, Vehicle Plate & House Number Vibration Checker'
-                  : 'मोबाइल नंबर, वाहन नंबर व मकान संख्या अंक परीक्षक'}
+                  ? hideExtra ? 'House number check' : 'Phone Number, Vehicle Plate & House Number Vibration Checker'
+                  : hideExtra ? 'घर के नंबर की जाँच' : 'मोबाइल नंबर, वाहन नंबर व मकान संख्या अंक परीक्षक'}
               </h3>
               <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isEn
                   ? `Check any number sequence to calculate its root vibration and verify alignment with your Driver ${numerologyReport.mulank} and Destiny ${numerologyReport.bhagyank}.`
-                  : `किसी भी मोबाइल, वाहन या गृह संख्या का एकल अंक निकालकर अपने मूलांक ${fmt(numerologyReport.mulank)} व भाग्यांक ${fmt(numerologyReport.bhagyank)} से तालमेल परखें।`}
+                  : `${hideExtra ? 'घर के नंबर' : 'किसी भी मोबाइल, वाहन या गृह संख्या'} का एकल अंक निकालकर अपने मूलांक ${fmt(numerologyReport.mulank)} व भाग्यांक ${fmt(numerologyReport.bhagyank)} से तालमेल परखें।`}
               </p>
             </div>
 
@@ -884,7 +890,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                   { id: 'vehicle', hi: 'वाहन / कार नंबर', en: 'Vehicle Plate', example: 'DL 01 AB 1234' },
                   { id: 'house', hi: 'मकान / फ्लैट नंबर', en: 'Flat / House No.', example: '402' },
                 ] as const
-              ).map((cat) => (
+              ).filter((cat) => !hideExtra || cat.id === 'house').map((cat) => (
                 <button
                   key={cat.id}
                   type="button"
@@ -908,8 +914,8 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                 type="text"
                 value={vibrationInput}
                 onChange={(e) => setVibrationInput(e.target.value)}
-                placeholder={isEn ? 'Type number or plate (e.g. 9811122233)...' : 'संख्या लिखें (जैसे ९८१११२२२३३)...'}
-                className="flex-1 h-10 px-3 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-xs text-light-on-surface dark:text-dark-on-surface font-mono tabular-nums"
+                placeholder={isEn ? 'Type the number' : 'नंबर लिखें'}
+                className="w-full sm:flex-1 min-h-[44px] px-3 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-xs text-light-on-surface dark:text-dark-on-surface font-mono tabular-nums"
               />
             </div>
 

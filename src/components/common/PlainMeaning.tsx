@@ -43,14 +43,15 @@ export const PlainMeaning: React.FC<PlainMeaningProps> = ({ reading: engineReadi
     >
       <strong className="text-xs font-bold">{isEn ? 'In simple words' : 'आसान भाषा में'}</strong>
       <span>{fmt(isEn ? reading.meaningEn : reading.meaningHi)}</span>
-      <span>
-        <strong className="font-semibold">{isEn ? 'Effect on you: ' : 'आप पर असर: '}</strong>
-        {fmt(isEn ? reading.effectEn : reading.effectHi)}
-      </span>
-      <span>
-        <strong className="font-semibold">{isEn ? 'What to do: ' : 'क्या करें: '}</strong>
-        {fmt(isEn ? reading.actionEn : reading.actionHi)}
-      </span>
+      {([
+        [isEn ? 'Result: ' : 'फल: ', isEn ? reading.effectEn : reading.effectHi],
+        [isEn ? 'What to do: ' : 'क्या करें: ', isEn ? reading.actionEn : reading.actionHi],
+      ] as const).map(([label, text]) => text && (
+        <span key={label}>
+          <strong className="font-semibold">{label}</strong>
+          {fmt(text)}
+        </span>
+      ))}
       {reading.auto && (
         <button
           type="button"

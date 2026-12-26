@@ -455,6 +455,16 @@ const GULIKA_OCTANT = [7, 6, 5, 4, 3, 2, 1];
  */
 export const VISHA_GHATI = [50, 24, 30, 40, 14, 21, 30, 20, 32, 30, 20, 18, 21, 20, 14, 14, 10, 14, 56, 24, 20, 10, 10, 18, 16, 24, 30];
 
+/**
+ * वार दोष, सिर्फ़ दिन में: मुहूर्त चिन्तामणि 1.37 (कश्यप सहित) और मुहूर्त मार्तण्ड।
+ * आज के वार से शनि, बुध या मंगल तक गिनें और दूना करें: दिन का उतनावाँ सोलहवाँ हिस्सा।
+ * यमघण्ट (गुरु तक) यमगण्ड के भीतर ही पड़ता है, इसलिए अलग नहीं दिखाते।
+ */
+export const VARA_DOSHA_TO = [['kulika', 'कुलिक', 6], ['kalavela', 'कालवेला', 3], ['kantaka', 'कण्टक', 2]] as const;
+export const varaDoshaPart = (weekday: number, to: number): number => (((to - weekday + 7) % 7) + 1) * 2;
+/** दिन का आठवाँ हिस्सा; कालप्रकाशिका पाँच वारों में दूसरा हिस्सा देती है, यहाँ बाकी दोनों ग्रंथ लिए */
+export const ARDHAYAMA = [4, 7, 2, 5, 8, 3, 6];
+
 // मुहूर्त चिन्तामणि 6.54 और नारद
 // Durmuhurta 1-indexed muhurtas (out of 15 segments of Dinamana) for Sun..Sat
 const DURMUHURTA_SLOTS: number[][] = [
@@ -1353,7 +1363,7 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
     {
       id: 'yamaganda',
       nameHi: 'यमगण्ड काल',
-      subtitleHi: 'मृत्यु तुल्य अशुभ योग',
+      subtitleHi: 'प्रमुख वर्ज्य काल',
       startMinutes: Math.round(sunriseMin + yamaOct * octant),
       endMinutes: Math.round(sunriseMin + (yamaOct + 1) * octant),
       quality: 'ashubh',
@@ -1400,6 +1410,30 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
       categories: [],
     });
   });
+
+  const addVaraDosha = (id: string, nameHi: string, part: number, parts: number, resultHi: string) =>
+    ashubhKaals.push({
+      id,
+      nameHi,
+      subtitleHi: 'वार का वर्जित समय',
+      startMinutes: Math.round(sunriseMin + ((part - 1) / parts) * dayDurationMinutes),
+      endMinutes: Math.round(sunriseMin + (part / parts) * dayDurationMinutes),
+      quality: 'ashubh',
+      qualityLabelHi: 'वर्ज्य',
+      descriptionHi: resultHi,
+      suitableForHi: ['शुभ आरंभ वर्जित'],
+      categories: [],
+    });
+  for (const [id, nameHi, to] of VARA_DOSHA_TO) addVaraDosha(id, nameHi, varaDoshaPart(weekdayIndex, to), 16, `${nameHi} में शुभ काम शुरू न करें; रोज़ के काम की मनाही नहीं है।`);
+  addVaraDosha('ardhayama', 'अर्धप्रहर', ARDHAYAMA[weekdayIndex], 8, 'अर्धप्रहर में शुभ काम शुरू न करें; रोज़ के काम की मनाही नहीं है।');
+
+  // अभिजित का जो हिस्सा वार के वर्जित समय में है, उसी के नीचे लिखा जाए
+  const abhijitWindow = shubhMuhurats.find((w) => w.id === 'abhijit');
+  for (const k of ashubhKaals) {
+    if (!abhijitWindow || !['kulika', 'kalavela', 'kantaka', 'ardhayama'].includes(k.id)) continue;
+    const [a, z] = [Math.max(k.startMinutes, abhijitWindow.startMinutes), Math.min(k.endMinutes, abhijitWindow.endMinutes)];
+    if (z > a) abhijitWindow.descriptionHi += ` इसमें ${formatTimeShortHi(a)} से ${formatTimeShortHi(z)} तक ${k.nameHi} है; शुभ काम बाकी हिस्से में रखें।`;
+  }
 
   // Add Durmuhurta slots
   DURMUHURTA_SLOTS[weekdayIndex].forEach((slotNum, idx) => {

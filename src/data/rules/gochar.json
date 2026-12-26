@@ -32,7 +32,7 @@
   {"planet": "mars", "house": 7, "tone": "care", "hi": "जीवनसाथी से बहस, आँख और पेट का ध्यान।", "en": "Arguments with your partner; mind eyes and stomach.", "verse": 16},
   {"planet": "mars", "house": 8, "tone": "care", "hi": "चोट, खर्च और मान में कमी से बचें।", "en": "Guard against injury, expense and loss of regard.", "verse": 16},
   {"planet": "mars", "house": 9, "tone": "care", "hi": "कमज़ोरी और मान में कमी।", "en": "Weakness and less regard.", "verse": 16},
-  {"planet": "mars", "house": 10, "tone": "mixed", "hi": "मेहनत से पैसा, पर नियम में यह भाव शुभ नहीं गिना।", "en": "Money through effort, though the main rule does not count this house as good.", "verse": 17},
+  {"planet": "mars", "house": 10, "tone": "mixed", "hi": "मेहनत से पैसा, पर नियम में यह घर शुभ नहीं गिना।", "en": "Money through effort, though the main rule does not count this house as good.", "verse": 17},
   {"planet": "mars", "house": 11, "tone": "good", "hi": "जीत, नाम और अधिकार।", "en": "Victory, fame and authority.", "verse": 17},
   {"planet": "mars", "house": 12, "tone": "care", "hi": "कई तरह के खर्च, आँख और गुस्से का ध्यान।", "en": "Many expenses; mind your eyes and temper.", "verse": 18},
   {"planet": "mercury", "house": 1, "tone": "care", "hi": "गलत सलाह से नुकसान, चुगली से बचें।", "en": "Loss through bad advice; avoid gossip.", "verse": 19},

@@ -31,10 +31,6 @@
       "effect": [
         "बुद्धि तेज़ होती है, बोलने का असर पड़ता है और नाम बनता है।",
         "A sharp mind, words that carry weight, and a good name."
-      ],
-      "action": [
-        "जहाँ बोलने या समझाने का मौका मिले, पीछे न हटें।",
-        "Do not hold back where speaking or explaining is needed."
       ]
     },
     "source": {
@@ -73,10 +69,6 @@
       "effect": [
         "बोली मीठी, पढ़ाई अच्छी और नाम होता है; पैसा घटता-बढ़ता रहता है।",
         "Pleasant speech, learning and a good name; money goes up and down."
-      ],
-      "action": [
-        "पढ़ना-लिखना जारी रखें और हर महीने कुछ बचाएँ।",
-        "Keep learning and save a little every month."
       ]
     },
     "source": {
@@ -158,10 +150,6 @@
         "पैसे की तंगी या मन में उदासी आ सकती है, और मेहनत की पहचान देर से मिलती है।",
         "Money may be short, the mind low, and recognition slow."
       ],
-      "action": [
-        "थोड़ी बचत रखें और अपनों से जुड़े रहें।",
-        "Keep some savings and stay close to your people."
-      ],
       "states": {
         "cancelled": [
           "योग बना है, पर दूसरे ग्रहों की वजह से कई आचार्य इसका असर नहीं मानते।",
@@ -193,10 +181,6 @@
       "effect": [
         "किसी एक गुण में आप बहुतों से आगे निकल सकते हैं।",
         "You can stand out in one particular quality."
-      ],
-      "action": [
-        "अपनी सबसे बड़ी खूबी पर मेहनत करें।",
-        "Work on your best quality."
       ],
       "states": {
         "ruchaka": [
@@ -440,10 +424,6 @@
       "effect": [
         "काम में ऊँचा पद, अधिकार और नाम मिलने का योग।",
         "A combination for high position, authority and fame at work."
-      ],
-      "action": [
-        "बड़ी ज़िम्मेदारी मिले तो स्वीकार करें।",
-        "Accept bigger responsibility when it comes."
       ]
     },
     "source": {
@@ -470,10 +450,6 @@
       "effect": [
         "धन कमाने और मान पाने का योग।",
         "A combination for earning wealth and respect."
-      ],
-      "action": [
-        "हर महीने बचत पहले निकालें, खर्च बाद में करें।",
-        "Save first each month, spend later."
       ]
     },
     "source": {
@@ -511,10 +487,6 @@
       "effect": [
         "हिम्मत अच्छी है और हाथ के हुनर से कमाई होती है; माता से मतभेद हो सकता है।",
         "Good courage and earning through craft; there may be differences with mother."
-      ],
-      "action": [
-        "माता से बात बनाए रखें और हुनर पर मेहनत करें।",
-        "Stay close to your mother and work on your craft."
       ]
     },
     "source": {
@@ -570,10 +542,6 @@
       "effect": [
         "अच्छे काम से साफ़ नाम और धन मिलता है।",
         "Good work brings a clean name and wealth."
-      ],
-      "action": [
-        "नाम को जल्दी के फ़ायदे से ऊपर रखें।",
-        "Put your good name above quick gain."
       ]
     },
     "source": {
@@ -615,10 +583,6 @@
       "effect": [
         "लोगों का नेतृत्व, धन और अच्छा नाम मिलने का योग।",
         "A combination for leading people, wealth and a good name."
-      ],
-      "action": [
-        "टीम या समाज के काम में आगे आएँ।",
-        "Step forward in team or community work."
       ]
     },
     "source": {
@@ -645,10 +609,6 @@
       "effect": [
         "मुश्किल या नुकसान के बाद हालात आपके हक में पलट सकते हैं।",
         "After a setback, things can turn in your favour."
-      ],
-      "action": [
-        "कठिन समय में काम जारी रखें।",
-        "Keep working through hard phases."
       ],
       "states": {
         "harsha": [
@@ -720,10 +680,6 @@
         "किस्मत और पैसा घटता-बढ़ता है; जो जाता है वह लौट भी सकता है।",
         "Luck and money rise and fall; what is lost can return."
       ],
-      "action": [
-        "अच्छे समय में कुछ महीनों का खर्च जोड़कर रखें।",
-        "In good times, set aside a few months’ expenses."
-      ],
       "states": {
         "cancelled": [
           "चन्द्र केंद्र में है, इसलिए इसका असर नहीं माना जाता।",
@@ -766,10 +722,6 @@
       "effect": [
         "धन की कमी और जीवनसाथी से तालमेल की दिक्कत आ सकती है।",
         "Money may be short and harmony with the spouse may need work."
-      ],
-      "action": [
-        "छोटी बचत रखें और जीवनसाथी से खुलकर बात करें।",
-        "Keep small savings and talk openly with your spouse."
       ]
     },
     "source": {
@@ -798,10 +750,6 @@
       "effect": [
         "पद, नाम और धन मिलने का योग।",
         "A combination for position, fame and wealth."
-      ],
-      "action": [
-        "जिस काम में कमज़ोर हैं, उसका अभ्यास करते रहें।",
-        "Keep practising what you are weak at."
       ],
       "states": {
         "partial": [
@@ -838,10 +786,6 @@
       "effect": [
         "समय बदलता रहता है: कभी सुख और धन, कभी तंगी और दुख।",
         "Times keep changing: comfort and money at one time, hardship at another."
-      ],
-      "action": [
-        "अच्छे समय में बचत करें और बोली पर संयम रखें।",
-        "Save in good times and be careful with words."
       ],
       "states": {
         "maha": [

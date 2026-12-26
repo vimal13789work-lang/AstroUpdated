@@ -31,7 +31,7 @@ import type { DashaPlanetKey } from '../../lib/vimshottariDasha';
 import { DualTransitNatalChartCard } from './DualTransitNatalChartCard';
 import { AntardashaPratyantardashaTimelineCard } from './AntardashaPratyantardashaTimelineCard';
 import { LaymanAnalysisVerdictStrip } from '../common/LaymanAnalysisVerdictStrip';
-import { getDashaDailyAdvice, getPlanetPlainGuide } from '../../lib/plainLanguageGuidance';
+import { getPlanetPlainGuide } from '../../lib/plainLanguageGuidance';
 import {
   LAL_KITAB_PLANET_SHORT,
   PLANET_NAMES_EN,
@@ -693,19 +693,6 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                 <p className="font-headline text-body-md text-light-secondary dark:text-dark-secondary">
                   {selectedMaha.planet.mantraHi}
                 </p>
-                {(() => {
-                  const mahaGuide = getDashaDailyAdvice(selectedMaha.planet.key);
-                  return (
-                    <div className="mt-1 rounded border border-light-tertiary/30 dark:border-dark-tertiary/30 bg-light-tertiary/6 dark:bg-dark-tertiary/10 p-2.5 text-xs leading-snug flex flex-col gap-1">
-                      <span className="text-light-on-surface dark:text-dark-on-surface">
-                        {isEn ? mahaGuide.plainMeaningEn : mahaGuide.plainMeaningHi}
-                      </span>
-                      <span className="text-light-tertiary dark:text-dark-tertiary font-medium">
-                        {isEn ? mahaGuide.dailyLifeStepEn : mahaGuide.dailyLifeStepHi}
-                      </span>
-                    </div>
-                  );
-                })()}
                   </>
                 )}
               </div>
@@ -841,8 +828,8 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                       {isEn ? 'Daily Practice: ' : 'दैनिक उपयोग: '}
                     </strong>
                     {isEn
-                      ? getPlanetPlainGuide(row.planet.key).dailyLifeStepEn
-                      : getPlanetPlainGuide(row.planet.key).dailyLifeStepHi}
+                      ? getPlanetPlainGuide(row.planet.key).plainMeaningEn
+                      : getPlanetPlainGuide(row.planet.key).plainMeaningHi}
                   </p>
                 </div>
               ))}
@@ -937,9 +924,6 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                   <strong>{isEn ? `Year lord ${PLANET_NAME_EN[varshaphal.varshesh.planetKey]}: ` : `वर्षेश ${varshaphal.varshesh.planetNameHi}: `}</strong>
                   {isEn ? varshaphal.varshesh.interpretationEn : varshaphal.varshesh.interpretationHi}
                 </p>
-                <p className="text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? varshaphal.muntha.interpretationEn : varshaphal.muntha.interpretationHi}
-                </p>
                 <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {isEn ? varshaphal.timingEn : varshaphal.timingHi}
                 </p>
@@ -952,9 +936,6 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                     <strong className="text-light-on-surface dark:text-dark-on-surface">{isEn ? en : hi}:</strong> {isEn ? textEn : textHi}
                   </p>
                 ))}
-                <p className="text-light-tertiary dark:text-dark-tertiary">
-                  {isEn ? varshaphal.domains.remedyEn : varshaphal.domains.remedyHi}
-                </p>
               </div>
             </div>
 

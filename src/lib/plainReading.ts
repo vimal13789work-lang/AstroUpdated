@@ -12,8 +12,14 @@
  * Rules for wording: no Jyotish jargon, say what it means for daily life, and
  * never predict death, illness or divorce as a fact.
  *
- * Only `import type` is allowed here, so engines can import this file freely.
+ * "असर" और "क्या करें" सिर्फ़ वहाँ हैं जहाँ ग्रंथ का फल है; नहीं तो खाली (NONE) रहते हैं
+ * और स्क्रीन पर नहीं दिखते। सेहत और "फ़ैसला आपका" वाली सावधानी ऐप की अपनी है।
+ *
+ * Besides book data (bookRules, timeWindows), only `import type` is allowed here,
+ * so engines can import this file freely.
  */
+import { gocharAny, grahanFal, munthaFal } from './bookRules';
+import { cleanPart } from './timeWindows';
 import type { AshtakootaItem, AshtakootaMilanReport } from './ashtakootaMilan';
 import type { GunaDoshaDetail, NakshatraQuickMilanReport } from './nakshatraQuickMilan';
 import type { KundaliYogasReport } from './kundaliYogas';
@@ -92,6 +98,8 @@ export interface PlainReading {
 }
 
 type Pair = readonly [hi: string, en: string];
+/** ग्रंथ में फल या सलाह नहीं */
+const NONE: Pair = ['', ''];
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -147,48 +155,10 @@ export const FORCE: Record<PlanetKey, Pair> = {
   ketu: ['अकेले सोचना और मोह कम होना', 'reflection and letting go'],
 };
 
-export const PLANET_HABIT: Record<PlanetKey, Pair> = {
-  sun: ['सुबह की धूप लें और अपनी बात सीधी-साफ़ कहें।', 'Get morning sunlight and state your point clearly.'],
-  moon: ['नींद पूरी लें और भावुक होकर तुरंत जवाब न दें।', 'Sleep well and avoid replying while emotional.'],
-  mars: ['रोज़ थोड़ी कसरत करें और गुस्से में फ़ैसला न लें।', 'Exercise daily and never decide in anger.'],
-  mercury: ['लिखा-पढ़ी और हिसाब दो बार जाँचें।', 'Double-check paperwork and numbers.'],
-  jupiter: ['किसी अनुभवी से सलाह लेकर कदम बढ़ाएँ।', 'Take an experienced person’s advice before you act.'],
-  venus: ['रिश्तों को समय दें और फ़िज़ूल खर्च रोकें।', 'Give time to relationships and curb needless spending.'],
-  saturn: ['काम रोज़ थोड़ा-थोड़ा, पर बिना नागा करें।', 'Do a little every day without skipping.'],
-  rahu: ['शॉर्टकट और बड़े वादों पर तुरंत भरोसा न करें।', 'Do not trust shortcuts or big promises quickly.'],
-  ketu: ['दिन में कुछ मिनट शांत बैठें, अधूरे काम निपटाएँ।', 'Sit quietly for a few minutes and close pending work.'],
-};
-
-/** Houses where a moving planet usually helps, counted from the birth Moon. */
-const SUPPORTIVE_TRANSIT: Record<PlanetKey, readonly number[]> = {
-  sun: [3, 6, 10, 11],
-  moon: [1, 3, 6, 7, 10, 11],
-  mars: [3, 6, 11],
-  mercury: [2, 4, 6, 8, 10, 11],
-  jupiter: [2, 5, 7, 9, 11],
-  venus: [1, 2, 3, 4, 5, 8, 9, 11, 12],
-  saturn: [3, 6, 11],
-  rahu: [3, 6, 11],
-  ketu: [3, 6, 11],
-};
-
-/** One moving planet reaching one part of life. */
-function readTransit(key: PlanetKey, house: number, nameHi: string, nameEn: string, helps: boolean): PlainReading {
-  const a = area(house);
-  const f = FORCE[key];
-  return helps
-    ? make(
-        'good',
-        [`${nameHi} अब आपके ‘${a[0]}’ वाले हिस्से को सहारा दे रहा है।`, `${nameEn} is now supporting your ${a[1]}.`],
-        [`${f[0]} से जुड़ी बातें यहाँ काम आएँगी; रुके काम आगे बढ़ सकते हैं।`, `${f[1]} works in your favour here; stuck matters can move.`],
-        ['जो काम इस हिस्से में टाल रखा था, उसे अब शुरू करें।', 'Start the task you had been putting off in this area.']
-      )
-    : make(
-        'care',
-        [`${nameHi} अब आपके ‘${a[0]}’ वाले हिस्से पर दबाव डाल रहा है।`, `${nameEn} is now putting pressure on your ${a[1]}.`],
-        ['यहाँ काम में देर या छोटी उलझन हो सकती है, यह समय के साथ निकल जाती है।', 'Expect some delay or small friction here; it passes with time.'],
-        PLANET_HABIT[key]
-      );
+/** ग्रह जन्म चन्द्र से किस घर में आया: फल बृहत्संहिता और फलदीपिका से */
+function readTransit(key: PlanetKey, house: number, nameHi: string, nameEn: string): PlainReading {
+  const r = gocharAny(key, house);
+  return make(r.tone, [`${nameHi} आपकी चन्द्र राशि से ${house}वें घर में है।`, `${nameEn} is in house ${house} from your Moon sign.`], [r.hi, r.en], NONE);
 }
 
 /* ---------------------------------------------------------------------------
@@ -226,10 +196,6 @@ export function autoPlain(result: object, titleHint?: Pair): PlainReading {
     }
     return '';
   };
-  const houseRaw = [o.houseNumber, o.toHouse, o.house, o.natalHouse].find((v) => typeof v === 'number' && v >= 1 && v <= 12) as number | undefined;
-  const planetRaw = str('planetKey', 'key') as PlanetKey;
-  const force = planetRaw in FORCE ? FORCE[planetRaw] : null;
-  const topic: Pair | null = houseRaw ? area(houseRaw) : force;
   const titleHi = titleHint?.[0] || str('titleHi', 'nameHi', 'labelHi', 'title', 'headlineHi') || 'यह नतीजा';
   const titleEn = titleHint?.[1] || str('titleEn', 'nameEn', 'labelEn') || titleHi;
   const tone = autoTone(o);
@@ -240,24 +206,8 @@ export function autoPlain(result: object, titleHint?: Pair): PlainReading {
       : tone === 'mixed'
         ? [`‘${titleHi}’ का असर सामान्य है।`, `‘${titleEn}’ has an ordinary effect.`]
         : [`‘${titleHi}’ पर थोड़ा ध्यान देने की ज़रूरत है।`, `‘${titleEn}’ needs some attention.`],
-    topic
-      ? tone === 'good'
-        ? [`इससे ‘${topic[0]}’ में सहारा मिल सकता है।`, `It may support ${topic[1]}.`]
-        : tone === 'mixed'
-          ? [`‘${topic[0]}’ में न बड़ा फ़ायदा, न बड़ा नुकसान।`, `No big gain or loss in ${topic[1]}.`]
-          : [`‘${topic[0]}’ में देर या उलझन हो सकती है।`, `Expect some delay or confusion in ${topic[1]}.`]
-      : tone === 'good'
-        ? ['इससे जुड़े काम आसान लग सकते हैं।', 'Related work may feel easier.']
-        : tone === 'mixed'
-          ? ['रोज़ की ज़िंदगी में बड़ा बदलाव नहीं दिखता।', 'No big change in daily life is seen.']
-          : ['जल्दबाज़ी से परेशानी बढ़ सकती है, धैर्य से घटेगी।', 'Haste may add trouble; patience reduces it.'],
-    force
-      ? PLANET_HABIT[planetRaw]
-      : tone === 'good'
-        ? ['इस अच्छे समय में एक ज़रूरी काम आगे बढ़ाएँ।', 'Use this to move one important task forward.']
-        : tone === 'mixed'
-          ? ['जैसा चल रहा है, वैसे ही चलते रहें।', 'Carry on as you are.']
-          : ['बड़ा फ़ैसला सोचकर और किसी अनुभवी से पूछकर लें।', 'Take big decisions slowly and ask someone experienced.']
+    NONE,
+    NONE
   );
   const text = Object.entries(o)
     .filter(([k, v]) => TEXT_KEY.test(k) && typeof v === 'string' && v.trim())
@@ -314,49 +264,26 @@ function topicOf(map: Record<string, Pair>, id: string, titleHi?: string, titleE
  * ------------------------------------------------------------------------- */
 
 const KOOTA_TOPIC: Record<AshtakootaItem['id'], Pair> = {
-  varna: ['काम करने का तरीका और एक-दूसरे की इज़्ज़त', 'working style and mutual respect'],
-  vashya: ['एक-दूसरे की बात मानना', 'willingness to listen to each other'],
-  tara: ['एक-दूसरे के लिए शुभ होना और भलाई', 'being good for each other’s wellbeing'],
-  yoni: ['नज़दीकी और शारीरिक तालमेल', 'closeness and physical comfort'],
-  'graha-maitri': ['सोच और दोस्ती', 'thinking alike and friendship'],
-  gana: ['स्वभाव', 'temperament'],
-  bhakoot: ['प्यार, पैसा और परिवार की चाल', 'affection, money and family life'],
-  nadi: ['सेहत और संतान से जुड़ा मेल', 'health and children'],
+  varna: ['वर्ण', 'Varna'],
+  vashya: ['वश्य', 'Vashya'],
+  tara: ['तारा', 'Tara'],
+  yoni: ['योनि', 'Yoni'],
+  'graha-maitri': ['ग्रह मैत्री', 'Graha Maitri'],
+  gana: ['गण', 'Gana'],
+  bhakoot: ['भकूट', 'Bhakoot'],
+  nadi: ['नाड़ी', 'Nadi'],
 };
 
+/** दोष और परिहार: मुहूर्त चिन्तामणि 6.21-37 */
 function readKoota(k: AshtakootaItem): PlainReading {
   const t = topicOf(KOOTA_TOPIC, k.id, k.nameHi);
   const share = k.maxPoints > 0 ? k.obtained / k.maxPoints : 0;
   if (k.status === 'parihar') {
-    return make(
-      'mixed',
-      [`‘${t[0]}’ में कमी दिखती है, पर कुंडली की दूसरी बातें उसे काफ़ी हद तक ढक लेती हैं।`, `There is a gap in ${t[1]}, but other factors largely cover it.`],
-      ['अकेले इस वजह से रिश्ता ठुकराने की ज़रूरत नहीं।', 'This alone is no reason to reject the match.'],
-      ['इस विषय पर दोनों एक बार खुलकर बात कर लें।', 'Talk openly about this topic once.']
-    );
+    return make('mixed', [`${t[0]} में कमी थी, पर ग्रंथ का परिहार लागू है।`, `${t[1]} falls short, but the text’s exception applies.`], ['इसलिए यह दोष नहीं गिना जाता।', 'So it is not counted as a fault.'], NONE);
   }
-  if (k.status === 'dosh' || share < 0.34) {
-    return make(
-      'care',
-      [`‘${t[0]}’ में दोनों का मेल कम है (${k.obtained}/${k.maxPoints})।`, `The two of you match less on ${t[1]} (${k.obtained}/${k.maxPoints}).`],
-      ['इस बात पर बार-बार मतभेद हो सकता है।', 'You may disagree on this again and again.'],
-      ['शादी से पहले इसी विषय पर साफ़ बात करें।', 'Discuss exactly this topic before marriage.']
-    );
-  }
-  if (share >= 0.75) {
-    return make(
-      'good',
-      [`‘${t[0]}’ में दोनों का मेल अच्छा है (${k.obtained}/${k.maxPoints})।`, `You match well on ${t[1]} (${k.obtained}/${k.maxPoints}).`],
-      ['इस मामले में साथ निभाना आसान रहेगा।', 'This part of life together should feel easy.'],
-      ['इस अच्छाई को मुश्किल समय में याद रखें।', 'Lean on this strength in hard times.']
-    );
-  }
-  return make(
-    'mixed',
-    [`‘${t[0]}’ में मेल ठीक-ठाक है (${k.obtained}/${k.maxPoints})।`, `You match moderately on ${t[1]} (${k.obtained}/${k.maxPoints}).`],
-    ['छोटे फ़र्क रहेंगे, जो आपसी समझ से सँभल जाते हैं।', 'Small differences will remain but can be managed.'],
-    ['एक-दूसरे की आदतें जानने का समय दें।', 'Give each other time to learn habits.']
-  );
+  const tone: PlainTone = k.status === 'dosh' || share < 0.34 ? 'care' : share >= 0.75 ? 'good' : 'mixed';
+  const word: Pair = tone === 'care' ? ['कम', 'low'] : tone === 'good' ? ['अच्छा', 'good'] : ['बीच का', 'medium'];
+  return make(tone, [`${t[0]} का मेल ${word[0]} है: ${k.maxPoints} में से ${k.obtained} अंक।`, `${t[1]} match is ${word[1]}: ${k.obtained} of ${k.maxPoints} points.`], NONE, NONE);
 }
 
 export function attachMilanPlain(report: AshtakootaMilanReport): AshtakootaMilanReport {
@@ -365,18 +292,8 @@ export function attachMilanPlain(report: AshtakootaMilanReport): AshtakootaMilan
   });
   const m = report.manglikComparison;
   m.plain = m.compatible
-    ? make(
-        'good',
-        ['मंगल को लेकर इस जोड़ी में बड़ी रुकावट नहीं दिखती।', 'Mars shows no major obstacle for this couple.'],
-        ['इस वजह से शादी रोकने की ज़रूरत नहीं लगती।', 'There is no need to hold the marriage back for this.'],
-        ['गुस्से के समय बात रोकें, शांत होकर पूरी करें।', 'Pause arguments when angry and finish them calmly.']
-      )
-    : make(
-        'care',
-        ['एक की कुंडली में मंगल तेज़ है और दूसरे की में नहीं, इसलिए ऊर्जा और गुस्से का फ़र्क रह सकता है।', 'Mars is strong in one chart and not the other, so energy and temper may differ.'],
-        ['छोटी बात पर बहस जल्दी बढ़ सकती है।', 'Small matters may turn into arguments quickly.'],
-        ['किसी जानकार से दोनों कुंडलियाँ दिखा लें और आपस में खुलकर बात करें।', 'Have both charts seen by an expert and talk openly.']
-      );
+    ? make('good', ['मंगल दोष इस जोड़ी में रुकावट नहीं है।', 'Mangal dosha is no obstacle for this couple.'], NONE, NONE)
+    : make('care', ['मंगल दोष एक की कुंडली में है, दूसरे की में नहीं।', 'Mangal dosha is in one chart and not the other.'], ['पाराशर के अनुसार दोनों में हो, तभी यह कटता है।', 'By Parashara it is cancelled only when both have it.'], NONE);
   const got = report.totalObtained;
   const weak = report.kootas.filter((k) => k.status === 'dosh');
   const tone: PlainTone = got >= 24 && weak.length === 0 ? 'good' : got >= 18 ? 'mixed' : 'care';
@@ -395,42 +312,13 @@ export function attachMilanPlain(report: AshtakootaMilanReport): AshtakootaMilan
   return report;
 }
 
-const DOSHA_TOPIC: Record<GunaDoshaDetail['id'], Pair> = {
-  nadi: ['सेहत और संतान', 'health and children'],
-  bhakoot: ['प्यार, पैसा और परिवार', 'affection, money and family'],
-  gana: ['स्वभाव का फ़र्क', 'difference in temperament'],
-  'yoni-vaira': ['नज़दीकी और सहजता', 'closeness and ease'],
-  tara: ['एक-दूसरे के लिए शुभ होना', 'being good for each other'],
-  'graha-maitri': ['सोच और दोस्ती', 'thinking alike and friendship'],
-  rajju: ['रिश्ते का टिकाऊपन', 'stability of the bond'],
-  vedha: ['बेवजह की अनबन', 'needless friction'],
-};
-
 function readGunaDosha(d: GunaDoshaDetail): PlainReading {
-  const t = topicOf(DOSHA_TOPIC, d.id, d.nameHi, d.nameEn);
-  if (d.status === 'clear') {
-    return make(
-      'good',
-      [`‘${t[0]}’ के मामले में कोई रुकावट नहीं है।`, `No obstacle regarding ${t[1]}.`],
-      ['इस बात की चिंता करने की ज़रूरत नहीं।', 'You need not worry about this.'],
-      ['कुछ अलग करने की ज़रूरत नहीं।', 'Nothing special is needed.']
-    );
-  }
+  const [hi, en] = [d.nameHi, d.nameEn];
+  if (d.status === 'clear') return make('good', [`‘${hi}’ इस जोड़ी में नहीं है।`, `‘${en}’ is not present.`], NONE, NONE);
   if (d.status === 'cancelled') {
-    return make(
-      'mixed',
-      [`‘${t[0]}’ में कमी थी, पर दूसरी बातों से वह कट गई है।`, `There was a gap in ${t[1]}, but other factors cancel it.`],
-      ['इसका असर अब मामूली माना जाता है।', 'Its effect is now considered minor.'],
-      ['सिर्फ़ इसी वजह से रिश्ता न तोड़ें।', 'Do not end the match over this alone.']
-    );
+    return make('mixed', [`‘${hi}’ था, पर ग्रंथ के परिहार से कट गया है।`, `‘${en}’ was present, but the text’s exception cancels it.`], ['इसलिए इसे दोष नहीं गिना जाता।', 'So it is not counted as a fault.'], NONE);
   }
-  const high = d.status === 'high';
-  return make(
-    high ? 'care' : 'mixed',
-    [`‘${t[0]}’ के मामले में ${high ? 'साफ़' : 'थोड़ा'} फ़र्क है।`, `There is ${high ? 'a clear' : 'some'} mismatch in ${t[1]}.`],
-    ['इस पर समझदारी न रही तो खिंचाव हो सकता है।', 'Without understanding, this can cause strain.'],
-    ['फ़ैसले से पहले दोनों परिवार इस पर बात करें और जानकार से पूछ लें।', 'Discuss it as families and ask an expert before deciding.']
-  );
+  return make(d.status === 'high' ? 'care' : 'mixed', [`‘${hi}’ इस जोड़ी में है।`, `‘${en}’ is present.`], NONE, NONE);
 }
 
 export function attachQuickMilanPlain(report: NakshatraQuickMilanReport): NakshatraQuickMilanReport {
@@ -450,9 +338,7 @@ export function attachQuickMilanPlain(report: NakshatraQuickMilanReport): Naksha
       : tone === 'mixed'
         ? [`36 में से ${got} गुण मिले, यानी रिश्ता चल सकता है पर कुछ बातों पर समझ चाहिए।`, `${got} of 36 points match: workable, with some understanding needed.`]
         : [`36 में से ${got} गुण मिले${serious > 0 ? ` और ${serious} बड़ी बात पर ध्यान चाहिए` : ''}।`, `${got} of 36 points match${serious > 0 ? `, with ${serious} major point(s) to check` : ''}.`],
-    tone === 'good'
-      ? ['रोज़ की ज़िंदगी में तालमेल आसानी से बैठ सकता है।', 'Day-to-day harmony should come easily.']
-      : ['आदतों और उम्मीदों का फ़र्क दिख सकता है।', 'Differences in habits and expectations may show.'],
+    NONE,
     tone === 'care'
       ? ['जल्दी हाँ या ना न करें; पूरी कुंडली मिलवाकर और मिलकर फ़ैसला लें।', 'Do not rush; match full charts and meet before deciding.']
       : ['एक-दूसरे से मिलकर, बात करके फ़ैसला लें; अंक सिर्फ़ इशारा हैं।', 'Meet and talk before deciding; the score is only a hint.']
@@ -469,9 +355,9 @@ const effectOf = (known: { effect: Pair; states?: Record<string, Pair> }, keys: 
   return found.length ? [found.map((x) => x[0]).join(' '), found.map((x) => x[1]).join(' ')] : known.effect;
 };
 
-/** योग का असर और सलाह src/data/rules/yogas.json से आते हैं */
+/** योग का असर src/data/rules/yogas.json से आते हैं */
 export function attachYogaPlain(
-  report: KundaliYogasReport, everyday: (id: string) => { effect: Pair; action: Pair; states?: Record<string, Pair> } | undefined = () => undefined
+  report: KundaliYogasReport, everyday: (id: string) => { effect: Pair; states?: Record<string, Pair> } | undefined = () => undefined
 ): KundaliYogasReport {
   for (const y of report.yogas) {
     const known = everyday(y.id);
@@ -479,8 +365,8 @@ export function attachYogaPlain(
       y.plain = make(
         'mixed',
         [`‘${y.nameHi}’ आपकी कुंडली में नहीं बन रहा।`, `‘${y.nameHi}’ is not formed in your chart.`],
-        ['इसका न फ़ायदा है, न नुकसान।', 'It brings neither gain nor loss.'],
-        ['इसके लिए कुछ करने की ज़रूरत नहीं।', 'Nothing needs to be done for it.']
+        NONE,
+        NONE
       );
       continue;
     }
@@ -501,7 +387,7 @@ export function attachYogaPlain(
           ? ['यह कमज़ोरी बनी तो है, पर दूसरी अच्छी बातों ने इसका असर घटा दिया है।', 'This weakness exists, but other good factors have reduced it.']
           : ['यह एक ऐसी बात है जिस पर थोड़ा ध्यान रखना है, डरना नहीं।', 'This needs some attention, not fear.'],
       effectOf(known, y.plainKeys),
-      known.action
+      NONE
     );
   }
   return report;
@@ -536,7 +422,7 @@ const DOSH_PLAIN: Record<KundaliDoshItem['id'], { topic: Pair; effect: Pair; act
   'sade-sati': {
     topic: ['ज़िम्मेदारी और धैर्य की परीक्षा', 'a test of patience and responsibility'],
     effect: ['काम ज़्यादा और नतीजा धीमा लग सकता है; यह दौर हमेशा नहीं रहता।', 'Work may feel heavy and results slow; this phase does end.'],
-    action: ['उधार और जोखिम से बचें, दिनचर्या पक्की रखें।', 'Avoid debt and risk, and keep a firm routine.'],
+    action: NONE,
   },
 };
 
@@ -671,157 +557,55 @@ export function attachLifeEventsPlain(report: LifeEventsPredictionReport): LifeE
 export function attachVarshaphalPlain(report: VarshaphalReport): VarshaphalReport {
   const s = pct(report.yearlyRatingScore);
   const tone = toneFromScore(s);
-  const a = area(report.muntha.houseInVarsha);
   report.plain = make(
     tone,
     [
       `यह साल आपके लिए ${tone === 'good' ? 'अच्छा' : tone === 'mixed' ? 'मिला-जुला' : 'सँभलकर चलने वाला'} है।`,
       `This year looks ${tone === 'good' ? 'good' : tone === 'mixed' ? 'mixed' : 'like one for caution'} for you.`,
     ],
-    [`इस साल सबसे ज़्यादा ध्यान ‘${a[0]}’ पर रहेगा।`, `Most attention this year goes to ${a[1]}.`],
-    tone === 'good'
-      ? ['जो बड़ा काम सोचा है, इस साल उसकी शुरुआत करें।', 'Start the big thing you have planned.']
-      : tone === 'mixed'
-        ? ['काम चुनकर करें और हर तीन महीने में योजना देखें।', 'Choose your work and review the plan every three months.']
-        : ['नया कर्ज़ या बड़ा जोखिम टालें, जो है उसे मज़बूत करें।', 'Avoid new debt or big risk; strengthen what you have.']
+    [munthaFal(report.muntha.houseInVarsha).hi, munthaFal(report.muntha.houseInVarsha).en],
+    NONE
   );
   return report;
 }
 
-type PrashnaText = [Pair, Pair, Pair];
-/** विषय और नतीजे के हिसाब से: मतलब, असर, क्या करें */
-const PRASHNA_TEXT: Record<PrashnaReading['topic']['id'], Record<PrashnaReading['verdictLevel'], PrashnaText>> = {
+/** विषय और नतीजे के हिसाब से सिर्फ़ जवाब; असर और सलाह का श्लोक नहीं है */
+const PRASHNA_TEXT: Record<PrashnaReading['topic']['id'], Record<PrashnaReading['verdictLevel'], Pair>> = {
   career: {
-    'strong-yes': [
-      ['नौकरी या काम की बात बनने के अच्छे आसार हैं।', 'Your job or work matter looks likely to succeed.'],
-      ['बड़े लोग आपकी बात सुनेंगे और मौका मिल सकता है।', 'Seniors are likely to listen, and a chance may open.'],
-      ['आवेदन, इंटरव्यू या बॉस से बात अब टालें नहीं।', 'Do not put off the application, interview or talk with your boss.'],
-    ],
-    'yes-effort': [
-      ['नौकरी या काम बनेगा, पर मेहनत दिखानी पड़ेगी।', 'The job or work can happen, but you must show effort.'],
-      ['सिर्फ़ इंतज़ार से बात आगे नहीं बढ़ेगी।', 'Waiting alone will not move it.'],
-      ['बायोडाटा या काम की तैयारी पक्की करें और किसी जानकार से सिफ़ारिश माँगें।', 'Polish your CV or preparation and ask a contact to recommend you.'],
-    ],
-    delayed: [
-      ['नौकरी या काम में देर लग सकती है, रास्ता बंद नहीं है।', 'The job or work may take time, but the door is open.'],
-      ['जवाब आने में देर हो सकती है या दोबारा कोशिश करनी पड़ सकती है।', 'A reply may come late, or you may have to try again.'],
-      ['मौजूदा काम न छोड़ें और एक-दो जगह और कोशिश करें।', 'Keep your present work and try one or two more places.'],
-    ],
-    wait: [
-      ['अभी नौकरी बदलने या नया काम पकड़ने का समय नहीं दिखता।', 'This does not look like the time to change jobs or take on new work.'],
-      ['जल्दी की तो बना हुआ काम भी अटक सकता है।', 'Rushing may upset work that is already going well.'],
-      ['अभी जहाँ हैं वहीं टिकें और एक नया हुनर सीखें।', 'Stay where you are for now and learn a new skill.'],
-    ],
+    'strong-yes': ['नौकरी या काम की बात बनने के अच्छे आसार हैं।', 'Your job or work matter looks likely to succeed.'],
+    'yes-effort': ['नौकरी या काम बनेगा, पर मेहनत दिखानी पड़ेगी।', 'The job or work can happen, but you must show effort.'],
+    delayed: ['नौकरी या काम में देर लग सकती है, रास्ता बंद नहीं है।', 'The job or work may take time, but the door is open.'],
+    wait: ['अभी नौकरी बदलने या नया काम पकड़ने का समय नहीं दिखता।', 'This does not look like the time to change jobs or take on new work.'],
   },
   wealth: {
-    'strong-yes': [
-      ['पैसे के मामले में जवाब अच्छा है, फ़ायदे के आसार हैं।', 'The answer on money is good; a gain looks likely.'],
-      ['रुका पैसा मिल सकता है या कमाई बढ़ सकती है।', 'Stuck money may arrive or income may rise.'],
-      ['बकाया पैसा आज ही माँगें और हिसाब लिखकर रखें।', 'Ask for money owed to you today and keep written accounts.'],
-    ],
-    'yes-effort': [
-      ['पैसा आएगा, पर भाग-दौड़ के बाद।', 'Money can come, but after some running around.'],
-      ['बिना याद दिलाए पैसा अटका रह सकता है।', 'Without reminders, payment may stay stuck.'],
-      ['कागज़, रेट और शर्तें जाँचें, फिर ही पैसा लगाएँ।', 'Check papers, price and terms before putting money in.'],
-    ],
-    delayed: [
-      ['पैसा मिलने में देर हो सकती है।', 'Money may come late.'],
-      ['जितना सोचा है उससे कम या किस्तों में आ सकता है।', 'It may be less than expected, or come in parts.'],
-      ['बड़ा ख़र्च रोकें और कुछ पैसा अलग बचाकर रखें।', 'Hold big spending and keep some money aside.'],
-    ],
-    wait: [
-      ['अभी पैसा लगाने या उधार देने का समय नहीं दिखता।', 'This does not look like the time to invest or lend.'],
-      ['जल्दबाज़ी में पैसा फँस सकता है।', 'Haste may lock your money up.'],
-      ['नया निवेश और उधार रोकें, पहले पुराना हिसाब साफ़ करें।', 'Pause new investments and loans; clear old accounts first.'],
-    ],
+    'strong-yes': ['पैसे के मामले में जवाब अच्छा है, फ़ायदे के आसार हैं।', 'The answer on money is good; a gain looks likely.'],
+    'yes-effort': ['पैसा आएगा, पर भाग-दौड़ के बाद।', 'Money can come, but after some running around.'],
+    delayed: ['पैसा मिलने में देर हो सकती है।', 'Money may come late.'],
+    wait: ['अभी पैसा लगाने या उधार देने का समय नहीं दिखता।', 'This does not look like the time to invest or lend.'],
   },
   marriage: {
-    'strong-yes': [
-      ['शादी या रिश्ते की बात आगे बढ़ने के अच्छे आसार हैं।', 'The marriage or relationship looks likely to move ahead.'],
-      ['दोनों तरफ़ से मन मिलने और घरवालों के साथ देने की उम्मीद है।', 'Both sides may agree, and families may support it.'],
-      ['मन की बात साफ़ कहें और परिवारों की मुलाक़ात तय करें।', 'Say what you feel clearly and fix a family meeting.'],
-    ],
-    'yes-effort': [
-      ['रिश्ता बनेगा, पर बातचीत से।', 'The relationship can work, through talking.'],
-      ['छोटी गलतफ़हमी बात रोक सकती है।', 'A small misunderstanding may hold things up.'],
-      ['खुद पहल करें और सामने वाले की बात पूरी सुनें।', 'Make the first move and hear the other person out.'],
-    ],
-    delayed: [
-      ['रिश्ते की बात बन सकती है, पर समय लेकर।', 'The relationship can work out, but slowly.'],
-      ['किसी एक तरफ़ से हाँ आने में देर हो सकती है।', 'One side may take time to say yes.'],
-      ['दबाव न डालें, मेल-जोल बनाए रखें।', 'Do not push; stay in touch.'],
-    ],
-    wait: [
-      ['अभी शादी या रिश्ते का पक्का फ़ैसला न करें।', 'Do not take a final decision on marriage or a relationship now.'],
-      ['इस समय बात बिगड़ सकती है या मन बदल सकता है।', 'Talks may go wrong now, or minds may change.'],
-      ['कुछ दिन रुकें, एक-दूसरे को और जानें।', 'Wait a while and get to know each other better.'],
-    ],
+    'strong-yes': ['शादी या रिश्ते की बात आगे बढ़ने के अच्छे आसार हैं।', 'The marriage or relationship looks likely to move ahead.'],
+    'yes-effort': ['रिश्ता बनेगा, पर बातचीत से।', 'The relationship can work, through talking.'],
+    delayed: ['रिश्ते की बात बन सकती है, पर समय लेकर।', 'The relationship can work out, but slowly.'],
+    wait: ['अभी शादी या रिश्ते का पक्का फ़ैसला न करें।', 'Do not take a final decision on marriage or a relationship now.'],
   },
   travel: {
-    'strong-yes': [
-      ['यात्रा या जगह बदलने का जवाब ‘हाँ’ है।', 'The answer on travel or moving is yes.'],
-      ['सफ़र आराम से होने और काम बनने के आसार हैं।', 'The trip looks smooth and useful.'],
-      ['तारीख तय करें और टिकट करा लें।', 'Fix the date and book your ticket.'],
-    ],
-    'yes-effort': [
-      ['यात्रा होगी, पर तैयारी करनी पड़ेगी।', 'The trip can happen, with preparation.'],
-      ['कागज़ या बुकिंग में छोटी अड़चन आ सकती है।', 'Papers or bookings may cause a small hitch.'],
-      ['पहचान पत्र, टिकट और ठहरने की जगह पहले जाँच लें।', 'Check ID, tickets and your stay in advance.'],
-    ],
-    delayed: [
-      ['यात्रा टल सकती है या तारीख बदल सकती है।', 'The trip may be postponed or its date may change.'],
-      ['छुट्टी, टिकट या पैसे की वजह से देर हो सकती है।', 'Leave, tickets or money may delay it.'],
-      ['ऐसा टिकट लें जो बदला या रद्द किया जा सके।', 'Book a ticket you can change or cancel.'],
-    ],
-    wait: [
-      ['अभी यात्रा या जगह बदलना टालना अच्छा रहेगा।', 'It is better to put off travel or moving for now.'],
-      ['इस समय थकान और ख़र्च ज़्यादा, फ़ायदा कम दिखता है।', 'It looks tiring and costly now, with little gain.'],
-      ['बहुत ज़रूरी न हो तो रुकें, फ़ोन या वीडियो कॉल से काम चलाएँ।', 'Unless it is essential, wait and manage by phone or video call.'],
-    ],
+    'strong-yes': ['यात्रा या जगह बदलने का जवाब ‘हाँ’ है।', 'The answer on travel or moving is yes.'],
+    'yes-effort': ['यात्रा होगी, पर तैयारी करनी पड़ेगी।', 'The trip can happen, with preparation.'],
+    delayed: ['यात्रा टल सकती है या तारीख बदल सकती है।', 'The trip may be postponed or its date may change.'],
+    wait: ['अभी यात्रा या जगह बदलना टालना अच्छा रहेगा।', 'It is better to put off travel or moving for now.'],
   },
   health: {
-    'strong-yes': [
-      ['सेहत के लिए जवाब अच्छा है, सुधार के आसार हैं।', 'The answer on health is good; improvement looks likely.'],
-      ['ताकत और मन की शांति बढ़ सकती है।', 'Strength and calm may grow.'],
-      ['अच्छी दिनचर्या जारी रखें, रोज़ थोड़ा टहलें।', 'Keep your good routine and walk a little daily.'],
-    ],
-    'yes-effort': [
-      ['सेहत सुधरेगी, पर अपना ध्यान रखना होगा।', 'Health can improve if you take care of yourself.'],
-      ['लापरवाही से सुधार रुक सकता है।', 'Carelessness may slow it down.'],
-      ['खाने और सोने का समय बाँधें, डॉक्टर की बताई बात पूरी मानें।', 'Fix your meal and sleep times and follow your doctor fully.'],
-    ],
-    delayed: [
-      ['सेहत में सुधार धीरे-धीरे होगा।', 'Health may improve slowly.'],
-      ['कभी ठीक, कभी थका हुआ लग सकता है।', 'Some days may feel fine, others tiring.'],
-      ['आराम बढ़ाएँ और जाँच या दवा बीच में न छोड़ें।', 'Rest more and do not stop tests or medicine midway.'],
-    ],
-    wait: [
-      ['अभी सेहत पर ज़्यादा ध्यान देने की ज़रूरत है।', 'Health needs more attention right now.'],
-      ['शरीर और मन दोनों थके रह सकते हैं।', 'Body and mind may both feel tired.'],
-      ['भारी काम कम करें, तकलीफ़ हो तो डॉक्टर को दिखाने में देर न करें।', 'Cut heavy work, and if something hurts, see a doctor soon.'],
-    ],
+    'strong-yes': ['सेहत के लिए जवाब अच्छा है, सुधार के आसार हैं।', 'The answer on health is good; improvement looks likely.'],
+    'yes-effort': ['सेहत सुधरेगी, पर अपना ध्यान रखना होगा।', 'Health can improve if you take care of yourself.'],
+    delayed: ['सेहत में सुधार धीरे-धीरे होगा।', 'Health may improve slowly.'],
+    wait: ['अभी सेहत पर ज़्यादा ध्यान देने की ज़रूरत है।', 'Health needs more attention right now.'],
   },
   general: {
-    'strong-yes': [
-      ['मन में जो सोचा है, उसके पूरे होने के अच्छे आसार हैं।', 'What you have in mind looks likely to happen.'],
-      ['हालात और लोग, दोनों साथ देते दिखते हैं।', 'Both events and people seem to be with you.'],
-      ['अब देर न करें, पहला कदम उठाएँ।', 'Do not delay; take the first step.'],
-    ],
-    'yes-effort': [
-      ['सोचा हुआ काम बनेगा, पर कोशिश से।', 'What you have in mind can happen, with effort.'],
-      ['अपने आप कुछ नहीं होगा।', 'It will not happen by itself.'],
-      ['जिससे मदद चाहिए, आज ही उससे बात करें।', 'Talk today to the person whose help you need.'],
-    ],
-    delayed: [
-      ['सोचा हुआ काम हो सकता है, पर देर से।', 'What you have in mind can happen, but later.'],
-      ['इंतज़ार और दोबारा कोशिश करनी पड़ सकती है।', 'You may need to wait and try again.'],
-      ['दूसरा रास्ता भी तैयार रखें।', 'Keep a second option ready.'],
-    ],
-    wait: [
-      ['अभी जवाब ‘रुकिए’ है।', 'For now the answer is wait.'],
-      ['ज़ोर लगाने से थकान ज़्यादा, फ़ायदा कम होगा।', 'Pushing now may tire you with little gain.'],
-      ['कुछ समय बाद, बेहतर तैयारी के साथ फिर देखें।', 'Look again later with better preparation.'],
-    ],
+    'strong-yes': ['मन में जो सोचा है, उसके पूरे होने के अच्छे आसार हैं।', 'What you have in mind looks likely to happen.'],
+    'yes-effort': ['सोचा हुआ काम बनेगा, पर कोशिश से।', 'What you have in mind can happen, with effort.'],
+    delayed: ['सोचा हुआ काम हो सकता है, पर देर से।', 'What you have in mind can happen, but later.'],
+    wait: ['अभी जवाब ‘रुकिए’ है।', 'For now the answer is wait.'],
   },
 };
 const PRASHNA_TONE: Record<PrashnaReading['verdictLevel'], PlainTone> = {
@@ -832,8 +616,8 @@ const PRASHNA_TONE: Record<PrashnaReading['verdictLevel'], PlainTone> = {
 };
 
 export function attachPrashnaPlain(r: PrashnaReading): PrashnaReading {
-  const known: PrashnaText | undefined = PRASHNA_TEXT[r.topic.id]?.[r.verdictLevel];
-  r.plain = known ? make(PRASHNA_TONE[r.verdictLevel], ...known) : autoPlain(r);
+  const known: Pair | undefined = PRASHNA_TEXT[r.topic.id]?.[r.verdictLevel];
+  r.plain = known ? make(PRASHNA_TONE[r.verdictLevel], known, NONE, r.topic.id === 'health' ? ['तकलीफ़ हो तो डॉक्टर को दिखाएँ; इस जवाब पर इलाज न रोकें।', 'If you are unwell, see a doctor; never stop treatment because of this.'] : NONE) : autoPlain(r);
   return r;
 }
 
@@ -921,9 +705,11 @@ export function attachPlannedMuhuratPlain(list: PlannedMuhuratOption[]): Planned
         : tone === 'mixed'
           ? ['यह समय चल जाएगा, पर सबसे अच्छा नहीं है।', 'This time will do, but it is not the best.']
           : ['यह समय कमज़ोर है, मजबूरी हो तभी चुनें।', 'A weak time; choose it only if you must.'],
-      o.chandrabalaFavorable
-        ? ['मन शांत और साफ़ रहने के आसार हैं।', 'Your mind is likely to stay calm and clear.']
-        : ['मन थोड़ा भटक सकता है, इसलिए दोबारा जाँच लें।', 'Your mind may wander, so double-check.'],
+      bala === 2
+        ? ['चन्द्र और तारा, दोनों आपके साथ हैं।', 'Both the Moon and the star are with you.']
+        : bala === 1
+          ? [`${o.chandrabalaFavorable ? 'चन्द्र' : 'तारा'} साथ है, ${o.chandrabalaFavorable ? 'तारा' : 'चन्द्र'} नहीं।`, `The ${o.chandrabalaFavorable ? 'Moon' : 'star'} is with you, the ${o.chandrabalaFavorable ? 'star' : 'Moon'} is not.`]
+          : ['चन्द्र और तारा, दोनों साथ नहीं हैं।', 'Neither the Moon nor the star is with you.'],
       [`${o.dayLabelHi}, ${o.timeRangeFormatted} के बीच शुरू करें।`, `Start on ${o.dayLabelEn}, ${o.timeRangeFormatted}.`]
     );
   }
@@ -936,51 +722,35 @@ export function attachPlannedMuhuratPlain(list: PlannedMuhuratOption[]): Planned
 
 export function attachIngressPlain(data: PlanetaryIngressTimelineData): PlanetaryIngressTimelineData {
   for (const ev of data.ingresses) {
-    const house = ev.natalMoonHouse ?? ev.natalLagnaHouse;
-    if (house) {
-      ev.plain = readTransit(ev.planetKey, house, ev.planetNameHi, ev.planetNameEn, SUPPORTIVE_TRANSIT[ev.planetKey].includes(house));
-    } else {
-      const f = FORCE[ev.planetKey];
-      ev.plain = make(
-        'mixed',
-        [`${ev.planetNameHi} अपनी जगह बदल रहा है।`, `${ev.planetNameEn} is changing its place.`],
-        [`${f[0]} से जुड़े मामलों का माहौल बदल सकता है।`, `The mood around ${f[1]} may shift.`],
-        PLANET_HABIT[ev.planetKey]
-      );
-    }
+    ev.plain = ev.natalMoonHouse
+      ? readTransit(ev.planetKey, ev.natalMoonHouse, ev.planetNameHi, ev.planetNameEn)
+      : make('mixed', [`${ev.planetNameHi} अपनी राशि बदल रहा है।`, `${ev.planetNameEn} is changing its sign.`], NONE, NONE);
   }
   return data;
 }
 
 export function attachGrahanPlain(list: EvaluatedGrahanEvent[]): EvaluatedGrahanEvent[] {
   for (const g of list) {
-    const a = area(g.natalHouseFromMoon);
-    const seen = g.visibility !== 'outside-india';
     if (g.daysUntil < 0) {
-      g.plain = make(
-        'mixed',
-        ['यह ग्रहण बीत चुका है।', 'This eclipse is already over.'],
-        [`आपके लिए यह ‘${a[0]}’ से जुड़ा था।`, `For you it related to ${a[1]}.`],
-        ['अब इसके लिए कुछ करने की ज़रूरत नहीं।', 'Nothing needs to be done for it now.']
-      );
+      g.plain = make('mixed', ['यह ग्रहण बीत चुका है।', 'This eclipse is already over.'], NONE, NONE);
       continue;
     }
+    // पीयूषधारा 4.6: जो ग्रहण दिखे नहीं, उसका दोष नहीं
+    if (!g.sutakApplicable) {
+      g.plain = make('mixed', ['यह ग्रहण आपके चुने हुए शहर में नहीं दिखेगा या बस हल्की छाया है।', 'This eclipse is not visible in your city, or is only a faint shadow.'], ['जो ग्रहण न दिखे, उसका न सूतक है, न शुभ-अशुभ फल।', 'An eclipse you cannot see has no sutak and no good or bad result.'], NONE);
+      continue;
+    }
+    const r = grahanFal(g.natalHouseFromMoon);
+    const care = g.personalTone === 'sanyam';
+    const sun: Pair = g.kind === 'surya' ? ['सूरज को नंगी आँख से न देखें। ', 'Never look at the Sun with bare eyes. '] : NONE;
     g.plain = make(
       g.personalTone === 'shubh' ? 'good' : g.personalTone === 'madhyam' ? 'mixed' : 'care',
-      seen
-        ? ['यह ग्रहण आपके चुने हुए शहर में दिखेगा।', 'This eclipse is visible in your city.']
-        : ['यह ग्रहण आपके चुने हुए शहर में नहीं दिखेगा, इसलिए सूतक मानने की ज़रूरत नहीं।', 'This eclipse is not visible in your city, so sutak need not be observed.'],
+      [`यह ग्रहण आपकी चन्द्र राशि से ${g.natalHouseFromMoon}वें स्थान में है।`, `This eclipse falls in place ${g.natalHouseFromMoon} from your Moon sign.`],
+      [r.hi, r.en],
       [
-        `आपके लिए यह ‘${a[0]}’ से जुड़ा है और ${g.personalTone === 'shubh' ? 'असर अच्छा' : g.personalTone === 'madhyam' ? 'असर सामान्य' : 'थोड़ी सावधानी वाला'} माना जाता है।`,
-        `For you it relates to ${a[1]} and is considered ${g.personalTone === 'shubh' ? 'favourable' : g.personalTone === 'madhyam' ? 'average' : 'a cue for care'}.`,
-      ],
-      g.sutakApplicable
-        ? g.kind === 'surya'
-          ? ['परंपरा मानते हैं तो सूतक का समय देख लें; सूरज को नंगी आँख से न देखें।', 'If you follow tradition, note the sutak time; never look at the sun directly.']
-          : ['परंपरा मानते हैं तो सूतक का समय देख लें; चाँद को देखना सुरक्षित है।', 'If you follow tradition, note the sutak time; the Moon is safe to look at.']
-        : g.personalTone === 'sanyam'
-          ? ['उस दिन बड़ा फ़ैसला न लें।', 'Avoid big decisions that day.']
-          : ['रोज़ का काम सामान्य रूप से करें।', 'Go about the day normally.']
+        `${sun[0]}${care ? 'दोष की शान्ति के लिए जप और शक्ति के अनुसार दान बताया गया है। ' : ''}बीमार हों तो सूतक में भी खाना और दवा न रोकें।`,
+        `${sun[1]}${care ? 'The text advises prayer and giving what you can. ' : ''}If you are ill, do not stop food or medicine for sutak.`,
+      ]
     );
   }
   return list;
@@ -988,56 +758,29 @@ export function attachGrahanPlain(list: EvaluatedGrahanEvent[]): EvaluatedGrahan
 
 export function attachVakriPlain(list: VakriRetrogradeWindow[]): VakriRetrogradeWindow[] {
   for (const w of list) {
-    const a = area(w.natalHouseFromMoon);
-    const f = FORCE[w.planetKey];
+    const r = gocharAny(w.planetKey, w.natalHouseFromMoon);
     w.plain = make(
-      w.isCurrentlyActive ? 'care' : 'mixed',
+      r.tone,
       w.isCurrentlyActive
-        ? [`${w.planetNameHi} अभी उल्टी चाल में है, यानी पुराने काम दोबारा सामने आ सकते हैं।`, `${w.planetNameEn} is moving backward now, so old matters may resurface.`]
-        : [`${pct(w.daysUntilStart)} दिन बाद ${w.planetNameHi} उल्टी चाल शुरू करेगा।`, `${w.planetNameEn} starts moving backward in ${pct(w.daysUntilStart)} days.`],
-      [`${f[0]} और ‘${a[0]}’ में देर या दोबारा काम करना पड़ सकता है।`, `Expect delay or rework in ${f[1]} and ${a[1]}.`],
-      w.isCurrentlyActive
-        ? ['नया शुरू करने से पहले पुराना पूरा करें और कागज़ दोबारा पढ़ें।', 'Finish the old before starting new, and reread papers.']
-        : ['उससे पहले ज़रूरी काम निपटा लें।', 'Finish important work before then.']
+        ? [`${w.planetNameHi} अभी उल्टी चाल में है, आपकी चन्द्र राशि से ${w.natalHouseFromMoon}वें घर में।`, `${w.planetNameEn} is retrograde now, in house ${w.natalHouseFromMoon} from your Moon sign.`]
+        : [`${pct(w.daysUntilStart)} दिन बाद ${w.planetNameHi} उल्टी चाल शुरू करेगा, आपकी चन्द्र राशि से ${w.natalHouseFromMoon}वें घर में।`, `${w.planetNameEn} turns retrograde in ${pct(w.daysUntilStart)} days, in house ${w.natalHouseFromMoon} from your Moon sign.`],
+      [`इस घर में रहने का फल: ${r.hi}`, `Result of its transit in this house: ${r.en}`],
+      NONE
     );
   }
   return list;
 }
 
 export function attachTransitMapPlain(data: CosmicTransitMapData): CosmicTransitMapData {
-  for (const ev of data.ingresses) {
-    const helps = ev.savTier === 'strong' || (ev.savTier === 'balanced' && SUPPORTIVE_TRANSIT[ev.planetKey].includes(ev.toHouse));
-    ev.plain = readTransit(ev.planetKey, ev.toHouse, ev.planetNameHi, ev.planetNameEn, helps);
-  }
+  for (const ev of data.ingresses) ev.plain = readTransit(ev.planetKey, ev.moonHouse, ev.planetNameHi, ev.planetNameEn);
   for (const tr of data.natalTriggers) {
-    const f = FORCE[tr.planetKey];
-    const t = FORCE[tr.targetPlanetKey];
-    const heavy = ['saturn', 'mars', 'rahu', 'ketu'].includes(tr.planetKey);
-    tr.plain = make(
-      heavy ? 'care' : 'good',
-      [`इस दिन आपका ‘${t[0]}’ वाला पक्ष ज़्यादा जागा रहेगा।`, `On this day your ${t[1]} will be more active.`],
-      heavy
-        ? [`${f[0]} की वजह से थोड़ा दबाव लग सकता है।`, `${f[1]} may add some pressure.`]
-        : [`${f[0]} से मदद मिल सकती है।`, `${f[1]} may help you.`],
-      PLANET_HABIT[tr.planetKey]
-    );
+    tr.plain = make('mixed', [`इस दिन ${tr.planetNameHi} आपके जन्म के ${tr.targetNameHi} के पास से गुज़रेगा।`, `On this day ${tr.planetNameEn} passes close to your birth ${tr.targetNameEn}.`], NONE, NONE);
   }
   return data;
 }
 
 export function attachGocharImpactPlain<T extends GocharImpactEvaluation>(ev: T, key: PlanetKey, house: number): T {
-  const a = area(house);
-  const tone: PlainTone = ev.tone === 'shubh' ? 'good' : ev.tone === 'sanyam' ? 'care' : 'mixed';
-  ev.plain = make(
-    tone,
-    [`इस ग्रह का असर अभी आपके ‘${a[0]}’ वाले हिस्से पर है।`, `This planet is currently affecting your ${a[1]}.`],
-    tone === 'good'
-      ? ['यहाँ मेहनत का फल मिलने की अच्छी संभावना है।', 'Effort here is likely to pay off.']
-      : tone === 'care'
-        ? ['यहाँ देर, थकान या चिंता महसूस हो सकती है; यह दौर बदलता है।', 'You may feel delay, tiredness or worry here; the phase changes.']
-        : ['यहाँ न बड़ा फ़ायदा है न बड़ा नुकसान; नतीजा आपकी मेहनत पर है।', 'No big gain or loss here; it depends on your effort.'],
-    PLANET_HABIT[key]
-  );
+  ev.plain = readTransit(key, house, ev.planetTitleHi.replace(' गोचर', ''), cap(key));
   return ev;
 }
 
@@ -1054,25 +797,19 @@ export function attachDashaAlertPlain(a: AntardashaTransitionAlertInfo | null): 
     'mixed',
     [`${d} दिन बाद आपकी ज़िंदगी का ${a.isMahadashaShiftAlso ? 'एक बड़ा' : 'नया छोटा'} दौर शुरू होगा।`, `In ${d} days a ${a.isMahadashaShiftAlso ? 'major' : 'new smaller'} phase of life begins.`],
     [`अब तक ज़ोर ‘${now[0]}’ पर था, आगे ‘${next[0]}’ पर रहेगा।`, `The focus moves from ${now[1]} to ${next[1]}.`],
-    PLANET_HABIT[a.incomingAntar.key]
+    NONE
   );
   return a;
 }
 
-export function attachDashaAnalysisPlain(r: ComprehensiveDashaAnalysis): ComprehensiveDashaAnalysis {
-  const big = FORCE[r.mahaPlanet.planetKey];
-  const small = FORCE[r.antarPlanet.planetKey];
+/** fal: अन्तर्दशा का फल और महादशा की पंक्ति, src/data/rules/dasha.json से; कुंडली न हो तो नहीं */
+export function attachDashaAnalysisPlain(r: ComprehensiveDashaAnalysis, fal?: { tone: PlainTone; hi: string; en: string }): ComprehensiveDashaAnalysis {
   const tier = r.guidance.harmonyTier;
-  const tone: PlainTone = tier === 'sensitive' ? 'care' : tier === 'balanced' ? 'mixed' : 'good';
-  const a = r.antarNatal ? area(r.antarNatal.house) : null;
   r.plain = make(
-    tone,
-    [`कई सालों का यह दौर ‘${big[0]}’ का है और इस समय ज़ोर ‘${small[0]}’ पर है।`, `This long phase is about ${big[1]}, and the focus right now is ${small[1]}.`],
-    [
-      `${tone === 'good' ? 'दोनों एक-दूसरे का साथ दे रहे हैं, काम आसानी से बढ़ेगा।' : tone === 'mixed' ? 'दोनों में ठीक-ठाक तालमेल है।' : 'दोनों की खींचतान से मन दुविधा में रह सकता है।'}${a ? ` असर ‘${a[0]}’ में ज़्यादा दिखेगा।` : ''}`,
-      `${tone === 'good' ? 'The two support each other, so work moves easily.' : tone === 'mixed' ? 'The two get along reasonably.' : 'The two pull apart, so you may feel torn.'}${a ? ` You will notice it most in ${a[1]}.` : ''}`,
-    ],
-    PLANET_HABIT[r.antarPlanet.planetKey]
+    fal?.tone ?? (tier === 'sensitive' ? 'care' : tier === 'balanced' ? 'mixed' : 'good'),
+    [`अभी ${r.mahaPlanet.nameHi} का बड़ा दौर और उसमें ${r.antarPlanet.nameHi} का छोटा दौर चल रहा है।`, `You are in the ${r.antarPlanet.nameEn} sub-period of the ${r.mahaPlanet.nameEn} period.`],
+    fal ? [fal.hi, fal.en] : NONE,
+    NONE
   );
   return r;
 }
@@ -1095,7 +832,7 @@ function readDashaRow(p: DashaRow): PlainReading {
       : tone === 'care'
         ? [`‘${a[0]}’ में सँभलकर चलना ठीक रहेगा।`, `Go carefully in ${a[1]}.`]
         : [`‘${a[0]}’ में बदलाव या मिला-जुला असर दिख सकता है।`, `Expect change or mixed results in ${a[1]}.`],
-    PLANET_HABIT[p.planet.key]
+    NONE
   );
 }
 
@@ -1110,7 +847,7 @@ function readDashaShift(t: DashaTransitionAnalysis): PlainReading {
       : t.severity === 'pivotal'
         ? ['काम या सोच की दिशा साफ़ बदल सकती है।', 'Your work or thinking may clearly change direction.']
         : ['इन दिनों मन अस्थिर या काम अटका लग सकता है।', 'You may feel unsettled or stuck in these days.'],
-    t.severity === 'sandhi-caution' ? ['बदलाव के दिनों में बड़ा फ़ैसला न लें।', 'Avoid big decisions around the change.'] : PLANET_HABIT[t.toPlanet.key]
+    NONE
   );
 }
 
@@ -1136,7 +873,7 @@ export function attachTransitOverlayPlain(o: DashaTransitOverlayData): DashaTran
       : tone === 'care'
         ? [`${a ? `‘${a[0]}’ में ` : ''}थोड़ा दबाव लग सकता है।`, `Some pressure is likely${a ? ` in ${a[1]}` : ''}.`]
         : ['असर बराबर का है, न बहुत अच्छा न बुरा।', 'The effect is evenly balanced.'],
-    tone === 'care' ? ['नई ज़िम्मेदारी लेने से पहले पुरानी निपटाएँ।', 'Clear old duties before taking new ones.'] : PLANET_HABIT[o.antarPlanetKey]
+    NONE
   );
   return o;
 }
@@ -1160,12 +897,8 @@ export function attachPanchangPlain(p: PanchangData): PanchangData {
     l.plain = make(
       tone,
       [`यह ${t[0]} बताता है; आज यह ${tone === 'good' ? 'अच्छा' : tone === 'mixed' ? 'सामान्य' : 'कमज़ोर'} है।`, `This shows ${t[1]}; today it is ${tone === 'good' ? 'good' : tone === 'mixed' ? 'average' : 'weak'}.`],
-      tone === 'good'
-        ? ['नए और ज़रूरी काम के लिए सहारा मिलता है।', 'It supports new and important work.']
-        : tone === 'mixed'
-          ? ['रोज़ के काम आराम से चलेंगे।', 'Routine work will go fine.']
-          : ['नई शुरुआत में रुकावट आ सकती है।', 'New starts may meet obstacles.'],
-      tone === 'care' ? ['शुभ काम टाल सकें तो टालें, पुराने काम निपटाएँ।', 'Postpone auspicious work if you can; clear old work.'] : ['दिन की योजना सामान्य रूप से बनाएँ।', 'Plan your day as usual.']
+      tone === 'good' ? ['शुभ काम के लिए ठीक है।', 'Suited to auspicious work.'] : tone === 'care' ? ['शुभ काम इसमें शुरू न करें।', 'Do not begin auspicious work in it.'] : NONE,
+      NONE
     );
   }
   return p;
@@ -1183,14 +916,12 @@ export function attachMomentPlain(m: MomentInspection): MomentInspection {
         : tone === 'mixed'
           ? ['यह समय सामान्य है।', 'This is an ordinary time.']
           : ['यह समय नए काम के लिए अच्छा नहीं माना जाता।', 'This time is not considered good for new work.'],
-    tone === 'good'
-      ? ['ज़रूरी फ़ोन, मुलाक़ात या शुरुआत के लिए ठीक है।', 'Fine for an important call, meeting or start.']
-      : tone === 'mixed'
-        ? ['रोज़ के काम आराम से करें।', 'Do routine work comfortably.']
-        : ['शुरू किया काम अटक सकता है।', 'Work started now may get stuck.'],
     m.activeAshubh.length > 0
-      ? ['नया काम थोड़ी देर बाद शुरू करें; जो चल रहा है उसे जारी रखें।', 'Start new work a little later; continue what is running.']
-      : ['जो काम सबसे ज़रूरी है, उसे अभी करें।', 'Do the most important task now.']
+      ? ['शुभ काम इस समय शुरू न करें; रोज़ के काम कर सकते हैं।', 'Do not begin auspicious work now; everyday work is fine.']
+      : tone === 'good'
+        ? ['शुभ काम शुरू करने के लिए ठीक है।', 'Suited to beginning auspicious work.']
+        : NONE,
+    NONE
   );
   return m;
 }
@@ -1201,8 +932,8 @@ export function attachGhatiPlain(s: VedicGhatiClockState): VedicGhatiClockState 
     m.plain = make(
       tone,
       [`यह करीब 48 मिनट का हिस्सा ${tone === 'good' ? 'अच्छा' : tone === 'mixed' ? 'सामान्य' : 'कमज़ोर'} है।`, `This roughly 48-minute slot is ${tone === 'good' ? 'good' : tone === 'mixed' ? 'average' : 'weak'}.`],
-      tone === 'good' ? ['इसमें शुरू किए काम को सहारा मिलता है।', 'Work begun now gets support.'] : tone === 'mixed' ? ['रोज़ के काम के लिए ठीक है।', 'Fine for routine work.'] : ['नई शुरुआत के लिए ठीक नहीं।', 'Not suited to new starts.'],
-      tone === 'care' ? ['अगले अच्छे हिस्से का इंतज़ार करें।', 'Wait for the next good slot.'] : ['एक ज़रूरी काम चुनकर इसी समय निपटाएँ।', 'Pick one important task and finish it now.']
+      tone === 'care' ? ['शुभ काम इसमें शुरू न करें।', 'Do not begin auspicious work in it.'] : NONE,
+      NONE
     );
   }
   for (const slot of [s.activeMuhurat, s.nextMuhurat]) {
@@ -1266,7 +997,7 @@ function readStrength(key: PlanetKey, tone: PlainTone): PlainReading {
       : tone === 'mixed'
         ? ['अभ्यास से यह आसानी से बेहतर होता है।', 'It improves easily with practice.']
         : ['इससे जुड़े काम में देर या झिझक हो सकती है।', 'You may face delay or hesitation in related work.'],
-    PLANET_HABIT[key]
+    NONE
   );
 }
 
@@ -1294,7 +1025,7 @@ export function attachGrahaPowerPlain(r: KundaliGrahaPowerReport): KundaliGrahaP
         : tone === 'care'
           ? ['ये आपस में खींचतान करते हैं, इसलिए यहाँ मन में दुविधा रह सकती है।', 'They pull against each other, so you may feel torn here.']
           : ['कभी मदद, कभी उलझन, दोनों दिखेंगे।', 'You will see both help and confusion here.'],
-      PLANET_HABIT[h.dominantProfile.planet.key]
+      NONE
     );
   }
   const s = r.strongestPlanet.planet.key;
@@ -1303,7 +1034,7 @@ export function attachGrahaPowerPlain(r: KundaliGrahaPowerReport): KundaliGrahaP
     toneFromScore(r.overallChartPower, 65, 45),
     [`आपकी सबसे बड़ी ताकत ‘${FORCE[s][0]}’ है।`, `Your biggest strength is ${FORCE[s][1]}.`],
     [`सबसे ज़्यादा मेहनत ‘${FORCE[w][0]}’ में लगेगी।`, `${FORCE[w][1]} needs the most work.`],
-    PLANET_HABIT[w]
+    NONE
   );
   return r;
 }
@@ -1334,9 +1065,9 @@ export function attachJaiminiPlain(r: JaiminiProfileReport): JaiminiProfileRepor
   const love = r.darakaraka.planetKey;
   r.plain = make(
     'mixed',
-    [`इस जीवन में आपकी सबसे बड़ी सीख ‘${FORCE[soul][0]}’ से जुड़ी है।`, `Your main life lesson is about ${FORCE[soul][1]}.`],
-    [`काम में ‘${FORCE[work][0]}’ आगे ले जाता है और रिश्तों में ‘${FORCE[love][0]}’ मायने रखता है।`, `${FORCE[work][1]} drives your work, and ${FORCE[love][1]} matters in relationships.`],
-    PLANET_HABIT[soul]
+    [`आपका आत्मकारक ${r.atmakaraka.planetNameHi} है: सबसे ज़्यादा अंश वाला और कारकों में मुखिया।`, `Your Atmakaraka is ${cap(soul)}: the planet with the most degrees and chief among the karakas.`],
+    [`मन्त्री का स्थान ${r.amatyakaraka.planetNameHi} का और जीवनसाथी का कारक ${r.darakaraka.planetNameHi} है।`, `${cap(work)} holds the minister’s place and ${cap(love)} signifies the spouse.`],
+    NONE
   );
   return r;
 }
@@ -1366,16 +1097,11 @@ export function attachVargaPlain(c: ComputedVargaChart): ComputedVargaChart {
   const strong = c.placements.filter((p) => p.dignity === 'exalted' || p.dignity === 'own');
   const weak = c.placements.filter((p) => p.dignity === 'debilitated');
   const tone: PlainTone = strong.length > weak.length ? 'good' : weak.length > strong.length ? 'care' : 'mixed';
-  const focus = (tone === 'care' ? weak[0] : strong[0]) ?? c.placements[0];
   c.plain = make(
     tone,
     [`यह चार्ट ‘${t[0]}’ के बारे में है; इसमें ${strong.length} ग्रह मज़बूत और ${weak.length} कमज़ोर हैं।`, `This chart is about ${t[1]}: ${strong.length} planets are strong and ${weak.length} weak.`],
-    tone === 'good'
-      ? ['इस हिस्से में बुनियाद अच्छी है।', 'The foundation in this area is good.']
-      : tone === 'care'
-        ? ['इस हिस्से में नतीजे के लिए ज़्यादा कोशिश लगेगी।', 'This area needs more effort for results.']
-        : ['इस हिस्से में असर बराबर का है।', 'This area is evenly balanced.'],
-    PLANET_HABIT[focus.planet.key]
+    ['उच्च और अपनी राशि का ग्रह पूरा फल देता है, नीच का सबसे कम।', 'A planet in its exaltation or own sign gives full results; a debilitated one gives the least.'],
+    NONE
   );
   return c;
 }
@@ -1491,7 +1217,7 @@ export function plainHandReading(r: HandPhotoAnalysisResponse): PlainReading {
     toneFromScore(sorted.reduce((s, l) => s + l.strength, 0) / sorted.length, 72, 55),
     [`आपके हाथ में सबसे मज़बूत रेखा ‘${topicOf(LINE_TOPIC, top.key, top.nameHi, top.nameEn)[0]}’ वाली है।`, `The strongest line on your palm is about ${topicOf(LINE_TOPIC, top.key, top.nameHi, top.nameEn)[1]}.`],
     [`सबसे हल्की रेखा ‘${topicOf(LINE_TOPIC, low.key, low.nameHi, low.nameEn)[0]}’ वाली है, इसलिए वहाँ ज़्यादा ध्यान चाहिए।`, `The faintest is about ${topicOf(LINE_TOPIC, low.key, low.nameHi, low.nameEn)[1]}, so give that more care.`],
-    ['मज़बूत बात का फ़ायदा उठाएँ और कमज़ोर हिस्से में रोज़ छोटा सुधार करें।', 'Use the strength and improve the weak side a little daily.']
+    NONE
   );
 }
 
@@ -1525,11 +1251,7 @@ export function plainThumbReading(r: AngoothaAnalysisResult): PlainReading {
         : ['फ़ैसले आम तौर पर संभलकर और समय पर होते हैं।', 'Your decisions are usually careful and timely.'],
     !sure
       ? ['पहचान पक्की नहीं है, एक और साफ़ फ़ोटो से जाँच लें।', 'The match is not certain; check with another clear photo.']
-      : gap > 5
-        ? ['बड़े फ़ैसले से पहले एक इंसान की राय ज़रूर लें।', 'Take one other opinion before a big decision.']
-        : gap < -5
-          ? ['छोटे फ़ैसलों के लिए समय की सीमा तय करें।', 'Set a time limit for small decisions.']
-          : ['इसी संतुलन के साथ ज़िम्मेदारी लें।', 'Take on responsibility with this balance.']
+      : NONE
   );
 }
 
@@ -1556,15 +1278,10 @@ export function plainFaceReading(r: SamudrikaPhotoAnalysisResult): PlainReading 
     );
   }
   const b = r.facial.triBhag;
-  const zones: [number, Pair][] = [
-    [b.upperThirdPct, ['सोच और योजना', 'thinking and planning']],
-    [b.middleThirdPct, ['काम और आगे बढ़ने की चाह', 'work and ambition']],
-    [b.lowerThirdPct, ['हिम्मत और टिके रहने की ताकत', 'stamina and staying power']],
-  ];
-  const top = zones.sort((x, y) => y[0] - x[0])[0][1];
+  const top = ([[b.upperThirdPct, ['माथा', 'forehead']], [b.middleThirdPct, ['बीच का हिस्सा', 'middle part']], [b.lowerThirdPct, ['नीचे का हिस्सा', 'lower part']]] as [number, Pair][]).sort((x, y) => y[0] - x[0])[0];
   return make(
     toneFromScore(r.overallHarmonyScore),
-    [`चेहरे की बनावट के हिसाब से आपका झुकाव ‘${top[0]}’ की तरफ़ है।`, `By face shape, you lean toward ${top[1]}.`],
+    [`चेहरे के तीन हिस्सों में ‘${top[1][0]}’ सबसे बड़ा है (${pct(top[0])}%)।`, `Of the three parts of your face, the ${top[1][1]} is the largest (${pct(top[0])}%).`],
     ['यह पुरानी मान्यता पर आधारित अंदाज़ा है, आपकी सुंदरता या काबिलियत का नंबर नहीं।', 'This is a traditional guess, not a score of beauty or ability.'],
     ['इसे अपने बारे में सोचने का इशारा मानें, फ़ैसले का आधार नहीं।', 'Use it to reflect, not to decide.']
   );
@@ -1579,16 +1296,17 @@ export function attachFacePlain(r: SamudrikaPhotoAnalysisResult): SamudrikaPhoto
  * अंक विद्या और नाड़ी
  * ------------------------------------------------------------------------- */
 
+/** कीरो, Book of Numbers, अंक 1 से 9 के अध्याय */
 const NUMBER_TRAIT: Record<number, Pair> = {
-  1: ['आगे बढ़कर काम सँभालना', 'taking the lead'],
-  2: ['मिल-जुलकर चलना', 'working together'],
-  3: ['सीखना-सिखाना', 'learning and teaching'],
-  4: ['मेहनत और अलग सोच', 'hard work and fresh thinking'],
-  5: ['बातचीत और बदलाव', 'communication and change'],
-  6: ['परिवार, प्यार और आराम', 'family, love and comfort'],
-  7: ['गहरी सोच और खोज', 'deep thinking and research'],
-  8: ['धैर्य और बड़ी ज़िम्मेदारी', 'patience and big responsibility'],
-  9: ['हिम्मत और दूसरों की मदद', 'courage and helping others'],
+  1: ['नया रचने और आगे रहने', 'creating and leading'],
+  2: ['नरमी और कल्पना', 'gentleness and imagination'],
+  3: ['ऊँचा लक्ष्य और अनुशासन', 'ambition and discipline'],
+  4: ['अलग सोच और सुधार', 'an opposite view and reform'],
+  5: ['तेज़ सोच और जल्दी फ़ैसले', 'quick thought and quick decisions'],
+  6: ['आकर्षण और स्नेह', 'charm and affection'],
+  7: ['अपनी स्वतंत्र सोच', 'independent thought'],
+  8: ['गहराई और मज़बूत स्वभाव', 'depth and a strong nature'],
+  9: ['जुझारूपन और हिम्मत', 'fighting spirit and courage'],
 };
 const trait = (n: number): Pair => NUMBER_TRAIT[n > 9 ? ((n - 1) % 9) + 1 : n] ?? NUMBER_TRAIT[1];
 
@@ -1598,14 +1316,14 @@ export function attachNamePlain(r: DetailedNameAnalysis): DetailedNameAnalysis {
   const tone = toneFromScore(c);
   r.plain = make(
     tone,
-    [`यह नाम ‘${t[0]}’ वाली छवि बनाता है।`, `This name suggests ${t[1]}.`],
+    [`नाम का अंक ${r.singleNumber} है; कीरो इसे ‘${t[0]}’ से जोड़ते हैं।`, `The name number is ${r.singleNumber}; Cheiro links it with ${t[1]}.`],
     [
-      `आपकी जन्मतिथि से इसका मेल ${c}% है, यानी ${tone === 'good' ? 'नाम आपका साथ देता है।' : tone === 'mixed' ? 'नाम ठीक है।' : 'मेल कम है।'}`,
-      `It matches your birth date ${c}%: ${tone === 'good' ? 'the name supports you.' : tone === 'mixed' ? 'the name is fine.' : 'a weak match.'}`,
+      `जन्म के अंक से इसका मेल ${tone === 'good' ? 'अच्छा' : tone === 'mixed' ? 'बीच का' : 'कम'} है।`,
+      `Its match with your birth number is ${tone === 'good' ? 'good' : tone === 'mixed' ? 'medium' : 'low'}.`,
     ],
     tone === 'care'
       ? ['नाम बदलना ज़रूरी नहीं; चाहें तो स्पेलिंग के विकल्प नीचे आज़माकर देखें।', 'No need to change your name; try spelling options below if you like.']
-      : ['नाम जैसा है, वैसा ही रखें।', 'Keep the name as it is.']
+      : NONE
   );
   return r;
 }
@@ -1641,13 +1359,12 @@ export function attachCyclePlain(r: PersonalCycleReport): PersonalCycleReport {
 }
 
 export function attachVibrationPlain(r: VibrationCheckResult): VibrationCheckResult {
-  const c = pct(r.compatibilityPct);
   const tone: PlainTone = r.compatibility === 'caution' ? 'care' : r.compatibility === 'neutral' ? 'mixed' : 'good';
   r.plain = make(
     tone,
-    [`यह नंबर या नाम आपके लिए ${tone === 'good' ? 'अच्छा' : tone === 'mixed' ? 'सामान्य' : 'कम मेल वाला'} है (${c}%)।`, `This number or name is ${tone === 'good' ? 'good' : tone === 'mixed' ? 'neutral' : 'a weak match'} for you (${c}%).`],
-    tone === 'care' ? ['इससे नुकसान तय नहीं है, बस मेल कम माना जाता है।', 'This does not mean harm, only a weaker match.'] : ['इसे इस्तेमाल करने में कोई दिक्कत नहीं।', 'There is no problem using it.'],
-    tone === 'care' ? ['विकल्प हो तो दूसरा चुनें, वरना चिंता न करें।', 'Choose another if you have the option; otherwise do not worry.'] : ['बेझिझक रखें।', 'Keep it without hesitation.']
+    [`यह अंक आपके जन्म के अंक से ${tone === 'good' ? 'अच्छा' : tone === 'mixed' ? 'ठीक-ठाक' : 'कम'} मिलता है।`, `This number is ${tone === 'good' ? 'a good' : tone === 'mixed' ? 'a fair' : 'a weak'} match for your birth number.`],
+    ['कीरो घर का नंबर वही चुनने को कहते हैं जो जन्म और नाम के अंक से मिले।', 'Cheiro advises a house number that agrees with your birth and name numbers.'],
+    NONE
   );
   return r;
 }
@@ -1655,17 +1372,7 @@ export function attachVibrationPlain(r: VibrationCheckResult): VibrationCheckRes
 export function attachNadiPlain(r: NandiNadiReport): NandiNadiReport {
   for (const k of r.kandams) {
     const a = area(k.kandamNumber);
-    const tone = toneFromScore(k.strengthPct, 72, 55);
-    k.plain = make(
-      tone,
-      [`यह हिस्सा आपके ‘${a[0]}’ के बारे में है।`, `This house is about your ${a[1]}.`],
-      tone === 'good'
-        ? ['इस हिस्से में आपको अच्छा सहारा मिलता है।', 'You get good support in this area.']
-        : tone === 'mixed'
-          ? ['इस हिस्से में मेहनत के हिसाब से फल मिलेगा।', 'Results here follow your effort.']
-          : ['इस हिस्से में धैर्य ज़्यादा लगेगा।', 'This area needs more patience.'],
-      tone === 'good' ? ['यहाँ बड़ा लक्ष्य रख सकते हैं।', 'You can aim high here.'] : ['यहाँ छोटे लक्ष्य बनाकर बढ़ें।', 'Move ahead with small goals here.']
-    );
+    k.plain = make('mixed', [`यह हिस्सा आपके ‘${a[0]}’ के बारे में है।`, `This house is about your ${a[1]}.`], [k.predictionHi, k.predictionEn], NONE);
   }
   return r;
 }
@@ -1822,29 +1529,16 @@ export function plainDreamSymbol(s: DreamSymbolMeta): PlainReading {
         ? ['यह सपना सावधान रहने का इशारा माना जाता है, बुरी घटना का नहीं।', 'This dream is taken as a cue for care, not a bad event.']
         : ['यह सपना मन में चल रही बात दिखाता है।', 'This dream reflects what is on your mind.'],
     ['सपना अक्सर दिन भर की सोच और चिंता से आता है।', 'Dreams often come from the day’s thoughts and worries.'],
-    [s.behaviourCueHi, s.behaviourCueEn]
+    NONE
   );
 }
 
-const DIRECTION_TOPIC: Record<VastuSectorInfo['id'], Pair> = {
-  N: ['कमाई और नए मौके', 'income and new chances'],
-  NE: ['मन की शांति और पढ़ाई', 'peace of mind and study'],
-  E: ['सेहत और मान', 'health and respect'],
-  SE: ['रसोई, ऊर्जा और नकदी', 'kitchen, energy and cash'],
-  S: ['आराम और हिम्मत', 'rest and courage'],
-  SW: ['घर का टिकाव और रिश्ते', 'stability and relationships'],
-  W: ['मेहनत का फल', 'results of hard work'],
-  NW: ['मेहमान, यात्रा और मेल-जोल', 'guests, travel and social life'],
-  CENTER: ['पूरे घर का संतुलन', 'balance of the whole home'],
-};
-
 export function plainVastuSector(s: VastuSectorInfo): PlainReading {
-  const t = topicOf(DIRECTION_TOPIC, s.id, s.nameHi, s.nameEn);
   return make(
     'mixed',
-    [`घर का यह हिस्सा ‘${t[0]}’ से जोड़ा जाता है।`, `This part of the home is linked with ${t[1]}.`],
-    ['यहाँ सफ़ाई और रोशनी रहे तो घर का माहौल हल्का लगता है।', 'Kept clean and bright, it makes the home feel lighter.'],
-    [`यहाँ यह रखें: ${s.idealUsesHi.slice(0, 2).join(', ')}। तोड़-फोड़ की ज़रूरत नहीं।`, `Good here: ${s.idealUsesEn.slice(0, 2).join(', ')}. No demolition needed.`]
+    [`इस दिशा के लिए ये कमरे या काम बताए गए हैं: ${s.idealUsesHi.slice(0, 2).join(', ')}।`, `Rooms or uses named for this direction: ${s.idealUsesEn.slice(0, 2).join(', ')}.`],
+    NONE,
+    NONE
   );
 }
 
@@ -1933,15 +1627,16 @@ export function plainPanchangDay(p: PanchangData): PlainReading {
   const good = p.limbs.filter((l) => l.quality === 'ati-shubh' || l.quality === 'shubh').length;
   const weak = p.limbs.filter((l) => l.quality === 'ashubh').length;
   const tone: PlainTone = weak >= 2 ? 'care' : good >= 3 ? 'good' : 'mixed';
-  const best = p.shubhMuhurats.find((m) => m.id === 'abhijit') ?? p.dayChoghadiya.find((c) => c.quality === 'ati-shubh' || c.quality === 'shubh');
+  const abhijit = p.shubhMuhurats.find((m) => m.id === 'abhijit');
+  const best = abhijit && cleanPart(abhijit, p.ashubhKaals.filter((k) => k.quality === 'ashubh'));
   const avoid = p.ashubhKaals.find((k) => k.id === 'rahu-kaal');
   return make(
     tone,
     [`आज का दिन कुल मिलाकर ${tone === 'good' ? 'अच्छा' : tone === 'mixed' ? 'सामान्य' : 'सँभलकर चलने वाला'} है।`, `Overall today is ${tone === 'good' ? 'good' : tone === 'mixed' ? 'average' : 'a day for care'}.`],
     [`पंचांग की ${total} में से ${good} बातें अच्छी हैं${weak > 0 ? ` और ${weak} कमज़ोर` : ''}।`, `${good} of ${total} Panchang factors are good${weak > 0 ? ` and ${weak} weak` : ''}.`],
     [
-      `${best ? `ज़रूरी काम ${clock(best.startMinutes)} से ${clock(best.endMinutes)} के बीच करें। ` : ''}${avoid ? `${clock(avoid.startMinutes)} से ${clock(avoid.endMinutes)} तक नया काम शुरू न करें।` : 'दिन की योजना सामान्य रखें।'}`,
-      `${best ? `Do important work between ${clock(best.startMinutes)} and ${clock(best.endMinutes)}. ` : ''}${avoid ? `Do not start new work from ${clock(avoid.startMinutes)} to ${clock(avoid.endMinutes)}.` : 'Plan the day as usual.'}`,
+      `${best ? `ज़रूरी काम ${clock(best.startMinutes)} से ${clock(best.endMinutes)} के बीच करें। ` : ''}${avoid ? `${clock(avoid.startMinutes)} से ${clock(avoid.endMinutes)} तक नया काम शुरू न करें।` : ''}`,
+      `${best ? `Do important work between ${clock(best.startMinutes)} and ${clock(best.endMinutes)}. ` : ''}${avoid ? `Do not start new work from ${clock(avoid.startMinutes)} to ${clock(avoid.endMinutes)}.` : ''}`,
     ]
   );
 }
@@ -2001,7 +1696,7 @@ export function plainGemstone(
     'mixed',
     ['यह रत्न आपकी कुंडली की पहली पसंद नहीं है।', 'This stone is not a first choice for your chart.'],
     ['इसे न पहनने से कोई नुकसान नहीं है।', 'You lose nothing by not wearing it.'],
-    PLANET_HABIT[key]
+    NONE
   );
 }
 
@@ -2068,7 +1763,8 @@ export function plainDream(
 /** शेयर मैसेज में जोड़ने वाली पंक्तियाँ। */
 export function plainShareLines(r: PlainReading | null | undefined, isEn = false): string[] {
   if (!r) return [];
-  return isEn
-    ? ['', 'In simple words:', r.meaningEn, `Effect: ${r.effectEn}`, `What to do: ${r.actionEn}`]
-    : ['', 'आसान भाषा में:', r.meaningHi, `असर: ${r.effectHi}`, `क्या करें: ${r.actionHi}`];
+  const rows: [string, string][] = isEn
+    ? [['', r.meaningEn], ['Effect: ', r.effectEn], ['What to do: ', r.actionEn]]
+    : [['', r.meaningHi], ['असर: ', r.effectHi], ['क्या करें: ', r.actionHi]];
+  return ['', isEn ? 'In simple words:' : 'आसान भाषा में:', ...rows.filter(([, t]) => t).map(([k, t]) => k + t)];
 }

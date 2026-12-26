@@ -1,6 +1,7 @@
 import * as Astronomy from 'astronomy-engine';
 import { getPlanetApparentTropicalLon } from './highPrecisionEphemeris';
 import { cityAtUtc } from './cityTime';
+import { grahanFal } from './bookRules';
 import { attachGrahanPlain, attachVakriPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
@@ -212,13 +213,9 @@ function evaluateGrahanCatalogCore(
 
     const houseFromMoon = ((rashiIndex - natalMoonRashi + 12) % 12) + 1;
 
-    // Classical Grahan Phal from Janma Rashi: 3, 6, 10, 11 = Shubh; 2, 5, 7, 9 = Madhyam; 1, 4, 8, 12 = Sanyam/Kashtakari
-    let personalTone: 'shubh' | 'madhyam' | 'sanyam' = 'madhyam';
-    if ([3, 6, 10, 11].includes(houseFromMoon)) {
-      personalTone = 'shubh';
-    } else if ([1, 4, 8, 12].includes(houseFromMoon)) {
-      personalTone = 'sanyam';
-    }
+    // धर्मसिन्धु: 3, 6, 10, 11 शुभ; 2, 5, 7, 9 मध्यम; बाकी अशुभ। न दिखने वाले ग्रहण का दोष नहीं (पीयूषधारा 4.6)
+    const personalTone: 'shubh' | 'madhyam' | 'sanyam' =
+      !sutakApplicable ? 'madhyam' : [3, 6, 10, 11].includes(houseFromMoon) ? 'shubh' : [2, 5, 7, 9].includes(houseFromMoon) ? 'madhyam' : 'sanyam';
 
     const daysUntil = Math.round(
       (peakDate.getTime() - referenceDate.getTime()) / 86400000
@@ -235,33 +232,16 @@ function evaluateGrahanCatalogCore(
       year: 'numeric',
     });
 
-    const personalLabelHi =
-      personalTone === 'shubh'
-        ? `आपकी राशि से ${houseFromMoon}वां भाव · शुभ फल`
-        : personalTone === 'madhyam'
-          ? `आपकी राशि से ${houseFromMoon}वां भाव · मध्यम फल`
-          : `आपकी राशि से ${houseFromMoon}वां भाव · संयम व जप आवश्यक`;
-
-    const personalLabelEn =
-      personalTone === 'shubh'
-        ? `House ${houseFromMoon} from Moon · Favorable`
-        : personalTone === 'madhyam'
-          ? `House ${houseFromMoon} from Moon · Neutral`
-          : `House ${houseFromMoon} from Moon · Mindful Caution`;
-
-    const personalGuidanceHi =
-      personalTone === 'shubh'
-        ? 'यह ग्रहण आपकी जन्म राशि के लिए लाभ व प्रगति का सूचक है; ग्रहण काल में इष्ट मंत्र स्मरण विशेष सिद्धि देगा।'
-        : personalTone === 'madhyam'
-          ? 'मिश्रित परिणाम रहेंगे—महत्वपूर्ण निर्णयों को ग्रहण समाप्त होने के पश्चात लेना उत्तम रहेगा।'
-          : 'चूंकि यह ग्रहण आपकी चन्द्र राशि के संवेदनशील भाव (1/4/8/12) में घटित हो रहा है, अतः सीधे दर्शन से बचें, शांत रहें और ग्रहण के बाद स्नान व अन्न दान करें।';
-
-    const personalGuidanceEn =
-      personalTone === 'shubh'
-        ? 'Occurs in an upachaya house from your Moon sign—favorable for spiritual clarity, mantra chanting, and fresh resolve.'
-        : personalTone === 'madhyam'
-          ? 'Balanced impact on your Moon chart—pause non-essential decisions until eclipse completion.'
-          : 'Occurs across a sensitive axis from your Moon sign—prefer quiet meditation, rest, and charity afterward.';
+    const fal = grahanFal(houseFromMoon);
+    const word = { shubh: ['शुभ', 'good'], madhyam: ['मध्यम', 'medium'], sanyam: ['अशुभ', 'inauspicious'] }[personalTone];
+    const personalLabelHi = sutakApplicable ? `आपकी राशि से ${houseFromMoon}वाँ स्थान · ${word[0]}` : 'यहाँ फल लागू नहीं';
+    const personalLabelEn = sutakApplicable ? `Place ${houseFromMoon} from your Moon sign · ${word[1]}` : 'No result applies here';
+    const personalGuidanceHi = sutakApplicable
+      ? `${fal.hi} इसका असर छह महीने तक माना जाता है।`
+      : 'जो ग्रहण आपके शहर में नहीं दिखता, उसका फल नहीं माना जाता।';
+    const personalGuidanceEn = sutakApplicable
+      ? `${fal.en} The effect is counted for six months.`
+      : 'An eclipse not seen in your city is given no result.';
 
     return {
       ...item,
@@ -287,10 +267,7 @@ function evaluateGrahanCatalogCore(
       personalLabelEn,
       personalGuidanceHi,
       personalGuidanceEn,
-      mantraHi:
-        item.kind === 'surya'
-          ? 'ॐ घृणि सूर्याय नमः · आदित्य हृदय स्तोत्र'
-          : 'ॐ नमः शिवाय · महामृत्युंजय मंत्र',
+      mantraHi: personalTone === 'sanyam' ? 'शान्ति: गायत्री आदि का जप और शक्ति के अनुसार दान' : '',
     };
   });
 }
@@ -300,58 +277,36 @@ const VAKRI_TRACKED_PLANETS: {
   nameHi: string;
   nameEn: string;
   symbol: string;
-  guidanceHi: string;
-  guidanceEn: string;
 }[] = [
   {
     key: 'mercury',
     nameHi: 'बुध',
     nameEn: 'Mercury',
     symbol: '☿',
-    guidanceHi:
-      'अनुबंध, यात्रा टिकट, डिजिटल डेटा बैकअप और संवाद में दोहराव/पुनरीक्षण आवश्यक होता है।',
-    guidanceEn:
-      'Double-check contracts, travel schedules, digital backups, and clear communication.',
   },
   {
     key: 'venus',
     nameHi: 'शुक्र',
     nameEn: 'Venus',
     symbol: '♀',
-    guidanceHi:
-      'संबंधों, कलात्मक प्रोजेक्ट और वित्तीय खर्चों के पुनः मूल्यांकन का समय—आवेगपूर्ण खरीदारी टालें।',
-    guidanceEn:
-      'Time to revisit relationship values and creative priorities; delay impulse luxury buys.',
   },
   {
     key: 'mars',
     nameHi: 'मंगल',
     nameEn: 'Mars',
     symbol: '♂',
-    guidanceHi:
-      'अंदरूनी ऊर्जा व धैर्य की परीक्षा—अधूरे कार्यों को पूरा करने पर ध्यान दें, विवादों से बचें।',
-    guidanceEn:
-      'Redirect drive toward finishing pending work rather than forcing new confrontations.',
   },
   {
     key: 'jupiter',
     nameHi: 'बृहस्पति',
     nameEn: 'Jupiter',
     symbol: '♃',
-    guidanceHi:
-      'गहन स्वाध्याय, गुरु-उपदेश के मनन और पुरानी योजनाओं को परिपक्व करने का उत्तम काल।',
-    guidanceEn:
-      'Ideal window for deep study, revisiting wisdom, and refining long-term growth plans.',
   },
   {
     key: 'saturn',
     nameHi: 'शनि',
     nameEn: 'Saturn',
     symbol: '♄',
-    guidanceHi:
-      'कर्म-संशोधन, अनुशासन और जीवन की आधारशिला को मजबूत करने का समय—धीमी प्रगति स्थायी होगी।',
-    guidanceEn:
-      'Audit commitments and strengthen foundational structures; steady patience pays off.',
   },
 ];
 
@@ -488,8 +443,8 @@ function scanVakriRetrogradeWindowsCore(
             nakshatraNameHi: midPlanet.nakshatraNameHi,
             natalHouseFromLagna,
             natalHouseFromMoon,
-            guidanceHi: spec.guidanceHi,
-            guidanceEn: spec.guidanceEn,
+            guidanceHi: 'वक्री ग्रह को उच्च के ग्रह जैसा बलवान माना जाता है (फलदीपिका 9.20)।',
+            guidanceEn: 'A retrograde planet is held to be as strong as an exalted one (Phaladeepika 9.20).',
           });
         }
         inRetro = false;

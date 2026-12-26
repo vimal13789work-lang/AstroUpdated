@@ -630,26 +630,17 @@ export const AshtakavargaBenchmarkReport: React.FC = () => {
               perspective === 'moon'
                 ? selectedChandraHouse.savBindus
                 : selectedLagnaHouse.savBindus;
-            const activeBavVal = activeBavRow
-              ? activeBavRow.bindusByHouse[selectedLagnaHouse.houseNumber - 1]
-              : 4;
             const houseGuide = getAshtakavargaHouseGuide(
               activeHouseNumber,
-              activeSavVal,
-              isBavMode,
-              activeBavVal
+              activeSavVal
             );
             return (
               <div className="rounded border border-light-tertiary/30 dark:border-dark-tertiary/30 bg-light-tertiary/6 dark:bg-dark-tertiary/10 p-3 flex flex-col gap-1 text-body-sm">
                 <span className="font-title text-title-sm text-light-tertiary dark:text-dark-tertiary">
-                  दैनिक जीवन में उपयोग
+                  इस भाव का मतलब
                 </span>
                 <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                   {houseGuide.plainMeaningHi}
-                </p>
-                <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-                  <strong>दैनिक कदम: </strong>
-                  {houseGuide.dailyLifeStepHi}
                 </p>
               </div>
             );

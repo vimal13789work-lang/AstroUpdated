@@ -110,7 +110,8 @@ test('Yoga results come with a book and invented remedies stay out', () => {
   for (let i = 0; i < 300; i++) {
     const k = chart(i);
     for (const y of analyzeKundaliYogas(k).yogas) {
-      assert.ok(y.plain?.effectHi && y.plain.effectEn, y.id);
+      if (y.present) assert.ok(y.plain?.effectHi && y.plain.effectEn, y.id);
+      assert.equal(y.plain?.actionHi, '');
       for (const key of y.present ? (y.plainKeys ?? []) : []) if (YOGA_RULES.find((r) => r.id === y.id)?.plain?.states?.[key]) seen.add(key);
     }
     for (const d of calculateKundaliDoshas(k).items) assert.ok(!invented.test(d.explanationHi + d.remedyHi), d.id);

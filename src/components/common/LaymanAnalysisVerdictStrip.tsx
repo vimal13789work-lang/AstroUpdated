@@ -3,6 +3,7 @@ import { useAppSettings } from '../../context/AppSettingsContext';
 import { useToast } from '../../context/ToastContext';
 import type { LaymanVerdictBundle } from '../../lib/lalKitabDeepEngine';
 import { formatDigits } from '../../lib/numeralUtils';
+import { isHidden } from '../../data/unverifiedFeatures';
 import { SmallResultPill } from './SmallResultPill';
 
 interface LaymanAnalysisVerdictStripProps {
@@ -237,6 +238,7 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
       </div>
 
       {/* Deep Life Impact & Deficiency Diagnostics Toggle Button */}
+      {!isHidden('daily-guide') && (
       <button
         type="button"
         onClick={() => setShowDeepImpact((prev: boolean) => !prev)}
@@ -263,6 +265,7 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
           </span>
         </div>
       </button>
+      )}
 
       {/* Deep Impact & Risk Diagnostics Panel */}
       {showDeepImpact && (

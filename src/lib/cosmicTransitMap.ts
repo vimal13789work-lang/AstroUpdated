@@ -78,6 +78,8 @@ export interface HouseIngressEvent {
   shortLabelHi: string;
   fromHouse: number;
   toHouse: number;
+  /** जन्म चन्द्र से; गोचर का फल इसी से */
+  moonHouse: number;
   rashiNameHi: string;
   rashiNameEn: string;
   savBindus: number;
@@ -538,6 +540,7 @@ function buildCosmicTransitMapDataCore(params: {
           shortLabelHi: days[i].shortLabelHi,
           fromHouse: prevHouse,
           toHouse: house,
+          moonHouse: ((rashiIndex - natalMoonRashiIdx + 12) % 12) + 1,
           rashiNameHi: RASHI_NAMES_HI[rashiIndex],
           rashiNameEn: RASHI_NAMES_EN[rashiIndex],
           savBindus,

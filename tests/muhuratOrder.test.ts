@@ -3,9 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { INDIAN_CITIES } from '../src/data/indianCities';
 import { computeLiveWindowCountdown } from '../src/lib/dailyTimingIntelligence';
+import { cleanPart } from '../src/lib/timeWindows';
 import { isHidden } from '../src/data/unverifiedFeatures';
 import { lagnaPurity } from '../src/lib/muhuratShuddhi';
-import { VISHA_GHATI, calculateVedicPanchang, inspectMomentOfDay } from '../src/lib/vedicPanchang';
+import { type TimeWindow, VARA_DOSHA_TO, VISHA_GHATI, varaDoshaPart, calculateVedicPanchang, inspectMomentOfDay } from '../src/lib/vedicPanchang';
 import { balaOrder, compareInOrder, moonStrength, skyAt, taraStrength, tithiStrength } from '../src/lib/muhuratRules';
 import { findMultiPersonMuhurats } from '../src/lib/multiPersonMuhurat';
 import { planBestUpcomingMuhurats } from '../src/lib/muhuratPlanner';
@@ -148,4 +149,26 @@ test('A good time inside a barred time is never called the next good muhurta', (
       if (w) assert.ok(!p.ashubhKaals.some((k) => k.quality === 'ashubh' && k.startMinutes < w.endMinutes && k.endMinutes > w.startMinutes));
     }
   }
+});
+
+test('Weekday faults: Sunday kulika 14, kalavela 8, kantaka 6 of 16; Yamaghanta always inside Yamaganda', () => {
+  const [kulika, kalavela, kantaka] = VARA_DOSHA_TO.map(([, , to]) => [0, 1, 2, 3, 4, 5, 6].map((w) => varaDoshaPart(w, to)));
+  assert.deepEqual(kulika, [14, 12, 10, 8, 6, 4, 2]);
+  assert.deepEqual(kalavela, [8, 6, 4, 2, 14, 12, 10]);
+  assert.deepEqual(kantaka, [6, 4, 2, 14, 12, 10, 8]);
+  for (let d = 0; d < 7; d++) {
+    const p = calculateVedicPanchang(new Date(2026, 11, 27 + d), city);
+    const part = varaDoshaPart(p.weekdayIndex, 4);
+    const day = p.sunsetMinutes - p.sunriseMinutes;
+    const yama = p.ashubhKaals.find((k) => k.id === 'yamaganda')!;
+    assert.ok(p.sunriseMinutes + ((part - 1) / 16) * day >= yama.startMinutes - 1 && p.sunriseMinutes + (part / 16) * day <= yama.endMinutes + 1);
+    for (const id of ['kulika', 'kalavela', 'kantaka', 'ardhayama']) assert.ok(p.ashubhKaals.some((k) => k.id === id), id);
+  }
+});
+
+test('cleanPart keeps the longest free piece', () => {
+  const w = (a: number, b: number) => ({ startMinutes: a, endMinutes: b }) as TimeWindow;
+  assert.deepEqual(cleanPart(w(700, 750), [w(690, 715)]), w(715, 750));
+  assert.equal(cleanPart(w(700, 750), [w(690, 730)]), null);
+  assert.deepEqual(cleanPart(w(700, 750), []), w(700, 750));
 });

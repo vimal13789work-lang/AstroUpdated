@@ -647,14 +647,12 @@ export const PrintPlainSummaryPage: React.FC<
               {isEn ? titleEn : titleHi}
             </div>
             <p>{isEn ? reading.meaningEn : reading.meaningHi}</p>
-            <p>
-              <strong>{isEn ? 'Effect on you: ' : 'आप पर असर: '}</strong>
-              {isEn ? reading.effectEn : reading.effectHi}
-            </p>
-            <p>
-              <strong>{isEn ? 'What to do: ' : 'क्या करें: '}</strong>
-              {isEn ? reading.actionEn : reading.actionHi}
-            </p>
+            {([
+              [isEn ? 'Result: ' : 'फल: ', isEn ? reading.effectEn : reading.effectHi],
+              [isEn ? 'What to do: ' : 'क्या करें: ', isEn ? reading.actionEn : reading.actionHi],
+            ] as const).map(([label, text]) => text && (
+              <p key={label}><strong>{label}</strong>{text}</p>
+            ))}
           </div>
         ))}
       </div>

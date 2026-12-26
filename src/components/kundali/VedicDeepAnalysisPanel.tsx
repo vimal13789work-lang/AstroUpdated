@@ -6,7 +6,7 @@ import {
   buildKundaliSectionDeepAnalysis,
   type KundaliDeepSectionId,
 } from '../../lib/kundaliDeepAnalysis';
-import { getDashaDailyAdvice, getPlanetPlainGuide } from '../../lib/plainLanguageGuidance';
+import { getPlanetPlainGuide } from '../../lib/plainLanguageGuidance';
 import { RASHI_NAMES_HI, type PlanetKey } from '../../lib/vedicKundali';
 
 export interface VedicDeepAnalysisPanelProps {
@@ -268,7 +268,7 @@ export const VedicDeepAnalysisPanel: React.FC<VedicDeepAnalysisPanelProps> = ({
               </div>
 
               {(() => {
-                const dashaAdvice = getDashaDailyAdvice(dasha.activeMahadasha.planet.key);
+                const dashaAdvice = getPlanetPlainGuide(dasha.activeMahadasha.planet.key);
                 return (
                   <div className="rounded border border-light-tertiary/30 dark:border-dark-tertiary/30 bg-light-tertiary/6 dark:bg-dark-tertiary/10 p-3 flex flex-col gap-1 text-body-sm">
                     <span className="font-title text-title-sm text-light-tertiary dark:text-dark-tertiary">
@@ -276,10 +276,6 @@ export const VedicDeepAnalysisPanel: React.FC<VedicDeepAnalysisPanelProps> = ({
                     </span>
                     <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                       {dashaAdvice.plainMeaningHi}
-                    </p>
-                    <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-                      <strong>दैनिक अभ्यास: </strong>
-                      {dashaAdvice.dailyLifeStepHi}
                     </p>
                   </div>
                 );
@@ -458,7 +454,7 @@ export const VedicDeepAnalysisPanel: React.FC<VedicDeepAnalysisPanelProps> = ({
                       {g.toneLabelHi}
                     </span>
                     <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug pt-0.5 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40">
-                      {getPlanetPlainGuide(g.key).dailyLifeStepHi}
+                      {getPlanetPlainGuide(g.key).plainMeaningHi}
                     </p>
                   </div>
                 ))}

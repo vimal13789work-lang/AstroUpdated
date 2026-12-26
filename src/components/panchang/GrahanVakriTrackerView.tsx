@@ -280,9 +280,12 @@ export const GrahanVakriTrackerView: React.FC<GrahanVakriTrackerViewProps> = ({
                     <div className={`text-xs font-bold ${toneClass}`}>
                       {isEn ? ev.personalLabelEn : ev.personalLabelHi}
                     </div>
-                    <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-                      {isEn ? ev.personalGuidanceEn : ev.personalGuidanceHi}
-                    </p>
+                    {ev.sutakApplicable && (
+                      <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+                        {isEn ? 'Four yamas before a solar eclipse and three before a lunar one; for children and the old, one yama.' : 'सूतक सूर्य ग्रहण से चार याम और चन्द्र ग्रहण से तीन याम पहले; बच्चों और बुज़ुर्गों के लिए एक याम।'}{' '}
+                        {isEn ? ev.personalGuidanceEn : ev.personalGuidanceHi}
+                      </p>
+                    )}
                     <PlainMeaning reading={ev.plain} />
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <span className="text-[11px] font-medium text-light-primary dark:text-dark-primary">

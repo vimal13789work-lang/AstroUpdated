@@ -15,7 +15,8 @@ export type UnverifiedId =
   | 'deep-analysis' | 'sandhi-remedies' | 'home-remedies' | 'daily-mantras' | 'learn-chart' | 'number-colors'
   | 'own-scores' | 'graha-power' | 'planet-mantras'
   | 'choghadiya' | 'amrit-kaal' | 'instant-advisor' | 'hanuman-jyotish' | 'khala-yoga'
-  | 'guhya-own' | 'dream-own' | 'vastu-lagna' | 'yantra-mudra';
+  | 'guhya-own' | 'dream-own' | 'vastu-lagna' | 'yantra-mudra'
+  | 'body-chart' | 'number-extra' | 'sky-advice';
 
 export interface UnverifiedFeature {
   id: UnverifiedId;
@@ -204,6 +205,15 @@ export const UNVERIFIED_FEATURES: UnverifiedFeature[] = [
   f('hanuman-jyotish', 'other', 'हनुमान ज्योतिष (28 सवाल)', 'Hanuman Jyotish (28 questions)',
     'रणधीर और खेमराज के दो संस्करण मिले, पर यात्रा वाले चक्र में "राम" के खाने पर दोनों उलटी बात कहते हैं।', 'Two editions were found, Randhir and Khemraj, but they say opposite things for the "Rama" cell of the travel chart.',
     'तीसरे प्रकाशक का हनुमान ज्योतिष, यात्रा वाले चक्र का पन्ना', 'Hanuman Jyotish from a third publisher, the page with the travel chart'),
+  f('body-chart', 'kundali', 'कुंडली से हाथ, अंगूठे और चेहरे का मेल', 'Matching palm, thumb and face with the chart',
+    'हाथ और चेहरे के लक्षणों के फल किताब से हैं, पर किस ग्रह से रेखा या चेहरा कैसा होगा, यह किसी ग्रंथ में नहीं मिला। प्रतिशत और शरीर के इशारे भी ऐप के अपने हैं।', 'The results of palm and face signs are from books, but no text was found that derives the shape of a line or face from a planet. The percentages and body hints are the app’s own.',
+    'ग्रह से हाथ की रेखा या चेहरे की बनावट बताने वाला श्लोक', 'A verse that gives the shape of lines or face from the planets'),
+  f('number-extra', 'other', 'लो-शू ग्रिड, निजी साल, मोबाइल और गाड़ी नंबर', 'Lo Shu grid, personal year, phone and vehicle numbers',
+    'कीरो की Book of Numbers में घर का नंबर चुनने की सलाह है, पर लो-शू ग्रिड, नौ साल का चक्र, मोबाइल या गाड़ी का नंबर नहीं।', 'Cheiro’s Book of Numbers advises on house numbers, but not on the Lo Shu grid, the nine-year cycle, phones or vehicles.',
+    'इन तीनों के नियम वाली किताब, पन्ना संख्या सहित', 'A book with rules for these, with page numbers'),
+  f('sky-advice', 'other', '3D आकाश की "क्या करें" सलाह', 'The 3D sky’s “what to do” advice',
+    'दृष्टि, अंश और ग्रहों की जगह गणित से हैं, पर हर दृष्टि पर लिखा असर, सावधानी और उपाय ऐप का अपना है।', 'Aspects, degrees and positions are calculated, but the effect, precaution and remedy written for each aspect are the app’s own.',
+    'हर दृष्टि का अलग फल और उपाय बताने वाला ग्रंथ', 'A text giving the result and remedy of each aspect'),
   f('guhya-own', 'other', 'इन्द्रजाल और दर्पण विद्या', 'Indrajal and Darpan Vidya',
     'श्लोक में नाम या भाव है, पर अभ्यास का तरीका ऐप का अपना है।', 'The verses give a name or a meaning, but the practice is the app’s own.',
     'अभ्यास की विधि वाला श्लोक', 'A verse that gives the method'),

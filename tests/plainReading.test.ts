@@ -84,7 +84,8 @@ import { buildDailyPanchangShareText } from '../src/lib/panchangShareFormatter';
 import { plainDream, plainGemstone, plainPanchangDay, plainRudraksha } from '../src/lib/plainReading';
 import { readAiPlain } from '../server/app';
 
-import { autoPlain, attachDoshPlain, attachYogaPlain, attachConsensusPlain, withPlain } from '../src/lib/plainReading';
+import { gocharAny, grahanFal, munthaFal } from '../src/lib/bookRules';
+import { plainShareLines, autoPlain, attachDoshPlain, attachYogaPlain, attachConsensusPlain, withPlain } from '../src/lib/plainReading';
 import { buildCombinedVerdict } from '../src/lib/combinedVerdict';
 import { loadBodyScans } from '../src/lib/bodyScans';
 import { saveHandPhotoReading } from '../src/lib/handPhotoEngine';
@@ -109,6 +110,9 @@ function check(label: string, r: PlainReading | undefined, strict = true) {
   assert.ok(r, `${label}: plain meaning missing`);
   for (const [k, v] of Object.entries(r)) {
     if (k === 'auto') continue;
+    // असर और सलाह तभी जब ग्रंथ में हो: दोनों भाषाओं में साथ खाली या साथ भरे
+    const pair = k.startsWith('effect') ? [r.effectHi, r.effectEn] : k.startsWith('action') ? [r.actionHi, r.actionEn] : null;
+    if (pair && pair.every((x) => x === '')) continue;
     assert.ok(typeof v === 'string' && v.trim().length > 3, `${label}.${k} is empty`);
     assert.ok(!/undefined|NaN|\[object/.test(v), `${label}.${k}: ${v}`);
   }
@@ -257,6 +261,31 @@ test('Every engine returns its own everyday-language meaning', () => {
   });
 });
 
+test('Advice with no book behind it does not come back on open pages', () => {
+  const p = setup(0);
+  const own = /कसरत|शॉर्टकट|मोबाइल|दो बार जाँच|मन थोड़ा भटक|फ़िज़ूल खर्च|दस तक गिनें/;
+  const year = calculateVarshaphal(p.kundali, 2026, DELHI, NOW).plain!;
+  const dasha = buildComprehensiveDashaAnalysis(p.dasha, p.kundali).plain!;
+  const yogas = p.yogasReport.yogas.map((y) => y.plain!);
+  for (const r of [year, dasha, ...yogas]) {
+    assert.equal(r.actionHi, '');
+    assert.ok(!own.test(r.meaningHi + r.effectHi));
+  }
+  assert.equal(year.effectHi, munthaFal(calculateVarshaphal(p.kundali, 2026, DELHI, NOW).muntha.houseInVarsha).hi);
+  assert.deepEqual(plainShareLines({ ...year, effectHi: '', actionHi: '' }), ['', 'आसान भाषा में:', year.meaningHi]);
+});
+
+test('Eclipse results are from the birth sign and only when the eclipse is seen', () => {
+  for (const g of evaluateGrahanCatalog(NOW, DELHI, setup(0).kundali)) {
+    if (g.daysUntil < 0) continue;
+    if (!g.sutakApplicable) assert.equal(g.plain!.tone, 'mixed');
+    else assert.equal(g.plain!.effectHi, grahanFal(g.natalHouseFromMoon).hi);
+  }
+  assert.equal(gocharAny('rahu', 3).tone, 'good');
+  assert.equal(gocharAny('rahu', 8).tone, 'care');
+  assert.equal(gocharAny('ketu', 6).hi, gocharAny('saturn', 6).hi);
+});
+
 test('When an engine result changes, the everyday meaning changes with it', () => {
   const [d, t] = BIRTHS[0];
   const k = calculateVedicKundali({ name: 'P', birthDateStr: d, birthTimeStr: t, city: DELHI });
@@ -266,7 +295,6 @@ test('When an engine result changes, the everyday meaning changes with it', () =
   assert.equal(high?.tone, 'good');
   assert.equal(low?.tone, 'care');
   assert.notEqual(high?.meaningHi, low?.meaningHi);
-  assert.notEqual(high?.actionHi, low?.actionHi);
 
   const timing = evaluateKundaliGocharTiming({
     nativeChart: k, panchang: calculateVedicPanchang(NOW, DELHI), selectedDate: NOW, city: DELHI, activityId: 'purchase_flat', horizon: 'week',
@@ -514,7 +542,8 @@ test('All 22 shastras come from one hub, follow the kundali, and feed the combin
   // जन्म विवरण बदले तो साँस (जो सिर्फ़ समय से चलती है) छोड़कर हर शास्त्र बदले
   SHASTRAS.forEach((s, k) => {
     const seen = new Set(lists.map((l) => l[k].technicalHi + l[k].plain.meaningHi)).size;
-    if (s.id === 'prana') assert.equal(seen, 1, s.id);
+    // हाथ, अंगूठा और चेहरा फ़ोटो से पढ़े जाते हैं; कुंडली से मेल का कोई ग्रंथ नहीं
+    if (['prana', 'palm', 'thumb', 'face'].includes(s.id)) assert.equal(seen, 1, s.id);
     else assert.ok(seen > 1, `${s.id} does not follow the kundali`);
   });
   const p = setup(0);

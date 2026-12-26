@@ -41,6 +41,9 @@ const DashaForecastRemediesCard = lazyNamed(() => import('../kundali/DashaForeca
 const ElementGunaPanel = lazyNamed(() => import('../kundali/ElementGunaPanel').then((m) => m.ElementGunaPanel));
 const BirthTimeRectificationView = lazyNamed(() => import('../kundali/BirthTimeRectificationView').then((m) => m.BirthTimeRectificationView));
 const ReverseChartCard = lazyNamed(() => import('../common/ReverseChartCard').then((m) => m.ReverseChartCard));
+const BodyChartCard = lazyNamed(() => import('../common/BodyChartCard').then((m) => m.BodyChartCard));
+const NumerologyCalculatorWorkspaceView = lazyNamed(() => import('../bhavishya/NumerologyCalculatorWorkspaceView').then((m) => m.NumerologyCalculatorWorkspaceView));
+const LiveOrreryTransitView = lazyNamed(() => import('../kundali/LiveOrreryTransitView').then((m) => m.LiveOrreryTransitView));
 const InstantActionAdvisorCard = lazyNamed(() => import('../panchang/InstantActionAdvisorCard').then((m) => m.InstantActionAdvisorCard));
 const PrashnavaliView = lazyNamed(() => import('../bhakti/PrashnavaliView').then((m) => m.PrashnavaliView));
 const YantraMudraStudioView = lazyNamed(() => import('../bhakti/YantraMudraStudioView').then((m) => m.YantraMudraStudioView));
@@ -220,6 +223,12 @@ const FeatureBody: React.FC<Props & { id: UnverifiedId }> = (p) => {
     }
     case 'number-colors':
       return <TextCards rows={Object.values(ANK_PLANET_TABLE).map((r) => ({ key: String(r.num), title: isEn ? `Number ${r.num}` : `अंक ${r.num} · ${r.planetHi}`, body: isEn ? r.luckyColorsEn : r.luckyColorsHi }))} />;
+    case 'body-chart':
+      return <div className="flex flex-col gap-4"><BodyChartCard group="palm" /><BodyChartCard group="thumb" /><BodyChartCard group="face" /></div>;
+    case 'number-extra':
+      return <NumerologyCalculatorWorkspaceView extraOnly selectedDate={selectedDate} languageMode={languageMode} onJumpToKundaliSubView={noop} />;
+    case 'sky-advice':
+      return <LiveOrreryTransitView showAdvice panchang={panchang} selectedDate={selectedDate} onSelectDate={p.onSelectDate} />;
     case 'guhya-own':
       return <TextCards rows={GUHYA_DISCIPLINES.filter((g) => isGuhyaHidden(g.id)).map((g) => ({ key: g.id, title: isEn ? g.titleEn : g.titleHi, body: isEn ? g.originEn : g.originHi, note: isEn ? g.safePracticeEn : g.safePracticeHi }))} />;
     case 'dream-own':

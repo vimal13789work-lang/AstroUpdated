@@ -1,6 +1,7 @@
 import { RASHI_NAMES_EN } from './jyotishCore';
 import { attachPlannedMuhuratPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
+import { cleanPart } from './timeWindows';
 import { WORK_DAYS, type WorkDays, balaOrder, compareInOrder, moonStrength, skyAt, taraStrength, yogaOk } from './muhuratRules';
 import { type LagnaWork, type NatalRef, type PureWindow, pureLagnaWindows } from './muhuratShuddhi';
 import { GENERAL_SHUBH_TITHIS, VYAPAR_NAKSHATRAS, clampTo, limbSegments } from './vedicMuhuratCalendar';
@@ -145,15 +146,6 @@ function formatDateKey(d: Date): string {
   ).padStart(2, '0')}`;
 }
 
-function overlapsAshubh(
-  win: TimeWindow,
-  ashubhList: TimeWindow[]
-): boolean {
-  return ashubhList.some(
-    (a) => win.startMinutes < a.endMinutes && win.endMinutes > a.startMinutes
-  );
-}
-
 /** उस दिन के वे टुकड़े जिनमें लग्न शुद्ध है और तिथि, नक्षत्र, योग बीच में नहीं बदलते */
 function pureWindowsOf(p: PanchangData, category: MuhuratDecisionCategory, natal: NatalRef): PureWindow[] {
   const work = LAGNA_WORK[category];
@@ -197,7 +189,8 @@ function planBestUpcomingMuhuratsCore(params: {
     const inAbhijit = (a: number, b: number) => Boolean(abhijit && a < abhijit.endMinutes && b > abhijit.startMinutes);
     const pureList = pureWindowsOf(p, category, natal);
     // उस दिन शुद्ध लग्न न मिले तो अभिजित दिखता है, साफ़ लिखकर कि लग्न शुद्ध नहीं
-    const spare = abhijit && pureList.length === 0 && !overlapsAshubh(abhijit, p.ashubhKaals) ? [abhijit] : [];
+    const spareWin = abhijit && pureList.length === 0 ? cleanPart(abhijit, p.ashubhKaals.filter((k) => k.quality !== 'samanya')) : null;
+    const spare = spareWin ? [spareWin] : [];
 
     for (const win of [...pureList, ...spare]) {
       const pure = 'lagnaHi' in win ? win : null;

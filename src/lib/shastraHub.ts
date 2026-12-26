@@ -131,6 +131,13 @@ const asked = (what: readonly [string, string], c: ShastraContext): Out => ({
 const bodyDef = (id: 'palm' | 'thumb' | 'face', nameHi: string, nameEn: string, path: string, evidence: ShastraDef['evidence']): ShastraDef => ({
   id, nameHi, nameEn, basis: 'photo', path, evidence,
   read: (c) => {
+    if (isHidden('body-chart')) {
+      const done = Boolean(c.bodyScans?.[id]);
+      return {
+        technicalHi: done ? 'आपकी फ़ोटो जाँची जा चुकी है' : 'अभी फ़ोटो नहीं दी', technicalEn: done ? 'Your photo has been read' : 'No photo yet',
+        plain: say('mixed', ['इसका फल आपकी फ़ोटो से बनता है, जन्म कुंडली से नहीं।', '', ''], ['This is read from your photo, not from your birth chart.', '', '']),
+      };
+    }
     const g = buildBodyChart(c.kundali, c.bodyScans).groups.find((x) => x.id === id)!;
     const t = g.traits[0];
     return {
@@ -177,8 +184,8 @@ export const SHASTRAS: ShastraDef[] = [
       return {
         technicalHi: `जन्म नक्षत्र ${c.kundali.avakahada.janmaNakshatraHi}; भाव 10 का उप-स्वामी ${cusp.subLordHi}`,
         technicalEn: `Birth star ${c.kundali.avakahada.janmaNakshatraHi}; house 10 sub-lord ${cusp.subLordHi}`,
-        plain: say('mixed', ['यह तरीका बताता है कि कोई काम बनेगा या अटकेगा।', 'नौकरी, पैसा, शादी और घर, हर हिस्से में इसका अलग असर गिना गया है।', 'जिस हिस्से में यह ‘कमज़ोर’ हो, वहाँ जल्दी न करें।'],
-          ['This method shows whether a matter is likely to work out.', 'Its effect is counted separately for each area of life.', 'Do not rush where it is weak.']),
+        plain: say('mixed', ['यह तरीका बताता है कि कोई काम बनेगा या अटकेगा।', 'हर घर का उत्तर उसके उप-स्वामी से पढ़ा जाता है।', ''],
+          ['This method shows whether a matter is likely to work out.', 'Each house is read through its sub-lord.', '']),
       };
     },
     evidence: (area, _c, r) => {
@@ -222,8 +229,8 @@ export const SHASTRAS: ShastraDef[] = [
         technicalHi: `मूलांक ${a.mulank}, भाग्यांक ${a.bhagyank}, नामांक ${a.nameNumber}${WORDS ? '' : `, मेल ${a.harmonyScore}%`}`,
         technicalEn: `Driver ${a.mulank}, destiny ${a.bhagyank}, name ${a.nameNumber}${WORDS ? '' : `, harmony ${a.harmonyScore}%`}`,
         plain: say(tone,
-          [`आपकी जन्म तारीख और नाम के अंक आपस में ${tone === 'good' ? 'अच्छे मिलते हैं' : tone === 'mixed' ? 'ठीक-ठाक मिलते हैं' : 'कम मिलते हैं'}।`, tone === 'care' ? 'एक काम में दो मन रह सकते हैं और फ़ैसले में देर लग सकती है।' : 'जो ठानते हैं, उसमें स्वभाव भी साथ देता है।', tone === 'care' ? 'एक समय में एक ही लक्ष्य रखें।' : 'ज़रूरी काम अपने अच्छे अंक वाली तारीख पर रखें।'],
-          [`Your birth and name numbers ${tone === 'good' ? 'match well' : tone === 'mixed' ? 'match fairly' : 'match little'}.`, tone === 'care' ? 'You may feel pulled two ways and decide slowly.' : 'Your nature supports what you decide.', tone === 'care' ? 'Keep one goal at a time.' : 'Use dates of your good number for key work.']),
+          [`आपकी जन्म तारीख और नाम के अंक आपस में ${tone === 'good' ? 'अच्छे मिलते हैं' : tone === 'mixed' ? 'ठीक-ठाक मिलते हैं' : 'कम मिलते हैं'}।`, '', 'कीरो ज़रूरी काम अपने जन्म अंक वाली तारीख पर रखने को कहते हैं।'],
+          [`Your birth and name numbers ${tone === 'good' ? 'match well' : tone === 'mixed' ? 'match fairly' : 'match little'}.`, '', 'Cheiro advises keeping key work on dates of your birth number.']),
       };
     },
     evidence: (_a, _c, r) => {
@@ -267,8 +274,8 @@ export const SHASTRAS: ShastraDef[] = [
       const top = Math.max(a.vataScore, a.pittaScore, a.kaphaScore);
       return {
         technicalHi: doshaOrder(a, false), technicalEn: doshaOrder(a, true),
-        plain: say(top <= 45 ? 'good' : 'mixed', [`आपके शरीर का स्वभाव ‘${a.dominantDoshaHi.split(' (')[0]}’ की तरफ़ माना जाता है।`, top <= 45 ? 'तीनों तत्व काफ़ी बराबर हैं।' : 'एक तत्व ज़्यादा है, इसलिए खाने और नींद का ध्यान ज़्यादा काम आएगा।', 'समय पर खाएँ और सोएँ; तकलीफ़ हो तो डॉक्टर को दिखाएँ।'],
-          ['Your body type leans to one of the three classic types.', top <= 45 ? 'The three are fairly even.' : 'One is stronger, so regular food and sleep help more.', 'Eat and sleep on time; see a doctor if unwell.']),
+        plain: say(top <= 45 ? 'good' : 'mixed', [`आपके शरीर का स्वभाव ‘${a.dominantDoshaHi.split(' (')[0]}’ की तरफ़ माना जाता है।`, top <= 45 ? 'तीनों काफ़ी बराबर हैं।' : '', 'तकलीफ़ हो तो डॉक्टर को दिखाएँ।'],
+          ['Your body type leans to one of the three classic types.', top <= 45 ? 'The three are fairly even.' : '', 'See a doctor if unwell.']),
       };
     },
     evidence: (area, _c, r) => {
@@ -368,8 +375,8 @@ export const SHASTRAS: ShastraDef[] = [
       const s = computeDailyRealTimeSync(c.nowMinutes ?? 720, c.panchang);
       return {
         technicalHi: `${s.activeSwaraHi}, ${s.timeFormatted}`, technicalEn: `${s.activeSwaraEn}, ${s.timeFormatted}`,
-        plain: say('mixed', ['शिव स्वरोदय के अनुसार साँस हर घंटे बदलती है; सूर्योदय का स्वर तिथि से तय होता है।', 'यह उसी क्रम का अंदाज़ा है; असल में कौन-सी नाक से साँस चल रही है, खुद देख लें।', 'ज़रूरी काम से पहले दो मिनट धीमी साँस लें।'],
-          ['Shiva Swarodaya says the breath changes every hour, starting at sunrise from a side set by the tithi.', 'This is that order, an estimate; check your own breath.', 'Breathe slowly for two minutes before key work.']),
+        plain: say('mixed', ['शिव स्वरोदय के अनुसार साँस हर घंटे बदलती है; सूर्योदय का स्वर तिथि से तय होता है।', 'यह उसी क्रम का अंदाज़ा है; असल में कौन-सी नाक से साँस चल रही है, खुद देख लें।', ''],
+          ['Shiva Swarodaya says the breath changes every hour, starting at sunrise from a side set by the tithi.', 'This is that order, an estimate; check your own breath.', '']),
       };
     },
   },
@@ -401,18 +408,7 @@ export const SHASTRAS: ShastraDef[] = [
   { id: 'guhya', nameHi: 'गुह्य विद्या', nameEn: 'Guhya Vidya', basis: 'question', path: '/bhavishya/guhya', read: (c) => asked(['साधना और नियम', 'practice and discipline'], c) },
   {
     id: 'swapna', nameHi: 'स्वप्न शास्त्र', nameEn: 'Swapna Shastra', basis: 'question', path: '/mann/swapna',
-    read: (c, r) => {
-      const moon = c.kundali.planets.find((p) => p.key === 'moon')!;
-      const s = strengthOf(r, 'moon');
-      const twelfth = c.kundali.planets.filter((p) => p.house === 12).map((p) => p.nameHi);
-      const tone = band(s, 62, 42);
-      return {
-        technicalHi: `चन्द्र भाव ${moon.house} (${moon.rashiNameHi}) में${WORDS ? '' : `, बल ${s}%`}; भाव 12 में ${twelfth.join(', ') || 'कोई ग्रह नहीं'}`,
-        technicalEn: `Moon in house ${moon.house} (${moon.rashiNameHi})${WORDS ? '' : `, strength ${s}%`}; house 12: ${twelfth.join(', ') || 'empty'}`,
-        plain: say(tone, [`सपनों का ग्रह चन्द्र माना जाता है, और आपका चन्द्र ${tone === 'good' ? 'मज़बूत' : tone === 'mixed' ? 'बीच का' : 'कमज़ोर'} है।`, tone === 'good' ? 'सपने साफ़ याद रह सकते हैं।' : 'सपनों में दिन की चिंता ज़्यादा दिख सकती है।', 'सपना लिखकर उसका मतलब पेज पर देखें; उससे डरें नहीं।'],
-          [`The Moon rules dreams, and yours is ${tone === 'good' ? 'strong' : tone === 'mixed' ? 'medium' : 'weak'}.`, tone === 'good' ? 'You may remember dreams clearly.' : 'Daily worries may show up in dreams.', 'Note the dream and read its meaning; do not fear it.']),
-      };
-    },
+    read: (c) => asked(['देखे हुए सपने', 'the dream you saw'], c),
   },
 ];
 

@@ -52,9 +52,6 @@ import { evaluateAllShastrasForTimeSpan } from '../src/lib/allShastraTimeSpanEng
 import {
   getPlanetPlainGuide,
   getAshtakavargaHouseGuide,
-  getDashaDailyAdvice,
-  getYogaOrDoshaDailyNote,
-  getGunaMilanDailyGuide,
 } from '../src/lib/plainLanguageGuidance';
 import { createApiApp } from '../server/app';
 
@@ -712,37 +709,10 @@ test('13. All-Shastra Time-Span plain-language verdict fields & plainLanguageGui
   const planets = ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn', 'rahu', 'ketu'] as const;
   for (const pk of planets) {
     const pGuide = getPlanetPlainGuide(pk);
-    const dGuide = getDashaDailyAdvice(pk);
     assert.ok(pGuide.plainMeaningHi.length > 10 && pGuide.plainMeaningEn.length > 10);
-    assert.ok(pGuide.dailyLifeStepHi.length > 10 && pGuide.dailyLifeStepEn.length > 10);
-    assert.ok(dGuide.plainMeaningHi.length > 10 && dGuide.dailyLifeStepEn.length > 10);
   }
 
-  for (const [house, sav, bavMode, bav] of [
-    [1, 34, false, 4],
-    [7, 27, false, 4],
-    [12, 22, false, 4],
-    [10, 29, true, 6],
-    [8, 25, true, 2],
-  ] as const) {
-    const hGuide = getAshtakavargaHouseGuide(house, sav, bavMode, bav);
-    assert.ok(hGuide.plainMeaningHi.length > 10 && hGuide.plainMeaningEn.length > 10);
-    assert.ok(hGuide.dailyLifeStepHi.length > 10 && hGuide.dailyLifeStepEn.length > 10);
-  }
-
-  const yogaGuide = getYogaOrDoshaDailyNote(false, 'गजकेसरी योग');
-  const doshaGuide = getYogaOrDoshaDailyNote(true, 'मंगल दोष');
-  assert.ok(yogaGuide.plainMeaningHi.includes('गजकेसरी') && yogaGuide.dailyLifeStepEn.length > 10);
-  assert.ok(doshaGuide.plainMeaningHi.includes('मंगल') && doshaGuide.dailyLifeStepHi.length > 10);
-
-  for (const [pts, compat] of [
-    [29, true],
-    [21, true],
-    [14, false],
-  ] as const) {
-    const milanGuide = getGunaMilanDailyGuide(pts, compat);
-    assert.ok(milanGuide.plainMeaningHi.length > 10 && milanGuide.plainMeaningEn.length > 10);
-    assert.ok(milanGuide.dailyLifeStepHi.length > 10 && milanGuide.dailyLifeStepEn.length > 10);
-  }
+  // पाराशर 72.6: 30 से ज़्यादा अच्छा, 25 से 30 मध्यम, 25 से कम कमज़ोर
+  for (const [sav, word] of [[31, 'बढ़ता'], [30, 'मध्यम'], [25, 'मध्यम'], [24, 'घटता']] as const) assert.ok(getAshtakavargaHouseGuide(7, sav).plainMeaningHi.includes(word), String(sav));
 });
 

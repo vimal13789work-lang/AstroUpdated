@@ -10,6 +10,7 @@ import { moonStrength, skyAt } from './muhuratRules';
 import { dayNumberAndColor } from './bhavishyaVidyaEngine';
 import type { KundaliData } from './vedicKundali';
 import type { PanchangData, TimeWindow } from './vedicPanchang';
+import { cleanPart } from './timeWindows';
 import { formatTimeShortHi } from './vedicPanchang';
 
 export interface TarabalaResult {
@@ -240,9 +241,9 @@ export function computeLiveWindowCountdown(
   const choghRes = findWindowAndRemaining(allChogh, nowMinutes);
 
   const upcomingShubh = panchang.shubhMuhurats
-    .filter((w) => w.endMinutes > nowMinutes)
     // वर्जित समय में पड़ने वाला मुहूर्त 'अगला शुभ' न कहलाए
-    .filter((w) => !panchang.ashubhKaals.some((k) => k.quality === 'ashubh' && k.startMinutes < w.endMinutes && k.endMinutes > w.startMinutes))
+    .flatMap((w) => cleanPart(w, panchang.ashubhKaals.filter((k) => k.quality === 'ashubh')) ?? [])
+    .filter((w) => w.endMinutes > nowMinutes)
     .sort((a, b) => a.startMinutes - b.startMinutes)[0] ?? null;
 
   const minutesToNextShubh = upcomingShubh
@@ -314,9 +315,9 @@ export function buildKaryaAkaryaChecklist(
   const bad = panchang.ashubhKaals.filter((w) => w.quality === 'ashubh' && !(pb.bhadraSafe && w.id.startsWith('bhadra')));
   const abhijit = panchang.shubhMuhurats.find((w) => w.id === 'abhijit');
   if (abhijit && abhijit.quality !== 'samanya') {
-    const clash = bad.find((w) => w.startMinutes < abhijit.endMinutes && w.endMinutes > abhijit.startMinutes);
-    if (clash) say(false, `आज अभिजित (${time(abhijit)}) ${clash.nameHi} में पड़ता है, इसलिए उसे शुभ न गिनें।`, `Abhijit (${time(abhijit)}) falls inside a barred time today, so do not count it as good.`);
-    else say(true, `अभिजित (${time(abhijit)}) शुभ है; इसमें दक्षिण की यात्रा न करें।`, `Abhijit (${time(abhijit)}) is good; do not travel south in it.`);
+    const clean = cleanPart(abhijit, bad);
+    if (clean) say(true, `अभिजित (${time(clean)}) शुभ है; इसमें दक्षिण की यात्रा न करें।`, `Abhijit (${time(clean)}) is good; do not travel south in it.`);
+    else say(false, `आज अभिजित (${time(abhijit)}) वर्जित समय में पड़ता है, इसलिए उसे शुभ न गिनें।`, `Abhijit (${time(abhijit)}) falls inside a barred time today, so do not count it as good.`);
   }
   for (const id of ['rahu-kaal', 'bhadra-1']) {
     const w = bad.find((x) => x.id === id);

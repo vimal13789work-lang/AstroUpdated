@@ -52,10 +52,10 @@ export function collectKundaliPlainItems(params: {
   const turning = isHidden('life-events') ? [] : generateLifeEventsPrediction(kundali, dasha, date).turningPoints;
   if (!isHidden('all-shastra')) push('combined', 'सब मिलाकर नतीजा', 'All results combined', all.plain);
   if (!isHidden('all-shastra')) all.areas.forEach((a) => push(`area-${a.id}`, a.titleHi, a.titleEn, a.plain));
-  push('body', 'शरीर और कुंडली का मेल', 'Body and chart', all.body.plain);
+  if (!isHidden('body-chart')) push('body', 'शरीर और कुंडली का मेल', 'Body and chart', all.body.plain);
   if (!isHidden('behaviour-hub')) push('nature', 'आपका स्वभाव', 'Your nature', computeNatalBehaviourProfile(kundali).plain);
   if (!isHidden('graha-power')) push('power', 'आपकी ताकत और कमज़ोरी', 'Strength and weakness', calculateKundaliGrahaPowerReport(kundali).plain);
-  if (!isHidden('dasha-psychology')) push('dasha', 'अभी का दौर', 'Your current phase', buildComprehensiveDashaAnalysis(dasha, kundali).plain);
+  push('dasha', 'अभी का दौर', 'Your current phase', buildComprehensiveDashaAnalysis(dasha, kundali).plain);
   push('year', `साल ${date.getFullYear()}`, `Year ${date.getFullYear()}`, calculateVarshaphal(kundali, date.getFullYear(), kundali.city, date).plain);
   turning
     .filter((t) => t.status !== 'past')
@@ -103,8 +103,9 @@ function layoutBox(ctx: CanvasRenderingContext2D, item: PlainReportItem, w: numb
   const inner = w - 48;
   ctx.font = `400 ${size}px ${SANS}`;
   const meaning = wrap(ctx, isEn ? r.meaningEn : r.meaningHi, inner);
-  const effect = wrap(ctx, `${isEn ? 'Effect on you: ' : 'आप पर असर: '}${isEn ? r.effectEn : r.effectHi}`, inner);
-  const action = wrap(ctx, `${isEn ? 'What to do: ' : 'क्या करें: '}${isEn ? r.actionEn : r.actionHi}`, inner);
+  const row = (label: string, text: string) => (text ? wrap(ctx, label + text, inner) : []);
+  const effect = row(isEn ? 'Result: ' : 'फल: ', isEn ? r.effectEn : r.effectHi);
+  const action = row(isEn ? 'What to do: ' : 'क्या करें: ', isEn ? r.actionEn : r.actionHi);
   const lh = Math.round(size * 1.5);
   const gap = Math.round(size * 0.35);
   const h = 22 + Math.round(size * 1.75) + (meaning.length + effect.length + action.length) * lh + gap * 2 + 12;
@@ -163,7 +164,7 @@ export function drawPlainItemGrid(
           ctx.fillText(line, x + 26, ty);
           ty += b.lh;
         }
-        ty += b.gap;
+        if (lines.length) ty += b.gap;
       }
     }
     y += rowH + rowGap;
@@ -186,7 +187,9 @@ export function drawPlainStrip(
   ctx.save();
   ctx.font = `400 ${size}px ${SANS}`;
   const meaning = wrap(ctx, isEn ? reading.meaningEn : reading.meaningHi, inner);
-  const action = wrap(ctx, `${isEn ? 'What to do: ' : 'क्या करें: '}${isEn ? reading.actionEn : reading.actionHi}`, inner);
+  // दो ही हिस्से की जगह है: सलाह न हो तो फल
+  const second = reading.actionHi ? [isEn ? 'What to do: ' : 'क्या करें: ', isEn ? reading.actionEn : reading.actionHi] : [isEn ? 'Result: ' : 'फल: ', isEn ? reading.effectEn : reading.effectHi];
+  const action = second[1] ? wrap(ctx, second.join(''), inner) : [];
   const h = 24 + 42 + (meaning.length + action.length) * lh + 18;
   if (draw) {
     const y = box.bottom - h;

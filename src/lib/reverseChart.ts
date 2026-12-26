@@ -7,7 +7,7 @@
 import type { BodyScans } from './bodyScans';
 import type { PlainReading } from './plainReading';
 import type { PlanetKey } from './vedicKundali';
-import { FORCE, PLANET_HABIT } from './plainReading';
+import { FORCE } from './plainReading';
 import { FACE_BY_PLANET, calculateChineseAstrology } from './bhavishyaVidyaEngine';
 
 export type GuessLevel = 'strong' | 'medium' | 'weak';
@@ -112,8 +112,8 @@ export function buildReverseChart(scans: BodyScans, birthYear?: number | null): 
         meaningEn: `${NAME[key][1]} may be ${LEVEL[level][1]}.`,
         effectHi: level === 'strong' ? `‘${f[0]}’ आपकी ताकत हो सकती है।` : level === 'medium' ? `‘${f[0]}’ का हाल सामान्य हो सकता है।` : `‘${f[0]}’ में ज़्यादा मेहनत लग सकती है।`,
         effectEn: level === 'strong' ? `${f[1]} may be your strength.` : level === 'medium' ? `${f[1]} may be average.` : `${f[1]} may need more effort.`,
-        actionHi: PLANET_HABIT[key][0],
-        actionEn: PLANET_HABIT[key][1],
+        actionHi: '',
+        actionEn: '',
       },
     }];
   }).sort((a, b) => b.v - a.v);
