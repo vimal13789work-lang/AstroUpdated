@@ -1,6 +1,7 @@
 import React from 'react';
 import type { KundaliData, KundaliPlanetPosition, PlanetKey } from '../../lib/vedicKundali';
 import { RASHI_NAMES_HI } from '../../lib/vedicKundali';
+import { DEG_RATIO, LAGNA_LABEL, layoutPlanets, NORTH, SOUTH_CELL, wholeDegree } from '../../lib/chartLayout';
 import type { AshtakootaItem } from '../../lib/ashtakootaMilan';
 
 export interface SimpleHouseCell {
@@ -16,6 +17,8 @@ export interface SimpleHouseCell {
     isRetrograde?: boolean;
     isCombust?: boolean;
     badge?: string;
+    /** राशि में अंश, 0 से 30 */
+    degree: number;
   }[];
 }
 
@@ -95,6 +98,16 @@ const NORTH_HOUSE_POSITIONS: Record<
   12: { rashiX: 263, rashiY: 74, textX: 263, textY: 46, polygon: '180,14 346,14 263,97' },
 };
 
+/** 100 के नाप से इस चक्र के 332 के नाप में */
+const NORTH_UNIT = 3.32;
+const at = (v: number) => 14 + v * NORTH_UNIT;
+
+/** ग्रह का रंग, दिन और रात दोनों में साफ़ */
+const PLANET_TEXT: Record<PlanetKey, string> = {
+  sun: 'fill-orange-800 dark:fill-orange-300', moon: 'fill-sky-800 dark:fill-sky-200', mars: 'fill-red-800 dark:fill-red-300', mercury: 'fill-emerald-800 dark:fill-emerald-300', jupiter: 'fill-amber-800 dark:fill-amber-200',
+  venus: 'fill-pink-800 dark:fill-pink-300', saturn: 'fill-indigo-800 dark:fill-indigo-200', rahu: 'fill-violet-800 dark:fill-violet-300', ketu: 'fill-teal-800 dark:fill-teal-300',
+};
+
 export const NorthIndianChartSvg: React.FC<{
   houses: SimpleHouseCell[];
   centerLabel?: string;
@@ -102,8 +115,11 @@ export const NorthIndianChartSvg: React.FC<{
   onSelectHouse?: (houseNumber: number) => void;
   useEnglish?: boolean;
   ariaLabel?: string;
+  /** सिर्फ़ D1 में: "लग्न 14°" */
+  lagnaDegree?: number;
 }> = ({
   houses,
+  lagnaDegree,
   centerLabel,
   selectedHouse = null,
   onSelectHouse,
@@ -179,24 +195,15 @@ export const NorthIndianChartSvg: React.FC<{
         const cell = byHouse.get(hNum);
         if (!cell) return null;
 
-        // Group planets into rows of max 2
-        const planetRows: (typeof cell.planets)[] = [];
-        for (let i = 0; i < cell.planets.length; i += 2) {
-          planetRows.push(cell.planets.slice(i, i + 2));
-        }
-
-        const startY =
-          planetRows.length === 1
-            ? pos.textY + 4
-            : planetRows.length === 2
-              ? pos.textY - 4
-              : pos.textY - 11;
+        const shape = NORTH[hNum - 1];
+        const items = cell.planets.map((p) => ({ label: `${useEnglish ? PLANET_SHORT_EN[p.key] : p.shortHi}${p.isRetrograde ? '*' : ''}${p.badge ?? ''}`, deg: wholeDegree(p.degree) }));
+        const spots = layoutPlanets(shape, items);
 
         return (
           <g key={`labels-${hNum}`} className="pointer-events-none">
             <text
-              x={pos.rashiX}
-              y={pos.rashiY}
+              x={at(shape.num[0])}
+              y={at(shape.num[1])}
               textAnchor="middle"
               dominantBaseline="central"
               className="fill-amber-900/70 dark:fill-amber-200/70 font-mono tabular-nums text-[10px] font-bold"
@@ -205,38 +212,23 @@ export const NorthIndianChartSvg: React.FC<{
             </text>
             {hNum === 1 && (
               <text
-                x={180}
-                y={64}
+                x={at(LAGNA_LABEL[0])}
+                y={at(LAGNA_LABEL[1]) + 5}
                 textAnchor="middle"
-                className="fill-amber-600 dark:fill-amber-400 font-headline text-[9.5px] font-extrabold uppercase tracking-wider"
+                className="fill-amber-700 dark:fill-amber-300 font-headline text-[13px] font-bold"
               >
-                {useEnglish ? 'Asc' : 'लग्न'}
+                {useEnglish ? 'Asc' : 'लग्न'}{lagnaDegree === undefined ? '' : ` ${wholeDegree(lagnaDegree)}`}
               </text>
             )}
-            {planetRows.map((rowPlanets, idx) => (
-              <text
-                key={idx}
-                x={pos.textX}
-                y={startY + idx * 14}
-                textAnchor="middle"
-                className="font-mono tabular-nums text-[11px] font-bold"
-              >
-                {rowPlanets.map((p, pIdx) => {
-                  const label = `${useEnglish ? PLANET_SHORT_EN[p.key] : p.shortHi}${p.isRetrograde ? '*' : ''}${p.badge ?? ''}`;
-                  const color = PLANET_GEM_COLORS[p.key]?.light ?? '#D97706';
-                  return (
-                    <tspan
-                      key={p.key}
-                      dx={pIdx > 0 ? 5 : 0}
-                      fill={color}
-                      className="font-bold"
-                    >
-                      {label}
-                    </tspan>
-                  );
-                })}
-              </text>
-            ))}
+            {cell.planets.map((p, idx) => {
+              const size = spots[idx].size * NORTH_UNIT;
+              return (
+                <text key={`${p.key}${p.badge ?? ''}`} x={at(spots[idx].x)} y={at(spots[idx].y) + size * 0.32} textAnchor="middle" fontSize={size} className={PLANET_TEXT[p.key]} fontWeight="700">
+                  {items[idx].label}
+                  <tspan dx="1.6" fontSize={size * DEG_RATIO} fontWeight="600">{items[idx].deg}</tspan>
+                </text>
+              );
+            })}
           </g>
         );
       })}
@@ -335,10 +327,9 @@ export const SouthIndianChartSvg: React.FC<{
           ? RASHI_SHORT_EN[rashiIndex].slice(0, 3)
           : RASHI_NAMES_HI[rashiIndex];
 
-        const planetLabels = (cell?.planets ?? []).map((p) => {
-          const base = useEnglish ? PLANET_SHORT_EN[p.key] : p.shortHi;
-          return `${base}${p.isRetrograde ? '*' : ''}`;
-        });
+        const items = (cell?.planets ?? []).map((p) => ({ label: `${useEnglish ? PLANET_SHORT_EN[p.key] : p.shortHi}${p.isRetrograde ? '*' : ''}${p.badge ?? ''}`, deg: wholeDegree(p.degree) }));
+        const spots = layoutPlanets(SOUTH_CELL, items);
+        const unit = cellW / 25;
 
         return (
           <g
@@ -387,65 +378,15 @@ export const SouthIndianChartSvg: React.FC<{
                 {isLagna ? (useEnglish ? 'Asc' : 'ल') : `H${cell.houseNumber}`}
               </text>
             )}
-            {cell && cell.planets.length > 0 && (
-              <>
-                <text
-                  x={x + cellW / 2}
-                  y={y + cellW / 2 + 2}
-                  textAnchor="middle"
-                  className="font-mono tabular-nums text-[11px] font-bold"
-                >
-                  {cell.planets.slice(0, 2).map((p, pIdx) => (
-                    <tspan
-                      key={p.key}
-                      dx={pIdx > 0 ? 4 : 0}
-                      fill={PLANET_GEM_COLORS[p.key]?.light ?? '#D97706'}
-                      className="font-bold"
-                    >
-                      {`${useEnglish ? PLANET_SHORT_EN[p.key] : p.shortHi}${p.isRetrograde ? '*' : ''}`}
-                    </tspan>
-                  ))}
+            {cell?.planets.map((p, idx) => {
+              const planetSize = spots[idx].size * unit;
+              return (
+                <text key={`${p.key}${p.badge ?? ''}`} x={x + spots[idx].x * unit} y={y + spots[idx].y * unit + planetSize * 0.32} textAnchor="middle" fontSize={planetSize} className={PLANET_TEXT[p.key]} fontWeight="700">
+                  {items[idx].label}
+                  <tspan dx="1.6" fontSize={planetSize * DEG_RATIO} fontWeight="600">{items[idx].deg}</tspan>
                 </text>
-                {cell.planets.length > 2 && (
-                  <text
-                    x={x + cellW / 2}
-                    y={y + cellW / 2 + 16}
-                    textAnchor="middle"
-                    className="font-mono tabular-nums text-[11px] font-bold"
-                  >
-                    {cell.planets.slice(2, 4).map((p, pIdx) => (
-                      <tspan
-                        key={p.key}
-                        dx={pIdx > 0 ? 4 : 0}
-                        fill={PLANET_GEM_COLORS[p.key]?.light ?? '#D97706'}
-                        className="font-bold"
-                      >
-                        {`${useEnglish ? PLANET_SHORT_EN[p.key] : p.shortHi}${p.isRetrograde ? '*' : ''}`}
-                      </tspan>
-                    ))}
-                  </text>
-                )}
-                {cell.planets.length > 4 && (
-                  <text
-                    x={x + cellW / 2}
-                    y={y + cellW / 2 + 28}
-                    textAnchor="middle"
-                    className="font-mono tabular-nums text-[10px] font-bold"
-                  >
-                    {cell.planets.slice(4).map((p, pIdx) => (
-                      <tspan
-                        key={p.key}
-                        dx={pIdx > 0 ? 3 : 0}
-                        fill={PLANET_GEM_COLORS[p.key]?.light ?? '#D97706'}
-                        className="font-bold"
-                      >
-                        {`${useEnglish ? PLANET_SHORT_EN[p.key] : p.shortHi}${p.isRetrograde ? '*' : ''}`}
-                      </tspan>
-                    ))}
-                  </text>
-                )}
-              </>
-            )}
+              );
+            })}
           </g>
         );
       })}
@@ -503,14 +444,20 @@ export const SkyRashiChakraSvg: React.FC<{
     };
   };
 
-  // Prevent overlapping planet markers by offsetting tightly bunched longitudes radially
+  // पास-पास के ग्रह थोड़ा सरकाकर लिखे जाते हैं; असली जगह बाहर की छोटी रेखा बताती है
+  const GAP_DEG = 18;
   const sortedNatal = [...kundali.planets].sort((a, b) => a.siderealLon - b.siderealLon);
-  const natalCoords = sortedNatal.map((p, idx) => {
-    const prev = idx > 0 ? sortedNatal[idx - 1] : null;
-    const isClose = prev ? Math.abs(p.siderealLon - prev.siderealLon) < 11 : false;
-    const radius = isClose ? natalR - 14 : natalR;
-    return { planet: p, ...lonToXY(p.siderealLon, radius) };
-  });
+  const shown = sortedNatal.map((p) => p.siderealLon);
+  for (let pass = 0; pass < 80; pass++)
+    shown.forEach((_, k) => {
+      const n = (k + 1) % shown.length;
+      const apart = shown[n] + (n === 0 ? 360 : 0) - shown[k];
+      if (apart < GAP_DEG) {
+        shown[k] -= (GAP_DEG - apart) / 2;
+        shown[n] += (GAP_DEG - apart) / 2;
+      }
+    });
+  const natalCoords = sortedNatal.map((p, idx) => ({ planet: p, ...lonToXY(shown[idx], natalR), from: lonToXY(p.siderealLon, signR - 12), to: lonToXY(shown[idx], natalR + 13) }));
 
   const lagnaPtOuter = lonToXY(kundali.lagnaLon, outerR);
   const lagnaPtInner = lonToXY(kundali.lagnaLon, innerR);
@@ -603,7 +550,8 @@ export const SkyRashiChakraSvg: React.FC<{
           );
         })}
 
-      {/* Natal planets */}
+      {/* Natal planets: रेखाएँ पहले, ताकि ग्रह उनके ऊपर रहें */}
+      {natalCoords.map(({ planet, from, to }) => <line key={planet.key} x1={from.x} y1={from.y} x2={to.x} y2={to.y} className="stroke-light-secondary dark:stroke-dark-secondary" strokeWidth="1.2" />)}
       {natalCoords.map(({ planet, x, y }) => {
         const isPrimary = planet.key === 'sun' || planet.key === 'moon' || planet.key === 'jupiter';
         return (
@@ -611,7 +559,7 @@ export const SkyRashiChakraSvg: React.FC<{
             <circle
               cx={x}
               cy={y}
-              r="11"
+              r="15.5"
               className={
                 isPrimary
                   ? 'fill-light-primary dark:fill-dark-primary'
@@ -621,16 +569,16 @@ export const SkyRashiChakraSvg: React.FC<{
             />
             <text
               x={x}
-              y={y}
+              y={y - 1.5}
               textAnchor="middle"
-              dominantBaseline="central"
-              className={`font-mono tabular-nums text-[10px] font-semibold ${
+              className={`text-[11px] font-bold ${
                 isPrimary
                   ? 'fill-light-on-primary dark:fill-dark-on-primary'
                   : 'fill-light-on-surface dark:fill-dark-on-surface'
               }`}
             >
               {useEnglish ? PLANET_SHORT_EN[planet.key] : planet.shortHi}
+              <tspan x={x} dy="12" fontSize="9" fontWeight="600">{wholeDegree(planet.degreeInRashi)}</tspan>
             </text>
           </g>
         );

@@ -171,6 +171,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
           shortHi: p.shortHi,
           nameHi: p.nameHi,
           symbol: p.symbol,
+          degree: p.degreeInRashi,
           isRetrograde: p.isRetrograde,
         })),
       })),
@@ -917,6 +918,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                 centerLabel={`${targetYear}`}
                 useEnglish={isEn}
                 ariaLabel={`Varshaphal chart for ${targetYear}`}
+                lagnaDegree={varshaphal.varshaKundali.lagnaDegreeInRashi}
               />
               <div className="flex flex-col gap-gutter-sm text-body-sm">
                 <PlainMeaning reading={varshaphal.plain} />

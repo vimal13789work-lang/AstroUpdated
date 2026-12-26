@@ -35,7 +35,7 @@ export const ProKundali: React.FC<{ date: Date; city: CityLocation; onGo: (p: Pa
       const rashi = (first + i) % 12;
       return {
         rashiNumber: rashi + 1,
-        planets: source.filter((p) => (view === 'navamsha' ? p.navamshaRashiIndex : p.rashiIndex) === rashi).map((p) => ({ key: p.key, shortHi: p.shortHi, retro: p.isRetrograde })),
+        planets: source.filter((p) => (view === 'navamsha' ? p.navamshaRashiIndex : p.rashiIndex) === rashi).map((p) => ({ key: p.key, shortHi: p.shortHi, retro: p.isRetrograde, degree: p.degreeInRashi })),
       };
     });
   }, [view, first, sky, kundali]);
@@ -51,6 +51,8 @@ export const ProKundali: React.FC<{ date: Date; city: CityLocation; onGo: (p: Pa
   const gochar = useMemo(() => (view === 'gochar' ? gocharFrom(moon, sky).map((r) => r.fal) : []), [view, moon, sky]);
   const houseTitle = say(`${HOUSE_WORD[house]} भाव, ${rashiName(here.rashiNumber - 1)}`, `House ${house}, ${rashiName(here.rashiNumber - 1)}`);
 
+  const source = view === 'gochar' ? sky.planets : kundali.planets;
+  const degreeOf = (k: PlanetKey) => num(source.find((p) => p.key === k)!.degreeFormatted);
   const lines = here.planets.map((p) => {
     if (view === 'gochar') {
       const fal = gochar.find((g) => g.planet === p.key);
@@ -90,8 +92,15 @@ export const ProKundali: React.FC<{ date: Date; city: CityLocation; onGo: (p: Pa
         </Panel>
       )}
       <Pills<View> label={say('चक्र', 'Chart')} value={view} onChange={setView} items={[{ id: 'lagna', label: say('लग्न', 'Lagna') }, { id: 'navamsha', label: say('नवांश', 'Navamsha') }, { id: 'gochar', label: say('गोचर', 'Transit') }]} />
-      <HouseChart houses={houses} active={house} onPick={(h) => setChosen({ view, id: `${kundali.birthDateStr}${kundali.birthTimeStr}`, house: h })} label={say('कुंडली चक्र, कोई भाव छुएँ', 'Chart, tap a house')} />
-      {houses.some((h) => h.planets.some((p) => p.retro && p.key !== 'rahu' && p.key !== 'ketu')) && <p className="-mt-1 text-center text-base text-text">{say('* वक्री ग्रह', '* Retrograde')}</p>}
+      <HouseChart houses={houses} active={house} onPick={(h) => setChosen({ view, id: `${kundali.birthDateStr}${kundali.birthTimeStr}`, house: h })} label={say('कुंडली चक्र, कोई भाव छुएँ', 'Chart, tap a house')} lagnaDegree={view === 'lagna' ? kundali.lagnaDegreeInRashi : undefined} />
+      <p className="-mt-1 text-center text-base leading-snug text-dim">
+        {view === 'navamsha'
+          ? say('अंश जन्म कुंडली (D1) के हैं।', 'Degrees are from the birth chart (D1).')
+          : view === 'gochar'
+            ? say('अंश उस दिन के सूर्योदय के हैं।', 'Degrees are at sunrise that day.')
+            : say('ग्रह के साथ उसका अंश लिखा है।', 'Each planet is shown with its degree.')}
+        {houses.some((h) => h.planets.some((p) => p.retro && p.key !== 'rahu' && p.key !== 'ketu')) && say(' * वक्री ग्रह', ' * Retrograde')}
+      </p>
       <section aria-live="polite" className="rounded-2xl border border-line bg-sheet px-4 py-3.5 text-text">
         <h2 className="text-xl font-bold leading-snug">{houseTitle}</h2>
         {view === 'gochar' && <p className="text-base">{say('चन्द्र राशि से गिनती', 'Counted from the Moon sign')}</p>}
@@ -99,7 +108,7 @@ export const ProKundali: React.FC<{ date: Date; city: CityLocation; onGo: (p: Pa
           {lines.map((l) => (
             <li key={l.key}>
               <button type="button" disabled={!l.open} onClick={l.open ?? undefined} className="flex min-h-[52px] w-full items-center gap-2.5 rounded-xl text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun">
-                <span className="w-[70px] shrink-0 text-lg font-bold">{planetName(l.key)}</span>
+                <span className="w-[72px] shrink-0 text-lg font-bold leading-snug">{planetName(l.key)}<span className="block text-[0.9375rem] font-medium text-dim">{degreeOf(l.key)}</span></span>
                 <span className="min-w-0 flex-1 text-base leading-snug">{l.text}</span>
                 {l.tone && <ToneTag tone={l.tone} />}
               </button>

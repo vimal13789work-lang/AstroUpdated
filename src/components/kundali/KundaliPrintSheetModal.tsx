@@ -136,6 +136,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
           shortHi: p.shortHi,
           nameHi: p.nameHi,
           symbol: p.symbol,
+          degree: p.degreeInRashi,
           isRetrograde: p.isRetrograde,
           isCombust: p.isCombust,
         })),
@@ -155,6 +156,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
           shortHi: p.shortHi,
           nameHi: p.nameHi,
           symbol: p.symbol,
+          degree: p.degreeInRashi,
           isRetrograde: p.isRetrograde,
           badge: p.rashiIndex === p.navamshaRashiIndex ? '★' : undefined,
         })),
@@ -638,6 +640,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
                   centerLabel="D1"
                   useEnglish={isEn}
                   ariaLabel="Printable D1 Lagna Chart"
+                  lagnaDegree={kundali.lagnaDegreeInRashi}
                 />
               ) : (
                 <SouthIndianChartSvg

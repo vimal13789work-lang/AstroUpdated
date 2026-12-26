@@ -1,3 +1,4 @@
+import { DEG_RATIO, LAGNA_LABEL, layoutPlanets, NORTH, SOUTH_CELL, wholeDegree, type Region } from './chartLayout';
 import {
   DoshSeverity,
   KundaliData,
@@ -18,27 +19,6 @@ export const CONTENT_W = PAGE_W - MARGIN_X * 2;
 export const FONT_DISPLAY = '"Tiro Devanagari Hindi", "Anek Devanagari Variable", serif';
 export const FONT_SANS = '"Anek Devanagari Variable", sans-serif';
 export const FONT_MONO = '"IBM Plex Mono", monospace';
-
-// Authentic North Indian diamond geometry scaled to unit 0..400 box
-const NORTH_HOUSES: {
-  house: number;
-  points: [number, number][];
-  rashiPos: [number, number];
-  planetCenter: [number, number];
-}[] = [
-  { house: 1, points: [[200, 0], [300, 100], [200, 200], [100, 100]], rashiPos: [200, 176], planetCenter: [200, 96] },
-  { house: 2, points: [[0, 0], [200, 0], [100, 100]], rashiPos: [100, 82], planetCenter: [100, 38] },
-  { house: 3, points: [[0, 0], [100, 100], [0, 200]], rashiPos: [78, 104], planetCenter: [36, 102] },
-  { house: 4, points: [[100, 100], [200, 200], [100, 300], [0, 200]], rashiPos: [176, 204], planetCenter: [96, 200] },
-  { house: 5, points: [[0, 200], [100, 300], [0, 400]], rashiPos: [78, 304], planetCenter: [36, 302] },
-  { house: 6, points: [[0, 400], [100, 300], [200, 400]], rashiPos: [100, 326], planetCenter: [100, 366] },
-  { house: 7, points: [[200, 200], [300, 300], [200, 400], [100, 300]], rashiPos: [200, 228], planetCenter: [200, 304] },
-  { house: 8, points: [[200, 400], [300, 300], [400, 400]], rashiPos: [300, 326], planetCenter: [300, 366] },
-  { house: 9, points: [[400, 200], [400, 400], [300, 300]], rashiPos: [322, 304], planetCenter: [364, 302] },
-  { house: 10, points: [[300, 100], [400, 200], [300, 300], [200, 200]], rashiPos: [224, 204], planetCenter: [304, 200] },
-  { house: 11, points: [[400, 0], [400, 200], [300, 100]], rashiPos: [322, 104], planetCenter: [364, 102] },
-  { house: 12, points: [[200, 0], [400, 0], [300, 100]], rashiPos: [300, 82], planetCenter: [300, 38] },
-];
 
 const SOUTH_CELLS: { rashiIndex: number; col: number; row: number }[] = [
   { rashiIndex: 11, col: 0, row: 0 },
@@ -61,13 +41,28 @@ function formatTag(p: KundaliPlanetPosition): string {
   return `${p.shortHi}${retro}${mark}`;
 }
 
-function splitTags(planets: KundaliPlanetPosition[], perRow = 2): string[] {
-  const tags = planets.map(formatTag);
-  const out: string[] = [];
-  for (let i = 0; i < tags.length; i += perRow) {
-    out.push(tags.slice(i, i + perRow).join(' '));
-  }
-  return out;
+/** ग्रह और उसका अंश, जगह और आकार chartLayout.ts से; unit = 100 के नाप की एक इकाई कितने पिक्सल */
+function drawPlanets(ctx: CanvasRenderingContext2D, planets: KundaliPlanetPosition[], region: Region, x0: number, y0: number, unit: number) {
+  const items = planets.map((p) => ({ label: formatTag(p), deg: wholeDegree(p.degreeInRashi) }));
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  layoutPlanets(region, items).forEach((s, i) => {
+    const size = s.size * unit;
+    const nameFont = `600 ${size.toFixed(1)}px ${FONT_SANS}`;
+    const degFont = `600 ${(size * DEG_RATIO).toFixed(1)}px ${FONT_SANS}`;
+    ctx.font = nameFont;
+    const nameW = ctx.measureText(items[i].label).width;
+    ctx.font = degFont;
+    const degW = ctx.measureText(items[i].deg).width;
+    const x = x0 + s.x * unit - (nameW + 0.5 * unit + degW) / 2;
+    const y = y0 + s.y * unit + size * 0.32;
+    ctx.fillStyle = '#1C1814';
+    ctx.font = nameFont;
+    ctx.fillText(items[i].label, x, y);
+    ctx.fillStyle = '#5A4F43';
+    ctx.font = degFont;
+    ctx.fillText(items[i].deg, x + nameW + 0.5 * unit, y);
+  });
 }
 
 export function drawRoundedRect(
@@ -144,9 +139,12 @@ export function drawNorthIndianChart(
     rashiNumber: number;
     planets: KundaliPlanetPosition[];
   }[],
-  topLabel: string
+  topLabel: string,
+  /** सिर्फ़ D1 में: लग्न का अंश */
+  lagnaDegree?: number
 ) {
   const scale = size / 400;
+  const unit = size / 100;
 
   ctx.save();
   ctx.fillStyle = '#FFFFFF';
@@ -155,52 +153,44 @@ export function drawNorthIndianChart(
   ctx.fillRect(originX, originY, size, size);
   ctx.strokeRect(originX, originY, size, size);
 
-  for (const poly of NORTH_HOUSES) {
-    const hObj = houses[poly.house - 1];
+  NORTH.forEach((poly, index) => {
+    const isFirst = index === 0;
+    const hObj = houses[index];
     ctx.beginPath();
-    poly.points.forEach(([px, py], i) => {
-      const sx = originX + px * scale;
-      const sy = originY + py * scale;
+    poly.poly.forEach(([px, py], i) => {
+      const sx = originX + px * unit;
+      const sy = originY + py * unit;
       if (i === 0) ctx.moveTo(sx, sy);
       else ctx.lineTo(sx, sy);
     });
     ctx.closePath();
-    ctx.fillStyle = poly.house === 1 ? '#FBF5F0' : '#FAF8F4';
+    ctx.fillStyle = isFirst ? '#FBF5F0' : '#FAF8F4';
     ctx.fill();
     ctx.strokeStyle = '#C8BCA8';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    if (poly.house === 1) {
+    if (isFirst) {
       ctx.fillStyle = '#B83B1D';
       ctx.font = `600 ${Math.round(13 * scale)}px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(topLabel, originX + 200 * scale, originY + 30 * scale);
+      ctx.fillText(lagnaDegree === undefined ? topLabel : `${topLabel} ${wholeDegree(lagnaDegree)}`, originX + LAGNA_LABEL[0] * unit, originY + LAGNA_LABEL[1] * unit);
     }
 
     // Rashi number
-    ctx.fillStyle = poly.house === 1 ? '#B83B1D' : '#7A6F62';
+    ctx.fillStyle = isFirst ? '#B83B1D' : '#7A6F62';
     ctx.font = `600 ${Math.round(13 * scale)}px ${FONT_MONO}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(
       String(hObj.rashiNumber),
-      originX + poly.rashiPos[0] * scale,
-      originY + poly.rashiPos[1] * scale
+      originX + poly.num[0] * unit,
+      originY + poly.num[1] * unit
     );
 
-    // Planets
-    const isDiamond = poly.house === 1 || poly.house === 4 || poly.house === 7 || poly.house === 10;
-    const rows = splitTags(hObj.planets, isDiamond ? 3 : 2);
-    const rowGap = 18 * scale;
-    const startY = originY + poly.planetCenter[1] * scale - ((rows.length - 1) * rowGap) / 2;
-    ctx.fillStyle = '#1C1814';
-    ctx.font = `600 ${Math.round(13.5 * scale)}px ${FONT_SANS}`;
-    rows.forEach((rStr, idx) => {
-      ctx.fillText(rStr, originX + poly.planetCenter[0] * scale, startY + idx * rowGap);
-    });
-  }
+    drawPlanets(ctx, hObj.planets, poly, originX, originY, unit);
+  });
 
   ctx.restore();
 }
@@ -273,14 +263,7 @@ export function drawSouthIndianChart(
     ctx.font = `500 11px ${FONT_MONO}`;
     ctx.fillText(`भा.${matched.houseNumber}`, x + cell - 8, y + 8);
 
-    const rows = splitTags(matched.planets, 2);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#1C1814';
-    ctx.font = `600 14.5px ${FONT_SANS}`;
-    rows.forEach((rStr, i) => {
-      ctx.fillText(rStr, x + cell / 2, y + cell * 0.5 + i * 20);
-    });
+    drawPlanets(ctx, matched.planets, SOUTH_CELL, x, y, cell / 25);
   }
 
   ctx.strokeStyle = '#B8A992';
@@ -302,7 +285,7 @@ export function getDignityColorHex(dignity: KundaliPlanetPosition['dignity']): s
   return '#645B50';
 }
 
-async function renderKundaliReportCanvas(
+export async function renderKundaliReportCanvas(
   kundali: KundaliData,
   chartStyle: KundaliExportChartStyle
 ): Promise<HTMLCanvasElement> {
@@ -456,7 +439,7 @@ async function renderKundaliReportCanvas(
 
   const svgY = chartsTopY + 34;
   if (chartStyle === 'north') {
-    drawNorthIndianChart(ctx, leftChartX, svgY, chartBoxSize, kundali.houses, 'लग्न');
+    drawNorthIndianChart(ctx, leftChartX, svgY, chartBoxSize, kundali.houses, 'लग्न', kundali.lagnaDegreeInRashi);
     drawNorthIndianChart(ctx, rightChartX, svgY, chartBoxSize, kundali.navamshaHouses, 'नवांश');
   } else {
     drawSouthIndianChart(
@@ -483,7 +466,7 @@ async function renderKundaliReportCanvas(
   ctx.fillStyle = '#645B50';
   ctx.font = `500 14px ${FONT_SANS}`;
   ctx.fillText(
-    'संकेत: सू=सूर्य, चं=चन्द्र, मं=मंगल, बु=बुध, गु=बृहस्पति, शु=शुक्र, श=शनि, रा=राहु, के=केतु  ·  (व) वक्री  ·  ↑ उच्च  ·  ↓ नीच',
+    'संकेत: सू=सूर्य, चं=चन्द्र, मं=मंगल, बु=बुध, गु=बृहस्पति, शु=शुक्र, श=शनि, रा=राहु, के=केतु  ·  (व) वक्री  ·  ↑ उच्च  ·  ↓ नीच  ·  अंश जन्म कुंडली के',
     PAGE_W / 2,
     svgY + chartBoxSize + 18
   );

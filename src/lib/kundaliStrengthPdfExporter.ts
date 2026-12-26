@@ -360,7 +360,8 @@ function renderPage1BirthChart(
         rashiNumber: h.rashiNumber,
         planets: h.planets,
       })),
-      'D1 लग्न'
+      'D1 लग्न',
+      kundali.lagnaDegreeInRashi
     );
     drawNorthIndianChart(
       ctx,

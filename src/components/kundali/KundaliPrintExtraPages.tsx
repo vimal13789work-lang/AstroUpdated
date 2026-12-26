@@ -49,6 +49,7 @@ export const PrintVargaJaiminiPage: React.FC<
         shortHi: p.planet.shortHi,
         nameHi: p.planet.nameHi,
         symbol: p.planet.symbol,
+        degree: p.planet.degreeInRashi,
         isRetrograde: p.planet.isRetrograde,
         isCombust: p.planet.isCombust,
         badge: p.shiftedFromD1House !== null ? '⇄' : undefined,

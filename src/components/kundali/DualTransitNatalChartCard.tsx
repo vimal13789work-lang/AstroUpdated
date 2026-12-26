@@ -71,6 +71,7 @@ export const DualTransitNatalChartCard: React.FC = () => {
             shortHi: np.shortHi,
             nameHi: np.nameHi,
             symbol: np.symbol,
+            degree: np.degreeInRashi,
             isRetrograde: np.isRetrograde,
             isCombust: np.isCombust,
             badge: displayMode === 'dual' ? 'ⁿ' : undefined,
@@ -87,6 +88,7 @@ export const DualTransitNatalChartCard: React.FC = () => {
             shortHi: tp.shortHi,
             nameHi: `गोचर ${tp.nameHi}`,
             symbol: tp.symbol,
+            degree: tp.degreeInRashi,
             isRetrograde: tp.isRetrograde,
             badge: displayMode === 'dual' ? 'ᵗ' : undefined,
           });

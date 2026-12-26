@@ -771,7 +771,7 @@ function renderChartsAndPlanetsPage(
 
   const chartSvgY = chartsTopY + 34;
   if (chartStyle === 'north') {
-    drawNorthIndianChart(ctx, leftChartX, chartSvgY, chartBoxSize, kundali.houses, 'लग्न');
+    drawNorthIndianChart(ctx, leftChartX, chartSvgY, chartBoxSize, kundali.houses, 'लग्न', kundali.lagnaDegreeInRashi);
     drawNorthIndianChart(ctx, rightChartX, chartSvgY, chartBoxSize, kundali.navamshaHouses, 'नवांश');
   } else {
     drawSouthIndianChart(
@@ -798,7 +798,7 @@ function renderChartsAndPlanetsPage(
   ctx.fillStyle = '#645B50';
   ctx.font = `500 13.5px ${FONT_SANS}`;
   ctx.fillText(
-    'संकेत: सू=सूर्य, चं=चन्द्र, मं=मंगल, बु=बुध, गु=बृहस्पति, शु=शुक्र, श=शनि, रा=राहु, के=केतु  ·  (व) वक्री  ·  ↑ उच्च  ·  ↓ नीच',
+    'संकेत: सू=सूर्य, चं=चन्द्र, मं=मंगल, बु=बुध, गु=बृहस्पति, शु=शुक्र, श=शनि, रा=राहु, के=केतु  ·  (व) वक्री  ·  ↑ उच्च  ·  ↓ नीच  ·  अंश जन्म कुंडली के',
     PAGE_W / 2,
     chartSvgY + chartBoxSize + 14
   );

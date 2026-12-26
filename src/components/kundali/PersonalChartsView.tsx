@@ -68,6 +68,7 @@ export const PersonalChartsView: React.FC<PersonalChartsViewProps> = ({
           shortHi: p.shortHi,
           nameHi: p.nameHi,
           symbol: p.symbol,
+          degree: p.degreeInRashi,
           isRetrograde: p.isRetrograde,
           isCombust: p.isCombust,
         })),
@@ -92,8 +93,9 @@ export const PersonalChartsView: React.FC<PersonalChartsViewProps> = ({
           shortHi: vp.planet.shortHi,
           nameHi: vp.planet.nameHi,
           symbol: vp.planet.symbol,
+          degree: vp.planet.degreeInRashi,
           isRetrograde: vp.planet.isRetrograde,
-          badge: vp.isVargottama && selectedVarga === 'D9' ? '°' : undefined,
+          badge: vp.isVargottama && selectedVarga === 'D9' ? '★' : undefined,
         })),
       })),
     [vargaChart, selectedVarga]
@@ -218,6 +220,7 @@ export const PersonalChartsView: React.FC<PersonalChartsViewProps> = ({
                 onSelectHouse={setSelectedHouse}
                 useEnglish={isEn}
                 ariaLabel="D1 Lagna Chart"
+                lagnaDegree={kundali.lagnaDegreeInRashi}
               />
             ) : (
               <SouthIndianChartSvg
@@ -309,6 +312,9 @@ export const PersonalChartsView: React.FC<PersonalChartsViewProps> = ({
             <span className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
               {vargaChart.insightHeadlineHi}
             </span>
+            <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {selectedVarga === 'D1' || selectedVarga === 'chalit' ? (isEn ? 'Each planet is shown with its degree. * Retrograde' : 'ग्रह के साथ उसका अंश लिखा है। * वक्री') : isEn ? 'Degrees are from the birth chart (D1). * Retrograde' : 'अंश जन्म कुंडली (D1) के हैं। * वक्री'}
+            </p>
             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {vargaChart.insightBodyHi}
             </p>
