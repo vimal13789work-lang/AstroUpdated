@@ -38,6 +38,10 @@ import {
 } from '../../lib/vedicKundali';
 import { PanchangData, calculateVedicPanchang } from '../../lib/vedicPanchang';
 import { CelestialSphere3DCanvas } from './CelestialSphere3DCanvas';
+import { PhoneFold } from '../common/PhoneFold';
+import { BigButton, BottomSheet } from '../app/kit';
+import { Sky3DPhone, raysFor } from './Sky3DPhone';
+import type { ModelView } from '../../lib/phoneToEcliptic';
 import { PLANET_NAME_EN } from './KundaliChartVisuals';
 import {
   PlanetaryIngressEvent,
@@ -54,6 +58,8 @@ import {
 } from './TransitIngress3DWebGL';
 import type { KhagolStageTab } from '../../types/navigation';
 
+
+const NO_ASPECTS: ObservatoryAspectChord[] = [];
 
 interface LiveOrreryTransitViewProps {
   panchang: PanchangData;
@@ -150,8 +156,9 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
   const isEn = languageMode === 'en';
 
   const [stageTab, setStageTab] = useState<KhagolStageTab>(initialStage ?? 'sphere');
+  const [isPhone] = useState(() => window.innerWidth < 768);
   const [chartMode, setChartMode] = useState<ObservatoryChartMode>(
-    initialMode ?? 'natal'
+    initialMode ?? (isPhone ? 'sky' : 'natal')
   );
   const [ingressHorizonDays, setIngressHorizonDays] = useState<TransitHorizonDays>(
     initialHorizonDays ?? 365
@@ -217,7 +224,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
   );
   const [autoRotate, setAutoRotate] = useState<boolean>(() => {
     if (typeof window !== 'undefined' && window.matchMedia) {
-      return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      return window.innerWidth >= 768 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
     return true;
   });
@@ -747,84 +754,51 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
     return { ...ingressHoveredInfo, left, top };
   }, [ingressHoveredInfo, ingressStageSize]);
 
-  return (
-    <div className="flex flex-col">
-      {/* Unified 3D Khagol Stage Switcher Bar (Single Entry Point for all Three.js 3D Visualizations) */}
-      <div className="w-full border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 sm:px-4 lg:px-6 py-2">
-        <div
-          className={`${
-            isPageFullscreen ? 'w-full max-w-none' : 'max-w-7xl'
-          } mx-auto flex flex-wrap items-center justify-between gap-2`}
-        >
-          <div className="flex items-center gap-2 text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
-            <span
-              className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary"
-              aria-hidden="true"
-            >
-              3d_rotation
-            </span>
-            <span>
-              {isEn ? '3D Vedshala · Celestial Engine' : '३D वेधशाला (खगोलीय सौरमंडल)'}
-            </span>
-            <span className="hidden sm:inline text-light-on-surface-variant dark:text-dark-on-surface-variant font-normal">
-              · {isEn ? activeCity.nameEn?.split(' ')[0] || activeCity.nameHi : activeCity.nameHi}
-            </span>
-          </div>
+  /* ---- फ़ोन का साफ़ रूप (Sky3DPhone.tsx) ---- */
+  const onPhone = isPhone && stageTab === 'sphere';
+  const [compass, setCompass] = useState(false);
+  const [more, setMore] = useState(false);
+  const [toolsHost, setToolsHost] = useState<HTMLDivElement | null>(null);
+  const [allLinks, setAllLinks] = useState(false);
+  const [viewReset, setViewReset] = useState(0);
+  const [stageTop, setStageTop] = useState(140);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const phoneSink = useRef<((view: ModelView | null, near?: boolean) => void) | null>(null);
+  const phoneNode = sceneData.primaryNodes.find((n) => n.key === selectedPlanetKey);
+  const phoneFace = phoneNode ? Math.round(phoneNode.siderealLon) : null;
+  const drishti = useMemo(() => (onPhone ? raysFor(phoneNode, isEn) : null), [onPhone, phoneNode, isEn]);
+  const phoneCanvas = useMemo(
+    () => (onPhone ? { toolsHost, face: compass ? null : phoneFace, reset: viewReset, height: compass ? `max(260px, calc(100dvh - ${stageTop + 212 + (showProfileSelector ? 92 : 0)}px))` : 'clamp(300px, 50dvh, 470px)' } : undefined),
+    [onPhone, toolsHost, compass, phoneFace, viewReset, stageTop, showProfileSelector],
+  );
+  const changeCompass = (on: boolean) => {
+    setCompass(on);
+    if (!on) return;
+    // असली आसमान: आज, अभी, इसी शहर का
+    setStageTop(Math.round((stageRef.current?.getBoundingClientRect().top ?? 140) + window.scrollY));
+    setChartMode('sky');
+    setVargaChart('d1');
+    setPerspectiveFrame('geocentric');
+    setObservatoryCityId(panchang.city.id);
+    handleResetToNow();
+    const now = new Date();
+    if (selectedDate.toDateString() !== now.toDateString()) onSelectDate?.(now);
+  };
+  useEffect(() => {
+    if (!compass) return;
+    document.documentElement.dataset.skyFind = 'true';
+    return () => { delete document.documentElement.dataset.skyFind; };
+  }, [compass]);
 
-          <div
-            role="tablist"
-            aria-label={isEn ? '3D Khagol Visualization Mode' : '३D खगोल दृश्य प्रकार'}
-            className="inline-flex max-w-full flex-wrap p-0.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-xs"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={stageTab === 'sphere'}
-              onClick={() => setStageTab('sphere')}
-              className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap ${
-                stageTab === 'sphere'
-                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-2xs'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                public
-              </span>
-              <span>{isEn ? '3D Khagol Sphere' : '३D खगोल गोलक'}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={stageTab === 'ingress'}
-              onClick={() => setStageTab('ingress')}
-              className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap ${
-                stageTab === 'ingress'
-                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-2xs'
-                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                timeline
-              </span>
-              <span>{isEn ? '3D Ingress Helix' : '३D गोचर कुंडल'}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-
-
-      {/* Primary Unobstructed 3D Observatory Hero Viewport (Single WebGL Mount) */}
-      <section
-        aria-label={isEn ? '3D Vedic Celestial Observatory' : '३D वैदिक खगोल वेधशाला'}
-        className={showProfileSelector ? 'w-full' : 'w-full rounded-2xl overflow-hidden'}
-      >
-        {stageTab === 'sphere' ? (
+  const sphereCanvas = (
           <CelestialSphere3DCanvas
             showAdvice={showAdvice}
             primaryNodes={sceneData.primaryNodes}
             overlayNodes={sceneData.overlayNodes}
-            aspects={sceneData.aspects}
+            aspects={onPhone && !allLinks ? NO_ASPECTS : sceneData.aspects}
+            phone={phoneCanvas}
+            phoneViewSink={phoneSink}
+            drishti={drishti}
             orbitalArcs={sceneData.orbitalArcs}
             mode={chartMode}
             selectedPlanetKey={selectedPlanetKey}
@@ -908,6 +882,88 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
               natalLagnaRashiIndex: kundali.lagnaRashiIndex,
             }}
           />
+  );
+
+  return (
+    <div className="flex flex-col">
+      {/* Unified 3D Khagol Stage Switcher Bar (Single Entry Point for all Three.js 3D Visualizations) */}
+      <div className={`${onPhone ? 'hidden ' : ''}w-full border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-3 sm:px-4 lg:px-6 py-2`}>
+        <div
+          className={`${
+            isPageFullscreen ? 'w-full max-w-none' : 'max-w-7xl'
+          } mx-auto flex flex-wrap items-center justify-between gap-2`}
+        >
+          <div className="flex items-center gap-2 text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
+            <span
+              className="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary"
+              aria-hidden="true"
+            >
+              3d_rotation
+            </span>
+            <span>
+              {isEn ? '3D Vedshala · Celestial Engine' : '३D वेधशाला (खगोलीय सौरमंडल)'}
+            </span>
+            <span className="hidden sm:inline text-light-on-surface-variant dark:text-dark-on-surface-variant font-normal">
+              · {isEn ? activeCity.nameEn?.split(' ')[0] || activeCity.nameHi : activeCity.nameHi}
+            </span>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label={isEn ? '3D Khagol Visualization Mode' : '३D खगोल दृश्य प्रकार'}
+            className="inline-flex max-w-full flex-wrap p-0.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-xs"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={stageTab === 'sphere'}
+              onClick={() => setStageTab('sphere')}
+              className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap ${
+                stageTab === 'sphere'
+                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-2xs'
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                public
+              </span>
+              <span>{isEn ? '3D Khagol Sphere' : '३D खगोल गोलक'}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={stageTab === 'ingress'}
+              onClick={() => setStageTab('ingress')}
+              className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap ${
+                stageTab === 'ingress'
+                  ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-2xs'
+                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                timeline
+              </span>
+              <span>{isEn ? '3D Ingress Helix' : '३D गोचर कुंडल'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+
+
+      {/* Primary Unobstructed 3D Observatory Hero Viewport (Single WebGL Mount) */}
+      <section
+        aria-label={isEn ? '3D Vedic Celestial Observatory' : '३D वैदिक खगोल वेधशाला'}
+        className={showProfileSelector ? 'w-full' : 'w-full rounded-2xl overflow-hidden'}
+      >
+        {stageTab === 'sphere' ? (
+          onPhone ? (
+            <div ref={stageRef}>
+            <Sky3DPhone nodes={sceneData.primaryNodes} selected={selectedPlanetKey} onSelect={setSelectedPlanetKey} mode={chartMode === 'natal' ? 'natal' : 'sky'} onMode={setChartMode} city={panchang.city} ayanamsaDeg={observatoryExtras.ayanamsaDeg} sink={phoneSink} compass={compass} onCompass={changeCompass} onReset={() => setViewReset((n) => n + 1)} onFullscreen={() => setIsObservatoryFullscreen(true)} onMore={() => setMore(true)}>
+              {sphereCanvas}
+            </Sky3DPhone>
+            </div>
+          ) : sphereCanvas
         ) : (
           <div
             className={`${
@@ -1228,7 +1284,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
       {/* Analytical Telemetry, Profile Selector & Cosmic Weather Below the 3D Viewport */}
       <div
         ref={detailsSectionRef}
-        className={`${
+        className={`${onPhone && compass ? 'hidden ' : ''}${
           showProfileSelector
             ? isPageFullscreen
               ? 'max-w-none w-full mx-auto px-2.5 sm:px-4 lg:px-6'
@@ -1236,8 +1292,8 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
             : 'w-full px-4'
         } py-5 flex flex-col gap-4`}
       >
-        <header className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-light-outline-variant dark:border-dark-outline-variant">
-          <div className="flex flex-col gap-1">
+        <header className={`${onPhone && !showProfileSelector ? 'hidden ' : ''}flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-light-outline-variant dark:border-dark-outline-variant max-md:border-0 max-md:pb-0`}>
+          <div className={`flex flex-col gap-1 ${onPhone ? 'hidden' : ''}`}>
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="font-headline text-xl sm:text-2xl lg:text-3xl font-normal tracking-tight text-light-on-surface dark:text-dark-on-surface">
                 {isEn ? 'AstroPI 3D Observatory' : 'AstroPI ३D खगोल वेधशाला'}
@@ -1314,6 +1370,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
         </header>
 
         {/* ALWAYS-OPEN Selected Details Panel (Selected Planet / Clicked Aspect Beam / Active Row) */}
+        <PhoneFold title={isEn ? 'All details of this planet' : 'इस ग्रह का पूरा विवरण'}>
         {(() => {
           const allTransitPlanets = sceneData.transitKundali.planets;
           const selTransitPlanet =
@@ -1568,6 +1625,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
             </section>
           );
         })()}
+        </PhoneFold>
 
         {/* COLLAPSIBLE 1: Cosmic Weather, Synastry & Daily Check-in (Collapsed by default) */}
         <section className="rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low overflow-hidden">
@@ -2449,6 +2507,13 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
           )}
         </section>
       </div>
+      {onPhone && (
+        <BottomSheet open={more} onClose={() => setMore(false)} title={isEn ? 'More options' : 'और विकल्प'}>
+          <BigButton look="soft" aria-pressed={allLinks} onClick={() => { setAllLinks((v) => !v); setMore(false); }}>{allLinks ? (isEn ? 'Only this planet’s rays' : 'सिर्फ़ चुने ग्रह की किरणें') : isEn ? 'Show links between all planets' : 'सब ग्रहों के आपसी संबंध दिखाएँ'}</BigButton>
+          <BigButton look="soft" onClick={() => { setMore(false); setStageTab('ingress'); }}>{isEn ? '3D transit helix' : '3D गोचर कुंडल'}</BigButton>
+          <div ref={setToolsHost} />
+        </BottomSheet>
+      )}
     </div>
   );
 };

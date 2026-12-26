@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import type { ModelView } from '../../lib/phoneToEcliptic';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
 import {
   NakshatraConstellationPattern,
@@ -49,6 +51,7 @@ import {
   ArmillaryViewPreset,
   CelestialArmillaryHandle,
   CelestialArmillaryWebGL,
+  type DrishtiRays,
   Hovered3DInfo,
 } from './CelestialArmillaryWebGL';
 
@@ -134,6 +137,11 @@ interface CelestialSphere3DCanvasProps {
   onToggleFullscreen?: () => void;
   fullBleed?: boolean;
   observatoryControls?: ObservatoryDockControls;
+  /** फ़ोन का साफ़ रूप: 3D पर कोई पट्टी नहीं; सारे पुराने औज़ार इस डिब्बे (पर्ची) में */
+  phone?: { toolsHost: HTMLElement | null; height: string; /** चुना ग्रह सामने घूमे */ face: number | null; reset: number };
+  drishti?: DrishtiRays | null;
+  /** फ़ोन की दिशा यहाँ से 3D कैमरे तक जाती है */
+  phoneViewSink?: React.MutableRefObject<((view: ModelView | null, near?: boolean) => void) | null>;
 }
 
 interface ProjectedPoint {
@@ -187,12 +195,20 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
   fullBleed = false,
   observatoryControls,
   showAdvice = false,
+  phone,
+  phoneViewSink,
+  drishti,
 }) => {
   const isEn = languageMode === 'en';
   const isHinglish = languageMode === 'hinglish';
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const webglRef = useRef<CelestialArmillaryHandle | null>(null);
+  useEffect(() => {
+    if (!phoneViewSink) return;
+    phoneViewSink.current = (view, near) => webglRef.current?.setPhoneView(view, near);
+    return () => { phoneViewSink.current = null; };
+  }, [phoneViewSink]);
   const [useFallback2D, setUseFallback2D] = useState(false);
   const [viewPreset, setViewPreset] = useState<ArmillaryViewPreset>('oblique');
   const [hoveredTarget, setHoveredTarget] = useState<Hovered3DInfo | null>(null);
@@ -201,7 +217,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
   const [exploredNakIndex, setExploredNakIndex] = useState<number | null>(null);
   const [pinnedCompare, setPinnedCompare] = useState<ObservatoryCompareTarget | null>(null);
   const [pairTargetB, setPairTargetB] = useState<ObservatoryCompareTarget | null>(null);
-  const [showOrbitalArcs, setShowOrbitalArcs] = useState(true);
+  const [showOrbitalArcs, setShowOrbitalArcs] = useState(!phone);
   const [viewSpace, setViewSpace] = useState<ObservatoryViewSpace>('ecliptic');
   const [internalPerspectiveFrame, setInternalPerspectiveFrame] =
     useState<ObservatoryPerspectiveFrame>('geocentric');
@@ -209,7 +225,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
   /** फ़ोन पर पहले सिर्फ़ ग्रह का नाम और अंश, ताकि मॉडल दिखे; बाकी "जानकारी" छूने पर */
   const [detailsOpen, setDetailsOpen] = useState(!isMobileScreen);
   const [fastLoadMode, setFastLoadMode] = useState<boolean>(isMobileScreen);
-  const [showNakshatraBelt, setShowNakshatraBelt] = useState(true);
+  const [showNakshatraBelt, setShowNakshatraBelt] = useState(!phone);
   const [showNakshatraSphere, setShowNakshatraSphere] = useState<boolean>(false);
   const [showSavOverlay, setShowSavOverlay] = useState(false);
   const [showNodalPlane, setShowNodalPlane] = useState(!isMobileScreen);
@@ -989,6 +1005,13 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
     }, 70);
   };
 
+  const phoneFace = phone?.face ?? null;
+  useEffect(() => {
+    if (phoneFace === null) return;
+    const t = window.setTimeout(() => webglRef.current?.focusLongitude(phoneFace, 2.5), 90);
+    return () => window.clearTimeout(t);
+  }, [phoneFace, phone?.reset]);
+
   const isSameCompareTarget = (
     a: ObservatoryCompareTarget | null,
     b: ObservatoryCompareTarget | null
@@ -1555,742 +1578,7 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
     };
   };
 
-  return (
-    <div
-      ref={containerRef}
-      tabIndex={0}
-      onKeyDown={handleViewportKeyDown}
-      onPointerLeave={() => setHoveredTarget(null)}
-      aria-label={
-        isEn
-          ? '3D Celestial Armillary viewport. Drag to rotate, scroll or pinch to zoom, double-click a planet to inspect alignment, press H to toggle controls.'
-          : '३D खगोल वेधशाला गोला। घुमाने हेतु खींचें, ज़ूम हेतु स्क्रॉल करें, ग्रह पर डबल-टैप करें, नियंत्रण छिपाने हेतु H दबाएँ।'
-      }
-      className={`relative ${
-        isFullscreen
-          ? 'fixed inset-0 z-[100] w-screen h-[100dvh] bg-[#100D0B] overflow-hidden'
-          : fullBleed
-            ? `w-full ${heightClass} border-b border-light-outline-variant dark:border-dark-outline-variant bg-[#F4EAD8] dark:bg-[#100D0B] overflow-hidden`
-            : `flex-1 ${heightClass} rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-[#F4EAD8] dark:bg-[#100D0B] overflow-hidden`
-      } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary transition-colors duration-150`}
-    >
-      {/* Primary Three.js WebGL 3D Armillary Model or Automatic Canvas2D Fallback */}
-      {!useFallback2D ? (
-        <CelestialArmillaryWebGL
-          ref={webglRef}
-          primaryNodes={primaryNodes}
-          overlayNodes={overlayNodes}
-          aspects={displayAspects}
-          orbitalArcs={orbitalArcs}
-          showOrbitalArcs={showOrbitalArcs}
-          mode={mode}
-          selectedPlanetKey={selectedPlanetKey}
-          selectedAspectId={selectedAspectId}
-          onSelectPlanet={onSelectPlanet}
-          onSelectAspect={(asp) => handleSelectAspect(asp)}
-          onSelectNakshatra={handleInspectNakshatra}
-          onHoverTarget={setHoveredTarget}
-          pinnedCompareTarget={pinnedCompare}
-          onPinCompareTarget={handlePinOrCompare}
-          natalLagnaRashiIndex={observatoryControls?.natalLagnaRashiIndex}
-          activeAspects={activeAspects}
-          autoRotate={autoRotate}
-          isDark={isDark}
-          isEn={isEn}
-          onWebGLUnavailable={() => setUseFallback2D(true)}
-          focusRequest={focusRequest}
-          moonPhaseAngle={moonPhaseAngle}
-          explodedFactor={explodedFactor}
-          viewSpace={viewSpace}
-          perspectiveFrame={perspectiveFrame}
-          showNakshatraBelt={showNakshatraBelt}
-          showNakshatraSphere={showNakshatraSphere}
-          selectedExploreNakIndex={exploredNakIndex}
-          showSavOverlay={showSavOverlay}
-          showNodalPlane={showNodalPlane}
-          showYogas={showYogas}
-          selectedYogaId={selectedYogaId}
-          showYogataras={showYogataras}
-          showMuhuratArc={showMuhuratArc}
-          showSadeSatiZones={showSadeSatiZones}
-          showMoonTithiTrail={showMoonTithiTrail}
-          showPrecessionSayana={showPrecessionSayana}
-          precessionYears={precessionYears}
-          showEclipseCones={showEclipseCones}
-          showBhavaChalit={showBhavaChalit}
-          showDigbalaPushkara={showDigbalaPushkara}
-          ecoMode={ecoMode}
-          telemetryByPlanet={observatoryControls?.telemetryByPlanet}
-          savHouses={observatoryControls?.savHouses}
-          dashaHighlight={observatoryControls?.dashaHighlight}
-          grahanStatus={observatoryControls?.grahanStatus}
-          twilightPhase={observatoryControls?.twilightPhase}
-          lagnaLon={observatoryControls?.lagnaLon}
-          lagnaLabel={observatoryControls?.lagnaRashiLabel}
-          sunSiderealLon={observatoryControls?.sunSiderealLon}
-          ayanamsaDeg={observatoryControls?.ayanamsaDeg}
-          heliocentricSnapshot={observatoryControls?.heliocentricSnapshot}
-          yogaConstellations={observatoryControls?.yogaConstellations}
-          solarSkyData={observatoryControls?.solarSkyData}
-          yogataras={observatoryControls?.yogataras}
-          sadeSatiZones={observatoryControls?.sadeSatiZones}
-          moonNakshatraPlacement={observatoryControls?.moonNakshatraPlacement}
-          nakshatraAsterisms={observatoryControls?.nakshatraAsterisms}
-          nakshatraProfiles={observatoryControls?.nakshatraProfiles}
-          moonTithiTrail={observatoryControls?.moonTithiTrail}
-          bhavaCusps={observatoryControls?.bhavaCusps}
-          chalitShiftedPlanets={observatoryControls?.chalitShiftedPlanets}
-          digbalaPushkara={observatoryControls?.digbalaPushkara}
-        />
-      ) : (
-        <canvas
-          ref={canvasRef}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerLeave={() => {
-            simRef.current.dragging = false;
-            setHoveredTarget(null);
-          }}
-          onWheel={handleWheel}
-          className="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing touch-none"
-          aria-label={
-            isEn
-              ? 'Interactive 3D Sidereal Celestial Armillary Sphere'
-              : 'इंटरैक्टिव ३D वैदिक खगोल व कुंडली गोला'
-          }
-        />
-      )}
-
-      {/* Interactive Raycast Hover Tooltip for Planets, Drishti Beams, 30d Paths, and 27 Nakshatras */}
-      {hoveredTarget && tooltipPosition && (
-        <div
-          role="tooltip"
-          style={{
-            left: `${tooltipPosition.clampedX}px`,
-            top: `${tooltipPosition.clampedY}px`,
-            transform: tooltipPosition.showBelow
-              ? 'translate(-50%, 0)'
-              : 'translate(-50%, -100%)',
-          }}
-          className={`pointer-events-none absolute z-30 w-max max-w-[min(330px,calc(100vw-2rem))] rounded-xl px-3 py-2.5 ${surfacePanelClass}`}
-        >
-          {hoveredTarget.target.kind === 'planet' &&
-            (() => {
-              const node = hoveredTarget.target.node;
-              const impactText = !showAdvice ? '' : isEn ? node.personalImpactEn : node.personalImpactHi;
-              const tone = toneChipMeta(node.personalTone);
-              const houseSav = observatoryControls?.savHouses?.find(
-                (h) => h.houseNumber === node.house
-              );
-              const isMahaLord =
-                observatoryControls?.dashaHighlight?.mahadashaKey === node.key;
-              const isAntarLord =
-                observatoryControls?.dashaHighlight?.antardashaKey === node.key;
-              return (
-                <>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: node.color }}
-                        aria-hidden="true"
-                      />
-                      <span className="font-title text-xs font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
-                        {node.symbol} {isEn ? node.nameEn : `${node.nameHi} · ${node.nameEn.split(' ')[0]}`}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      {node.layer !== 'natal' && (
-                        <span className="font-mono tabular-nums text-[10px] px-1.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container text-light-primary dark:text-dark-primary whitespace-nowrap">
-                          {node.layer === 'transit'
-                            ? isEn
-                              ? 'Transit'
-                              : 'गोचर'
-                            : isEn
-                              ? 'Partner'
-                              : 'साथी'}
-                        </span>
-                      )}
-                      <span
-                        className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
-                      >
-                        {tone.label}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="mt-1 font-mono text-[11px] tabular-nums text-light-primary dark:text-dark-primary flex items-center justify-between gap-2">
-                    <span>
-                      {isEn ? node.rashiNameEn : node.rashiNameHi} · {node.degreeFormatted}
-                    </span>
-                    <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {node.isRetrograde ? (isEn ? '℞ Retro' : '℞ वक्री') : ''}
-                      {node.isVargottama ? (isEn ? ' · VG' : ' · वर्गो.') : ''}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {node.nakshatraNameHi} · {isEn ? 'Pada' : 'चरण'} {node.nakshatraPada} ·{' '}
-                    {isEn ? `House ${node.house}` : `भाव ${node.house}`}
-                  </div>
-                  {(isMahaLord || isAntarLord || houseSav || node.navamshaLinkEn) && (
-                    <div className="mt-1 flex flex-wrap items-center gap-1 font-mono tabular-nums text-[10px]">
-                      {(isMahaLord || isAntarLord) && (
-                        <span className="px-1.5 py-0.5 rounded bg-amber-600/15 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/35">
-                          {isMahaLord
-                            ? isEn
-                              ? 'Mahadasha Lord'
-                              : 'महादशानाथ'
-                            : isEn
-                              ? 'Antardasha Lord'
-                              : 'अन्तर्दशानाथ'}
-                        </span>
-                      )}
-                      {houseSav && (
-                        <span className="px-1.5 py-0.5 rounded bg-emerald-600/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35">
-                          {isEn
-                            ? `SAV H${node.house}: ${houseSav.savBindus} pts`
-                            : `अष्टकवर्ग ${houseSav.savBindus} बिंदु`}
-                        </span>
-                      )}
-                      {(isEn ? node.navamshaLinkEn : node.navamshaLinkHi) && (
-                        <span className="px-1.5 py-0.5 rounded bg-sky-600/15 dark:bg-sky-500/20 text-sky-800 dark:text-sky-300 border border-sky-500/35">
-                          {isEn ? node.navamshaLinkEn : node.navamshaLinkHi}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  {impactText && (
-                    <p className="mt-1.5 pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-body text-[11px] leading-snug text-light-on-surface dark:text-dark-on-surface">
-                      <span className="font-semibold text-light-primary dark:text-dark-primary">
-                        {isEn ? 'Kundali Effect: ' : 'व्यक्तिगत फल: '}
-                      </span>
-                      {impactText}
-                    </p>
-                  )}
-                  {hoveredArc && (
-                    <div className="mt-1 pt-1 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 font-mono text-[10px] tabular-nums text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
-                      <span
-                        className="w-1.5 h-1.5 rounded-full shrink-0"
-                        style={{ backgroundColor: hoveredArc.glowColor }}
-                        aria-hidden="true"
-                      />
-                      <span>
-                        {isEn
-                          ? `+30d → ${hoveredArc.endRashiNameEn} ${hoveredArc.endDegreeFormatted}${hoveredArc.crossesSign ? ' (Ingress)' : ''}`
-                          : `+30 दिन → ${hoveredArc.endRashiNameHi} ${hoveredArc.endDegreeFormatted}${hoveredArc.crossesSign ? ' (राशि परिवर्तन)' : ''}`}
-                      </span>
-                    </div>
-                  )}
-                  {hoverPairSynthesis && (
-                    <div className="mt-1.5 pt-1.5 border-t border-amber-500/40 bg-amber-500/10 rounded-lg px-2 py-1.5">
-                      <div className="flex items-center justify-between gap-1 font-mono tabular-nums text-[10px] font-semibold text-amber-800 dark:text-amber-300">
-                        <span>
-                          {isEn ? `vs Pinned: ${hoverPairSynthesis.labelAEn}` : `तुलना: ${hoverPairSynthesis.labelAHi}`}
-                        </span>
-                        <span>
-                          {isEn
-                            ? hoverPairSynthesis.maitriOrTaraBadgeEn
-                            : hoverPairSynthesis.maitriOrTaraBadgeHi}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 font-body text-[10px] leading-snug text-light-on-surface dark:text-dark-on-surface">
-                        {isEn
-                          ? hoverPairSynthesis.relationshipDetailEn
-                          : hoverPairSynthesis.relationshipDetailHi}
-                      </p>
-                    </div>
-                  )}
-                </>
-              );
-            })()}
-
-          {hoveredTarget.target.kind === 'aspect' &&
-            (() => {
-              const asp = hoveredTarget.target.aspect;
-              const tone = toneChipMeta(asp.personalTone);
-              return (
-                <>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-title text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
-                      {isEn
-                        ? `${asp.fromNameEn.split(' ')[0]} → ${asp.toNameEn.split(' ')[0]}`
-                        : `${asp.fromNameHi} → ${asp.toNameHi}`}
-                    </span>
-                    <span
-                      className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
-                    >
-                      {tone.label}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 flex items-center justify-between gap-2 font-mono tabular-nums text-[10px] text-light-primary dark:text-dark-primary">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span
-                        className="w-2 h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: asp.color }}
-                        aria-hidden="true"
-                      />
-                      {isEn ? asp.labelEn : asp.labelHi}
-                    </span>
-                    <span className="tabular-nums">
-                      {asp.orbDeg.toFixed(1)}° {isEn ? 'orb' : 'अंतर'}
-                    </span>
-                  </div>
-                  {(() => {
-                    const balaVal = asp.balaScore ?? 0.58;
-                    const balaPct = Math.round(balaVal * 100);
-                    const virupas = asp.balaVirupas ?? Math.round(balaVal * 60);
-                    return (
-                      <div className="mt-1.5 flex flex-col gap-1">
-                        <div className="flex items-center justify-between gap-2 font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          <span>{isEn ? 'Drishti Bala' : 'दृष्टि बल तीव्रता'}</span>
-                          <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
-                            {isEn ? `${virupas}/60 Virupas (${balaPct}%)` : `${virupas}/60 विरूप (${balaPct}%)`}
-                          </span>
-                        </div>
-                        <div className="h-1.5 w-full rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest overflow-hidden">
-                          <div
-                            className="h-full rounded-full transition-all duration-200 motion-reduce:transition-none"
-                            style={{
-                              width: `${balaPct}%`,
-                              backgroundColor: asp.color,
-                              opacity: 0.45 + 0.55 * balaVal,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })()}
-                  {((isEn ? asp.dashaBoostEn : asp.dashaBoostHi) ||
-                    (isEn ? asp.savContextEn : asp.savContextHi) ||
-                    (isEn ? asp.navamshaLinkEn : asp.navamshaLinkHi)) && (
-                    <div className="mt-1 flex flex-wrap items-center gap-1 font-mono tabular-nums text-[10px]">
-                      {(isEn ? asp.dashaBoostEn : asp.dashaBoostHi) && (
-                        <span className="px-1.5 py-0.5 rounded bg-amber-600/15 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/35">
-                          {isEn ? asp.dashaBoostEn : asp.dashaBoostHi}
-                        </span>
-                      )}
-                      {(isEn ? asp.savContextEn : asp.savContextHi) && (
-                        <span className="px-1.5 py-0.5 rounded bg-emerald-600/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35">
-                          {isEn ? asp.savContextEn : asp.savContextHi}
-                        </span>
-                      )}
-                      {(isEn ? asp.navamshaLinkEn : asp.navamshaLinkHi) && (
-                        <span className="px-1.5 py-0.5 rounded bg-sky-600/15 dark:bg-sky-500/20 text-sky-800 dark:text-sky-300 border border-sky-500/35">
-                          {isEn ? asp.navamshaLinkEn : asp.navamshaLinkHi}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  {showAdvice && (asp.personalEffectTitleEn || asp.personalEffectTitleHi) && (
-                    <div className="mt-1 font-title text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                      {isEn ? asp.personalEffectTitleEn : asp.personalEffectTitleHi}
-                    </div>
-                  )}
-                  {showAdvice && (asp.personalEffectEn || asp.personalEffectHi) && (
-                    <p className="mt-1 pt-1 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-body text-[11px] leading-snug text-light-on-surface dark:text-dark-on-surface">
-                      {isEn ? asp.personalEffectEn : asp.personalEffectHi}
-                    </p>
-                  )}
-                  {showAdvice && (() => {
-                    const g = buildAspectPracticalGuidance(asp, languageMode);
-                    return (
-                      <div className="mt-1.5 pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1 text-[10px]">
-                        <div className="flex items-center justify-between gap-1">
-                          <span
-                            className={`px-1.5 py-0.5 rounded font-mono tabular-nums font-semibold border ${
-                              g.polarity === 'benefic'
-                                ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
-                                : g.polarity === 'malefic'
-                                  ? 'bg-rose-600/15 text-rose-700 dark:text-rose-300 border-rose-500/40'
-                                  : 'bg-amber-600/15 text-amber-800 dark:text-amber-300 border-amber-500/40'
-                            }`}
-                          >
-                            {g.badgeLabel}
-                          </span>
-                          <span className="font-mono tabular-nums text-[10px] text-light-primary dark:text-dark-primary">
-                            {isEn ? 'Click beam for precautions' : 'सावधानी हेतु क्लिक करें'}
-                          </span>
-                        </div>
-                        <p className="leading-snug text-light-on-surface dark:text-dark-on-surface">
-                          <strong className="text-rose-700 dark:text-rose-300">
-                            {isEn ? 'Avoid: ' : 'सावधानी: '}
-                          </strong>
-                          {g.precautionAvoid}
-                        </p>
-                      </div>
-                    );
-                  })()}
-                </>
-              );
-            })()}
-
-          {hoveredTarget.target.kind === 'orbital-arc' &&
-            (() => {
-              const arc = hoveredTarget.target.arc;
-              const tone = toneChipMeta(arc.personalTone);
-              const metaNode =
-                primaryNodes.find((n) => n.key === arc.planetKey) ??
-                overlayNodes.find((n) => n.key === arc.planetKey);
-              return (
-                <>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-title text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
-                      {metaNode?.symbol ?? '✦'}{' '}
-                      {isEn
-                        ? `${metaNode?.nameEn.split(' ')[0] ?? arc.planetKey} 30-Day Path`
-                        : `${metaNode?.nameHi ?? arc.planetKey} ३०-दिवसीय पथ`}
-                    </span>
-                    <span
-                      className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
-                    >
-                      {tone.label}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 font-mono text-[10px] tabular-nums text-amber-700 dark:text-amber-300">
-                    {isEn
-                      ? `H${arc.startHouse ?? '?'} → H${arc.endHouse ?? '?'} · ${arc.endRashiNameEn} ${arc.endDegreeFormatted}${arc.hasRetrogradeLoop ? ' (℞ Loop)' : ''}`
-                      : `भाव ${arc.startHouse ?? '?'} → ${arc.endHouse ?? '?'} · ${arc.endRashiNameHi} ${arc.endDegreeFormatted}${arc.hasRetrogradeLoop ? ' (वक्री वक्र)' : ''}`}
-                  </div>
-                  {((isEn ? arc.dashaBoostEn : arc.dashaBoostHi) ||
-                    (isEn ? arc.savContextEn : arc.savContextHi) ||
-                    (isEn ? arc.navamshaLinkEn : arc.navamshaLinkHi)) && (
-                    <div className="mt-1 flex flex-wrap items-center gap-1 font-mono tabular-nums text-[10px]">
-                      {(isEn ? arc.dashaBoostEn : arc.dashaBoostHi) && (
-                        <span className="px-1.5 py-0.5 rounded bg-amber-600/15 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/35">
-                          {isEn ? arc.dashaBoostEn : arc.dashaBoostHi}
-                        </span>
-                      )}
-                      {(isEn ? arc.savContextEn : arc.savContextHi) && (
-                        <span className="px-1.5 py-0.5 rounded bg-emerald-600/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35">
-                          {isEn ? arc.savContextEn : arc.savContextHi}
-                        </span>
-                      )}
-                      {(isEn ? arc.navamshaLinkEn : arc.navamshaLinkHi) && (
-                        <span className="px-1.5 py-0.5 rounded bg-sky-600/15 dark:bg-sky-500/20 text-sky-800 dark:text-sky-300 border border-sky-500/35">
-                          {isEn ? arc.navamshaLinkEn : arc.navamshaLinkHi}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  {showAdvice && (arc.personalEffectEn || arc.personalEffectHi) && (
-                    <p className="mt-1.5 pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-body text-[11px] leading-snug text-light-on-surface dark:text-dark-on-surface">
-                      {isEn ? arc.personalEffectEn : arc.personalEffectHi}
-                    </p>
-                  )}
-                  {hoverPairSynthesis && (
-                    <div className="mt-1.5 pt-1.5 border-t border-amber-500/40 bg-amber-500/10 rounded-lg px-2 py-1.5">
-                      <div className="flex items-center justify-between gap-1 font-mono tabular-nums text-[10px] font-semibold text-amber-800 dark:text-amber-300">
-                        <span>
-                          {isEn ? `vs Pinned: ${hoverPairSynthesis.labelAEn}` : `तुलना: ${hoverPairSynthesis.labelAHi}`}
-                        </span>
-                        <span>
-                          {isEn
-                            ? hoverPairSynthesis.maitriOrTaraBadgeEn
-                            : hoverPairSynthesis.maitriOrTaraBadgeHi}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 font-body text-[10px] leading-snug text-light-on-surface dark:text-dark-on-surface">
-                        {isEn
-                          ? hoverPairSynthesis.relationshipDetailEn
-                          : hoverPairSynthesis.relationshipDetailHi}
-                      </p>
-                    </div>
-                  )}
-                </>
-              );
-            })()}
-
-          {hoveredTarget.target.kind === 'nakshatra' &&
-            (() => {
-              const idx = hoveredTarget.target.nakIndex;
-              const profile =
-                hoveredTarget.target.profile ?? observatoryControls?.nakshatraProfiles?.[idx];
-              const tone = toneChipMeta(profile?.personalTone);
-              return (
-                <>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-title text-xs font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
-                      ✦ #{idx + 1}{' '}
-                      {profile
-                        ? isEn
-                          ? profile.nameEn
-                          : profile.nameHi
-                        : `Nakshatra ${idx + 1}`}
-                    </span>
-                    <span
-                      className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
-                    >
-                      {tone.label}
-                    </span>
-                  </div>
-                  {profile && (
-                    <>
-                      <div className="mt-0.5 font-mono tabular-nums text-[10px] text-sky-700 dark:text-sky-300 truncate">
-                        {isEn
-                          ? `${profile.asterismEn} · Lord: ${profile.rulerEn}`
-                          : `${profile.asterismHi} · स्वामी: ${profile.rulerHi}`}
-                      </div>
-                      <div className="mt-0.5 font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                        {isEn
-                          ? `Devata: ${profile.devataEn} · ${profile.qualityEn}`
-                          : `देवता: ${profile.devataHi} · ${profile.qualityHi}`}
-                      </div>
-                      {profile.natalResidents.length > 0 && (
-                        <div className="mt-1 font-mono tabular-nums text-[10px] font-semibold text-amber-700 dark:text-amber-300">
-                          {isEn ? 'Natal: ' : 'जन्म ग्रह: '}
-                          {profile.natalResidents
-                            .map((r) => `${isEn ? r.nameEn : r.nameHi} (H${r.house})`)
-                            .join(', ')}
-                        </div>
-                      )}
-                      {showAdvice && <p className="mt-1.5 pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-body text-[11px] leading-snug text-light-on-surface dark:text-dark-on-surface">
-                        {isEn ? profile.personalEffectEn : profile.personalEffectHi}
-                      </p>}
-                      {hoverPairSynthesis && (
-                        <div className="mt-1.5 pt-1.5 border-t border-amber-500/40 bg-amber-500/10 rounded-lg px-2 py-1.5">
-                          <div className="flex items-center justify-between gap-1 font-mono tabular-nums text-[10px] font-semibold text-amber-800 dark:text-amber-300">
-                            <span>
-                              {isEn ? `vs Pinned: ${hoverPairSynthesis.labelAEn}` : `तुलना: ${hoverPairSynthesis.labelAHi}`}
-                            </span>
-                            <span>
-                              {isEn
-                                ? hoverPairSynthesis.maitriOrTaraBadgeEn
-                                : hoverPairSynthesis.maitriOrTaraBadgeHi}
-                            </span>
-                          </div>
-                          <p className="mt-0.5 font-body text-[10px] leading-snug text-light-on-surface dark:text-dark-on-surface">
-                            {isEn
-                              ? hoverPairSynthesis.relationshipDetailEn
-                              : hoverPairSynthesis.relationshipDetailHi}
-                          </p>
-                        </div>
-                      )}
-                      <div className="mt-1 text-[10px] font-mono tabular-nums uppercase tracking-wider text-light-primary dark:text-dark-primary">
-                        {pinnedCompare
-                          ? isEn
-                            ? 'Shift+Click star cluster to compare'
-                            : 'तुलना हेतु Shift+क्लिक करें'
-                          : isEn
-                            ? 'Click star cluster to focus · Shift+Click to pin'
-                            : 'ज़ूम हेतु क्लिक · तुलना हेतु Shift+क्लिक करें'}
-                      </div>
-                    </>
-                  )}
-                </>
-              );
-            })()}
-        </div>
-      )}
-
-      {/* Always-Open Selected Details Card + Collapsed Tools Toggle */}
-      <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 sm:top-3.5 sm:left-3.5 sm:right-3.5 z-10 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
-        <div className={`pointer-events-auto rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 w-full sm:w-auto sm:max-w-sm flex flex-col gap-1 ${surfacePanelClass}`}>
-          {variant !== 'compact' && detailsOpen && (
-            <div className="flex items-center justify-between gap-2 text-[10px] font-mono tabular-nums uppercase tracking-wider text-light-primary dark:text-dark-primary">
-              <span className="truncate">
-                {isEn ? 'Selected Details' : 'चयनित विवरण'} · {modeBadgeLabel}
-              </span>
-              {observatoryControls?.coordinatesLabel && (
-                <span className="shrink-0 opacity-80 hidden sm:inline">
-                  {observatoryControls.coordinatesLabel}
-                </span>
-              )}
-            </div>
-          )}
-          {selectedNode && (() => {
-            const plainGuide = getPlanetPlainGuide(selectedNode.key);
-            return (
-              <>
-                <div className="flex items-center justify-between gap-1.5">
-                  <div className="flex items-center gap-1 min-w-0">
-                    {variant !== 'compact' && primaryNodes.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => cycleSelectedPlanet(-1)}
-                        aria-label={isEn ? 'Previous planet' : 'पिछला ग्रह'}
-                        className="inline-flex items-center justify-center min-h-[36px] min-w-[36px] sm:min-h-[30px] sm:min-w-[30px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"
-                      >
-                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                          chevron_left
-                        </span>
-                      </button>
-                    )}
-                    <span className="font-title text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
-                      {selectedNode.symbol}{' '}
-                      {isEn
-                        ? `${selectedNode.nameEn.split(' ')[0]} · ${selectedNode.rashiNameEn}`
-                        : `${selectedNode.nameHi} · ${selectedNode.rashiNameHi}`}
-                    </span>
-                    {variant !== 'compact' && primaryNodes.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => cycleSelectedPlanet(1)}
-                        aria-label={isEn ? 'Next planet' : 'अगला ग्रह'}
-                        className="inline-flex items-center justify-center min-h-[36px] min-w-[36px] sm:min-h-[30px] sm:min-w-[30px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"
-                      >
-                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                          chevron_right
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {selectedNode.isVargottama && (
-                      <span className="font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600/15 dark:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 whitespace-nowrap">
-                        {isEn ? 'VG' : 'वर्गो.'}
-                      </span>
-                    )}
-                    {selectedNode.isRetrograde && (
-                      <span className="font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-600/15 dark:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-500/35 whitespace-nowrap">
-                        {isEn ? '℞' : 'वक्री'}
-                      </span>
-                    )}
-                    <span className="font-mono text-xs tabular-nums text-light-primary dark:text-dark-primary whitespace-nowrap">
-                      {selectedNode.degreeFormatted} · {isEn ? `H${selectedNode.house}` : `भाव ${selectedNode.house}`}
-                    </span>
-                  </div>
-                </div>
-                {detailsOpen && <div className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                  {selectedNode.nakshatraNameHi} ({isEn ? 'P' : 'च'}.{selectedNode.nakshatraPada})
-                  {observatoryControls?.pakshaLabel ? ` · ${observatoryControls.pakshaLabel}` : ''}
-                </div>}
-                {variant !== 'compact' && detailsOpen && (
-                  <p className="text-[11px] leading-snug text-light-on-surface dark:text-dark-on-surface line-clamp-2">
-                    {isEn ? plainGuide.plainMeaningEn : plainGuide.plainMeaningHi}
-                  </p>
-                )}
-                {selectedArc && variant !== 'compact' && detailsOpen && (
-                  <div className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums text-amber-700 dark:text-amber-300 truncate">
-                    <span
-                      className="w-1.5 h-1.5 rounded-full shrink-0"
-                      style={{ backgroundColor: selectedArc.glowColor }}
-                      aria-hidden="true"
-                    />
-                    <span>
-                      {isEn
-                        ? `+30d → ${selectedArc.endRashiNameEn} ${selectedArc.endDegreeFormatted}`
-                        : `+30 दिन → ${selectedArc.endRashiNameHi} ${selectedArc.endDegreeFormatted}`}
-                    </span>
-                  </div>
-                )}
-                {variant !== 'compact' && detailsOpen && observatoryControls && (
-                  <div className="mt-0.5 pt-1 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 flex items-center justify-between gap-1.5 text-[10px] font-mono tabular-nums">
-                    <div className="inline-flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          observatoryControls.onChangeDayOffset(Math.max(-30, observatoryControls.dayOffset - 1))
-                        }
-                        title={isEn ? 'Previous day ([)' : 'पिछला दिन ([)'}
-                        className="min-h-[32px] px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
-                      >
-                        −1d
-                      </button>
-                      <span className="px-1 text-light-on-surface dark:text-dark-on-surface truncate max-w-[105px]">
-                        {observatoryControls.formattedDateStr}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          observatoryControls.onChangeDayOffset(Math.min(30, observatoryControls.dayOffset + 1))
-                        }
-                        title={isEn ? 'Next day (])' : 'अगला दिन (])'}
-                        className="min-h-[32px] px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
-                      >
-                        +1d
-                      </button>
-                    </div>
-                    {showAdvice && observatoryControls.telemetryByPlanet?.[selectedNode.key] && (() => {
-                      const quickG = buildPlanetQuickGuidance(
-                        selectedNode,
-                        observatoryControls.telemetryByPlanet?.[selectedNode.key],
-                        languageMode
-                      );
-                      return (
-                        <button
-                          type="button"
-                          onClick={() => setShowTelemetryDrawer((v) => !v)}
-                          className={`min-h-[32px] px-2 py-0.5 rounded border font-semibold whitespace-nowrap ${
-                            quickG.polarity === 'benefic'
-                              ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
-                              : quickG.polarity === 'malefic'
-                                ? 'bg-rose-600/15 text-rose-700 dark:text-rose-300 border-rose-500/40'
-                                : 'bg-amber-600/15 text-amber-800 dark:text-amber-300 border-amber-500/40'
-                          }`}
-                        >
-                          {quickG.polarity === 'benefic'
-                            ? isEn
-                              ? 'Benefic'
-                              : 'शुभ'
-                            : quickG.polarity === 'malefic'
-                              ? isEn
-                                ? 'Caution'
-                                : 'सावधानी'
-                              : isEn
-                                ? 'Mixed'
-                                : 'मिश्रित'}
-                        </button>
-                      );
-                    })()}
-                  </div>
-                )}
-              </>
-            );
-          })()}
-        </div>
-
-        {/* Top-Right Observatory Tools (Collapsed by default behind single 44px Tools toggle) */}
-        <div className="pointer-events-auto flex flex-col items-end gap-2 max-w-full">
-          <div className="flex items-center justify-end gap-1.5 flex-wrap">
-            {variant !== 'compact' && isMobileScreen && (
-              <button
-                type="button"
-                data-sky-details
-                aria-expanded={detailsOpen}
-                onClick={() => setDetailsOpen((v) => !v)}
-                className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold text-light-on-surface dark:text-dark-on-surface ${surfacePanelClass}`}
-              >
-                <span>{isEn ? 'Details' : 'जानकारी'}</span>
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{detailsOpen ? 'expand_less' : 'expand_more'}</span>
-              </button>
-            )}
-            {variant !== 'compact' && (
-              <button
-                type="button"
-                aria-expanded={showTopTools}
-                onClick={() => setShowTopTools((v) => !v)}
-                className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
-                  showTopTools
-                    ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border border-transparent'
-                    : `text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-container-high ${surfacePanelClass}`
-                }`}
-              >
-                <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
-                  tune
-                </span>
-                <span>{isEn ? 'Tools' : 'उपकरण'}</span>
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  {showTopTools ? 'expand_less' : 'expand_more'}
-                </span>
-              </button>
-            )}
-
-            {isFullscreen && (
-              <button
-                type="button"
-                onClick={toggleFullscreen}
-                aria-label={isEn ? 'Exit Fullscreen' : 'फुलस्क्रीन बंद करें'}
-                className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
-              >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  fullscreen_exit
-                </span>
-                <span>{isEn ? 'Exit Fullscreen' : 'फुलस्क्रीन बंद'}</span>
-              </button>
-            )}
-          </div>
-
-          {showTopTools && variant !== 'compact' && (
+  const topToolRow = (
             <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-[min(420px,calc(100vw-1.25rem))]">
               {!useFallback2D &&
                 observatoryControls?.moonNakshatraPlacement && (
@@ -2497,1065 +1785,10 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
                 ?
               </button>
             </div>
-          )}
-
-          {showCosmicSearch && (() => {
-            const q = cosmicSearchQuery.trim().toLowerCase();
-            type JumpCandidate =
-              | { id: string; kindLabel: string; label: string; sub: string; onJump: () => void }
-            ;
-            const candidates: JumpCandidate[] = [
-              ...primaryNodes.map((n) => ({
-                id: `p-${n.key}`,
-                kindLabel: isEn ? 'Graha' : 'ग्रह',
-                label: `${n.symbol} ${n.nameHi} (${n.nameEn.split(' ')[0]})`,
-                sub: `${n.rashiNameHi} · ${n.degreeFormatted}`,
-                onJump: () => {
-                  onSelectPlanet(n.key);
-                  webglRef.current?.focusPlanet(n.key);
-                  setShowCosmicSearch(false);
-                },
-              })),
-              ...RASHI_NAMES_HI.map((rHi, idx) => {
-                const rEn = RASHI_SHORT_EN_SYMBOLS[idx] ?? '';
-                return {
-                  id: `r-${idx}`,
-                  kindLabel: isEn ? 'Rashi' : 'राशि',
-                  label: `${rHi} (${rEn})`,
-                  sub: `${idx * 30}°–${(idx + 1) * 30}°`,
-                  onJump: () => {
-                    webglRef.current?.focusLongitude(idx * 30 + 15, 2.55);
-                    setShowCosmicSearch(false);
-                  },
-                };
-              }),
-              ...(observatoryControls?.nakshatraProfiles ?? []).map((nk) => ({
-                id: `nk-${nk.nakIndex}`,
-                kindLabel: isEn ? 'Nakshatra' : 'नक्षत्र',
-                label: `${nk.nameHi} (${nk.nameEn})`,
-                sub: nk.rulerHi,
-                onJump: () => {
-                  handleInspectNakshatra(nk.nakIndex);
-                  webglRef.current?.focusNakshatra(nk.nakIndex);
-                  setShowCosmicSearch(false);
-                },
-              })),
-            ];
-            const filtered = q
-              ? candidates.filter(
-                  (c) =>
-                    c.label.toLowerCase().includes(q) ||
-                    c.sub.toLowerCase().includes(q) ||
-                    c.kindLabel.toLowerCase().includes(q)
-                ).slice(0, 8)
-              : candidates.slice(0, 9);
-
-            return (
-              <aside
-                aria-label={isEn ? 'Cosmic 3D Quick-Jump Search' : '३D खगोल त्वरित खोज'}
-                className={`w-[min(290px,calc(100vw-1.5rem))] rounded-xl p-2.5 flex flex-col gap-2 text-xs ${surfacePanelClass}`}
-              >
-                <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">
-                    search
-                  </span>
-                  <input aria-label="Search"
-                    ref={cosmicSearchInputRef}
-                    type="text"
-                    inputMode="search"
-                    value={cosmicSearchQuery}
-                    onChange={(e) => setCosmicSearchQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && filtered[0]) {
-                        e.preventDefault();
-                        filtered[0].onJump();
-                      } else if (e.key === 'Escape') {
-                        e.stopPropagation();
-                        setShowCosmicSearch(false);
-                      }
-                    }}
-                    placeholder={isEn ? 'Fly to Graha, Rashi, Nakshatra...' : 'ग्रह, राशि या नक्षत्र पर जाएँ...'}
-                    className="w-full bg-transparent text-xs text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant focus:outline-none dark:placeholder:text-dark-outline"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowCosmicSearch(false)}
-                    aria-label={isEn ? 'Close search' : 'बंद करें'}
-                    className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface text-xs px-1 transition-colors"
-                  >
-                    ✕
-                  </button>
-                </div>
-                <div className="max-h-52 overflow-y-auto flex flex-col gap-1 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 pt-1.5 overscroll-contain">
-                  {filtered.length === 0 ? (
-                    <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant px-1 py-2 text-center">
-                      {isEn ? 'No celestial match found' : 'कोई खगोल पिंड नहीं मिला'}
-                    </span>
-                  ) : (
-                    filtered.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={item.onJump}
-                        className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-light-surface-variant/70 dark:hover:bg-dark-surface-container-high flex items-center justify-between gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
-                      >
-                        <span className="truncate font-medium text-light-on-surface dark:text-dark-on-surface">
-                          {item.label}
-                        </span>
-                        <span className="font-mono tabular-nums text-[10px] text-light-primary dark:text-dark-primary shrink-0">
-                          {item.kindLabel}
-                        </span>
-                      </button>
-                    ))
-                  )}
-                </div>
-              </aside>
-            );
-          })()}
-
-          {showShortcutsPopover && (
-            <aside
-              aria-label={isEn ? '3D Observatory Controls Help' : '३D वेधशाला नियंत्रण सहायता'}
-              className={`w-[min(272px,calc(100vw-1.5rem))] max-h-[45dvh] overflow-y-auto overscroll-contain rounded-xl p-3 flex flex-col gap-1.5 text-[11px] ${surfacePanelClass}`}
-            >
-              <div className="flex items-center justify-between border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-1">
-                <span className="font-title font-semibold text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? '3D Khagol Shortcuts' : '३D खगोल शॉर्टकट'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowShortcutsPopover(false)}
-                  className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
-                  aria-label={isEn ? 'Close help' : 'बंद करें'}
-                >
-                  ✕
-                </button>
-              </div>
-              <div className="grid grid-cols-[64px_1fr] gap-y-1 font-mono tabular-nums text-[10px]">
-                <span className="font-bold text-light-primary dark:text-dark-primary">/</span>
-                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? 'Find Graha, Rashi or Nakshatra' : 'ग्रह, राशि या नक्षत्र खोजें'}
-                </span>
-                <span className="font-bold text-light-primary dark:text-dark-primary">Click Beam</span>
-                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? 'Aspect effects & precautions' : 'दृष्टि प्रभाव व सावधानी देखें'}
-                </span>
-                <span className="font-bold text-light-primary dark:text-dark-primary">1 – 9</span>
-                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? 'Select & focus Graha' : 'सीधे ग्रह पर ज़ूम करें'}
-                </span>
-                <span className="font-bold text-light-primary dark:text-dark-primary">[ / ]</span>
-                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? 'Step Gochar ±1 day' : 'गोचर तिथि ±१ दिन बदलें'}
-                </span>
-                <span className="font-bold text-light-primary dark:text-dark-primary">Space</span>
-                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? 'Play / Pause auto-orbit' : 'स्वतः घूर्णन चालू/बंद'}
-                </span>
-                <span className="font-bold text-light-primary dark:text-dark-primary">T / F / R</span>
-                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? 'Camera angle / Focus / Reset' : 'कैमरा कोण / फ़ोकस / रीसेट'}
-                </span>
-                <span className="font-bold text-light-primary dark:text-dark-primary">H / I</span>
-                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
-                  {isEn ? 'Zen hide dock / Inspector' : 'ज़ेन दृश्य / सूक्ष्म विवरण'}
-                </span>
-              </div>
-            </aside>
-          )}
-
-          {/* Collapsible In-Stage Planet Precision Telemetry Drawer */}
-          {showTelemetryDrawer &&
-            selectedNode &&
-            observatoryControls?.telemetryByPlanet?.[selectedNode.key] &&
-            (() => {
-              const tel = observatoryControls.telemetryByPlanet[selectedNode.key];
-              const houseSav = observatoryControls.savHouses?.find(
-                (h) => h.houseNumber === selectedNode.house
-              );
-              const isMahaLord =
-                observatoryControls.dashaHighlight?.mahadashaKey === selectedNode.key;
-              const isAntarLord =
-                observatoryControls.dashaHighlight?.antardashaKey === selectedNode.key;
-              const grahan = observatoryControls.grahanStatus;
-              return (
-                <aside
-                  aria-label={isEn ? 'Planet Telemetry Inspector' : 'ग्रह सूक्ष्म विवरण'}
-                  className={`w-[min(276px,calc(100vw-1.5rem))] max-h-[45dvh] sm:max-h-[62dvh] overflow-y-auto overscroll-contain rounded-xl p-3 flex flex-col gap-2 text-xs ${surfacePanelClass}`}
-                >
-                  <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-                    <span className="font-title font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
-                      {selectedNode.symbol}{' '}
-                      {isEn ? selectedNode.nameEn : selectedNode.nameHi}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowTelemetryDrawer(false)}
-                      aria-label={isEn ? 'Close inspector' : 'बंद करें'}
-                      className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                        close
-                      </span>
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-x-2.5 gap-y-1.5 font-mono tabular-nums text-[11px]">
-                    <div>
-                      <span className="block text-[10px] font-body text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {isEn ? 'Speed (°/day)' : 'दैनिक गति'}
-                      </span>
-                      <span
-                        className={
-                          tel.speedDegPerDay < 0
-                            ? 'text-rose-600 dark:text-rose-400 font-semibold'
-                            : 'text-light-on-surface dark:text-dark-on-surface font-semibold'
-                        }
-                      >
-                        {tel.speedDegPerDay >= 0 ? '+' : ''}
-                        {tel.speedDegPerDay.toFixed(2)}°
-                        {tel.isStationary
-                          ? isEn
-                            ? ' (Stn)'
-                            : ' (स्तम्भी)'
-                          : tel.speedDegPerDay < 0
-                            ? ' ℞'
-                            : ''}
-                      </span>
-                    </div>
-
-                    <div>
-                      <span className="block text-[10px] font-body text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {isEn ? 'Horizon Alt' : 'क्षितिज ऊँचाई'}
-                      </span>
-                      <span className="text-light-on-surface dark:text-dark-on-surface font-semibold">
-                        {tel.horizonAltDeg.toFixed(1)}°{' '}
-                        {tel.isAboveHorizon
-                          ? isEn
-                            ? '(Up)'
-                            : '(उदित)'
-                          : isEn
-                            ? '(Set)'
-                            : '(अस्तगत)'}
-                      </span>
-                    </div>
-
-                    <div>
-                      <span className="block text-[10px] font-body text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {isEn ? 'Combustion' : 'सूर्य अस्त विचार'}
-                      </span>
-                      <span
-                        className={
-                          tel.isCombust
-                            ? 'text-amber-600 dark:text-amber-400 font-semibold'
-                            : 'text-emerald-700 dark:text-emerald-400 font-semibold'
-                        }
-                      >
-                        {selectedNode.key === 'sun'
-                          ? '—'
-                          : tel.isCombust
-                            ? `${isEn ? 'Astanga' : 'अस्त'} (${tel.sunSeparationDeg.toFixed(1)}°)`
-                            : `${isEn ? 'Clear' : 'उदय'} (${tel.sunSeparationDeg.toFixed(0)}°)`}
-                      </span>
-                    </div>
-
-                    <div>
-                      <span className="block text-[10px] font-body text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {isEn ? 'House SAV' : 'भाव अष्टकवर्ग'}
-                      </span>
-                      <span className="text-light-on-surface dark:text-dark-on-surface font-semibold">
-                        {houseSav
-                          ? `${houseSav.savBindus} ${isEn ? 'pts' : 'बिंदु'}`
-                          : `H${selectedNode.house}`}
-                      </span>
-                    </div>
-
-                    <div>
-                      <span className="block text-[10px] font-body text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {isEn ? 'Sky Visibility' : 'नेत्र-गोचर'}
-                      </span>
-                      <span
-                        className={
-                          tel.isNakedEyeVisible
-                            ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
-                            : 'text-light-on-surface-variant dark:text-dark-on-surface-variant font-semibold'
-                        }
-                      >
-                        {tel.isNakedEyeVisible
-                          ? isEn
-                            ? 'Visible'
-                            : 'दृश्य'
-                          : isEn
-                            ? 'Hidden'
-                            : 'अदृश्य'}
-                      </span>
-                    </div>
-
-                    <div>
-                      <span className="block text-[10px] font-body text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {isEn ? 'Yogatara' : 'योगतारा'}
-                      </span>
-                      <span className="text-light-on-surface dark:text-dark-on-surface font-semibold truncate block">
-                        {isEn ? tel.nearestYogataraEn : tel.nearestYogataraHi}
-                      </span>
-                    </div>
-                  </div>
-
-                  {observatoryControls.moonNakshatraPlacement && (
-                    <div className="pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-0.5 text-[11px]">
-                      <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {isEn ? 'Live Moon Celestial Placement' : 'वर्तमान चन्द्र-नक्षत्र स्थिति'}
-                      </span>
-                      <span className="font-semibold text-sky-700 dark:text-sky-300">
-                        ☽{' '}
-                        {isEn
-                          ? `${observatoryControls.moonNakshatraPlacement.nakNameEn} · Pada ${observatoryControls.moonNakshatraPlacement.pada} (${observatoryControls.moonNakshatraPlacement.nakProgressPct.toFixed(0)}%)`
-                          : `${observatoryControls.moonNakshatraPlacement.nakNameHi} · चरण ${observatoryControls.moonNakshatraPlacement.pada} (${observatoryControls.moonNakshatraPlacement.nakProgressPct.toFixed(0)}%)`}
-                      </span>
-                      <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {isEn
-                          ? `${observatoryControls.moonNakshatraPlacement.asterismEn}${observatoryControls.moonNakshatraPlacement.hoursRemainingInNak !== null ? ` · ~${observatoryControls.moonNakshatraPlacement.hoursRemainingInNak.toFixed(1)}h left` : ''}`
-                          : `${observatoryControls.moonNakshatraPlacement.asterismHi}${observatoryControls.moonNakshatraPlacement.hoursRemainingInNak !== null ? ` · शेष ~${observatoryControls.moonNakshatraPlacement.hoursRemainingInNak.toFixed(1)} घं` : ''}`}
-                      </span>
-                    </div>
-                  )}
-
-                  {(tel.inPlanetaryWarWith ||
-                    isMahaLord ||
-                    isAntarLord ||
-                    selectedNode.isVargottama ||
-                    grahan?.hasEclipseWindow ||
-                    observatoryControls.sadeSatiZones) && (
-                    <div className="pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1 text-[11px]">
-                      {selectedNode.isVargottama && (
-                        <span className="text-emerald-700 dark:text-emerald-400 font-medium">
-                          {isEn
-                            ? 'Vargottama Dignity (D-1 = D-9 Sign)'
-                            : 'वर्गोत्तम बल (लग्न व नवमांश समान)'}
-                        </span>
-                      )}
-                      {tel.inPlanetaryWarWith && (
-                        <span className="text-rose-600 dark:text-rose-400 font-medium">
-                          {isEn
-                            ? `Graha Yuddha (Planetary War) · ${tel.warOrbDeg?.toFixed(2)}° orb`
-                            : `ग्रह युद्ध सक्रिय · ${tel.warOrbDeg?.toFixed(2)}° अंतर`}
-                        </span>
-                      )}
-                      {isMahaLord && (
-                        <span className="text-amber-700 dark:text-amber-300 font-medium">
-                          {isEn ? 'Active Mahadasha Lord' : 'सक्रिय महादशानाथ'}
-                        </span>
-                      )}
-                      {isAntarLord && !isMahaLord && (
-                        <span className="text-sky-700 dark:text-sky-300 font-medium">
-                          {isEn ? 'Active Antardasha Lord' : 'सक्रिय अन्तर्दशानाथ'}
-                        </span>
-                      )}
-                      {observatoryControls.sadeSatiZones && (
-                        <span className="text-purple-700 dark:text-purple-300 font-medium">
-                          {isEn
-                            ? observatoryControls.sadeSatiZones.activeStatusEn
-                            : observatoryControls.sadeSatiZones.activeStatusHi}
-                        </span>
-                      )}
-                      {grahan?.hasEclipseWindow && (
-                        <span className="text-rose-600 dark:text-rose-400 font-medium">
-                          {isEn ? grahan.labelEn : grahan.labelHi}
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  {(() => {
-                    const pGuide = buildPlanetQuickGuidance(selectedNode, tel, languageMode);
-                    const planetAspects = displayAspects
-                      .filter(
-                        (a) =>
-                          activeAspects.has(a.kind) &&
-                          (a.fromKey === selectedNode.key || a.toKey === selectedNode.key)
-                      )
-                      .slice(0, 4);
-                    return (
-                      <>
-                        {showAdvice && (
-                        <div className="pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1 text-[11px]">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-[10px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                              {isEn ? 'Life Impact & Precaution' : 'जीवन प्रभाव व सावधानी'}
-                            </span>
-                            <span
-                              className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
-                                pGuide.polarity === 'benefic'
-                                  ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
-                                  : pGuide.polarity === 'malefic'
-                                    ? 'bg-rose-600/15 text-rose-700 dark:text-rose-300 border-rose-500/40'
-                                    : 'bg-amber-600/15 text-amber-800 dark:text-amber-300 border-amber-500/40'
-                              }`}
-                            >
-                              {pGuide.badgeLabel}
-                            </span>
-                          </div>
-                          <p className="text-[10.5px] leading-snug text-light-on-surface dark:text-dark-on-surface">
-                            {pGuide.realLifeEffect}
-                          </p>
-                          <p className="text-[10.5px] leading-snug text-rose-700 dark:text-rose-300">
-                            <strong>{isEn ? 'Precaution: ' : 'सावधानी: '}</strong>
-                            {pGuide.precautionAvoid}
-                          </p>
-                        </div>
-                        )}
-
-                        {planetAspects.length > 0 && (
-                          <div className="pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1">
-                            <span className="text-[10px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                              {isEn ? 'Click Aspect to Inspect in 3D' : '३D में देखने हेतु दृष्टि चुनें'}
-                            </span>
-                            <div className="flex flex-col gap-1">
-                              {planetAspects.map((asp) => {
-                                const pol = classifyAspectPolarity(asp);
-                                const isSel = selectedAspectId === asp.id;
-                                return (
-                                  <button
-                                    key={asp.id}
-                                    type="button"
-                                    onClick={() => {
-                                      handleSelectAspect(asp);
-                                      webglRef.current?.focusAspect(asp.id);
-                                    }}
-                                    className={`text-left px-2 py-1 rounded-lg border text-[10px] flex items-center justify-between gap-1.5 transition-colors ${
-                                      isSel
-                                        ? 'border-light-primary dark:border-dark-primary bg-light-primary/15 dark:bg-dark-primary/20 font-semibold'
-                                        : 'border-light-outline-variant/60 dark:border-dark-outline-variant/60 hover:bg-light-surface-variant/60 dark:hover:bg-dark-surface-container-high'
-                                    }`}
-                                  >
-                                    <span className="truncate text-light-on-surface dark:text-dark-on-surface">
-                                      {isEn
-                                        ? `${asp.fromNameEn.split(' ')[0]} → ${asp.toNameEn.split(' ')[0]}`
-                                        : `${asp.fromNameHi} → ${asp.toNameHi}`}
-                                    </span>
-                                    {showAdvice && (
-                                    <span
-                                      className={`font-mono tabular-nums text-[10px] shrink-0 px-1 rounded ${
-                                        pol === 'benefic'
-                                          ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/15'
-                                          : pol === 'malefic'
-                                            ? 'text-rose-700 dark:text-rose-300 bg-rose-500/15'
-                                            : 'text-amber-700 dark:text-amber-300 bg-amber-500/15'
-                                      }`}
-                                    >
-                                      {pol === 'benefic' ? 'शुभ' : pol === 'malefic' ? 'सावधानी' : 'संतुलित'}
-                                    </span>
-                                    )}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-                      </>
-                    );
-                  })()}
-                </aside>
-              );
-            })()}
-        </div>
-      </div>
-
-      {/* Selected 3D Aspect Practical Effect & Precautions HUD Card */}
-      {showAdvice && selectedAspectId &&
-        exploredNakIndex === null &&
-        !lockedPairSynthesis &&
-        (() => {
-          const asp = displayAspects.find((a) => a.id === selectedAspectId);
-          if (!asp) return null;
-          const guidance = buildAspectPracticalGuidance(asp, languageMode);
-          const virupas = asp.balaVirupas ?? Math.round((asp.balaScore ?? 0.6) * 60);
-          return (
-            <aside
-              aria-label={isEn ? 'Selected Aspect Practical Effects & Precautions' : 'चयनित दृष्टि का व्यावहारिक प्रभाव व सावधानी'}
-              className={`pointer-events-auto absolute ${
-                isDockCollapsed ? 'bottom-[68px] sm:bottom-16' : 'bottom-[140px] sm:bottom-[130px]'
-              } left-1/2 -translate-x-1/2 z-20 w-[min(740px,95vw)] max-h-[46%] sm:max-h-[58%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-2 transition-all duration-200 ${surfacePanelClass} motion-reduce:transition-none`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2 min-w-0">
-                  <span
-                    className={`font-mono tabular-nums text-[10px] font-bold px-2 py-0.5 rounded border whitespace-nowrap ${
-                      guidance.polarity === 'benefic'
-                        ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
-                        : guidance.polarity === 'malefic'
-                          ? 'bg-rose-600/15 text-rose-700 dark:text-rose-300 border-rose-500/40'
-                          : 'bg-amber-600/15 text-amber-800 dark:text-amber-300 border-amber-500/40'
-                    }`}
-                  >
-                    {guidance.badgeLabel}
-                  </span>
-                  <span className="font-title text-xs sm:text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
-                    {isEn
-                      ? asp.personalEffectTitleEn || `${asp.fromNameEn.split(' ')[0]} → ${asp.toNameEn.split(' ')[0]} (${asp.labelEn})`
-                      : asp.personalEffectTitleHi || `${asp.fromNameHi} → ${asp.toNameHi} (${asp.labelHi})`}
-                  </span>
-                  <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {asp.orbDeg.toFixed(1)}° · {virupas}/60 {isEn ? 'Virupa' : 'विरूप'}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => webglRef.current?.focusAspect(asp.id)}
-                    className="px-2 py-1 rounded-md text-[11px] font-semibold bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90"
-                  >
-                    {isEn ? 'Frame Beam' : '३D फ़ोकस'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelectPlanet(asp.fromKey);
-                      webglRef.current?.focusPlanet(asp.fromKey);
-                    }}
-                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
-                  >
-                    {isEn ? asp.fromNameEn.split(' ')[0] : asp.fromNameHi}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelectPlanet(asp.toKey);
-                      webglRef.current?.focusPlanet(asp.toKey);
-                    }}
-                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
-                  >
-                    {isEn ? asp.toNameEn.split(' ')[0] : asp.toNameHi}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectAspect(null)}
-                    aria-label={isEn ? 'Close aspect guidance' : 'बंद करें'}
-                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                      close
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono tabular-nums">
-                {guidance.domains.map((dom) => (
-                  <span
-                    key={dom.id}
-                    className="px-1.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface"
-                  >
-                    {dom.label}
-                  </span>
-                ))}
-                {asp.dashaBoostEn && (
-                  <span className="px-1.5 py-0.5 rounded bg-amber-600/15 text-amber-800 dark:text-amber-300 border border-amber-500/35">
-                    {isEn ? asp.dashaBoostEn : asp.dashaBoostHi}
-                  </span>
-                )}
-              </div>
-
-              <p className="font-body text-xs text-light-on-surface dark:text-dark-on-surface leading-snug">
-                {guidance.realLifeEffect}
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5">
-                  <span className="block font-mono tabular-nums text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
-                    {isEn ? 'What To Do' : isHinglish ? 'Kya Karein (Do)' : 'क्या करें'}
-                  </span>
-                  <span className="text-light-on-surface dark:text-dark-on-surface leading-snug">
-                    {guidance.doAction}
-                  </span>
-                </div>
-                <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5">
-                  <span className="block font-mono tabular-nums text-[10px] font-bold text-rose-800 dark:text-rose-300">
-                    {isEn ? 'Precaution / Avoid' : isHinglish ? 'Savdhani / Avoid' : 'सावधानी व क्या टालें'}
-                  </span>
-                  <span className="text-light-on-surface dark:text-dark-on-surface leading-snug">
-                    {guidance.precautionAvoid}
-                  </span>
-                </div>
-              </div>
-
-              <div className="text-[11px] text-light-primary dark:text-dark-primary font-medium">
-                <strong>{isEn ? 'Simple Remedy: ' : isHinglish ? 'Upay: ' : 'सरल उपाय: '}</strong>
-                {guidance.remedy}
-              </div>
-            </aside>
-          );
-        })()}
-
-      {/* Interactive 27-Nakshatra Celestial Explorer Inspector Card (Docked cleanly above bottom dock) */}
-      {exploredNakIndex !== null &&
-        observatoryControls?.nakshatraProfiles?.[exploredNakIndex] &&
-        (() => {
-          const profile = observatoryControls.nakshatraProfiles![exploredNakIndex];
-          const tone = toneChipMeta(profile.personalTone);
-          return (
+  );
+  const dockPanel = (
             <div
-              role="region"
-              aria-label={isEn ? 'Nakshatra Sphere Inspector' : 'नक्षत्र खगोल विवरण'}
-              className={`pointer-events-auto absolute ${
-                isDockCollapsed ? 'bottom-[68px] sm:bottom-16' : 'bottom-[140px] sm:bottom-[130px]'
-              } left-1/2 -translate-x-1/2 z-20 w-[min(660px,94vw)] max-h-[46%] sm:max-h-[58%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass} motion-reduce:transition-none`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-mono tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded bg-sky-600/15 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300">
-                    #{profile.nakIndex + 1}/27
-                  </span>
-                  <span className="font-title text-xs sm:text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
-                    {isEn ? profile.nameEn : profile.nameHi} ·{' '}
-                    <span className="text-light-primary dark:text-dark-primary font-normal">
-                      {isEn ? profile.asterismEn : profile.asterismHi}
-                    </span>
-                  </span>
-                  <span
-                    className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
-                  >
-                    {tone.label}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleInspectNakshatra(profile.nakIndex - 1)}
-                    aria-label={isEn ? 'Previous Nakshatra' : 'पिछला नक्षत्र'}
-                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
-                  >
-                    {isEn ? 'Prev' : 'पिछला'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleInspectNakshatra(profile.nakIndex + 1)}
-                    aria-label={isEn ? 'Next Nakshatra' : 'अगला नक्षत्र'}
-                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
-                  >
-                    {isEn ? 'Next' : 'अगला'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handlePinOrCompare({ kind: 'nakshatra', nakIndex: profile.nakIndex })
-                    }
-                    className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors ${
-                      pinnedCompare?.kind === 'nakshatra' &&
-                      pinnedCompare.nakIndex === profile.nakIndex
-                        ? 'bg-amber-600 text-white border-transparent'
-                        : pinnedCompare
-                          ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40 hover:bg-amber-500/25'
-                          : 'border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant'
-                    }`}
-                  >
-                    {pinnedCompare?.kind === 'nakshatra' &&
-                    pinnedCompare.nakIndex === profile.nakIndex
-                      ? isEn
-                        ? 'Pinned A'
-                        : 'पिन A'
-                      : pinnedCompare
-                        ? isEn
-                          ? 'Compare B'
-                          : 'तुलना B'
-                        : isEn
-                          ? 'Pin A'
-                          : 'पिन करें'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => webglRef.current?.focusNakshatra(profile.nakIndex)}
-                    className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-sky-700 dark:bg-sky-500 text-white dark:text-slate-950 hover:opacity-90"
-                  >
-                    {isEn ? 'Focus Sky' : 'आकाश ज़ूम'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setExploredNakIndex(null)}
-                    aria-label={isEn ? 'Close Nakshatra inspector' : 'बंद करें'}
-                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                      close
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <span>
-                  {isEn ? `Devata: ${profile.devataEn}` : `देवता: ${profile.devataHi}`}
-                </span>
-                <span>
-                  {isEn ? `Lord: ${profile.rulerEn}` : `स्वामी: ${profile.rulerHi}`}
-                </span>
-                <span>
-                  {isEn
-                    ? `${profile.ganaEn} · ${profile.nadiEn} Nadi · ${profile.qualityEn}`
-                    : `${profile.ganaHi} गण · ${profile.nadiHi} नाड़ी · ${profile.qualityHi}`}
-                </span>
-                <span>
-                  ★ {isEn ? profile.yogataraEn : profile.yogataraHi}
-                </span>
-              </div>
-
-              {(profile.natalResidents.length > 0 || profile.transitResidents.length > 0) && (
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono tabular-nums">
-                  {profile.natalResidents.length > 0 && (
-                    <span className="px-2 py-0.5 rounded bg-amber-600/15 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/35">
-                      {isEn ? 'Natal: ' : 'जन्म स्थित: '}
-                      {profile.natalResidents
-                        .map((r) => `${isEn ? r.nameEn : r.nameHi} (H${r.house})`)
-                        .join(', ')}
-                    </span>
-                  )}
-                  {profile.transitResidents.length > 0 && (
-                    <span className="px-2 py-0.5 rounded bg-sky-600/15 dark:bg-sky-500/20 text-sky-800 dark:text-sky-300 border border-sky-500/35">
-                      {isEn ? 'Transit Now: ' : 'वर्तमान गोचर: '}
-                      {profile.transitResidents
-                        .map((r) => (isEn ? r.nameEn : r.nameHi))
-                        .join(', ')}
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {showAdvice && <p className="font-body text-[11px] sm:text-xs text-light-on-surface dark:text-dark-on-surface leading-snug">
-                <span className="font-semibold text-light-primary dark:text-dark-primary">
-                  {isEn ? 'Personalized Effect: ' : 'कुंडली पर प्रभाव: '}
-                </span>
-                {isEn ? profile.personalEffectEn : profile.personalEffectHi}
-              </p>}
-            </div>
-          );
-        })()}
-
-      {/* Docked Two-Target Vedic Pair Synthesis HUD (Panchadha Maitri / Navatara Tara Bala / D-9 Cross-Link) */}
-      {lockedPairSynthesis &&
-        pinnedCompare &&
-        pairTargetB &&
-        exploredNakIndex === null &&
-        (() => {
-          const tone = toneChipMeta(lockedPairSynthesis.tone);
-          return (
-            <div
-              role="region"
-              aria-label={isEn ? 'Two-Target Vedic Synthesis' : 'द्वि-लक्ष्य ज्योतिष तुलना'}
-              className={`pointer-events-auto absolute ${
-                isDockCollapsed ? 'bottom-[68px] sm:bottom-16' : 'bottom-[140px] sm:bottom-[130px]'
-              } left-1/2 -translate-x-1/2 z-20 w-[min(680px,94vw)] max-h-[46%] sm:max-h-[58%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass} motion-reduce:transition-none`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2 min-w-0">
-                  <span className="font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-600/20 text-amber-800 dark:text-amber-300 border border-amber-500/40">
-                    {isEn ? 'PAIR SYNTHESIS' : 'युग्म फल'}
-                  </span>
-                  <span className="font-title text-xs sm:text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
-                    {isEn ? lockedPairSynthesis.headlineEn : lockedPairSynthesis.headlineHi}
-                  </span>
-                  <span
-                    className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
-                  >
-                    {tone.label}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const prevA = pinnedCompare;
-                      setPinnedCompare(pairTargetB);
-                      setPairTargetB(prevA);
-                    }}
-                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
-                  >
-                    {isEn ? 'Swap A↔B' : 'अदल-बदल'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPairTargetB(null)}
-                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
-                  >
-                    {isEn ? 'Pick New B' : 'नया B चुनें'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleClearCompare}
-                    aria-label={isEn ? 'Close comparison' : 'तुलना बंद करें'}
-                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                      close
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums text-[11px]">
-                <span className="px-2 py-0.5 rounded bg-light-primary/15 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary font-semibold">
-                  {isEn
-                    ? lockedPairSynthesis.maitriOrTaraBadgeEn
-                    : lockedPairSynthesis.maitriOrTaraBadgeHi}
-                </span>
-                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {isEn
-                    ? lockedPairSynthesis.relationshipDetailEn
-                    : lockedPairSynthesis.relationshipDetailHi}
-                </span>
-              </div>
-
-              {showAdvice && <p className="font-body text-[11px] sm:text-xs text-light-on-surface dark:text-dark-on-surface leading-snug">
-                {isEn
-                  ? lockedPairSynthesis.personalSummaryEn
-                  : lockedPairSynthesis.personalSummaryHi}
-              </p>}
-            </div>
-          );
-        })()}
-
-      {/* Waiting for Compare B Guidance Pill (when A is pinned, no Inspector/Pair locked) */}
-      {pinnedCompare &&
-        !pairTargetB &&
-        exploredNakIndex === null &&
-        tourStepIdx === null &&
-        variant !== 'compact' && (
-          <div
-            className={`pointer-events-auto absolute ${
-              isDockCollapsed ? 'bottom-[68px] sm:bottom-16' : 'bottom-[140px] sm:bottom-[130px]'
-            } left-1/2 -translate-x-1/2 z-20 max-w-[94vw] rounded-full px-3.5 py-1.5 flex items-center gap-2 text-[11px] font-mono tabular-nums ${surfacePanelClass}`}
-          >
-            <span className="text-amber-800 dark:text-amber-300 font-semibold">
-              {isEn
-                ? `Pinned A: ${formatCompareShortLabel(pinnedCompare)} · Hover or Shift+Click any Graha/Nakshatra to compare`
-                : `पिन A: ${formatCompareShortLabel(pinnedCompare)} · तुलना हेतु किसी ग्रह/नक्षत्र पर होवर या Shift+क्लिक करें`}
-            </span>
-            <button
-              type="button"
-              onClick={handleClearCompare}
-              className="px-1.5 py-0.5 rounded bg-rose-600/15 text-rose-700 dark:text-rose-300 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
-            >
-              {isEn ? 'Clear' : 'हटाएँ'}
-            </button>
-          </div>
-        )}
-
-      {/* Guided Jyotish Tour HUD Bar (Docked above bottom dock, unobstructed center) */}
-      {tourStepIdx !== null &&
-        exploredNakIndex === null &&
-        !lockedPairSynthesis &&
-        observatoryControls?.tourSteps &&
-        observatoryControls.tourSteps[tourStepIdx] &&
-        (() => {
-          const steps = observatoryControls.tourSteps!;
-          const activeStep = steps[tourStepIdx];
-          return (
-            <div
-              role="region"
-              aria-label={isEn ? 'Guided Jyotish Tour' : 'निर्देशित खगोल भ्रमण'}
-              className={`pointer-events-auto absolute ${
-                isDockCollapsed ? 'bottom-[68px] sm:bottom-16' : 'bottom-[140px] sm:bottom-[130px]'
-              } left-1/2 -translate-x-1/2 z-20 w-[min(640px,94vw)] max-h-[45%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass} motion-reduce:transition-none`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-title text-xs sm:text-sm font-semibold text-light-primary dark:text-dark-primary">
-                  {isEn ? activeStep.titleEn : activeStep.titleHi}
-                </span>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    disabled={tourStepIdx === 0}
-                    onClick={() => applyTourStep(tourStepIdx - 1)}
-                    aria-label={isEn ? 'Previous tour stop' : 'पिछला चरण'}
-                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant disabled:opacity-40 hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
-                  >
-                    {isEn ? 'Prev' : 'पीछे'}
-                  </button>
-                  <span className="font-mono text-[11px] tabular-nums px-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {tourStepIdx + 1}/{steps.length}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      tourStepIdx + 1 < steps.length
-                        ? applyTourStep(tourStepIdx + 1)
-                        : setTourStepIdx(null)
-                    }
-                    className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90"
-                  >
-                    {tourStepIdx + 1 < steps.length
-                      ? isEn
-                        ? 'Next'
-                        : 'अगला'
-                      : isEn
-                        ? 'Finish'
-                        : 'पूर्ण'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTourStepIdx(null)}
-                    aria-label={isEn ? 'Exit tour' : 'भ्रमण बंद करें'}
-                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                      close
-                    </span>
-                  </button>
-                </div>
-              </div>
-              <p className="font-body text-[11px] sm:text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug">
-                {isEn ? activeStep.descriptionEn : activeStep.descriptionHi}
-              </p>
-            </div>
-          );
-        })()}
-
-      {/* Compact Variant Slim Footer OR Observatory Collapsible Bottom Control Dock */}
-      {variant === 'compact' ? (
-        <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2">
-          <div className="pointer-events-auto flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleFocusSelected}
-              title={isEn ? 'Focus Graha (F)' : 'ग्रह ज़ूम (F)'}
-              className={`inline-flex items-center gap-1 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant ${surfacePanelClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors`}
-            >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                center_focus_strong
-              </span>
-              <span>{isEn ? 'Focus' : 'ज़ूम'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={onToggleAutoRotate}
-              aria-label={autoRotate ? 'Pause orbit' : 'Rotate sphere'}
-              className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant ${surfacePanelClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors`}
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                {autoRotate ? 'pause' : 'play_arrow'}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={handleResetOrbit}
-              title={isEn ? 'Reset orbit (R)' : 'रीसेट (R)'}
-              className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant ${surfacePanelClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors`}
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                my_location
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              title={isEn ? 'Fullscreen (Shift+F)' : 'पूर्णस्क्रीन (Shift+F)'}
-              className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-light-primary dark:text-dark-primary hover:bg-light-surface-variant ${surfacePanelClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors`}
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
-              </span>
-            </button>
-          </div>
-          {onExpandObservatory && (
-            <button
-              type="button"
-              onClick={onExpandObservatory}
-              className="pointer-events-auto inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-medium hover:opacity-90 transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
-            >
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                open_in_full
-              </span>
-              <span>{isEn ? 'Open 3D Observatory' : 'पूर्ण ३D वेधशाला'}</span>
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="pointer-events-none absolute bottom-2.5 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 w-[min(940px,95vw)] flex flex-col items-center gap-2">
-          {/* Compact Mobile-First Touch Bar + Collapse / Expand Controls Toggle */}
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5">
-            {isDockCollapsed && (
-              <div className={`inline-flex items-center gap-1 p-1 rounded-xl ${surfacePanelClass}`}>
-                <button
-                  type="button"
-                  onClick={handleFocusSelected}
-                  aria-label={isEn ? 'Focus selected planet' : 'ग्रह फ़ोकस'}
-                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary"
-                >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    center_focus_strong
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleZoomIn}
-                  aria-label={isEn ? 'Zoom in' : 'ज़ूम इन'}
-                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"
-                >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    add
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleZoomOut}
-                  aria-label={isEn ? 'Zoom out' : 'ज़ूम आउट'}
-                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"
-                >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    remove
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleResetOrbit}
-                  aria-label={isEn ? 'Reset 3D view' : 'रीसेट दृश्य'}
-                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"
-                >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    my_location
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={toggleFullscreen}
-                  aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-light-primary dark:text-dark-primary hover:bg-light-surface-variant"
-                >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
-                  </span>
-                </button>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setIsDockCollapsed((v) => !v)}
-              aria-expanded={!isDockCollapsed}
-              title={isEn ? 'Toggle Controls (H)' : 'नियंत्रण दिखाएँ/छिपाएँ (H)'}
-              className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary ${surfacePanelClass} transition-colors`}
-            >
-              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
-                {isDockCollapsed ? 'tune' : 'expand_more'}
-              </span>
-              <span>
-                {isDockCollapsed
-                  ? isEn
-                    ? 'Controls'
-                    : 'नियंत्रण'
-                  : isEn
-                    ? 'Hide Controls'
-                    : 'नियंत्रण छिपाएँ'}
-              </span>
-            </button>
-          </div>
-
-          {/* Unified Compact Bottom Dock (Only rendered when expanded) */}
-          {!isDockCollapsed && (
-            <div
-              className={`pointer-events-auto w-full max-h-[46dvh] sm:max-h-none overflow-y-auto overscroll-contain rounded-2xl px-3 sm:px-3.5 py-2 sm:py-2.5 flex flex-col gap-2 ${surfacePanelClass}`}
+              className={`pointer-events-auto w-full ${phone ? '' : 'max-h-[46dvh] sm:max-h-none overflow-y-auto overscroll-contain'} rounded-2xl px-3 sm:px-3.5 py-2 sm:py-2.5 flex flex-col gap-2 ${surfacePanelClass}`}
             >
             {/* Dock Tab Strip + Quick Transport Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -4592,7 +2825,1813 @@ export const CelestialSphere3DCanvas: React.FC<CelestialSphere3DCanvasProps> = (
               </div>
             )}
           </div>
+  );
+
+  return (
+    <div
+      ref={containerRef}
+      tabIndex={0}
+      onKeyDown={handleViewportKeyDown}
+      onPointerLeave={() => setHoveredTarget(null)}
+      aria-label={
+        isEn
+          ? '3D Celestial Armillary viewport. Drag to rotate, scroll or pinch to zoom, double-click a planet to inspect alignment, press H to toggle controls.'
+          : '३D खगोल वेधशाला गोला। घुमाने हेतु खींचें, ज़ूम हेतु स्क्रॉल करें, ग्रह पर डबल-टैप करें, नियंत्रण छिपाने हेतु H दबाएँ।'
+      }
+      style={phone ? (isFullscreen ? { position: 'fixed', inset: 0, height: '100dvh', zIndex: 100 } : { height: phone.height }) : undefined}
+      className={`relative ${
+        isFullscreen
+          ? 'fixed inset-0 z-[100] w-screen h-[100dvh] bg-[#100D0B] overflow-hidden'
+          : phone
+            ? 'w-full overflow-hidden bg-[#F4EAD8] dark:bg-[#100D0B]'
+          : fullBleed
+            ? `w-full ${heightClass} border-b border-light-outline-variant dark:border-dark-outline-variant bg-[#F4EAD8] dark:bg-[#100D0B] overflow-hidden`
+            : `flex-1 ${heightClass} rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-[#F4EAD8] dark:bg-[#100D0B] overflow-hidden`
+      } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary transition-colors duration-150`}
+    >
+      {phone && isFullscreen && (
+        <button type="button" onClick={toggleFullscreen} className="absolute right-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-30 min-h-[48px] rounded-full border border-line bg-sheet px-5 text-lg font-bold text-text shadow-md">
+          {isEn ? 'Close' : 'बंद करें'}
+        </button>
+      )}
+      {phone?.toolsHost && createPortal(<div data-sky-tools className="flex flex-col gap-4">{topToolRow}{dockPanel}</div>, phone.toolsHost)}
+      {/* Primary Three.js WebGL 3D Armillary Model or Automatic Canvas2D Fallback */}
+      {!useFallback2D ? (
+        <CelestialArmillaryWebGL
+          ref={webglRef}
+          drishti={drishti}
+          calm={Boolean(phone)}
+          primaryNodes={primaryNodes}
+          overlayNodes={overlayNodes}
+          aspects={displayAspects}
+          orbitalArcs={orbitalArcs}
+          showOrbitalArcs={showOrbitalArcs}
+          mode={mode}
+          selectedPlanetKey={selectedPlanetKey}
+          selectedAspectId={selectedAspectId}
+          onSelectPlanet={onSelectPlanet}
+          onSelectAspect={(asp) => handleSelectAspect(asp)}
+          onSelectNakshatra={handleInspectNakshatra}
+          onHoverTarget={setHoveredTarget}
+          pinnedCompareTarget={pinnedCompare}
+          onPinCompareTarget={handlePinOrCompare}
+          natalLagnaRashiIndex={observatoryControls?.natalLagnaRashiIndex}
+          activeAspects={activeAspects}
+          autoRotate={autoRotate}
+          isDark={isDark}
+          isEn={isEn}
+          onWebGLUnavailable={() => setUseFallback2D(true)}
+          focusRequest={focusRequest}
+          moonPhaseAngle={moonPhaseAngle}
+          explodedFactor={explodedFactor}
+          viewSpace={viewSpace}
+          perspectiveFrame={perspectiveFrame}
+          showNakshatraBelt={showNakshatraBelt}
+          showNakshatraSphere={showNakshatraSphere}
+          selectedExploreNakIndex={exploredNakIndex}
+          showSavOverlay={showSavOverlay}
+          showNodalPlane={showNodalPlane}
+          showYogas={showYogas}
+          selectedYogaId={selectedYogaId}
+          showYogataras={showYogataras}
+          showMuhuratArc={showMuhuratArc}
+          showSadeSatiZones={showSadeSatiZones}
+          showMoonTithiTrail={showMoonTithiTrail}
+          showPrecessionSayana={showPrecessionSayana}
+          precessionYears={precessionYears}
+          showEclipseCones={showEclipseCones}
+          showBhavaChalit={showBhavaChalit}
+          showDigbalaPushkara={showDigbalaPushkara}
+          ecoMode={ecoMode}
+          telemetryByPlanet={observatoryControls?.telemetryByPlanet}
+          savHouses={observatoryControls?.savHouses}
+          dashaHighlight={observatoryControls?.dashaHighlight}
+          grahanStatus={observatoryControls?.grahanStatus}
+          twilightPhase={observatoryControls?.twilightPhase}
+          lagnaLon={phone ? undefined : observatoryControls?.lagnaLon}
+          lagnaLabel={observatoryControls?.lagnaRashiLabel}
+          sunSiderealLon={observatoryControls?.sunSiderealLon}
+          ayanamsaDeg={observatoryControls?.ayanamsaDeg}
+          heliocentricSnapshot={observatoryControls?.heliocentricSnapshot}
+          yogaConstellations={observatoryControls?.yogaConstellations}
+          solarSkyData={observatoryControls?.solarSkyData}
+          yogataras={observatoryControls?.yogataras}
+          sadeSatiZones={observatoryControls?.sadeSatiZones}
+          moonNakshatraPlacement={observatoryControls?.moonNakshatraPlacement}
+          nakshatraAsterisms={observatoryControls?.nakshatraAsterisms}
+          nakshatraProfiles={observatoryControls?.nakshatraProfiles}
+          moonTithiTrail={observatoryControls?.moonTithiTrail}
+          bhavaCusps={observatoryControls?.bhavaCusps}
+          chalitShiftedPlanets={observatoryControls?.chalitShiftedPlanets}
+          digbalaPushkara={observatoryControls?.digbalaPushkara}
+        />
+      ) : (
+        <canvas
+          ref={canvasRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerLeave={() => {
+            simRef.current.dragging = false;
+            setHoveredTarget(null);
+          }}
+          onWheel={handleWheel}
+          className="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing touch-none"
+          aria-label={
+            isEn
+              ? 'Interactive 3D Sidereal Celestial Armillary Sphere'
+              : 'इंटरैक्टिव ३D वैदिक खगोल व कुंडली गोला'
+          }
+        />
+      )}
+
+      {/* Interactive Raycast Hover Tooltip for Planets, Drishti Beams, 30d Paths, and 27 Nakshatras */}
+      {hoveredTarget && tooltipPosition && !phone && (
+        <div
+          role="tooltip"
+          style={{
+            left: `${tooltipPosition.clampedX}px`,
+            top: `${tooltipPosition.clampedY}px`,
+            transform: tooltipPosition.showBelow
+              ? 'translate(-50%, 0)'
+              : 'translate(-50%, -100%)',
+          }}
+          className={`pointer-events-none absolute z-30 w-max max-w-[min(330px,calc(100vw-2rem))] rounded-xl px-3 py-2.5 ${surfacePanelClass}`}
+        >
+          {hoveredTarget.target.kind === 'planet' &&
+            (() => {
+              const node = hoveredTarget.target.node;
+              const impactText = !showAdvice ? '' : isEn ? node.personalImpactEn : node.personalImpactHi;
+              const tone = toneChipMeta(node.personalTone);
+              const houseSav = observatoryControls?.savHouses?.find(
+                (h) => h.houseNumber === node.house
+              );
+              const isMahaLord =
+                observatoryControls?.dashaHighlight?.mahadashaKey === node.key;
+              const isAntarLord =
+                observatoryControls?.dashaHighlight?.antardashaKey === node.key;
+              return (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: node.color }}
+                        aria-hidden="true"
+                      />
+                      <span className="font-title text-xs font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+                        {node.symbol} {isEn ? node.nameEn : `${node.nameHi} · ${node.nameEn.split(' ')[0]}`}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {node.layer !== 'natal' && (
+                        <span className="font-mono tabular-nums text-[10px] px-1.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container text-light-primary dark:text-dark-primary whitespace-nowrap">
+                          {node.layer === 'transit'
+                            ? isEn
+                              ? 'Transit'
+                              : 'गोचर'
+                            : isEn
+                              ? 'Partner'
+                              : 'साथी'}
+                        </span>
+                      )}
+                      <span
+                        className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
+                      >
+                        {tone.label}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mt-1 font-mono text-[11px] tabular-nums text-light-primary dark:text-dark-primary flex items-center justify-between gap-2">
+                    <span>
+                      {isEn ? node.rashiNameEn : node.rashiNameHi} · {node.degreeFormatted}
+                    </span>
+                    <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {node.isRetrograde ? (isEn ? '℞ Retro' : '℞ वक्री') : ''}
+                      {node.isVargottama ? (isEn ? ' · VG' : ' · वर्गो.') : ''}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {node.nakshatraNameHi} · {isEn ? 'Pada' : 'चरण'} {node.nakshatraPada} ·{' '}
+                    {isEn ? `House ${node.house}` : `भाव ${node.house}`}
+                  </div>
+                  {(isMahaLord || isAntarLord || houseSav || node.navamshaLinkEn) && (
+                    <div className="mt-1 flex flex-wrap items-center gap-1 font-mono tabular-nums text-[10px]">
+                      {(isMahaLord || isAntarLord) && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-600/15 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/35">
+                          {isMahaLord
+                            ? isEn
+                              ? 'Mahadasha Lord'
+                              : 'महादशानाथ'
+                            : isEn
+                              ? 'Antardasha Lord'
+                              : 'अन्तर्दशानाथ'}
+                        </span>
+                      )}
+                      {houseSav && (
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-600/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35">
+                          {isEn
+                            ? `SAV H${node.house}: ${houseSav.savBindus} pts`
+                            : `अष्टकवर्ग ${houseSav.savBindus} बिंदु`}
+                        </span>
+                      )}
+                      {(isEn ? node.navamshaLinkEn : node.navamshaLinkHi) && (
+                        <span className="px-1.5 py-0.5 rounded bg-sky-600/15 dark:bg-sky-500/20 text-sky-800 dark:text-sky-300 border border-sky-500/35">
+                          {isEn ? node.navamshaLinkEn : node.navamshaLinkHi}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {impactText && (
+                    <p className="mt-1.5 pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-body text-[11px] leading-snug text-light-on-surface dark:text-dark-on-surface">
+                      <span className="font-semibold text-light-primary dark:text-dark-primary">
+                        {isEn ? 'Kundali Effect: ' : 'व्यक्तिगत फल: '}
+                      </span>
+                      {impactText}
+                    </p>
+                  )}
+                  {hoveredArc && (
+                    <div className="mt-1 pt-1 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 font-mono text-[10px] tabular-nums text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+                      <span
+                        className="w-1.5 h-1.5 rounded-full shrink-0"
+                        style={{ backgroundColor: hoveredArc.glowColor }}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {isEn
+                          ? `+30d → ${hoveredArc.endRashiNameEn} ${hoveredArc.endDegreeFormatted}${hoveredArc.crossesSign ? ' (Ingress)' : ''}`
+                          : `+30 दिन → ${hoveredArc.endRashiNameHi} ${hoveredArc.endDegreeFormatted}${hoveredArc.crossesSign ? ' (राशि परिवर्तन)' : ''}`}
+                      </span>
+                    </div>
+                  )}
+                  {hoverPairSynthesis && (
+                    <div className="mt-1.5 pt-1.5 border-t border-amber-500/40 bg-amber-500/10 rounded-lg px-2 py-1.5">
+                      <div className="flex items-center justify-between gap-1 font-mono tabular-nums text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                        <span>
+                          {isEn ? `vs Pinned: ${hoverPairSynthesis.labelAEn}` : `तुलना: ${hoverPairSynthesis.labelAHi}`}
+                        </span>
+                        <span>
+                          {isEn
+                            ? hoverPairSynthesis.maitriOrTaraBadgeEn
+                            : hoverPairSynthesis.maitriOrTaraBadgeHi}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 font-body text-[10px] leading-snug text-light-on-surface dark:text-dark-on-surface">
+                        {isEn
+                          ? hoverPairSynthesis.relationshipDetailEn
+                          : hoverPairSynthesis.relationshipDetailHi}
+                      </p>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+
+          {hoveredTarget.target.kind === 'aspect' &&
+            (() => {
+              const asp = hoveredTarget.target.aspect;
+              const tone = toneChipMeta(asp.personalTone);
+              return (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-title text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
+                      {isEn
+                        ? `${asp.fromNameEn.split(' ')[0]} → ${asp.toNameEn.split(' ')[0]}`
+                        : `${asp.fromNameHi} → ${asp.toNameHi}`}
+                    </span>
+                    <span
+                      className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
+                    >
+                      {tone.label}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 flex items-center justify-between gap-2 font-mono tabular-nums text-[10px] text-light-primary dark:text-dark-primary">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: asp.color }}
+                        aria-hidden="true"
+                      />
+                      {isEn ? asp.labelEn : asp.labelHi}
+                    </span>
+                    <span className="tabular-nums">
+                      {asp.orbDeg.toFixed(1)}° {isEn ? 'orb' : 'अंतर'}
+                    </span>
+                  </div>
+                  {(() => {
+                    const balaVal = asp.balaScore ?? 0.58;
+                    const balaPct = Math.round(balaVal * 100);
+                    const virupas = asp.balaVirupas ?? Math.round(balaVal * 60);
+                    return (
+                      <div className="mt-1.5 flex flex-col gap-1">
+                        <div className="flex items-center justify-between gap-2 font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          <span>{isEn ? 'Drishti Bala' : 'दृष्टि बल तीव्रता'}</span>
+                          <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+                            {isEn ? `${virupas}/60 Virupas (${balaPct}%)` : `${virupas}/60 विरूप (${balaPct}%)`}
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-200 motion-reduce:transition-none"
+                            style={{
+                              width: `${balaPct}%`,
+                              backgroundColor: asp.color,
+                              opacity: 0.45 + 0.55 * balaVal,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })()}
+                  {((isEn ? asp.dashaBoostEn : asp.dashaBoostHi) ||
+                    (isEn ? asp.savContextEn : asp.savContextHi) ||
+                    (isEn ? asp.navamshaLinkEn : asp.navamshaLinkHi)) && (
+                    <div className="mt-1 flex flex-wrap items-center gap-1 font-mono tabular-nums text-[10px]">
+                      {(isEn ? asp.dashaBoostEn : asp.dashaBoostHi) && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-600/15 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/35">
+                          {isEn ? asp.dashaBoostEn : asp.dashaBoostHi}
+                        </span>
+                      )}
+                      {(isEn ? asp.savContextEn : asp.savContextHi) && (
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-600/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35">
+                          {isEn ? asp.savContextEn : asp.savContextHi}
+                        </span>
+                      )}
+                      {(isEn ? asp.navamshaLinkEn : asp.navamshaLinkHi) && (
+                        <span className="px-1.5 py-0.5 rounded bg-sky-600/15 dark:bg-sky-500/20 text-sky-800 dark:text-sky-300 border border-sky-500/35">
+                          {isEn ? asp.navamshaLinkEn : asp.navamshaLinkHi}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {showAdvice && (asp.personalEffectTitleEn || asp.personalEffectTitleHi) && (
+                    <div className="mt-1 font-title text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                      {isEn ? asp.personalEffectTitleEn : asp.personalEffectTitleHi}
+                    </div>
+                  )}
+                  {showAdvice && (asp.personalEffectEn || asp.personalEffectHi) && (
+                    <p className="mt-1 pt-1 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-body text-[11px] leading-snug text-light-on-surface dark:text-dark-on-surface">
+                      {isEn ? asp.personalEffectEn : asp.personalEffectHi}
+                    </p>
+                  )}
+                  {showAdvice && (() => {
+                    const g = buildAspectPracticalGuidance(asp, languageMode);
+                    return (
+                      <div className="mt-1.5 pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1 text-[10px]">
+                        <div className="flex items-center justify-between gap-1">
+                          <span
+                            className={`px-1.5 py-0.5 rounded font-mono tabular-nums font-semibold border ${
+                              g.polarity === 'benefic'
+                                ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
+                                : g.polarity === 'malefic'
+                                  ? 'bg-rose-600/15 text-rose-700 dark:text-rose-300 border-rose-500/40'
+                                  : 'bg-amber-600/15 text-amber-800 dark:text-amber-300 border-amber-500/40'
+                            }`}
+                          >
+                            {g.badgeLabel}
+                          </span>
+                          <span className="font-mono tabular-nums text-[10px] text-light-primary dark:text-dark-primary">
+                            {isEn ? 'Click beam for precautions' : 'सावधानी हेतु क्लिक करें'}
+                          </span>
+                        </div>
+                        <p className="leading-snug text-light-on-surface dark:text-dark-on-surface">
+                          <strong className="text-rose-700 dark:text-rose-300">
+                            {isEn ? 'Avoid: ' : 'सावधानी: '}
+                          </strong>
+                          {g.precautionAvoid}
+                        </p>
+                      </div>
+                    );
+                  })()}
+                </>
+              );
+            })()}
+
+          {hoveredTarget.target.kind === 'orbital-arc' &&
+            (() => {
+              const arc = hoveredTarget.target.arc;
+              const tone = toneChipMeta(arc.personalTone);
+              const metaNode =
+                primaryNodes.find((n) => n.key === arc.planetKey) ??
+                overlayNodes.find((n) => n.key === arc.planetKey);
+              return (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-title text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
+                      {metaNode?.symbol ?? '✦'}{' '}
+                      {isEn
+                        ? `${metaNode?.nameEn.split(' ')[0] ?? arc.planetKey} 30-Day Path`
+                        : `${metaNode?.nameHi ?? arc.planetKey} ३०-दिवसीय पथ`}
+                    </span>
+                    <span
+                      className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
+                    >
+                      {tone.label}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 font-mono text-[10px] tabular-nums text-amber-700 dark:text-amber-300">
+                    {isEn
+                      ? `H${arc.startHouse ?? '?'} → H${arc.endHouse ?? '?'} · ${arc.endRashiNameEn} ${arc.endDegreeFormatted}${arc.hasRetrogradeLoop ? ' (℞ Loop)' : ''}`
+                      : `भाव ${arc.startHouse ?? '?'} → ${arc.endHouse ?? '?'} · ${arc.endRashiNameHi} ${arc.endDegreeFormatted}${arc.hasRetrogradeLoop ? ' (वक्री वक्र)' : ''}`}
+                  </div>
+                  {((isEn ? arc.dashaBoostEn : arc.dashaBoostHi) ||
+                    (isEn ? arc.savContextEn : arc.savContextHi) ||
+                    (isEn ? arc.navamshaLinkEn : arc.navamshaLinkHi)) && (
+                    <div className="mt-1 flex flex-wrap items-center gap-1 font-mono tabular-nums text-[10px]">
+                      {(isEn ? arc.dashaBoostEn : arc.dashaBoostHi) && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-600/15 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/35">
+                          {isEn ? arc.dashaBoostEn : arc.dashaBoostHi}
+                        </span>
+                      )}
+                      {(isEn ? arc.savContextEn : arc.savContextHi) && (
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-600/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35">
+                          {isEn ? arc.savContextEn : arc.savContextHi}
+                        </span>
+                      )}
+                      {(isEn ? arc.navamshaLinkEn : arc.navamshaLinkHi) && (
+                        <span className="px-1.5 py-0.5 rounded bg-sky-600/15 dark:bg-sky-500/20 text-sky-800 dark:text-sky-300 border border-sky-500/35">
+                          {isEn ? arc.navamshaLinkEn : arc.navamshaLinkHi}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {showAdvice && (arc.personalEffectEn || arc.personalEffectHi) && (
+                    <p className="mt-1.5 pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-body text-[11px] leading-snug text-light-on-surface dark:text-dark-on-surface">
+                      {isEn ? arc.personalEffectEn : arc.personalEffectHi}
+                    </p>
+                  )}
+                  {hoverPairSynthesis && (
+                    <div className="mt-1.5 pt-1.5 border-t border-amber-500/40 bg-amber-500/10 rounded-lg px-2 py-1.5">
+                      <div className="flex items-center justify-between gap-1 font-mono tabular-nums text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                        <span>
+                          {isEn ? `vs Pinned: ${hoverPairSynthesis.labelAEn}` : `तुलना: ${hoverPairSynthesis.labelAHi}`}
+                        </span>
+                        <span>
+                          {isEn
+                            ? hoverPairSynthesis.maitriOrTaraBadgeEn
+                            : hoverPairSynthesis.maitriOrTaraBadgeHi}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 font-body text-[10px] leading-snug text-light-on-surface dark:text-dark-on-surface">
+                        {isEn
+                          ? hoverPairSynthesis.relationshipDetailEn
+                          : hoverPairSynthesis.relationshipDetailHi}
+                      </p>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+
+          {hoveredTarget.target.kind === 'nakshatra' &&
+            (() => {
+              const idx = hoveredTarget.target.nakIndex;
+              const profile =
+                hoveredTarget.target.profile ?? observatoryControls?.nakshatraProfiles?.[idx];
+              const tone = toneChipMeta(profile?.personalTone);
+              return (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-title text-xs font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+                      ✦ #{idx + 1}{' '}
+                      {profile
+                        ? isEn
+                          ? profile.nameEn
+                          : profile.nameHi
+                        : `Nakshatra ${idx + 1}`}
+                    </span>
+                    <span
+                      className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
+                    >
+                      {tone.label}
+                    </span>
+                  </div>
+                  {profile && (
+                    <>
+                      <div className="mt-0.5 font-mono tabular-nums text-[10px] text-sky-700 dark:text-sky-300 truncate">
+                        {isEn
+                          ? `${profile.asterismEn} · Lord: ${profile.rulerEn}`
+                          : `${profile.asterismHi} · स्वामी: ${profile.rulerHi}`}
+                      </div>
+                      <div className="mt-0.5 font-mono tabular-nums text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                        {isEn
+                          ? `Devata: ${profile.devataEn} · ${profile.qualityEn}`
+                          : `देवता: ${profile.devataHi} · ${profile.qualityHi}`}
+                      </div>
+                      {profile.natalResidents.length > 0 && (
+                        <div className="mt-1 font-mono tabular-nums text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                          {isEn ? 'Natal: ' : 'जन्म ग्रह: '}
+                          {profile.natalResidents
+                            .map((r) => `${isEn ? r.nameEn : r.nameHi} (H${r.house})`)
+                            .join(', ')}
+                        </div>
+                      )}
+                      {showAdvice && <p className="mt-1.5 pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 font-body text-[11px] leading-snug text-light-on-surface dark:text-dark-on-surface">
+                        {isEn ? profile.personalEffectEn : profile.personalEffectHi}
+                      </p>}
+                      {hoverPairSynthesis && (
+                        <div className="mt-1.5 pt-1.5 border-t border-amber-500/40 bg-amber-500/10 rounded-lg px-2 py-1.5">
+                          <div className="flex items-center justify-between gap-1 font-mono tabular-nums text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                            <span>
+                              {isEn ? `vs Pinned: ${hoverPairSynthesis.labelAEn}` : `तुलना: ${hoverPairSynthesis.labelAHi}`}
+                            </span>
+                            <span>
+                              {isEn
+                                ? hoverPairSynthesis.maitriOrTaraBadgeEn
+                                : hoverPairSynthesis.maitriOrTaraBadgeHi}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 font-body text-[10px] leading-snug text-light-on-surface dark:text-dark-on-surface">
+                            {isEn
+                              ? hoverPairSynthesis.relationshipDetailEn
+                              : hoverPairSynthesis.relationshipDetailHi}
+                          </p>
+                        </div>
+                      )}
+                      <div className="mt-1 text-[10px] font-mono tabular-nums uppercase tracking-wider text-light-primary dark:text-dark-primary">
+                        {pinnedCompare
+                          ? isEn
+                            ? 'Shift+Click star cluster to compare'
+                            : 'तुलना हेतु Shift+क्लिक करें'
+                          : isEn
+                            ? 'Click star cluster to focus · Shift+Click to pin'
+                            : 'ज़ूम हेतु क्लिक · तुलना हेतु Shift+क्लिक करें'}
+                      </div>
+                    </>
+                  )}
+                </>
+              );
+            })()}
+        </div>
+      )}
+
+      {/* Always-Open Selected Details Card + Collapsed Tools Toggle */}
+      {!phone && (
+      <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 sm:top-3.5 sm:left-3.5 sm:right-3.5 z-10 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
+        <div className={`pointer-events-auto rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 w-full sm:w-auto sm:max-w-sm flex flex-col gap-1 ${surfacePanelClass}`}>
+          {variant !== 'compact' && detailsOpen && (
+            <div className="flex items-center justify-between gap-2 text-[10px] font-mono tabular-nums uppercase tracking-wider text-light-primary dark:text-dark-primary">
+              <span className="truncate">
+                {isEn ? 'Selected Details' : 'चयनित विवरण'} · {modeBadgeLabel}
+              </span>
+              {observatoryControls?.coordinatesLabel && (
+                <span className="shrink-0 opacity-80 hidden sm:inline">
+                  {observatoryControls.coordinatesLabel}
+                </span>
+              )}
+            </div>
           )}
+          {selectedNode && (() => {
+            const plainGuide = getPlanetPlainGuide(selectedNode.key);
+            return (
+              <>
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1 min-w-0">
+                    {variant !== 'compact' && primaryNodes.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => cycleSelectedPlanet(-1)}
+                        aria-label={isEn ? 'Previous planet' : 'पिछला ग्रह'}
+                        className="inline-flex items-center justify-center min-h-[36px] min-w-[36px] sm:min-h-[30px] sm:min-w-[30px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"
+                      >
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                          chevron_left
+                        </span>
+                      </button>
+                    )}
+                    <span className="font-title text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+                      {selectedNode.symbol}{' '}
+                      {isEn
+                        ? `${selectedNode.nameEn.split(' ')[0]} · ${selectedNode.rashiNameEn}`
+                        : `${selectedNode.nameHi} · ${selectedNode.rashiNameHi}`}
+                    </span>
+                    {variant !== 'compact' && primaryNodes.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => cycleSelectedPlanet(1)}
+                        aria-label={isEn ? 'Next planet' : 'अगला ग्रह'}
+                        className="inline-flex items-center justify-center min-h-[36px] min-w-[36px] sm:min-h-[30px] sm:min-w-[30px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"
+                      >
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                          chevron_right
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {selectedNode.isVargottama && (
+                      <span className="font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600/15 dark:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 whitespace-nowrap">
+                        {isEn ? 'VG' : 'वर्गो.'}
+                      </span>
+                    )}
+                    {selectedNode.isRetrograde && (
+                      <span className="font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-600/15 dark:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-500/35 whitespace-nowrap">
+                        {isEn ? '℞' : 'वक्री'}
+                      </span>
+                    )}
+                    <span className="font-mono text-xs tabular-nums text-light-primary dark:text-dark-primary whitespace-nowrap">
+                      {selectedNode.degreeFormatted} · {isEn ? `H${selectedNode.house}` : `भाव ${selectedNode.house}`}
+                    </span>
+                  </div>
+                </div>
+                {detailsOpen && <div className="text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                  {selectedNode.nakshatraNameHi} ({isEn ? 'P' : 'च'}.{selectedNode.nakshatraPada})
+                  {observatoryControls?.pakshaLabel ? ` · ${observatoryControls.pakshaLabel}` : ''}
+                </div>}
+                {variant !== 'compact' && detailsOpen && (
+                  <p className="text-[11px] leading-snug text-light-on-surface dark:text-dark-on-surface line-clamp-2">
+                    {isEn ? plainGuide.plainMeaningEn : plainGuide.plainMeaningHi}
+                  </p>
+                )}
+                {selectedArc && variant !== 'compact' && detailsOpen && (
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums text-amber-700 dark:text-amber-300 truncate">
+                    <span
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: selectedArc.glowColor }}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {isEn
+                        ? `+30d → ${selectedArc.endRashiNameEn} ${selectedArc.endDegreeFormatted}`
+                        : `+30 दिन → ${selectedArc.endRashiNameHi} ${selectedArc.endDegreeFormatted}`}
+                    </span>
+                  </div>
+                )}
+                {variant !== 'compact' && detailsOpen && observatoryControls && (
+                  <div className="mt-0.5 pt-1 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 flex items-center justify-between gap-1.5 text-[10px] font-mono tabular-nums">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          observatoryControls.onChangeDayOffset(Math.max(-30, observatoryControls.dayOffset - 1))
+                        }
+                        title={isEn ? 'Previous day ([)' : 'पिछला दिन ([)'}
+                        className="min-h-[32px] px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
+                      >
+                        −1d
+                      </button>
+                      <span className="px-1 text-light-on-surface dark:text-dark-on-surface truncate max-w-[105px]">
+                        {observatoryControls.formattedDateStr}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          observatoryControls.onChangeDayOffset(Math.min(30, observatoryControls.dayOffset + 1))
+                        }
+                        title={isEn ? 'Next day (])' : 'अगला दिन (])'}
+                        className="min-h-[32px] px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
+                      >
+                        +1d
+                      </button>
+                    </div>
+                    {showAdvice && observatoryControls.telemetryByPlanet?.[selectedNode.key] && (() => {
+                      const quickG = buildPlanetQuickGuidance(
+                        selectedNode,
+                        observatoryControls.telemetryByPlanet?.[selectedNode.key],
+                        languageMode
+                      );
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => setShowTelemetryDrawer((v) => !v)}
+                          className={`min-h-[32px] px-2 py-0.5 rounded border font-semibold whitespace-nowrap ${
+                            quickG.polarity === 'benefic'
+                              ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
+                              : quickG.polarity === 'malefic'
+                                ? 'bg-rose-600/15 text-rose-700 dark:text-rose-300 border-rose-500/40'
+                                : 'bg-amber-600/15 text-amber-800 dark:text-amber-300 border-amber-500/40'
+                          }`}
+                        >
+                          {quickG.polarity === 'benefic'
+                            ? isEn
+                              ? 'Benefic'
+                              : 'शुभ'
+                            : quickG.polarity === 'malefic'
+                              ? isEn
+                                ? 'Caution'
+                                : 'सावधानी'
+                              : isEn
+                                ? 'Mixed'
+                                : 'मिश्रित'}
+                        </button>
+                      );
+                    })()}
+                  </div>
+                )}
+              </>
+            );
+          })()}
+        </div>
+
+        {/* Top-Right Observatory Tools (Collapsed by default behind single 44px Tools toggle) */}
+        <div className="pointer-events-auto flex flex-col items-end gap-2 max-w-full">
+          <div className="flex items-center justify-end gap-1.5 flex-wrap">
+            {variant !== 'compact' && isMobileScreen && (
+              <button
+                type="button"
+                data-sky-details
+                aria-expanded={detailsOpen}
+                onClick={() => setDetailsOpen((v) => !v)}
+                className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-semibold text-light-on-surface dark:text-dark-on-surface ${surfacePanelClass}`}
+              >
+                <span>{isEn ? 'Details' : 'जानकारी'}</span>
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{detailsOpen ? 'expand_less' : 'expand_more'}</span>
+              </button>
+            )}
+            {variant !== 'compact' && (
+              <button
+                type="button"
+                aria-expanded={showTopTools}
+                onClick={() => setShowTopTools((v) => !v)}
+                className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                  showTopTools
+                    ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border border-transparent'
+                    : `text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-container-high ${surfacePanelClass}`
+                }`}
+              >
+                <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                  tune
+                </span>
+                <span>{isEn ? 'Tools' : 'उपकरण'}</span>
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  {showTopTools ? 'expand_less' : 'expand_more'}
+                </span>
+              </button>
+            )}
+
+            {isFullscreen && (
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                aria-label={isEn ? 'Exit Fullscreen' : 'फुलस्क्रीन बंद करें'}
+                className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  fullscreen_exit
+                </span>
+                <span>{isEn ? 'Exit Fullscreen' : 'फुलस्क्रीन बंद'}</span>
+              </button>
+            )}
+          </div>
+
+          {showTopTools && variant !== 'compact' && topToolRow}
+
+          {showCosmicSearch && (() => {
+            const q = cosmicSearchQuery.trim().toLowerCase();
+            type JumpCandidate =
+              | { id: string; kindLabel: string; label: string; sub: string; onJump: () => void }
+            ;
+            const candidates: JumpCandidate[] = [
+              ...primaryNodes.map((n) => ({
+                id: `p-${n.key}`,
+                kindLabel: isEn ? 'Graha' : 'ग्रह',
+                label: `${n.symbol} ${n.nameHi} (${n.nameEn.split(' ')[0]})`,
+                sub: `${n.rashiNameHi} · ${n.degreeFormatted}`,
+                onJump: () => {
+                  onSelectPlanet(n.key);
+                  webglRef.current?.focusPlanet(n.key);
+                  setShowCosmicSearch(false);
+                },
+              })),
+              ...RASHI_NAMES_HI.map((rHi, idx) => {
+                const rEn = RASHI_SHORT_EN_SYMBOLS[idx] ?? '';
+                return {
+                  id: `r-${idx}`,
+                  kindLabel: isEn ? 'Rashi' : 'राशि',
+                  label: `${rHi} (${rEn})`,
+                  sub: `${idx * 30}°–${(idx + 1) * 30}°`,
+                  onJump: () => {
+                    webglRef.current?.focusLongitude(idx * 30 + 15, 2.55);
+                    setShowCosmicSearch(false);
+                  },
+                };
+              }),
+              ...(observatoryControls?.nakshatraProfiles ?? []).map((nk) => ({
+                id: `nk-${nk.nakIndex}`,
+                kindLabel: isEn ? 'Nakshatra' : 'नक्षत्र',
+                label: `${nk.nameHi} (${nk.nameEn})`,
+                sub: nk.rulerHi,
+                onJump: () => {
+                  handleInspectNakshatra(nk.nakIndex);
+                  webglRef.current?.focusNakshatra(nk.nakIndex);
+                  setShowCosmicSearch(false);
+                },
+              })),
+            ];
+            const filtered = q
+              ? candidates.filter(
+                  (c) =>
+                    c.label.toLowerCase().includes(q) ||
+                    c.sub.toLowerCase().includes(q) ||
+                    c.kindLabel.toLowerCase().includes(q)
+                ).slice(0, 8)
+              : candidates.slice(0, 9);
+
+            return (
+              <aside
+                aria-label={isEn ? 'Cosmic 3D Quick-Jump Search' : '३D खगोल त्वरित खोज'}
+                className={`w-[min(290px,calc(100vw-1.5rem))] rounded-xl p-2.5 flex flex-col gap-2 text-xs ${surfacePanelClass}`}
+              >
+                <div className="flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">
+                    search
+                  </span>
+                  <input aria-label="Search"
+                    ref={cosmicSearchInputRef}
+                    type="text"
+                    inputMode="search"
+                    value={cosmicSearchQuery}
+                    onChange={(e) => setCosmicSearchQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && filtered[0]) {
+                        e.preventDefault();
+                        filtered[0].onJump();
+                      } else if (e.key === 'Escape') {
+                        e.stopPropagation();
+                        setShowCosmicSearch(false);
+                      }
+                    }}
+                    placeholder={isEn ? 'Fly to Graha, Rashi, Nakshatra...' : 'ग्रह, राशि या नक्षत्र पर जाएँ...'}
+                    className="w-full bg-transparent text-xs text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant focus:outline-none dark:placeholder:text-dark-outline"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCosmicSearch(false)}
+                    aria-label={isEn ? 'Close search' : 'बंद करें'}
+                    className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface text-xs px-1 transition-colors"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <div className="max-h-52 overflow-y-auto flex flex-col gap-1 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 pt-1.5 overscroll-contain">
+                  {filtered.length === 0 ? (
+                    <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant px-1 py-2 text-center">
+                      {isEn ? 'No celestial match found' : 'कोई खगोल पिंड नहीं मिला'}
+                    </span>
+                  ) : (
+                    filtered.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={item.onJump}
+                        className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-light-surface-variant/70 dark:hover:bg-dark-surface-container-high flex items-center justify-between gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
+                      >
+                        <span className="truncate font-medium text-light-on-surface dark:text-dark-on-surface">
+                          {item.label}
+                        </span>
+                        <span className="font-mono tabular-nums text-[10px] text-light-primary dark:text-dark-primary shrink-0">
+                          {item.kindLabel}
+                        </span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </aside>
+            );
+          })()}
+
+          {showShortcutsPopover && (
+            <aside
+              aria-label={isEn ? '3D Observatory Controls Help' : '३D वेधशाला नियंत्रण सहायता'}
+              className={`w-[min(272px,calc(100vw-1.5rem))] max-h-[45dvh] overflow-y-auto overscroll-contain rounded-xl p-3 flex flex-col gap-1.5 text-[11px] ${surfacePanelClass}`}
+            >
+              <div className="flex items-center justify-between border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-1">
+                <span className="font-title font-semibold text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? '3D Khagol Shortcuts' : '३D खगोल शॉर्टकट'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowShortcutsPopover(false)}
+                  className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
+                  aria-label={isEn ? 'Close help' : 'बंद करें'}
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="grid grid-cols-[64px_1fr] gap-y-1 font-mono tabular-nums text-[10px]">
+                <span className="font-bold text-light-primary dark:text-dark-primary">/</span>
+                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Find Graha, Rashi or Nakshatra' : 'ग्रह, राशि या नक्षत्र खोजें'}
+                </span>
+                <span className="font-bold text-light-primary dark:text-dark-primary">Click Beam</span>
+                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Aspect effects & precautions' : 'दृष्टि प्रभाव व सावधानी देखें'}
+                </span>
+                <span className="font-bold text-light-primary dark:text-dark-primary">1 – 9</span>
+                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Select & focus Graha' : 'सीधे ग्रह पर ज़ूम करें'}
+                </span>
+                <span className="font-bold text-light-primary dark:text-dark-primary">[ / ]</span>
+                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Step Gochar ±1 day' : 'गोचर तिथि ±१ दिन बदलें'}
+                </span>
+                <span className="font-bold text-light-primary dark:text-dark-primary">Space</span>
+                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Play / Pause auto-orbit' : 'स्वतः घूर्णन चालू/बंद'}
+                </span>
+                <span className="font-bold text-light-primary dark:text-dark-primary">T / F / R</span>
+                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Camera angle / Focus / Reset' : 'कैमरा कोण / फ़ोकस / रीसेट'}
+                </span>
+                <span className="font-bold text-light-primary dark:text-dark-primary">H / I</span>
+                <span className="font-body text-light-on-surface dark:text-dark-on-surface">
+                  {isEn ? 'Zen hide dock / Inspector' : 'ज़ेन दृश्य / सूक्ष्म विवरण'}
+                </span>
+              </div>
+            </aside>
+          )}
+
+          {/* Collapsible In-Stage Planet Precision Telemetry Drawer */}
+          {showTelemetryDrawer &&
+            selectedNode &&
+            observatoryControls?.telemetryByPlanet?.[selectedNode.key] &&
+            (() => {
+              const tel = observatoryControls.telemetryByPlanet[selectedNode.key];
+              const houseSav = observatoryControls.savHouses?.find(
+                (h) => h.houseNumber === selectedNode.house
+              );
+              const isMahaLord =
+                observatoryControls.dashaHighlight?.mahadashaKey === selectedNode.key;
+              const isAntarLord =
+                observatoryControls.dashaHighlight?.antardashaKey === selectedNode.key;
+              const grahan = observatoryControls.grahanStatus;
+              return (
+                <aside
+                  aria-label={isEn ? 'Planet Telemetry Inspector' : 'ग्रह सूक्ष्म विवरण'}
+                  className={`w-[min(276px,calc(100vw-1.5rem))] max-h-[45dvh] sm:max-h-[62dvh] overflow-y-auto overscroll-contain rounded-xl p-3 flex flex-col gap-2 text-xs ${surfacePanelClass}`}
+                >
+                  <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+                    <span className="font-title font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+                      {selectedNode.symbol}{' '}
+                      {isEn ? selectedNode.nameEn : selectedNode.nameHi}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowTelemetryDrawer(false)}
+                      aria-label={isEn ? 'Close inspector' : 'बंद करें'}
+                      className="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                        close
+                      </span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-x-2.5 gap-y-1.5 font-mono tabular-nums text-[11px]">
+                    <div>
+                      <span className="block text-[10px] font-body text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isEn ? 'Speed (°/day)' : 'दैनिक गति'}
+                      </span>
+                      <span
+                        className={
+                          tel.speedDegPerDay < 0
+                            ? 'text-rose-600 dark:text-rose-400 font-semibold'
+                            : 'text-light-on-surface dark:text-dark-on-surface font-semibold'
+                        }
+                      >
+                        {tel.speedDegPerDay >= 0 ? '+' : ''}
+                        {tel.speedDegPerDay.toFixed(2)}°
+                        {tel.isStationary
+                          ? isEn
+                            ? ' (Stn)'
+                            : ' (स्तम्भी)'
+                          : tel.speedDegPerDay < 0
+                            ? ' ℞'
+                            : ''}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="block text-[10px] font-body text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isEn ? 'Horizon Alt' : 'क्षितिज ऊँचाई'}
+                      </span>
+                      <span className="text-light-on-surface dark:text-dark-on-surface font-semibold">
+                        {tel.horizonAltDeg.toFixed(1)}°{' '}
+                        {tel.isAboveHorizon
+                          ? isEn
+                            ? '(Up)'
+                            : '(उदित)'
+                          : isEn
+                            ? '(Set)'
+                            : '(अस्तगत)'}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="block text-[10px] font-body text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isEn ? 'Combustion' : 'सूर्य अस्त विचार'}
+                      </span>
+                      <span
+                        className={
+                          tel.isCombust
+                            ? 'text-amber-600 dark:text-amber-400 font-semibold'
+                            : 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                        }
+                      >
+                        {selectedNode.key === 'sun'
+                          ? '—'
+                          : tel.isCombust
+                            ? `${isEn ? 'Astanga' : 'अस्त'} (${tel.sunSeparationDeg.toFixed(1)}°)`
+                            : `${isEn ? 'Clear' : 'उदय'} (${tel.sunSeparationDeg.toFixed(0)}°)`}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="block text-[10px] font-body text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isEn ? 'House SAV' : 'भाव अष्टकवर्ग'}
+                      </span>
+                      <span className="text-light-on-surface dark:text-dark-on-surface font-semibold">
+                        {houseSav
+                          ? `${houseSav.savBindus} ${isEn ? 'pts' : 'बिंदु'}`
+                          : `H${selectedNode.house}`}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="block text-[10px] font-body text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isEn ? 'Sky Visibility' : 'नेत्र-गोचर'}
+                      </span>
+                      <span
+                        className={
+                          tel.isNakedEyeVisible
+                            ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                            : 'text-light-on-surface-variant dark:text-dark-on-surface-variant font-semibold'
+                        }
+                      >
+                        {tel.isNakedEyeVisible
+                          ? isEn
+                            ? 'Visible'
+                            : 'दृश्य'
+                          : isEn
+                            ? 'Hidden'
+                            : 'अदृश्य'}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="block text-[10px] font-body text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isEn ? 'Yogatara' : 'योगतारा'}
+                      </span>
+                      <span className="text-light-on-surface dark:text-dark-on-surface font-semibold truncate block">
+                        {isEn ? tel.nearestYogataraEn : tel.nearestYogataraHi}
+                      </span>
+                    </div>
+                  </div>
+
+                  {observatoryControls.moonNakshatraPlacement && (
+                    <div className="pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-0.5 text-[11px]">
+                      <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isEn ? 'Live Moon Celestial Placement' : 'वर्तमान चन्द्र-नक्षत्र स्थिति'}
+                      </span>
+                      <span className="font-semibold text-sky-700 dark:text-sky-300">
+                        ☽{' '}
+                        {isEn
+                          ? `${observatoryControls.moonNakshatraPlacement.nakNameEn} · Pada ${observatoryControls.moonNakshatraPlacement.pada} (${observatoryControls.moonNakshatraPlacement.nakProgressPct.toFixed(0)}%)`
+                          : `${observatoryControls.moonNakshatraPlacement.nakNameHi} · चरण ${observatoryControls.moonNakshatraPlacement.pada} (${observatoryControls.moonNakshatraPlacement.nakProgressPct.toFixed(0)}%)`}
+                      </span>
+                      <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {isEn
+                          ? `${observatoryControls.moonNakshatraPlacement.asterismEn}${observatoryControls.moonNakshatraPlacement.hoursRemainingInNak !== null ? ` · ~${observatoryControls.moonNakshatraPlacement.hoursRemainingInNak.toFixed(1)}h left` : ''}`
+                          : `${observatoryControls.moonNakshatraPlacement.asterismHi}${observatoryControls.moonNakshatraPlacement.hoursRemainingInNak !== null ? ` · शेष ~${observatoryControls.moonNakshatraPlacement.hoursRemainingInNak.toFixed(1)} घं` : ''}`}
+                      </span>
+                    </div>
+                  )}
+
+                  {(tel.inPlanetaryWarWith ||
+                    isMahaLord ||
+                    isAntarLord ||
+                    selectedNode.isVargottama ||
+                    grahan?.hasEclipseWindow ||
+                    observatoryControls.sadeSatiZones) && (
+                    <div className="pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1 text-[11px]">
+                      {selectedNode.isVargottama && (
+                        <span className="text-emerald-700 dark:text-emerald-400 font-medium">
+                          {isEn
+                            ? 'Vargottama Dignity (D-1 = D-9 Sign)'
+                            : 'वर्गोत्तम बल (लग्न व नवमांश समान)'}
+                        </span>
+                      )}
+                      {tel.inPlanetaryWarWith && (
+                        <span className="text-rose-600 dark:text-rose-400 font-medium">
+                          {isEn
+                            ? `Graha Yuddha (Planetary War) · ${tel.warOrbDeg?.toFixed(2)}° orb`
+                            : `ग्रह युद्ध सक्रिय · ${tel.warOrbDeg?.toFixed(2)}° अंतर`}
+                        </span>
+                      )}
+                      {isMahaLord && (
+                        <span className="text-amber-700 dark:text-amber-300 font-medium">
+                          {isEn ? 'Active Mahadasha Lord' : 'सक्रिय महादशानाथ'}
+                        </span>
+                      )}
+                      {isAntarLord && !isMahaLord && (
+                        <span className="text-sky-700 dark:text-sky-300 font-medium">
+                          {isEn ? 'Active Antardasha Lord' : 'सक्रिय अन्तर्दशानाथ'}
+                        </span>
+                      )}
+                      {observatoryControls.sadeSatiZones && (
+                        <span className="text-purple-700 dark:text-purple-300 font-medium">
+                          {isEn
+                            ? observatoryControls.sadeSatiZones.activeStatusEn
+                            : observatoryControls.sadeSatiZones.activeStatusHi}
+                        </span>
+                      )}
+                      {grahan?.hasEclipseWindow && (
+                        <span className="text-rose-600 dark:text-rose-400 font-medium">
+                          {isEn ? grahan.labelEn : grahan.labelHi}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {(() => {
+                    const pGuide = buildPlanetQuickGuidance(selectedNode, tel, languageMode);
+                    const planetAspects = displayAspects
+                      .filter(
+                        (a) =>
+                          activeAspects.has(a.kind) &&
+                          (a.fromKey === selectedNode.key || a.toKey === selectedNode.key)
+                      )
+                      .slice(0, 4);
+                    return (
+                      <>
+                        {showAdvice && (
+                        <div className="pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1 text-[11px]">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[10px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                              {isEn ? 'Life Impact & Precaution' : 'जीवन प्रभाव व सावधानी'}
+                            </span>
+                            <span
+                              className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
+                                pGuide.polarity === 'benefic'
+                                  ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
+                                  : pGuide.polarity === 'malefic'
+                                    ? 'bg-rose-600/15 text-rose-700 dark:text-rose-300 border-rose-500/40'
+                                    : 'bg-amber-600/15 text-amber-800 dark:text-amber-300 border-amber-500/40'
+                              }`}
+                            >
+                              {pGuide.badgeLabel}
+                            </span>
+                          </div>
+                          <p className="text-[10.5px] leading-snug text-light-on-surface dark:text-dark-on-surface">
+                            {pGuide.realLifeEffect}
+                          </p>
+                          <p className="text-[10.5px] leading-snug text-rose-700 dark:text-rose-300">
+                            <strong>{isEn ? 'Precaution: ' : 'सावधानी: '}</strong>
+                            {pGuide.precautionAvoid}
+                          </p>
+                        </div>
+                        )}
+
+                        {planetAspects.length > 0 && (
+                          <div className="pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 flex flex-col gap-1">
+                            <span className="text-[10px] font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                              {isEn ? 'Click Aspect to Inspect in 3D' : '३D में देखने हेतु दृष्टि चुनें'}
+                            </span>
+                            <div className="flex flex-col gap-1">
+                              {planetAspects.map((asp) => {
+                                const pol = classifyAspectPolarity(asp);
+                                const isSel = selectedAspectId === asp.id;
+                                return (
+                                  <button
+                                    key={asp.id}
+                                    type="button"
+                                    onClick={() => {
+                                      handleSelectAspect(asp);
+                                      webglRef.current?.focusAspect(asp.id);
+                                    }}
+                                    className={`text-left px-2 py-1 rounded-lg border text-[10px] flex items-center justify-between gap-1.5 transition-colors ${
+                                      isSel
+                                        ? 'border-light-primary dark:border-dark-primary bg-light-primary/15 dark:bg-dark-primary/20 font-semibold'
+                                        : 'border-light-outline-variant/60 dark:border-dark-outline-variant/60 hover:bg-light-surface-variant/60 dark:hover:bg-dark-surface-container-high'
+                                    }`}
+                                  >
+                                    <span className="truncate text-light-on-surface dark:text-dark-on-surface">
+                                      {isEn
+                                        ? `${asp.fromNameEn.split(' ')[0]} → ${asp.toNameEn.split(' ')[0]}`
+                                        : `${asp.fromNameHi} → ${asp.toNameHi}`}
+                                    </span>
+                                    {showAdvice && (
+                                    <span
+                                      className={`font-mono tabular-nums text-[10px] shrink-0 px-1 rounded ${
+                                        pol === 'benefic'
+                                          ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/15'
+                                          : pol === 'malefic'
+                                            ? 'text-rose-700 dark:text-rose-300 bg-rose-500/15'
+                                            : 'text-amber-700 dark:text-amber-300 bg-amber-500/15'
+                                      }`}
+                                    >
+                                      {pol === 'benefic' ? 'शुभ' : pol === 'malefic' ? 'सावधानी' : 'संतुलित'}
+                                    </span>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
+                </aside>
+              );
+            })()}
+        </div>
+      </div>
+      )}
+
+      {/* Selected 3D Aspect Practical Effect & Precautions HUD Card */}
+      {showAdvice && selectedAspectId &&
+        exploredNakIndex === null &&
+        !lockedPairSynthesis &&
+        (() => {
+          const asp = displayAspects.find((a) => a.id === selectedAspectId);
+          if (!asp) return null;
+          const guidance = buildAspectPracticalGuidance(asp, languageMode);
+          const virupas = asp.balaVirupas ?? Math.round((asp.balaScore ?? 0.6) * 60);
+          return (
+            <aside
+              aria-label={isEn ? 'Selected Aspect Practical Effects & Precautions' : 'चयनित दृष्टि का व्यावहारिक प्रभाव व सावधानी'}
+              className={`pointer-events-auto absolute ${
+                isDockCollapsed ? 'bottom-[68px] sm:bottom-16' : 'bottom-[140px] sm:bottom-[130px]'
+              } left-1/2 -translate-x-1/2 z-20 w-[min(740px,95vw)] max-h-[46%] sm:max-h-[58%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-2 transition-all duration-200 ${surfacePanelClass} motion-reduce:transition-none`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span
+                    className={`font-mono tabular-nums text-[10px] font-bold px-2 py-0.5 rounded border whitespace-nowrap ${
+                      guidance.polarity === 'benefic'
+                        ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
+                        : guidance.polarity === 'malefic'
+                          ? 'bg-rose-600/15 text-rose-700 dark:text-rose-300 border-rose-500/40'
+                          : 'bg-amber-600/15 text-amber-800 dark:text-amber-300 border-amber-500/40'
+                    }`}
+                  >
+                    {guidance.badgeLabel}
+                  </span>
+                  <span className="font-title text-xs sm:text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+                    {isEn
+                      ? asp.personalEffectTitleEn || `${asp.fromNameEn.split(' ')[0]} → ${asp.toNameEn.split(' ')[0]} (${asp.labelEn})`
+                      : asp.personalEffectTitleHi || `${asp.fromNameHi} → ${asp.toNameHi} (${asp.labelHi})`}
+                  </span>
+                  <span className="font-mono text-[10px] tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {asp.orbDeg.toFixed(1)}° · {virupas}/60 {isEn ? 'Virupa' : 'विरूप'}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => webglRef.current?.focusAspect(asp.id)}
+                    className="px-2 py-1 rounded-md text-[11px] font-semibold bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90"
+                  >
+                    {isEn ? 'Frame Beam' : '३D फ़ोकस'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectPlanet(asp.fromKey);
+                      webglRef.current?.focusPlanet(asp.fromKey);
+                    }}
+                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
+                  >
+                    {isEn ? asp.fromNameEn.split(' ')[0] : asp.fromNameHi}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectPlanet(asp.toKey);
+                      webglRef.current?.focusPlanet(asp.toKey);
+                    }}
+                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
+                  >
+                    {isEn ? asp.toNameEn.split(' ')[0] : asp.toNameHi}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectAspect(null)}
+                    aria-label={isEn ? 'Close aspect guidance' : 'बंद करें'}
+                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                      close
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono tabular-nums">
+                {guidance.domains.map((dom) => (
+                  <span
+                    key={dom.id}
+                    className="px-1.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface"
+                  >
+                    {dom.label}
+                  </span>
+                ))}
+                {asp.dashaBoostEn && (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-600/15 text-amber-800 dark:text-amber-300 border border-amber-500/35">
+                    {isEn ? asp.dashaBoostEn : asp.dashaBoostHi}
+                  </span>
+                )}
+              </div>
+
+              <p className="font-body text-xs text-light-on-surface dark:text-dark-on-surface leading-snug">
+                {guidance.realLifeEffect}
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5">
+                  <span className="block font-mono tabular-nums text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
+                    {isEn ? 'What To Do' : isHinglish ? 'Kya Karein (Do)' : 'क्या करें'}
+                  </span>
+                  <span className="text-light-on-surface dark:text-dark-on-surface leading-snug">
+                    {guidance.doAction}
+                  </span>
+                </div>
+                <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5">
+                  <span className="block font-mono tabular-nums text-[10px] font-bold text-rose-800 dark:text-rose-300">
+                    {isEn ? 'Precaution / Avoid' : isHinglish ? 'Savdhani / Avoid' : 'सावधानी व क्या टालें'}
+                  </span>
+                  <span className="text-light-on-surface dark:text-dark-on-surface leading-snug">
+                    {guidance.precautionAvoid}
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-[11px] text-light-primary dark:text-dark-primary font-medium">
+                <strong>{isEn ? 'Simple Remedy: ' : isHinglish ? 'Upay: ' : 'सरल उपाय: '}</strong>
+                {guidance.remedy}
+              </div>
+            </aside>
+          );
+        })()}
+
+      {/* Interactive 27-Nakshatra Celestial Explorer Inspector Card (Docked cleanly above bottom dock) */}
+      {exploredNakIndex !== null &&
+        observatoryControls?.nakshatraProfiles?.[exploredNakIndex] &&
+        (() => {
+          const profile = observatoryControls.nakshatraProfiles![exploredNakIndex];
+          const tone = toneChipMeta(profile.personalTone);
+          return (
+            <div
+              role="region"
+              aria-label={isEn ? 'Nakshatra Sphere Inspector' : 'नक्षत्र खगोल विवरण'}
+              className={`pointer-events-auto absolute ${
+                isDockCollapsed ? 'bottom-[68px] sm:bottom-16' : 'bottom-[140px] sm:bottom-[130px]'
+              } left-1/2 -translate-x-1/2 z-20 w-[min(660px,94vw)] max-h-[46%] sm:max-h-[58%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass} motion-reduce:transition-none`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="font-mono tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded bg-sky-600/15 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300">
+                    #{profile.nakIndex + 1}/27
+                  </span>
+                  <span className="font-title text-xs sm:text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+                    {isEn ? profile.nameEn : profile.nameHi} ·{' '}
+                    <span className="text-light-primary dark:text-dark-primary font-normal">
+                      {isEn ? profile.asterismEn : profile.asterismHi}
+                    </span>
+                  </span>
+                  <span
+                    className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
+                  >
+                    {tone.label}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleInspectNakshatra(profile.nakIndex - 1)}
+                    aria-label={isEn ? 'Previous Nakshatra' : 'पिछला नक्षत्र'}
+                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
+                  >
+                    {isEn ? 'Prev' : 'पिछला'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleInspectNakshatra(profile.nakIndex + 1)}
+                    aria-label={isEn ? 'Next Nakshatra' : 'अगला नक्षत्र'}
+                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
+                  >
+                    {isEn ? 'Next' : 'अगला'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handlePinOrCompare({ kind: 'nakshatra', nakIndex: profile.nakIndex })
+                    }
+                    className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors ${
+                      pinnedCompare?.kind === 'nakshatra' &&
+                      pinnedCompare.nakIndex === profile.nakIndex
+                        ? 'bg-amber-600 text-white border-transparent'
+                        : pinnedCompare
+                          ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40 hover:bg-amber-500/25'
+                          : 'border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant'
+                    }`}
+                  >
+                    {pinnedCompare?.kind === 'nakshatra' &&
+                    pinnedCompare.nakIndex === profile.nakIndex
+                      ? isEn
+                        ? 'Pinned A'
+                        : 'पिन A'
+                      : pinnedCompare
+                        ? isEn
+                          ? 'Compare B'
+                          : 'तुलना B'
+                        : isEn
+                          ? 'Pin A'
+                          : 'पिन करें'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => webglRef.current?.focusNakshatra(profile.nakIndex)}
+                    className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-sky-700 dark:bg-sky-500 text-white dark:text-slate-950 hover:opacity-90"
+                  >
+                    {isEn ? 'Focus Sky' : 'आकाश ज़ूम'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExploredNakIndex(null)}
+                    aria-label={isEn ? 'Close Nakshatra inspector' : 'बंद करें'}
+                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                      close
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span>
+                  {isEn ? `Devata: ${profile.devataEn}` : `देवता: ${profile.devataHi}`}
+                </span>
+                <span>
+                  {isEn ? `Lord: ${profile.rulerEn}` : `स्वामी: ${profile.rulerHi}`}
+                </span>
+                <span>
+                  {isEn
+                    ? `${profile.ganaEn} · ${profile.nadiEn} Nadi · ${profile.qualityEn}`
+                    : `${profile.ganaHi} गण · ${profile.nadiHi} नाड़ी · ${profile.qualityHi}`}
+                </span>
+                <span>
+                  ★ {isEn ? profile.yogataraEn : profile.yogataraHi}
+                </span>
+              </div>
+
+              {(profile.natalResidents.length > 0 || profile.transitResidents.length > 0) && (
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono tabular-nums">
+                  {profile.natalResidents.length > 0 && (
+                    <span className="px-2 py-0.5 rounded bg-amber-600/15 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/35">
+                      {isEn ? 'Natal: ' : 'जन्म स्थित: '}
+                      {profile.natalResidents
+                        .map((r) => `${isEn ? r.nameEn : r.nameHi} (H${r.house})`)
+                        .join(', ')}
+                    </span>
+                  )}
+                  {profile.transitResidents.length > 0 && (
+                    <span className="px-2 py-0.5 rounded bg-sky-600/15 dark:bg-sky-500/20 text-sky-800 dark:text-sky-300 border border-sky-500/35">
+                      {isEn ? 'Transit Now: ' : 'वर्तमान गोचर: '}
+                      {profile.transitResidents
+                        .map((r) => (isEn ? r.nameEn : r.nameHi))
+                        .join(', ')}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {showAdvice && <p className="font-body text-[11px] sm:text-xs text-light-on-surface dark:text-dark-on-surface leading-snug">
+                <span className="font-semibold text-light-primary dark:text-dark-primary">
+                  {isEn ? 'Personalized Effect: ' : 'कुंडली पर प्रभाव: '}
+                </span>
+                {isEn ? profile.personalEffectEn : profile.personalEffectHi}
+              </p>}
+            </div>
+          );
+        })()}
+
+      {/* Docked Two-Target Vedic Pair Synthesis HUD (Panchadha Maitri / Navatara Tara Bala / D-9 Cross-Link) */}
+      {lockedPairSynthesis &&
+        pinnedCompare &&
+        pairTargetB &&
+        exploredNakIndex === null &&
+        (() => {
+          const tone = toneChipMeta(lockedPairSynthesis.tone);
+          return (
+            <div
+              role="region"
+              aria-label={isEn ? 'Two-Target Vedic Synthesis' : 'द्वि-लक्ष्य ज्योतिष तुलना'}
+              className={`pointer-events-auto absolute ${
+                isDockCollapsed ? 'bottom-[68px] sm:bottom-16' : 'bottom-[140px] sm:bottom-[130px]'
+              } left-1/2 -translate-x-1/2 z-20 w-[min(680px,94vw)] max-h-[46%] sm:max-h-[58%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass} motion-reduce:transition-none`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span className="font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-600/20 text-amber-800 dark:text-amber-300 border border-amber-500/40">
+                    {isEn ? 'PAIR SYNTHESIS' : 'युग्म फल'}
+                  </span>
+                  <span className="font-title text-xs sm:text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+                    {isEn ? lockedPairSynthesis.headlineEn : lockedPairSynthesis.headlineHi}
+                  </span>
+                  <span
+                    className={`font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${tone.cls}`}
+                  >
+                    {tone.label}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const prevA = pinnedCompare;
+                      setPinnedCompare(pairTargetB);
+                      setPairTargetB(prevA);
+                    }}
+                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
+                  >
+                    {isEn ? 'Swap A↔B' : 'अदल-बदल'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPairTargetB(null)}
+                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
+                  >
+                    {isEn ? 'Pick New B' : 'नया B चुनें'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClearCompare}
+                    aria-label={isEn ? 'Close comparison' : 'तुलना बंद करें'}
+                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                      close
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums text-[11px]">
+                <span className="px-2 py-0.5 rounded bg-light-primary/15 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary font-semibold">
+                  {isEn
+                    ? lockedPairSynthesis.maitriOrTaraBadgeEn
+                    : lockedPairSynthesis.maitriOrTaraBadgeHi}
+                </span>
+                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {isEn
+                    ? lockedPairSynthesis.relationshipDetailEn
+                    : lockedPairSynthesis.relationshipDetailHi}
+                </span>
+              </div>
+
+              {showAdvice && <p className="font-body text-[11px] sm:text-xs text-light-on-surface dark:text-dark-on-surface leading-snug">
+                {isEn
+                  ? lockedPairSynthesis.personalSummaryEn
+                  : lockedPairSynthesis.personalSummaryHi}
+              </p>}
+            </div>
+          );
+        })()}
+
+      {/* Waiting for Compare B Guidance Pill (when A is pinned, no Inspector/Pair locked) */}
+      {pinnedCompare &&
+        !pairTargetB &&
+        exploredNakIndex === null &&
+        tourStepIdx === null &&
+        variant !== 'compact' && (
+          <div
+            className={`pointer-events-auto absolute ${
+              isDockCollapsed ? 'bottom-[68px] sm:bottom-16' : 'bottom-[140px] sm:bottom-[130px]'
+            } left-1/2 -translate-x-1/2 z-20 max-w-[94vw] rounded-full px-3.5 py-1.5 flex items-center gap-2 text-[11px] font-mono tabular-nums ${surfacePanelClass}`}
+          >
+            <span className="text-amber-800 dark:text-amber-300 font-semibold">
+              {isEn
+                ? `Pinned A: ${formatCompareShortLabel(pinnedCompare)} · Hover or Shift+Click any Graha/Nakshatra to compare`
+                : `पिन A: ${formatCompareShortLabel(pinnedCompare)} · तुलना हेतु किसी ग्रह/नक्षत्र पर होवर या Shift+क्लिक करें`}
+            </span>
+            <button
+              type="button"
+              onClick={handleClearCompare}
+              className="px-1.5 py-0.5 rounded bg-rose-600/15 text-rose-700 dark:text-rose-300 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
+            >
+              {isEn ? 'Clear' : 'हटाएँ'}
+            </button>
+          </div>
+        )}
+
+      {/* Guided Jyotish Tour HUD Bar (Docked above bottom dock, unobstructed center) */}
+      {tourStepIdx !== null &&
+        exploredNakIndex === null &&
+        !lockedPairSynthesis &&
+        observatoryControls?.tourSteps &&
+        observatoryControls.tourSteps[tourStepIdx] &&
+        (() => {
+          const steps = observatoryControls.tourSteps!;
+          const activeStep = steps[tourStepIdx];
+          return (
+            <div
+              role="region"
+              aria-label={isEn ? 'Guided Jyotish Tour' : 'निर्देशित खगोल भ्रमण'}
+              className={`pointer-events-auto absolute ${
+                isDockCollapsed ? 'bottom-[68px] sm:bottom-16' : 'bottom-[140px] sm:bottom-[130px]'
+              } left-1/2 -translate-x-1/2 z-20 w-[min(640px,94vw)] max-h-[45%] overflow-y-auto overscroll-contain rounded-xl px-3.5 sm:px-4 py-2.5 flex flex-col gap-1.5 transition-all duration-200 ${surfacePanelClass} motion-reduce:transition-none`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-title text-xs sm:text-sm font-semibold text-light-primary dark:text-dark-primary">
+                  {isEn ? activeStep.titleEn : activeStep.titleHi}
+                </span>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    disabled={tourStepIdx === 0}
+                    onClick={() => applyTourStep(tourStepIdx - 1)}
+                    aria-label={isEn ? 'Previous tour stop' : 'पिछला चरण'}
+                    className="px-2 py-1 rounded-md text-[11px] font-medium border border-light-outline-variant dark:border-dark-outline-variant disabled:opacity-40 hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant transition-colors"
+                  >
+                    {isEn ? 'Prev' : 'पीछे'}
+                  </button>
+                  <span className="font-mono text-[11px] tabular-nums px-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {tourStepIdx + 1}/{steps.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      tourStepIdx + 1 < steps.length
+                        ? applyTourStep(tourStepIdx + 1)
+                        : setTourStepIdx(null)
+                    }
+                    className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90"
+                  >
+                    {tourStepIdx + 1 < steps.length
+                      ? isEn
+                        ? 'Next'
+                        : 'अगला'
+                      : isEn
+                        ? 'Finish'
+                        : 'पूर्ण'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTourStepIdx(null)}
+                    aria-label={isEn ? 'Exit tour' : 'भ्रमण बंद करें'}
+                    className="ml-0.5 p-1 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                      close
+                    </span>
+                  </button>
+                </div>
+              </div>
+              <p className="font-body text-[11px] sm:text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug">
+                {isEn ? activeStep.descriptionEn : activeStep.descriptionHi}
+              </p>
+            </div>
+          );
+        })()}
+
+      {/* Compact Variant Slim Footer OR Observatory Collapsible Bottom Control Dock */}
+      {variant === 'compact' ? (
+        <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2">
+          <div className="pointer-events-auto flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleFocusSelected}
+              title={isEn ? 'Focus Graha (F)' : 'ग्रह ज़ूम (F)'}
+              className={`inline-flex items-center gap-1 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant ${surfacePanelClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors`}
+            >
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                center_focus_strong
+              </span>
+              <span>{isEn ? 'Focus' : 'ज़ूम'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onToggleAutoRotate}
+              aria-label={autoRotate ? 'Pause orbit' : 'Rotate sphere'}
+              className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant ${surfacePanelClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors`}
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                {autoRotate ? 'pause' : 'play_arrow'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={handleResetOrbit}
+              title={isEn ? 'Reset orbit (R)' : 'रीसेट (R)'}
+              className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant ${surfacePanelClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors`}
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                my_location
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              title={isEn ? 'Fullscreen (Shift+F)' : 'पूर्णस्क्रीन (Shift+F)'}
+              className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-light-primary dark:text-dark-primary hover:bg-light-surface-variant ${surfacePanelClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors`}
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
+              </span>
+            </button>
+          </div>
+          {onExpandObservatory && (
+            <button
+              type="button"
+              onClick={onExpandObservatory}
+              className="pointer-events-auto inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-medium hover:opacity-90 transition-opacity whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60"
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                open_in_full
+              </span>
+              <span>{isEn ? 'Open 3D Observatory' : 'पूर्ण ३D वेधशाला'}</span>
+            </button>
+          )}
+        </div>
+      ) : phone ? null : (
+        <div className="pointer-events-none absolute bottom-2.5 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 w-[min(940px,95vw)] flex flex-col items-center gap-2">
+          {/* Compact Mobile-First Touch Bar + Collapse / Expand Controls Toggle */}
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5">
+            {isDockCollapsed && (
+              <div className={`inline-flex items-center gap-1 p-1 rounded-xl ${surfacePanelClass}`}>
+                <button
+                  type="button"
+                  onClick={handleFocusSelected}
+                  aria-label={isEn ? 'Focus selected planet' : 'ग्रह फ़ोकस'}
+                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    center_focus_strong
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleZoomIn}
+                  aria-label={isEn ? 'Zoom in' : 'ज़ूम इन'}
+                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    add
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleZoomOut}
+                  aria-label={isEn ? 'Zoom out' : 'ज़ूम आउट'}
+                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    remove
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetOrbit}
+                  aria-label={isEn ? 'Reset 3D view' : 'रीसेट दृश्य'}
+                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-variant"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    my_location
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-light-primary dark:text-dark-primary hover:bg-light-surface-variant"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setIsDockCollapsed((v) => !v)}
+              aria-expanded={!isDockCollapsed}
+              title={isEn ? 'Toggle Controls (H)' : 'नियंत्रण दिखाएँ/छिपाएँ (H)'}
+              className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary ${surfacePanelClass} transition-colors`}
+            >
+              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                {isDockCollapsed ? 'tune' : 'expand_more'}
+              </span>
+              <span>
+                {isDockCollapsed
+                  ? isEn
+                    ? 'Controls'
+                    : 'नियंत्रण'
+                  : isEn
+                    ? 'Hide Controls'
+                    : 'नियंत्रण छिपाएँ'}
+              </span>
+            </button>
+          </div>
+
+          {/* Unified Compact Bottom Dock (Only rendered when expanded) */}
+          {!isDockCollapsed && dockPanel}
         </div>
       )}
     </div>

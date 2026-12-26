@@ -3,7 +3,8 @@ import { ArrowUp } from 'lucide-react';
 import type { CityLocation } from '../../data/indianCities';
 import { cityAtUtc } from '../../lib/cityTime';
 import { PLANET_NAMES_EN, PLANET_NAMES_HI, RASHI_NAMES_EN, RASHI_NAMES_HI } from '../../lib/jyotishCore';
-import { dirWord, lookAngles, project, skyVector, viewAt, viewFrom, type View } from '../../lib/pointSky';
+import { startPhoneView } from '../../lib/phoneView';
+import { dirWord, lookAngles, project, skyVector, viewAt, type View } from '../../lib/pointSky';
 import { calculateLocalSkyDome } from '../../lib/skyDomeAstronomy';
 import { triggerHaptic } from '../../lib/uxEnhancements';
 import type { PlanetKey } from '../../lib/vedicKundali';
@@ -14,7 +15,6 @@ import { BigButton, useSay } from './kit';
 const SEEN = ['moon', 'venus', 'jupiter', 'saturn', 'mars', 'mercury', 'sun'] as const;
 const LOOK: Record<string, [string, number]> = { sun: ['#FFB347', 30], moon: ['#EEF2FA', 28], mars: ['#FF7A66', 15], mercury: ['#9BE0AC', 13], jupiter: ['#FFD98A', 20], venus: ['#FFFFFF', 19], saturn: ['#E6D3A3', 17] };
 const FOV = 62;
-type IosEvent = DeviceOrientationEvent & { webkitCompassHeading?: number };
 
 /** फ़ोन उठाकर ग्रह ढूँढना; 3D खगोल पन्ने का दूसरा दृश्य (SkyModes) */
 export const SkyFinder: React.FC<{ now: Date; city: CityLocation }> = ({ now, city }) => {
@@ -35,7 +35,6 @@ export const SkyFinder: React.FC<{ now: Date; city: CityLocation }> = ({ now, ci
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 360, h: 480 });
   const near = useRef(false);
-  const shift = useRef<number | null>(null);
 
   useEffect(() => {
     if (!box.current) return;
@@ -47,40 +46,8 @@ export const SkyFinder: React.FC<{ now: Date; city: CityLocation }> = ({ now, ci
   const stop = useRef<() => void>(() => undefined);
   useEffect(() => () => stop.current(), []);
   const start = async () => {
-    const source = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
-    try {
-      if (!('DeviceOrientationEvent' in window) || (source?.requestPermission && (await source.requestPermission()) !== 'granted')) return setSensor('none');
-    } catch {
-      return setSensor('none');
-    }
-    let live = false;
-    let frame = 0;
-    const on = (e: IosEvent) => {
-      if (e.alpha === null || e.beta === null || e.gamma === null) return;
-      let alpha = e.alpha;
-      if (typeof e.webkitCompassHeading === 'number') {
-        // iPhone का alpha उत्तर से नहीं गिनता; फ़ोन जब ज़्यादा खड़ा न हो तब कम्पास से मिला लें
-        if (shift.current === null || Math.abs(e.beta) < 50) shift.current = 360 - e.webkitCompassHeading - e.alpha;
-        alpha += shift.current;
-      } else if (e.type === 'deviceorientation' && !e.absolute) return;
-      live = true;
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setView(viewFrom(alpha, e.beta!, e.gamma!, window.screen.orientation?.angle ?? 0)));
-    };
-    window.addEventListener('deviceorientationabsolute', on as EventListener);
-    window.addEventListener('deviceorientation', on as EventListener);
-    stop.current = () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('deviceorientationabsolute', on as EventListener);
-      window.removeEventListener('deviceorientation', on as EventListener);
-    };
     setSensor('on');
-    window.setTimeout(() => {
-      if (!live) {
-        stop.current();
-        setSensor('none');
-      }
-    }, 2500);
+    stop.current = await startPhoneView(setView, () => setSensor('none'));
   };
 
   const half = Math.max(size.w, size.h) / 2;

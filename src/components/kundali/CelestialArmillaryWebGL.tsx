@@ -1,4 +1,5 @@
 import React, { useEffect, useImperativeHandle, useRef } from 'react';
+import type { ModelView } from '../../lib/phoneToEcliptic';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -99,9 +100,17 @@ export interface CelestialArmillaryHandle {
   setViewPreset: (preset: ArmillaryViewPreset) => void;
   replayDrishtiArcs: (focusKey?: PlanetKey) => void;
   captureSnapshot: (caption: SnapshotCaptionData) => string | null;
+  /** फ़ोन जिधर देखे, मॉडल का वही हिस्सा सामने; null से वापस उँगली वाला दृश्य */
+  setPhoneView: (view: ModelView | null, near?: boolean) => void;
 }
 
+/** चुने ग्रह की पाराशरी दृष्टि: ग्रह से पूरी राशि तक किरण */
+export interface DrishtiRays { nodeId: string; color: string; signs: { rashi: number; label: string }[] }
+
 interface CelestialArmillaryWebGLProps {
+  drishti?: DrishtiRays | null;
+  /** फ़ोन पर: कम और बड़े नाम, वक्री के बिल्ले नहीं (वह नीचे लिखा है) */
+  calm?: boolean;
   primaryNodes: ObservatoryPlanetNode[];
   overlayNodes: ObservatoryPlanetNode[];
   aspects: ObservatoryAspectChord[];
@@ -880,6 +889,8 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       focusRequest,
       moonPhaseAngle,
       explodedFactor = 0,
+      drishti = null,
+      calm = false,
       viewSpace = 'ecliptic',
       perspectiveFrame = 'geocentric',
       showNakshatraBelt = true,
@@ -942,6 +953,8 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       isEn,
       moonPhaseAngle,
       explodedFactor,
+      drishti,
+      calm,
       viewSpace,
       perspectiveFrame,
       showNakshatraBelt,
@@ -1000,6 +1013,8 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       isEn,
       moonPhaseAngle,
       explodedFactor,
+      drishti,
+      calm,
       viewSpace,
       perspectiveFrame,
       showNakshatraBelt,
@@ -1075,6 +1090,7 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       setViewPreset: () => {},
       replayDrishtiArcs: () => {},
       captureSnapshot: () => null,
+      setPhoneView: () => {},
     });
 
     useImperativeHandle(ref, () => ({
@@ -1094,6 +1110,8 @@ export const CelestialArmillaryWebGL = React.forwardRef<
         actionsRef.current.replayDrishtiArcs(focusKey),
       captureSnapshot: (caption: SnapshotCaptionData) =>
         actionsRef.current.captureSnapshot(caption),
+      setPhoneView: (view: ModelView | null, near?: boolean) =>
+        actionsRef.current.setPhoneView(view, near),
     }));
 
     const rebuildDynamicRef = useRef<() => void>(() => {});
@@ -1237,6 +1255,16 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       // Smooth damped camera distance & alignment target transitions
       let desiredDistance: number | null = null;
       let hasCameraGoal = false;
+      // फ़ोन की दिशा वाला दृश्य: OrbitControls रुक जाता है, कैमरा सीधे सेंसर के पीछे धीरे चलता है
+      let phoneOn = false;
+      const phoneDir = new THREE.Vector3(1, 0, 0);
+      const phoneUp = new THREE.Vector3(0, 1, 0);
+      const phoneDirGoal = new THREE.Vector3(1, 0, 0);
+      const phoneUpGoal = new THREE.Vector3(0, 1, 0);
+      const phoneTarget = new THREE.Vector3();
+      const phoneNorth = new THREE.Vector3();
+      let phoneDist = 3.6;
+      let phoneDistGoal = 2.9;
 
       controls.addEventListener('start', () => {
         desiredDistance = null;
@@ -2354,12 +2382,18 @@ export const CelestialArmillaryWebGL = React.forwardRef<
               })
             );
             labelSpr.position.set(0, orbRadius + 0.085, 0);
-            labelSpr.scale.set(0.58, 0.145, 1);
+            const big = !stateRef.current.calm ? 1 : isPrimarySelected ? 1.6 : 1.2;
+            labelSpr.position.y += (big - 1) * 0.07;
+            labelSpr.scale.set(0.58 * big, 0.145 * big, 1);
+            if (stateRef.current.calm && isPrimarySelected) {
+              labelSpr.renderOrder = 7;
+              (labelSpr.material as THREE.SpriteMaterial).depthTest = false;
+            }
             planetGroup.add(labelSpr);
           }
 
           // 6. Visual Retrograde Badge (crimson orbital ring + ℞ RETRO / ℞ वक्री sprite)
-          if (n.isRetrograde) {
+          if (n.isRetrograde && !stateRef.current.calm) {
             const retroHalo = new THREE.Mesh(
               new THREE.TorusGeometry(orbRadius * 1.48, 0.0055, 8, 36),
               new THREE.MeshBasicMaterial({
@@ -2402,6 +2436,36 @@ export const CelestialArmillaryWebGL = React.forwardRef<
 
           dynamicGroup.add(planetGroup);
         });
+
+        // 2C2. चुने ग्रह की दृष्टि किरणें राशियों तक
+        const rays = stateRef.current.drishti;
+        const rayFrom = rays && !isHorizonMode && !isHelioMode ? currentNodePositions.get(rays.nodeId) : undefined;
+        if (rays && rayFrom) {
+          const rayColor = new THREE.Color(rays.color);
+          rays.signs.forEach(({ rashi, label }) => {
+            const mid = rashi * 30 + 15;
+            const end = sphToVec3(mid, 0, 1.56, new THREE.Vector3());
+            const bend = rayFrom.clone().add(end).multiplyScalar(0.5);
+            bend.y += 0.22;
+            const curve = new THREE.QuadraticBezierCurve3(rayFrom.clone(), bend, end);
+            for (const [r, opacity] of [[0.011, 0.95], [0.034, 0.22]] as const) {
+              dynamicGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, r, 8, false), new THREE.MeshBasicMaterial({ color: rayColor, transparent: true, opacity, depthWrite: false })));
+            }
+            const tip = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.12, 14), new THREE.MeshBasicMaterial({ color: rayColor }));
+            tip.position.copy(end);
+            tip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangent(1).normalize());
+            dynamicGroup.add(tip);
+            // जिस राशि पर दृष्टि है उसका पूरा हिस्सा चमके
+            const arc = new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, q) => sphToVec3(rashi * 30 + 1 + (q / 12) * 28, 0, 1.63, new THREE.Vector3())));
+            dynamicGroup.add(new THREE.Mesh(new THREE.TubeGeometry(arc, 24, 0.022, 8, false), new THREE.MeshBasicMaterial({ color: rayColor, transparent: true, opacity: 0.9 })));
+            const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: createTextSpriteTexture(label, { textColor: '#FFFFFF', bgColor: '#B45309', fontSize: 22, fontFamily: '"Anek Devanagari Variable", "Plus Jakarta Sans", sans-serif', fontWeight: '700' }, maxAniso), transparent: true, depthWrite: false, depthTest: false }));
+            sphToVec3(mid, 0, 1.78, tag.position);
+            tag.position.y = 0.16;
+            tag.scale.set(0.96, 0.24, 1);
+            tag.renderOrder = 6;
+            dynamicGroup.add(tag);
+          });
+        }
 
         // 2D. Outer 27-Nakshatra Celestial Sphere Vault + Asterisms + Moon Sightline
         if (
@@ -3331,7 +3395,20 @@ export const CelestialArmillaryWebGL = React.forwardRef<
           rec.pB.y = rec.baseBY + getLayerExplodeOffset(rec.toLayer, currentExplode);
         }
 
-        if (hasCameraGoal) {
+        if (phoneOn) {
+          const k = 1 - Math.exp(-9 * dt);
+          phoneDir.lerp(phoneDirGoal, k).normalize();
+          phoneUp.lerp(phoneUpGoal, k).normalize();
+          phoneDist = THREE.MathUtils.damp(phoneDist, phoneDistGoal, 4, dt);
+          // निशाना ग्रह की कक्षा पर; कैमरा थोड़ा ऊपर से, ताकि चक्र और किरणें फैली दिखें
+          const orbit = currentNodePositions.get(`transit-${stateRef.current.selectedPlanetKey}`)?.length() ?? 1;
+          phoneTarget.copy(phoneDir).multiplyScalar(orbit);
+          phoneNorth.set(0, 1, 0).addScaledVector(phoneDir, -phoneDir.y);
+          camera.position.copy(phoneTarget).addScaledVector(phoneDir, phoneDist * 0.87).addScaledVector(phoneNorth, phoneDist * 0.5);
+          camera.up.copy(phoneUp);
+          camera.lookAt(phoneTarget);
+          if (phoneDir.distanceToSquared(phoneDirGoal) + phoneUp.distanceToSquared(phoneUpGoal) > 1e-6 || Math.abs(phoneDist - phoneDistGoal) > 0.004) keepGoing = true;
+        } else if (hasCameraGoal) {
           camera.position.x = THREE.MathUtils.damp(
             camera.position.x,
             _goalCamPos.x,
@@ -3393,11 +3470,11 @@ export const CelestialArmillaryWebGL = React.forwardRef<
           }
         }
 
-        const didControlMove = controls.update();
+        const didControlMove = phoneOn ? false : controls.update();
         if (controls.target.lengthSq() > 1.75 * 1.75) {
           controls.target.setLength(1.75);
         }
-        if (didControlMove || controls.autoRotate) {
+        if (didControlMove || (controls.autoRotate && !phoneOn)) {
           keepGoing = true;
         }
 
@@ -3759,6 +3836,37 @@ export const CelestialArmillaryWebGL = React.forwardRef<
 
       // Wire external imperative camera controls & reactive updates
       actionsRef.current = {
+        setPhoneView: (view: ModelView | null, near = false) => {
+          if (!view) {
+            if (!phoneOn) return;
+            phoneOn = false;
+            controls.enabled = true;
+            pedestalRig.root.visible = true;
+            camera.up.set(0, 1, 0);
+            // ध्रुव के पास उलझे नहीं: वापस तय कोण पर
+            camera.position.copy(DEFAULT_CAM_POS);
+            controls.target.set(0, -0.1, 0);
+            desiredDistance = null;
+            hasCameraGoal = false;
+            requestRender();
+            return;
+          }
+          phoneDirGoal.set(view.dir[0], view.dir[1], view.dir[2]).normalize();
+          phoneUpGoal.set(view.up[0], view.up[1], view.up[2]).normalize();
+          phoneDistGoal = near ? 2.15 : 2.9;
+          if (!phoneOn) {
+            phoneOn = true;
+            controls.enabled = false;
+            // नीचे का पीतल का स्टैंड नज़र न रोके
+            pedestalRig.root.visible = false;
+            hasCameraGoal = false;
+            desiredDistance = null;
+            phoneDir.copy(camera.position).normalize();
+            phoneUp.set(0, 1, 0);
+            phoneDist = 3.6;
+          }
+          requestRender();
+        },
         zoomIn: () => {
           hasCameraGoal = false;
           const cur = camera.position.distanceTo(controls.target);
@@ -4070,6 +4178,8 @@ export const CelestialArmillaryWebGL = React.forwardRef<
       pinnedCompareTarget,
       natalLagnaRashiIndex,
       activeAspects,
+      drishti,
+      calm,
       viewSpace,
       perspectiveFrame,
       showNakshatraBelt,
