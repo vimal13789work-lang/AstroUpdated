@@ -390,10 +390,10 @@ export const AshtakavargaBenchmarkReport: React.FC = () => {
           </span>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-label-sm">
             <span className="text-light-tertiary dark:text-dark-tertiary">
-              ■ अति सबल ({isBavMode ? '≥५' : '≥३०'})
+              ■ अति सबल ({isBavMode ? '≥५' : '३० से ज़्यादा'})
             </span>
             <span className="text-light-secondary dark:text-dark-secondary">
-              ■ संतुलित ({isBavMode ? '४' : '२५–२९'})
+              ■ संतुलित ({isBavMode ? '४' : '२५–३०'})
             </span>
             <span className="text-light-primary dark:text-dark-primary">
               ■ श्रमसाध्य ({isBavMode ? '≤३' : '≤२४'})

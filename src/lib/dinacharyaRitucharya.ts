@@ -15,160 +15,103 @@ export interface RitucharyaProfile {
   dietCuesEn: string[];
   lifestyleCuesHi: string[];
   lifestyleCuesEn: string[];
+  /** अष्टाङ्गहृदय, सूत्रस्थान */
+  verse: string;
 }
 
+/** अष्टाङ्गहृदय, सूत्रस्थान 3 (डॉ. आर. विद्यानाथ का संस्करण)। शराब, मांस और पंचकर्म वाली बातें नहीं लीं। */
 const RITUCHARYA_TABLE: Record<string, RitucharyaProfile> = {
   vasanta: {
     key: 'vasanta',
     rituHi: 'वसंत ऋतु',
     rituEn: 'Vasanta (Spring)',
-    doshaFocusHi: 'कफ संतुलन · हल्कापन व स्फूर्ति',
-    doshaFocusEn: 'Kapha Balancing · Lightness & Renewal',
-    rasaFavorHi: 'तिक्त (कड़वा), कटु व कषाय रस',
-    rasaFavorEn: 'Bitter, Pungent & Astringent tastes',
-    dietCuesHi: [
-      'ताज़ा, हल्का व सुपाच्य भोजन (मूंग, जौ, हरी सब्ज़ियाँ) चुनें।',
-      'अत्यधिक मीठे, भारी व ठंडे खाद्य पदार्थों से संयम रखें।',
-    ],
-    dietCuesEn: [
-      'Favor light, warm, easily digestible meals (moong, barley, seasonal greens).',
-      'Limit heavy, overly sweet, or chilled foods in the morning.',
-    ],
-    lifestyleCuesHi: [
-      'प्रातः तेज चलना, सूर्य नमस्कार और भस्त्रिका/कपालभाति का सौम्य अभ्यास करें।',
-      'दिन में सोने से बचें ताकि आलस्य न बढ़े।',
-    ],
-    lifestyleCuesEn: [
-      'Start mornings with brisk walking, Surya Namaskar, and energizing breathwork.',
-      'Avoid daytime naps to keep midday clarity crisp.',
-    ],
+    doshaFocusHi: 'जाड़े में जमा कफ पिघलता है और पाचन घटता है।',
+    doshaFocusEn: 'Kapha gathered in winter melts and digestion falls.',
+    rasaFavorHi: 'तिक्त, कटु और कषाय',
+    rasaFavorEn: 'Bitter, pungent and astringent',
+    dietCuesHi: ['हल्का और रूखा भोजन: पुराना जौ, गेहूँ और शहद।', 'भारी, ठंडा, चिकना, मीठा और खट्टा न लें।'],
+    dietCuesEn: ['Light, dry food: old barley, wheat and honey.', 'Avoid heavy, cold, oily, sweet and sour food.'],
+    lifestyleCuesHi: ['व्यायाम करें और सूखे चूर्ण से उबटन लगाएँ।', 'दोपहर बाग़ में, मित्रों की अच्छी बातचीत में बिताएँ।', 'दिन में न सोएँ।'],
+    lifestyleCuesEn: ['Exercise, and rub the body with dry powders.', 'Spend the afternoon in a garden, in good talk with friends.', 'Do not sleep in the day.'],
+    verse: '3.18-26',
   },
   grishma: {
     key: 'grishma',
     rituHi: 'ग्रीष्म ऋतु',
     rituEn: 'Grishma (Summer)',
-    doshaFocusHi: 'पित्त शमन · शीतलता व जलयोजन',
-    doshaFocusEn: 'Pitta Cooling · Hydration & Calm',
-    rasaFavorHi: 'मधुर व शीतल (प्राकृतिक मीठास)',
-    rasaFavorEn: 'Naturally Sweet & Cooling foods',
-    dietCuesHi: [
-      'नारियल जल, छाछ, खीरा, सत्तू व मौसमी रसीले फल लें।',
-      'तीखे, अधिक तले व अत्यधिक खट्टे भोजन को कम करें।',
-    ],
-    dietCuesEn: [
-      'Include cooling hydration like coconut water, buttermilk, cucumber, and seasonal fruit.',
-      'Dial back excess spice, fried items, and sour fermented foods.',
-    ],
-    lifestyleCuesHi: [
-      'प्रातः शीतली/चंद्रभेदी प्राणायाम और सांध्य में शांत सैर अपनाएँ।',
-      'दोपहर की तेज धूप में भारी शारीरिक श्रम से बचें।',
-    ],
-    lifestyleCuesEn: [
-      'Practice cooling pranayama in the morning and calm evening walks.',
-      'Avoid intense exertion under harsh midday heat.',
-    ],
+    doshaFocusHi: 'कफ घटता है और वात बढ़ता है।',
+    doshaFocusEn: 'Kapha falls and Vata rises.',
+    rasaFavorHi: 'मधुर',
+    rasaFavorEn: 'Sweet',
+    dietCuesHi: ['मीठा, हल्का, चिकना, ठंडा और पतला भोजन; चावल और चीनी वाला पतला सत्तू।', 'नमकीन, तीखा और खट्टा कम करें।'],
+    dietCuesEn: ['Sweet, light, unctuous, cool and liquid food; rice, and thin flour drink with sugar.', 'Cut salty, pungent and sour food.'],
+    lifestyleCuesHi: ['व्यायाम और धूप से बचें।', 'ठंडे पानी से नहाएँ, हल्के कपड़े पहनें, चंदन लगाएँ।', 'दोपहर ठंडी जगह और रात खुली छत पर।'],
+    lifestyleCuesEn: ['Avoid exercise and sun.', 'Bathe in cool water, wear light clothes, apply sandal paste.', 'Noon in a cool place, night on an open terrace.'],
+    verse: '3.26-41',
   },
   varsha: {
     key: 'varsha',
     rituHi: 'वर्षा ऋतु',
     rituEn: 'Varsha (Monsoon)',
-    doshaFocusHi: 'वात संतुलन · जठराग्नि संरक्षण',
-    doshaFocusEn: 'Vata Grounding · Digestive Warmth',
-    rasaFavorHi: 'अम्ल, लवण व मधुर (हल्का उष्ण)',
-    rasaFavorEn: 'Warm Sour, Salty & Lightly Sweet',
-    dietCuesHi: [
-      'गर्म सूप, अदरक-तुलसी जल, ताज़ा पका हल्का भोजन और पुराना अनाज लें।',
-      'कच्ची पत्तेदार सब्जियाँ व बासी भोजन टालें।',
-    ],
-    dietCuesEn: [
-      'Prefer freshly cooked warm meals, ginger-tulsi tea, and comforting light broths.',
-      'Avoid stale, cold, or overly raw salads during damp weather.',
-    ],
-    lifestyleCuesHi: [
-      'नियमित भोजन समय रखें और स्थान को सूखा व स्वच्छ रखें।',
-      'संध्या को हल्का प्राणायाम व सूक्ष्म व्यायाम करें।',
-    ],
-    lifestyleCuesEn: [
-      'Keep meal timings predictable to steady digestion.',
-      'Favor indoor mobility, gentle stretches, and calm breathwork.',
-    ],
+    doshaFocusHi: 'पाचन कमज़ोर रहता है और तीनों दोष बिगड़ते हैं।',
+    doshaFocusEn: 'Digestion is weak and all three doshas are disturbed.',
+    rasaFavorHi: 'मधुर, अम्ल और लवण',
+    rasaFavorEn: 'Sweet, sour and salty',
+    dietCuesHi: ['पुराना अनाज: जौ, गेहूँ, चावल; खाने में शहद।', 'उबला हुआ पानी पिएँ; नदी का पानी न पिएँ।', 'जिस दिन सूरज बिल्कुल न दिखे: खट्टा, नमकीन और चिकना, पर सूखा भोजन।'],
+    dietCuesEn: ['Old grain: barley, wheat, rice; honey with food.', 'Drink boiled water; not river water.', 'On a day with no sun: sour, salty and oily but dry food.'],
+    lifestyleCuesHi: ['नंगे पैर न चलें; सूखी, सीलन से दूर जगह रहें।', 'दिन की नींद, ज़्यादा मेहनत और धूप से बचें।'],
+    lifestyleCuesEn: ['Do not walk barefoot; live in a dry place.', 'Avoid day sleep, hard labour and sun.'],
+    verse: '3.42-48',
   },
   sharad: {
     key: 'sharad',
     rituHi: 'शरद ऋतु',
     rituEn: 'Sharad (Autumn)',
-    doshaFocusHi: 'पित्त प्रशमन · मन की निर्मलता',
-    doshaFocusEn: 'Pitta Pacifying · Clear Equanimity',
-    rasaFavorHi: 'मधुर, तिक्त व कषाय',
-    rasaFavorEn: 'Sweet, Bitter & Astringent',
-    dietCuesHi: [
-      'आंवला, लौकी, अनार, देसी घी की संतुलित मात्रा व सादा सात्त्विक अन्न लें।',
-      'अति मिर्च-मसाले व देर रात के भारी भोजन से बचें।',
-    ],
-    dietCuesEn: [
-      'Enjoy amla, bottle gourd, pomegranate, modest ghee, and clean sattvic grains.',
-      'Minimize fiery spices and late-night heavy dinners.',
-    ],
-    lifestyleCuesHi: [
-      'शरद की चंद्र-रोशनी में १५ मिनट शांत टहलना व ध्यान अत्यंत लाभकारी है।',
-      'संवाद में मधुरता और क्रोध पर संयम रखें।',
-    ],
-    lifestyleCuesEn: [
-      'Take a quiet 15-minute evening walk under soft moonlight to unwind.',
-      'Keep communication measured and avoid reactive debate.',
-    ],
+    doshaFocusHi: 'बरसात में जमा पित्त धूप से भड़कता है।',
+    doshaFocusEn: 'Pitta gathered in the rains flares up in the sun.',
+    rasaFavorHi: 'तिक्त, मधुर और कषाय',
+    rasaFavorEn: 'Bitter, sweet and astringent',
+    dietCuesHi: ['भूख लगने पर हल्का भोजन: चावल, मूँग, चीनी, आँवला, परवल, शहद।', 'दही, तेल और क्षार ज़्यादा न लें।'],
+    dietCuesEn: ['Light food when hungry: rice, moong, sugar, amla, pointed gourd, honey.', 'Do not take much curd, oil or alkali.'],
+    lifestyleCuesHi: ['शाम चाँदनी में बिताएँ।', 'ओस, धूप, दिन की नींद और पूरब की हवा से बचें।'],
+    lifestyleCuesEn: ['Spend the evening in moonlight.', 'Avoid dew, sun, day sleep and the east wind.'],
+    verse: '3.49-54',
   },
   hemanta: {
     key: 'hemanta',
     rituHi: 'हेमंत ऋतु',
     rituEn: 'Hemanta (Early Winter)',
-    doshaFocusHi: 'वात-अग्नि पोषण · बल व स्थिरता',
-    doshaFocusEn: 'Nourishing Agni · Strength & Grounding',
-    rasaFavorHi: 'मधुर, अम्ल व लवण (स्निग्ध)',
-    rasaFavorEn: 'Nourishing Sweet, Sour & Warmly Spiced',
-    dietCuesHi: [
-      'तिल, बादाम, गुड़, गर्म दूध, दालें व पौष्टिक गर्म भोजन लें।',
-      'सुबह खाली पेट बहुत ठंडा पानी या अत्यधिक उपवास टालें।',
-    ],
-    dietCuesEn: [
-      'Include sesame, soaked nuts, jaggery, warm soups, and hearty whole grains.',
-      'Avoid icy drinks and overly dry or skipped meals.',
-    ],
-    lifestyleCuesHi: [
-      'अभ्यंग (तिल तेल मालिश), प्रातः धूप सेवन और नियमित बलवर्धक व्यायाम करें।',
-      'गर्म वस्त्र व नियमित निद्रा का पालन करें।',
-    ],
-    lifestyleCuesEn: [
-      'Practice warm sesame oil self-massage (Abhyanga) and morning sunlight exposure.',
-      'Keep a steady sleep window and stay warmly layered.',
-    ],
+    doshaFocusHi: 'ठंड से पाचन की आग तेज़ होती है; भारी भोजन भी पचता है।',
+    doshaFocusEn: 'Cold makes the digestive fire strong; even heavy food is digested.',
+    rasaFavorHi: 'मधुर, अम्ल और लवण',
+    rasaFavorEn: 'Sweet, sour and salty',
+    dietCuesHi: ['चिकना, मीठा, खट्टा, नमकीन; गेहूँ, उड़द, गन्ने और दूध की चीज़ें, नया चावल, तिल का तेल।', 'भूखे न रहें।'],
+    dietCuesEn: ['Oily, sweet, sour, salty; wheat, urad, cane and milk foods, new rice, sesame oil.', 'Do not stay hungry.'],
+    lifestyleCuesHi: ['रोज़ तेल मालिश, सिर पर भी; आधी ताकत तक व्यायाम।', 'गुनगुना पानी, धूप, गर्म कपड़े और जूते।'],
+    lifestyleCuesEn: ['Daily oil massage, head too; exercise to half your strength.', 'Warm water, sunshine, warm clothes and footwear.'],
+    verse: '3.7-16',
   },
   shishira: {
     key: 'shishira',
     rituHi: 'शिशिर ऋतु',
     rituEn: 'Shishira (Late Winter)',
-    doshaFocusHi: 'वात-कफ रक्षा · ऊष्मा व संकल्प',
-    doshaFocusEn: 'Warmth & Resilience · Steady Routine',
-    rasaFavorHi: 'मधुर, अम्ल व उष्ण कटु',
-    rasaFavorEn: 'Warming Sweet, Sour & Mild Spice',
-    dietCuesHi: [
-      'अदरक, हल्दी, तिल, खिचड़ी व गर्म पेय शरीर की ऊष्मा बनाए रखते हैं।',
-      'अत्यधिक रूखे व फ्रिज से निकाले ठंडे पदार्थ टालें।',
-    ],
-    dietCuesEn: [
-      'Ginger, turmeric, sesame, warm khichdi, and herbal infusions support inner warmth.',
-      'Avoid refrigerated drinks and excessively dry snacks.',
-    ],
-    lifestyleCuesHi: [
-      'प्रातः सूर्योदय के बाद हल्का योग-व्यायाम और रात्रि में जल्दी विश्राम करें।',
-      'भीतर के शांत स्वाध्याय व संकल्प के लिए उत्तम समय है।',
-    ],
-    lifestyleCuesEn: [
-      'Exercise gently after sunrise and wind down early in the evening.',
-      'Use crisp mornings for focused study and steady contemplation.',
-    ],
+    doshaFocusHi: 'ठंड और बढ़ती है; नियम हेमंत वाले ही, और कड़ाई से।',
+    doshaFocusEn: 'The cold grows; the rules of Hemanta apply, more strictly.',
+    rasaFavorHi: 'मधुर, अम्ल और लवण',
+    rasaFavorEn: 'Sweet, sour and salty',
+    dietCuesHi: ['चिकना, मीठा, खट्टा, नमकीन; गेहूँ, उड़द, गन्ने और दूध की चीज़ें, नया चावल, तिल का तेल।', 'भूखे न रहें।'],
+    dietCuesEn: ['Oily, sweet, sour, salty; wheat, urad, cane and milk foods, new rice, sesame oil.', 'Do not stay hungry.'],
+    lifestyleCuesHi: ['रोज़ तेल मालिश, सिर पर भी; आधी ताकत तक व्यायाम।', 'गुनगुना पानी, धूप, गर्म कपड़े और जूते।'],
+    lifestyleCuesEn: ['Daily oil massage, head too; exercise to half your strength.', 'Warm water, sunshine, warm clothes and footwear.'],
+    verse: '3.17',
   },
 };
+
+const MONTH_RITU: [RegExp, string][] = [
+  [/चैत्र|वैशाख/, 'वसंत'], [/ज्येष्ठ|आषाढ/, 'ग्रीष्म'], [/श्रावण|भाद्रपद/, 'वर्षा'], [/आश्विन|कार्तिक/, 'शरद'], [/मार्गशीर्ष|पौष/, 'हेमंत'], [/माघ|फाल्गुन/, 'शिशिर'],
+];
+/** अष्टाङ्गहृदय 3.1-2: माघ से दो-दो महीने की ऋतु। पंचांग की ऋतु सूर्य की सायन राशि से है, इसलिए कुछ दिन अलग हो सकती है */
+export const ritucharyaForMonth = (monthHi: string): RitucharyaProfile => resolveRitucharya(MONTH_RITU.find(([re]) => re.test(monthHi))?.[1] ?? 'शिशिर');
 
 export function resolveRitucharya(rituHi: string): RitucharyaProfile {
   if (rituHi.includes('वसंत')) return RITUCHARYA_TABLE.vasanta;
@@ -186,65 +129,28 @@ export interface DinacharyaBlock {
   titleEn: string;
   guidanceHi: string;
   guidanceEn: string;
+  verse: string;
 }
 
+/** अष्टाङ्गहृदय, सूत्रस्थान 2। समय सिर्फ़ वहाँ, जहाँ ग्रंथ देता है। */
 export function buildDinacharyaTimeline(panchang: PanchangData): DinacharyaBlock[] {
   const sr = panchang.sunriseMinutes;
-  const noon = panchang.solarNoonMinutes;
   const ss = panchang.sunsetMinutes;
 
   return [
-    {
-      id: 'brahma-wake',
-      timeRange: `${formatTimeShortHi(sr - 96)} – ${formatTimeShortHi(sr - 36)}`,
-      titleHi: 'ब्राह्म मुहूर्त जागरण व स्मरण',
-      titleEn: 'Brahma Muhurta Wake & Stillness',
-      guidanceHi: 'गुनगुना जल, ५ मिनट धीमा प्राणायाम और आज का एक शांत संकल्प।',
-      guidanceEn: 'Warm water, 5 minutes of calm breathing, and setting one clear daily intention.',
-    },
-    {
-      id: 'pratah-surya',
-      timeRange: `${formatTimeShortHi(sr)} – ${formatTimeShortHi(sr + 75)}`,
-      titleHi: 'प्रातः सूर्य दर्शन व गति',
-      titleEn: 'Morning Sunlight & Movement',
-      guidanceHi: 'सूर्योदय के प्रकाश में टहलना या हल्का योग-अभ्यास ताकि दिन भर ऊर्जा स्थिर रहे।',
-      guidanceEn: 'Brief walk or gentle yoga in morning light to anchor circadian energy.',
-    },
-    {
-      id: 'purvahna-focus',
-      timeRange: `${formatTimeShortHi(sr + 90)} – ${formatTimeShortHi(noon - 45)}`,
-      titleHi: 'पूर्वाह्न एकाग्र कर्म काल',
-      titleEn: 'Morning Deep Work Block',
-      guidanceHi: 'मस्तिष्क सर्वाधिक स्पष्ट रहता है — मुख्य चिंतन, अध्ययन व निर्णय कार्य पूर्ण करें।',
-      guidanceEn: 'Peak mental clarity window — tackle analytical work, writing, or decisions.',
-    },
-    {
-      id: 'madhyahna-meal',
-      timeRange: `${formatTimeShortHi(noon - 30)} – ${formatTimeShortHi(noon + 60)}`,
-      titleHi: 'मध्याह्न मुख्य भोजन (तीव्र अग्नि)',
-      titleEn: 'Midday Main Meal (Peak Agni)',
-      guidanceHi: 'सूर्य मध्याह्न के निकट पाचन सर्वाधिक सबल होता है; मुख्य संतुलित भोजन इस समय लें।',
-      guidanceEn: 'Digestive fire peaks near solar noon; enjoy your primary balanced meal calmly.',
-    },
-    {
-      id: 'sayam-sandhya',
-      timeRange: `${formatTimeShortHi(ss - 30)} – ${formatTimeShortHi(ss + 45)}`,
-      titleHi: 'सायं संध्या व मानसिक विश्राम',
-      titleEn: 'Evening Transition & Wind-Down',
-      guidanceHi: 'सूर्यास्त पर कार्य विराम लें, हल्का टहलें और संध्या दीप/मौन का अभ्यास करें।',
-      guidanceEn: 'Step away from intense work at sunset; take a brief stroll or quiet pause.',
-    },
-    {
-      id: 'ratri-rest',
-      timeRange: `${formatTimeShortHi(ss + 165)} – ${formatTimeShortHi(ss + 225)}`,
-      titleHi: 'रात्रि हल्का आहार व निद्रा तैयारी',
-      titleEn: 'Early Rest & Digital Sunset',
-      guidanceHi: 'सूर्यास्त के २–३ घंटे बाद स्क्रीन कम करें और गहरी निद्रा हेतु शांत वातावरण रखें।',
-      guidanceEn: 'Dim screens 2.5–3 hours post-sunset to support restorative deep sleep.',
-    },
+    { id: 'brahma-wake', timeRange: `${formatTimeShortHi(sr - 96)} – ${formatTimeShortHi(sr - 48)}`, titleHi: 'ब्रह्म मुहूर्त में उठें', titleEn: 'Wake in Brahma Muhurta', guidanceHi: 'स्वस्थ आदमी सूरज निकलने से 96 मिनट पहले वाले मुहूर्त में उठे। बीमार पर यह नियम नहीं है।', guidanceEn: 'A healthy person rises in the muhurta that begins 96 minutes before sunrise. The rule is not for the sick.', verse: '2.1' },
+    { id: 'clean', timeRange: '', titleHi: 'शौच और दाँत', titleEn: 'Toilet and teeth', guidanceHi: 'शौच रोकें नहीं और ज़ोर न लगाएँ। सुबह और खाने के बाद दाँत साफ़ करें, मसूड़े न छिलें।', guidanceEn: 'Do not hold back or force. Clean the teeth in the morning and after meals without hurting the gums.', verse: '2.1-3' },
+    { id: 'oil', timeRange: '', titleHi: 'तेल मालिश', titleEn: 'Oil massage', guidanceHi: 'रोज़ मालिश, ख़ासकर सिर, कान और पैर के तलवे में: थकान और बुढ़ापा दूर, नींद अच्छी। कफ का रोग या अपच हो तो नहीं।', guidanceEn: 'Daily massage, mainly the head, ears and soles: less fatigue and ageing, better sleep. Not with Kapha illness or indigestion.', verse: '2.8-9' },
+    { id: 'exercise', timeRange: '', titleHi: 'व्यायाम', titleEn: 'Exercise', guidanceHi: 'शरीर हल्का और पाचन तेज़ होता है। जाड़े और वसंत में आधी ताकत तक, बाकी ऋतुओं में उससे भी कम। ज़्यादा व्यायाम नुकसान करता है।', guidanceEn: 'The body turns light and digestion strong. Up to half your strength in winter and spring, less in other seasons. Too much harms.', verse: '2.10-14' },
+    { id: 'bath', timeRange: '', titleHi: 'स्नान', titleEn: 'Bath', guidanceHi: 'भूख, बल और उत्साह बढ़ता है; थकान, पसीना और खुजली जाती है। गर्म पानी सिर पर न डालें। खाने के तुरंत बाद न नहाएँ।', guidanceEn: 'It raises appetite, strength and zest, and removes fatigue, sweat and itching. No hot water on the head. Not right after a meal.', verse: '2.16-18' },
+    { id: 'meal', timeRange: '', titleHi: 'भोजन', titleEn: 'Meals', guidanceHi: 'पिछला भोजन पच जाए तभी खाएँ; हितकर और नाप का।', guidanceEn: 'Eat only after the last meal is digested; wholesome and measured.', verse: '2.19' },
+    { id: 'conduct', timeRange: '', titleHi: 'दिन भर का व्यवहार', titleEn: 'Conduct through the day', guidanceHi: 'हिंसा, चोरी, झूठ, चुगली, कड़वी बोली, जलन और बैर से बचें। समय पर, थोड़ा, सच्चा और मीठा बोलें। दुखी और ज़रूरतमंद की मदद करें।', guidanceEn: 'Avoid violence, theft, lies, slander, harsh words, envy and hatred. Speak on time, briefly, truly and sweetly. Help those in pain or need.', verse: '2.21-26' },
+    { id: 'sandhya', timeRange: `${formatTimeShortHi(ss - 24)} – ${formatTimeShortHi(ss + 24)}`, titleHi: 'संध्या का समय', titleEn: 'Twilight', guidanceHi: 'संध्या में खाना, सोना और पढ़ना नहीं।', guidanceEn: 'No eating, sleeping or study at twilight.', verse: '2.42' },
+    { id: 'review', timeRange: '', titleHi: 'दिन का हिसाब', titleEn: 'Look back at the day', guidanceHi: 'रोज़ सोचें कि आज का दिन कैसे बीता। जो ऐसा करता है उसे दुख नहीं घेरता।', guidanceEn: 'Each day, think of how the day was spent. Sorrow does not touch one who does this.', verse: '2.47' },
   ];
 }
 
+/** ऐप का अपना मेल (चन्द्र राशि के तत्व से आदत), सिर्फ़ "अनवेरिफ़ाइड" पॉपअप में */
 export function getElementalChartCue(
   kundali: KundaliData
 ): { elementHi: string; elementEn: string; cueHi: string; cueEn: string } {

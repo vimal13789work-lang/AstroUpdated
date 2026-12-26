@@ -13,6 +13,7 @@ import { GUHYA_DISCIPLINES } from '../../lib/ramalAndOraclesEngine';
 import { DREAM_SYMBOLS } from '../../lib/swapnaShastra';
 import { VASTU_SECTORS, getPersonalLagnaVastuDirection } from '../../lib/vastuShastra';
 import { isDreamHidden, isGuhyaHidden } from '../../data/unverifiedFeatures';
+import { getElementalChartCue } from '../../lib/dinacharyaRitucharya';
 import { analyzeMoonSignAshtakavarga } from '../../lib/ashtakavarga';
 import { EASY_PRASHNA_TOPICS, calculatePrashnaKundali, ownPrashnaDays } from '../../lib/varshaphalAndPrashna';
 import { calculateKundaliDoshas } from '../../lib/vedicKundali';
@@ -30,7 +31,6 @@ const MonthlyCosmicTrendCard = lazyNamed(() => import('../dashboard/MonthlyCosmi
 const MoodDashaCorrelationCard = lazyNamed(() => import('../dashboard/MoodDashaCorrelationCard').then((m) => m.MoodDashaCorrelationCard));
 const DashaPsychologyInsightCard = lazyNamed(() => import('../dashboard/DashaPsychologyInsightCard').then((m) => m.DashaPsychologyInsightCard));
 const BehaviourHubView = lazyNamed(() => import('../jyotish/BehaviourHubView').then((m) => m.BehaviourHubView));
-const DinacharyaRitucharyaView = lazyNamed(() => import('../jyotish/DinacharyaRitucharyaView').then((m) => m.DinacharyaRitucharyaView));
 const AiDashaPsychologyView = lazyNamed(() => import('../kundali/AiDashaPsychologyView').then((m) => m.AiDashaPsychologyView));
 const RashiPsychologyView = lazyNamed(() => import('../kundali/RashiPsychologyView').then((m) => m.RashiPsychologyView));
 const GemstoneRemedyView = lazyNamed(() => import('../kundali/GemstoneRemedyView').then((m) => m.GemstoneRemedyView));
@@ -151,8 +151,10 @@ const FeatureBody: React.FC<Props & { id: UnverifiedId }> = (p) => {
       return (<><DashaPsychologyInsightCard dasha={dasha} kundali={kundali} selectedDate={selectedDate} languageMode={languageMode} /><AiDashaPsychologyView /></>);
     case 'rashi-psychology':
       return <RashiPsychologyView languageMode={languageMode} />;
-    case 'dinacharya':
-      return <DinacharyaRitucharyaView panchang={panchang} selectedDate={selectedDate} languageMode={languageMode} />;
+    case 'dinacharya-moon': {
+      const c = getElementalChartCue(kundali);
+      return <TextCards rows={[{ key: 'm', title: isEn ? c.elementEn : c.elementHi, body: isEn ? c.cueEn : c.cueHi }]} />;
+    }
     case 'gemstones':
       return <GemstoneRemedyView />;
     case 'other-doshas':

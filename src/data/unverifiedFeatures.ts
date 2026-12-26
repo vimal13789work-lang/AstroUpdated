@@ -6,7 +6,7 @@
  */
 export type UnverifiedId =
   | 'day-number-color' | 'day-readiness' | 'cosmic-alignment' | 'monthly-trend'
-  | 'behaviour-hub' | 'mood-dasha' | 'dasha-psychology' | 'rashi-psychology' | 'dinacharya'
+  | 'behaviour-hub' | 'mood-dasha' | 'dasha-psychology' | 'rashi-psychology' | 'dinacharya' | 'dinacharya-moon'
   | 'gemstones' | 'other-doshas' | 'pitra-dosh' | 'life-events' | 'acharya-desk' | 'life-topics' | 'weekday-plan'
   | 'dasha-remedies' | 'element-guna' | 'rectification' | 'reverse-chart'
   | 'consensus' | 'convergence' | 'conflicts' | 'karmic' | 'crises' | 'remedies-43' | 'two-person'
@@ -80,12 +80,15 @@ export const UNVERIFIED_FEATURES: UnverifiedFeature[] = [
   f('dasha-psychology', 'mind', 'दशा मनोविज्ञान', 'Dasha psychology',
     'सत्त्व-रजस्-तमस् के प्रतिशत और मनोविज्ञान की बातें ऐप की अपनी हैं। दशा के किताब वाले फल "गोचर व दशा" पन्ने पर हैं।', 'The guna percentages and psychology text are the app’s own. Book-based dasha results are on the Gochar and Dasha page.',
     'दशा के मानसिक फल वाला ग्रंथ', 'A text on mental results of each dasha'),
-  f('rashi-psychology', 'mind', 'राशि मनोविज्ञान', 'Rashi psychology',
-    'इन शब्दों को किसी ग्रंथ से मिलाया नहीं गया।', 'This wording has not been matched with any text.',
-    'बृहज्जातक या सारावली के राशि-स्वभाव श्लोकों से मिलान', 'A match with the sign descriptions in Brihat Jataka or Saravali'),
-  f('dinacharya', 'mind', 'दिनचर्या और ऋतुचर्या', 'Daily and seasonal routine',
-    'आयुर्वेद में यह विषय है, पर यहाँ की बातें अभी किसी संस्करण से मिलाई नहीं गईं।', 'Ayurveda covers this subject, but the text here has not been matched with any edition yet.',
-    'अष्टाङ्गहृदय, सूत्रस्थान अध्याय 2 और 3', 'Ashtanga Hridaya, Sutrasthana chapters 2 and 3'),
+  f('rashi-psychology', 'mind', 'राशि स्वभाव का राडार (छह गुण)', 'Rashi radar (six traits)',
+    'चन्द्र राशि का स्वभाव अब बृहज्जातक 17 और सारावली 23 से कुंडली के अवलोकन पन्ने पर है। पर ग्रह-बल से "अन्तर्ज्ञान" या "नेतृत्व" जैसे छह गुणों को अंक देना ऐप का अपना है।', 'The nature of the Moon sign now comes from Brihat Jataka 17 and Saravali 23, on the chart overview. But scoring six traits such as "intuition" or "leadership" from planet strength is the app’s own.',
+    'ग्रह-बल से इन गुणों का नाप बताने वाला ग्रंथ', 'A text that measures these traits from planet strength'),
+  { ...f('dinacharya', 'mind', 'दिनचर्या और ऋतुचर्या', 'Daily and seasonal routine',
+    'पुराने शब्द किसी संस्करण से मिले नहीं थे; अब दोनों अध्यायों से दोबारा लिखे।', 'The old wording matched no edition; it was rewritten from both chapters.',
+    'अष्टाङ्गहृदय, सूत्रस्थान अध्याय 2 और 3 (मिल गया)', 'Ashtanga Hridaya, Sutrasthana chapters 2 and 3 (found)'), approved: true, source: 'अष्टाङ्गहृदय, सूत्रस्थान अध्याय 2 और 3' },
+  f('dinacharya-moon', 'mind', 'चन्द्र राशि के तत्व से दिनचर्या', 'Routine by the element of the Moon sign',
+    'राशि के तत्व को पित्त, कफ या वात मानकर आदत बताना ऐप का अपना मेल है। अष्टाङ्गहृदय दिनचर्या को राशि से नहीं जोड़ता।', 'Reading Pitta, Kapha or Vata from the sign’s element to advise habits is the app’s own link. Ashtanga Hridaya does not tie the routine to a sign.',
+    'राशि के तत्व से दिनचर्या बताने वाला श्लोक', 'A verse that gives a routine by the sign’s element'),
 
   f('gemstones', 'kundali', 'रत्न और रुद्राक्ष', 'Gemstones and rudraksha',
     'लग्न से रत्न चुनने, धातु, उँगली और रुद्राक्ष के नियम का स्रोत नहीं मिला।', 'No source was found for choosing gems by Lagna, or for the metal, finger and rudraksha.',
@@ -94,8 +97,8 @@ export const UNVERIFIED_FEATURES: UnverifiedFeature[] = [
     'देखे गए पुराने ग्रंथों में ये दोष इस नाम और नियम से नहीं मिले। अब ये किसी नतीजे में नहीं गिने जाते।', 'These doshas were not found under these names and rules in the old texts checked. They no longer count in any result.',
     'इन दोषों का नियम देने वाला पुराना श्लोक', 'An old verse that gives the rule for these doshas'),
   f('pitra-dosh', 'kundali', 'पितृ दोष', 'Pitra dosha',
-    'नाम पाराशर का दिया था, पर ऐप की आठ शर्तें और उनके अंक श्लोक से मिलाए नहीं गए।', 'It was credited to Parashara, but the app’s eight conditions and their points were never matched with verses.',
-    'बृ.पा.हो.शा. का पूर्वजन्म-शाप अध्याय (पितृशाप के श्लोक)', 'The BPHS chapter on curses of past births (verses on the father’s curse)'),
+    'पाराशर का अध्याय 83 (श्लोक 20-33) देखा: वहाँ "पितृशाप" के ग्यारह योग सिर्फ़ संतान के विषय में हैं और शर्तें ऐप की आठ शर्तों से अलग हैं। इसलिए ऐप वाला पितृ दोष पाराशर का नहीं है।', 'Parashara 83 (verses 20-33) was read: its eleven combinations for the father’s curse concern children only, and its conditions differ from the app’s eight. So the app’s Pitra dosha is not Parashara’s.',
+    'पितृ दोष का नाम लेकर ये शर्तें और फल बताने वाला पुराना ग्रंथ', 'An old text that names Pitra dosha with these conditions and results'),
   f('life-events', 'kundali', 'जीवन के मोड़ और जीवनसाथी का वर्णन', 'Life events and partner profile',
     'ग्रहों की "परिपक्वता की उम्र" और साथी के रूप-काम का वर्णन बिना स्रोत के है।', 'The planets’ "maturity ages" and the partner’s looks and work have no source.',
     'ग्रहों की आयु-अवस्था और सप्तम भाव के फल वाला ग्रंथ', 'A text on planetary ages and results of the 7th house'),
@@ -287,3 +290,4 @@ export const isDreamHidden = via(DREAM);
 export const isGuhyaHidden = via(GUHYA);
 export const isDoshaHidden = via(DOSHA);
 export const isSynthTabHidden = via(SYNTH_TAB);
+export const HIDDEN_IDS_FOR_TEST = UNVERIFIED_FEATURES.filter((x) => !x.approved).map((x) => x.id);

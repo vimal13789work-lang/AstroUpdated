@@ -1,13 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import type { PanchangData } from '../../lib/vedicPanchang';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
-import { useUserProfile } from '../../context/UserProfileContext';
 import {
   DinacharyaCheckMap,
   buildDinacharyaTimeline,
-  getElementalChartCue,
   loadDinacharyaChecks,
-  resolveRitucharya,
+  ritucharyaForMonth,
   toggleDinacharyaCheck,
 } from '../../lib/dinacharyaRitucharya';
 
@@ -23,7 +21,6 @@ export const DinacharyaRitucharyaView: React.FC<DinacharyaRitucharyaViewProps> =
   languageMode,
 }) => {
   const isEn = languageMode === 'en';
-  const { kundali, dasha } = useUserProfile();
   const [checkMap, setCheckMap] = useState<DinacharyaCheckMap>(() => loadDinacharyaChecks());
 
   const dateKey = useMemo(() => {
@@ -33,9 +30,8 @@ export const DinacharyaRitucharyaView: React.FC<DinacharyaRitucharyaViewProps> =
     return `${y}-${m}-${d}`;
   }, [selectedDate]);
 
-  const ritucharya = useMemo(() => resolveRitucharya(panchang.rituHi), [panchang.rituHi]);
+  const ritucharya = useMemo(() => ritucharyaForMonth(panchang.purnimantaMonthHi), [panchang.purnimantaMonthHi]);
   const timeline = useMemo(() => buildDinacharyaTimeline(panchang), [panchang]);
-  const elementalCue = useMemo(() => getElementalChartCue(kundali), [kundali]);
 
   const completedIds = checkMap[dateKey] ?? [];
 
@@ -48,48 +44,33 @@ export const DinacharyaRitucharyaView: React.FC<DinacharyaRitucharyaViewProps> =
             <h2 className="font-headline text-xl sm:text-2xl font-bold text-light-on-surface dark:text-dark-on-surface text-balance">
               {pickLang(
                 languageMode,
-                'दिनचर्या व ऋतुचर्या — सूर्य-आधारित जीवनशैली संरेखण',
-                'Dinacharya & Ritucharya — Solar & Seasonal Routine Planner'
+                'दिनचर्या और ऋतुचर्या',
+                'Daily and seasonal routine'
               )}
             </h2>
             <p className="text-xs sm:text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-3xl">
               {pickLang(
                 languageMode,
-                'आज के स्थानीय सूर्योदय, मध्याह्न, सूर्यास्त और ऋतु के साथ आपकी जन्म-राशि प्रकृति को जोड़कर शांत, संतुलित दैनिक क्रम।',
-                'Aligns your daily wake, meal, focus, and wind-down rhythm with today’s local solar markers, Ritu, and natal Moon element.'
+                'वाग्भट के अष्टाङ्गहृदय से: स्वस्थ आदमी का दिन और इस ऋतु के नियम।',
+                'From Vagbhata’s Ashtanga Hridaya: a healthy person’s day and the rules of this season.'
               )}
             </p>
           </div>
 
           <div className="text-xs font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
-            {isEn ? ritucharya.rituEn : ritucharya.rituHi} · {panchang.ayanaHi} ·{' '}
+            {panchang.purnimantaMonthHi} · {isEn ? ritucharya.rituEn : ritucharya.rituHi} ·{' '}
             {completedIds.length}/{timeline.length} {pickLang(languageMode, 'पूर्ण', 'Done')}
           </div>
         </div>
 
-        {/* Natal Element + Active Dasha Synthesis */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-          <div className="p-4 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface dark:bg-dark-surface flex flex-col gap-1">
-            <span className="text-xs font-semibold text-sky-700 dark:text-sky-400">
-              {isEn ? elementalCue.elementEn : elementalCue.elementHi}
-            </span>
-            <p className="text-xs sm:text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-              {isEn ? elementalCue.cueEn : elementalCue.cueHi}
-            </p>
-          </div>
-
-          <div className="p-4 rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface dark:bg-dark-surface flex flex-col gap-1">
-            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-              {isEn ? ritucharya.doshaFocusEn : ritucharya.doshaFocusHi}
-            </span>
-            <p className="text-xs sm:text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-              {pickLang(languageMode, 'अनुकूल रस:', 'Favored Tastes:')}{' '}
-              {isEn ? ritucharya.rasaFavorEn : ritucharya.rasaFavorHi} ·{' '}
-              {pickLang(languageMode, 'सक्रिय महादशा:', 'Active Dasha:')}{' '}
-              {dasha.activeMahadasha.planet.nameHi}
-            </p>
-          </div>
-        </div>
+        <p className="text-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed pt-3 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+          {isEn ? ritucharya.doshaFocusEn : ritucharya.doshaFocusHi}{' '}
+          {isEn ? 'Tastes that suit: ' : 'अनुकूल रस: '}
+          {isEn ? ritucharya.rasaFavorEn : ritucharya.rasaFavorHi}{isEn ? '.' : '।'}
+        </p>
+        <p className="text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          {isEn ? 'If you have an illness, are pregnant or take medicine, ask your doctor before changing food or exercise.' : 'कोई बीमारी हो, गर्भ हो या दवा चलती हो तो भोजन और व्यायाम बदलने से पहले डॉक्टर से पूछें।'}
+        </p>
       </section>
 
       {/* Two-Column: Solar Dinacharya Checklist + Seasonal Ritucharya */}
@@ -97,7 +78,7 @@ export const DinacharyaRitucharyaView: React.FC<DinacharyaRitucharyaViewProps> =
         <section className="lg:col-span-7 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-2.5">
             <h3 className="text-base font-semibold text-light-on-surface dark:text-dark-on-surface">
-              {pickLang(languageMode, 'आज का सौर दिनचर्या क्रम', 'Solar Dinacharya Checklist')}
+              {pickLang(languageMode, 'आज की दिनचर्या', 'Today’s routine')}
             </h3>
             <span className="text-xs font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {dateKey}
@@ -136,7 +117,8 @@ export const DinacharyaRitucharyaView: React.FC<DinacharyaRitucharyaViewProps> =
                       </span>
                     </div>
                     <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-                      {isEn ? block.guidanceEn : block.guidanceHi}
+                      {isEn ? block.guidanceEn : block.guidanceHi}{' '}
+                      ({isEn ? 'Ashtanga Hridaya, Sutra' : 'अष्टाङ्गहृदय, सूत्र'} {block.verse})
                     </p>
                   </div>
                 </label>
@@ -147,12 +129,12 @@ export const DinacharyaRitucharyaView: React.FC<DinacharyaRitucharyaViewProps> =
 
         <aside className="lg:col-span-5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col gap-4">
           <h3 className="text-base font-semibold text-light-on-surface dark:text-dark-on-surface border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-2.5">
-            {pickLang(languageMode, 'मौसमी ऋतुचर्या मार्गदर्शन', 'Seasonal Ritucharya Guidance')}
+            {isEn ? `${ritucharya.rituEn} · Ashtanga Hridaya, Sutra ${ritucharya.verse}` : `${ritucharya.rituHi} · अष्टाङ्गहृदय, सूत्र ${ritucharya.verse}`}
           </h3>
 
           <div className="flex flex-col gap-2">
             <h4 className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-              {pickLang(languageMode, 'आहार संकेत (सात्त्विक)', 'Seasonal Diet Cues')}
+              {pickLang(languageMode, 'क्या खाएँ', 'Food')}
             </h4>
             <ul className="flex flex-col gap-2 text-xs sm:text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {(isEn ? ritucharya.dietCuesEn : ritucharya.dietCuesHi).map((item, i) => (
@@ -165,7 +147,7 @@ export const DinacharyaRitucharyaView: React.FC<DinacharyaRitucharyaViewProps> =
 
           <div className="flex flex-col gap-2 pt-3 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
             <h4 className="text-xs font-semibold text-sky-700 dark:text-sky-400 uppercase tracking-wider">
-              {pickLang(languageMode, 'विहार व अभ्यास', 'Lifestyle & Movement')}
+              {pickLang(languageMode, 'रहन-सहन', 'Living')}
             </h4>
             <ul className="flex flex-col gap-2 text-xs sm:text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {(isEn ? ritucharya.lifestyleCuesEn : ritucharya.lifestyleCuesHi).map((item, i) => (

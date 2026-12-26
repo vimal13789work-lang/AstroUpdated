@@ -4,6 +4,7 @@
  *  - src/data/rules/varshaphal.json : ताजिकनीलकण्ठी, वर्षतन्त्र
  * वाक्य ऐप के अपने शब्दों में हैं; श्लोक संख्या साथ है।
  */
+import moonRashiRows from '../data/rules/moonRashi.json';
 import gocharRows from '../data/rules/gochar.json';
 import rahuRows from '../data/rules/gocharRahu.json';
 import grahanRows from '../data/rules/grahanFal.json';
@@ -84,3 +85,10 @@ export const BRIHAT_SAMHITA = (chapter: number, verse: number): ShastraSource =>
   hi: `बृहत्संहिता, भाग 2, ${chapter}.${verse}`, en: `Brihat Samhita, part 2, ${chapter}.${verse}`, level: 'verse',
 });
 export const NILAKANTHI = (hiPart: string, enPart: string): ShastraSource => ({ hi: `ताजिकनीलकण्ठी, ${hiPart}`, en: `Tajika Neelakanthi, ${enPart}`, level: 'verse' });
+
+if (moonRashiRows.length !== 12) throw new Error('moonRashi.json is incomplete');
+/** चन्द्र राशि का स्वभाव: सिर्फ़ वे बातें जो बृहज्जातक 17 और सारावली 23 दोनों में हैं। चन्द्र, उसकी राशि और राशि का स्वामी बली हों तभी पूरा फल (बृहज्जातक 17.13) */
+export function moonRashiFal(rashiIndex: number): { hi: string; en: string; sourceHi: string; sourceEn: string } {
+  const [hi, en, bj, sv] = moonRashiRows[rashiIndex] as [string, string, number, number];
+  return { hi, en, sourceHi: `बृहज्जातक 17.${bj}, सारावली 23.${sv}`, sourceEn: `Brihat Jataka 17.${bj}, Saravali 23.${sv}` };
+}

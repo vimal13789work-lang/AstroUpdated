@@ -24,7 +24,7 @@ test('Hidden pages cannot be opened by address', () => {
   for (const [path, view] of [['/kundali/gemstones-remedies', 'gemstones-remedies'], ['/kundali/life-events', 'life-events'], ['/kundali/timing-muhurat', 'timing-muhurat'], ['/kundali/learn-chart', 'learn-chart'], ['/kundali/rectification', 'rectification'], ['/kundali/rashi-psychology', 'rashi-psychology']] as const) {
     assert.notEqual(parseLocationToRoute(path, '').kundaliSubView, view);
   }
-  assert.notEqual(parseLocationToRoute('/mann/dinacharya', '').jyotishSubView, 'dinacharya');
+  assert.equal(parseLocationToRoute('/mann/dinacharya', '').jyotishSubView, 'dinacharya');
   assert.notEqual(parseLocationToRoute('/mann', '').jyotishSubView, 'behaviour-hub');
   assert.equal(parseLocationToRoute('/kundali/charts', '').kundaliSubView, 'charts');
   assert.equal(withoutHiddenViews({ ...DEFAULT_ROUTE_STATE, kundaliSubView: 'life-events' }).kundaliSubView, 'overview');
