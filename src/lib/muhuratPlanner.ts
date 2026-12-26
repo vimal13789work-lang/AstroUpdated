@@ -1,13 +1,14 @@
-import { isHidden } from '../data/unverifiedFeatures';
 import { attachPlannedMuhuratPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
-import { computeDailyRashifal } from './dailyRashifal';
-import { KundaliData, NAKSHATRA_NAMES_HI } from './vedicKundali';
+import { WORK_DAYS, type WorkDays, balaOrder, compareInOrder, moonStrength, skyAt, taraStrength, yogaOk } from './muhuratRules';
+import { GENERAL_SHUBH_TITHIS, VYAPAR_NAKSHATRAS } from './vedicMuhuratCalendar';
+import { KundaliData, NAKSHATRA_NAMES_HI, RASHI_NAMES_HI } from './vedicKundali';
 import {
   ActivityCategory,
   calculateVedicPanchang,
   formatTimeShortHi,
   PanchangData,
+  tithiNameHi,
   TimeWindow,
 } from './vedicPanchang';
 
@@ -89,7 +90,8 @@ export interface PlannedMuhuratOption {
   startMinutes: number;
   endMinutes: number;
   timeRangeFormatted: string;
-  score: number; // 0..100
+  /** तिथि, नक्षत्र और वार तीनों इस काम के लिए किताब में गिनाए गए हैं */
+  dayFits: boolean;
   chandrabalaFavorable: boolean;
   tarabalaFavorable: boolean;
   isPanchakActive: boolean;
@@ -102,15 +104,18 @@ export interface PlannedMuhuratOption {
   city: CityLocation;
 }
 
-const PANCHAK_NAKSHATRAS = new Set([
-  'धनिष्ठा',
-  'शतभिषा',
-  'पूर्व भाद्रपद',
-  'उत्तर भाद्रपद',
-  'रेवती',
-]);
+/** व्यापार के दिन वही जो साल भर के मुहूर्त पन्ने पर हैं */
+const DAYS_FOR: Record<MuhuratDecisionCategory, WorkDays> = {
+  ...WORK_DAYS,
+  vyapar: {
+    tithi: (t, shukla) => GENERAL_SHUBH_TITHIS.has(t) && (shukla || t !== 15),
+    nakshatra: VYAPAR_NAKSHATRAS,
+    vara: new Set([0, 1, 3, 4, 5]),
+  },
+};
 
-const FAVORABLE_TARABALA = new Set([2, 4, 6, 8, 9]);
+/** एक दिन के इतने ही समय दिखाएँ, ताकि सूची में अगले दिन भी आएँ */
+const PER_DAY = 2;
 
 const MONTHS_EN = [
   'Jan',
@@ -154,18 +159,6 @@ function getWindowEnglishName(win: TimeWindow): string {
   return win.nameHi;
 }
 
-function evaluateTarabala(
-  natalNakNameHi: string,
-  transitNakNameHi: string
-): boolean {
-  const natalIdx = NAKSHATRA_NAMES_HI.indexOf(natalNakNameHi);
-  const transitIdx = NAKSHATRA_NAMES_HI.indexOf(transitNakNameHi);
-  if (natalIdx < 0 || transitIdx < 0) return true;
-  const dist = ((transitIdx - natalIdx + 27) % 27) + 1;
-  const tara = ((dist - 1) % 9) + 1;
-  return FAVORABLE_TARABALA.has(tara);
-}
-
 function planBestUpcomingMuhuratsCore(params: {
   startDate: Date;
   city: CityLocation;
@@ -177,12 +170,13 @@ function planBestUpcomingMuhuratsCore(params: {
   const natalMoonRashi =
     kundali.planets.find((p) => p.key === 'moon')?.rashiIndex ??
     kundali.lagnaRashiIndex;
-  const natalNak = kundali.avakahada.janmaNakshatraHi;
+  const natalNak = Math.max(0, NAKSHATRA_NAMES_HI.indexOf(kundali.avakahada.janmaNakshatraHi));
   const spec =
     MUHURAT_CATEGORY_SPECS.find((s) => s.id === category) ??
     MUHURAT_CATEGORY_SPECS[0];
 
-  const candidates: PlannedMuhuratOption[] = [];
+  const days = DAYS_FOR[category];
+  const candidates: { option: PlannedMuhuratOption; order: number[] }[] = [];
 
   for (let offset = 0; offset < daysAhead; offset++) {
     const d = new Date(
@@ -195,18 +189,6 @@ function planBestUpcomingMuhuratsCore(params: {
       0
     );
     const p: PanchangData = calculateVedicPanchang(d, city);
-    const tithiLimb = p.limbs.find((l) => l.key === 'tithi');
-    const nakLimb = p.limbs.find((l) => l.key === 'nakshatra');
-    const rashifal = computeDailyRashifal(p, natalMoonRashi);
-    const chandrabalaFavorable =
-      rashifal.forecast.toneLevel === 'uttam' ||
-      rashifal.forecast.toneLevel === 'shubh';
-    const tarabalaFavorable = evaluateTarabala(
-      natalNak,
-      nakLimb?.nameHi ?? ''
-    );
-    const isPanchakActive = PANCHAK_NAKSHATRAS.has(nakLimb?.nameHi ?? '');
-
     const allDayWindows: TimeWindow[] = [
       ...p.shubhMuhurats,
       ...p.dayChoghadiya.filter(
@@ -217,58 +199,58 @@ function planBestUpcomingMuhuratsCore(params: {
     for (const win of allDayWindows) {
       if (win.quality === 'ashubh') continue;
       if (overlapsAshubh(win, p.ashubhKaals)) continue;
-      // Avoid late night / pre-dawn Brahma Muhurta for general vyapar/yatra unless puja/vidya
-      if (
-        win.id === 'brahma' &&
-        (category === 'vyapar' || category === 'medical')
-      ) {
-        continue;
-      }
+      // पूजा छोड़कर बाकी काम दिन के उजाले में, जैसे साल भर के मुहूर्त पन्ने पर
+      if (category !== 'puja' && (win.startMinutes < p.sunriseMinutes || win.endMinutes > p.sunsetMinutes)) continue;
 
-      let score = win.quality === 'ati-shubh' ? 58 : 48;
+      // सब कुछ उसी पल का, जब यह समय शुरू होता है
+      const sky = skyAt(p, win.startMinutes);
+      const weekday = win.startMinutes < p.sunriseMinutes ? (p.weekdayIndex + 6) % 7 : p.weekdayIndex;
+      const moon = moonStrength(natalMoonRashi, sky);
+      const tara = taraStrength(natalNak, sky.moonLon);
+      const tithiOk = days.tithi(sky.shukla ? sky.tithi : sky.tithi - 15, sky.shukla);
+      const nakOk = days.nakshatra.has(sky.nakshatra) && !(days.notJanmaNakshatra && sky.nakshatra === natalNak);
+      const varaOk = !days.vara || days.vara.has(weekday);
+      const dayFits = tithiOk && nakOk && varaOk;
+      const isPanchakActive = sky.moonLon >= 300;
+
       const reasonsEn: string[] = [];
       const reasonsHi: string[] = [];
-
-      if (win.categories.includes(spec.mappedActivity)) {
-        score += 14;
-        reasonsEn.push(`Aligned for ${spec.titleEn}`);
-        reasonsHi.push(`${spec.titleHi} के अनुकूल`);
-      } else if (
-        category === 'medical' &&
-        (win.nameHi.includes('अमृत') || win.nameHi.includes('अभिजित'))
-      ) {
-        score += 14;
-        reasonsEn.push('Restorative Amrit/Abhijit window');
-        reasonsHi.push('आरोग्यवर्धक अमृत/अभिजित योग');
+      const say = (hi: string, en: string) => {
+        reasonsHi.push(hi);
+        reasonsEn.push(en);
+      };
+      if (dayFits) say('तिथि, नक्षत्र और वार इस काम के लिए ठीक', 'Tithi, star and weekday suit this work');
+      else {
+        const off = ([[tithiOk, 'तिथि', 'tithi'], [nakOk, 'नक्षत्र', 'star'], [varaOk, 'वार', 'weekday']] as const).filter(([ok]) => !ok);
+        say(`${off.map((x) => x[1]).join(', ')} इस काम का नहीं`, `Not listed for this work: ${off.map((x) => x[2]).join(', ')}`);
       }
-
-      if (chandrabalaFavorable) {
-        score += 14;
-        reasonsEn.push('Favorable Chandrabala');
-        reasonsHi.push('शुभ चन्द्रबल');
-      }
-      if (tarabalaFavorable) {
-        score += 10;
-        reasonsEn.push('Favorable Tarabala');
-        reasonsHi.push('अनुकूल ताराबल');
-      }
-      if (!isPanchakActive) {
-        score += 4;
-        reasonsEn.push('Panchak-free');
-        reasonsHi.push('पंचक-रहित');
+      const moonSays = {
+        shubh: () => say(`चन्द्र शुभ (${moon.house}वाँ)`, `Moon good (house ${moon.house})`),
+        madhyam: () => say(`चन्द्र मध्यम (${moon.house}वाँ)`, `Moon moderate (house ${moon.house})`),
+        sanyam: () => say(`चन्द्र कमज़ोर (${moon.house}वाँ)`, `Moon weak (house ${moon.house})`),
+      };
+      const taraSays = {
+        shubh: () => say('तारा शुभ', 'Star count good'),
+        madhyam: () => say('तारा मध्यम', 'Star count moderate'),
+        sanyam: () => say('तारा वर्जित', 'Star count to avoid'),
+      };
+      if (sky.shukla) {
+        moonSays[moon.quality]();
+        taraSays[tara.quality]();
       } else {
-        score -= 8;
-        reasonsEn.push('Panchak caution');
-        reasonsHi.push('पंचक सावधानी');
+        taraSays[tara.quality]();
+        moonSays[moon.quality]();
       }
+      // पंचक सिर्फ़ गिने हुए कामों में रोकता है; यहाँ उनमें से दक्षिण की यात्रा आती है (मुहूर्त चिन्तामणि 2.48)
+      if (category === 'yatra' && isPanchakActive) say('पंचक है: दक्षिण की यात्रा न करें', 'Panchak: do not travel south');
+      // 11.54 की टीका में श्रीपति
+      if (category === 'yatra' && win.id === 'abhijit') say('अभिजित में दक्षिण की यात्रा न करें', 'Do not travel south in Abhijit');
+      say('राहुकाल से बाहर', 'Clear of Rahu Kaal');
 
-      reasonsEn.push('Clear of Rahu Kaal');
-      reasonsHi.push('राहुकाल से मुक्त');
-
-      const clampedScore = Math.max(40, Math.min(99, score));
+      const allowed = Number(moon.quality !== 'sanyam') + Number(tara.quality !== 'sanyam');
       const dk = formatDateKey(d);
 
-      candidates.push({
+      const option: PlannedMuhuratOption = {
         id: `${dk}-${win.id}-${Math.round(win.startMinutes)}`,
         date: d,
         dateKey: dk,
@@ -281,37 +263,49 @@ function planBestUpcomingMuhuratsCore(params: {
         timeRangeFormatted: `${formatTimeShortHi(win.startMinutes)} – ${formatTimeShortHi(
           win.endMinutes
         )}`,
-        score: clampedScore,
-        chandrabalaFavorable,
-        tarabalaFavorable,
+        dayFits,
+        chandrabalaFavorable: moon.quality === 'shubh',
+        tarabalaFavorable: tara.quality !== 'sanyam',
         isPanchakActive,
-        tithiNameHi: tithiLimb?.nameHi ?? '',
-        nakshatraNameHi: nakLimb?.nameHi ?? '',
-        chandraRashiHi: p.chandraRashiHi,
+        tithiNameHi: tithiNameHi(sky.tithi),
+        nakshatraNameHi: NAKSHATRA_NAMES_HI[sky.nakshatra],
+        chandraRashiHi: RASHI_NAMES_HI[sky.rashi.moon],
         dishaShoolHi: p.dishaShoolHi,
         reasonsEn,
         reasonsHi,
         city,
+      };
+      candidates.push({
+        option,
+        // काम का दिन, चन्द्र-तारा वर्जित न हों, फिर पक्ष में प्रधान बल, योग; चौघड़िया लोक-रीति है, इसलिए आख़िर में
+        order: [
+          Number(dayFits),
+          allowed,
+          ...balaOrder(sky.shukla, moon.quality, tara.quality),
+          Number(yogaOk(sky.yoga)),
+          Number(p.shubhMuhurats.includes(win)),
+        ],
       });
     }
   }
 
-  // Sort by highest auspicious score first, then chronological, keeping distinct top windows
   candidates.sort(
     (a, b) =>
-      b.score - a.score ||
-      a.date.getTime() - b.date.getTime() ||
-      a.startMinutes - b.startMinutes
+      compareInOrder(a.order, b.order) ||
+      a.option.date.getTime() - b.option.date.getTime() ||
+      a.option.startMinutes - b.option.startMinutes
   );
 
-  // Deduplicate overlapping windows on the exact same day/start
   const picked: PlannedMuhuratOption[] = [];
   const seenKeys = new Set<string>();
-  for (const item of candidates) {
-    const slotKey = `${item.dateKey}-${Math.round(item.startMinutes / 15)}`;
-    if (seenKeys.has(slotKey)) continue;
+  const perDay = new Map<string, number>();
+  for (const { option } of candidates) {
+    const slotKey = `${option.dateKey}-${Math.round(option.startMinutes / 15)}`;
+    const used = perDay.get(option.dateKey) ?? 0;
+    if (seenKeys.has(slotKey) || used >= PER_DAY) continue;
     seenKeys.add(slotKey);
-    picked.push(item);
+    perDay.set(option.dateKey, used + 1);
+    picked.push(option);
     if (picked.length >= 6) break;
   }
 
@@ -368,8 +362,8 @@ export function buildMuhuratIcsContent(
     : `${option.windowNameHi} — ${spec.titleHi} (AstroPI मुहूर्त)`;
 
   const description = isEn
-    ? `${isHidden('own-scores') ? '' : `Score: ${option.score}% | `}Tithi: ${option.tithiNameHi} | Nakshatra: ${option.nakshatraNameHi} | Moon: ${option.chandraRashiHi} | Factors: ${option.reasonsEn.join(', ')} | Disha Shool: ${option.dishaShoolHi}`
-    : `${isHidden('own-scores') ? '' : `शुभता स्कोर: ${option.score}% | `}तिथि: ${option.tithiNameHi} | नक्षत्र: ${option.nakshatraNameHi} | चन्द्र: ${option.chandraRashiHi} | आधार: ${option.reasonsHi.join(', ')} | दिशाशूल: ${option.dishaShoolHi}`;
+    ? `Tithi: ${option.tithiNameHi} | Nakshatra: ${option.nakshatraNameHi} | Moon: ${option.chandraRashiHi} | Factors: ${option.reasonsEn.join(', ')} | Disha Shool: ${option.dishaShoolHi}`
+    : `तिथि: ${option.tithiNameHi} | नक्षत्र: ${option.nakshatraNameHi} | चन्द्र: ${option.chandraRashiHi} | आधार: ${option.reasonsHi.join(', ')} | दिशाशूल: ${option.dishaShoolHi}`;
 
   const location = isEn
     ? `${option.city.nameEn}, India`

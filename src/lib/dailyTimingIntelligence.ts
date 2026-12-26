@@ -5,6 +5,7 @@
  * Lucky Daily Vibrations, Karya-Akarya checklist, Sandhya greeting, and .ics calendar exports.
  */
 
+import { moonStrength, skyAt } from './muhuratRules';
 import { dayNumberAndColor } from './bhavishyaVidyaEngine';
 import type { KundaliData } from './vedicKundali';
 import type { PanchangData, TimeWindow } from './vedicPanchang';
@@ -177,16 +178,10 @@ export function computeTarabalaAndChandrabala(
   const taraIdx = ((nakDist - 1) % 9) + 1;
   const tMeta = TARABALA_TABLE[taraIdx - 1];
 
-  const todayMoonRashi = Math.floor((((panchang.moonLongitude % 360) + 360) % 360) / 30);
-  const houseFromMoon = ((todayMoonRashi - moonNatal.rashiIndex + 12) % 12) + 1;
-  const goodMoonHouses = new Set([1, 3, 6, 7, 10, 11]);
-  const cautionMoonHouses = new Set([4, 8, 12]);
-  const isFavorable = goodMoonHouses.has(houseFromMoon);
-  const tone: 'good' | 'caution' | 'neutral' = isFavorable
-    ? 'good'
-    : cautionMoonHouses.has(houseFromMoon)
-      ? 'caution'
-      : 'neutral';
+  const moon = moonStrength(moonNatal.rashiIndex, skyAt(panchang, panchang.sunriseMinutes));
+  const houseFromMoon = moon.house;
+  const isFavorable = moon.quality === 'shubh';
+  const tone: 'good' | 'caution' | 'neutral' = isFavorable ? 'good' : moon.quality === 'sanyam' ? 'caution' : 'neutral';
 
   const chandraGuidanceEn =
     houseFromMoon === 8

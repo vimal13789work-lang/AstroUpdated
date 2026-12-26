@@ -4,7 +4,6 @@ import { useUserProfile } from '../../context/UserProfileContext';
 import type { AppLanguageMode } from '../../lib/i18n';
 import { ANK_PLANET_TABLE, calculateGanitiyaNumerology } from '../../lib/bhavishyaVidyaEngine';
 import { calculateAyurJyotish } from '../../lib/ayurJyotishEngine';
-import { planBestUpcomingMuhurats } from '../../lib/muhuratPlanner';
 import { buildDailyLaymanAndLalKitabGuide, buildLalKitabDeepSuite } from '../../lib/lalKitabDeepEngine';
 import { loadDecisionJournal, saveDecisionJournal } from '../../lib/bhavishyaAdvancedSuiteEngine';
 import type { JournalSavePayload } from '../bhavishya/BhavishyaAdvancedPanels';
@@ -206,14 +205,12 @@ const FeatureBody: React.FC<Props & { id: UnverifiedId }> = (p) => {
       const n = calculateGanitiyaNumerology(kundali.birthDateStr, kundali.name, selectedDate.getFullYear());
       const lk = buildLalKitabDeepSuite(kundali, ashtakavargaReport, selectedDate);
       const ay = calculateAyurJyotish(kundali);
-      const muh = planBestUpcomingMuhurats({ startDate: selectedDate, city: panchang.city, kundali, category: 'vyapar' }).slice(0, 3);
       return (
         <TextCards
           rows={[
             { key: 'n', title: isEn ? 'Number match' : 'अंकों का मेल', body: `${n.harmonyScore}%` },
             { key: 'l', title: isEn ? 'Lal Kitab balance' : 'लाल किताब, नेक संतुलन', body: `${lk.nekScorePct}%` },
             { key: 'a', title: isEn ? 'Ayur Jyotish' : 'आयुर्ज्योतिष', body: isEn ? `Vata ${ay.vataScore}%, Pitta ${ay.pittaScore}%, Kapha ${ay.kaphaScore}%` : `वात ${ay.vataScore}%, पित्त ${ay.pittaScore}%, कफ ${ay.kaphaScore}%` },
-            ...muh.map((m) => ({ key: m.id, title: `${isEn ? m.windowNameEn : m.windowNameHi}, ${isEn ? m.dayLabelEn : m.dayLabelHi}`, body: `${m.score}%` })),
           ]}
         />
       );

@@ -1146,49 +1146,6 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         </div>
       </section>
 
-      {/* Classical Jyotish & Muhurat Scripture References */}
-      <section className="rounded-2xl border border-light-outline-variant/90 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 flex flex-col gap-3 shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 pb-2.5">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[20px]" aria-hidden="true">menu_book</span>
-            <h4 className="font-headline text-sm sm:text-base font-bold text-light-on-surface dark:text-dark-on-surface">
-              {isEn ? 'Classical Jyotish & Muhurat Shastra References' : 'शास्त्रीय ग्रंथ प्रमाण एवं सूत्र संदर्भ'}
-            </h4>
-          </div>
-          <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {isEn ? 'Authentic Scriptural Basis' : 'प्रामाणिक वैदिक ग्रंथ आधार'}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {evaluation.classicalReferences.map((ref, idx) => (
-            <div
-              key={idx}
-              className="p-3.5 rounded-xl border border-indigo-100 dark:border-indigo-900/60 bg-indigo-50/30 dark:bg-indigo-950/20 flex flex-col justify-between gap-2 text-xs"
-            >
-              <div>
-                <div className="font-bold text-indigo-950 dark:text-indigo-100 text-xs">
-                  {isEn ? ref.textNameEn : ref.textNameHi}
-                </div>
-                <div className="text-[10.5px] font-semibold text-indigo-700 dark:text-indigo-300 mt-0.5">
-                  {isEn ? ref.chapterOrContextEn : ref.chapterOrContextHi}
-                </div>
-                {ref.shlokaSanskrit && (
-                  <p className="font-serif italic text-[11px] text-amber-900 dark:text-amber-200 bg-amber-50/70 dark:bg-amber-950/30 px-2.5 py-1.5 rounded-lg border border-amber-200/50 dark:border-amber-800/40 mt-2 leading-relaxed">
-                    “{ref.shlokaSanskrit}”
-                  </p>
-                )}
-                <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-2 leading-relaxed">
-                  {isEn ? ref.meaningEn : ref.meaningHi}
-                </p>
-              </div>
-              <div className="pt-2 border-t border-indigo-200/50 dark:border-indigo-800/40 text-[10.5px] font-semibold text-indigo-900 dark:text-indigo-200">
-                ✓ {isEn ? ref.ruleApplicationEn : ref.ruleApplicationHi}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
 
       {/* Spiritual Alignment & Sankalp Mantra Card */}
       <section className="rounded-2xl border border-teal-200 dark:border-teal-800/80 bg-teal-50/60 dark:bg-teal-950/30 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xs">

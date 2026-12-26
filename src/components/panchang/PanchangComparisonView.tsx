@@ -9,6 +9,7 @@ import {
 import { calculateVedicKundali } from '../../lib/vedicKundali';
 import { computeTarabala } from '../../lib/dailyRashifal';
 import { evaluateChandrabala } from '../../lib/multiPersonMuhurat';
+import { skyAt } from '../../lib/muhuratRules';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
 import { useUserProfile } from '../../context/UserProfileContext';
 
@@ -76,17 +77,17 @@ export const PanchangComparisonView: React.FC<PanchangComparisonViewProps> = ({
   const personalA = useMemo(
     () => ({
       tara: computeTarabala(natalNakIdx, panchangA.moonLongitude),
-      chandra: evaluateChandrabala(natalRashiIdx, panchangA.moonLongitude),
+      chandra: evaluateChandrabala(natalRashiIdx, skyAt(panchangA, panchangA.sunriseMinutes)),
     }),
-    [natalNakIdx, natalRashiIdx, panchangA.moonLongitude]
+    [natalNakIdx, natalRashiIdx, panchangA]
   );
 
   const personalB = useMemo(
     () => ({
       tara: computeTarabala(natalNakIdx, panchangB.moonLongitude),
-      chandra: evaluateChandrabala(natalRashiIdx, panchangB.moonLongitude),
+      chandra: evaluateChandrabala(natalRashiIdx, skyAt(panchangB, panchangB.sunriseMinutes)),
     }),
-    [natalNakIdx, natalRashiIdx, panchangB.moonLongitude]
+    [natalNakIdx, natalRashiIdx, panchangB]
   );
 
   const applyPreset = (preset: 'birth' | 'tomorrow' | 'month' | 'year') => {

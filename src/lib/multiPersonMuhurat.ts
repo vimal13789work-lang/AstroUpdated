@@ -9,6 +9,7 @@ import {
   MuhuratEventCategoryId,
   buildTwelveMonthMuhuratCalendar,
 } from './vedicMuhuratCalendar';
+import { type BalaQuality, type MuhuratSky, balaOrder, compareInOrder, moonStrength, skyAt, taraStrength } from './muhuratRules';
 import { calculateVedicPanchang } from './vedicPanchang';
 
 export interface MuhuratParticipant {
@@ -33,47 +34,40 @@ export interface RankedPersonalMuhurat {
   /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
   plain?: PlainReading;
   entry: MuhuratDateEntry;
-  collectiveScore: number; // 0..100
   allAligned: boolean;
   hasAnySanyam: boolean;
   participantDetails: ParticipantAlignmentDetail[];
 }
 
+/** `sky`: उस पल का आकाश; शुक्ल पक्ष में 2, 5, 9 का चन्द्र भी शुभ हो सकता है (muhuratRules.ts) */
 export function evaluateChandrabala(
   janmaRashiIdx: number,
-  todayMoonLongitude: number
+  sky: Pick<MuhuratSky, 'shukla' | 'rashi'>
 ): {
   house: number;
-  quality: 'shubh' | 'madhyam' | 'sanyam';
+  quality: BalaQuality;
   labelHi: string;
   labelEn: string;
 } {
-  const normLon = ((todayMoonLongitude % 360) + 360) % 360;
-  const todayRashiIdx = Math.floor(normLon / 30) % 12;
-  const house = ((todayRashiIdx - janmaRashiIdx + 12) % 12) + 1;
+  const { house, quality, byPaksha } = moonStrength(janmaRashiIdx, sky);
+  const [hi, en] =
+    quality === 'shubh'
+      ? byPaksha
+        ? ['शुक्ल पक्ष में शुभ', 'good in the waxing half']
+        : ['शुभ', 'good']
+      : quality === 'madhyam'
+        ? ['मध्यम', 'moderate']
+        : ['सावधानी', 'caution'];
+  return { house, quality, labelHi: `चन्द्र ${house}वाँ (${hi})`, labelEn: `Moon in house ${house} (${en})` };
+}
 
-  if ([1, 3, 6, 7, 10, 11].includes(house)) {
-    return {
-      house,
-      quality: 'shubh',
-      labelHi: `${house}वाँ चन्द्र (शुभ बल)`,
-      labelEn: `${house}th Moon (Shubh)`,
-    };
-  }
-  if ([2, 5, 9].includes(house)) {
-    return {
-      house,
-      quality: 'madhyam',
-      labelHi: `${house}वाँ चन्द्र (मध्यम)`,
-      labelEn: `${house}th Moon (Moderate)`,
-    };
-  }
-  return {
-    house,
-    quality: 'sanyam',
-    labelHi: `${house}वाँ चन्द्र (घातक / संयम)`,
-    labelEn: `${house}th Moon (Caution)`,
-  };
+/** मुहूर्त के लिए तारा: दूसरी और तीसरी आवृत्ति की छूट के साथ */
+export function muhuratTara(janmaNakshatraIdx: number, moonLon: number): TarabalaResult {
+  const base = computeTarabala(janmaNakshatraIdx, moonLon);
+  const t = taraStrength(janmaNakshatraIdx, moonLon);
+  return t.relieved
+    ? { ...base, quality: t.quality, nameHi: `${base.nameHi} (${t.cycle === 3 ? 'तीसरी' : 'दूसरी'} आवृत्ति, दोष नहीं)` }
+    : { ...base, quality: t.quality };
 }
 
 function findMultiPersonMuhuratsCore(params: {
@@ -101,11 +95,13 @@ function findMultiPersonMuhuratsCore(params: {
     return t >= startMs && t <= maxMs;
   });
 
+  const order = new Map<MuhuratDateEntry, number[]>();
   const ranked: RankedPersonalMuhurat[] = filtered.map((entry) => {
-    const panchang = calculateVedicPanchang(entry.date, city);
+    // मुहूर्त जिस पल शुरू होता है उसी पल का चन्द्र, सूर्योदय का नहीं
+    const sky = skyAt(calculateVedicPanchang(entry.date, city), entry.startMinutes);
     const details: ParticipantAlignmentDetail[] = participants.map((p) => {
-      const tarabala = computeTarabala(p.janmaNakshatraIndex, panchang.moonLongitude);
-      const chandra = evaluateChandrabala(p.janmaRashiIndex, panchang.moonLongitude);
+      const tarabala = muhuratTara(p.janmaNakshatraIndex, sky.moonLon);
+      const chandra = evaluateChandrabala(p.janmaRashiIndex, sky);
 
       const taraOk = tarabala.quality !== 'sanyam';
       const chandraOk = chandra.quality !== 'sanyam';
@@ -121,28 +117,14 @@ function findMultiPersonMuhuratsCore(params: {
       };
     });
 
-    const participantPoints = details.reduce((acc, d) => {
-      let pts = 0;
-      if (d.tarabala.quality === 'shubh') pts += 55;
-      else if (d.tarabala.quality === 'madhyam') pts += 38;
-      else pts += 10;
-
-      if (d.chandrabalaQuality === 'shubh') pts += 45;
-      else if (d.chandrabalaQuality === 'madhyam') pts += 30;
-      else pts += 8;
-
-      return acc + pts;
-    }, 0);
-
-    const avgPersonalScore = participantPoints / details.length;
-    const collectiveScore = Math.max(
-      0,
-      Math.min(100, Math.round(entry.score * 0.35 + avgPersonalScore * 0.65))
-    );
+    const levels = details.map((d) => balaOrder(sky.shukla, d.chandrabalaQuality, d.tarabala.quality));
+    const sum = (i: 0 | 1) => levels.reduce((n, l) => n + l[i], 0);
+    const [lagna, yoga, tithi] = entry.rank;
+    // पहले जितने लोगों के लिए चन्द्र-तारा वर्जित नहीं; फिर नारद का क्रम: लग्न, चन्द्र और तारा, योग, तिथि
+    order.set(entry, [details.filter((d) => d.combinedShubh).length, lagna, sum(0), sum(1), yoga, tithi]);
 
     return {
       entry,
-      collectiveScore,
       allAligned: details.every((d) => d.combinedShubh),
       hasAnySanyam: details.some(
         (d) => d.tarabala.quality === 'sanyam' || d.chandrabalaQuality === 'sanyam'
@@ -151,11 +133,9 @@ function findMultiPersonMuhuratsCore(params: {
     };
   });
 
-  ranked.sort((a, b) => {
-    if (a.allAligned !== b.allAligned) return a.allAligned ? -1 : 1;
-    if (b.collectiveScore !== a.collectiveScore) return b.collectiveScore - a.collectiveScore;
-    return a.entry.date.getTime() - b.entry.date.getTime();
-  });
+  ranked.sort(
+    (a, b) => compareInOrder(order.get(a.entry)!, order.get(b.entry)!) || a.entry.date.getTime() - b.entry.date.getTime()
+  );
 
   return ranked;
 }

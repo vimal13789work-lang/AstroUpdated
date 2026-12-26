@@ -1,4 +1,3 @@
-import { isHidden } from '../data/unverifiedFeatures';
 /**
  * ============================================================================
  * आम भाषा की परत (PLAIN READING LAYER)
@@ -900,9 +899,7 @@ export function attachRankedMuhuratPlain(list: RankedPersonalMuhurat[]): RankedP
       r.allAligned
         ? [`यह दिन ${n[0]} के लिए ${total > 1 ? 'सबके' : 'आपके'} लिए अच्छा है।`, `This day suits ${total > 1 ? 'everyone' : 'you'} for ${n[1]}.`]
         : [`दिन ${n[0]} के लिए अच्छा है, पर ${total} में से ${ok} के लिए ही पूरी तरह सही बैठता है।`, `The day is good for ${n[1]}, but fully suits only ${ok} of ${total}.`],
-      isHidden('own-scores')
-        ? [`${total} में से ${ok} के लिए चन्द्र और तारा दोनों अच्छे हैं।`, `Moon and star are both good for ${ok} of ${total}.`]
-        : [`सबका मिला-जुला अंक 100 में ${pct(r.collectiveScore)} है।`, `The combined score is ${pct(r.collectiveScore)}/100.`],
+      [`${total} में से ${ok} के लिए चन्द्र और तारा, दोनों में से कोई मना नहीं करता।`, `Neither Moon nor star rules the day out for ${ok} of ${total}.`],
       r.allAligned
         ? [`${r.entry.primaryWindowRangeHi} के बीच शुरू करें।`, `Start between ${r.entry.primaryWindowRangeHi}.`]
         : ['हो सके तो सूची में इससे ऊपर वाला दिन चुनें।', 'If possible, choose a day higher in the list.']
@@ -913,7 +910,9 @@ export function attachRankedMuhuratPlain(list: RankedPersonalMuhurat[]): RankedP
 
 export function attachPlannedMuhuratPlain(list: PlannedMuhuratOption[]): PlannedMuhuratOption[] {
   for (const o of list) {
-    const tone = toneFromScore(o.score, 75, 55);
+    // अच्छा: काम का दिन और चन्द्र-तारा दोनों ठीक; कमज़ोर: दिन भी नहीं और चन्द्र-तारा में से एक भी नहीं
+    const bala = Number(o.chandrabalaFavorable) + Number(o.tarabalaFavorable);
+    const tone = o.dayFits && bala === 2 ? 'good' : o.dayFits || bala === 2 ? 'mixed' : 'care';
     o.plain = make(
       tone,
       tone === 'good'

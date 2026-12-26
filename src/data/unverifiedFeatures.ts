@@ -183,7 +183,7 @@ export const UNVERIFIED_FEATURES: UnverifiedFeature[] = [
     'सात ग्रह-रेखाओं वाला सामुद्रिक ग्रंथ', 'A Samudrika text on seven planetary lines'),
 
   f('own-scores', 'other', 'ऐप के अपने अंक और प्रतिशत', 'The app’s own scores and percentages',
-    'मुहूर्त, प्रश्न, अंक विद्या, लाल किताब और आयुर्ज्योतिष के नियम किताब से हैं, पर "100 में से इतने" किसी किताब में नहीं। अब वहाँ सिर्फ़ शब्द दिखते हैं: अच्छा, मिला-जुला, सावधानी।', 'The rules for muhurta, horary, numbers, Lal Kitab and Ayur Jyotish are from books, but no book gives "so many out of 100". Those places now show words only: good, mixed, careful.',
+    'प्रश्न, अंक विद्या, लाल किताब और आयुर्ज्योतिष के नियम किताब से हैं, पर "100 में से इतने" किसी किताब में नहीं। अब वहाँ सिर्फ़ शब्द दिखते हैं: अच्छा, मिला-जुला, सावधानी।', 'The rules for horary, numbers, Lal Kitab and Ayur Jyotish are from books, but no book gives "so many out of 100". Those places now show words only: good, mixed, careful.',
     'इन नतीजों को अंक देने वाला ग्रंथ', 'A text that gives points to these results'),
   f('number-colors', 'other', 'अंक विद्या के शुभ रंग', 'Lucky colours by number',
     'शुभ वार और मित्र अंक कीरो की किताब से हैं, पर रंग उससे नहीं मिलाए गए।', 'Lucky days and friendly numbers are from Cheiro’s book, but the colours were not matched with it.',

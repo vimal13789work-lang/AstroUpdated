@@ -1,4 +1,3 @@
-import { isHidden } from '../../data/unverifiedFeatures';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { CityLocation } from '../../data/indianCities';
@@ -109,8 +108,8 @@ export const MuhuratDecisionPlannerCard: React.FC<
             </div>
             <h2 className="font-headline text-base sm:text-lg font-bold text-light-on-surface dark:text-dark-on-surface leading-tight truncate">
               {isEn
-                ? 'Best Upcoming Auspicious Windows'
-                : 'आगामी ७ दिनों के सर्वश्रेष्ठ शुभ मुहूर्त'}
+                ? 'Next 7 days, best first'
+                : 'अगले ७ दिन के मुहूर्त, अच्छे पहले'}
             </h2>
           </div>
         </div>
@@ -178,20 +177,15 @@ export const MuhuratDecisionPlannerCard: React.FC<
                     </h3>
                   </div>
 
-                  {!isHidden('own-scores') && (
-                  <span className="font-mono tabular-nums text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 shrink-0">
-                    {opt.score}%
-                  </span>
-                  )}
                 </div>
 
                 <div className="font-mono tabular-nums text-[11px] font-bold text-teal-700 dark:text-teal-300">
                   {opt.timeRangeFormatted}
                 </div>
 
-                <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug line-clamp-2">
+                <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug line-clamp-3">
                   {opt.tithiNameHi} · {opt.nakshatraNameHi} ·{' '}
-                  {(isEn ? opt.reasonsEn : opt.reasonsHi).slice(0, 2).join(' · ')}
+                  {(isEn ? opt.reasonsEn : opt.reasonsHi).slice(0, 3).join(' · ')}
                 </p>
                 <PlainMeaning reading={opt.plain} />
               </div>

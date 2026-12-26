@@ -1,0 +1,69 @@
+/** मुहूर्त का क्रम और चन्द्र-तारा का बल: मुहूर्त चिन्तामणि 4.1-4, 4.12-13 और नारद का श्लोक */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { INDIAN_CITIES } from '../src/data/indianCities';
+import { balaOrder, compareInOrder, moonStrength, taraStrength, tithiStrength } from '../src/lib/muhuratRules';
+import { findMultiPersonMuhurats } from '../src/lib/multiPersonMuhurat';
+import { planBestUpcomingMuhurats } from '../src/lib/muhuratPlanner';
+import { calculateVedicKundali } from '../src/lib/vedicKundali';
+
+const city = INDIAN_CITIES.find((c) => c.id === 'delhi')!;
+const NAK = 360 / 27;
+/** चन्द्र जन्म राशि (मेष) से `house` में, बाकी सब ग्रह `others` में */
+const sky = (house: number, shukla: boolean, others: number, mercury = others) => {
+  const r = others - 1;
+  return { shukla, rashi: { sun: r, moon: house - 1, mars: r, mercury: mercury - 1, jupiter: r, venus: r, saturn: r, rahu: r, ketu: r } };
+};
+
+test('Moon: six houses always good; 2, 5, 9 only in the waxing half and unobstructed', () => {
+  for (const h of [1, 3, 6, 7, 10, 11]) assert.equal(moonStrength(0, sky(h, false, 12)).quality, 'shubh');
+  for (const h of [4, 8, 12]) assert.equal(moonStrength(0, sky(h, true, 1)).quality, 'sanyam');
+  for (const [h, facing] of [[2, 6], [5, 8], [9, 4]]) {
+    assert.equal(moonStrength(0, sky(h, true, 12)).quality, 'shubh');
+    assert.equal(moonStrength(0, sky(h, false, 12)).quality, 'madhyam');
+    assert.equal(moonStrength(0, sky(h, true, facing)).quality, 'madhyam');
+    assert.equal(moonStrength(0, sky(h, true, 12, facing)).quality, 'shubh', 'Mercury does not obstruct');
+  }
+});
+
+test('Tara: 3, 5, 7 barred in cycle 1, one quarter in cycle 2, free in cycle 3', () => {
+  const at = (count: number, quarter: number) => taraStrength(0, (count - 1 + (quarter - 0.5) / 4) * NAK).quality;
+  for (const [t, bad] of [[3, 1], [5, 4], [7, 3]])
+    for (const q of [1, 2, 3, 4]) {
+      assert.equal(at(t, q), 'sanyam');
+      assert.equal(at(t + 9, q), q === bad ? 'sanyam' : 'madhyam');
+      assert.equal(at(t + 18, q), 'madhyam');
+    }
+  for (const t of [2, 4, 6, 8, 9]) assert.equal(at(t, 1), 'shubh');
+});
+
+test('Moon leads in the waxing half, star in the waning half; tithi thirds', () => {
+  assert.deepEqual(balaOrder(true, 'shubh', 'sanyam'), [2, 0]);
+  assert.deepEqual(balaOrder(false, 'shubh', 'sanyam'), [0, 2]);
+  assert.deepEqual([1, 6, 15, 16, 21, 30].map(tithiStrength), [0, 1, 2, 2, 1, 0]);
+  assert.ok(compareInOrder([1, 0, 0], [0, 1, 2]) < 0, 'earlier limb outweighs all later ones');
+});
+
+test('Finder lists fully aligned days first, then better lagna', () => {
+  const list = findMultiPersonMuhurats({
+    startDate: new Date(2026, 11, 26), city, category: 'vahan-sampatti', horizonDays: 300,
+    participants: [{ id: 'a', name: 'A', janmaNakshatraIndex: 3, janmaRashiIndex: 1 }],
+  });
+  assert.ok(list.length > 10);
+  const key = list.map((r) => Number(r.allAligned) * 2 + r.entry.rank[0]);
+  assert.deepEqual(key, [...key].sort((a, b) => b - a));
+});
+
+test('Planner: daylight only except puja, at most two windows a day, suited days first', () => {
+  const kundali = calculateVedicKundali({ name: 'x', birthDateStr: '1990-05-15', birthTimeStr: '10:30', city });
+  for (const category of ['vyapar', 'yatra', 'vidya', 'medical', 'puja'] as const) {
+    const list = planBestUpcomingMuhurats({ startDate: new Date(2026, 11, 26), city, kundali, category });
+    assert.ok(list.length > 0, category);
+    const fits = list.map((o) => Number(o.dayFits));
+    assert.deepEqual(fits, [...fits].sort((a, b) => b - a));
+    for (const o of list) {
+      assert.ok(list.filter((x) => x.dateKey === o.dateKey).length <= 2);
+      if (category !== 'puja') assert.ok(o.startMinutes > 6 * 60 && o.endMinutes < 18 * 60, o.id);
+    }
+  }
+});

@@ -9,6 +9,7 @@ import {
 } from './jyotishCore';
 import { SARVARTHA_SIDDHI } from './muhuratYogas';
 import { astaOn, blockedByAsta, pureLagnaWindows, type PureWindow } from './muhuratShuddhi';
+import { compareInOrder, tithiStrength } from './muhuratRules';
 import { getSelectedAstroEngineTier } from './swissEphManager';
 import { idbReadRecord, idbWriteRecord } from './astropiIndexedDb';
 import {
@@ -110,7 +111,7 @@ export const MUHURAT_EVENT_CATEGORIES: MuhuratEventCategoryMeta[] = [
     englishLabel: 'Griha Pravesh',
     subtitleHi: 'नवीन गृह वास्तु शांति, प्रवेश व समृद्धि हेतु स्थिर-सौम्य नक्षत्र',
     classicalBasisHi:
-      'शुक्ल पक्ष, स्थिर/मृदु नक्षत्र (रोहिणी, मृगशिरा, उत्तरा, रेवती, अनुराधा) एवं स्थानीय सूर्योदय-आधारित शुभ चौघड़िया पर आधारित।',
+      'मृदु और ध्रुव नक्षत्र (रोहिणी, मृगशिरा, चित्रा, अनुराधा, रेवती, तीनों उत्तरा); चैत्र, आषाढ़, चातुर्मास और खरमास छोड़कर; स्थिर या द्विस्वभाव लग्न, चौथा और आठवाँ भाव खाली। मुहूर्त चिन्तामणि 13।',
     searchKeywords: [
       'griha pravesh',
       'grih pravesh',
@@ -135,7 +136,7 @@ export const MUHURAT_EVENT_CATEGORIES: MuhuratEventCategoryMeta[] = [
     englishLabel: 'Vahan & Property',
     subtitleHi: 'नया वाहन, भूमि, भवन या अचल संपत्ति पंजीकरण हेतु शुभ तिथियाँ',
     classicalBasisHi:
-      'चर, क्षिप्र एवं स्थिर नक्षत्र (अश्विनी, पुष्य, पुनर्वसु, हस्त, स्वाति, श्रवण, रोहिणी) तथा राहुकाल-मुक्त दिन चौघड़िया।',
+      'चर, क्षिप्र और मृदु नक्षत्र और रोहिणी; रिक्ता तिथि और राहुकाल छोड़कर; लग्न से आठवें और बारहवें में पाप ग्रह नहीं।',
     searchKeywords: [
       'vahan',
       'vehicle',
@@ -167,7 +168,7 @@ export const MUHURAT_EVENT_CATEGORIES: MuhuratEventCategoryMeta[] = [
     englishLabel: 'Vyapar / Business',
     subtitleHi: 'दुकान, कार्यालय, स्टार्टअप, निवेश या व्यावसायिक अनुबंध हेतु शुभ दिन',
     classicalBasisHi:
-      'लाभ-अमृत चौघड़िया, अभिजित मुहूर्त तथा पुष्य, अश्विनी, हस्त, रेवती व अनुराधा जैसे वृद्धिदायक नक्षत्रों का संगम।',
+      'पुष्य, अश्विनी, हस्त, रेवती, अनुराधा जैसे नक्षत्र; रिक्ता तिथि और राहुकाल छोड़कर; लग्न कुम्भ न हो, और उससे आठवें-बारहवें में पाप ग्रह नहीं।',
     searchKeywords: [
       'vyapar',
       'business',
@@ -195,7 +196,7 @@ export const MUHURAT_EVENT_CATEGORIES: MuhuratEventCategoryMeta[] = [
     englishLabel: 'Namakaran / Mundan',
     subtitleHi: 'शिशु नामकरण, अन्नप्राशन, मुंडन व विद्यारंभ जैसे मांगलिक संस्कार',
     classicalBasisHi:
-      'सौम्य वार (सोम, बुध, गुरु, शुक्र), रिक्ता-रहित शुभ तिथियाँ और स्थानीय प्रातःकालीन अमृत-शुभ वेला।',
+      'सौम्य वार (सोम, बुध, गुरु, शुक्र), रिक्ता छोड़कर शुभ तिथियाँ; आठवाँ भाव खाली और लग्न में पाप ग्रह नहीं; गुरु और शुक्र उदित।',
     searchKeywords: [
       'namakaran',
       'naamkaran',
@@ -221,7 +222,7 @@ export const MUHURAT_EVENT_CATEGORIES: MuhuratEventCategoryMeta[] = [
     englishLabel: 'Bhoomi Pujan',
     subtitleHi: 'शिलान्यास, वास्तु पूजन और नवीन निर्माण कार्य आरंभ हेतु शुभ तिथियाँ',
     classicalBasisHi:
-      'स्थिर व सौम्य नक्षत्रों तथा स्थानीय सूर्योदय से गणना किए गए अभिजित व शुभ चौघड़िया के अनुसार।',
+      'ध्रुव और मृदु नक्षत्र, साथ में पुष्य, हस्त, स्वाति, धनिष्ठा, शतभिषा; स्थिर या द्विस्वभाव लग्न, आठवाँ भाव खाली। मुहूर्त चिन्तामणि 12.15।',
     searchKeywords: [
       'bhoomi pujan',
       'bhumi pujan',
@@ -291,7 +292,10 @@ export interface MuhuratDateEntry {
   yogaNameHi: string;
   quality: 'ati-shubh' | 'shubh';
   qualityLabelHi: string;
-  score: number; // 0..100
+  /** मुख्य समय का पहला मिनट: चन्द्र और तारा इसी पल के देखे जाते हैं */
+  startMinutes: number;
+  /** लग्न, नामी योग, तिथि का बल: इसी क्रम में (muhuratRules.ts) */
+  rank: readonly [number, number, number];
   specialYogaHi: string | null;
   primaryWindowLabelHi: string;
   primaryWindowRangeHi: string;
@@ -346,7 +350,7 @@ const GRIHA_PRAVESH_NAKSHATRAS = new Set([3, 4, 11, 13, 16, 20, 25, 26]);
 const VAHAN_SAMPATTI_NAKSHATRAS = new Set([0, 3, 4, 6, 7, 12, 13, 14, 16, 21, 22, 23, 26]);
 
 // अश्विनी, रोहिणी, पुष्य, उत्तरा फाल्गुनी, हस्त, चित्रा, स्वाति, अनुराधा, उत्तराषाढ़ा, श्रवण, धनिष्ठा, उत्तर भाद्रपद, रेवती
-const VYAPAR_NAKSHATRAS = new Set([0, 3, 7, 11, 12, 13, 14, 16, 20, 21, 22, 25, 26]);
+export const VYAPAR_NAKSHATRAS = new Set([0, 3, 7, 11, 12, 13, 14, 16, 20, 21, 22, 25, 26]);
 
 // अश्विनी, रोहिणी, मृगशिरा, पुनर्वसु, पुष्य, उत्तरा फाल्गुनी, हस्त, चित्रा, स्वाति, अनुराधा, उत्तराषाढ़ा, श्रवण, धनिष्ठा, शतभिषा, उत्तर भाद्रपद, रेवती
 const NAMAKARAN_MUNDAN_NAKSHATRAS = new Set([0, 3, 4, 6, 7, 11, 12, 13, 14, 16, 20, 21, 22, 23, 25, 26]);
@@ -357,7 +361,7 @@ const BHOOMI_PUJAN_NAKSHATRAS = new Set([3, 4, 7, 11, 12, 13, 14, 16, 20, 22, 23
 // Tithi 1..15 within Paksha (15 = Purnima in Shukla, Amavasya in Krishna)
 const VIVAH_TITHIS = new Set([2, 3, 5, 7, 8, 10, 11, 12, 13]);
 const GRIHA_TITHIS = new Set([2, 3, 5, 7, 10, 11, 12, 13]);
-const GENERAL_SHUBH_TITHIS = new Set([2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15]);
+export const GENERAL_SHUBH_TITHIS = new Set([2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15]);
 
 const AVOID_YOGAS = new Set([
   'विष्कम्भ',
@@ -369,18 +373,6 @@ const AVOID_YOGAS = new Set([
   'व्यतीपात',
   'परिघ',
   'वैधृति',
-]);
-
-const SUPER_YOGAS = new Set([
-  'सिद्ध',
-  'साध्य',
-  'शुभ',
-  'शुक्ल',
-  'ब्रह्म',
-  'सौभाग्य',
-  'प्रीति',
-  'आयुष्मान',
-  'शोभन',
 ]);
 
 const PUSHYA = 7;
@@ -453,19 +445,19 @@ function usableSpan(p: PanchangData, category: MuhuratEventCategoryId): [number,
 
 const clampTo = (w: PureWindow, limit = 120): PureWindow => ({ ...w, endMinutes: Math.min(w.endMinutes, w.startMinutes + limit) });
 
-/** उस समय का चौघड़िया भी शुभ हो तो बेहतर */
 function choghadiyaAt(p: PanchangData, minute: number): TimeWindow | undefined {
   return [...p.dayChoghadiya, ...p.nightChoghadiya].find((c) => minute >= c.startMinutes && minute < c.endMinutes);
 }
 
-function rankWindows(p: PanchangData, category: MuhuratEventCategoryId, list: PureWindow[]): PureWindow[] {
-  const value = (w: PureWindow) => {
-    const chog = choghadiyaAt(p, (w.startMinutes + w.endMinutes) / 2);
-    const good = chog?.quality === 'ati-shubh' || chog?.quality === 'shubh';
-    const time = category === 'vivah' ? w.startMinutes >= p.sunsetMinutes - 24 : w.startMinutes < p.solarNoonMinutes;
-    return (w.best ? 4 : 0) + (good ? 2 : 0) + (time ? 1 : 0);
-  };
-  return [...list].sort((a, b) => value(b) - value(a) || a.startMinutes - b.startMinutes);
+/** उत्तम लग्न पहले, फिर जो पहले आए। चौघड़िया सिर्फ़ जानकारी है, क्रम उससे नहीं बनता */
+const rankWindows = (list: PureWindow[]): PureWindow[] =>
+  [...list].sort((a, b) => Number(b.best) - Number(a.best) || a.startMinutes - b.startMinutes);
+
+/** दूसरा समय; विवाह में पहला दिन का हो तो दूसरा रात का दिखाएँ (या उल्टा) */
+function otherWindow(p: PanchangData, category: MuhuratEventCategoryId, list: PureWindow[]): PureWindow | undefined {
+  const night = (w: PureWindow) => w.startMinutes >= p.sunsetMinutes;
+  const rest = list.slice(1);
+  return (category === 'vivah' ? rest.find((w) => night(w) !== night(list[0])) : undefined) ?? rest[0];
 }
 
 function windowLabel(p: PanchangData, w: PureWindow): string {
@@ -486,7 +478,7 @@ function readSegment(
   p: PanchangData,
   category: MuhuratEventCategoryId,
   seg: LimbSegment
-): { score: number; summaryHi: string; specialYoga: string | null } | null {
+): { summaryHi: string; specialYoga: string | null } | null {
   const nakName = seg.nakshatraHi;
   const weekday = p.weekdayIndex;
   const isShukla = seg.tithi <= 15;
@@ -496,8 +488,6 @@ function readSegment(
   const kharmas = isKharmas(p.sunLongitude);
   const chaturmas = isChaturmas(p);
   const specialYoga = detectSpecialYogaHi(weekday, seg.nakshatra);
-  let eligible = false;
-  let score = 68;
   let summaryHi = '';
 
   if (category === 'vivah') {
@@ -508,12 +498,6 @@ function readSegment(
     if (!VIVAH_TITHIS.has(pakshaTithi)) return null;
     if (!VIVAH_NAKSHATRAS.has(seg.nakshatra)) return null;
 
-    eligible = true;
-    if (isShukla) score += 8;
-    if (weekday === 4 || weekday === 5 || weekday === 1) score += 6;
-    if (nakName === 'रोहिणी' || nakName === 'मृगशिरा' || nakName === 'उत्तरा फाल्गुनी' || nakName === 'रेवती') {
-      score += 6;
-    }
     summaryHi = `${nakName} नक्षत्र व ${seg.tithiNameHi} में विवाह एवं पाणिग्रहण संस्कार हेतु श्रेष्ठ संयोग।`;
   } else if (category === 'griha-pravesh') {
     if (kharmas || chaturmas) return null;
@@ -525,11 +509,6 @@ function readSegment(
     // चैत्र और आषाढ़ वर्जित (मुहूर्त चिन्तामणि 13.4 और टीका)
     if (p.purnimantaMonthHi === 'चैत्र' || p.purnimantaMonthHi === 'आषाढ़') return null;
 
-    eligible = true;
-    if (isShukla) score += 10;
-    if (nakName === 'रोहिणी' || nakName === 'मृगशिरा' || nakName === 'पुष्य' || nakName === 'रेवती') {
-      score += 8;
-    }
     summaryHi = `स्थिर-सौम्य ${nakName} नक्षत्र में वास्तु पूजन व नवीन गृह प्रवेश हेतु अत्यंत मंगलकारी तिथि।`;
   } else if (category === 'vahan-sampatti') {
     const goodWeekday = weekday === 0 || weekday === 1 || weekday === 3 || weekday === 4 || weekday === 5;
@@ -537,11 +516,6 @@ function readSegment(
     if (!GENERAL_SHUBH_TITHIS.has(pakshaTithi)) return null;
     if (!VAHAN_SAMPATTI_NAKSHATRAS.has(seg.nakshatra)) return null;
 
-    eligible = true;
-    if (isShukla) score += 7;
-    if (nakName === 'पुष्य' || nakName === 'अश्विनी' || nakName === 'रोहिणी' || nakName === 'हस्त') {
-      score += 8;
-    }
     summaryHi = `${nakName} नक्षत्र में नवीन वाहन, भूमि या अचल संपत्ति क्रय-पंजीकरण हेतु उत्तम दिन।`;
   } else if (category === 'vyapar-arambh') {
     const goodWeekday = weekday === 0 || weekday === 1 || weekday === 3 || weekday === 4 || weekday === 5;
@@ -549,12 +523,6 @@ function readSegment(
     if (!GENERAL_SHUBH_TITHIS.has(pakshaTithi)) return null;
     if (!VYAPAR_NAKSHATRAS.has(seg.nakshatra)) return null;
 
-    eligible = true;
-    if (isShukla) score += 6;
-    if (weekday === 3 || weekday === 4 || weekday === 5) score += 6;
-    if (nakName === 'पुष्य' || nakName === 'अश्विनी' || nakName === 'हस्त' || nakName === 'रेवती') {
-      score += 7;
-    }
     summaryHi = `${p.weekdayHi} व ${nakName} नक्षत्र का संयोग नवीन व्यवसाय, प्रतिष्ठान व निवेश प्रारंभ हेतु लाभदायक।`;
   } else if (category === 'namakaran-mundan') {
     if (kharmas) return null;
@@ -564,9 +532,6 @@ function readSegment(
     if (!NAMAKARAN_MUNDAN_NAKSHATRAS.has(seg.nakshatra)) return null;
     if (!isShukla && pakshaTithi > 8) return null;
 
-    eligible = true;
-    if (isShukla) score += 8;
-    if (weekday === 4 || weekday === 1) score += 6;
     summaryHi = `${nakName} नक्षत्र एवं सौम्य ${p.weekdayHi} को नामकरण, अन्नप्राशन व मुंडन संस्कार हेतु शुभ।`;
   } else if (category === 'bhoomi-pujan') {
     if (kharmas) return null;
@@ -575,18 +540,10 @@ function readSegment(
     if (!GRIHA_TITHIS.has(pakshaTithi)) return null;
     if (!BHOOMI_PUJAN_NAKSHATRAS.has(seg.nakshatra)) return null;
 
-    eligible = true;
-    if (isShukla) score += 7;
-    if (nakName === 'रोहिणी' || nakName === 'उत्तरा फाल्गुनी' || nakName === 'उत्तराषाढ़ा' || nakName === 'उत्तर भाद्रपद') {
-      score += 8;
-    }
     summaryHi = `${nakName} नक्षत्र में शिलान्यास, नींव खुदाई व निर्माण आरंभ हेतु स्थायित्व प्रदान करने वाला मुहूर्त।`;
   }
 
-  if (!eligible) return null;
-  if (SUPER_YOGAS.has(seg.yogaHi)) score += 7;
-  if (specialYoga) score += 10;
-  return { score: Math.min(99, score), summaryHi, specialYoga };
+  return { summaryHi, specialYoga };
 }
 
 function evaluateCategoryForDayCore(
@@ -600,14 +557,11 @@ function evaluateCategoryForDayCore(
   // अधिक मास में मांगलिक संस्कार नहीं होते
   if (stoppedByAsta && p.purnimantaMonthHi.startsWith('अधिक')) return null;
 
-  // Filter out lower-scoring ordinary days so each month has curated, genuine highlights
-  const minThreshold = category === 'vivah' || category === 'griha-pravesh' ? 72 : 76;
   const [open, shut] = usableSpan(p, category);
   const fits = limbSegments(p)
     .map((seg) => ({ seg, read: readSegment(p, category, seg) }))
     .filter((x): x is { seg: LimbSegment; read: NonNullable<ReturnType<typeof readSegment>> } =>
-      x.read !== null && x.read.score >= minThreshold && Math.min(x.seg.to, shut) - Math.max(x.seg.from, open) >= 24)
-    .sort((a, b) => b.read.score - a.read.score);
+      x.read !== null && Math.min(x.seg.to, shut) - Math.max(x.seg.from, open) >= 24);
   if (fits.length === 0) return null;
 
   if (stoppedByAsta) {
@@ -615,21 +569,23 @@ function evaluateCategoryForDayCore(
     if (asta.guru || asta.shukra) return null;
   }
 
-  let chosen: { seg: LimbSegment; read: (typeof fits)[number]['read']; windows: PureWindow[] } | null = null;
-  for (const f of fits) {
-    const windows = rankWindows(p, category, pureLagnaWindows(p, category, Math.max(f.seg.from, open), Math.min(f.seg.to, shut)));
-    if (windows.length > 0) {
-      chosen = { ...f, windows };
-      break;
-    }
-  }
-  // शुद्ध लग्न ही न मिले तो वह दिन मुहूर्त नहीं
+  const chosen = fits
+    .map((f) => {
+      const windows = rankWindows(pureLagnaWindows(p, category, Math.max(f.seg.from, open), Math.min(f.seg.to, shut)));
+      const rank = [windows[0]?.best ? 1 : 0, f.read.specialYoga ? 1 : 0, tithiStrength(f.seg.tithi)] as const;
+      return { ...f, windows, rank };
+    })
+    // शुद्ध लग्न ही न मिले तो वह दिन मुहूर्त नहीं
+    .filter((f) => f.windows.length > 0)
+    .sort((a, b) => compareInOrder(a.rank, b.rank))[0];
   if (!chosen) return null;
 
-  const { seg, read } = chosen;
-  const [first, second] = chosen.windows.map((w) => clampTo(w));
-  const score = Math.min(99, read.score + (first.best ? 3 : 0));
-  const quality: 'ati-shubh' | 'shubh' = first.best && (score >= 84 || Boolean(read.specialYoga)) ? 'ati-shubh' : 'shubh';
+  const { seg, read, rank } = chosen;
+  const first = clampTo(chosen.windows[0]);
+  const other = otherWindow(p, category, chosen.windows);
+  const second = other && clampTo(other);
+  // अति शुभ: उत्तम लग्न, और साथ में नामी योग या उत्तम बल वाली तिथि
+  const quality: 'ati-shubh' | 'shubh' = first.best && (rank[1] > 0 || rank[2] === 2) ? 'ati-shubh' : 'shubh';
   const rahu = p.ashubhKaals.find((w) => w.id === 'rahu-kaal');
   const isShukla = seg.tithi <= 15;
 
@@ -649,7 +605,8 @@ function evaluateCategoryForDayCore(
     yogaNameHi: seg.yogaHi,
     quality,
     qualityLabelHi: quality === 'ati-shubh' ? 'अति शुभ' : 'शुभ',
-    score,
+    startMinutes: first.startMinutes,
+    rank,
     specialYogaHi: read.specialYoga,
     primaryWindowLabelHi: windowLabel(p, first),
     primaryWindowRangeHi: formatRange(first.startMinutes, first.endMinutes),
@@ -1271,10 +1228,10 @@ export function searchMonthlyMuhurats(
     return tokens.every((tok) => haystack.includes(tok));
   });
 
-  // Sort chronologically by day, then higher score first on the same day
+  // तारीख के क्रम से; एक ही दिन में लग्न, योग, तिथि के क्रम से
   const sorted = [...filtered].sort((a, b) => {
     if (a.dayNum !== b.dayNum) return a.dayNum - b.dayNum;
-    return b.score - a.score;
+    return compareInOrder(a.rank, b.rank);
   });
 
   return {

@@ -26,7 +26,7 @@ export const blockedByAsta = (category: MuhuratEventCategoryId): boolean => STOP
 
 /** उस दिन की दोपहर में गुरु या शुक्र अस्त है या नहीं */
 export function astaOn(p: PanchangData): { guru: boolean; shukra: boolean } {
-  const jd = msAt(p, 720) / 86400000 + 2440587.5;
+  const jd = momentMs(p, 720) / 86400000 + 2440587.5;
   const sun = getSunApparentTropical(jd).lon;
   const venus = getPlanetApparentTropicalLon('venus', jd);
   const venusRetro = signedAngleDiff(getPlanetApparentTropicalLon('venus', jd + 0.5), venus) < 0;
@@ -36,7 +36,7 @@ export function astaOn(p: PanchangData): { guru: boolean; shukra: boolean } {
   };
 }
 
-function msAt(p: PanchangData, minute: number): number {
+export function momentMs(p: PanchangData, minute: number): number {
   return Date.UTC(p.date.getFullYear(), p.date.getMonth(), p.date.getDate()) - p.city.tzOffset * 3600000 + minute * MIN;
 }
 
@@ -98,7 +98,7 @@ export function pureLagnaWindows(
   to: number
 ): PureWindow[] {
   const bad = p.ashubhKaals.filter((k) => k.quality === 'ashubh');
-  const jdOf = (m: number) => msAt(p, m) / 86400000 + 2440587.5;
+  const jdOf = (m: number) => momentMs(p, m) / 86400000 + 2440587.5;
   const ayanamsa = getTrueLahiriAyanamsa(jdOf(720));
   const out: PureWindow[] = [];
   let open: { start: number; end: number; lagna: number; best: boolean } | null = null;
@@ -115,7 +115,7 @@ export function pureLagnaWindows(
       continue;
     }
     // चन्द्र भी 1 घंटे में आधा अंश ही चलता है
-    if (!sky.lon || m - sky.from >= 60) sky = { from: m, lon: getPlanetSiderealLongitudesAtTimestamp(msAt(p, m)) };
+    if (!sky.lon || m - sky.from >= 60) sky = { from: m, lon: getPlanetSiderealLongitudesAtTimestamp(momentMs(p, m)) };
     const lagna = Math.floor(mod360(getHighPrecisionAscendantTropicalLon(jdOf(m), p.city.lat, p.city.lon) - ayanamsa) / 30) % 12;
     const h = {} as Houses;
     for (const k of ALL) h[k] = ((Math.floor(sky.lon![k] / 30) - lagna + 12) % 12) + 1;

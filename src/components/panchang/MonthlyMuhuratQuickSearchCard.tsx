@@ -1,4 +1,3 @@
-import { isHidden } from '../../data/unverifiedFeatures';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useState } from 'react';
 import { CityLocation } from '../../data/indianCities';
@@ -302,11 +301,6 @@ export const MonthlyMuhuratQuickSearchCard: React.FC<MonthlyMuhuratQuickSearchCa
                       >
                         {catMeta?.shortLabelHi ?? entry.category} · {entry.qualityLabelHi}
                       </span>
-                      {!isHidden('own-scores') && (
-                      <span className="font-mono tabular-nums font-semibold text-light-primary dark:text-dark-primary">
-                        {entry.score}/100
-                      </span>
-                      )}
                     </div>
 
                     <h3 className="font-title text-sm sm:text-base font-semibold text-light-on-surface dark:text-dark-on-surface">

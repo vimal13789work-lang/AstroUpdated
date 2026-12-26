@@ -10,6 +10,7 @@ import { calculateVimshottariDasha } from '../../lib/vimshottariDasha';
 import { calculateVedicPanchang, formatDateFullHi } from '../../lib/vedicPanchang';
 import { computeTarabala } from '../../lib/dailyRashifal';
 import { evaluateChandrabala } from '../../lib/multiPersonMuhurat';
+import { skyAt } from '../../lib/muhuratRules';
 import type { PanchangData } from '../../lib/vedicPanchang';
 import type { KundaliSubViewId } from '../../types/navigation';
 
@@ -86,6 +87,7 @@ export const FamilyCollectivePulseView: React.FC<FamilyCollectivePulseViewProps>
   }, [selectedDate, panchang]);
 
   const memberPulses: MemberPulseItem[] = useMemo(() => {
+    const sky = skyAt(panchang, panchang.sunriseMinutes);
     return savedProfiles.map((prof) => {
       const birthCity = INDIAN_CITIES.find((c) => c.id === prof.cityId) ?? DEFAULT_CITY;
       const chart = calculateVedicKundali({
@@ -111,7 +113,7 @@ export const FamilyCollectivePulseView: React.FC<FamilyCollectivePulseViewProps>
       );
 
       const tarabala = computeTarabala(natalMoonNakIdx, panchang.moonLongitude);
-      const chandra = evaluateChandrabala(natalMoonRashiIdx, panchang.moonLongitude);
+      const chandra = evaluateChandrabala(natalMoonRashiIdx, sky);
 
       const shaniHouse = ((transitSaturnRashiIdx - natalMoonRashiIdx + 12) % 12) + 1;
       let sadeSatiLabelHi = 'सामान्य शनि गोचर';

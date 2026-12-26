@@ -1,4 +1,3 @@
-import { isHidden } from '../../data/unverifiedFeatures';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { CityLocation } from '../../data/indianCities';
@@ -322,11 +321,6 @@ export const MuhuratCalendarView: React.FC<MuhuratCalendarViewProps> = ({
                         {' · '}
                         {entry.qualityLabelHi}
                       </span>
-                      {!isHidden('own-scores') && (
-                      <span className="font-mono tabular-nums font-semibold text-light-primary dark:text-dark-primary">
-                        {entry.score}/100
-                      </span>
-                      )}
                     </div>
 
                     <div>
@@ -334,7 +328,7 @@ export const MuhuratCalendarView: React.FC<MuhuratCalendarViewProps> = ({
                         {entry.dateStrHi} · {entry.weekdayHi}
                       </h3>
                       <div className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {entry.regionalMonthHi} {entry.pakshaHi} · {entry.tithiNameHi} · {entry.nakshatraNameHi}
+                        {entry.regionalMonthHi} · {entry.tithiNameHi} · {entry.nakshatraNameHi}
                       </div>
                     </div>
 

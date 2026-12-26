@@ -237,18 +237,6 @@ export interface BeneficialPlanetAnalysis {
   favorableMantraHi: string;
 }
 
-export interface ClassicalScriptureReference {
-  textNameHi: string;
-  textNameEn: string;
-  chapterOrContextHi: string;
-  chapterOrContextEn: string;
-  shlokaSanskrit?: string;
-  meaningHi: string;
-  meaningEn: string;
-  ruleApplicationHi: string;
-  ruleApplicationEn: string;
-}
-
 export interface DetailedAstrologicalReason {
   headlineHi: string;
   headlineEn: string;
@@ -391,7 +379,6 @@ export interface TimingEvaluationResult {
   mostBeneficialPlanet: BeneficialPlanetAnalysis;
   remediesList: TimingRemedyItem[];
   precautionsList: TimingPrecautionItem[];
-  classicalReferences: ClassicalScriptureReference[];
   advancedMetrics?: {
     dashaResonance: {
       mahadashaHi: string;
@@ -1729,53 +1716,6 @@ function evaluateKundaliGocharTimingCore(params: {
     },
   ];
 
-  // 16. Classical Jyotish & Muhurat Shastra References (शास्त्रीय प्रमाण एवं संदर्भ)
-  const classicalReferences: ClassicalScriptureReference[] = [
-    {
-      textNameHi: 'बृहत् पाराशर होरा शास्त्र (BPHS)',
-      textNameEn: 'Brihat Parashara Hora Shastra (BPHS)',
-      chapterOrContextHi: `भावार्थ व गोचर सिद्धांत · ${activity.primaryHouse}वाँ भाव विवेचन`,
-      chapterOrContextEn: `House & Lordship Principles · Bhava ${activity.primaryHouse}`,
-      shlokaSanskrit: 'यद्भावस्य यदधिपो बलवान् शुभसंयुतः। तद्भावफलसिद्धिः स्यात् गोचरेऽपि शुभान्विते॥',
-      meaningHi: 'जिस भाव का स्वामी कुंडली में बली व शुभ युक्त हो तथा गोचर में भी अनुकूल स्थिति में संचरण करे, उस भाव से संबंधित कार्य अवश्य सिद्ध होता है।',
-      meaningEn: 'When the lord of a Bhava is strong natally and supported in transit, the affairs of that house attain fruition.',
-      ruleApplicationHi: `आपके ${activity.primaryHouse}वें भाव के स्वामी ${houseLord.nameHi} (लग्न से ${natalLordHouse}वें भाव में) एवं मुख्य योगकारक ${bestMeta.nameHi.split('(')[0].trim()} का विश्लेषण इसी सूत्र पर आधारित है।`,
-      ruleApplicationEn: `Evaluates your ${activity.primaryHouse}th lord ${houseLord.nameEn} (House ${natalLordHouse}) alongside ${bestMeta.nameEn}.`,
-    },
-    {
-      textNameHi: 'मुहूर्त चिंतामणि (आचार्य राम दैवज्ञ)',
-      textNameEn: 'Muhurta Chintamani (Acharya Rama Daivajna)',
-      chapterOrContextHi: 'शुभाशुभ प्रकरण · ताराबल एवं चंद्रबल नियम',
-      chapterOrContextEn: 'Shubhashubha Prakarana · Tarabala & Chandrabala',
-      shlokaSanskrit: 'जन्मर्क्षात् कर्मनक्षत्रं यावत् ताराबलं स्मृतम्। चंद्रबलं विना कार्यं न सिध्यति कदाचन॥',
-      meaningHi: 'जन्म नक्षत्र से कार्य दिवस के नक्षत्र की गणना कर ताराबल (सम्पत्, क्षेम, साधक, मित्र, परम मित्र) और जन्म राशि से शुभ चंद्रबल के बिना किसी भी महत्वपूर्ण कार्य में पूर्ण सिद्धि नहीं मिलती।',
-      meaningEn: 'Counting from natal Nakshatra gives Tarabala, and counting from natal Moon gives Chandrabala—both are foundational before major starts.',
-      ruleApplicationHi: `आज का ताराबल (${taraMeta.hi.split('(')[0].trim()}) व चंद्रबल (राशि से ${chandraDistance}वाँ भाव) इसी शास्त्रीय मानक से परखा गया है।`,
-      ruleApplicationEn: `Applied via your live Tarabala (${taraMeta.en}) and Chandrabala (House ${chandraDistance}).`,
-    },
-    {
-      textNameHi: 'फलदीपिका एवं बृहत् संहिता',
-      textNameEn: 'Phaladeepika & Brihat Samhita',
-      chapterOrContextHi:
-        activityId === 'purchase_land' || activityId === 'purchase_flat'
-          ? 'वास्तु व भूमि क्रय प्रकरण (चतुर्थ भाव एवं मंगल)'
-          : activityId === 'purchase_car' || activityId === 'start_with_spouse'
-            ? 'वाहन व दांपत्य सुख विवेचन (शुक्र एवं सप्तम भाव)'
-            : 'गोचर फल व अर्थ-लाभ प्रकरण',
-      chapterOrContextEn:
-        activityId === 'purchase_land' || activityId === 'purchase_flat'
-          ? 'Vastu & Bhoomi Prakarana (4th House & Mars)'
-          : activityId === 'purchase_car' || activityId === 'start_with_spouse'
-            ? 'Vehicle & Harmony Rules (Venus & 7th House)'
-            : 'Gocharaphala & Prosperity Rules',
-      shlokaSanskrit: 'मुहूर्तबलसंयुक्ता यात्रा वा कार्यमारभेत। अभिजित् सर्वदोषाणां नाशको विजयप्रदः॥',
-      meaningHi: 'शुभ मुहूर्त व अभिजित काल में प्रारंभ किए गए कार्य समस्त छोटे पंचांग दोषों को नष्ट कर विजय व स्थायित्व प्रदान करते हैं।',
-      meaningEn: 'Initiating deeds in Abhijit Muhurat neutralizes minor astrological blemishes and grants enduring success.',
-      ruleApplicationHi: `${activity.favorableDescriptionHi} इसलिए अभिजित व अमृत-लाभ चौघड़िया को सर्वोच्च प्राथमिकता दी गई है।`,
-      ruleApplicationEn: `Prioritizes Abhijit zenith and Shubh/Amrit Choghadiya windows for risk mitigation.`,
-    },
-  ];
-
   return {
     activityId,
     horizon,
@@ -1860,7 +1800,6 @@ function evaluateKundaliGocharTimingCore(params: {
     mostBeneficialPlanet,
     remediesList,
     precautionsList,
-    classicalReferences,
     advancedMetrics: {
       dashaResonance: {
         mahadashaHi: dashaResult.activeMahadasha.planet.nameHi,
