@@ -247,15 +247,15 @@ export const GlobalAndCardOraclesView: React.FC<GlobalAndCardProps> = ({
               <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isBestMatch
                   ? isEn
-                    ? 'Natural Ally Trio — Effortless mutual understanding, loyalty, and shared momentum.'
-                    : 'श्रेष्ठ मित्र-युग्म — स्वाभाविक तालमेल, विश्वास और साझेदारी में उच्च सफलता।'
+                    ? 'The book names this as a good match.'
+                    : 'किताब इसे अच्छा मेल कहती है।'
                   : isCautionMatch
                     ? isEn
-                      ? 'Contrasting Rhythms — Requires patient communication and clear role boundaries.'
-                      : 'भिन्न स्वभाव-लय — धैर्यपूर्ण संवाद और स्पष्ट भूमिका से ही संबंध मधुर रहते हैं।'
+                      ? 'The books advise care in this match; talk things over patiently.'
+                      : 'किताबें इस मेल में सावधानी कहती हैं; धीरज से बात करें।'
                     : isEn
-                      ? 'Balanced Partnership — Steady harmony built through mutual respect and shared routines.'
-                      : 'संतुलित संबंध — आपसी सम्मान व व्यावहारिक समझ से स्थायी मित्रता बनती है।'}
+                      ? 'The books say nothing special about this pair.'
+                      : 'इस जोड़ी पर किताबों में कोई खास बात नहीं है।'}
               </span>
             </div>
             <span
@@ -269,15 +269,15 @@ export const GlobalAndCardOraclesView: React.FC<GlobalAndCardProps> = ({
             >
               {isBestMatch
                 ? isEn
-                  ? '● High Harmony (90%)'
-                  : '● उत्तम तालमेल (९०%)'
+                  ? '● Good match'
+                  : '● अच्छा मेल'
                 : isCautionMatch
                   ? isEn
-                    ? '▲ Mindful Care (58%)'
-                    : '▲ सावधानी आवश्यक (५८%)'
+                    ? '▲ Take care'
+                    : '▲ सावधानी'
                   : isEn
-                    ? '◆ Balanced (76%)'
-                    : '◆ संतुलित (७६%)'}
+                    ? '◆ Nothing special'
+                    : '◆ सामान्य'}
             </span>
           </div>
         </section>

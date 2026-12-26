@@ -5,7 +5,8 @@ import { PLANET_DOSHA, RASHI_DOSHA, calculateAyurJyotish, doshaWitnesses } from 
 import { HANUMAN_QUESTIONS, hanumanNameEn, resolveHanumanPrashna } from '../src/data/prashnavaliData';
 import { DREAM_PRAHARA_META, DREAM_SYMBOLS } from '../src/lib/swapnaShastra';
 import { GUHYA_DISCIPLINES } from '../src/lib/ramalAndOraclesEngine';
-import { THUMB_PATTERNS, buildNandiNadiReport } from '../src/lib/bhavishyaVidyaEngine';
+import { CHINESE_ANIMALS, THUMB_PATTERNS, buildNandiNadiReport } from '../src/lib/bhavishyaVidyaEngine';
+import { grahaBhavaRow } from '../src/lib/grahaBhava';
 import pending from '../src/data/rules/pending.json';
 import { VEDIC_ASPECT_OFFSETS, type KundaliData } from '../src/lib/vedicKundali';
 
@@ -83,4 +84,17 @@ test('Nadi houses: Jeeva is the star lord of the house lord, Shareera the star l
   assert.match(first.predictionHi, /जीव चन्द्र है/);
   assert.match(first.predictionHi, /शरीर शनि/);
   assert.match(first.predictionHi, /चन्द्र की दशा/);
+});
+
+test('Chinese zodiac: Doré’s six opposed pairs are cautions on both sides; no match is both good and bad', () => {
+  for (const [a, b] of [[6, 1], [0, 7], [10, 9], [5, 2], [3, 4], [8, 11]]) {
+    assert.ok(CHINESE_ANIMALS[a].cautionMatchIndices.includes(b) && CHINESE_ANIMALS[b].cautionMatchIndices.includes(a), `${a}-${b}`);
+  }
+  for (const x of CHINESE_ANIMALS) assert.ok(!x.bestMatchIndices.some((i) => x.cautionMatchIndices.includes(i)), x.nameEn);
+});
+
+test('Saturn in the 9th shows both views and takes no side', () => {
+  const r = grahaBhavaRow('saturn', 9)!;
+  assert.equal(r.tone, 'mixed');
+  assert.match(r.hi, /बृहज्जातक.*फलदीपिका/);
 });

@@ -18,7 +18,7 @@ export const HANUMAN_TONE_LABEL: Record<HanumanTone, readonly [string, string]> 
   shubh: ['शुभ', 'Favourable'],
   madhyam: ['देर या मेहनत से', 'Late or with effort'],
   dhairya: ['अभी रुकें', 'Wait for now'],
-  unclear: ['छपाई साफ़ नहीं', 'Print not clear'],
+  unclear: ['संस्करणों में मतभेद', 'Editions differ'],
 };
 
 const NAME_EN: Record<string, string> = {
