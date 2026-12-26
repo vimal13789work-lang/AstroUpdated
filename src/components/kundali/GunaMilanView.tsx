@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { INDIAN_CITIES } from '../../data/indianCities';
@@ -313,6 +314,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
 
             <div className="flex flex-col gap-gutter-xs items-start">
               <SmallResultPill
+                measured
                 percentage={milanReport.percentage}
                 label={isEn ? 'Compatibility' : 'अनुकूलता'}
                 calculationReasonHi={`अष्टकूट गुण मिलान: ३६ गुणों में से ${milanReport.totalObtained} गुण प्राप्त हुए। शास्त्रीय अनुपात (${milanReport.totalObtained} / ३६ × १००) = ${milanReport.percentage}% अनुकूलता।`}
@@ -446,6 +448,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
       </section>
 
       {/* Graha Power & Life-Field Dominance Balance */}
+      {!isHidden('graha-power') && (
       <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
         <header className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-sm">
           <div>
@@ -510,6 +513,8 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
           ))}
         </div>
       </section>
+
+      )}
 
       {/* Interactive Kundali Synergy Match Radar */}
       <KundaliSynergyMatchRadar languageMode={languageMode} milanReport={milanReport} />

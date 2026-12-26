@@ -739,7 +739,7 @@ export const DashaCalendarView: React.FC<DashaCalendarViewProps> = ({ selectedDa
           <span className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">
             {isEn
               ? 'Ruling Planet Key (Click any planet for live transit, mantras & dasha remedy)'
-              : 'दशा स्वामी ग्रह सूचकांक (गोचर, मंत्र व दशा उपाय देखने हेतु ग्रह पर क्लिक करें)'}
+              : 'दशा स्वामी ग्रह सूचकांक (गोचर और दशा का फल देखने हेतु ग्रह पर क्लिक करें)'}
           </span>
           {planetFilter !== 'all' && (
             <button

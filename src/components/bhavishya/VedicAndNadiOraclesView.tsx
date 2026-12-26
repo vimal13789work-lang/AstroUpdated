@@ -336,9 +336,11 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
               <div className="font-mono tabular-nums text-lg font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5">
                 {fmt(lalKitabSuite.nekCount)} / {fmt(lalKitabSuite.badCount)}
               </div>
+              {!isHidden('own-scores') && (
               <div className="text-[11px] text-emerald-800 dark:text-emerald-300">
                 {isEn ? `Overall Balance ${lalKitabSuite.nekScorePct}%` : `समग्र संतुलन ${fmt(lalKitabSuite.nekScorePct)}%`}
               </div>
+              )}
             </div>
             <div className="rounded-md border border-light-outline-variant/80 dark:border-dark-outline-variant/80 p-3">
               <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">

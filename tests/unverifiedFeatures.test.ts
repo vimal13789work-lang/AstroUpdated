@@ -1,3 +1,6 @@
+import { buildBodyChart } from '../src/lib/bodyChartEngine';
+import { WEEKDAY_DEITY } from '../src/lib/dailyTimingIntelligence';
+import { buildMuhuratIcsContent, planBestUpcomingMuhurats } from '../src/lib/muhuratPlanner';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { INDIAN_CITIES } from '../src/data/indianCities';
@@ -60,4 +63,14 @@ test('Book transit from a Moon sign alone matches the same chart', () => {
     assert.equal(rows.length, 7);
     assert.ok(rows.every((r) => r.fal.hi && r.fal.en && r.fal.verse));
   }
+});
+
+test('Results show words, not invented scores; the weekday deity follows Parashara 3.18', () => {
+  assert.ok(isHidden('own-scores') && isHidden('graha-power') && isHidden('planet-mantras'));
+  const k = calculateVedicKundali({ name: 'x', birthDateStr: '1990-05-14', birthTimeStr: '10:20', city: INDIAN_CITIES[0] });
+  const body = buildBodyChart(k);
+  assert.ok(!/बल \d|strength \d/.test(JSON.stringify(body)));
+  const best = planBestUpcomingMuhurats({ startDate: new Date(2026, 11, 26), city: INDIAN_CITIES[0], kundali: k, category: 'vyapar' })[0];
+  assert.ok(!/Score|स्कोर/.test(buildMuhuratIcsContent(best, 'vyapar', false) + buildMuhuratIcsContent(best, 'vyapar', true)));
+  assert.deepEqual(WEEKDAY_DEITY.map((d) => d.deity[1]), ['Agni', 'Varuna (water)', 'Kartikeya', 'Vishnu', 'Indra', 'Indrani (Shachi)', 'Brahma']);
 });

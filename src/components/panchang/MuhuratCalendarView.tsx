@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { CityLocation } from '../../data/indianCities';
@@ -321,9 +322,11 @@ export const MuhuratCalendarView: React.FC<MuhuratCalendarViewProps> = ({
                         {' · '}
                         {entry.qualityLabelHi}
                       </span>
+                      {!isHidden('own-scores') && (
                       <span className="font-mono tabular-nums font-semibold text-light-primary dark:text-dark-primary">
                         {entry.score}/100
                       </span>
+                      )}
                     </div>
 
                     <div>

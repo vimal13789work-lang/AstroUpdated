@@ -1,3 +1,4 @@
+import { dashaLine } from '../../lib/bookReport';
 import { isHidden } from '../../data/unverifiedFeatures';
 import { LifeEventsPanel } from './LifeEventsPanel';
 import { AppScoreNote } from '../common/AppScoreNote';
@@ -179,30 +180,27 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
   // Prashna Kundali state
   const [prashnaTopic, setPrashnaTopic] = useState<PrashnaTopicId>('career');
   const [prashnaQuestion, setPrashnaQuestion] = useState('');
-  const [prashnaNumInput, setPrashnaNumInput] = useState('');
   const [prashnaCastSeed, setPrashnaCastSeed] = useState<number>(0);
 
   const prashnaReading = useMemo(() => {
-    const parsedNum = prashnaNumInput.trim() ? Number(prashnaNumInput.trim()) : null;
-    const validNum =
-      parsedNum !== null && !Number.isNaN(parsedNum) && parsedNum >= 1 && parsedNum <= 108
-        ? parsedNum
-        : null;
     // Reference prashnaCastSeed so clicking Cast Now recalculates with fresh moment
     const moment = prashnaCastSeed > 0 ? new Date() : selectedDate;
     return calculatePrashnaKundali({
       topicId: prashnaTopic,
       questionText: prashnaQuestion,
-      prashnaNumber: validNum,
       city: birthCity,
       moment,
     });
-  }, [prashnaTopic, prashnaQuestion, prashnaNumInput, birthCity, selectedDate, prashnaCastSeed]);
+  }, [prashnaTopic, prashnaQuestion, birthCity, selectedDate, prashnaCastSeed]);
 
   // Life Events Forecast
 
   // 7-Planet Gochar analysis from Natal Moon
   const natalMoon = kundali.planets.find((p) => p.key === 'moon')!;
+  // आवाज़ में भी वही: किताब का फल, अपना उपाय या मंत्र नहीं
+  const ownAdvice = isHidden('planet-mantras')
+    ? ` ${dashaLine(kundali, dasha.activeMahadasha.planet.key as PlanetKey, false)}`
+    : ` ${dasha.spiritualSynthesisHi} इस चरण के लिए साधना उपाय: ${dasha.activeAntardasha.planet.sadhanaUpayaHi} शांति मंत्र: ${dasha.activeAntardasha.planet.mantraHi}`;
   const gocharRows = useMemo(() => {
     return TRANSIT_PLANET_KEYS.map((key) => {
       const tr = transitKundali.planets.find((p) => p.key === key)!;
@@ -271,7 +269,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
         throw new Error('OFFLINE_MODE');
       }
-      const scriptHi = `${kundali.name ? `${kundali.name} जी के लिए ` : ''}वर्तमान विंशोत्तरी दशा मार्गदर्शन। आपकी सक्रिय महादशा ${dasha.activeMahadasha.planet.nameHi} की है और अन्तर्दशा ${dasha.activeAntardasha.planet.nameHi} की चल रही है। ${dasha.spiritualSynthesisHi} इस चरण के लिए साधना उपाय: ${dasha.activeAntardasha.planet.sadhanaUpayaHi} शांति मंत्र: ${dasha.activeAntardasha.planet.mantraHi}`;
+      const scriptHi = `${kundali.name ? `${kundali.name} जी के लिए ` : ''}वर्तमान विंशोत्तरी दशा मार्गदर्शन। आपकी सक्रिय महादशा ${dasha.activeMahadasha.planet.nameHi} की है और अन्तर्दशा ${dasha.activeAntardasha.planet.nameHi} की चल रही है।${ownAdvice}`;
       const res = await fetch('/api/dasha-phala-audio', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -300,7 +298,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
       }, 150);
     } catch {
       const cancel = playDeviceSpeechFallback({
-        text: `${kundali.name ? `${kundali.name} जी के लिए ` : ''}वर्तमान विंशोत्तरी दशा मार्गदर्शन। आपकी सक्रिय महादशा ${dasha.activeMahadasha.planet.nameHi} की है और अन्तर्दशा ${dasha.activeAntardasha.planet.nameHi} की चल रही है। ${dasha.spiritualSynthesisHi} इस चरण के लिए साधना उपाय: ${dasha.activeAntardasha.planet.sadhanaUpayaHi}`,
+        text: `${kundali.name ? `${kundali.name} जी के लिए ` : ''}वर्तमान विंशोत्तरी दशा मार्गदर्शन। आपकी सक्रिय महादशा ${dasha.activeMahadasha.planet.nameHi} की है और अन्तर्दशा ${dasha.activeAntardasha.planet.nameHi} की चल रही है।${ownAdvice}`,
         lang: 'hi-IN',
         onStart: () => {
           setAudioLoading(false);
@@ -682,6 +680,11 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                   {selectedMaha.startStrHi} — {selectedMaha.endStrHi}
                 </p>
                 <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+                  {dashaLine(kundali, selectedMaha.planet.key as PlanetKey, isEn)}
+                </p>
+                {!isHidden('planet-mantras') && (
+                  <>
+                <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                   {selectedMaha.planet.mahadashaImpactHi}
                 </p>
                 <p className="font-body text-body-sm text-light-tertiary dark:text-dark-tertiary">
@@ -703,6 +706,8 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                     </div>
                   );
                 })()}
+                  </>
+                )}
               </div>
 
               <div className="lg:col-span-7 overflow-x-auto overscroll-x-contain">
@@ -812,7 +817,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                             : 'text-light-primary dark:text-dark-primary'
                       }`}
                     >
-                      {row.toneLabel} · {row.progressPct}%
+                      {row.toneLabel}{isEn ? ` · sign ${row.progressPct}% done` : ` · राशि ${row.progressPct}% पार`}
                     </span>
                   </div>
                   <div className="h-2 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high overflow-hidden">
@@ -1086,20 +1091,6 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                     className="px-gutter-sm py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-body-sm text-light-on-surface dark:text-dark-on-surface"
                   />
                 </label>
-                <label className="flex flex-col gap-1">
-                  <span className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {isEn ? 'Number 1–108' : 'अंक (१–१०८)'}
-                  </span>
-                  <input aria-label="Auto"
-                    type="number"
-                    min={1}
-                    max={108}
-                    value={prashnaNumInput}
-                    onChange={(e) => setPrashnaNumInput(e.target.value)}
-                    placeholder="Auto"
-                    className="px-gutter-sm py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container font-mono tabular-nums text-body-sm text-light-on-surface dark:text-dark-on-surface"
-                  />
-                </label>
               </div>
 
               <button
@@ -1117,9 +1108,11 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                 <span className="font-title text-title-md text-light-primary dark:text-dark-primary">
                   {prashnaReading.verdictTitleHi}
                 </span>
+                {!isHidden('own-scores') && (
                 <span className="font-mono text-title-sm tabular-nums text-light-tertiary dark:text-dark-tertiary">
                   {prashnaReading.verdictScore}/100
                 </span>
+                )}
               </div>
               <span className="font-mono tabular-nums text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {prashnaReading.prashnaKundali.lagnaRashiNameHi} लग्न · {prashnaReading.lagnaModalityHi}

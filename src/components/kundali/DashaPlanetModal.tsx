@@ -1,3 +1,5 @@
+import { isHidden } from '../../data/unverifiedFeatures';
+import { dashaLine } from '../../lib/bookReport';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useUserProfile } from '../../context/UserProfileContext';
 import {
@@ -338,7 +340,7 @@ export const DashaPlanetModal: React.FC<DashaPlanetModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs print:hidden"
       role="dialog"
       aria-modal="true"
-      aria-label={isEn ? `${planetName} Transit, Mantras & Dasha Remedy` : `${planetName} गोचर, मंत्र एवं दशा उपाय`}
+      aria-label={isEn ? `${planetName}: transit and dasha` : `${planetName}: गोचर और दशा`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -365,8 +367,8 @@ export const DashaPlanetModal: React.FC<DashaPlanetModalProps> = ({
                 {activeRoles.length > 0
                   ? activeRoles.join(' · ')
                   : isEn
-                    ? `${psychEn.deity} · ${mantraSpec.timingEn}`
-                    : `${planet.deityHi} · ${mantraSpec.timingHi}`}
+                    ? `${psychEn.deity}`
+                    : `${planet.deityHi}`}
               </p>
             </div>
           </div>
@@ -488,6 +490,10 @@ export const DashaPlanetModal: React.FC<DashaPlanetModalProps> = ({
             )}
           </section>
 
+          {isHidden('planet-mantras') ? (
+            <p className="text-sm leading-relaxed text-light-on-surface dark:text-dark-on-surface">{dashaLine(kundali, planet.key as Parameters<typeof dashaLine>[1], isEn)}</p>
+          ) : (
+            <>
           {/* SECTION 2: ACTIVE MANTRAS FOR THE PLANET */}
           <section className={`rounded-lg border ${palette.border} ${palette.softBg} p-4 flex flex-col gap-3`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -633,6 +639,8 @@ export const DashaPlanetModal: React.FC<DashaPlanetModalProps> = ({
               </p>
             </div>
           </section>
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { toneWord } from '../../lib/bookReport';
 import { isHidden } from '../../data/unverifiedFeatures';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -347,7 +348,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                       {isEn ? 'Driver & Destiny Alignment' : 'मूलांक व भाग्यांक सामंजस्य'}
                     </span>
                     <span className="font-mono tabular-nums font-bold text-light-primary dark:text-dark-primary">
-                      {fmt(numerologyReport.harmonyScore)}%
+                      {isHidden('own-scores') ? toneWord(numerologyReport.harmonyScore >= 78 ? 'good' : numerologyReport.harmonyScore <= 60 ? 'care' : 'mixed', isEn) : `${fmt(numerologyReport.harmonyScore)}%`}
                     </span>
                   </div>
                   <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">

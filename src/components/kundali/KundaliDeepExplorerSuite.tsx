@@ -396,7 +396,7 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
                                   : 'text-light-on-surface dark:text-dark-on-surface'
                             }
                           >
-                            {d(sbPct)}%
+                            {p.key === 'rahu' || p.key === 'ketu' ? '—' : `${d(sbPct)}%`}
                           </span>
                         </td>
                         <td className="py-2 pl-2 text-light-on-surface-variant dark:text-dark-on-surface-variant">

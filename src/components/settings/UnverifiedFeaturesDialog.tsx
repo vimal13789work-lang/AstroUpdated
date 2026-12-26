@@ -2,8 +2,10 @@ import React, { Suspense, useMemo, useState } from 'react';
 import { UNVERIFIED_FEATURES, UNVERIFIED_GROUPS, type UnverifiedFeature, type UnverifiedId } from '../../data/unverifiedFeatures';
 import { useUserProfile } from '../../context/UserProfileContext';
 import type { AppLanguageMode } from '../../lib/i18n';
-import { ANK_PLANET_TABLE } from '../../lib/bhavishyaVidyaEngine';
-import { buildDailyLaymanAndLalKitabGuide } from '../../lib/lalKitabDeepEngine';
+import { ANK_PLANET_TABLE, calculateGanitiyaNumerology } from '../../lib/bhavishyaVidyaEngine';
+import { calculateAyurJyotish } from '../../lib/ayurJyotishEngine';
+import { planBestUpcomingMuhurats } from '../../lib/muhuratPlanner';
+import { buildDailyLaymanAndLalKitabGuide, buildLalKitabDeepSuite } from '../../lib/lalKitabDeepEngine';
 import { loadDecisionJournal, saveDecisionJournal } from '../../lib/bhavishyaAdvancedSuiteEngine';
 import type { JournalSavePayload } from '../bhavishya/BhavishyaAdvancedPanels';
 import { analyzePitraDosh } from '../../lib/pitraDoshAnalysis';
@@ -55,6 +57,7 @@ const YogasDoshasRemediesView = lazyNamed(() => import('../kundali/YogasDoshasRe
 const VedicDeepAnalysisPanel = lazyNamed(() => import('../kundali/VedicDeepAnalysisPanel').then((m) => m.VedicDeepAnalysisPanel));
 const KundaliOverviewView = lazyNamed(() => import('../kundali/KundaliOverviewView').then((m) => m.KundaliOverviewView));
 const LearnFromChartView = lazyNamed(() => import('../kundali/LearnFromChartView').then((m) => m.LearnFromChartView));
+const DrishtiWheelAndSkyAnalyzer = lazyNamed(() => import('../kundali/DrishtiWheelAndSkyAnalyzer').then((m) => m.DrishtiWheelAndSkyAnalyzer));
 
 const DEEP_SECTIONS = ['overview', 'kundali-yogas', 'dosh-analysis', 'vimshottari-dasha', 'gochar-timeline', 'ashtakavarga', 'graha-sthiti'] as const;
 
@@ -195,6 +198,26 @@ const FeatureBody: React.FC<Props & { id: UnverifiedId }> = (p) => {
       return (<><KundaliOverviewView onNavigateSubView={noop} only="reading" />{DEEP_SECTIONS.map((x) => <VedicDeepAnalysisPanel key={x} sectionId={x} compact />)}</>);
     case 'learn-chart':
       return <LearnFromChartView panchang={panchang} languageMode={languageMode} />;
+    case 'graha-power':
+      return <DrishtiWheelAndSkyAnalyzer only="yuddha" />;
+    case 'planet-mantras':
+      return <TextCards rows={dasha.mahadashas.map(({ planet: g }) => ({ key: g.key, title: g.nameHi, body: `${g.mantraHi} ${g.sadhanaUpayaHi}` }))} />;
+    case 'own-scores': {
+      const n = calculateGanitiyaNumerology(kundali.birthDateStr, kundali.name, selectedDate.getFullYear());
+      const lk = buildLalKitabDeepSuite(kundali, ashtakavargaReport, selectedDate);
+      const ay = calculateAyurJyotish(kundali);
+      const muh = planBestUpcomingMuhurats({ startDate: selectedDate, city: panchang.city, kundali, category: 'vyapar' }).slice(0, 3);
+      return (
+        <TextCards
+          rows={[
+            { key: 'n', title: isEn ? 'Number match' : 'अंकों का मेल', body: `${n.harmonyScore}%` },
+            { key: 'l', title: isEn ? 'Lal Kitab balance' : 'लाल किताब, नेक संतुलन', body: `${lk.nekScorePct}%` },
+            { key: 'a', title: isEn ? 'Ayur Jyotish' : 'आयुर्ज्योतिष', body: isEn ? `Vata ${ay.vataScore}%, Pitta ${ay.pittaScore}%, Kapha ${ay.kaphaScore}%` : `वात ${ay.vataScore}%, पित्त ${ay.pittaScore}%, कफ ${ay.kaphaScore}%` },
+            ...muh.map((m) => ({ key: m.id, title: `${isEn ? m.windowNameEn : m.windowNameHi}, ${isEn ? m.dayLabelEn : m.dayLabelHi}`, body: `${m.score}%` })),
+          ]}
+        />
+      );
+    }
     case 'number-colors':
       return <TextCards rows={Object.values(ANK_PLANET_TABLE).map((r) => ({ key: String(r.num), title: isEn ? `Number ${r.num}` : `अंक ${r.num} · ${r.planetHi}`, body: isEn ? r.luckyColorsEn : r.luckyColorsHi }))} />;
     case 'guhya-own':

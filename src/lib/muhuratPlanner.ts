@@ -1,3 +1,4 @@
+import { isHidden } from '../data/unverifiedFeatures';
 import { attachPlannedMuhuratPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import { computeDailyRashifal } from './dailyRashifal';
@@ -367,8 +368,8 @@ export function buildMuhuratIcsContent(
     : `${option.windowNameHi} — ${spec.titleHi} (AstroPI मुहूर्त)`;
 
   const description = isEn
-    ? `Score: ${option.score}% | Tithi: ${option.tithiNameHi} | Nakshatra: ${option.nakshatraNameHi} | Moon: ${option.chandraRashiHi} | Factors: ${option.reasonsEn.join(', ')} | Disha Shool: ${option.dishaShoolHi}`
-    : `शुभता स्कोर: ${option.score}% | तिथि: ${option.tithiNameHi} | नक्षत्र: ${option.nakshatraNameHi} | चन्द्र: ${option.chandraRashiHi} | आधार: ${option.reasonsHi.join(', ')} | दिशाशूल: ${option.dishaShoolHi}`;
+    ? `${isHidden('own-scores') ? '' : `Score: ${option.score}% | `}Tithi: ${option.tithiNameHi} | Nakshatra: ${option.nakshatraNameHi} | Moon: ${option.chandraRashiHi} | Factors: ${option.reasonsEn.join(', ')} | Disha Shool: ${option.dishaShoolHi}`
+    : `${isHidden('own-scores') ? '' : `शुभता स्कोर: ${option.score}% | `}तिथि: ${option.tithiNameHi} | नक्षत्र: ${option.nakshatraNameHi} | चन्द्र: ${option.chandraRashiHi} | आधार: ${option.reasonsHi.join(', ')} | दिशाशूल: ${option.dishaShoolHi}`;
 
   const location = isEn
     ? `${option.city.nameEn}, India`

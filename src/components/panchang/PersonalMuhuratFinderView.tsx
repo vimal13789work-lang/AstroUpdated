@@ -129,7 +129,7 @@ export const PersonalMuhuratFinderView: React.FC<PersonalMuhuratFinderViewProps>
     if (results.length === 0) return;
     const topEntries = results.slice(0, 20).map((r) => ({
       ...r.entry,
-      categoryLabelHi: `${activeCategoryMeta.labelHi} (${r.collectiveScore}%)`,
+      categoryLabelHi: `${activeCategoryMeta.labelHi}${isHidden('own-scores') ? '' : ` (${r.collectiveScore}%)`}`,
       summaryHi: `${r.entry.summaryHi}\nव्यक्तिगत समन्वय: ${r.participantDetails
         .map((d) => `${d.participantName}: ${d.tarabala.nameHi}, ${d.chandrabalaLabelHi}`)
         .join(' | ')}`,
@@ -393,6 +393,7 @@ export const PersonalMuhuratFinderView: React.FC<PersonalMuhuratFinderViewProps>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
+                    {!isHidden('own-scores') && (
                     <div className="text-right">
                       <div className="text-lg font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                         {item.collectiveScore}%
@@ -401,6 +402,7 @@ export const PersonalMuhuratFinderView: React.FC<PersonalMuhuratFinderViewProps>
                         {pickLang(languageMode, 'सामूहिक बल', 'Alignment')}
                       </div>
                     </div>
+                    )}
                     <button
                       type="button"
                       onClick={() => onInspectDate(item.entry.date)}

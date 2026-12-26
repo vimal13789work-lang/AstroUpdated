@@ -2301,7 +2301,7 @@ function renderLalKitabPage(
   ctx.fillStyle = '#B83B1D';
   ctx.font = `700 17px ${FONT_SANS}`;
   ctx.fillText(
-    `सरल जीवन-सार · नेक संतुलन ${toDevanagariNum(deep.nekScorePct)}% (नेक ${toDevanagariNum(deep.nekCount)} · मिश्रित ${toDevanagariNum(deep.mixedCount)} · उपाय योग्य ${toDevanagariNum(deep.badCount)})`,
+    `सरल जीवन-सार · ${isHidden('own-scores') ? '' : `नेक संतुलन ${toDevanagariNum(deep.nekScorePct)}% `}(नेक ${toDevanagariNum(deep.nekCount)} · मिश्रित ${toDevanagariNum(deep.mixedCount)} · उपाय योग्य ${toDevanagariNum(deep.badCount)})`,
     MARGIN_X + 22,
     topY + 18
   );

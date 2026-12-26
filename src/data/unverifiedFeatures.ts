@@ -13,6 +13,7 @@ export type UnverifiedId =
   | 'tri-clock' | 'past-check' | 'life-spheres' | 'chougan' | 'forehead-lines'
   | 'all-shastra' | 'tri-forecast' | 'timing-navigator' | 'rashifal' | 'daily-guide'
   | 'deep-analysis' | 'sandhi-remedies' | 'home-remedies' | 'daily-mantras' | 'learn-chart' | 'number-colors'
+  | 'own-scores' | 'graha-power' | 'planet-mantras'
   | 'guhya-own' | 'dream-own' | 'vastu-lagna' | 'yantra-mudra';
 
 export interface UnverifiedFeature {
@@ -119,6 +120,12 @@ export const UNVERIFIED_FEATURES: UnverifiedFeature[] = [
   f('learn-chart', 'kundali', 'स्व-कुंडली पाठशाला', 'Learn from your chart',
     'पाठ और सवाल-जवाब अभी किताब से नहीं मिलाए गए।', 'The lessons and quiz have not been checked against a book yet.',
     'ज्योतिष की एक प्रामाणिक पाठ्य-पुस्तक', 'A reliable Jyotish textbook'),
+  f('graha-power', 'kundali', 'ग्रह बल सूचकांक (100 में से) और घर में किसका ज़ोर', 'Planet power index and who leads at home',
+    'षड्बल पाराशर का है, पर उसे 100 के अंक में बदलना, साथ बैठे ग्रहों का "क्षरण %" और दंपति में ज़ोर की तुलना ऐप की अपनी है। असली षड्बल अपनी जगह दिखता है।', 'Shadbala is Parashara’s, but turning it into a score out of 100, the "loss %" of joined planets and the couple comparison are the app’s own. The real Shadbala stays in its place.',
+    'युति से बल घटने-बढ़ने का नाप बताने वाला ग्रंथ', 'A text that measures how conjunction changes strength'),
+  f('planet-mantras', 'kundali', 'ग्रह के बीज मंत्र, गायत्री और दशा के उपाय', 'Planet seed mantras, Gayatri and dasha remedies',
+    'पाराशर (84.17-20) ग्रहों के मंत्र और जप की संख्या बताते हैं, पर ये बीज और गायत्री मंत्र वहाँ से नहीं मिलाए गए।', 'Parashara (84.17-20) prescribes planet mantras and counts, but these seed and Gayatri mantras were not matched with that text.',
+    'जिस ग्रंथ में ये बीज मंत्र हैं, पन्ना संख्या सहित', 'The text that holds these seed mantras, with page numbers'),
   f('element-guna', 'kundali', 'तत्व और त्रिगुण का प्रतिशत', 'Element and guna percentages',
     'राशि के तत्व और ग्रह के गुण ग्रंथ में हैं, पर गिनकर प्रतिशत बनाना और उससे सलाह देना ऐप का अपना है।', 'Sign elements and planet gunas are in the texts, but counting them into percentages and advice is the app’s own.',
     'तत्व या गुण गिनकर फल बताने का नियम', 'A rule that reads results from such a count'),
@@ -175,6 +182,9 @@ export const UNVERIFIED_FEATURES: UnverifiedFeature[] = [
     'यहाँ रेखाएँ माथा देखकर नहीं, कुंडली से मानी जाती हैं। सामुद्रिकतिलक वाले माथे के फल अलग पन्ने पर हैं।', 'The lines here are assumed from the chart, not seen on the forehead. Results from Samudrika Tilaka are on their own page.',
     'सात ग्रह-रेखाओं वाला सामुद्रिक ग्रंथ', 'A Samudrika text on seven planetary lines'),
 
+  f('own-scores', 'other', 'ऐप के अपने अंक और प्रतिशत', 'The app’s own scores and percentages',
+    'मुहूर्त, प्रश्न, अंक विद्या, लाल किताब और आयुर्ज्योतिष के नियम किताब से हैं, पर "100 में से इतने" किसी किताब में नहीं। अब वहाँ सिर्फ़ शब्द दिखते हैं: अच्छा, मिला-जुला, सावधानी।', 'The rules for muhurta, horary, numbers, Lal Kitab and Ayur Jyotish are from books, but no book gives "so many out of 100". Those places now show words only: good, mixed, careful.',
+    'इन नतीजों को अंक देने वाला ग्रंथ', 'A text that gives points to these results'),
   f('number-colors', 'other', 'अंक विद्या के शुभ रंग', 'Lucky colours by number',
     'शुभ वार और मित्र अंक कीरो की किताब से हैं, पर रंग उससे नहीं मिलाए गए।', 'Lucky days and friendly numbers are from Cheiro’s book, but the colours were not matched with it.',
     'कीरो, Book of Numbers का रंग वाला अध्याय, पन्ना संख्या सहित', 'The colour chapter of Cheiro’s Book of Numbers, with page numbers'),

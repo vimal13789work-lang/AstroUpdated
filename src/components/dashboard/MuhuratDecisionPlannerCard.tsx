@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { CityLocation } from '../../data/indianCities';
@@ -177,9 +178,11 @@ export const MuhuratDecisionPlannerCard: React.FC<
                     </h3>
                   </div>
 
+                  {!isHidden('own-scores') && (
                   <span className="font-mono tabular-nums text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 shrink-0">
                     {opt.score}%
                   </span>
+                  )}
                 </div>
 
                 <div className="font-mono tabular-nums text-[11px] font-bold text-teal-700 dark:text-teal-300">

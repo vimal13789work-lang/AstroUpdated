@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
@@ -471,6 +472,7 @@ export const LalKitabMasterStudio: React.FC = () => {
 
         {/* Nek vs Bad KPI Strip (#12) */}
         <div className="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-2.5 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 pt-3.5">
+          {!isHidden('own-scores') && (
           <div className="rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/70 dark:bg-dark-surface-container-low/70 px-3 py-2">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn ? 'Nek Balance' : 'नेक संतुलन'}
@@ -485,6 +487,7 @@ export const LalKitabMasterStudio: React.FC = () => {
               />
             </div>
           </div>
+          )}
           <div className="rounded-lg border border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-low/70 dark:bg-dark-surface-container-low/70 px-3 py-2">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
               {isEn ? 'Nek (Supportive)' : 'नेक (शुभ ग्रह)'}

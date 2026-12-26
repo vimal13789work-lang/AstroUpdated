@@ -1,3 +1,5 @@
+import { isHidden } from '../data/unverifiedFeatures';
+import { buildNormalizedPlanetMap } from './planetNormalizer';
 /**
  * शरीर और कुंडली का मेल
  * ----------------------------------------------------------------------------
@@ -141,6 +143,7 @@ const SIGNALS: SignalSpec[] = [
 
 export function buildBodyChart(kundali: KundaliData, scans: BodyScans = {}): BodyChartReport {
   const power = calculateKundaliGrahaPowerReport(kundali);
+  const norm = buildNormalizedPlanetMap(kundali);
   const links = calculatePlanetaryAspects(kundali).aspects;
   const planet = (k: PlanetKey) => kundali.planets.find((p) => p.key === k) as KundaliPlanetPosition;
   const strength = (k: PlanetKey) => Math.round(power.planetProfiles.find((p) => p.planet.key === k)?.effectivePower ?? 50);
@@ -157,8 +160,12 @@ export function buildBodyChart(kundali: KundaliData, scans: BodyScans = {}): Bod
     if (p.dignity === 'debilitated') { hi.push('नीच'); en.push('debilitated'); }
     if (p.dignity === 'own') { hi.push('अपनी राशि में'); en.push('own sign'); }
     if (p.dignity === 'enemy') { hi.push('शत्रु राशि में'); en.push('enemy sign'); }
-    hi.push(`बल ${strength(k)}%`);
-    en.push(`strength ${strength(k)}%`);
+    if (!isHidden('graha-power')) { hi.push(`बल ${strength(k)}%`); en.push(`strength ${strength(k)}%`); }
+    else if (k !== 'rahu' && k !== 'ketu') {
+      const ok = norm[k].meetsShadbalaThreshold;
+      hi.push(ok ? 'षड्बल पूरा' : 'षड्बल कम');
+      en.push(ok ? 'full Shadbala' : 'low Shadbala');
+    }
     const joint = hits(k).filter((l) => l.aspectHouseOffset === 1);
     const seen = hits(k).filter((l) => l.aspectHouseOffset !== 1);
     const uniq = (list: typeof seen) => [...new Set(list.map((l) => l.from.key))];
@@ -220,7 +227,9 @@ export function buildBodyChart(kundali: KundaliData, scans: BodyScans = {}): Bod
       thumb && [short(THUMB_PATTERNS[thumb.primaryPattern].nameHi), short(THUMB_PATTERNS[thumb.primaryPattern].nameEn)],
       thumb && (thumb.primaryPattern === wantThumb ? 'yes' : thumb.secondaryPattern === wantThumb ? 'partial' : 'no')),
     trait('parts', ['अंगूठे के दो हिस्से', 'Two parts of the thumb'],
-      [`मंगल-सूर्य का बल ${will}%, बुध-गुरु का बल ${logic}%`, `Mars and Sun ${will}%, Mercury and Jupiter ${logic}%`],
+      isHidden('graha-power')
+        ? [`मंगल-सूर्य और बुध-गुरु के बल की तुलना`, 'Mars and Sun compared with Mercury and Jupiter']
+        : [`मंगल-सूर्य का बल ${will}%, बुध-गुरु का बल ${logic}%`, `Mars and Sun ${will}%, Mercury and Jupiter ${logic}%`],
       LEAN[wantLean], gotLean && LEAN[gotLean], gotLean && (gotLean === wantLean ? 'yes' : gotLean === 'even' || wantLean === 'even' ? 'partial' : 'no')),
     trait('yava', ['जोड़ पर जौ का निशान (यव)', 'Barley mark at the joint (Yava)'], describe('venus'), YAVA[wantYava],
       thumb && YAVA[thumb.yavaStatus], thumb && (['yes', 'partial', 'no'] as const)[Math.abs(yOrder.indexOf(thumb.yavaStatus) - yOrder.indexOf(wantYava))]),

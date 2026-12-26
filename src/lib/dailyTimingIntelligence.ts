@@ -376,6 +376,17 @@ export function computeLiveWindowCountdown(
   };
 }
 
+/** वार के ग्रह और उनके अधिदेवता: पाराशर 3.18, बृहज्जातक 2.5; दोनों में एक जैसे */
+export const WEEKDAY_DEITY: readonly { planet: readonly [string, string]; deity: readonly [string, string] }[] = [
+  { planet: ['सूर्य', 'Sun'], deity: ['अग्नि', 'Agni'] },
+  { planet: ['चन्द्र', 'Moon'], deity: ['वरुण (जल)', 'Varuna (water)'] },
+  { planet: ['मंगल', 'Mars'], deity: ['कार्तिकेय', 'Kartikeya'] },
+  { planet: ['बुध', 'Mercury'], deity: ['विष्णु', 'Vishnu'] },
+  { planet: ['बृहस्पति', 'Jupiter'], deity: ['इन्द्र', 'Indra'] },
+  { planet: ['शुक्र', 'Venus'], deity: ['इन्द्राणी (शची)', 'Indrani (Shachi)'] },
+  { planet: ['शनि', 'Saturn'], deity: ['ब्रह्मा', 'Brahma'] },
+];
+
 export function computeDailyLuckyAlignment(
   panchang: PanchangData,
   kundali: KundaliData

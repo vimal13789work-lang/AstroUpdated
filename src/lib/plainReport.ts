@@ -54,7 +54,7 @@ export function collectKundaliPlainItems(params: {
   if (!isHidden('all-shastra')) all.areas.forEach((a) => push(`area-${a.id}`, a.titleHi, a.titleEn, a.plain));
   push('body', 'शरीर और कुंडली का मेल', 'Body and chart', all.body.plain);
   if (!isHidden('behaviour-hub')) push('nature', 'आपका स्वभाव', 'Your nature', computeNatalBehaviourProfile(kundali).plain);
-  push('power', 'आपकी ताकत और कमज़ोरी', 'Strength and weakness', calculateKundaliGrahaPowerReport(kundali).plain);
+  if (!isHidden('graha-power')) push('power', 'आपकी ताकत और कमज़ोरी', 'Strength and weakness', calculateKundaliGrahaPowerReport(kundali).plain);
   if (!isHidden('dasha-psychology')) push('dasha', 'अभी का दौर', 'Your current phase', buildComprehensiveDashaAnalysis(dasha, kundali).plain);
   push('year', `साल ${date.getFullYear()}`, `Year ${date.getFullYear()}`, calculateVarshaphal(kundali, date.getFullYear(), kundali.city, date).plain);
   turning

@@ -1,3 +1,4 @@
+import { WEEKDAY_DEITY } from '../../lib/dailyTimingIntelligence';
 import { isHidden } from '../../data/unverifiedFeatures';
 import React, { useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
@@ -49,6 +50,7 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
     () => computeDailyLuckyAlignment(panchang, kundali),
     [panchang, kundali]
   );
+  const { planet, deity } = WEEKDAY_DEITY[panchang.weekdayIndex % 7];
   const checklist = useMemo(
     () => buildKaryaAkaryaChecklist(tarabala, chandrabala, pbReport, panchang),
     [tarabala, chandrabala, pbReport, panchang]
@@ -94,11 +96,11 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
   const handleCopyLucky = async () => {
     const text = isHidden('day-number-color')
       ? isEn
-        ? `${lucky.deityEn} · Mantra: ${lucky.beejEn}`
-        : `${lucky.deityHi} · मंत्र: ${lucky.beejHi}`
+        ? `${planet[1]}: ${deity[1]}`
+        : `${planet[0]}: ${deity[0]}`
       : isEn
-      ? `Today's Vedic Alignment (${panchang.city.nameEn}): Color ${lucky.colorEn} · Direction ${lucky.directionEn} · Number ${lucky.number} · Mantra: ${lucky.beejEn}`
-      : `आज का शुभ संयोग (${panchang.city.nameHi}): रंग ${lucky.colorHi} · दिशा ${lucky.directionHi} · अंक ${lucky.number} · मंत्र: ${lucky.beejHi}`;
+      ? `Today's Vedic Alignment (${panchang.city.nameEn}): Color ${lucky.colorEn} · Direction ${lucky.directionEn} · Number ${lucky.number}`
+      : `आज का शुभ संयोग (${panchang.city.nameHi}): रंग ${lucky.colorHi} · दिशा ${lucky.directionHi} · अंक ${lucky.number}`;
     try {
       await navigator.clipboard.writeText(text);
       showToast(isEn ? 'Daily lucky alignment copied' : 'आज का शुभ संयोग कॉपी हुआ', {
@@ -417,7 +419,7 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
         <div className="rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 p-3.5 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <h4 className="font-headline text-title-sm font-bold text-light-on-surface dark:text-dark-on-surface">
-              {isEn ? 'Weekday deity and mantra' : 'वार के देवता और मंत्र'}
+              {isEn ? 'Deity of today’s planet' : 'आज के वार के ग्रह का देवता'}
             </h4>
             <button
               type="button"
@@ -454,10 +456,10 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
           )}
           <div className="pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50">
             <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant block">
-              {isEn ? `Presiding Deity: ${lucky.deityEn}` : `अधिष्ठात्री देव: ${lucky.deityHi}`}
+              {isEn ? 'Parashara 3.18; Brihat Jataka 2.5' : 'पाराशर 3.18; बृहज्जातक 2.5'}
             </span>
             <span className="font-headline text-body-sm text-light-primary dark:text-dark-primary">
-              ॐ {isEn ? lucky.beejEn : lucky.beejHi}
+              {isEn ? `${planet[1]}: ${deity[1]}` : `${planet[0]}: ${deity[0]}`}
             </span>
           </div>
         </div>

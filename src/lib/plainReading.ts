@@ -1,3 +1,4 @@
+import { isHidden } from '../data/unverifiedFeatures';
 /**
  * ============================================================================
  * आम भाषा की परत (PLAIN READING LAYER)
@@ -899,7 +900,9 @@ export function attachRankedMuhuratPlain(list: RankedPersonalMuhurat[]): RankedP
       r.allAligned
         ? [`यह दिन ${n[0]} के लिए ${total > 1 ? 'सबके' : 'आपके'} लिए अच्छा है।`, `This day suits ${total > 1 ? 'everyone' : 'you'} for ${n[1]}.`]
         : [`दिन ${n[0]} के लिए अच्छा है, पर ${total} में से ${ok} के लिए ही पूरी तरह सही बैठता है।`, `The day is good for ${n[1]}, but fully suits only ${ok} of ${total}.`],
-      [`सबका मिला-जुला अंक 100 में ${pct(r.collectiveScore)} है।`, `The combined score is ${pct(r.collectiveScore)}/100.`],
+      isHidden('own-scores')
+        ? [`${total} में से ${ok} के लिए चन्द्र और तारा दोनों अच्छे हैं।`, `Moon and star are both good for ${ok} of ${total}.`]
+        : [`सबका मिला-जुला अंक 100 में ${pct(r.collectiveScore)} है।`, `The combined score is ${pct(r.collectiveScore)}/100.`],
       r.allAligned
         ? [`${r.entry.primaryWindowRangeHi} के बीच शुरू करें।`, `Start between ${r.entry.primaryWindowRangeHi}.`]
         : ['हो सके तो सूची में इससे ऊपर वाला दिन चुनें।', 'If possible, choose a day higher in the list.']

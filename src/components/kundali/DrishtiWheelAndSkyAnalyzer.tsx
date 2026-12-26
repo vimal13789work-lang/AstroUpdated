@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -74,10 +75,11 @@ function computeSpreadCoords(
   return coords;
 }
 
-export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
+export const DrishtiWheelAndSkyAnalyzer: React.FC<{ only?: 'yuddha' }> = ({ only }) => {
   const { kundali, transitKundali } = useUserProfile();
 
-  const [activeTab, setActiveTab] = useState<ObservatoryTab>('drishti');
+  const hidePower = isHidden('graha-power') && only !== 'yuddha';
+  const [activeTab, setActiveTab] = useState<ObservatoryTab>(only ?? 'drishti');
 
   // Drishti Wheel states
   const [selectedPlanet, setSelectedPlanet] = useState<PlanetKey | null>(null);
@@ -179,8 +181,8 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
           <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
             कुल <span className="font-mono tabular-nums">{aspectsReport.totalCount}</span> दृष्टि संबंध ·{' '}
             <span className="font-mono tabular-nums">{aspectsReport.specialCount}</span> विशेष वैदिक दृष्टि ·{' '}
-            ग्रह युद्ध: <span className="font-mono tabular-nums">{powerReport.grahaYuddhaCount}</span> ·{' '}
-            समग्र ग्रह बल <span className="font-mono tabular-nums">{powerReport.overallChartPower}/100</span>
+            ग्रह युद्ध: <span className="font-mono tabular-nums">{powerReport.grahaYuddhaCount}</span>
+            {!hidePower && <> · समग्र ग्रह बल <span className="font-mono tabular-nums">{powerReport.overallChartPower}/100</span></>}
           </p>
         </div>
 
@@ -195,7 +197,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
               { id: 'sky360', labelHi: '३६०° आकाश', icon: 'public' },
               { id: 'yuddha', labelHi: 'ग्रह युद्ध व बल', icon: 'bolt' },
             ] as const
-          ).map((tab) => {
+          ).filter((tab) => (only ? tab.id === only : tab.id !== 'yuddha' || !hidePower)).map((tab) => {
             const isActive = activeTab === tab.id;
             return (
               <button
@@ -412,7 +414,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
                         opacity={isConnected ? (activeFocusPlanet ? 0.95 : 0.62) : 0.1}
                       >
                         <title>
-                          {`${asp.from.nameHi} → ${asp.to.nameHi} (${asp.aspectTypeHi}, बल ${asp.strengthPct}%)`}
+                          {`${asp.from.nameHi} → ${asp.to.nameHi} (${asp.aspectTypeHi}, अंतर ${asp.orbDeg}°)`}
                         </title>
                       </path>
                     );
@@ -567,7 +569,7 @@ export const DrishtiWheelAndSkyAnalyzer: React.FC = () => {
                           {asp.from.symbol} {asp.from.nameHi} → {asp.to.symbol} {asp.to.nameHi}
                         </span>
                         <span className="font-mono text-label-sm tabular-nums text-light-secondary dark:text-dark-secondary shrink-0">
-                          बल {asp.strengthPct}% · अंतर {asp.orbDeg}°
+                          अंतर {asp.orbDeg}°
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center gap-x-2 text-label-sm">

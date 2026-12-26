@@ -16,6 +16,8 @@ export const HIDE_LIFE_TOPICS = isHidden('life-topics');
 export interface BookCell { key: string; title: string; tone: RuleTone | null; text: string; source: string }
 export const TONE_LABEL: Record<RuleTone, readonly [string, string]> = { good: ['अच्छा', 'Good'], mixed: ['मिला-जुला', 'Mixed'], care: ['सावधानी', 'Careful'] };
 
+export const toneWord = (tone: RuleTone, isEn: boolean): string => TONE_LABEL[tone][isEn ? 1 : 0];
+
 const AREA: readonly (readonly [string, string])[] = [
   ['शरीर, स्वभाव', 'body, nature'], ['धन, परिवार', 'money, family'], ['हिम्मत, भाई-बहन', 'courage, siblings'], ['माता, घर', 'mother, home'],
   ['संतान, विद्या', 'children, learning'], ['रोग, विरोधी', 'illness, rivals'], ['विवाह', 'marriage'], ['आयु, रुकावट', 'longevity, obstacles'],

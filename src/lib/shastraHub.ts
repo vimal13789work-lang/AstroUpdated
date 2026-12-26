@@ -1,3 +1,4 @@
+import { isHidden } from '../data/unverifiedFeatures';
 /**
  * सारे शास्त्रों का एक साझा इंजन
  * ----------------------------------------------------------------------------
@@ -110,6 +111,12 @@ const pct = (n: number) => Math.round(n);
 const band = (v: number, good: number, mid: number): PlainTone => (v >= good ? 'good' : v >= mid ? 'mixed' : 'care');
 /** वही सीमाएँ, पर अंक धीरे-धीरे बदलता है: सीमा के आसपास ज़रा से फ़र्क से नतीजा नहीं उछलता */
 const soft = (v: number, good: number, mid: number): Grade => ({ tone: band(v, good, mid), value: softValue(v, good, mid) });
+/** ऐप का बनाया अंक छिपा हो तो सिर्फ़ शब्द */
+const WORDS = isHidden('own-scores');
+const doshaOrder = (a: { vataScore: number; pittaScore: number; kaphaScore: number }, isEn: boolean): string => {
+  const list = ([['वात', 'Vata', a.vataScore], ['पित्त', 'Pitta', a.pittaScore], ['कफ', 'Kapha', a.kaphaScore]] as const).map((x) => ({ name: x[isEn ? 1 : 0], v: x[2] })).sort((x, y) => y.v - x.v);
+  return WORDS ? (isEn ? `Most to least: ${list.map((x) => x.name).join(', ')}` : `ज़्यादा से कम: ${list.map((x) => x.name).join(', ')}`) : list.map((x) => `${x.name} ${x.v}%`).join(', ');
+};
 const strengthOf = (r: ShastraReports, k: PlanetKey) => pct(r.power().planetProfiles.find((p) => p.planet.key === k)?.effectivePower ?? 50);
 
 /** सवाल या पत्ते-पासे पर चलने वाले शास्त्र: उनका जवाब नहीं बदलते, कुंडली का हाल साथ रखते हैं। */
@@ -212,8 +219,8 @@ export const SHASTRAS: ShastraDef[] = [
       const a = r.numerology();
       const tone = band(a.harmonyScore, 78, 61);
       return {
-        technicalHi: `मूलांक ${a.mulank}, भाग्यांक ${a.bhagyank}, नामांक ${a.nameNumber}, मेल ${a.harmonyScore}%`,
-        technicalEn: `Driver ${a.mulank}, destiny ${a.bhagyank}, name ${a.nameNumber}, harmony ${a.harmonyScore}%`,
+        technicalHi: `मूलांक ${a.mulank}, भाग्यांक ${a.bhagyank}, नामांक ${a.nameNumber}${WORDS ? '' : `, मेल ${a.harmonyScore}%`}`,
+        technicalEn: `Driver ${a.mulank}, destiny ${a.bhagyank}, name ${a.nameNumber}${WORDS ? '' : `, harmony ${a.harmonyScore}%`}`,
         plain: say(tone,
           [`आपकी जन्म तारीख और नाम के अंक आपस में ${tone === 'good' ? 'अच्छे मिलते हैं' : tone === 'mixed' ? 'ठीक-ठाक मिलते हैं' : 'कम मिलते हैं'}।`, tone === 'care' ? 'एक काम में दो मन रह सकते हैं और फ़ैसले में देर लग सकती है।' : 'जो ठानते हैं, उसमें स्वभाव भी साथ देता है।', tone === 'care' ? 'एक समय में एक ही लक्ष्य रखें।' : 'ज़रूरी काम अपने अच्छे अंक वाली तारीख पर रखें।'],
           [`Your birth and name numbers ${tone === 'good' ? 'match well' : tone === 'mixed' ? 'match fairly' : 'match little'}.`, tone === 'care' ? 'You may feel pulled two ways and decide slowly.' : 'Your nature supports what you decide.', tone === 'care' ? 'Keep one goal at a time.' : 'Use dates of your good number for key work.']),
@@ -230,7 +237,7 @@ export const SHASTRAS: ShastraDef[] = [
       const p = pct(r.lalKitab().nekScorePct);
       const tone = band(p, 65, 45);
       return {
-        technicalHi: `नेक अंक ${p}%, चालू उम्र ${r.lalKitab().runningAge}`, technicalEn: `Nek score ${p}%, running age ${r.lalKitab().runningAge}`,
+        technicalHi: `नेक ग्रह ${r.lalKitab().nekCount}, सावधानी वाले ${r.lalKitab().badCount}, चालू उम्र ${r.lalKitab().runningAge}`, technicalEn: `Good planets ${r.lalKitab().nekCount}, careful ${r.lalKitab().badCount}, running age ${r.lalKitab().runningAge}`,
         plain: say(tone, [`इस किताब के हिसाब से आपके ग्रह ${tone === 'good' ? 'ज़्यादातर साथ दे रहे हैं' : tone === 'mixed' ? 'आधे साथ और आधे बीच के हैं' : 'अभी ज़्यादा मेहनत माँग रहे हैं'}।`, 'इसका असर हर साल उम्र के साथ बदलता है।', 'इसके पेज पर दिए सस्ते और सादे उपाय में से एक चुनकर नियम से करें।'],
           [`By this system your planets are ${tone === 'good' ? 'mostly helpful' : tone === 'mixed' ? 'half helpful' : 'asking for more effort now'}.`, 'Its effect changes each year with age.', 'Pick one simple low-cost remedy from its page and keep at it.']),
       };
@@ -259,7 +266,7 @@ export const SHASTRAS: ShastraDef[] = [
       const a = r.ayur();
       const top = Math.max(a.vataScore, a.pittaScore, a.kaphaScore);
       return {
-        technicalHi: `वात ${a.vataScore}%, पित्त ${a.pittaScore}%, कफ ${a.kaphaScore}%`, technicalEn: `Vata ${a.vataScore}%, Pitta ${a.pittaScore}%, Kapha ${a.kaphaScore}%`,
+        technicalHi: doshaOrder(a, false), technicalEn: doshaOrder(a, true),
         plain: say(top <= 45 ? 'good' : 'mixed', [`आपके शरीर का स्वभाव ‘${a.dominantDoshaHi.split(' (')[0]}’ की तरफ़ माना जाता है।`, top <= 45 ? 'तीनों तत्व काफ़ी बराबर हैं।' : 'एक तत्व ज़्यादा है, इसलिए खाने और नींद का ध्यान ज़्यादा काम आएगा।', 'समय पर खाएँ और सोएँ; तकलीफ़ हो तो डॉक्टर को दिखाएँ।'],
           ['Your body type leans to one of the three classic types.', top <= 45 ? 'The three are fairly even.' : 'One is stronger, so regular food and sleep help more.', 'Eat and sleep on time; see a doctor if unwell.']),
       };
@@ -400,8 +407,8 @@ export const SHASTRAS: ShastraDef[] = [
       const twelfth = c.kundali.planets.filter((p) => p.house === 12).map((p) => p.nameHi);
       const tone = band(s, 62, 42);
       return {
-        technicalHi: `चन्द्र भाव ${moon.house} (${moon.rashiNameHi}) में, बल ${s}%; भाव 12 में ${twelfth.join(', ') || 'कोई ग्रह नहीं'}`,
-        technicalEn: `Moon in house ${moon.house} (${moon.rashiNameHi}), strength ${s}%; house 12: ${twelfth.join(', ') || 'empty'}`,
+        technicalHi: `चन्द्र भाव ${moon.house} (${moon.rashiNameHi}) में${WORDS ? '' : `, बल ${s}%`}; भाव 12 में ${twelfth.join(', ') || 'कोई ग्रह नहीं'}`,
+        technicalEn: `Moon in house ${moon.house} (${moon.rashiNameHi})${WORDS ? '' : `, strength ${s}%`}; house 12: ${twelfth.join(', ') || 'empty'}`,
         plain: say(tone, [`सपनों का ग्रह चन्द्र माना जाता है, और आपका चन्द्र ${tone === 'good' ? 'मज़बूत' : tone === 'mixed' ? 'बीच का' : 'कमज़ोर'} है।`, tone === 'good' ? 'सपने साफ़ याद रह सकते हैं।' : 'सपनों में दिन की चिंता ज़्यादा दिख सकती है।', 'सपना लिखकर उसका मतलब पेज पर देखें; उससे डरें नहीं।'],
           [`The Moon rules dreams, and yours is ${tone === 'good' ? 'strong' : tone === 'mixed' ? 'medium' : 'weak'}.`, tone === 'good' ? 'You may remember dreams clearly.' : 'Daily worries may show up in dreams.', 'Note the dream and read its meaning; do not fear it.']),
       };

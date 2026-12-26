@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import { BOOK_REPORT, HIDE_LIFE_TOPICS, houseCells, nakshatraCell, planetCells, yutiCells } from '../../lib/bookReport';
 import { BookCells } from './BookCells';
 import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
@@ -1682,8 +1683,8 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
           </h2>
           <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
             {isEn
-              ? `Nek Balance: ${lalKitabDeep.nekScorePct}% (${lalKitabDeep.nekCount} Nek · ${lalKitabDeep.badCount} Needs Upaay)`
-              : `नेक संतुलन: ${lalKitabDeep.nekScorePct}% (${lalKitabDeep.nekCount} नेक · ${lalKitabDeep.badCount} उपाय योग्य)`}
+              ? `${isHidden('own-scores') ? '' : `Nek Balance: ${lalKitabDeep.nekScorePct}% `}(${lalKitabDeep.nekCount} Nek · ${lalKitabDeep.badCount} Needs Upaay)`
+              : `${isHidden('own-scores') ? '' : `नेक संतुलन: ${lalKitabDeep.nekScorePct}% `}(${lalKitabDeep.nekCount} नेक · ${lalKitabDeep.badCount} उपाय योग्य)`}
           </span>
         </header>
 

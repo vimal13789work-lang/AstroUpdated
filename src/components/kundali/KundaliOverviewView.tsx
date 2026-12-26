@@ -452,12 +452,14 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
             </dl>
           </div>
 
+          {!isHidden('element-guna') && (
           <div className="pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm">
             <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Pancha-Tattva Elemental Balance' : 'पंचतत्व ग्रह संतुलन'}
             </h3>
             <ElementalDonutSvg kundali={kundali} useEnglish={isEn} />
           </div>
+          )}
         </article>
 
         {/* 360° Sidereal Sky Rashi Chakra */}

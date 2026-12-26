@@ -865,11 +865,11 @@ export function calculateVedicKundali(params: {
       BaladiAvastha,
       { hi: string; en: string; pct: number }
     > = {
-      bala: { hi: 'बाल्यावस्था (25%)', en: 'Infant (25%)', pct: 25 },
-      kumara: { hi: 'कुमारावस्था (50%)', en: 'Adolescent (50%)', pct: 50 },
-      yuva: { hi: 'युवावस्था (100%)', en: 'Prime Youth (100%)', pct: 100 },
-      vriddha: { hi: 'वृद्धावस्था (15%)', en: 'Elder (15%)', pct: 15 },
-      mrita: { hi: 'मृतावस्था (5%)', en: 'Dormant (5%)', pct: 5 },
+      bala: { hi: 'बाल (चौथाई फल)', en: 'Infant (quarter result)', pct: 25 },
+      kumara: { hi: 'कुमार (आधा फल)', en: 'Youthful (half result)', pct: 50 },
+      yuva: { hi: 'युवा (पूरा फल)', en: 'Adolescent (full result)', pct: 100 },
+      vriddha: { hi: 'वृद्ध (बहुत कम फल)', en: 'Old (negligible result)', pct: 15 },
+      mrita: { hi: 'मृत (फल नहीं)', en: 'Dead state (no result)', pct: 5 },
     };
     const avMeta = AVASTHA_META[baladiAvastha];
 

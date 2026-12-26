@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { formatDigits } from '../../lib/numeralUtils';
@@ -7,6 +8,8 @@ export interface SmallResultPillProps {
   percentage: number;
   /** Shown in place of the percentage when the result is a rule-based verdict, not a measured score. */
   valueText?: string;
+  /** प्रतिशत गिनती से आया है (जैसे 36 में से गुण), ऐप का बनाया अंक नहीं */
+  measured?: boolean;
   /** Label text (defaults to 'अनुकूलता' in Hindi, 'Favorability' in English). */
   label?: string;
   /** Tone category. Inferred from percentage if omitted. */
@@ -43,15 +46,16 @@ function resolveCalculationReason(tone: 'good' | 'mixed' | 'caution' | 'neutral'
  */
 export const SmallResultPill: React.FC<SmallResultPillProps> = ({
   percentage,
-  valueText,
+  valueText: givenText,
+  measured = false,
   label,
   tone: propTone,
   calculationReasonHi,
   calculationReasonEn,
-  calculationFormula,
+  calculationFormula: givenFormula,
   contextTitleHi,
   contextTitleEn,
-  showProgressBar = true,
+  showProgressBar: wantBar = true,
   size = 'sm',
   className = '',
 }) => {
@@ -65,6 +69,12 @@ export const SmallResultPill: React.FC<SmallResultPillProps> = ({
     propTone ??
     (percentage >= 78 ? 'good' : percentage <= 60 ? 'caution' : 'mixed');
 
+  const wordOnly = !measured && isHidden('own-scores');
+  const WORD = { good: ['अच्छा', 'Good'], mixed: ['मिला-जुला', 'Mixed'], caution: ['सावधानी', 'Careful'], neutral: ['सामान्य', 'Neutral'] } as const;
+  const valueText = givenText ?? (wordOnly ? WORD[tone][isEn ? 1 : 0] : undefined);
+  const calculationFormula = wordOnly ? undefined : givenFormula;
+
+  const showProgressBar = wantBar && !wordOnly;
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);

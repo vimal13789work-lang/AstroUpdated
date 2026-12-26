@@ -1456,8 +1456,8 @@ export function renderLalKitabFullPage(
       ? 'Plain-Spoken Layman General Life Narration & Lal Kitab Overall Verdict'
       : 'सरल जीवन-सार (Layman Narration) एवं लाल किताब समग्र निष्कर्ष',
     isEn
-      ? `Nek Balance: ${lk.nekScorePct}% (${lk.nekCount} Nek · ${lk.badCount} Needs Upaay)`
-      : `नेक संतुलन: ${lk.nekScorePct}% (${lk.nekCount} नेक · ${lk.badCount} उपाय योग्य)`
+      ? `${isHidden('own-scores') ? '' : `Nek Balance: ${lk.nekScorePct}% `}(${lk.nekCount} Nek · ${lk.badCount} Needs Upaay)`
+      : `${isHidden('own-scores') ? '' : `नेक संतुलन: ${lk.nekScorePct}% `}(${lk.nekCount} नेक · ${lk.badCount} उपाय योग्य)`
   );
 
   // General Life Story Banner
