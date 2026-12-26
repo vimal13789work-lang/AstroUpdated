@@ -441,11 +441,9 @@ export function buildFestivalGreetingText(
     `${eyebrow}`,
     '',
     `तिथि: ${event.dateStrHi} (${event.weekdayHi}) · ${event.tithiFullHi}`,
-    `आराध्य: ${event.deityHi} · नगर: ${cityNameHi}`,
+    `${event.deityHi ? `आराध्य: ${event.deityHi} · ` : ''}नगर: ${cityNameHi}`,
     `सूर्योदय: ${event.sunriseHi}${event.tithiEndHi ? ` · तिथि अंत: ${event.tithiEndHi}` : ''}`,
-    '',
-    event.descriptionHi,
-    `व्रत व पूजन संकेत: ${event.observanceNoteHi}`,
+    ...(event.descriptionHi ? ['', event.descriptionHi, `व्रत व पूजन संकेत: ${event.observanceNoteHi}`] : []),
   ];
   if (senderName && senderName.trim()) {
     lines.push('', `सस्नेह शुभकामनाएँ — ${senderName.trim()}`);
@@ -1206,6 +1204,11 @@ export async function renderVisualShareCardDataUrl(
       224
     );
 
+    // महत्व और विधि के डिब्बे न हों तो बाकी कार्ड बीच में
+    const short = !ev.descriptionHi;
+    ctx.save();
+    if (short) ctx.translate(0, 180);
+
     // Hero Greeting Card
     const heroY = 248;
     const heroH = 296;
@@ -1273,9 +1276,9 @@ export async function renderVisualShareCardDataUrl(
         subColor: p.accent,
       },
       {
-        label: 'प्रमुख आराध्य',
-        value: ev.deityHi,
-        sub: isEk ? 'वैष्णव पावन व्रत' : ev.categoryLabelHi,
+        label: ev.deityHi ? 'प्रमुख आराध्य' : 'दिन',
+        value: ev.deityHi || ev.weekdayHi,
+        sub: ev.categoryLabelHi,
         subColor: p.gold,
       },
       {
@@ -1308,54 +1311,56 @@ export async function renderVisualShareCardDataUrl(
       ctx.fillText(truncateLine(ctx, cell.sub, metaColW - 40), cx + 20, metaY + 106);
     });
 
-    // Spiritual Significance Box
-    const descY = 720;
-    const descH = 198;
-    drawRoundedRect(ctx, 80, descY, width - 160, descH, 14);
-    ctx.fillStyle = p.surface;
-    ctx.fill();
-    ctx.strokeStyle = p.border;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    if (ev.descriptionHi) {
+      // Spiritual Significance Box
+      const descY = 720;
+      const descH = 198;
+      drawRoundedRect(ctx, 80, descY, width - 160, descH, 14);
+      ctx.fillStyle = p.surface;
+      ctx.fill();
+      ctx.strokeStyle = p.border;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
 
-    ctx.fillStyle = p.accent;
-    ctx.font = `600 22px ${FONT_SANS}`;
-    ctx.fillText(isEk ? 'एकादशी व्रत का पावन महत्व' : 'पर्व एवं तिथि का महत्व', 112, descY + 46);
+      ctx.fillStyle = p.accent;
+      ctx.font = `600 22px ${FONT_SANS}`;
+      ctx.fillText(isEk ? 'एकादशी व्रत का पावन महत्व' : 'पर्व एवं तिथि का महत्व', 112, descY + 46);
 
-    ctx.fillStyle = p.ink;
-    ctx.font = '400 24px "Noto Sans Devanagari", sans-serif';
-    const descLines = wrapTextLines(ctx, ev.descriptionHi, width - 240, 3);
-    descLines.forEach((ln, idx) => {
-      ctx.fillText(ln, 120, descY + 90 + idx * 38);
-    });
+      ctx.fillStyle = p.ink;
+      ctx.font = '400 24px "Noto Sans Devanagari", sans-serif';
+      const descLines = wrapTextLines(ctx, ev.descriptionHi, width - 240, 3);
+      descLines.forEach((ln, idx) => {
+        ctx.fillText(ln, 120, descY + 90 + idx * 38);
+      });
 
-    // Observance & Parana Guidance Box
-    const obsY = 942;
-    const obsH = 178;
-    drawRoundedRect(ctx, 80, obsY, width - 160, obsH, 14);
-    ctx.fillStyle = p.linen;
-    ctx.fill();
-    ctx.strokeStyle = p.border;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+      // Observance & Parana Guidance Box
+      const obsY = 942;
+      const obsH = 178;
+      drawRoundedRect(ctx, 80, obsY, width - 160, obsH, 14);
+      ctx.fillStyle = p.linen;
+      ctx.fill();
+      ctx.strokeStyle = p.border;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
 
-    ctx.fillStyle = p.gold;
-    ctx.font = '600 22px "Noto Sans Devanagari", sans-serif';
-    ctx.fillText(
-      isEk ? 'व्रत विधि, तुलसी अर्चना एवं पारण संकेत' : 'पूजन विधि एवं शुभ संकल्प',
-      112,
-      obsY + 44
-    );
+      ctx.fillStyle = p.gold;
+      ctx.font = '600 22px "Noto Sans Devanagari", sans-serif';
+      ctx.fillText(
+        isEk ? 'व्रत विधि, तुलसी अर्चना एवं पारण संकेत' : 'पूजन विधि एवं शुभ संकल्प',
+        112,
+        obsY + 44
+      );
 
-    ctx.fillStyle = p.ink;
-    ctx.font = '400 23px "Noto Sans Devanagari", sans-serif';
-    const obsLines = wrapTextLines(ctx, ev.observanceNoteHi, width - 224, 3);
-    obsLines.forEach((ln, idx) => {
-      ctx.fillText(ln, 112, obsY + 86 + idx * 36);
-    });
+      ctx.fillStyle = p.ink;
+      ctx.font = '400 23px "Noto Sans Devanagari", sans-serif';
+      const obsLines = wrapTextLines(ctx, ev.observanceNoteHi, width - 224, 3);
+      obsLines.forEach((ln, idx) => {
+        ctx.fillText(ln, 112, obsY + 86 + idx * 36);
+      });
+    }
 
     // Blessing / Sender Signature Strip
-    const sigY = 1144;
+    const sigY = short ? 730 : 1144;
     const sigH = 84;
     drawRoundedRect(ctx, 80, sigY, width - 160, sigH, 12);
     ctx.fillStyle = p.surface;
@@ -1372,6 +1377,7 @@ export async function renderVisualShareCardDataUrl(
     const fittedSig = truncateLine(ctx, sigText, width - 224);
     const sigW = ctx.measureText(fittedSig).width;
     ctx.fillText(fittedSig, (width - sigW) / 2, sigY + 52);
+    ctx.restore();
   } else if (options.mode === 'guna-milan' && options.gunaMilan) {
     const report = options.gunaMilan;
     const p1 = report.person1;

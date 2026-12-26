@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { isHidden } from '../../data/unverifiedFeatures';
 import { PanchangData } from '../../lib/vedicPanchang';
 import { AppLanguageMode } from '../../lib/i18n';
 import { formatDateParam } from '../../lib/appRouter';
@@ -14,11 +15,14 @@ import {
 interface VratRemindersViewProps {
   panchang: PanchangData;
   languageMode: AppLanguageMode;
+  /** true: व्रत की विधि, सामग्री और मंत्र (सिर्फ़ पॉपअप) */
+  showGuide?: boolean;
 }
 
 export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
   panchang,
   languageMode,
+  showGuide = !isHidden('vrat-guide'),
 }) => {
   const isEn = languageMode === 'en';
 
@@ -126,10 +130,10 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
       {/* Main 12-Column Grid */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Vrat Selector & Logs (4 cols) */}
-        <div className="lg:col-span-4 flex flex-col gap-4">
+        <div className={`${showGuide ? 'lg:col-span-4' : 'lg:col-span-12'} flex flex-col gap-4`}>
           <div className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 flex flex-col gap-3">
             <h3 className="font-title text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
-              {isEn ? 'Select Vrat & Fasting Guide' : 'व्रत एवं उपवास मार्गदर्शिका'}
+              {isEn ? 'Select a fast' : 'व्रत चुनें'}
             </h3>
             <div className="flex flex-col gap-2">
               {VRAT_DEFINITIONS.map((vrat) => {
@@ -242,7 +246,7 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
         </div>
 
         {/* Right Details & Guidelines (8 cols) */}
-        <div className="lg:col-span-8 flex flex-col gap-5">
+        {showGuide && <div className="lg:col-span-8 flex flex-col gap-5">
           <article className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-6 flex flex-col gap-5">
             <header className="border-b border-light-outline-variant dark:border-dark-outline-variant pb-4">
               <div className="text-xs font-semibold text-light-secondary dark:text-dark-secondary">
@@ -323,7 +327,7 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
               </div>
             </div>
           </article>
-        </div>
+        </div>}
       </section>
     </div>
   );

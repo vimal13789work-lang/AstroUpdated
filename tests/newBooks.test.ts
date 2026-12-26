@@ -34,4 +34,4 @@ test('Routine is open again and each line has its verse', () => {
   assert.doesNotMatch(JSON.stringify(['वसंत', 'ग्रीष्म', 'वर्षा', 'शरद', 'हेमंत', 'शिशिर'].map(resolveRitucharya)), /मांस|शराब|मद्य|meat|wine|alcohol/i);
 });
 
-test('The unverified list has 61 closed items', () => assert.equal(HIDDEN_IDS_FOR_TEST.length, 61));
+test('The unverified list has 63 closed items', () => assert.equal(HIDDEN_IDS_FOR_TEST.length, 63));

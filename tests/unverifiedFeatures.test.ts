@@ -4,7 +4,11 @@ import { buildMuhuratIcsContent, planBestUpcomingMuhurats } from '../src/lib/muh
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { INDIAN_CITIES } from '../src/data/indianCities';
-import { UNVERIFIED_FEATURES, isHidden, isHomeBlockHidden } from '../src/data/unverifiedFeatures';
+import { PENDING_WORK, UNVERIFIED_FEATURES, isHidden, isHomeBlockHidden } from '../src/data/unverifiedFeatures';
+import { getUpcomingVedicFestivals } from '../src/lib/vedicFestivals';
+import { buildFestivalsIcsContent } from '../src/lib/icsExporter';
+import { buildFestivalGreetingText } from '../src/lib/visualShareCard';
+import { computeUpcomingVratParanaList } from '../src/lib/vratParanaCalculator';
 import { gocharFrom, gocharToday } from '../src/lib/bookRules';
 import { DEFAULT_ROUTE_STATE, parseLocationToRoute, withoutHiddenViews } from '../src/lib/appRouter';
 import { KUNDALI_REPORT_PAGES } from '../src/lib/kundaliFullPdfExtraPages';
@@ -73,4 +77,20 @@ test('Results show words, not invented scores; the weekday deity follows Parasha
   const best = planBestUpcomingMuhurats({ startDate: new Date(2026, 11, 26), city: INDIAN_CITIES[0], kundali: k, category: 'vyapar' })[0];
   assert.ok(!/Score|स्कोर/.test(buildMuhuratIcsContent(best, 'vyapar', false) + buildMuhuratIcsContent(best, 'vyapar', true)));
   assert.deepEqual(WEEKDAY_DEITY.map((d) => d.deity[1]), ['Agni', 'Varuna (water)', 'Kartikeya', 'Vishnu', 'Indra', 'Indrani (Shachi)', 'Brahma']);
+});
+
+test('Festival and fast texts without a book show only in the popup; dates stay', () => {
+  const city = INDIAN_CITIES[0];
+  const from = new Date(2026, 11, 26);
+  const shown = getUpcomingVedicFestivals(from, city, 60);
+  const own = getUpcomingVedicFestivals(from, city, 60, true);
+  assert.ok(shown.length > 5);
+  assert.deepEqual(shown.map((e) => [e.titleHi, e.dateStrHi]), own.map((e) => [e.titleHi, e.dateStrHi]));
+  assert.ok(own.every((e) => e.deityHi && e.descriptionHi && e.observanceNoteHi));
+  const out = buildFestivalsIcsContent(shown, city.nameHi) + shown.map((e) => buildFestivalGreetingText(e, city.nameHi)).join('');
+  assert.doesNotMatch(out, /आराध्य|संकेत|undefined/);
+  const parana = computeUpcomingVratParanaList(from, city, 40);
+  assert.ok(parana.length > 2 && parana.every((e) => !e.mantraHi && !e.paranaFoodHi && e.paranaWindowHi));
+  assert.ok(computeUpcomingVratParanaList(from, city, 40, true).every((e) => e.mantraHi && e.paranaFoodHi));
+  assert.ok(PENDING_WORK.every((x) => x.hi && x.en && x.whyHi && x.whyEn && x.needHi && x.needEn));
 });

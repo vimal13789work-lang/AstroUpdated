@@ -1,5 +1,6 @@
 import { CityLocation } from '../data/indianCities';
 import { type EkadashiSchool, getPanchangRuleset } from './jyotishCore';
+import { isHidden } from '../data/unverifiedFeatures';
 import { getUpcomingVedicFestivals } from './vedicFestivals';
 import {
   calculateVedicPanchang,
@@ -49,7 +50,9 @@ function addDays(base: Date, days: number): Date {
 export function computeUpcomingVratParanaList(
   startDate: Date,
   city: CityLocation,
-  lookaheadDays = 60
+  lookaheadDays = 60,
+  /** true: ऐप के लिखे देवता, मंत्र और पारण का भोजन भी (सिर्फ़ पॉपअप) */
+  ownTexts = !isHidden('vrat-guide')
 ): VratParanaEntry[] {
   const events = getUpcomingVedicFestivals(startDate, city, lookaheadDays);
   const results: VratParanaEntry[] = [];
@@ -237,7 +240,13 @@ export function computeUpcomingVratParanaList(
     }
   }
 
-  return results;
+  if (ownTexts) return results;
+  return results.map((e) => ({
+    ...e,
+    deityHi: '', mantraHi: '', paranaFoodHi: '', paranaFoodEn: '',
+    // प्रदोष की वेला समय है; बाकी दो में ऐप की बताई पूजा थी
+    ...(e.kind === 'pradosh' ? {} : { pujaWindowHi: '', pujaWindowEn: '' }),
+  }));
 }
 
 function pad2(n: number): string {
@@ -264,7 +273,7 @@ export function buildVratParanaIcs(entry: VratParanaEntry, cityName: string): st
     `DTSTART;VALUE=DATE:${vratStart}`,
     `DTEND;VALUE=DATE:${vratEnd}`,
     `SUMMARY:${entry.titleHi} (${cityName})`,
-    `DESCRIPTION:${entry.pujaWindowHi} | ${entry.mantraHi}`,
+    `DESCRIPTION:${[entry.pujaWindowHi, entry.mantraHi].filter(Boolean).join(' | ') || entry.tithiNameHi}`,
     'END:VEVENT',
     'BEGIN:VEVENT',
     `UID:parana-${entry.id}-${vratEnd}@astropi.local`,
@@ -272,7 +281,7 @@ export function buildVratParanaIcs(entry: VratParanaEntry, cityName: string): st
     `DTSTART;VALUE=DATE:${vratEnd}`,
     `DTEND;VALUE=DATE:${paranaEnd}`,
     `SUMMARY:पारण: ${entry.titleHi} (${entry.paranaWindowHi})`,
-    `DESCRIPTION:${entry.paranaFoodHi}${entry.harivasaraNoteHi ? ' ' + entry.harivasaraNoteHi : ''}`,
+    `DESCRIPTION:${[entry.paranaFoodHi, entry.harivasaraNoteHi].filter(Boolean).join(' ') || entry.paranaWindowHi}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n');

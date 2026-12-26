@@ -118,7 +118,7 @@ export const VratParanaCalculatorView: React.FC<VratParanaCalculatorViewProps> =
             <header className="flex items-start justify-between gap-3 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
               <div>
                 <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                  {entry.tithiNameHi} · {entry.deityHi}
+                  {[entry.tithiNameHi, entry.deityHi].filter(Boolean).join(' · ')}
                 </div>
                 <h3 className="font-headline text-xl font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5">
                   {entry.titleHi}
@@ -163,6 +163,7 @@ export const VratParanaCalculatorView: React.FC<VratParanaCalculatorViewProps> =
                 </div>
               </div>
 
+              {entry.pujaWindowHi && (
               <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
                 <div className="font-bold text-amber-800 dark:text-amber-200">
                   {isEn ? 'Sacred Puja Timing' : 'विशेष पूजन काल'}
@@ -171,6 +172,7 @@ export const VratParanaCalculatorView: React.FC<VratParanaCalculatorViewProps> =
                   {isEn ? entry.pujaWindowEn : entry.pujaWindowHi}
                 </div>
               </div>
+              )}
             </div>
 
             {/* Ekadashi Exact Tithi & Harivasara Details */}
@@ -200,6 +202,7 @@ export const VratParanaCalculatorView: React.FC<VratParanaCalculatorViewProps> =
               </div>
             )}
 
+            {entry.mantraHi && (
             <footer className="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
               <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isEn ? entry.paranaFoodEn : entry.paranaFoodHi}
@@ -208,6 +211,7 @@ export const VratParanaCalculatorView: React.FC<VratParanaCalculatorViewProps> =
                 {entry.mantraHi}
               </span>
             </footer>
+            )}
           </article>
         ))}
       </section>

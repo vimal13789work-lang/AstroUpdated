@@ -17,7 +17,8 @@ export type UnverifiedId =
   | 'choghadiya' | 'amrit-kaal' | 'instant-advisor' | 'hanuman-jyotish' | 'khala-yoga'
   | 'guhya-own' | 'dream-own' | 'vastu-lagna' | 'yantra-mudra'
   | 'body-chart' | 'number-extra' | 'sky-advice'
-  | 'lk-own' | 'av-moon' | 'prashna-days';
+  | 'lk-own' | 'av-moon' | 'prashna-days'
+  | 'festival-texts' | 'vrat-guide';
 
 export interface UnverifiedFeature {
   id: UnverifiedId;
@@ -239,6 +240,12 @@ export const UNVERIFIED_FEATURES: UnverifiedFeature[] = [
   f('yantra-mudra', 'other', 'यन्त्र और मुद्रा के लाभ', 'Yantra and mudra benefits',
     'यन्त्रों और हाथ की मुद्राओं के लाभ और समय किसी ग्रंथ से मिलाए नहीं गए।', 'The benefits and timings of the yantras and hand mudras have not been matched with a text.',
     'यन्त्र और हस्त-मुद्रा के ग्रंथ', 'Texts on yantras and hand mudras'),
+  f('festival-texts', 'daily', 'त्योहारों का महत्व और पूजा के सुझाव', 'Festival meanings and puja tips',
+    'हर त्योहार, एकादशी और संक्रांति का महत्व, देवता और पूजा का सुझाव ऐप के लिखे हैं, किसी ग्रंथ से मिलाए नहीं गए।', 'The meaning, deity and puja tip for each festival, Ekadashi and Sankranti are written by the app and were not matched with a text.',
+    'धर्मसिन्धु, निर्णयसिन्धु या व्रतराज', 'Dharmasindhu, Nirnayasindhu or Vrataraja'),
+  f('vrat-guide', 'daily', 'व्रत की विधि, सामग्री और मंत्र', 'Fast rules, puja items and mantras',
+    'एकादशी, प्रदोष, संकष्टी और पूर्णिमा व्रत का फल, नियम, सामग्री, मंत्र और पारण का भोजन किसी ग्रंथ से मिलाए नहीं गए।', 'The benefits, rules, puja items, mantras and fast-breaking food for Ekadashi, Pradosh, Sankashti and Purnima were not matched with a text.',
+    'व्रतराज या धर्मसिन्धु, श्लोक सहित', 'Vrataraja or Dharmasindhu, with verses'),
 ];
 
 const BY_ID = new Map(UNVERIFIED_FEATURES.map((x) => [x.id, x]));
@@ -290,4 +297,28 @@ export const isDreamHidden = via(DREAM);
 export const isGuhyaHidden = via(GUHYA);
 export const isDoshaHidden = via(DOSHA);
 export const isSynthTabHidden = via(SYNTH_TAB);
+
+/** वे काम जो अभी बाकी हैं: चीज़ ऐप में चल रही है, पर किताब से मिलान नहीं हुआ। काम पूरा हो तो पंक्ति हटा दें। */
+export interface PendingWork { id: string; hi: string; en: string; whyHi: string; whyEn: string; needHi: string; needEn: string }
+export const PENDING_WORK: PendingWork[] = [
+  {
+    id: 'festival-days', hi: 'त्योहार और व्रत की तारीख का नियम', en: 'Rule for festival and fast dates',
+    whyHi: 'तिथि पंचांग से गिनी जाती है। पर कौन सा त्योहार सुबह, दोपहर, शाम या आधी रात की तिथि से मने, यह नियम किताब से नहीं मिलाया। तारीखें ऐप में दिख रही हैं।',
+    whyEn: 'The tithi is calculated, but whether a festival goes by the tithi at sunrise, noon, dusk or midnight was not matched with a book. The dates are showing in the app.',
+    needHi: 'धर्मसिन्धु या निर्णयसिन्धु', needEn: 'Dharmasindhu or Nirnayasindhu',
+  },
+  {
+    id: 'parana', hi: 'एकादशी, प्रदोष और पूर्णिमा का पूजा और पारण समय', en: 'Puja and fast-breaking times for Ekadashi, Pradosh and Purnima',
+    whyHi: 'हरिवासर, दशमी वेध और पारण की सीमा का श्लोक ऐप में दर्ज नहीं है। समय ऐप में दिख रहे हैं।',
+    whyEn: 'No verse is recorded for Harivasara, Dashami vedha and the limits for breaking the fast. The times are showing in the app.',
+    needHi: 'धर्मसिन्धु या निर्णयसिन्धु का एकादशी प्रकरण', needEn: 'The Ekadashi section of Dharmasindhu or Nirnayasindhu',
+  },
+  {
+    id: 'ai-answers', hi: 'ज्योतिषी चैट और AI के जवाब', en: 'Astrologer chat and AI answers',
+    whyHi: 'AI अपने शब्दों में लिखता है, इसलिए हर वाक्य किताब का हो यह पक्का नहीं। चैट के तैयार सवाल मंत्र, उपाय और अच्छे महीने भी पूछते हैं। चैट ऐप में चल रही है।',
+    whyEn: 'The AI writes in its own words, so not every line is sure to come from a book. The ready questions also ask for mantras, remedies and best months. The chat is working in the app.',
+    needHi: 'आपका फ़ैसला: चैट ऐसे ही रहे, सिर्फ़ किताब वाले नियम बोले, या बंद हो', needEn: 'Your decision: keep the chat, limit it to book rules, or switch it off',
+  },
+];
+
 export const HIDDEN_IDS_FOR_TEST = UNVERIFIED_FEATURES.filter((x) => !x.approved).map((x) => x.id);

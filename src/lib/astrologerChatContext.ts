@@ -13,6 +13,7 @@
  * - Active Yogas, Doshas, Gochar transits, and Today's Panchang
  */
 
+import { isHidden } from '../data/unverifiedFeatures';
 import {
   analyzeLagnaFunctionalNature,
   calculateFullShadbala,
@@ -195,7 +196,7 @@ export function buildAstrologerChartContext(params: {
       ? nextThree
           .map(
             (tr) =>
-              `${tr.level === 'antardasha' ? 'AD' : 'PD'} ${getPlanetNameEn(tr.fromPlanet.key)}->${getPlanetNameEn(tr.toPlanet.key)} on ${tr.transitionDateStrEn} (${tr.severityLabelEn}, Mantra: ${tr.remedy.mantraTranslit})`
+              `${tr.level === 'antardasha' ? 'AD' : 'PD'} ${getPlanetNameEn(tr.fromPlanet.key)}->${getPlanetNameEn(tr.toPlanet.key)} on ${tr.transitionDateStrEn} (${tr.severityLabelEn}${isHidden('sandhi-remedies') ? '' : `, Mantra: ${tr.remedy.mantraTranslit}`})`
           )
           .join(' | ')
       : 'Steady mid-period flow';
@@ -218,7 +219,7 @@ export function buildAstrologerChartContext(params: {
     .slice(-2)
     .map((m) => `${m.labelEn} (${m.score}/100)`)
     .join(', ');
-  const roadmapSummary = `Peak Months: ${top2Months} | Caution Months: ${caution2Months}`;
+  const roadmapSummary = isHidden('own-scores') ? '' : `Peak Months: ${top2Months} | Caution Months: ${caution2Months}`;
 
   const yogasSummary =
     yogasReport.activeAuspicious.length > 0
@@ -270,7 +271,7 @@ export function buildAstrologerChartContext(params: {
     .slice(0, 3)
     .map((c) => `${c.planetEn} (${c.itemsEn})`)
     .join('; ');
-  const lalKitabSummary = `Nek Score: ${lkDeep.nekScorePct}% (${lkDeep.nekCount} Nek, ${lkDeep.mixedCount} Mixed, ${lkDeep.badCount} Needs Upaay); 35-Yr Cycle: ${lkDeep.activeCycle35.planetEn}; Do NOT Donate: ${doNotDonateList || 'Standard caution'}; Top Upaay: ${lkDeep.overallLaymanVerdict.lalKitabRemedyEn}`;
+  const lalKitabSummary = `${isHidden('own-scores') ? '' : `Nek Score: ${lkDeep.nekScorePct}% `}(${lkDeep.nekCount} Nek, ${lkDeep.mixedCount} Mixed, ${lkDeep.badCount} Needs Upaay); 35-Yr Cycle: ${lkDeep.activeCycle35.planetEn}; Do NOT Donate: ${doNotDonateList || 'Standard caution'}; Top Upaay: ${lkDeep.overallLaymanVerdict.lalKitabRemedyEn}`;
   const lalKitabVarshaphalSummary = `Running Age ${lkDeep.runningAge}: ${lkDeep.varshaphalShifts
     .map((s) => `${PLANET_EN[s.planet.key]} H${s.natalHouse}->H${s.annualHouse}(${s.annualVerdict})`)
     .join(', ')}`;

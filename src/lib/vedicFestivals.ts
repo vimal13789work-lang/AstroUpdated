@@ -1,3 +1,4 @@
+import { isHidden } from '../data/unverifiedFeatures';
 import { MIN, buildTithiSpans, observedDay, type Kaal, type ObservanceDay, type TithiSpan } from './observance';
 import { CityLocation } from '../data/indianCities';
 import { cityAtLocal } from './cityTime';
@@ -954,7 +955,9 @@ function buildEvents(
 export function getUpcomingVedicFestivals(
   startDate: Date,
   city: CityLocation,
-  days = 30
+  days = 30,
+  /** true: ऐप के लिखे महत्व और पूजा-सुझाव भी (सिर्फ़ पॉपअप के लिए) */
+  ownTexts = !isHidden('festival-texts')
 ): UpcomingVedicEvent[] {
   const y = startDate.getFullYear();
   const m = startDate.getMonth();
@@ -1028,5 +1031,6 @@ export function getUpcomingVedicFestivals(
     if (n === 15) add(on('udaya'), isShukla ? 'purnima' : 'amavasya', month, span);
   }
 
-  return found.sort((a, b) => a.index - b.index).flatMap((f) => f.events);
+  const events = found.sort((a, b) => a.index - b.index).flatMap((f) => f.events);
+  return ownTexts ? events : events.map((e) => ({ ...e, deityHi: '', descriptionHi: '', observanceNoteHi: '' }));
 }

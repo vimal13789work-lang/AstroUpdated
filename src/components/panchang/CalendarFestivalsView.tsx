@@ -606,11 +606,13 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
                       {ev.titleHi}
                     </h3>
                     <div className="text-xs text-light-secondary dark:text-dark-secondary">
-                      {ev.tithiFullHi} · {pickLang(languageMode, 'आराध्य:', 'Deity:')} {ev.deityHi}
+                      {ev.tithiFullHi}{ev.deityHi && ` · ${pickLang(languageMode, 'आराध्य:', 'Deity:')} ${ev.deityHi}`}
                     </div>
-                    <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-                      {ev.descriptionHi}
-                    </p>
+                    {ev.descriptionHi && (
+                      <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+                        {ev.descriptionHi}
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap sm:flex-col items-center sm:items-end gap-2 shrink-0">

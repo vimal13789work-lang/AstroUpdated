@@ -1491,6 +1491,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
                 {chartContext.nextTransitionSummary}
               </p>
             </div>
+            {chartContext.roadmapSummary && (
             <div>
               <span className="font-semibold text-light-primary dark:text-dark-primary block">
                 {isEn ? '12-Month Peak vs. Caution' : 'आगामी १२ माह के श्रेष्ठ व सावधानी काल'}
@@ -1499,6 +1500,7 @@ export const AstrologerChatPanel: React.FC<AstrologerChatPanelProps> = ({
                 {chartContext.roadmapSummary}
               </p>
             </div>
+            )}
             <div className="sm:col-span-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 pt-2">
               <span className="font-semibold text-amber-900 dark:text-amber-300 block">
                 {isEn ? 'Lal Kitab Balance, Varshaphal & Rins' : 'लाल किताब संतुलन, वर्षफल व कर्मिक ऋण'}

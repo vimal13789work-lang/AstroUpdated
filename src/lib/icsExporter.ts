@@ -69,12 +69,12 @@ export function buildFestivalsIcsContent(
 
     const descriptionParts = [
       `${ev.categoryLabelHi} · ${ev.tithiFullHi}`,
-      `आराध्य देव: ${ev.deityHi}`,
+      ev.deityHi && `आराध्य देव: ${ev.deityHi}`,
       `सूर्योदय (${cityNameHi}): ${ev.sunriseHi}`,
       ev.tithiEndHi ? `तिथि समाप्ति: ${ev.tithiEndHi}` : '',
       '',
       ev.descriptionHi,
-      `विधि संकेत: ${ev.observanceNoteHi}`,
+      ev.observanceNoteHi && `विधि संकेत: ${ev.observanceNoteHi}`,
     ].filter(Boolean);
 
     lines.push(

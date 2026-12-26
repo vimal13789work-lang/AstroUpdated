@@ -1,5 +1,5 @@
 import React, { Suspense, useMemo, useState } from 'react';
-import { UNVERIFIED_FEATURES, UNVERIFIED_GROUPS, type UnverifiedFeature, type UnverifiedId } from '../../data/unverifiedFeatures';
+import { PENDING_WORK, UNVERIFIED_FEATURES, UNVERIFIED_GROUPS, type UnverifiedFeature, type UnverifiedId } from '../../data/unverifiedFeatures';
 import { useUserProfile } from '../../context/UserProfileContext';
 import type { AppLanguageMode } from '../../lib/i18n';
 import { ANK_PLANET_TABLE, calculateGanitiyaNumerology } from '../../lib/bhavishyaVidyaEngine';
@@ -13,6 +13,8 @@ import { GUHYA_DISCIPLINES } from '../../lib/ramalAndOraclesEngine';
 import { DREAM_SYMBOLS } from '../../lib/swapnaShastra';
 import { VASTU_SECTORS, getPersonalLagnaVastuDirection } from '../../lib/vastuShastra';
 import { isDreamHidden, isGuhyaHidden } from '../../data/unverifiedFeatures';
+import { getUpcomingVedicFestivals } from '../../lib/vedicFestivals';
+import { computeUpcomingVratParanaList } from '../../lib/vratParanaCalculator';
 import { getElementalChartCue } from '../../lib/dinacharyaRitucharya';
 import { analyzeMoonSignAshtakavarga } from '../../lib/ashtakavarga';
 import { EASY_PRASHNA_TOPICS, calculatePrashnaKundali, ownPrashnaDays } from '../../lib/varshaphalAndPrashna';
@@ -57,6 +59,7 @@ const SimpleFeedbackCard = lazyNamed(() => import('../simple/SimpleFeedbackCard'
 const KundaliGocharTimingView = lazyNamed(() => import('../kundali/KundaliGocharTimingView').then((m) => m.KundaliGocharTimingView));
 const DailyRashifalView = lazyNamed(() => import('../panchang/DailyRashifalView').then((m) => m.DailyRashifalView));
 const LaymanAnalysisVerdictStrip = lazyNamed(() => import('../common/LaymanAnalysisVerdictStrip').then((m) => m.LaymanAnalysisVerdictStrip));
+const VratRemindersView = lazyNamed(() => import('../bhakti/VratRemindersView').then((m) => m.VratRemindersView));
 const GocharDashaView = lazyNamed(() => import('../kundali/GocharDashaView').then((m) => m.GocharDashaView));
 const SadhanaPracticeViews = lazyNamed(() => import('../bhakti/SadhanaPracticeViews').then((m) => m.SadhanaPracticeViews));
 const AntardashaPratyantardashaTimelineCard = lazyNamed(() => import('../kundali/AntardashaPratyantardashaTimelineCard').then((m) => m.AntardashaPratyantardashaTimelineCard));
@@ -296,6 +299,26 @@ const FeatureBody: React.FC<Props & { id: UnverifiedId }> = (p) => {
     }
     case 'hanuman-jyotish':
       return <PrashnavaliView panchang={panchang} languageMode={languageMode} hanumanOnly />;
+    case 'festival-texts':
+      return (
+        <TextCards
+          rows={getUpcomingVedicFestivals(selectedDate, panchang.city, 60, true).map((e) => ({
+            key: e.id, title: `${e.titleHi} · ${e.dateStrHi}`, body: e.descriptionHi, note: `${isEn ? 'Deity' : 'आराध्य'}: ${e.deityHi}। ${e.observanceNoteHi}`,
+          }))}
+        />
+      );
+    case 'vrat-guide':
+      return (
+        <>
+          <VratRemindersView panchang={panchang} languageMode={languageMode} showGuide />
+          <TextCards
+            rows={computeUpcomingVratParanaList(selectedDate, panchang.city, 30, true).map((e) => ({
+              key: e.id + e.vratDateStrHi, title: `${isEn ? e.titleEn : e.titleHi} · ${e.vratDateStrHi}`,
+              body: `${isEn ? e.pujaWindowEn : e.pujaWindowHi}। ${isEn ? e.paranaFoodEn : e.paranaFoodHi}`, note: `${e.deityHi} · ${e.mantraHi}`,
+            }))}
+          />
+        </>
+      );
     case 'yantra-mudra':
       return <YantraMudraStudioView languageMode={languageMode} />;
     default:
@@ -334,8 +357,8 @@ export const UnverifiedFeaturesDialog: React.FC<Props> = (props) => {
             {open
               ? isEn ? open.whyEn : open.whyHi
               : isEn
-                ? 'For these, no book or verse was found, or the books disagree. They are hidden everywhere else and count in no result. When a valid book is found, the feature goes back to its place.'
-                : 'इनकी किताब या श्लोक नहीं मिला, या किताबें आपस में मेल नहीं खातीं। ये ऐप में और कहीं नहीं दिखते और किसी नतीजे में नहीं गिने जाते। सही किताब मिलने पर फीचर अपनी जगह लौट जाएगा।'}
+                ? 'Work left is listed first. For the features below it, no book or verse was found, or the books disagree. Those are hidden everywhere else and count in no result. When a valid book is found, the feature goes back to its place.'
+                : 'सबसे ऊपर बाकी काम हैं। उनके नीचे के फीचर्स की किताब या श्लोक नहीं मिला, या किताबें आपस में मेल नहीं खातीं। वे ऐप में और कहीं नहीं दिखते और किसी नतीजे में नहीं गिने जाते। सही किताब मिलने पर फीचर अपनी जगह लौट जाएगा।'}
           </DialogDescription>
         </DialogHeader>
 
@@ -351,6 +374,20 @@ export const UnverifiedFeaturesDialog: React.FC<Props> = (props) => {
           </div>
         ) : (
           <div className="flex flex-col gap-5 min-w-0">
+            {PENDING_WORK.length > 0 && (
+              <section className="flex flex-col gap-2" data-pending-work>
+                <h3 className="text-sm font-bold text-foreground/80">{isEn ? 'Work left: still in the app, not yet checked' : 'बाकी काम: ऐप में दिख रहा है, पर जाँच बाकी है'}</h3>
+                <ul className="flex flex-col rounded-xl border border-amber-400/70 dark:border-amber-600/60 divide-y divide-border">
+                  {PENDING_WORK.map((x) => (
+                    <li key={x.id} className="flex flex-col gap-1 px-3 py-3">
+                      <span className="text-base font-semibold">{isEn ? x.en : x.hi}</span>
+                      <span className="text-sm leading-snug text-foreground/75">{isEn ? x.whyEn : x.whyHi}</span>
+                      <span className="text-sm leading-snug"><strong>{isEn ? 'Needed: ' : 'चाहिए: '}</strong>{isEn ? x.needEn : x.needHi}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {groups.map(({ g, items }) => (
               <section key={g} className="flex flex-col gap-2">
                 <h3 className="text-sm font-bold text-foreground/80">{UNVERIFIED_GROUPS[g][isEn ? 1 : 0]}</h3>

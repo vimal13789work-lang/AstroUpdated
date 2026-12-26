@@ -1642,7 +1642,7 @@ export function plainFestival(ev: UpcomingVedicEvent): PlainReading {
       : ['लोग इस दिन पूजा करते हैं और परिवार के साथ समय बिताते हैं।', 'People pray and spend time with family on this day.'],
     fast
       ? ['सेहत ठीक न हो तो व्रत न रखें, सिर्फ़ प्रार्थना भी काफ़ी है।', 'If you are unwell, skip the fast; a prayer is enough.']
-      : ['घर में दीप जलाएँ और किसी ज़रूरतमंद की मदद करें।', 'Light a lamp at home and help someone in need.']
+      : NONE
   );
 }
 
