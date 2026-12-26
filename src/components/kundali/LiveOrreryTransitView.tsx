@@ -156,7 +156,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
   const isEn = languageMode === 'en';
 
   const [stageTab, setStageTab] = useState<KhagolStageTab>(initialStage ?? 'sphere');
-  const [isPhone] = useState(() => window.innerWidth < 768);
+  const [isPhone] = useState(() => window.innerWidth < 768 || (window.innerWidth < 1100 && window.matchMedia('(pointer: coarse)').matches));
   const [chartMode, setChartMode] = useState<ObservatoryChartMode>(
     initialMode ?? (isPhone ? 'sky' : 'natal')
   );

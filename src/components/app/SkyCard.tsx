@@ -58,7 +58,7 @@ export const SkyCard: React.FC<{ date: Date; city: CityLocation; onOpen: () => v
     <button ref={root} type="button" data-sky-card onClick={onOpen} style={{ backgroundImage: `url("${sky}")` }} className={cn('relative flex min-h-[148px] w-full items-center overflow-hidden rounded-2xl border border-line bg-ink bg-cover bg-center text-left text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun', className)}>
       <span className="relative z-10 flex w-[47%] shrink-0 flex-col items-start py-3.5 pl-4">
         <span className="inline-flex items-center gap-1.5 text-[1.375rem] font-bold leading-snug"><Rotate3d className="h-6 w-6 shrink-0" strokeWidth={1.8} aria-hidden="true" />{say('3D खगोल', '3D sky')}</span>
-        <span className="mt-0.5 text-base leading-snug text-white/90">{say('3D में घुमाएँ या आसमान में ढूँढें', 'Turn it in 3D or find it in the sky')}</span>
+        <span className="mt-0.5 text-base leading-snug text-white/90">{say('घुमाएँ, और ग्रह को आसमान में ढूँढें', 'Turn it, and find planets in the sky')}</span>
         <span className="mt-2 inline-flex min-h-[36px] items-center gap-0.5 rounded-lg bg-sun pl-3.5 pr-2 text-base font-bold text-sun-fg">{say('खोलें', 'Open')}<ChevronRight className="h-5 w-5" aria-hidden="true" /></span>
       </span>
       <svg viewBox="0 0 220 156" className="absolute right-[-6px] top-1/2 h-auto w-[55%] max-w-[320px] -translate-y-1/2" aria-hidden="true">

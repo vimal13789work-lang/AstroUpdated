@@ -64,7 +64,6 @@ import {
   triggerHaptic, getPreferredScrollBehavior } from './lib/uxEnhancements';
 import type { UpgradeCatalogItem } from './data/upgradesCatalog250';
 
-const SkyModes = lazy(() => import('./components/app/SkyModes').then((m) => ({ default: m.SkyModes })));
 const PlusHost = lazy(() => import('./components/plus/PlusHost').then((m) => ({ default: m.PlusHost })));
 const SimpleApp = lazy(() => import('./components/simple/SimpleApp'));
 const ProKundali = lazy(() => import('./components/pro/ProKundali').then((m) => ({ default: m.ProKundali })));
@@ -79,6 +78,7 @@ const PanchangWorkspace = lazy(() =>
 const KundaliWorkspace = lazy(() =>
   import('./components/kundali/KundaliWorkspace').then((m) => ({ default: m.KundaliWorkspace }))
 );
+const ProSky = lazy(() => import('./components/sky/ProSky').then((m) => ({ default: m.ProSky })));
 const LiveOrreryTransitView = lazy(() =>
   import('./components/kundali/LiveOrreryTransitView').then((m) => ({
     default: m.LiveOrreryTransitView,
@@ -1070,14 +1070,14 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
                     onOpenGunaMilanShare={() => openShareStudio('guna-milan', null)}
                   />
                 ) : routeState.activeTab === 'observatory' ? (
-                  <SkyModes city={selectedCity} below={72}>
-                  <LiveOrreryTransitView
-                    panchang={panchang}
-                    selectedDate={selectedDate}
-                    onSelectDate={(d) => setSelectedDate(d)}
-                    showProfileSelector
-                  />
-                  </SkyModes>
+                  <ProSky date={selectedDate} city={selectedCity}>
+                    <LiveOrreryTransitView
+                      panchang={panchang}
+                      selectedDate={selectedDate}
+                      onSelectDate={(d) => setSelectedDate(d)}
+                      showProfileSelector
+                    />
+                  </ProSky>
                 ) : routeState.activeTab === 'transits' ? (
                   <PanchangWorkspace
                     panchang={panchang}

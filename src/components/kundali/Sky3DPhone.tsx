@@ -11,16 +11,12 @@ import { dirWord, project, skyVector, type View } from '../../lib/pointSky';
 import { calculateLocalSkyDome } from '../../lib/skyDomeAstronomy';
 import { cityAtUtc } from '../../lib/cityTime';
 import { triggerHaptic } from '../../lib/uxEnhancements';
+import { drishtiSigns } from '../../lib/drishti';
 import type { PlanetKey } from '../../lib/vedicKundali';
 import { cn } from '../../lib/utils';
 import { BigButton, Pills, useSay } from '../app/kit';
 import type { DrishtiRays } from './CelestialArmillaryWebGL';
 
-/** पाराशरी दृष्टि; राहु-केतु की दृष्टि पर ग्रंथ एकमत नहीं, इसलिए नहीं दिखाते */
-const LOOKS: Partial<Record<PlanetKey, readonly number[]>> = { sun: [7], moon: [7], mercury: [7], venus: [7], mars: [4, 7, 8], jupiter: [5, 7, 9], saturn: [3, 7, 10] };
-export function drishtiSigns(key: PlanetKey, rashi: number): { house: number; rashi: number }[] {
-  return (LOOKS[key] ?? []).map((house) => ({ house, rashi: (rashi + house - 1) % 12 }));
-}
 const RAY: Record<PlanetKey, string> = { sun: '#E8590C', moon: '#4C6EF5', mars: '#E03131', mercury: '#2B8A3E', jupiter: '#E08A00', venus: '#D6336C', saturn: '#5F3DC4', rahu: '#868E96', ketu: '#868E96' };
 const nth = (n: number, isEn: boolean) => (isEn ? `${n}${n === 3 ? 'rd' : 'th'}` : `${n}${n === 3 ? 'री' : n === 4 ? 'थी' : 'वीं'}`);
 
@@ -64,16 +60,16 @@ export const Sky3DPhone: React.FC<Sky3DPhoneProps> = ({ nodes, selected, onSelec
   const [noSensor, setNoSensor] = useState(false);
   const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60000));
   useEffect(() => {
-    if (!compass) return;
     const t = window.setInterval(() => setMinute(Math.floor(Date.now() / 60000)), 20_000);
     return () => window.clearInterval(t);
-  }, [compass]);
-  const body = useMemo(() => {
-    if (!compass) return null;
+  }, []);
+  const bodies = useMemo(() => {
     const ms = minute * 60000;
     const local = new Date(ms + cityAtUtc(city, ms).tzOffset * 3600000);
-    return calculateLocalSkyDome(new Date(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 12), local.getUTCHours() * 60 + local.getUTCMinutes(), city).bodies.find((b) => b.key === selected) ?? null;
-  }, [compass, minute, city, selected]);
+    return calculateLocalSkyDome(new Date(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 12), local.getUTCHours() * 60 + local.getUTCMinutes(), city).bodies;
+  }, [minute, city]);
+  const body = bodies.find((b) => b.key === selected) ?? null;
+  const sunUp = bodies.find((b) => b.key === 'sun')!.altitudeDeg > -4;
   const to = useMemo(() => skyToEcliptic(minute * 60000, city.lat, city.lon, ayanamsaDeg), [minute, city, ayanamsaDeg]);
   const at = view && body ? project(view, skyVector(body.azimuthDeg, body.altitudeDeg), FOV) : null;
   const near = at !== null && at.off < 14;
@@ -112,8 +108,19 @@ export const Sky3DPhone: React.FC<Sky3DPhoneProps> = ({ nodes, selected, onSelec
   const where = body
     ? body.altitudeDeg < 0
       ? say(`${name(selected)} अभी ज़मीन के नीचे है, ${dirWord(body.azimuthDeg, false)} की ओर`, `${name(selected)} is below the horizon, towards the ${dirWord(body.azimuthDeg, true)}`)
-      : say(`${name(selected)} ${dirWord(body.azimuthDeg, false)} में है, ज़मीन से ${Math.round(body.altitudeDeg)}° ऊपर`, `${name(selected)} is in the ${dirWord(body.azimuthDeg, true)}, ${Math.round(body.altitudeDeg)}° up`)
+      : say(`${name(selected)} अभी ${dirWord(body.azimuthDeg, false)} में है, ज़मीन से ${Math.round(body.altitudeDeg)}° ऊपर`, `${name(selected)} is now in the ${dirWord(body.azimuthDeg, true)}, ${Math.round(body.altitudeDeg)}° up`)
     : '';
+
+  /** नंगी आँख से दिखेगा या नहीं; सूरज के लिए चेतावनी हमेशा */
+  const hint = !body
+    ? ''
+    : selected === 'sun'
+      ? say('सूरज को सीधे कभी न देखें।', 'Never look straight at the Sun.')
+      : selected === 'rahu' || selected === 'ketu'
+        ? say('यह छाया ग्रह है, आँख से नहीं दिखता।', 'This is a shadow point; the eye cannot see it.')
+        : body.altitudeDeg > 0 && sunUp && selected !== 'moon'
+          ? say('अभी उजाला है, सूरज डूबने के बाद दिखेगा।', 'It is still light; look after sunset.')
+          : '';
 
   const chips = (
     <div data-no-swipe className="flex gap-2 overflow-x-auto px-4 pb-0.5" role="group" aria-label={say('ग्रह चुनें', 'Choose a planet')}>
@@ -148,12 +155,19 @@ export const Sky3DPhone: React.FC<Sky3DPhoneProps> = ({ nodes, selected, onSelec
       {compass ? (
         <div className="flex h-[212px] flex-col gap-2.5 border-t border-line pt-3">
           {chips}
-          <p className="px-4 text-lg font-semibold leading-snug">{view ? num(where) : say('फ़ोन उठाकर आसमान की ओर करें…', 'Lift the phone towards the sky…')}</p>
-          <div className="mt-auto px-4 pb-3"><BigButton look="soft" onClick={end}><X className="h-5 w-5" aria-hidden="true" />{say('रुकें, उँगली से घुमाएँ', 'Stop and use your finger')}</BigButton></div>
+          <p className="px-4 text-lg font-semibold leading-snug">{view ? num(where) : say('फ़ोन उठाकर आसमान की ओर करें…', 'Lift the phone towards the sky…')}{view && hint && <span className="block text-base font-medium text-dim">{hint}</span>}</p>
+          <div className="mt-auto px-4 pb-3"><BigButton look="soft" onClick={end}><X className="h-5 w-5" aria-hidden="true" />{say('ढूँढना बंद करें', 'Stop finding')}</BigButton></div>
         </div>
       ) : (
         <div className="flex flex-col gap-3 border-t border-line pb-2 pt-3">
           {chips}
+          <section data-find-box className="mx-4 rounded-2xl border-2 border-sun bg-sheet p-4">
+            <h2 className="flex items-center gap-2 text-xl font-bold leading-snug"><Compass className="h-6 w-6 shrink-0" aria-hidden="true" />{say('आसमान में ढूँढें', 'Find it in the sky')}</h2>
+            <p className="mt-1 text-lg leading-snug">{num(where)}</p>
+            {hint && <p className="text-base leading-snug text-dim">{hint}</p>}
+            <BigButton look="sun" className="mt-3" onClick={() => void start()}>{say('फ़ोन घुमाकर ढूँढें', 'Move the phone to find it')}</BigButton>
+            {noSensor && <p role="status" className="mt-2 text-base leading-snug">{say('इस फ़ोन से दिशा नहीं मिली। ऊपर लिखी दिशा में देखें।', 'No direction from this device. Look in the direction written above.')}</p>}
+          </section>
           <section data-planet-card className="mx-4 rounded-2xl border border-line bg-sheet p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <h2 className="text-2xl font-bold leading-snug">{name(node.key)}</h2>
@@ -175,8 +189,6 @@ export const Sky3DPhone: React.FC<Sky3DPhoneProps> = ({ nodes, selected, onSelec
             )}
           </section>
           <div className="flex flex-col gap-2.5 px-4">
-            <BigButton look="sun" onClick={() => void start()}><Compass className="h-5 w-5" aria-hidden="true" />{say('फ़ोन घुमाकर ढूँढें', 'Move the phone to find it')}</BigButton>
-            {noSensor && <p role="status" className="text-center text-base leading-snug">{say('इस फ़ोन से दिशा नहीं मिली। उँगली से घुमाएँ।', 'No direction from this device. Use your finger.')}</p>}
             <Pills onSheet label={say('किसका आकाश', 'Whose sky')} value={mode} onChange={onMode} items={[{ id: 'sky', label: say('आज का आकाश', 'Sky today') }, { id: 'natal', label: say('मेरी कुंडली', 'My chart') }]} />
             <BigButton look="soft" onClick={onMore}><SlidersHorizontal className="h-5 w-5" aria-hidden="true" />{say('और विकल्प', 'More options')}</BigButton>
           </div>

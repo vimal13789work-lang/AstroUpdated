@@ -11,7 +11,6 @@ import { cn } from '../../lib/utils';
 import { CitySheet } from '../app/CitySheet';
 import { Dock } from '../app/Dock';
 import { BackButton, useSay } from '../app/kit';
-import { SkyModes } from '../app/SkyModes';
 import { SettingsHub } from '../app/SettingsHub';
 import { ThemeScreen } from '../app/ThemeScreen';
 import { KundaliAddModal } from '../kundali/KundaliAddModal';
@@ -26,6 +25,8 @@ import { SimpleToday } from './SimpleToday';
 const SettingsWorkspace = lazy(() => import('../settings/SettingsWorkspace').then((m) => ({ default: m.SettingsWorkspace })));
 
 const LiveSky = lazy(() => import('../kundali/LiveOrreryTransitView').then((m) => ({ default: m.LiveOrreryTransitView })));
+
+const SkyHome = lazy(() => import('../sky/SkyHome').then((m) => ({ default: m.SkyHome })));
 
 const STORAGE_SIMPLE_RASHI_KEY = 'astropi_simple_rashi_v1';
 const SCREENS = ['today', 'ask', 'me', 'time', 'sky', 'rashi', 'settings', 'theme', 'general', 'alerts', 'data-pwa'] as const;
@@ -179,11 +180,11 @@ export const SimpleApp: React.FC<{
           <BackButton onClick={back} className="-ml-2" />
           <h1 className="text-[1.375rem] font-bold leading-snug text-white">{say('3D खगोल', '3D sky')}</h1>
         </header>
-        <SkyModes city={city}>
-          <Suspense fallback={<WorkspaceLoadingFallback />}>
+        <Suspense fallback={<WorkspaceLoadingFallback />}>
+          <SkyHome date={skyDate} city={city} moonRashi={moonRashi}>
             <LiveSky panchang={vedicDayAt(skyDate, city).panchang} selectedDate={skyDate} onSelectDate={setSkyDate} />
-          </Suspense>
-        </SkyModes>
+          </SkyHome>
+        </Suspense>
       </div>
     );
   else if (screen === 'time') body = <SimpleTime now={now} city={city} onBack={back} />;
