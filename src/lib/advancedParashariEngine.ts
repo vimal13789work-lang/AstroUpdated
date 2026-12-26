@@ -1371,10 +1371,10 @@ export function evaluateSpecialMuhuratYogas(
       scoreDelta: isPropertyOrHome ? -8 : -4,
       descHi: isPropertyOrHome
         ? 'चंद्रमा पंचक नक्षत्र क्षेत्र (कुम्भ/मीन) में है — छत डलवाना, गृह निर्माण आरंभ व दक्षिण दिशा यात्रा में अतिरिक्त सावधानी अपेक्षित है।'
-        : 'पंचक सक्रिय है — लकड़ी/ईंधन संग्रह व दक्षिण यात्रा में संयम रखें; सामान्य व्यापार/निवेश शुभ चौघड़िया में संभव हैं।',
+        : 'पंचक सक्रिय है — लकड़ी/ईंधन संग्रह व दक्षिण यात्रा में संयम रखें; सामान्य व्यापार/निवेश की इसमें मनाही नहीं है।',
       descEn: isPropertyOrHome
         ? 'Moon transits Panchak (Aquarius–Pisces) — avoid roof-casting or hurried Griha Pravesh without Vastu parihar.'
-        : 'Panchak active — routine commerce is workable in Shubh Choghadiya, while south travel warrants caution.',
+        : 'Panchak active — routine commerce is not barred, while south travel warrants caution.',
     });
   }
 

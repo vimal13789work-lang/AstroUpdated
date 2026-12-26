@@ -14,7 +14,7 @@ import { DREAM_SYMBOLS } from '../../lib/swapnaShastra';
 import { VASTU_SECTORS, getPersonalLagnaVastuDirection } from '../../lib/vastuShastra';
 import { isDreamHidden, isGuhyaHidden } from '../../data/unverifiedFeatures';
 import { calculateKundaliDoshas } from '../../lib/vedicKundali';
-import { calculateChandraGochar, type PanchangData } from '../../lib/vedicPanchang';
+import { calculateChandraGochar, formatTimeShortHi, type PanchangData } from '../../lib/vedicPanchang';
 import { lazyNamed } from '../common/lazyNamed';
 import type { SynthesisSubTab } from '../bhavishya/BhavishyaMahaSynthesisView';
 import type { BehaviourHubView as BehaviourHub } from '../jyotish/BehaviourHubView';
@@ -41,6 +41,7 @@ const DashaForecastRemediesCard = lazyNamed(() => import('../kundali/DashaForeca
 const ElementGunaPanel = lazyNamed(() => import('../kundali/ElementGunaPanel').then((m) => m.ElementGunaPanel));
 const BirthTimeRectificationView = lazyNamed(() => import('../kundali/BirthTimeRectificationView').then((m) => m.BirthTimeRectificationView));
 const ReverseChartCard = lazyNamed(() => import('../common/ReverseChartCard').then((m) => m.ReverseChartCard));
+const InstantActionAdvisorCard = lazyNamed(() => import('../panchang/InstantActionAdvisorCard').then((m) => m.InstantActionAdvisorCard));
 const PrashnavaliView = lazyNamed(() => import('../bhakti/PrashnavaliView').then((m) => m.PrashnavaliView));
 const YantraMudraStudioView = lazyNamed(() => import('../bhakti/YantraMudraStudioView').then((m) => m.YantraMudraStudioView));
 const BhavishyaMahaSynthesisView = lazyNamed(() => import('../bhavishya/BhavishyaMahaSynthesisView').then((m) => m.BhavishyaMahaSynthesisView));
@@ -227,6 +228,25 @@ const FeatureBody: React.FC<Props & { id: UnverifiedId }> = (p) => {
       const dir = VASTU_SECTORS.find((v) => v.id === getPersonalLagnaVastuDirection(kundali.lagnaRashiIndex));
       return <TextCards rows={[{ key: 'dir', title: (isEn ? dir?.nameEn : dir?.nameHi) ?? '', body: isEn ? `This is the direction of your Lagna lord (${kundali.lagnaRashiNameHi}).` : `यह आपके लग्न (${kundali.lagnaRashiNameHi}) के स्वामी की दिशा है।` }]} />;
     }
+    case 'choghadiya':
+      return (
+        <TextCards
+          rows={(['day', 'night'] as const).flatMap((k) =>
+            panchang.unverifiedChoghadiya[k].map((w) => ({
+              key: w.id,
+              title: `${k === 'day' ? (isEn ? 'Day' : 'दिन') : isEn ? 'Night' : 'रात'}: ${w.nameHi}`,
+              body: `${formatTimeShortHi(w.startMinutes)} – ${formatTimeShortHi(w.endMinutes)}`,
+              note: w.qualityLabelHi,
+            }))
+          )}
+        />
+      );
+    case 'amrit-kaal': {
+      const w = panchang.unverifiedAmrit;
+      return <TextCards rows={[{ key: 'a', title: isEn ? 'Amrit Kaal' : w.nameHi, body: `${formatTimeShortHi(w.startMinutes)} – ${formatTimeShortHi(w.endMinutes)}`, note: w.subtitleHi }]} />;
+    }
+    case 'instant-advisor':
+      return <InstantActionAdvisorCard panchang={panchang} nowMinutes={nowMinutes} languageMode={languageMode} />;
     case 'khala-yoga': {
       const y = analyzeKundaliYogas(kundali, 'khala').yogas.find((x) => x.id === 'parivartana-yoga');
       if (!y?.present)

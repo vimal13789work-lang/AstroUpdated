@@ -1,3 +1,5 @@
+import { isHidden } from '../data/unverifiedFeatures';
+import { HORA_WORKS } from './horaWorks';
 import { cityAtLocal, cityAtUtc } from './cityTime';
 import { attachMomentPlain, attachPanchangPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
@@ -125,6 +127,9 @@ export interface PanchangData {
   ashubhKaals: TimeWindow[];
   dayChoghadiya: TimeWindow[];
   nightChoghadiya: TimeWindow[];
+  /** ग्रंथ न मिलने से ऊपर की दोनों सूचियाँ खाली रहती हैं; यह सिर्फ़ सेटिंग के पॉपअप के लिए है */
+  unverifiedChoghadiya: { day: TimeWindow[]; night: TimeWindow[] };
+  unverifiedAmrit: TimeWindow;
   dayHoras: TimeWindow[];
   nightHoras: TimeWindow[];
 }
@@ -410,111 +415,30 @@ export const HORA_PLANET_FILTERS: {
   { key: 'saturn', labelHi: 'शनि', symbol: '♄' },
 ];
 
-const HORA_PLANETS: {
-  key: 'sun' | 'moon' | 'mars' | 'mercury' | 'jupiter' | 'venus' | 'saturn';
-  planetHi: string;
-  symbol: string;
-  name: string;
-  elementHi: string;
-  quality: QualityLevel;
-  qualityLabel: string;
-  description: string;
-  suitableFor: string[];
-  avoidForHi: string;
-  categories: ActivityCategory[];
-}[] = [
-  {
-    key: 'sun',
-    planetHi: 'सूर्य',
-    symbol: '☉',
-    name: 'सूर्य होरा',
-    elementHi: 'अग्नि तत्व · तेजस्वी व राजकीय',
-    quality: 'samanya',
-    qualityLabel: 'मध्यम (तेजस्वी)',
-    description: 'राजकीय सेवा, प्रशासनिक आवेदन, उच्चाधिकारियों से भेंट एवं आत्मविश्वासपूर्ण कार्य हेतु अनुकूल।',
-    suitableFor: ['राजकीय कार्य', 'पदभार ग्रहण', 'सूर्य उपासना', 'नेतृत्व निर्णय'],
-    avoidForHi: 'धन उधार देना व कोमल मांगलिक अनुबंध टालना उचित।',
-    categories: ['puja', 'vyapar'],
-  },
-  {
-    key: 'venus',
-    planetHi: 'शुक्र',
-    symbol: '♀',
-    name: 'शुक्र होरा',
-    elementHi: 'जल तत्व · सौंदर्य एवं समृद्धि',
-    quality: 'ati-shubh',
-    qualityLabel: 'अति शुभ',
-    description: 'आभूषण, वस्त्र, वाहन क्रय, कला, संगीत, यात्रा एवं सुख-समृद्धि के कार्यों हेतु अत्यंत शुभ।',
-    suitableFor: ['वाहन व आभूषण क्रय', 'यात्रा प्रस्थान', 'मांगलिक कार्य', 'कला व सज्जा'],
-    avoidForHi: 'अनावश्यक अपव्यय या कठोर विवाद से बचें।',
-    categories: ['vahan', 'yatra', 'manglik'],
-  },
-  {
-    key: 'mercury',
-    planetHi: 'बुध',
-    symbol: '☿',
-    name: 'बुध होरा',
-    elementHi: 'पृथ्वी तत्व · बुद्धि व वाणिज्य',
-    quality: 'shubh',
-    qualityLabel: 'शुभ',
-    description: 'व्यापार, लेखा, लेखन, अध्ययन, अनुबंध, संवाद एवं बौद्धिक कार्यों हेतु श्रेष्ठ होरा।',
-    suitableFor: ['व्यापार व निवेश', 'शिक्षा व विद्या', 'अनुबंध व लेखन', 'हिसाब-किताब'],
-    avoidForHi: 'जल्दबाजी में बिना जांच किए हस्ताक्षर न करें।',
-    categories: ['vyapar', 'vidya'],
-  },
-  {
-    key: 'moon',
-    planetHi: 'चन्द्र',
-    symbol: '☽',
-    name: 'चन्द्र होरा',
-    elementHi: 'जल तत्व · सौम्य व मनःशांति',
-    quality: 'shubh',
-    qualityLabel: 'शुभ',
-    description: 'जल संबंधी कार्य, यात्रा, कृषि, वस्त्र क्रय, कला एवं कोमल मांगलिक कार्यों हेतु अनुकूल।',
-    suitableFor: ['यात्रा प्रस्थान', 'गृह कार्य', 'पूजा-पाठ', 'खाद्य व जल कार्य'],
-    avoidForHi: 'अस्थिर या भावनात्मक आवेग में बड़े वित्तीय निर्णय से बचें।',
-    categories: ['yatra', 'puja', 'manglik'],
-  },
-  {
-    key: 'saturn',
-    planetHi: 'शनि',
-    symbol: '♄',
-    name: 'शनि होरा',
-    elementHi: 'वायु तत्व · अनुशासन व स्थायित्व',
-    quality: 'ashubh',
-    qualityLabel: 'सावधानी अपेक्षित',
-    description: 'दीर्घकालिक निर्माण, लोहा-मशीनरी व परिश्रम के कार्यों हेतु ठीक; शुभ मांगलिक आरंभ टालें।',
-    suitableFor: ['भवन निर्माण', 'यंत्र-मशीनरी कार्य', 'दीर्घकालिक परिश्रम'],
-    avoidForHi: 'नवीन मांगलिक संस्कार, यात्रा आरंभ व शीघ्र फल वाले सौदे टालें।',
-    categories: [],
-  },
-  {
-    key: 'jupiter',
-    planetHi: 'बृहस्पति',
-    symbol: '♃',
-    name: 'बृहस्पति होरा',
-    elementHi: 'आकाश तत्व · ज्ञान, धर्म व सौभाग्य',
-    quality: 'ati-shubh',
-    qualityLabel: 'सर्वोत्तम',
-    description: 'विवाह, शिक्षा, पूजा-पाठ, निवेश, व्यापार आरंभ एवं प्रत्येक मांगलिक कार्य के लिए सर्वोत्तम होरा।',
-    suitableFor: ['सभी शुभ कार्य', 'पूजा व अनुष्ठान', 'शिक्षा आरंभ', 'व्यापार व धन', 'मांगलिक कार्य'],
-    avoidForHi: 'कोई प्रमुख वर्जना नहीं — सर्वसिद्धि हेतु श्रेष्ठ समय।',
-    categories: ['puja', 'vyapar', 'yatra', 'vahan', 'vidya', 'manglik'],
-  },
-  {
-    key: 'mars',
-    planetHi: 'मंगल',
-    symbol: '♂',
-    name: 'मंगल होरा',
-    elementHi: 'अग्नि तत्व · पराक्रम व ऊर्जा',
-    quality: 'ashubh',
-    qualityLabel: 'उग्र (सावधानी)',
-    description: 'भूमि-संपत्ति विवाद, साहसपूर्ण निर्णय व तकनीकी कार्यों हेतु उपयुक्त; सौम्य मांगलिक कार्य टालें।',
-    suitableFor: ['भूमि व तकनीकी कार्य', 'व्यायाम व साहसिक निर्णय', 'सुरक्षा कार्य'],
-    avoidForHi: 'विवाह, गृह प्रवेश, साझेदारी वार्ता व सौम्य मांगलिक आरंभ टालें।',
-    categories: [],
-  },
-];
+/** होरा के काम horaWorks.ts में हैं; शुभ और पाप ग्रह बृ.पा.हो.शा. 3.11 से */
+const HORA_PLANETS = ([
+  ['sun', 'सूर्य', '☉', 'अग्नि तत्व', false, ['puja', 'vahan']],
+  ['venus', 'शुक्र', '♀', 'जल तत्व', true, ['vyapar', 'manglik']],
+  ['mercury', 'बुध', '☿', 'पृथ्वी तत्व', true, ['vidya', 'manglik']],
+  ['moon', 'चन्द्र', '☽', 'जल तत्व', true, ['yatra', 'vahan']],
+  ['saturn', 'शनि', '♄', 'वायु तत्व', false, []],
+  ['jupiter', 'बृहस्पति', '♃', 'आकाश तत्व', true, ['puja', 'vyapar', 'vahan', 'vidya', 'manglik']],
+  ['mars', 'मंगल', '♂', 'अग्नि तत्व', false, []],
+] as const).map(([key, planetHi, symbol, elementHi, good, categories]) => {
+  const works = HORA_WORKS.find((w) => w.planetHi === planetHi)!;
+  return {
+    key,
+    planetHi,
+    symbol,
+    name: `${planetHi} होरा`,
+    elementHi,
+    quality: (good ? 'shubh' : 'samanya') as QualityLevel,
+    qualityLabel: good ? 'शुभ ग्रह' : 'पाप ग्रह',
+    description: works.bestForHi,
+    suitableFor: [...works.worksHi],
+    categories: [...categories] as ActivityCategory[],
+  };
+});
 
 // Weekday (0=Sun..6=Sat) -> index in HORA_PLANETS
 const WEEKDAY_TO_HORA_START = [0, 3, 6, 2, 5, 1, 4];
@@ -524,6 +448,14 @@ const RAHU_KAAL_OCTANT = [8, 2, 7, 5, 6, 4, 3];
 const YAMAGANDA_OCTANT = [5, 4, 3, 2, 1, 7, 6];
 const GULIKA_OCTANT = [7, 6, 5, 4, 3, 2, 1];
 
+/**
+ * विषघटी: नक्षत्र को 60 घटी मानकर इतनी घटी बाद की 4 घटी (अश्विनी से रेवती)।
+ * मुहूर्त चिन्तामणि 6.49-51 और वहीं कश्यप; मुहूर्त मार्तण्ड और कालप्रकाशिका में भी
+ * (कालप्रकाशिका मूल में 20 और पूर्व भाद्रपद में 6 लिखती है)।
+ */
+export const VISHA_GHATI = [50, 24, 30, 40, 14, 21, 30, 20, 32, 30, 20, 18, 21, 20, 14, 14, 10, 14, 56, 24, 20, 10, 10, 18, 16, 24, 30];
+
+// मुहूर्त चिन्तामणि 6.54 और नारद
 // Durmuhurta 1-indexed muhurtas (out of 15 segments of Dinamana) for Sun..Sat
 const DURMUHURTA_SLOTS: number[][] = [
   [14],       // Sun: 14th
@@ -1322,7 +1254,7 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
       qualityLabelHi: weekdayIndex === 3 ? 'मध्यम (बुधवार)' : 'सर्वोत्तम',
       descriptionHi:
         weekdayIndex === 3
-          ? 'बुधवार को अभिजित मुहूर्त का प्रभाव मध्यम माना जाता है; अति आवश्यक कार्यों में वैकल्पिक शुभ चौघड़िया देखें।'
+          ? 'बुधवार को अभिजित मुहूर्त का प्रभाव मध्यम माना जाता है; कोई दूसरा शुभ मुहूर्त देखें।'
           : 'दिन का सर्वाधिक शक्तिशाली व सर्वदोषनाशक मुहूर्त — लगभग हर शुभ कार्य, यात्रा, व्यापार व निवेश हेतु श्रेष्ठ।',
       suitableForHi:
         weekdayIndex === 3
@@ -1336,9 +1268,9 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
       subtitleHi: 'अपराह्न विजयप्रद वेला',
       startMinutes: vijayStart,
       endMinutes: vijayEnd,
-      quality: 'ati-shubh',
-      qualityLabelHi: 'अति शुभ',
-      descriptionHi: 'शत्रु पर विजय, न्यायालयीन कार्य, अनुबंध हस्ताक्षर, यात्रा एवं बड़े लक्ष्य सिद्धि हेतु अत्यंत शुभ।',
+      quality: 'shubh',
+      qualityLabelHi: 'शुभ',
+      descriptionHi: 'दिन के पंद्रह मुहूर्तों में ग्यारहवाँ, जिसका नाम ही विजय है (बृहद्दैवज्ञरञ्जन, मुहूर्त प्रकरण 6-7)।',
       suitableForHi: ['अनुबंध व सौदे', 'यात्रा प्रस्थान', 'प्रतियोगी कार्य', 'नवीन उद्यम'],
       categories: ['vyapar', 'yatra', 'vahan', 'manglik'],
     },
@@ -1392,6 +1324,9 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
     },
   ];
   shubhMuhurats.sort((a, b) => a.startMinutes - b.startMinutes);
+  const amritAt = shubhMuhurats.findIndex((w) => w.id === 'amrit-kaal');
+  const unverifiedAmrit = shubhMuhurats[amritAt];
+  if (isHidden('amrit-kaal')) shubhMuhurats.splice(amritAt, 1);
 
   // ==========================================================================
   // ASHUBH KAAL (INAUSPICIOUS WINDOWS TO AVOID)
@@ -1442,6 +1377,29 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
       categories: [],
     },
   ];
+
+  // विषघटी: सूर्योदय वाले और उसके बाद वाले नक्षत्र की
+  const nakIndexNow = nakIdx;
+  const nextNakEnd = nakTrans.endMinutes === null ? null : findTransitionMinutes(year, month, day, city.tzOffset, nakTrans.endMinutes + 5, getNakshatraIndex).endMinutes;
+  const nakSpans: [number, number, number][] = [[nakIndexNow, nakStart, nakEnd]];
+  if (nakTrans.endMinutes !== null) nakSpans.push([(nakIndexNow + 1) % 27, nakTrans.endMinutes, nextNakEnd ?? nakTrans.endMinutes + 1440]);
+  nakSpans.forEach(([idx, from, to], i) => {
+    const start = from + (VISHA_GHATI[idx] / 60) * (to - from);
+    const end = start + (4 / 60) * (to - from);
+    if (end <= sunriseMin || start >= nextSunriseMinutes) return;
+    ashubhKaals.push({
+      id: `visha-ghati-${i + 1}`,
+      nameHi: 'विषघटी (वर्ज्य)',
+      subtitleHi: `${NAKSHATRA_DATA[idx].name} नक्षत्र की चार घटी`,
+      startMinutes: Math.round(start),
+      endMinutes: Math.round(end),
+      quality: 'ashubh',
+      qualityLabelHi: 'वर्ज्य',
+      descriptionHi: 'विवाह, गृह प्रवेश, यात्रा और दूसरे शुभ काम इन घटियों में शुरू न करें। चन्द्र शुभ ग्रह की राशि में हो तो दोष कटा माना जाता है।',
+      suitableForHi: ['शुभ आरंभ वर्जित'],
+      categories: [],
+    });
+  });
 
   // Add Durmuhurta slots
   DURMUHURTA_SLOTS[weekdayIndex].forEach((slotNum, idx) => {
@@ -1541,7 +1499,6 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
       planetKey: meta.key,
       planetSymbol: meta.symbol,
       elementHi: meta.elementHi,
-      avoidForHi: meta.avoidForHi,
       horaNumber: i + 1,
       isDayHora: true,
       descriptionHi: meta.description,
@@ -1564,7 +1521,6 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
       planetKey: meta.key,
       planetSymbol: meta.symbol,
       elementHi: meta.elementHi,
-      avoidForHi: meta.avoidForHi,
       horaNumber: i + 1,
       isDayHora: false,
       descriptionHi: meta.description,
@@ -1617,8 +1573,10 @@ function calculateVedicPanchangCore(inputDate: Date, cityStd: CityLocation): Pan
     karanaSecondEndMinutes: karanaTrans2.endMinutes,
     shubhMuhurats,
     ashubhKaals,
-    dayChoghadiya,
-    nightChoghadiya,
+    dayChoghadiya: isHidden('choghadiya') ? [] : dayChoghadiya,
+    nightChoghadiya: isHidden('choghadiya') ? [] : nightChoghadiya,
+    unverifiedAmrit,
+    unverifiedChoghadiya: { day: dayChoghadiya, night: nightChoghadiya },
     dayHoras,
     nightHoras,
   };

@@ -222,7 +222,7 @@ export const ShubhMuhuratQuickPlannerCard: React.FC<ShubhMuhuratQuickPlannerCard
                       <span>
                         समय:{' '}
                         <strong>
-                          {entry.primaryWindowRangeHi || 'दिन का शुभ चौघड़िया'}
+                          {entry.primaryWindowRangeHi || '—'}
                         </strong>
                       </span>
                     </span>

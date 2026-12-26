@@ -700,6 +700,8 @@ export async function renderVisualShareCardDataUrl(
     const abhijit = panchang.shubhMuhurats.find((w) => w.id === 'abhijit');
     const brahma = panchang.shubhMuhurats.find((w) => w.id === 'brahma');
     const amrit = panchang.shubhMuhurats.find((w) => w.id === 'amrit-kaal');
+    const vijay = panchang.shubhMuhurats.find((w) => w.id === 'vijay');
+    const extra = amrit ?? vijay;
     const rahu = panchang.ashubhKaals.find((w) => w.id === 'rahu-kaal');
 
     const isSquare = aspectRatio === '1:1';
@@ -973,9 +975,9 @@ export async function renderVisualShareCardDataUrl(
           ? []
           : [
               {
-                label: isEn ? 'Amrit Kaal' : 'अमृत काल',
-                val: amrit
-                  ? `${formatTimeShortHi(amrit.startMinutes)} — ${formatTimeShortHi(amrit.endMinutes)}`
+                label: amrit ? (isEn ? 'Amrit Kaal' : 'अमृत काल') : isEn ? 'Vijaya Muhurta' : 'विजय मुहूर्त',
+                val: extra
+                  ? `${formatTimeShortHi(extra.startMinutes)} — ${formatTimeShortHi(extra.endMinutes)}`
                   : '—',
                 color: p.gold,
               },

@@ -154,6 +154,11 @@ export const MuhuratDecisionPlannerCard: React.FC<
           );
         })}
       </div>
+      {category === 'medical' && (
+        <p className="text-xs font-bold leading-snug text-rose-800 dark:text-rose-200">
+          {isEn ? 'Never delay needed treatment for a muhurta. This is only for starting a routine tonic or therapy.' : 'ज़रूरी इलाज मुहूर्त के लिए कभी न रोकें। यह सिर्फ़ रोज़ की साधारण दवा या थेरेपी शुरू करने के लिए है।'}
+        </p>
+      )}
 
       {/* Top Ranked Windows Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -183,9 +188,9 @@ export const MuhuratDecisionPlannerCard: React.FC<
                   {opt.timeRangeFormatted}
                 </div>
 
-                <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug line-clamp-3">
+                <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug line-clamp-5">
                   {opt.tithiNameHi} · {opt.nakshatraNameHi} ·{' '}
-                  {(isEn ? opt.reasonsEn : opt.reasonsHi).slice(0, 3).join(' · ')}
+                  {(isEn ? opt.reasonsEn : opt.reasonsHi).slice(0, 5).join(' · ')}
                 </p>
                 <PlainMeaning reading={opt.plain} />
               </div>

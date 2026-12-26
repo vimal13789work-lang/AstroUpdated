@@ -107,15 +107,15 @@ export const DailyShubhReadinessCard: React.FC<DailyShubhReadinessCardProps> = (
   );
 
   const amritOrShubhWins = useMemo(() => {
-    const all = [...panchang.dayChoghadiya, ...panchang.nightChoghadiya].filter(
+    const all = [...panchang.unverifiedChoghadiya.day, ...panchang.unverifiedChoghadiya.night].filter(
       (w) => w.quality === 'ati-shubh' || w.quality === 'shubh'
     );
     return all.sort((a, b) => a.startMinutes - b.startMinutes);
-  }, [panchang.dayChoghadiya, panchang.nightChoghadiya]);
+  }, [panchang.unverifiedChoghadiya.day, panchang.unverifiedChoghadiya.night]);
 
   // Deterministic, astronomically-grounded 24h energy wave for Recharts AreaChart
   const energyWave: WavePoint[] = useMemo(() => {
-    const combined = [...panchang.dayChoghadiya, ...panchang.nightChoghadiya]
+    const combined = [...panchang.unverifiedChoghadiya.day, ...panchang.unverifiedChoghadiya.night]
       .filter((w) => w.startMinutes < 1440)
       .sort((a, b) => a.startMinutes - b.startMinutes);
 
@@ -182,7 +182,7 @@ export const DailyShubhReadinessCard: React.FC<DailyShubhReadinessCardProps> = (
     }
 
     return pts.sort((a, b) => a.minute - b.minute);
-  }, [panchang.dayChoghadiya, panchang.nightChoghadiya, rahuWin, abhijitWin, isEn]);
+  }, [panchang.unverifiedChoghadiya.day, panchang.unverifiedChoghadiya.night, rahuWin, abhijitWin, isEn]);
 
   // Domain Readiness Scores (0-100) anchored in live Panchang factors
   const scores = useMemo(() => {
@@ -190,8 +190,8 @@ export const DailyShubhReadinessCard: React.FC<DailyShubhReadinessCardProps> = (
     const isRikta = [4, 9, 14, 19, 24, 29].includes(panchang.tithiNumber);
     const tithiBonus = isRikta ? -10 : 8;
     const goodChogRatio =
-      panchang.dayChoghadiya.filter((w) => w.quality === 'ati-shubh' || w.quality === 'shubh')
-        .length / Math.max(1, panchang.dayChoghadiya.length);
+      panchang.unverifiedChoghadiya.day.filter((w) => w.quality === 'ati-shubh' || w.quality === 'shubh')
+        .length / Math.max(1, panchang.unverifiedChoghadiya.day.length);
     const liveMomentBonus =
       moment.overallQuality === 'ati-shubh'
         ? 10

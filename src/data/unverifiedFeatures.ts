@@ -14,7 +14,7 @@ export type UnverifiedId =
   | 'all-shastra' | 'tri-forecast' | 'timing-navigator' | 'rashifal' | 'daily-guide'
   | 'deep-analysis' | 'sandhi-remedies' | 'home-remedies' | 'daily-mantras' | 'learn-chart' | 'number-colors'
   | 'own-scores' | 'graha-power' | 'planet-mantras'
-  | 'hanuman-jyotish' | 'khala-yoga'
+  | 'choghadiya' | 'amrit-kaal' | 'instant-advisor' | 'hanuman-jyotish' | 'khala-yoga'
   | 'guhya-own' | 'dream-own' | 'vastu-lagna' | 'yantra-mudra';
 
 export interface UnverifiedFeature {
@@ -189,6 +189,15 @@ export const UNVERIFIED_FEATURES: UnverifiedFeature[] = [
   f('number-colors', 'other', 'अंक विद्या के शुभ रंग', 'Lucky colours by number',
     'शुभ वार और मित्र अंक कीरो की किताब से हैं, पर रंग उससे नहीं मिलाए गए।', 'Lucky days and friendly numbers are from Cheiro’s book, but the colours were not matched with it.',
     'कीरो, Book of Numbers का रंग वाला अध्याय, पन्ना संख्या सहित', 'The colour chapter of Cheiro’s Book of Numbers, with page numbers'),
+  f('choghadiya', 'daily', 'चौघड़िया', 'Choghadiya',
+    'यह लोक में चलता है, पर मुहूर्त चिन्तामणि, कालप्रकाशिका, बृहद्दैवज्ञरञ्जन और मुहूर्त मार्तण्ड के हमारे पाठ में इसका श्लोक नहीं मिला।', 'It is popular custom, but no verse on it was found in our texts of Muhurta Chintamani, Kalaprakashika, Brihaddaivajnaranjana and Muhurta Martanda.',
+    'चौघड़िया का क्रम और फल बताने वाला मुहूर्त ग्रंथ, श्लोक सहित', 'A muhurta text that gives the order and results of the Choghadiya, with the verse'),
+  f('amrit-kaal', 'daily', 'अमृत काल', 'Amrit Kaal',
+    'हर नक्षत्र की अमृत घटी वाली तालिका हमारी किसी मुहूर्त किताब में नहीं मिली। विषघटी की तालिका मिली है, वह ऐप में है।', 'No table of the "nectar" ghatis of each star was found in our muhurta books. The table of the visha ghatis was found and is used.',
+    'नक्षत्रों की अमृत घटी बताने वाला श्लोक', 'A verse giving the nectar ghatis of the stars'),
+  f('instant-advisor', 'daily', 'तत्काल कार्य संस्तुति', 'Instant action advisor',
+    'इस पल के लिए "अनुकूल" या "वर्जित" कहना ऐप का अपना मेल है, किसी ग्रंथ का नियम नहीं।', 'Calling this moment "favourable" or "avoid" is the app’s own mix, not a rule from a text.',
+    'एक पल देखकर इन कामों का फैसला बताने वाला नियम', 'A rule that judges these tasks from a single moment'),
   f('khala-yoga', 'kundali', 'खल परिवर्तन योग', 'Khala exchange yoga',
     'तीसरे भाव के स्वामी की अदला-बदली का फल फलदीपिका 6.32-33 मिला-जुला कहती है, पर पाराशर अध्याय 24 में ऐसी आठ में से छह जोड़ियों का फल ज़्यादातर अच्छा है। दोनों मेल नहीं खाते।', 'For an exchange with the 3rd lord, Phaladeepika 6.32-33 gives a mixed result, but Parashara ch. 24 is mostly good for six of the eight such pairs. The two do not agree.',
     'तीसरा ग्रंथ जो खल योग का नाम लेकर फल कहे', 'A third text that names Khala yoga and gives its result'),

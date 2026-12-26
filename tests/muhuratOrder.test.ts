@@ -2,7 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { INDIAN_CITIES } from '../src/data/indianCities';
-import { balaOrder, compareInOrder, moonStrength, taraStrength, tithiStrength } from '../src/lib/muhuratRules';
+import { computeLiveWindowCountdown } from '../src/lib/dailyTimingIntelligence';
+import { isHidden } from '../src/data/unverifiedFeatures';
+import { lagnaPurity } from '../src/lib/muhuratShuddhi';
+import { VISHA_GHATI, calculateVedicPanchang, inspectMomentOfDay } from '../src/lib/vedicPanchang';
+import { balaOrder, compareInOrder, moonStrength, skyAt, taraStrength, tithiStrength } from '../src/lib/muhuratRules';
 import { findMultiPersonMuhurats } from '../src/lib/multiPersonMuhurat';
 import { planBestUpcomingMuhurats } from '../src/lib/muhuratPlanner';
 import { calculateVedicKundali } from '../src/lib/vedicKundali';
@@ -64,6 +68,84 @@ test('Planner: daylight only except puja, at most two windows a day, suited days
     for (const o of list) {
       assert.ok(list.filter((x) => x.dateKey === o.dateKey).length <= 2);
       if (category !== 'puja') assert.ok(o.startMinutes > 6 * 60 && o.endMinutes < 18 * 60, o.id);
+    }
+  }
+});
+
+const ALL_KEYS = ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn', 'rahu', 'ketu'] as const;
+/** सब ग्रह `base` भाव में, ऊपर से `put` */
+const houses = (base: number, put: Partial<Record<(typeof ALL_KEYS)[number], number>> = {}) =>
+  ({ ...Object.fromEntries(ALL_KEYS.map((k) => [k, base])), ...put }) as Record<(typeof ALL_KEYS)[number], number>;
+
+test('Lagna for travel: not Aquarius or Pisces, not the 8th sign from birth, its lord not in 6, 7, 8, 12', () => {
+  const natal = { rashi: 0, lagna: 1 };
+  assert.equal(lagnaPurity('yatra', 10, houses(3), 0, natal), null);
+  assert.equal(lagnaPurity('yatra', 11, houses(3), 0, natal), null);
+  assert.equal(lagnaPurity('yatra', 2, houses(3), 10, natal), null, 'Aquarius navamsa');
+  assert.equal(lagnaPurity('yatra', 7, houses(3), 0, natal), null, '8th from Moon sign');
+  assert.equal(lagnaPurity('yatra', 8, houses(3), 0, natal), null, '8th from birth Lagna');
+  for (const h of [6, 7, 8, 12]) assert.equal(lagnaPurity('yatra', 2, houses(3, { mercury: h }), 0, natal), null);
+  assert.equal(lagnaPurity('yatra', 2, houses(3, { moon: 1 }), 0, natal), null);
+  assert.equal(lagnaPurity('yatra', 2, houses(3), 0, natal), 1);
+  assert.equal(lagnaPurity('yatra', 2, houses(3, { jupiter: 1 }), 0, natal), 2);
+});
+
+test('Lagna for study, medicine and puja', () => {
+  assert.equal(lagnaPurity('vidya', 0, houses(3, { venus: 8 })), null);
+  assert.equal(lagnaPurity('vidya', 0, houses(3)), 1);
+  assert.equal(lagnaPurity('vidya', 0, houses(3, { jupiter: 5 })), 2);
+  for (const h of [7, 8, 12]) assert.equal(lagnaPurity('medical', 0, houses(3, { jupiter: h })), null);
+  assert.equal(lagnaPurity('medical', 0, houses(3)), 1);
+  assert.equal(lagnaPurity('puja', 0, houses(3, { jupiter: 1 })), 2);
+});
+
+test('Choghadiya has no verse: empty everywhere, kept only for the popup', () => {
+  const p = calculateVedicPanchang(new Date(2026, 11, 26), city);
+  assert.ok(isHidden('choghadiya') && isHidden('instant-advisor'));
+  assert.equal(p.dayChoghadiya.length + p.nightChoghadiya.length, 0);
+  assert.equal(p.unverifiedChoghadiya.day.length + p.unverifiedChoghadiya.night.length, 16);
+  for (let m = 0; m < 1440; m += 30) assert.ok(!/चौघड़िया/.test(JSON.stringify(inspectMomentOfDay(p, m))));
+  const kundali = calculateVedicKundali({ name: 'x', birthDateStr: '1990-05-15', birthTimeStr: '10:30', city });
+  for (const category of ['vyapar', 'yatra', 'vidya', 'medical', 'puja'] as const) {
+    const list = planBestUpcomingMuhurats({ startDate: new Date(2026, 11, 26), city, kundali, category });
+    for (const o of list) {
+      assert.ok(!/चौघड़िया/.test(JSON.stringify(o)));
+      assert.ok(o.lagnaPure || o.windowNameHi === 'अभिजित मुहूर्त');
+      if (o.plain!.tone === 'good') assert.ok(o.lagnaPure && o.dayFits);
+    }
+  }
+});
+
+test('Visha ghati: Kashyapa’s 27 numbers, scaled to the real length of the star, and avoided in every muhurta', () => {
+  assert.equal(VISHA_GHATI.length, 27);
+  assert.deepEqual([0, 3, 8, 18, 26].map((i) => VISHA_GHATI[i]), [50, 40, 32, 56, 30]);
+  const kundali = calculateVedicKundali({ name: 'x', birthDateStr: '1990-05-15', birthTimeStr: '10:30', city });
+  let seen = 0;
+  for (let d = 0; d < 28; d++) {
+    const p = calculateVedicPanchang(new Date(2026, 11, 26 + d), city);
+    const list = p.ashubhKaals.filter((k) => k.id.startsWith('visha-ghati'));
+    seen += list.length;
+    assert.ok(!p.shubhMuhurats.some((w) => w.id === 'amrit-kaal'));
+    for (const k of list) {
+      assert.ok(k.endMinutes - k.startMinutes > 75 && k.endMinutes - k.startMinutes < 115, `${d}: ${k.endMinutes - k.startMinutes}`);
+      // शुरू के पल चन्द्र नक्षत्र के उतने ही हिस्से पर हो (चन्द्र की चाल थोड़ी बदलती है)
+      const at = skyAt(p, k.startMinutes).moonLon / NAK;
+      assert.ok(Math.abs((at % 1) * 60 - VISHA_GHATI[Math.floor(at)]) < 1.5, `${d}: ${at}`);
+    }
+  }
+  assert.ok(seen >= 26, String(seen));
+  for (const o of planBestUpcomingMuhurats({ startDate: new Date(2026, 11, 26), city, kundali, category: 'vidya' })) {
+    const p = calculateVedicPanchang(o.date, city);
+    assert.ok(!p.ashubhKaals.some((k) => k.quality === 'ashubh' && o.startMinutes < k.endMinutes && o.endMinutes > k.startMinutes), o.id);
+  }
+});
+
+test('A good time inside a barred time is never called the next good muhurta', () => {
+  for (let d = 0; d < 20; d++) {
+    const p = calculateVedicPanchang(new Date(2026, 11, 20 + d), city);
+    for (let m = 0; m < 1440; m += 120) {
+      const w = computeLiveWindowCountdown(p, m).nextShubhWindow;
+      if (w) assert.ok(!p.ashubhKaals.some((k) => k.quality === 'ashubh' && k.startMinutes < w.endMinutes && k.endMinutes > w.startMinutes));
     }
   }
 });

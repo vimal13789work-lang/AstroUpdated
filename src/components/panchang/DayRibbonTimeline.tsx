@@ -82,9 +82,11 @@ export const DayRibbonTimeline: React.FC<DayRibbonTimelineProps> = ({
 
   // Combine day and night Choghadiyas into chronological order
   const allChoghadiyas = useMemo(() => {
-    const list = [...panchang.dayChoghadiya, ...panchang.nightChoghadiya];
+    const chog = [...panchang.dayChoghadiya, ...panchang.nightChoghadiya];
+    const list = chog.length ? chog : [...panchang.shubhMuhurats, ...panchang.ashubhKaals];
     return list.sort((a, b) => a.startMinutes - b.startMinutes);
-  }, [panchang.dayChoghadiya, panchang.nightChoghadiya]);
+  }, [panchang]);
+  const hasChog = panchang.dayChoghadiya.length > 0;
 
   // Major Special Kaals for overlay markers
   const rahuKaal = useMemo(
@@ -225,7 +227,7 @@ export const DayRibbonTimeline: React.FC<DayRibbonTimelineProps> = ({
       {/* Clean Chronological Choghadiya Grid Timeline */}
       <div className="space-y-3">
         <div className="flex items-center justify-between text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant px-1 font-medium">
-          <span>{isEn ? 'Chronological Choghadiya Sequence (24h)' : 'क्रमबद्ध चौघड़िया चरण (दिन व रात्रि)'}</span>
+          <span>{hasChog ? (isEn ? 'Chronological Choghadiya Sequence (24h)' : 'क्रमबद्ध चौघड़िया चरण (दिन व रात्रि)') : isEn ? 'Good and avoid times today' : 'आज के शुभ और वर्जित समय'}</span>
           <span className="font-mono tabular-nums text-[11px]">{isEn ? 'Click any block to inspect' : 'किसी भी समय-खंड पर क्लिक करें'}</span>
         </div>
 
@@ -275,15 +277,15 @@ export const DayRibbonTimeline: React.FC<DayRibbonTimelineProps> = ({
         <div className="flex flex-wrap items-center gap-3">
           <span className="flex items-center gap-1.5 text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500" />
-            <span>{isEn ? 'Shubh / Amrit (Auspicious)' : 'शुभ / अमृत / लाभ'}</span>
+            <span>{hasChog ? (isEn ? 'Shubh / Amrit (Auspicious)' : 'शुभ / अमृत / लाभ') : isEn ? 'Good' : 'शुभ'}</span>
           </span>
           <span className="flex items-center gap-1.5 text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <span className="w-2.5 h-2.5 rounded-sm bg-amber-400" />
-            <span>{isEn ? 'Char / Udveg (Neutral)' : 'चर / चंचल'}</span>
+            <span>{hasChog ? (isEn ? 'Char / Udveg (Neutral)' : 'चर / चंचल') : isEn ? 'Ordinary' : 'सामान्य'}</span>
           </span>
           <span className="flex items-center gap-1.5 text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <span className="w-2.5 h-2.5 rounded-sm bg-rose-500" />
-            <span>{isEn ? 'Rog / Kaal / Rahu (Avoid)' : 'रोग / काल / राहुकाल'}</span>
+            <span>{hasChog ? (isEn ? 'Rog / Kaal / Rahu (Avoid)' : 'रोग / काल / राहुकाल') : isEn ? 'Avoid' : 'वर्जित'}</span>
           </span>
         </div>
 

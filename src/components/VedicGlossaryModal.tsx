@@ -1,3 +1,4 @@
+import { isHidden } from '../data/unverifiedFeatures';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   JyotishSubViewId,
@@ -43,7 +44,7 @@ const CATEGORY_FILTERS: { id: GlossaryCategoryId; labelHi: string; labelEn: stri
   { id: 'yoga-milan', labelHi: 'योग, दोष व मिलान', labelEn: 'Yogas & Match' },
 ];
 
-export const GLOBAL_VEDIC_GLOSSARY: VedicGlossaryTerm[] = [
+export const GLOBAL_VEDIC_GLOSSARY: VedicGlossaryTerm[] = ([
   {
     id: 'tithi',
     termHi: 'तिथि',
@@ -143,7 +144,7 @@ export const GLOBAL_VEDIC_GLOSSARY: VedicGlossaryTerm[] = [
     jumpTarget: {
       tab: 'panchang',
       panchangSubView: 'muhurat',
-      sectionLabelHi: 'मुहूर्त, चौघड़िया व होरा',
+      sectionLabelHi: 'मुहूर्त व होरा',
     },
   },
   {
@@ -160,7 +161,7 @@ export const GLOBAL_VEDIC_GLOSSARY: VedicGlossaryTerm[] = [
     jumpTarget: {
       tab: 'panchang',
       panchangSubView: 'muhurat',
-      sectionLabelHi: 'मुहूर्त, चौघड़िया व होरा',
+      sectionLabelHi: 'मुहूर्त व होरा',
     },
   },
   {
@@ -177,7 +178,7 @@ export const GLOBAL_VEDIC_GLOSSARY: VedicGlossaryTerm[] = [
     jumpTarget: {
       tab: 'panchang',
       panchangSubView: 'muhurat',
-      sectionLabelHi: 'मुहूर्त, चौघड़िया व होरा',
+      sectionLabelHi: 'मुहूर्त व होरा',
     },
   },
   {
@@ -194,7 +195,7 @@ export const GLOBAL_VEDIC_GLOSSARY: VedicGlossaryTerm[] = [
     jumpTarget: {
       tab: 'panchang',
       panchangSubView: 'muhurat',
-      sectionLabelHi: 'मुहूर्त, चौघड़िया व होरा',
+      sectionLabelHi: 'मुहूर्त व होरा',
     },
   },
   {
@@ -211,7 +212,7 @@ export const GLOBAL_VEDIC_GLOSSARY: VedicGlossaryTerm[] = [
     jumpTarget: {
       tab: 'panchang',
       panchangSubView: 'muhurat',
-      sectionLabelHi: 'मुहूर्त, चौघड़िया व होरा',
+      sectionLabelHi: 'मुहूर्त व होरा',
     },
   },
   {
@@ -520,7 +521,7 @@ export const GLOBAL_VEDIC_GLOSSARY: VedicGlossaryTerm[] = [
       sectionLabelHi: 'मनोविज्ञान व व्यवहार हब',
     },
   },
-];
+] as VedicGlossaryTerm[]).filter((t) => t.id !== 'choghadiya' || !isHidden('choghadiya'));
 
 interface VedicGlossaryModalProps {
   isOpen: boolean;

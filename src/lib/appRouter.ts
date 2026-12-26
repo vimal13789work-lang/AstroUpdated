@@ -559,7 +559,7 @@ export function getBhaktiCategoryLabelHi(category: BhaktiCategoryId): string {
 
 export const PANCHANG_SUB_LABELS_EN: Record<PanchangSubViewId, string> = {
   summary: "Today's Summary & Transits",
-  muhurat: 'Muhurat, Choghadiya & Hora',
+  muhurat: 'Muhurat & Hora',
   table: 'Full Panchang Table',
   calendar: 'Lunar Calendar & Festivals',
   'muhurat-calendar': '12-Month Shubh Muhurat',

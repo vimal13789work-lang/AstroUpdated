@@ -229,7 +229,7 @@ test('6. Vedic Panchang: Adhik Maas (Aug 2023), Samvat Chaitra Pratipada rollove
   assert.equal(afterRollover.vikramSamvat - beforeRollover.vikramSamvat, 1);
 
   // Amrit Kaal window should sit within plausible Vedic day minutes and reflect dynamic Nakshatra span
-  const amritMuhurat = afterRollover.shubhMuhurats.find((m) => m.id === 'amrit-kaal');
+  const amritMuhurat = [afterRollover.unverifiedAmrit].find((m) => m.id === 'amrit-kaal');
   assert.ok(amritMuhurat, 'Amrit Kaal Muhurat missing');
   const dur = amritMuhurat!.endMinutes - amritMuhurat!.startMinutes;
   assert.ok(dur >= 45 && dur <= 130, `Amrit Kaal duration ${dur}m out of expected range`);

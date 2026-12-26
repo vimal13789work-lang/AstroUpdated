@@ -1201,12 +1201,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               />
             )}
 
+            {!isHidden('instant-advisor') && (
             <InstantActionAdvisorCard
               panchang={panchang}
               nowMinutes={nowMinutes}
               languageMode={languageMode}
               onExploreMuhurat={() => onNavigate('panchang')}
             />
+            )}
           </div>
         );
 
@@ -1573,6 +1575,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </li>
             </ul>
 
+            {activeChoghadiya && (
             <footer className="pt-2 border-t border-emerald-200/60 dark:border-emerald-800/60 text-[11px] text-emerald-900 dark:text-emerald-200 flex items-center justify-between font-medium">
               <span>
                 {isEn ? 'Choghadiya' : 'चौघड़िया'}:{' '}
@@ -1584,6 +1587,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 </span>
               )}
             </footer>
+            )}
           </article>
         );
 
@@ -1722,7 +1726,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               onClick={() => onNavigate('panchang', 'muhurat')}
               className="self-end text-[11px] font-bold text-amber-700 dark:text-amber-400 hover:underline whitespace-nowrap"
             >
-              {isEn ? 'All Choghadiya →' : 'संपूर्ण चौघड़िया →'}
+              {isEn ? 'All muhurtas →' : 'सारे मुहूर्त →'}
             </button>
           </article>
         );

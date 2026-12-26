@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { PanchangData } from '../../lib/vedicPanchang';
@@ -33,7 +34,7 @@ interface GlossaryEntry {
   usageEn: string;
 }
 
-const VEDIC_GLOSSARY: GlossaryEntry[] = [
+const VEDIC_GLOSSARY: GlossaryEntry[] = ([
   {
     id: 'tithi',
     termHi: 'तिथि',
@@ -254,7 +255,7 @@ const VEDIC_GLOSSARY: GlossaryEntry[] = [
     usageHi: 'जन्म कुंडली सामंजस्य व मांगलिक-नाड़ी परीक्षण का मानक ढाँचा।',
     usageEn: 'Standard compatibility matrix paired with Lagna, Navamsha, and Graha strength review.',
   },
-];
+] as GlossaryEntry[]).filter((t) => t.id !== 'choghadiya' || !isHidden('choghadiya'));
 
 const CATEGORY_TABS: { id: GlossaryCategory; labelHi: string; labelEn: string }[] = [
   { id: 'all', labelHi: 'सभी', labelEn: 'All' },

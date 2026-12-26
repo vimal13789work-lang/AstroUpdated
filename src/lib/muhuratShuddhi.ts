@@ -44,11 +44,16 @@ type Houses = Record<PlanetKey, number>;
 const MALEFIC: readonly PlanetKey[] = ['sun', 'mars', 'saturn', 'rahu', 'ketu'];
 const ALL: readonly PlanetKey[] = ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn', 'rahu', 'ketu'];
 
+/** सात दिन वाले प्लानर के काम भी इन्हीं नियमों से जाँचे जाते हैं */
+export type LagnaWork = MuhuratEventCategoryId | 'yatra' | 'vidya' | 'medical' | 'puja';
+/** यात्रा का लग्न यात्री की कुंडली से भी देखा जाता है */
+export interface NatalRef { rashi: number; lagna: number }
+
 /**
  * लग्न शुद्ध है या नहीं। null = अशुद्ध; 1 = शुद्ध; 2 = शुद्ध और उत्तम।
- * `lagna` 0 = मेष .. 11 = मीन, `h` = हर ग्रह लग्न से किस भाव में।
+ * `lagna` 0 = मेष .. 11 = मीन, `h` = हर ग्रह लग्न से किस भाव में, `navamsa` = लग्न का नवांश।
  */
-export function lagnaPurity(category: MuhuratEventCategoryId, lagna: number, h: Houses): 1 | 2 | null {
+export function lagnaPurity(category: LagnaWork, lagna: number, h: Houses, navamsa?: number, natal?: NatalRef): 1 | 2 | null {
   const any = (keys: readonly PlanetKey[], ...houses: number[]) => keys.some((k) => houses.includes(h[k]));
   const guard = any(['jupiter', 'venus'], 1, 4, 5, 9, 10);
   if (category === 'vivah') {
@@ -78,6 +83,21 @@ export function lagnaPurity(category: MuhuratEventCategoryId, lagna: number, h: 
     if (any(ALL, 8) || any(MALEFIC, 1)) return null;
     return guard ? 2 : 1;
   }
+  const GOOD = ['mercury', 'jupiter', 'venus'] as const;
+  if (category === 'yatra') {
+    // मुहूर्त चिन्तामणि 11.43-45: कुम्भ और मीन लग्न या नवांश नहीं; जन्म राशि या जन्म लग्न से आठवीं राशि नहीं
+    if (lagna >= 10 || (navamsa !== undefined && navamsa >= 10)) return null;
+    if (natal && [natal.rashi, natal.lagna].some((r) => (lagna - r + 12) % 12 === 7)) return null;
+    // लग्नेश 6, 7, 8, 12 में नहीं; लग्न में चन्द्र या पाप ग्रह नहीं, शुभ ग्रह उत्तम (वहीं की टीका में गुरु और बादरायण)
+    if (any([RASHI_LORD_KEY[lagna] as PlanetKey], 6, 7, 8, 12) || any(['moon', ...MALEFIC], 1)) return null;
+    return any(GOOD, 1) ? 2 : 1;
+  }
+  // 5.38 की टीका: आठवें में कोई ग्रह नहीं; केंद्र-त्रिकोण में शुभ ग्रह उत्तम
+  if (category === 'vidya') return any(ALL, 8) ? null : any(GOOD, 1, 4, 5, 7, 9, 10) ? 2 : 1;
+  // 2.15: सातवाँ, आठवाँ और बारहवाँ खाली
+  if (category === 'medical') return any(ALL, 7, 8, 12) ? null : 1;
+  // 2.34: लग्न में गुरु उत्तम; मनाही कोई नहीं लिखी
+  if (category === 'puja') return any(['jupiter'], 1) ? 2 : 1;
   // व्यापार और वाहन: 8 और 12 में पाप ग्रह नहीं; व्यापार में कुम्भ लग्न नहीं
   if (any(MALEFIC, 8, 12) || (category === 'vyapar-arambh' && lagna === 10)) return null;
   return any(['mercury', 'jupiter', 'venus', 'moon'], 2, 10, 11) ? 2 : 1;
@@ -93,9 +113,10 @@ export interface PureWindow {
 /** [from, to] के भीतर वे सारे टुकड़े जो हर अशुभ काल से बाहर हैं और जिनका लग्न शुद्ध है */
 export function pureLagnaWindows(
   p: PanchangData,
-  category: MuhuratEventCategoryId,
+  category: LagnaWork,
   from: number,
-  to: number
+  to: number,
+  natal?: NatalRef
 ): PureWindow[] {
   const bad = p.ashubhKaals.filter((k) => k.quality === 'ashubh');
   const jdOf = (m: number) => momentMs(p, m) / 86400000 + 2440587.5;
@@ -116,10 +137,11 @@ export function pureLagnaWindows(
     }
     // चन्द्र भी 1 घंटे में आधा अंश ही चलता है
     if (!sky.lon || m - sky.from >= 60) sky = { from: m, lon: getPlanetSiderealLongitudesAtTimestamp(momentMs(p, m)) };
-    const lagna = Math.floor(mod360(getHighPrecisionAscendantTropicalLon(jdOf(m), p.city.lat, p.city.lon) - ayanamsa) / 30) % 12;
+    const lagnaLon = mod360(getHighPrecisionAscendantTropicalLon(jdOf(m), p.city.lat, p.city.lon) - ayanamsa);
+    const lagna = Math.floor(lagnaLon / 30) % 12;
     const h = {} as Houses;
     for (const k of ALL) h[k] = ((Math.floor(sky.lon![k] / 30) - lagna + 12) % 12) + 1;
-    const pure = lagnaPurity(category, lagna, h);
+    const pure = lagnaPurity(category, lagna, h, Math.floor(lagnaLon / (10 / 3)) % 12, natal);
     const now = open as { start: number; end: number; lagna: number; best: boolean } | null;
     if (!pure) close();
     else if (now && now.lagna === lagna && now.best === (pure === 2)) now.end = m + STEP;

@@ -66,7 +66,7 @@ export const InstantActionAdvisorCard: React.FC<InstantActionAdvisorCardProps> =
   );
 
   const isRahuActive = Boolean(activeRahu);
-  const chog = moment.activeChoghadiya;
+  const chog = [...panchang.unverifiedChoghadiya.day, ...panchang.unverifiedChoghadiya.night].find((w) => nowMinutes >= w.startMinutes && nowMinutes < w.endMinutes);
   const isChogGood = chog?.quality === 'ati-shubh' || chog?.quality === 'shubh';
   const isChogBad = chog?.quality === 'ashubh';
   const horaPlanet = horaState.activeHora.planetKey;
@@ -96,7 +96,7 @@ export const InstantActionAdvisorCard: React.FC<InstantActionAdvisorCardProps> =
       };
     }
 
-    const upcoming = [...panchang.shubhMuhurats, ...panchang.dayChoghadiya, ...panchang.nightChoghadiya]
+    const upcoming = [...panchang.shubhMuhurats, ...panchang.unverifiedChoghadiya.day, ...panchang.unverifiedChoghadiya.night]
       .filter((w) => (w.quality === 'ati-shubh' || w.quality === 'shubh') && w.startMinutes > nowMinutes)
       .sort((a, b) => a.startMinutes - b.startMinutes)[0];
 
@@ -113,7 +113,7 @@ export const InstantActionAdvisorCard: React.FC<InstantActionAdvisorCardProps> =
     }
 
     return null;
-  }, [activeAbhijit, isRahuActive, isChogGood, chog, panchang.shubhMuhurats, panchang.dayChoghadiya, panchang.nightChoghadiya, nowMinutes]);
+  }, [activeAbhijit, isRahuActive, isChogGood, chog, panchang.shubhMuhurats, panchang.unverifiedChoghadiya, nowMinutes]);
 
   const activities: ActivityAdvice[] = useMemo(() => {
     // 1. Travel (Yatra)

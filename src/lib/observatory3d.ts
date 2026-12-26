@@ -2314,7 +2314,12 @@ function computeSolarSkyArc(options: {
     return { altDeg: res.altitudeDeg, azDeg: res.azimuthDeg };
   };
 
-  const segments: ObservatorySolarArcSegment[] = panchang.dayChoghadiya.map((w) => {
+  // चौघड़िया छिपा हो तो सूर्य का रास्ता आठ बराबर, बिना शुभ-अशुभ वाले हिस्सों से बनता है
+  const eighth = (sunsetMin - sunriseMin) / 8;
+  const dayParts = panchang.dayChoghadiya.length
+    ? panchang.dayChoghadiya
+    : Array.from({ length: 8 }, (_, i) => ({ id: `sun-${i}`, nameHi: 'सूर्य पथ', quality: 'madhyam' as const, startMinutes: sunriseMin + i * eighth, endMinutes: sunriseMin + (i + 1) * eighth }));
+  const segments: ObservatorySolarArcSegment[] = dayParts.map((w) => {
     const steps = 6;
     const points: { altDeg: number; azDeg: number }[] = [];
     for (let i = 0; i <= steps; i++) {

@@ -1,7 +1,9 @@
+import { RASHI_NAMES_EN } from './jyotishCore';
 import { attachPlannedMuhuratPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import { WORK_DAYS, type WorkDays, balaOrder, compareInOrder, moonStrength, skyAt, taraStrength, yogaOk } from './muhuratRules';
-import { GENERAL_SHUBH_TITHIS, VYAPAR_NAKSHATRAS } from './vedicMuhuratCalendar';
+import { type LagnaWork, type NatalRef, type PureWindow, pureLagnaWindows } from './muhuratShuddhi';
+import { GENERAL_SHUBH_TITHIS, VYAPAR_NAKSHATRAS, clampTo, limbSegments } from './vedicMuhuratCalendar';
 import { KundaliData, NAKSHATRA_NAMES_HI, RASHI_NAMES_HI } from './vedicKundali';
 import {
   ActivityCategory,
@@ -92,6 +94,8 @@ export interface PlannedMuhuratOption {
   timeRangeFormatted: string;
   /** तिथि, नक्षत्र और वार तीनों इस काम के लिए किताब में गिनाए गए हैं */
   dayFits: boolean;
+  /** इस काम के लिए लग्न शुद्ध है; समय उतना ही दिखता है जितनी देर वह लग्न शुद्ध रहे */
+  lagnaPure: boolean;
   chandrabalaFavorable: boolean;
   tarabalaFavorable: boolean;
   isPanchakActive: boolean;
@@ -113,6 +117,8 @@ const DAYS_FOR: Record<MuhuratDecisionCategory, WorkDays> = {
     vara: new Set([0, 1, 3, 4, 5]),
   },
 };
+
+const LAGNA_WORK: Record<MuhuratDecisionCategory, LagnaWork> = { vyapar: 'vyapar-arambh', yatra: 'yatra', vidya: 'vidya', medical: 'medical', puja: 'puja' };
 
 /** एक दिन के इतने ही समय दिखाएँ, ताकि सूची में अगले दिन भी आएँ */
 const PER_DAY = 2;
@@ -148,15 +154,12 @@ function overlapsAshubh(
   );
 }
 
-function getWindowEnglishName(win: TimeWindow): string {
-  if (win.id.includes('abhijit')) return 'Abhijit Muhurat';
-  if (win.id.includes('amrit')) return 'Amrit Kaal';
-  if (win.id.includes('brahma')) return 'Brahma Muhurta';
-  if (win.nameHi.includes('अमृत')) return 'Amrit Choghadiya';
-  if (win.nameHi.includes('शुभ')) return 'Shubh Choghadiya';
-  if (win.nameHi.includes('लाभ')) return 'Labh Choghadiya';
-  if (win.nameHi.includes('चर')) return 'Char Choghadiya';
-  return win.nameHi;
+/** उस दिन के वे टुकड़े जिनमें लग्न शुद्ध है और तिथि, नक्षत्र, योग बीच में नहीं बदलते */
+function pureWindowsOf(p: PanchangData, category: MuhuratDecisionCategory, natal: NatalRef): PureWindow[] {
+  const work = LAGNA_WORK[category];
+  const list = limbSegments(p).flatMap((s) => pureLagnaWindows(p, work, s.from, Math.min(s.to, p.sunsetMinutes), natal));
+  const brahma = category === 'puja' ? p.shubhMuhurats.find((w) => w.id === 'brahma') : undefined;
+  return (brahma ? [...pureLagnaWindows(p, work, brahma.startMinutes, brahma.endMinutes, natal), ...list] : list).map((w) => clampTo(w));
 }
 
 function planBestUpcomingMuhuratsCore(params: {
@@ -176,6 +179,7 @@ function planBestUpcomingMuhuratsCore(params: {
     MUHURAT_CATEGORY_SPECS[0];
 
   const days = DAYS_FOR[category];
+  const natal = { rashi: natalMoonRashi, lagna: kundali.lagnaRashiIndex };
   const candidates: { option: PlannedMuhuratOption; order: number[] }[] = [];
 
   for (let offset = 0; offset < daysAhead; offset++) {
@@ -189,18 +193,19 @@ function planBestUpcomingMuhuratsCore(params: {
       0
     );
     const p: PanchangData = calculateVedicPanchang(d, city);
-    const allDayWindows: TimeWindow[] = [
-      ...p.shubhMuhurats,
-      ...p.dayChoghadiya.filter(
-        (w) => w.quality === 'ati-shubh' || w.quality === 'shubh'
-      ),
-    ];
+    const abhijit = p.shubhMuhurats.find((w) => w.id === 'abhijit');
+    const inAbhijit = (a: number, b: number) => Boolean(abhijit && a < abhijit.endMinutes && b > abhijit.startMinutes);
+    const pureList = pureWindowsOf(p, category, natal);
+    // उस दिन शुद्ध लग्न न मिले तो अभिजित दिखता है, साफ़ लिखकर कि लग्न शुद्ध नहीं
+    const spare = abhijit && pureList.length === 0 && !overlapsAshubh(abhijit, p.ashubhKaals) ? [abhijit] : [];
 
-    for (const win of allDayWindows) {
-      if (win.quality === 'ashubh') continue;
-      if (overlapsAshubh(win, p.ashubhKaals)) continue;
-      // पूजा छोड़कर बाकी काम दिन के उजाले में, जैसे साल भर के मुहूर्त पन्ने पर
-      if (category !== 'puja' && (win.startMinutes < p.sunriseMinutes || win.endMinutes > p.sunsetMinutes)) continue;
+    for (const win of [...pureList, ...spare]) {
+      const pure = 'lagnaHi' in win ? win : null;
+      const [nameHi, nameEn] = !pure
+        ? ['अभिजित मुहूर्त', 'Abhijit Muhurat']
+        : win.endMinutes <= p.sunriseMinutes
+          ? ['ब्रह्म मुहूर्त', 'Brahma Muhurta']
+          : [`${pure.lagnaHi} लग्न`, `${RASHI_NAMES_EN[RASHI_NAMES_HI.indexOf(pure.lagnaHi)] ?? pure.lagnaHi} Lagna`];
 
       // सब कुछ उसी पल का, जब यह समय शुरू होता है
       const sky = skyAt(p, win.startMinutes);
@@ -224,6 +229,8 @@ function planBestUpcomingMuhuratsCore(params: {
         const off = ([[tithiOk, 'तिथि', 'tithi'], [nakOk, 'नक्षत्र', 'star'], [varaOk, 'वार', 'weekday']] as const).filter(([ok]) => !ok);
         say(`${off.map((x) => x[1]).join(', ')} इस काम का नहीं`, `Not listed for this work: ${off.map((x) => x[2]).join(', ')}`);
       }
+      if (pure) say(`लग्न शुद्ध: ${pure.lagnaHi}${pure.best ? ' (उत्तम)' : ''}`, `Lagna clean: ${pure.lagnaHi}${pure.best ? ' (best)' : ''}`);
+      else say('इस समय लग्न शुद्ध नहीं', 'Lagna is not clean at this time');
       const moonSays = {
         shubh: () => say(`चन्द्र शुभ (${moon.house}वाँ)`, `Moon good (house ${moon.house})`),
         madhyam: () => say(`चन्द्र मध्यम (${moon.house}वाँ)`, `Moon moderate (house ${moon.house})`),
@@ -244,26 +251,27 @@ function planBestUpcomingMuhuratsCore(params: {
       // पंचक सिर्फ़ गिने हुए कामों में रोकता है; यहाँ उनमें से दक्षिण की यात्रा आती है (मुहूर्त चिन्तामणि 2.48)
       if (category === 'yatra' && isPanchakActive) say('पंचक है: दक्षिण की यात्रा न करें', 'Panchak: do not travel south');
       // 11.54 की टीका में श्रीपति
-      if (category === 'yatra' && win.id === 'abhijit') say('अभिजित में दक्षिण की यात्रा न करें', 'Do not travel south in Abhijit');
+      if (category === 'yatra' && inAbhijit(win.startMinutes, win.endMinutes)) say('अभिजित में दक्षिण की यात्रा न करें', 'Do not travel south in Abhijit');
       say('राहुकाल से बाहर', 'Clear of Rahu Kaal');
 
       const allowed = Number(moon.quality !== 'sanyam') + Number(tara.quality !== 'sanyam');
       const dk = formatDateKey(d);
 
       const option: PlannedMuhuratOption = {
-        id: `${dk}-${win.id}-${Math.round(win.startMinutes)}`,
+        id: `${dk}-${pure ? 'lagna' : 'abhijit'}-${Math.round(win.startMinutes)}`,
         date: d,
         dateKey: dk,
         dayLabelEn: `${WEEKDAYS_EN[d.getDay()]}, ${d.getDate()} ${MONTHS_EN[d.getMonth()]}`,
         dayLabelHi: `${p.weekdayHi} · ${d.getDate()} ${MONTHS_EN[d.getMonth()]}`,
-        windowNameHi: win.nameHi,
-        windowNameEn: getWindowEnglishName(win),
+        windowNameHi: nameHi,
+        windowNameEn: nameEn,
         startMinutes: win.startMinutes,
         endMinutes: win.endMinutes,
         timeRangeFormatted: `${formatTimeShortHi(win.startMinutes)} – ${formatTimeShortHi(
           win.endMinutes
         )}`,
         dayFits,
+        lagnaPure: Boolean(pure),
         chandrabalaFavorable: moon.quality === 'shubh',
         tarabalaFavorable: tara.quality !== 'sanyam',
         isPanchakActive,
@@ -277,13 +285,14 @@ function planBestUpcomingMuhuratsCore(params: {
       };
       candidates.push({
         option,
-        // काम का दिन, चन्द्र-तारा वर्जित न हों, फिर पक्ष में प्रधान बल, योग; चौघड़िया लोक-रीति है, इसलिए आख़िर में
+        // काम का दिन, शुद्ध लग्न, चन्द्र-तारा वर्जित न हों, उत्तम लग्न, फिर पक्ष में प्रधान बल, योग
         order: [
           Number(dayFits),
+          Number(Boolean(pure)),
           allowed,
+          Number(Boolean(pure?.best)),
           ...balaOrder(sky.shukla, moon.quality, tara.quality),
           Number(yogaOk(sky.yoga)),
-          Number(p.shubhMuhurats.includes(win)),
         ],
       });
     }
@@ -297,14 +306,11 @@ function planBestUpcomingMuhuratsCore(params: {
   );
 
   const picked: PlannedMuhuratOption[] = [];
-  const seenKeys = new Set<string>();
-  const perDay = new Map<string, number>();
   for (const { option } of candidates) {
-    const slotKey = `${option.dateKey}-${Math.round(option.startMinutes / 15)}`;
-    const used = perDay.get(option.dateKey) ?? 0;
-    if (seenKeys.has(slotKey) || used >= PER_DAY) continue;
-    seenKeys.add(slotKey);
-    perDay.set(option.dateKey, used + 1);
+    const sameDay = picked.filter((x) => x.dateKey === option.dateKey);
+    if (sameDay.length >= PER_DAY) continue;
+    // वही समय दो नामों से न आए
+    if (sameDay.some((x) => option.startMinutes < x.endMinutes && option.endMinutes > x.startMinutes)) continue;
     picked.push(option);
     if (picked.length >= 6) break;
   }

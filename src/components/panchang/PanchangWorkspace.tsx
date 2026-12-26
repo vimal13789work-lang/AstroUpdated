@@ -699,8 +699,8 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
               <span>
                 {timingSuiteCollapsed
                   ? isEn
-                    ? 'Show Live Hora & Choghadiya Summary'
-                    : 'वर्तमान होरा व चौघड़िया सारांश खोलें'
+                    ? 'Show live hora summary'
+                    : 'अभी की होरा का सारांश खोलें'
                   : isEn
                     ? 'Hide Top Summary'
                     : 'शीर्ष सारांश संक्षिप्त करें'}

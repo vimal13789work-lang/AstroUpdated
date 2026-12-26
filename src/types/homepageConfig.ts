@@ -180,8 +180,8 @@ const ALL_HOMEPAGE_BLOCKS: HomepageBlockMeta[] = [
   {
     id: 'shubh-muhurat',
     titleHi: 'शुभ मुहूर्त व राहुकाल',
-    subtitleEn: 'Muhurat & Choghadiya',
-    descriptionHi: 'अभिजित मुहूर्त, अमृत काल, चौघड़िया और वर्ज्य राहुकाल की समय-सूची',
+    subtitleEn: 'Muhurat & Rahu Kaal',
+    descriptionHi: 'अभिजित मुहूर्त और वर्ज्य राहुकाल की समय-सूची',
     categoryHi: 'पंचांग',
   },
   {

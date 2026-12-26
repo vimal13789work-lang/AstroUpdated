@@ -137,7 +137,7 @@ export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
     Icon: CalendarDays,
     hi: 'पंचांग',
     en: 'Panchang',
-    descHi: 'तिथि, मुहूर्त, चौघड़िया, पर्व',
+    descHi: 'तिथि, मुहूर्त, पर्व',
     descEn: 'Tithi, Muhurat & Calendar',
     activeGradient: 'from-emerald-500 to-teal-500',
     iconBg: 'bg-emerald-100 dark:bg-emerald-500/20',

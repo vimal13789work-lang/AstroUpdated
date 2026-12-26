@@ -164,17 +164,19 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
 
         <div className="rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-3 flex flex-col gap-1">
           <span className="text-[11px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {isEn ? 'Active Choghadiya' : 'वर्तमान चौघड़िया'}
+            {live.activeChoghadiya ? (isEn ? 'Active Choghadiya' : 'वर्तमान चौघड़िया') : isEn ? 'Next good muhurta' : 'अगला शुभ मुहूर्त'}
           </span>
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-headline text-title-md font-bold text-light-on-surface dark:text-dark-on-surface truncate">
-              {live.activeChoghadiya?.nameHi ?? '—'}
+              {live.activeChoghadiya?.nameHi ?? live.nextShubhWindow?.nameHi ?? (isEn ? 'None left today' : 'आज और नहीं')}
             </span>
             <span className="font-mono tabular-nums text-xs font-semibold text-light-primary dark:text-dark-primary whitespace-nowrap">
-              {d(live.choghadiyaRemainingMins)}m {isEn ? 'left' : 'शेष'}
+              {live.activeChoghadiya
+                ? `${d(live.choghadiyaRemainingMins)}m ${isEn ? 'left' : 'शेष'}`
+                : live.nextShubhWindow && formatTimeShortHi(live.nextShubhWindow.startMinutes)}
             </span>
           </div>
-          {live.nextShubhWindow && (
+          {live.activeChoghadiya && live.nextShubhWindow && (
             <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
               {isEn ? 'Next Shubh:' : 'अगला शुभ:'} {live.nextShubhWindow.nameHi} (
               {formatTimeShortHi(live.nextShubhWindow.startMinutes)})
@@ -312,12 +314,12 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="font-headline text-title-md font-bold text-light-on-surface dark:text-dark-on-surface">
-              {isEn ? 'Interactive 24-Hora Task Planner' : 'इंटरैक्टिव २४-होरा कार्य नियोजक'}
+              {isEn ? 'Interactive 24-Hora Task Planner' : '24 होरा और उनके काम'}
             </h4>
             <p className="text-body-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn
-                ? 'Select any planetary hour below to inspect best actions and precautions.'
-                : 'किसी भी ग्रह होरा पर क्लिक करें और उस घंटे के श्रेष्ठ कार्य व सावधानियाँ देखें।'}
+                ? 'Touch a planetary hour to see the works named for it (Muhurta Chintamani 1.56, 2.2-8).'
+                : 'होरा छुएँ और देखें कि उसमें कौन से काम कहे गए हैं (मुहूर्त चिन्तामणि 1.56, 2.2-8)।'}
             </p>
           </div>
 
@@ -400,14 +402,6 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
               </span>
               <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                 {isEn ? inspectedHoraGuide.bestForEn : inspectedHoraGuide.bestForHi}
-              </p>
-            </div>
-            <div>
-              <span className="font-semibold text-amber-800 dark:text-amber-300 block mb-0.5">
-                ▲ {isEn ? 'Precaution / Avoid' : 'सावधानी / क्या टालें'}
-              </span>
-              <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-                {isEn ? inspectedHoraGuide.avoidEn : inspectedHoraGuide.avoidHi}
               </p>
             </div>
           </div>

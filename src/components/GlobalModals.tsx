@@ -406,8 +406,8 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
           </DialogTitle>
           <DialogDescription>
             {isEn
-              ? 'Sunrise, Muhurat, Choghadiya, Hora & Gochar recalculate instantly for your selection.'
-              : 'सूर्योदय, मुहूर्त, चौघड़िया, होरा और गोचर चयनित स्थान व समय के अनुसार तुरंत अद्यतन होंगे।'}
+              ? 'Sunrise, Muhurat, Hora & Gochar recalculate instantly for your selection.'
+              : 'सूर्योदय, मुहूर्त, होरा और गोचर चयनित स्थान व समय के अनुसार तुरंत अद्यतन होंगे।'}
           </DialogDescription>
         </DialogHeader>
 
@@ -522,8 +522,8 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isEn
-                  ? 'Simulate Time (Muhurat, Choghadiya & Hora)'
-                  : 'कस्टम समय जांच (मुहूर्त, चौघड़िया व होरा हेतु)'}
+                  ? 'Simulate Time (Muhurat & Hora)'
+                  : 'कस्टम समय जांच (मुहूर्त व होरा हेतु)'}
               </span>
               <span className="text-xs font-mono tabular-nums text-light-tertiary dark:text-dark-tertiary">
                 {customTimeMinutes === null
@@ -996,11 +996,11 @@ const ALL_QUICK_COMMANDS: QuickCommandItem[] = [
     tab: 'panchang',
     subRoute: { panchangSubView: 'muhurat' },
     icon: 'schedule',
-    titleHi: 'चौघड़िया, होरा व शुभ मुहूर्त',
-    titleEn: 'Choghadiya, Hora & Muhurat',
-    descHi: '२४-घंटे शुभ/अशुभ चौघड़िया, अभिजित मुहूर्त और होरा सारणी',
-    descEn: '24h Choghadiya blocks, Abhijit Muhurat & Planetary Hora',
-    keywords: 'choghadiya hora muhurat abhijit rahu kaal चौघड़िया होरा मुहूर्त',
+    titleHi: 'होरा व शुभ मुहूर्त',
+    titleEn: 'Hora & Muhurat',
+    descHi: 'अभिजित मुहूर्त और होरा सारणी',
+    descEn: 'Abhijit Muhurat & Planetary Hora',
+    keywords: 'hora muhurat abhijit rahu kaal होरा मुहूर्त',
   },
   {
     id: 'kundali',
@@ -1248,7 +1248,7 @@ const ALL_QUICK_COMMANDS: QuickCommandItem[] = [
     icon: 'chevron_left',
     titleHi: 'पिछले दिन का पंचांग देखें (-१ दिन)',
     titleEn: 'Previous Day Panchang (-1 Day)',
-    descHi: 'तिथि, चौघड़िया व मुहूर्त को १ दिन पीछे ले जाएँ',
+    descHi: 'तिथि व मुहूर्त को १ दिन पीछे ले जाएँ',
     descEn: 'Step Panchang date back by 1 day',
     keywords: 'previous yesterday back day -1 पिछला बीता कल',
   },
@@ -1260,7 +1260,7 @@ const ALL_QUICK_COMMANDS: QuickCommandItem[] = [
     icon: 'chevron_right',
     titleHi: 'अगले दिन का पंचांग देखें (+१ दिन)',
     titleEn: 'Next Day Panchang (+1 Day)',
-    descHi: 'तिथि, चौघड़िया व मुहूर्त को १ दिन आगे बढ़ाएँ',
+    descHi: 'तिथि व मुहूर्त को १ दिन आगे बढ़ाएँ',
     descEn: 'Step Panchang date forward by 1 day',
     keywords: 'next tomorrow forward day +1 अगला आने वाला कल',
   },

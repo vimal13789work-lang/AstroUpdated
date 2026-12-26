@@ -458,23 +458,24 @@ async function renderPanchangReportCanvas(
 
   y += panelH + 46;
 
-  // 7. Day Choghadiya Quick Table (दिवा चौघड़िया)
+  // 7. चौघड़िया छिपा हो तो उसी जगह दिन की 12 होरा
   ctx.fillStyle = '#1C1814';
   ctx.font = `700 28px ${FONT_DISPLAY}`;
-  ctx.fillText('४. दिन का चौघड़िया चक्र (सूर्योदय से सूर्यास्त)', MARGIN_X, y);
+  const showChog = panchang.dayChoghadiya.length > 0;
+  ctx.fillText(showChog ? '४. दिन का चौघड़िया चक्र (सूर्योदय से सूर्यास्त)' : '४. दिन की बारह होरा (सूर्योदय से सूर्यास्त)', MARGIN_X, y);
   y += 22;
 
-  const chogList = panchang.dayChoghadiya.slice(0, 8);
+  const chogList = showChog ? panchang.dayChoghadiya.slice(0, 8) : panchang.dayHoras.slice(0, 12);
   const chogCols = 4;
   const chogGap = 16;
   const chogW = (CONTENT_W - chogGap * 3) / chogCols;
-  const chogH = 92;
+  const chogH = showChog ? 92 : 58;
 
   chogList.forEach((chog, idx) => {
     const col = idx % chogCols;
     const row = Math.floor(idx / chogCols);
     const cx = MARGIN_X + col * (chogW + chogGap);
-    const cy = y + row * (chogH + 16);
+    const cy = y + row * (chogH + (showChog ? 16 : 10));
 
     drawRoundedRect(ctx, cx, cy, chogW, chogH, 8);
     ctx.fillStyle =
@@ -495,18 +496,18 @@ async function renderPanchangReportCanvas(
         ? '#9F2B2B'
         : '#8A5A12';
     ctx.font = `600 21px ${FONT_SANS}`;
-    ctx.fillText(chog.nameHi, cx + 16, cy + 34);
+    ctx.fillText(chog.nameHi, cx + 16, cy + (showChog ? 34 : 25));
 
     ctx.fillStyle = '#1C1814';
     ctx.font = `500 18px ${FONT_MONO}`;
     ctx.fillText(
       `${formatTimeShortHi(chog.startMinutes)} — ${formatTimeShortHi(chog.endMinutes)}`,
       cx + 16,
-      cy + 68
+      cy + (showChog ? 68 : 48)
     );
   });
 
-  y += chogH * 2 + 56;
+  y += 92 * 2 + 56;
 
   // 8. Daily Guidance Footer Card
   const tithiLimb = panchang.limbs[0];

@@ -20,6 +20,7 @@ import { AppLanguageMode, pickLang } from '../../lib/i18n';
 import { MonthlyMuhuratQuickSearchCard } from './MonthlyMuhuratQuickSearchCard';
 import { DishaShoolTravelAdvisorCard } from './DishaShoolTravelAdvisorCard';
 import { DayRibbonTimeline } from './DayRibbonTimeline';
+import { isHidden } from '../../data/unverifiedFeatures';
 import { InstantActionAdvisorCard } from './InstantActionAdvisorCard';
 import { ShubhMuhuratQuickPlannerCard } from './ShubhMuhuratQuickPlannerCard';
 
@@ -103,6 +104,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
   languageMode,
 }) => {
   const isEn = languageMode === 'en';
+  const hasChog = panchang.dayChoghadiya.length > 0;
   const [activityFilter, setActivityFilter] = useState<ActivityCategory>('all');
   const [scrubMinutes, setScrubMinutes] = useState<number | null>(null);
   const [isDraggingDial, setIsDraggingDial] = useState(false);
@@ -245,12 +247,12 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
             <div className="text-xs font-medium text-light-secondary dark:text-dark-secondary">
               {pickLang(
                 languageMode,
-                'शुभ समय, चौघड़िया व ग्रह होरा · स्थानीय सूर्योदय आधारित',
-                'Auspicious Windows, Choghadiya & Graha Hora'
+                'शुभ समय और ग्रह होरा · आपके शहर के सूर्योदय से',
+                'Good times and planetary hours'
               )}
             </div>
             <h1 className="font-headline text-2xl sm:text-3xl lg:text-4xl font-bold text-light-on-surface dark:text-dark-on-surface">
-              {pickLang(languageMode, 'मुहूर्त व चौघड़िया चक्र', 'Muhurat & Choghadiya')}
+              {pickLang(languageMode, hasChog ? 'मुहूर्त व चौघड़िया चक्र' : 'आज के मुहूर्त और होरा', hasChog ? 'Muhurat & Choghadiya' : 'Muhurat & Hora')}
             </h1>
           </div>
 
@@ -325,6 +327,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
       {/* Active Choghadiya Status & Countdown Widget (Inspired by Reference Screenshot) */}
       {(() => {
         const activeChog = moment.activeChoghadiya;
+        if (!activeChog) return null;
         const activeChogRemainingMinutes = activeChog ? Math.max(0, activeChog.endMinutes - inspectedMinutes) : 0;
         const countdownHrs = Math.floor(activeChogRemainingMinutes / 60);
         const countdownMins = Math.floor(activeChogRemainingMinutes % 60);
@@ -388,16 +391,12 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
       />
 
       {/* Instant Action Advisor */}
-      <InstantActionAdvisorCard
-        panchang={panchang}
-        nowMinutes={inspectedMinutes}
-        languageMode={languageMode}
-      />
+      {!isHidden('instant-advisor') && <InstantActionAdvisorCard panchang={panchang} nowMinutes={inspectedMinutes} languageMode={languageMode} />}
 
       {/* Interactive 24-Hour Solar Muhurat Dial (5 cols) + Choghadiya Explorer (7 cols) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Interactive 24-Hour Solar Muhurat Dial with Live Time Scrubber */}
-        <article className="lg:col-span-5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-5 flex flex-col justify-between gap-4">
+        <article className={`${hasChog ? 'lg:col-span-5' : 'lg:col-span-12'} rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-5 flex flex-col justify-between gap-4`}>
           <header className="flex items-start justify-between gap-2">
             <div>
               <h2 className="font-title text-lg font-semibold text-light-on-surface dark:text-dark-on-surface">
@@ -681,6 +680,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
         </article>
 
         {/* Day & Night Choghadiya Explorer */}
+        {hasChog && (
         <article className="lg:col-span-7 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-5 flex flex-col justify-between gap-4">
           <header className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -786,6 +786,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
             </span>
           </footer>
         </article>
+        )}
       </section>
 
       {/* Monthly Muhurat Quick Search (Feature #11) */}
@@ -975,7 +976,7 @@ export const MuhuratChoghadiyaView: React.FC<MuhuratChoghadiyaViewProps> = ({
         </div>
 
         <div className="overflow-x-auto overscroll-x-contain">
-          <table aria-label="Muhurat and Choghadiya timings table" className="w-full text-left border-collapse">
+          <table aria-label="Planetary hour timings" className="w-full text-left border-collapse">
             <thead className="bg-light-surface-container-low dark:bg-dark-surface-container border-b border-light-outline-variant dark:border-dark-outline-variant">
               <tr className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 <th scope="col" className="px-5 py-3 font-medium">

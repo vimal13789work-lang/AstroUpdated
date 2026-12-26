@@ -910,9 +910,10 @@ export function attachRankedMuhuratPlain(list: RankedPersonalMuhurat[]): RankedP
 
 export function attachPlannedMuhuratPlain(list: PlannedMuhuratOption[]): PlannedMuhuratOption[] {
   for (const o of list) {
-    // अच्छा: काम का दिन और चन्द्र-तारा दोनों ठीक; कमज़ोर: दिन भी नहीं और चन्द्र-तारा में से एक भी नहीं
+    // अच्छा: काम का दिन, शुद्ध लग्न और चन्द्र-तारा सब ठीक; कमज़ोर: दिन भी नहीं और चन्द्र-तारा में से एक भी नहीं
     const bala = Number(o.chandrabalaFavorable) + Number(o.tarabalaFavorable);
-    const tone = o.dayFits && bala === 2 ? 'good' : o.dayFits || bala === 2 ? 'mixed' : 'care';
+    const allowed = o.dayFits && o.lagnaPure;
+    const tone = allowed && bala === 2 ? 'good' : allowed || bala === 2 ? 'mixed' : 'care';
     o.plain = make(
       tone,
       tone === 'good'

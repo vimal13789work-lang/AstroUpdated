@@ -691,8 +691,8 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
               </h2>
               <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
                 {isEn
-                  ? 'All Sunrise, Sunset, Hora, Choghadiya and Muhurat times use these coordinates.'
-                  : 'सूर्योदय, सूर्यास्त, होरा, चौघड़िया और मुहूर्त इन्हीं अक्षांश-देशांतर पर आधारित होते हैं।'}
+                  ? 'All Sunrise, Sunset, Hora and Muhurat times use these coordinates.'
+                  : 'सूर्योदय, सूर्यास्त, होरा और मुहूर्त इन्हीं अक्षांश-देशांतर पर आधारित होते हैं।'}
               </p>
             </div>
 

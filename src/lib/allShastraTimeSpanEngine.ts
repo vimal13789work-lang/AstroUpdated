@@ -792,7 +792,7 @@ export function evaluateAllShastrasForTimeSpan(
       plainLanguageEn: `In plain words: Panchang acts like daily weather & traffic lights—today’s Moon in House ${midCalc.rashifal.gocharHouse} shapes emotional ease and timing flow.`,
       dailyLifeActionHi: midCalc.rashifal.abhijit
         ? `ज़रूरी कॉल, खरीदारी या नई शुरुआत दोपहर अभिजीत मुहूर्त (${formatTimeShortHi(midCalc.rashifal.abhijit.startMinutes)}–${formatTimeShortHi(midCalc.rashifal.abhijit.endMinutes)}) में रखें और राहुकाल में नियमित काम ही करें।`
-        : 'नया काम सुबह के शांत व शुभ चौघड़िया में शुरू करें और राहुकाल के दौरान केवल रूटीन काम निपटाएँ।',
+        : 'नया काम सुबह के शांत समय में शुरू करें और राहुकाल के दौरान केवल रूटीन काम निपटाएँ।',
       dailyLifeActionEn: midCalc.rashifal.abhijit
         ? `Schedule key calls, purchases, or starts around Abhijit (${formatTimeShortHi(midCalc.rashifal.abhijit.startMinutes)}–${formatTimeShortHi(midCalc.rashifal.abhijit.endMinutes)}) and stick to routine tasks during Rahu Kaal.`
         : 'Launch important calls in the clean morning window and keep Rahu Kaal reserved for routine admin work.',

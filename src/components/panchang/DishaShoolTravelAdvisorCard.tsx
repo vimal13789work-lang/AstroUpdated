@@ -68,8 +68,8 @@ export const DishaShoolTravelAdvisorCard: React.FC<DishaShoolTravelAdvisorCardPr
           </div>
           <p className="text-xs text-amber-950/80 dark:text-amber-200/80 leading-relaxed">
             {isEn
-              ? 'Avoid starting long journeys during Rahu Kaal. Prioritize Abhijit Muhurat or Choghadiya Shubh/Amrit windows.'
-              : 'राहुकाल के दौरान लंबी यात्रा या नए कार्य का शुभारंभ टालें। इसके बजाय अभिजित मुहूर्त या शुभ/अमृत चौघड़िया का चयन करें।'}
+              ? 'Avoid starting long journeys during Rahu Kaal.'
+              : 'राहुकाल के दौरान लंबी यात्रा या नए कार्य का शुभारंभ टालें।'}
           </p>
         </div>
       </div>

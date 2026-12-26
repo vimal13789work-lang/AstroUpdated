@@ -403,7 +403,7 @@ function formatRange(startMin: number, endMin: number): string {
 }
 
 /** एक दिन के भीतर वह टुकड़ा जिसमें तिथि, नक्षत्र और योग तीनों नहीं बदलते */
-interface LimbSegment {
+export interface LimbSegment {
   from: number;
   to: number;
   tithi: number; // 1..30
@@ -414,7 +414,7 @@ interface LimbSegment {
 }
 
 /** मुहूर्त का समय उसी तिथि-नक्षत्र में पड़े जिसके कारण दिन शुभ है, इसलिए दिन को टुकड़ों में पढ़ते हैं */
-function limbSegments(p: PanchangData): LimbSegment[] {
+export function limbSegments(p: PanchangData): LimbSegment[] {
   const [tithi, , nak, yoga] = p.limbs;
   const nakIdx = Math.floor(p.moonLongitude / (360 / 27)) % 27;
   const end = p.nextSunriseMinutes;
@@ -443,13 +443,9 @@ function usableSpan(p: PanchangData, category: MuhuratEventCategoryId): [number,
   return category === 'vivah' ? [p.sunriseMinutes, 1500] : [p.sunriseMinutes, p.sunsetMinutes];
 }
 
-const clampTo = (w: PureWindow, limit = 120): PureWindow => ({ ...w, endMinutes: Math.min(w.endMinutes, w.startMinutes + limit) });
+export const clampTo = (w: PureWindow, limit = 120): PureWindow => ({ ...w, endMinutes: Math.min(w.endMinutes, w.startMinutes + limit) });
 
-function choghadiyaAt(p: PanchangData, minute: number): TimeWindow | undefined {
-  return [...p.dayChoghadiya, ...p.nightChoghadiya].find((c) => minute >= c.startMinutes && minute < c.endMinutes);
-}
-
-/** उत्तम लग्न पहले, फिर जो पहले आए। चौघड़िया सिर्फ़ जानकारी है, क्रम उससे नहीं बनता */
+/** उत्तम लग्न पहले, फिर जो पहले आए */
 const rankWindows = (list: PureWindow[]): PureWindow[] =>
   [...list].sort((a, b) => Number(b.best) - Number(a.best) || a.startMinutes - b.startMinutes);
 
@@ -460,10 +456,8 @@ function otherWindow(p: PanchangData, category: MuhuratEventCategoryId, list: Pu
   return (category === 'vivah' ? rest.find((w) => night(w) !== night(list[0])) : undefined) ?? rest[0];
 }
 
-function windowLabel(p: PanchangData, w: PureWindow): string {
-  const chog = choghadiyaAt(p, (w.startMinutes + w.endMinutes) / 2);
-  const good = chog?.quality === 'ati-shubh' || chog?.quality === 'shubh';
-  return `${w.lagnaHi} लग्न${w.best ? ' (उत्तम)' : ' (शुद्ध)'}${good ? ` · ${chog!.nameHi}` : ''}`;
+function windowLabel(w: PureWindow): string {
+  return `${w.lagnaHi} लग्न${w.best ? ' (उत्तम)' : ' (शुद्ध)'}`;
 }
 
 function evaluateCategoryForDay(
@@ -608,9 +602,9 @@ function evaluateCategoryForDayCore(
     startMinutes: first.startMinutes,
     rank,
     specialYogaHi: read.specialYoga,
-    primaryWindowLabelHi: windowLabel(p, first),
+    primaryWindowLabelHi: windowLabel(first),
     primaryWindowRangeHi: formatRange(first.startMinutes, first.endMinutes),
-    secondaryWindowLabelHi: second ? windowLabel(p, second) : null,
+    secondaryWindowLabelHi: second ? windowLabel(second) : null,
     secondaryWindowRangeHi: second ? formatRange(second.startMinutes, second.endMinutes) : null,
     rahuKaalRangeHi: rahu ? formatRange(rahu.startMinutes, rahu.endMinutes) : 'उपलब्ध नहीं',
     sunriseHi: formatTimeShortHi(p.sunriseMinutes),
