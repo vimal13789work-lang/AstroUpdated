@@ -160,14 +160,6 @@ export function nadiNow(kundali: KundaliData, sky: KundaliData): number {
   return Math.round(clamp(58 + birth * 0.8 + now * 1.2));
 }
 
-/* ------------------------------------------------------------------ वास्तु */
-
-/** लग्न की दिशा कितनी मज़बूत है, और अवधि में कितने हिस्से में वही दिशा-शूल है (0..1) */
-export function vastuNow(kundali: KundaliData, directionBalance: number, shoolShare: number): number {
-  const lord = RASHI_LORD_KEY[kundali.lagnaRashiIndex];
-  return Math.round(clamp(directionBalance * 0.6 + placed(lord, signOf(kundali, lord)) * 0.4 - shoolShare * 16));
-}
-
 /* ------------------------------------------------------------------ हथेली */
 
 const LINE_MEANING = {

@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import React, { useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useToast } from '../../context/ToastContext';
@@ -91,7 +92,11 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
   };
 
   const handleCopyLucky = async () => {
-    const text = isEn
+    const text = isHidden('day-number-color')
+      ? isEn
+        ? `${lucky.deityEn} · Mantra: ${lucky.beejEn}`
+        : `${lucky.deityHi} · मंत्र: ${lucky.beejHi}`
+      : isEn
       ? `Today's Vedic Alignment (${panchang.city.nameEn}): Color ${lucky.colorEn} · Direction ${lucky.directionEn} · Number ${lucky.number} · Mantra: ${lucky.beejEn}`
       : `आज का शुभ संयोग (${panchang.city.nameHi}): रंग ${lucky.colorHi} · दिशा ${lucky.directionHi} · अंक ${lucky.number} · मंत्र: ${lucky.beejHi}`;
     try {
@@ -412,7 +417,7 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
         <div className="rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 p-3.5 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <h4 className="font-headline text-title-sm font-bold text-light-on-surface dark:text-dark-on-surface">
-              {isEn ? "Today's Lucky Alignment" : 'आज का शुभ संयोग'}
+              {isEn ? 'Weekday deity and mantra' : 'वार के देवता और मंत्र'}
             </h4>
             <button
               type="button"
@@ -422,6 +427,7 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
               {isEn ? 'Copy' : 'कॉपी करें'}
             </button>
           </div>
+          {!isHidden('day-number-color') && (
           <div className="grid grid-cols-2 gap-2">
             <div>
               <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant block">
@@ -445,6 +451,7 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
               </span>
             </div>
           </div>
+          )}
           <div className="pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50">
             <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant block">
               {isEn ? `Presiding Deity: ${lucky.deityEn}` : `अधिष्ठात्री देव: ${lucky.deityHi}`}

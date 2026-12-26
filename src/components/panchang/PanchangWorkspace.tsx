@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import React, { useEffect, useMemo, useState } from 'react';
 import { PanchangData, formatTimeShortHi } from '../../lib/vedicPanchang';
 import { MuhuratEventCategoryId } from '../../lib/vedicMuhuratCalendar';
@@ -624,13 +625,17 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
             nowMinutes={nowMinutes}
             languageMode={languageMode}
           />
+          {!isHidden('day-readiness') && (
           <DailyShubhReadinessCard
             panchang={panchang}
             nowMinutes={nowMinutes}
             languageMode={languageMode}
             onExploreMuhurat={() => onChangeSubView?.('muhurat')}
           />
+          )}
+          {!isHidden('day-number-color') && (
           <DailyVedicLuckStrip panchang={panchang} languageMode={languageMode} />
+          )}
           <LunarPhasePakshaCard
             panchang={panchang}
             selectedDate={selectedDate}

@@ -1,0 +1,206 @@
+/**
+ * जिन फीचर्स का ग्रंथ या भरोसेमंद किताब नहीं मिली।
+ *
+ * approved: false → ऐप में कहीं नहीं दिखता, सिर्फ़ सेटिंग → "अनवेरिफ़ाइड फीचर्स" के पॉपअप में।
+ * किताब मिलकर नियम मिल जाए तो: नियम ठीक करें, `source` लिखें, approved: true करें। फीचर अपने आप अपनी पुरानी जगह लौट आता है।
+ */
+export type UnverifiedId =
+  | 'day-number-color' | 'day-readiness' | 'cosmic-alignment' | 'monthly-trend'
+  | 'behaviour-hub' | 'mood-dasha' | 'dasha-psychology' | 'rashi-psychology' | 'dinacharya'
+  | 'gemstones' | 'other-doshas' | 'pitra-dosh' | 'life-events' | 'acharya-desk' | 'life-topics' | 'weekday-plan'
+  | 'dasha-remedies' | 'element-guna' | 'rectification' | 'reverse-chart'
+  | 'consensus' | 'convergence' | 'conflicts' | 'karmic' | 'crises' | 'remedies-43' | 'two-person'
+  | 'tri-clock' | 'past-check' | 'life-spheres' | 'chougan' | 'forehead-lines'
+  | 'guhya-own' | 'dream-own' | 'vastu-lagna' | 'yantra-mudra';
+
+export interface UnverifiedFeature {
+  id: UnverifiedId;
+  group: 'daily' | 'mind' | 'kundali' | 'future' | 'other';
+  hi: string;
+  en: string;
+  /** क्यों पक्का नहीं */
+  whyHi: string;
+  whyEn: string;
+  /** क्या मिले तो पक्का हो */
+  needHi: string;
+  needEn: string;
+  approved: boolean;
+  /** मंज़ूरी के समय किताब, अध्याय, श्लोक */
+  source?: string;
+}
+
+export const UNVERIFIED_GROUPS: Record<UnverifiedFeature['group'], readonly [string, string]> = {
+  daily: ['रोज़ के फीचर', 'Daily'],
+  mind: ['मन और स्वभाव', 'Mind and nature'],
+  kundali: ['कुंडली', 'Kundali'],
+  future: ['भविष्य', 'Forecasts'],
+  other: ['बाकी', 'Other'],
+};
+
+const f = (
+  id: UnverifiedId, group: UnverifiedFeature['group'], hi: string, en: string,
+  whyHi: string, whyEn: string, needHi: string, needEn: string,
+): UnverifiedFeature => ({ id, group, hi, en, whyHi, whyEn, needHi, needEn, approved: false });
+
+export const UNVERIFIED_FEATURES: UnverifiedFeature[] = [
+  f('day-number-color', 'daily', 'आज का अंक और रंग', 'Number and colour for today',
+    'जन्म तारीख और आज की तारीख जोड़कर रंग बताने का नियम किसी किताब में नहीं मिला। राशि के शुभ रंग और अंक भी इसी में हैं।', 'No book was found for a daily colour from the birth date and today’s date. Lucky colours and numbers by sign are included here.',
+    'अंक से रोज़ का रंग बताने वाली अंकशास्त्र की किताब', 'A numerology book that gives a daily colour from the number'),
+  f('day-readiness', 'daily', 'आज की तैयारी का स्कोर', 'Daily readiness score',
+    'चौघड़िया और राहुकाल पंचांग के हैं, पर 0 से 100 का स्कोर और ऊर्जा का ग्राफ ऐप का अपना है।', 'Choghadiya and Rahu Kaal come from the Panchang, but the 0 to 100 score and energy graph are the app’s own.',
+    'चौघड़िया को अंक देने का नियम', 'A rule that gives points to each Choghadiya'),
+  f('cosmic-alignment', 'daily', 'आज का तालमेल (चन्द्र, तिथि, नक्षत्र सलाह)', 'Cosmic alignment tips',
+    'चन्द्र राशि और तिथि सही गिनी जाती हैं, पर उनसे निकली सलाह ऐप की लिखी है।', 'The Moon sign and tithi are correct, but the advice drawn from them is written by the app.',
+    'तिथि और चन्द्र राशि के रोज़ के फल वाला मुहूर्त ग्रंथ', 'A muhurta text with daily results by tithi and Moon sign'),
+  f('monthly-trend', 'daily', '30 दिन की प्रवृत्ति', '30-day trend',
+    'हर दिन का अंक ऐप का अपना हिसाब है।', 'The score for each day is the app’s own.',
+    'तिथि, नक्षत्र और चन्द्र को जोड़कर दिन का फल बताने वाला नियम', 'A rule combining tithi, nakshatra and Moon into a day result'),
+
+  f('behaviour-hub', 'mind', 'मन और व्यवहार', 'Mind and behaviour',
+    'चन्द्र और दशा से रोज़ का मूड और प्रतिशत बताने का नियम ऐप का अपना है।', 'Reading daily mood and percentages from the Moon and dasha is the app’s own idea.',
+    'चन्द्र गोचर से मन की दशा बताने वाला ग्रंथ', 'A text on states of mind from the Moon’s transit'),
+  f('mood-dasha', 'mind', 'मूड और दशा का संबंध', 'Mood and dasha link',
+    'आपके लिखे मूड को दशा से जोड़ना ऐप का अपना प्रयोग है।', 'Linking your logged mood to the dasha is the app’s own experiment.',
+    'दशा और मन का संबंध बताने वाला ग्रंथ', 'A text linking dasha with mood'),
+  f('dasha-psychology', 'mind', 'दशा मनोविज्ञान', 'Dasha psychology',
+    'सत्त्व-रजस्-तमस् के प्रतिशत और मनोविज्ञान की बातें ऐप की अपनी हैं। दशा के किताब वाले फल "गोचर व दशा" पन्ने पर हैं।', 'The guna percentages and psychology text are the app’s own. Book-based dasha results are on the Gochar and Dasha page.',
+    'दशा के मानसिक फल वाला ग्रंथ', 'A text on mental results of each dasha'),
+  f('rashi-psychology', 'mind', 'राशि मनोविज्ञान', 'Rashi psychology',
+    'इन शब्दों को किसी ग्रंथ से मिलाया नहीं गया।', 'This wording has not been matched with any text.',
+    'बृहज्जातक या सारावली के राशि-स्वभाव श्लोकों से मिलान', 'A match with the sign descriptions in Brihat Jataka or Saravali'),
+  f('dinacharya', 'mind', 'दिनचर्या और ऋतुचर्या', 'Daily and seasonal routine',
+    'आयुर्वेद में यह विषय है, पर यहाँ की बातें अभी किसी संस्करण से मिलाई नहीं गईं।', 'Ayurveda covers this subject, but the text here has not been matched with any edition yet.',
+    'अष्टाङ्गहृदय, सूत्रस्थान अध्याय 2 और 3', 'Ashtanga Hridaya, Sutrasthana chapters 2 and 3'),
+
+  f('gemstones', 'kundali', 'रत्न और रुद्राक्ष', 'Gemstones and rudraksha',
+    'लग्न से रत्न चुनने, धातु, उँगली और रुद्राक्ष के नियम का स्रोत नहीं मिला।', 'No source was found for choosing gems by Lagna, or for the metal, finger and rudraksha.',
+    'रत्न धारण के नियम वाला ग्रंथ, पन्ना संख्या सहित', 'A text on wearing gems, with page numbers'),
+  f('other-doshas', 'kundali', 'कालसर्प, ग्रहण और गुरु चांडाल दोष', 'Kaal Sarp, Grahan and Guru Chandal dosha',
+    'देखे गए पुराने ग्रंथों में ये दोष इस नाम और नियम से नहीं मिले। अब ये किसी नतीजे में नहीं गिने जाते।', 'These doshas were not found under these names and rules in the old texts checked. They no longer count in any result.',
+    'इन दोषों का नियम देने वाला पुराना श्लोक', 'An old verse that gives the rule for these doshas'),
+  f('pitra-dosh', 'kundali', 'पितृ दोष', 'Pitra dosha',
+    'नाम पाराशर का दिया था, पर ऐप की आठ शर्तें और उनके अंक श्लोक से मिलाए नहीं गए।', 'It was credited to Parashara, but the app’s eight conditions and their points were never matched with verses.',
+    'बृ.पा.हो.शा. का पूर्वजन्म-शाप अध्याय (पितृशाप के श्लोक)', 'The BPHS chapter on curses of past births (verses on the father’s curse)'),
+  f('life-events', 'kundali', 'जीवन के मोड़ और जीवनसाथी का वर्णन', 'Life events and partner profile',
+    'ग्रहों की "परिपक्वता की उम्र" और साथी के रूप-काम का वर्णन बिना स्रोत के है।', 'The planets’ "maturity ages" and the partner’s looks and work have no source.',
+    'ग्रहों की आयु-अवस्था और सप्तम भाव के फल वाला ग्रंथ', 'A text on planetary ages and results of the 7th house'),
+  f('acharya-desk', 'kundali', 'आचार्य सारांश और 60 सेकंड की कहानी', 'Acharya desk and 60-second story',
+    'ग्रह और भाव की ये व्याख्याएँ ऐप की लिखी हैं। किताब वाले 108 फल और भावेश फल अवलोकन पन्ने पर अलग हैं।', 'These planet and house readings are written by the app. The 108 book-based results and house-lord results are separate on the Overview page.',
+    'हर वाक्य का ग्रंथ से मिलान', 'A text match for each statement'),
+  f('life-topics', 'kundali', 'छह जीवन सवाल और 12 महीने का नक्शा', 'Six life questions and 12-month roadmap',
+    'भाव और अष्टकवर्ग किताब के हैं, पर उन्हें जोड़कर अंक देने का सूत्र ऐप का अपना है।', 'Houses and Ashtakavarga are from the books, but the formula that scores them is the app’s own.',
+    'इन बलों को जोड़ने का शास्त्रीय नियम', 'A classical rule for combining these strengths'),
+  f('weekday-plan', 'kundali', 'सुबह की सलाह और वार के उपाय', 'Morning brief and weekday remedies',
+    'वार के हिसाब से आदत और उपाय ऐप के अपने हैं।', 'The habits and remedies for each weekday are the app’s own.',
+    'वार के उपाय बताने वाला ग्रंथ', 'A text on weekday remedies'),
+  f('dasha-remedies', 'kundali', 'दशा पूर्वानुमान के अंक और मन के उपाय', 'Dasha forecast scores and mind remedies',
+    'करियर, मन, धन और रिश्ते के अंक और पाँच तरह के उपाय ऐप के अपने हैं।', 'The scores for career, mind, money and relationships, and the five kinds of remedy, are the app’s own.',
+    'दशा के अनुसार उपाय का ग्रंथ', 'A text on remedies by dasha'),
+  f('element-guna', 'kundali', 'तत्व और त्रिगुण का प्रतिशत', 'Element and guna percentages',
+    'राशि के तत्व और ग्रह के गुण ग्रंथ में हैं, पर गिनकर प्रतिशत बनाना और उससे सलाह देना ऐप का अपना है।', 'Sign elements and planet gunas are in the texts, but counting them into percentages and advice is the app’s own.',
+    'तत्व या गुण गिनकर फल बताने का नियम', 'A rule that reads results from such a count'),
+  f('rectification', 'kundali', 'जन्म समय की शुद्धि', 'Birth time correction',
+    'बीती घटनाओं से समय मिलाने का सूत्र ऐप का अपना है।', 'The formula that matches past events to a birth time is the app’s own.',
+    'बृ.पा.हो.शा. का लग्न-शोधन या कोई और छपा नियम', 'The birth-time rule in BPHS or another printed method'),
+  f('reverse-chart', 'kundali', 'फ़ोटो से ग्रहों का अंदाज़ा', 'Guessing planets from photos',
+    'हाथ या चेहरे से ग्रह की ताकत पीछे की ओर निकालना किसी किताब में नहीं मिला।', 'No book was found that works back from hand or face to planet strength.',
+    'अंग-लक्षण से ग्रह बताने वाला ग्रंथ', 'A text that names planets from body signs'),
+
+  f('consensus', 'future', 'सात पद्धतियों का महा-निर्णय', 'Seven-system consensus',
+    'सात अलग पद्धतियों के वोट जोड़ना ऐप का अपना तरीका है।', 'Adding votes of seven separate systems is the app’s own method.',
+    'पद्धतियाँ मिलाने का कोई मान्य नियम', 'An accepted rule for combining systems'),
+  f('convergence', 'future', '12 महीने का अभिसरण', '12-month convergence',
+    'दशा, अंक और लाल किताब को जोड़ना ऐप का अपना है।', 'Joining dasha, numerology and Lal Kitab is the app’s own.',
+    'इन तीनों को साथ पढ़ने का नियम', 'A rule for reading the three together'),
+  f('conflicts', 'future', 'विरोधाभास समाधान', 'Conflict resolver',
+    'पद्धतियाँ अलग बोलें तो किसे मानें, यह फ़ैसला ऐप का अपना है।', 'Deciding which system wins when they differ is the app’s own.',
+    'पद्धतियों के बीच वरीयता का नियम', 'A rule of priority between systems'),
+  f('karmic', 'future', 'कर्म ऋण और आत्मा का अनुबंध', 'Karmic debt and soul contract',
+    'लाल किताब के ऋण अलग से किताब के हैं; उन्हें जैमिनी, नाड़ी और हथेली से जोड़ना ऐप का अपना है।', 'The Lal Kitab debts are from the book on their own; joining them with Jaimini, Nadi and palm is the app’s own.',
+    'राहु-केतु अक्ष के फल वाला ग्रंथ', 'A text on results of the Rahu-Ketu axis'),
+  f('crises', 'future', 'आठ संकट और उपाय', 'Eight problems and remedies',
+    'हर संकट के भाव, अंक और उपाय ऐप के अपने हैं।', 'The houses, scores and remedies for each problem are the app’s own.',
+    'हर समस्या का योग और उपाय बताने वाला ग्रंथ', 'A text with the combination and remedy for each problem'),
+  f('remedies-43', 'future', '43 दिन का उपाय ट्रैकर', '43-day remedy tracker',
+    'ट्रैकर दशा, संकट और आयुर्वेद के अपने उपाय मिलाकर बनता है।', 'The tracker mixes the app’s own remedies from dasha, problems and Ayurveda.',
+    'लाल किताब में 43 दिन का नियम, पन्ना संख्या सहित', 'The 43-day rule in Lal Kitab, with page number'),
+  f('two-person', 'future', 'दो लोगों का तालमेल', 'Two-person harmony',
+    'दशा, अंक और दारकारक का जोड़ ऐप का अपना है। किताब वाला गुण मिलान अलग पन्ने पर है।', 'The mix of dasha, numbers and Darakaraka is the app’s own. Book-based Guna Milan is on its own page.',
+    'इन बातों से मिलान का नियम', 'A rule for matching by these factors'),
+  f('tri-clock', 'future', 'तीन घड़ियाँ साथ (पक्षी, होरा, स्वर)', 'Three clocks together (bird, hora, breath)',
+    'तीनों अलग-अलग किताब के हैं; एक साथ जोड़कर अंक देना ऐप का अपना है।', 'Each comes from a book, but one joint score is the app’s own.',
+    'तीनों को जोड़ने का नियम', 'A rule for joining the three'),
+  f('past-check', 'future', 'मेरा अतीत जाँचें', 'Check my past',
+    'मेल का प्रतिशत ऐप का अपना है, इसलिए इसे सटीकता का सबूत न मानें।', 'The match percentage is the app’s own, so do not take it as proof of accuracy.',
+    'बीती घटना जाँचने का छपा तरीका', 'A printed method for checking past events'),
+  f('life-spheres', 'future', 'चार जीवन क्षेत्र', 'Four life areas',
+    'हथेली, नाड़ी, अंक और स्वर मिलाकर अंक देना ऐप का अपना है।', 'Scoring palm, Nadi, numbers and breath together is the app’s own.',
+    'इन्हें मिलाने का नियम', 'A rule for combining them'),
+  f('chougan', 'future', 'चौगान भाग्य चक्र', 'Chougan destiny cross',
+    'इस नाम का चक्र किसी किताब में नहीं मिला।', 'No book was found with a chart of this name.',
+    'चौगान चक्र वाली किताब', 'A book describing the Chougan chart'),
+  f('forehead-lines', 'future', 'माथे की सात रेखाएँ (कुंडली से)', 'Seven forehead lines (from the chart)',
+    'यहाँ रेखाएँ माथा देखकर नहीं, कुंडली से मानी जाती हैं। सामुद्रिकतिलक वाले माथे के फल अलग पन्ने पर हैं।', 'The lines here are assumed from the chart, not seen on the forehead. Results from Samudrika Tilaka are on their own page.',
+    'सात ग्रह-रेखाओं वाला सामुद्रिक ग्रंथ', 'A Samudrika text on seven planetary lines'),
+
+  f('guhya-own', 'other', 'इन्द्रजाल और दर्पण विद्या', 'Indrajal and Darpan Vidya',
+    'श्लोक में नाम या भाव है, पर अभ्यास का तरीका ऐप का अपना है।', 'The verses give a name or a meaning, but the practice is the app’s own.',
+    'अभ्यास की विधि वाला श्लोक', 'A verse that gives the method'),
+  f('dream-own', 'other', 'नाग, उड़ने और आँधी के सपने', 'Dreams of serpent, flying and storm',
+    'इन तीन सपनों का श्लोक नहीं मिला।', 'No verse was found for these three dreams.',
+    'स्वप्न ग्रंथ में इनका श्लोक', 'A verse on them in a dream text'),
+  f('vastu-lagna', 'other', 'आपकी शुभ दिशा (लग्न से)', 'Your good direction (from Lagna)',
+    'ग्रह की दिशा बृहज्जातक 2.5 में है, पर उसे आपकी शुभ दिशा मानना ऐप का अपना है।', 'Planet directions are in Brihat Jataka 2.5, but calling one your lucky direction is the app’s own.',
+    'लग्न से शुभ दिशा बताने वाला श्लोक', 'A verse giving a good direction from the Lagna'),
+  f('yantra-mudra', 'other', 'यन्त्र और मुद्रा के लाभ', 'Yantra and mudra benefits',
+    'यन्त्रों और हाथ की मुद्राओं के लाभ और समय किसी ग्रंथ से मिलाए नहीं गए।', 'The benefits and timings of the yantras and hand mudras have not been matched with a text.',
+    'यन्त्र और हस्त-मुद्रा के ग्रंथ', 'Texts on yantras and hand mudras'),
+];
+
+const BY_ID = new Map(UNVERIFIED_FEATURES.map((x) => [x.id, x]));
+
+/** true हो तो यह फीचर ऐप में नहीं दिखना चाहिए (सिर्फ़ सेटिंग के पॉपअप में) */
+export const isHidden = (id: UnverifiedId): boolean => {
+  const x = BY_ID.get(id);
+  return Boolean(x && !x.approved);
+};
+
+/** अलग पन्ने वाले फीचर: पता खोलने पर भी न दिखें */
+const KUNDALI_VIEW: Record<string, UnverifiedId> = {
+  'life-events': 'life-events', 'dasha-psychology': 'dasha-psychology', 'rashi-psychology': 'rashi-psychology',
+  'gemstones-remedies': 'gemstones', rectification: 'rectification',
+};
+const JYOTISH_VIEW: Record<string, UnverifiedId> = { 'behaviour-hub': 'behaviour-hub', dinacharya: 'dinacharya' };
+const HOME_BLOCK: Record<string, UnverifiedId> = {
+  'behaviour-pulse': 'behaviour-hub', 'mood-correlation': 'mood-dasha', 'dasha-psychology': 'dasha-psychology',
+  'cosmic-alignment': 'cosmic-alignment', 'monthly-cosmic-trend': 'monthly-trend',
+};
+const REPORT_PAGE: Record<string, UnverifiedId> = {
+  planets: 'acharya-desk', houses: 'acharya-desk', domainsYogasDoshas: 'life-topics',
+  lifeEventsSpouse: 'life-events', precautionsGemsUpaay: 'gemstones',
+};
+const SHARE_CARD: Record<string, UnverifiedId> = { behaviour: 'behaviour-hub', dasha: 'dasha-psychology', 'monthly-trend': 'monthly-trend' };
+const DREAM: Record<string, UnverifiedId> = { 'serpent-naga': 'dream-own', 'flying-sky': 'dream-own', 'rain-storm': 'dream-own' };
+const GUHYA: Record<string, UnverifiedId> = { indrajal: 'guhya-own', darpan: 'guhya-own' };
+const DOSHA: Record<string, UnverifiedId> = {
+  'kaal-sarp': 'other-doshas', grahan: 'other-doshas', 'guru-chandal': 'other-doshas', pitra: 'pitra-dosh',
+};
+const SYNTH_TAB: Record<string, UnverifiedId> = {
+  consensus: 'consensus', compat: 'two-person', spheres: 'life-spheres', timeline12: 'convergence', realtime: 'tri-clock',
+  backtest: 'past-check', chougan: 'chougan', remedies: 'remedies-43', conflicts: 'conflicts', karmic: 'karmic',
+  crises: 'crises', forehead: 'forehead-lines',
+};
+
+const via = (map: Record<string, UnverifiedId>) => (key: string): boolean => {
+  const id = map[key];
+  return id !== undefined && isHidden(id);
+};
+export const isKundaliViewHidden = via(KUNDALI_VIEW);
+export const isJyotishViewHidden = via(JYOTISH_VIEW);
+export const isHomeBlockHidden = via(HOME_BLOCK);
+export const isReportPageHidden = via(REPORT_PAGE);
+export const isShareCardHidden = via(SHARE_CARD);
+export const isDreamHidden = via(DREAM);
+export const isGuhyaHidden = via(GUHYA);
+export const isDoshaHidden = via(DOSHA);
+export const isSynthTabHidden = via(SYNTH_TAB);

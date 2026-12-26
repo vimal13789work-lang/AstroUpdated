@@ -1,3 +1,4 @@
+import { isReportPageHidden } from '../data/unverifiedFeatures';
 import { collectKundaliPlainItems, drawPlainItemGrid } from './plainReport';
 /**
  * Formatted 6-Page A4 Archival PDF Exporter for Kundali Birth Chart, Planetary Strength &
@@ -1919,7 +1920,7 @@ export async function downloadKundaliStrengthPdf(
     },
   ];
 
-  const activeRenderers = allRenderers.filter((r) => requestedSet.has(r.id));
+  const activeRenderers = allRenderers.filter((r) => requestedSet.has(r.id) && !isReportPageHidden(r.id));
   const totalPages = activeRenderers.length;
   const pages: { jpegBytes: Uint8Array; width: number; height: number }[] = [];
 

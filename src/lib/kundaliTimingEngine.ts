@@ -1,3 +1,4 @@
+import { isHidden } from '../data/unverifiedFeatures';
 import { attachTimingPlain, type PlainReading, withPlain } from './plainReading';
 /**
  * Kundali & Grah Gochar Timing Engine (कुंडली व गोचर कार्य मुहूर्त निर्णय इंजन)
@@ -1662,14 +1663,14 @@ function evaluateKundaliGocharTimingCore(params: {
       descEn: `Invoke ${activity.beneficDeityHi} alongside Lord Ganesha before final signatures.`,
       icon: 'temple_hindu',
     },
-    {
+    ...(isHidden('gemstones') ? [] : [{
       type: 'ratna',
       titleHi: 'रंग, धातु व दिशा अनुकूलन',
       titleEn: 'Color, Metal & Direction Alignment',
       descHi: `प्रमुख मुलाकात या दस्तावेज पर हस्ताक्षर करते समय ${bestMeta.colorHi} रंग धारण करें व ${bestMeta.gemHi.split('(')[0].trim()} पास रखें।`,
       descEn: `Wear ${bestMeta.colorEn} accents and keep ${bestMeta.gemEn} near you during key negotiations.`,
       icon: 'diamond',
-    },
+    } as const]),
   ];
 
   const precautionsList: TimingPrecautionItem[] = [

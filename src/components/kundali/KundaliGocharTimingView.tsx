@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import { INDIAN_CITIES } from '../../data/indianCities';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useState, useMemo } from 'react';
@@ -941,6 +942,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          {!isHidden('day-number-color') && (
           <div className="p-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/50">
             <span className="text-[10px] font-bold uppercase text-indigo-800 dark:text-indigo-300 block">
               {isEn ? 'Colour for this task' : 'इस काम के लिए रंग'}
@@ -949,6 +951,8 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
               {isEn ? evaluation.mostBeneficialPlanet.favorableColorEn : evaluation.mostBeneficialPlanet.favorableColorHi}
             </span>
           </div>
+          )}
+          {!isHidden('vastu-lagna') && (
           <div className="p-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/50">
             <span className="text-[10px] font-bold uppercase text-indigo-800 dark:text-indigo-300 block">
               {isEn ? 'Lucky Direction' : 'शुभ दिशा'}
@@ -957,6 +961,8 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
               {isEn ? evaluation.mostBeneficialPlanet.favorableDirectionEn : evaluation.mostBeneficialPlanet.favorableDirectionHi}
             </span>
           </div>
+          )}
+          {!isHidden('gemstones') && (
           <div className="p-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/50">
             <span className="text-[10px] font-bold uppercase text-indigo-800 dark:text-indigo-300 block">
               {isEn ? 'Gem / Metal' : 'रत्न / धातु'}
@@ -965,6 +971,7 @@ export const KundaliGocharTimingView: React.FC<KundaliGocharTimingViewProps> = (
               {isEn ? evaluation.mostBeneficialPlanet.favorableGemstoneOrMetalEn : evaluation.mostBeneficialPlanet.favorableGemstoneOrMetalHi}
             </span>
           </div>
+          )}
           <div className="p-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/50">
             <span className="text-[10px] font-bold uppercase text-indigo-800 dark:text-indigo-300 block">
               {isEn ? 'Beej Mantra' : 'बीज मंत्र'}

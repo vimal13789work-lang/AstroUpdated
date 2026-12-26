@@ -1,3 +1,4 @@
+import { isJyotishViewHidden, isKundaliViewHidden } from '../data/unverifiedFeatures';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CityLocation,
@@ -968,7 +969,7 @@ interface QuickCommandItem {
   keywords: string;
 }
 
-const QUICK_COMMANDS: QuickCommandItem[] = [
+const ALL_QUICK_COMMANDS: QuickCommandItem[] = [
   {
     id: 'home',
     tab: 'home',
@@ -1518,6 +1519,12 @@ const QUICK_COMMANDS: QuickCommandItem[] = [
     keywords: 'settings language theme palette density backup export offline pwa homepage सेटिंग्स',
   },
 ];
+
+const QUICK_COMMANDS = ALL_QUICK_COMMANDS.filter(
+  (c) =>
+    !(c.subRoute?.kundaliSubView && isKundaliViewHidden(c.subRoute.kundaliSubView)) &&
+    !(c.subRoute?.jyotishSubView && isJyotishViewHidden(c.subRoute.jyotishSubView))
+);
 
 export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
   isOpen,

@@ -1,3 +1,4 @@
+import { isHidden } from '../data/unverifiedFeatures';
 import { plainFestival, plainPanchangDay, type PlainReading } from './plainReading';
 import { drawPlainStrip } from './plainReport';
 import { computeNatalBehaviourProfile } from './vedicBehaviour';
@@ -1166,7 +1167,9 @@ export async function renderVisualShareCardDataUrl(
     ctx.fillStyle = p.ink;
     ctx.font = '600 22px "Noto Sans Devanagari", sans-serif';
     ctx.fillText(
-      `शुभ रंग: ${rashiMeta.luckyColorHi}   ·   शुभ अंक: ${rashiMeta.luckyNumber}   ·   स्वामी ग्रह: ${rashiMeta.lordHi}`,
+      isHidden('day-number-color')
+        ? `स्वामी ग्रह: ${rashiMeta.lordHi}`
+        : `शुभ रंग: ${rashiMeta.luckyColorHi}   ·   शुभ अंक: ${rashiMeta.luckyNumber}   ·   स्वामी ग्रह: ${rashiMeta.lordHi}`,
       112,
       upayaY + 44
     );

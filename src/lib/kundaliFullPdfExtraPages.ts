@@ -1,3 +1,4 @@
+import { isHidden, isReportPageHidden } from '../data/unverifiedFeatures';
 /**
  * Extended Archival A4 PDF Page Renderers & Shared Report Metadata
  * for the Complete 11-Page Printable & Exportable Kundali Analysis Dossier.
@@ -72,7 +73,7 @@ export interface KundaliReportPageMeta {
   coreIncluded: boolean;
 }
 
-export const KUNDALI_REPORT_PAGES: KundaliReportPageMeta[] = [
+const ALL_REPORT_PAGES: KundaliReportPageMeta[] = [
   {
     id: 'charts',
     order: 1,
@@ -173,6 +174,9 @@ export const KUNDALI_REPORT_PAGES: KundaliReportPageMeta[] = [
     coreIncluded: true,
   },
 ];
+
+/** बिना स्रोत वाले पन्ने (सेटिंग की सूची) प्रिंट और PDF में नहीं आते */
+export const KUNDALI_REPORT_PAGES = ALL_REPORT_PAGES.filter((p) => !isReportPageHidden(p.id));
 
 export const ALL_KUNDALI_REPORT_PAGE_IDS: KundaliReportPageId[] =
   KUNDALI_REPORT_PAGES.map((p) => p.id);
@@ -737,6 +741,7 @@ export function renderDivisionalJaiminiPage(
   );
 
   // Right Card: Panchatatva & Triguna Balance
+  if (isHidden('element-guna')) return canvas;
   drawRoundedRect(ctx, rightX, y, rightW, boxH, 8);
   ctx.fillStyle = '#FFFFFF';
   ctx.fill();
@@ -1228,7 +1233,7 @@ export function renderLifeEventsSpousePage(
 ): HTMLCanvasElement {
   const { kundali, dasha, selectedDate, isEn, pageNumber, totalPages } = params;
   const lifeReport = generateLifeEventsPrediction(kundali, dasha, selectedDate);
-  const { spouseProfile, turningPoints, sensitiveYogas } = lifeReport;
+  const { spouseProfile, turningPoints } = lifeReport;
 
   const canvas = document.createElement('canvas');
   canvas.width = PAGE_W;
@@ -1399,60 +1404,6 @@ export function renderLifeEventsSpousePage(
     20,
     3
   );
-
-  // Section 3: Classical Sensitive Yogas Check (3 cards in a row)
-  y += spBoxH + 38;
-  y = shell.drawSectionHeading(
-    ctx,
-    MARGIN_X,
-    y,
-    isEn
-      ? 'Classical Sensitivity Checks & Protective Remedies (Balanced Parashari Audit)'
-      : 'शास्त्रीय संवेदनशील योग परीक्षण एवं रक्षात्मक उपाय',
-    isEn ? 'Guidance for Stability — Zero Fear' : 'स्थिरता व संरक्षण हेतु विवेकपूर्ण विश्लेषण'
-  );
-
-  const sGap = 16;
-  const sCardW = (CONTENT_W - sGap * 2) / 3;
-  const sCardH = Math.max(250, PAGE_H - y - 104);
-
-  sensitiveYogas.slice(0, 3).forEach((sy, idx) => {
-    const cx = MARGIN_X + idx * (sCardW + sGap);
-    drawRoundedRect(ctx, cx, y, sCardW, sCardH, 8);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fill();
-    ctx.strokeStyle = sy.level === 'strong' ? '#C98989' : '#D4C5B3';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    ctx.fillStyle = sy.level === 'clear' ? '#EDF7F1' : sy.level === 'strong' ? '#FCEEEE' : '#F7F1E5';
-    ctx.fillRect(cx + 1, y + 1, sCardW - 2, 44);
-
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = sy.level === 'clear' ? '#1B6B46' : sy.level === 'strong' ? '#9F2B2B' : '#B45309';
-    ctx.font = `700 15px ${FONT_SANS}`;
-    ctx.fillText(sy.titleHi, cx + 12, y + 18);
-    ctx.font = `600 13px ${FONT_MONO}`;
-    ctx.fillText(`${sy.statusLabelHi} · ${sy.scoreLabelHi}`, cx + 12, y + 36);
-
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#2C241D';
-    ctx.font = `500 14px ${FONT_SANS}`;
-    const afterInt = drawWrappedText(ctx, sy.classicalInterpretationHi, cx + 12, y + 66, sCardW - 24, 19, 4);
-
-    ctx.fillStyle = '#1B6B46';
-    ctx.font = `600 13.5px ${FONT_SANS}`;
-    drawWrappedText(
-      ctx,
-      `● ${sy.remediesAndGuidanceHi.slice(0, 2).join(' ')}`,
-      cx + 12,
-      afterInt + 8,
-      sCardW - 24,
-      18,
-      4
-    );
-  });
 
   return canvas;
 }

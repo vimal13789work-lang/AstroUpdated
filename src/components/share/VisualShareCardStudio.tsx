@@ -1,3 +1,4 @@
+import { isHidden, isShareCardHidden } from '../../data/unverifiedFeatures';
 import { plainShareLines } from '../../lib/plainReading';
 import React, { useEffect, useMemo, useState } from 'react';
 import { INDIAN_CITIES } from '../../data/indianCities';
@@ -55,7 +56,7 @@ interface VisualShareCardStudioProps {
   onJumpToGunaMilan?: () => void;
 }
 
-const TEMPLATE_OPTIONS: {
+const ALL_TEMPLATE_OPTIONS: {
   id: StudioTemplateMode;
   icon: string;
   titleHi: string;
@@ -92,8 +93,8 @@ const TEMPLATE_OPTIONS: {
     icon: 'stars',
     titleHi: 'दैनिक राशिफल',
     titleEn: 'Daily Rashifal',
-    subHi: 'चन्द्रबल, कार्य, अर्थ व शुभ अंक',
-    subEn: 'Chandrabala, Career & Lucky cue',
+    subHi: 'चन्द्रबल, कार्य, अर्थ व उपाय',
+    subEn: 'Chandrabala, career & upaya',
   },
   {
     id: 'kundali',
@@ -136,6 +137,7 @@ const TEMPLATE_OPTIONS: {
     subEn: '12-house planetary map, SAV & natal triggers',
   },
 ];
+const TEMPLATE_OPTIONS = ALL_TEMPLATE_OPTIONS.filter((t) => !isShareCardHidden(t.id));
 
 const ASPECT_OPTIONS: {
   id: ShareCardAspectRatio;
@@ -435,7 +437,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
         `${dailyRashifal.forecast.chandrabalaLabelHi} · ${dailyRashifal.forecast.toneHi}`,
         `कार्य: ${dailyRashifal.forecast.careerHi}`,
         `अर्थ: ${dailyRashifal.forecast.financeHi}`,
-        `शुभ रंग/अंक: ${dailyRashifal.rashiMeta.luckyColorHi} · ${dailyRashifal.rashiMeta.luckyNumber}`,
+        ...(isHidden('day-number-color') ? [] : [`शुभ रंग/अंक: ${dailyRashifal.rashiMeta.luckyColorHi} · ${dailyRashifal.rashiMeta.luckyNumber}`]),
         `उपाय: ${dailyRashifal.rashiMeta.dailyUpayaHi}`,
       ].join('\n');
     }

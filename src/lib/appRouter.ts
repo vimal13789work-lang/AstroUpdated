@@ -1,3 +1,4 @@
+import { isJyotishViewHidden, isKundaliViewHidden } from '../data/unverifiedFeatures';
 import { BhaktiCategoryId, BHAKTI_CATEGORY_TABS } from '../data/bhaktiLibrary';
 import {
   BhavishyaSubViewId,
@@ -50,6 +51,20 @@ export interface AppRouteState {
   dateParam: string | null; // YYYY-MM-DD when explicitly set in URL
 }
 
+const DEFAULT_JYOTISH_VIEW: JyotishSubViewId = isJyotishViewHidden('behaviour-hub') ? 'chandra-science' : 'behaviour-hub';
+
+/** बिना स्रोत वाले पन्ने का पता खुले तो मुख्य पन्ना दिखे */
+export function withoutHiddenViews(state: AppRouteState): AppRouteState {
+  const kundali = isKundaliViewHidden(state.kundaliSubView);
+  const jyotish = isJyotishViewHidden(state.jyotishSubView);
+  if (!kundali && !jyotish) return state;
+  return {
+    ...state,
+    ...(kundali ? { kundaliSubView: 'overview' as const } : {}),
+    ...(jyotish ? { jyotishSubView: DEFAULT_JYOTISH_VIEW } : {}),
+  };
+}
+
 export const DEFAULT_ROUTE_STATE: AppRouteState = {
   activeTab: 'home',
   panchangSubView: 'summary',
@@ -57,7 +72,7 @@ export const DEFAULT_ROUTE_STATE: AppRouteState = {
   chartSubMode: 'main',
   bhaktiCategory: 'aarti',
   bhaktiEntryId: null,
-  jyotishSubView: 'behaviour-hub',
+  jyotishSubView: DEFAULT_JYOTISH_VIEW,
   bhavishyaSubView: 'kundali-jyotish',
   settingsSubView: 'general',
   dateParam: null,
@@ -294,7 +309,11 @@ export function toFriendlyBhaktiSlug(
   return entryId.startsWith(prefix) ? entryId.slice(prefix.length) : entryId;
 }
 
-export function parseLocationToRoute(
+export function parseLocationToRoute(...args: Parameters<typeof parseLocation>): AppRouteState {
+  return withoutHiddenViews(parseLocation(...args));
+}
+
+function parseLocation(
   pathname: string,
   search: string,
   knownBhaktiIds?: Set<string>

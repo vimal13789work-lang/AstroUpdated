@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { INDIAN_CITIES } from '../src/data/indianCities';
+import { UNVERIFIED_FEATURES, isHidden, isHomeBlockHidden } from '../src/data/unverifiedFeatures';
+import { DEFAULT_ROUTE_STATE, parseLocationToRoute, withoutHiddenViews } from '../src/lib/appRouter';
+import { KUNDALI_REPORT_PAGES } from '../src/lib/kundaliFullPdfExtraPages';
+import { calculateKundaliDoshas, calculateVedicKundali } from '../src/lib/vedicKundali';
+import { HOMEPAGE_BLOCK_REGISTRY, HOMEPAGE_ROLE_PRESETS, mergeHomepageConfig } from '../src/types/homepageConfig';
+
+test('Unverified list: every item says why and what is needed; approval needs a source', () => {
+  const ids = UNVERIFIED_FEATURES.map((x) => x.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const x of UNVERIFIED_FEATURES) {
+    assert.ok(x.whyHi && x.whyEn && x.needHi && x.needEn, x.id);
+    if (x.approved) assert.ok(x.source && x.source.length > 5, `${x.id}: मंज़ूरी से पहले किताब और श्लोक लिखें`);
+  }
+});
+
+test('Hidden pages cannot be opened by address', () => {
+  for (const [path, view] of [['/kundali/gemstones-remedies', 'gemstones-remedies'], ['/kundali/life-events', 'life-events'], ['/kundali/rectification', 'rectification'], ['/kundali/rashi-psychology', 'rashi-psychology']] as const) {
+    assert.notEqual(parseLocationToRoute(path, '').kundaliSubView, view);
+  }
+  assert.notEqual(parseLocationToRoute('/mann/dinacharya', '').jyotishSubView, 'dinacharya');
+  assert.notEqual(parseLocationToRoute('/mann', '').jyotishSubView, 'behaviour-hub');
+  assert.equal(parseLocationToRoute('/kundali/charts', '').kundaliSubView, 'charts');
+  assert.equal(withoutHiddenViews({ ...DEFAULT_ROUTE_STATE, kundaliSubView: 'life-events' }).kundaliSubView, 'overview');
+});
+
+test('Hidden home blocks and report pages do not come back from saved choices', () => {
+  const saved = [{ id: 'monthly-cosmic-trend', enabled: true }, { id: 'daily-summary', enabled: true }];
+  const merged = mergeHomepageConfig(saved);
+  assert.ok(merged.every((b) => !isHomeBlockHidden(b.id)));
+  assert.ok(merged.some((b) => b.id === 'daily-summary' && b.enabled));
+  assert.ok(HOMEPAGE_BLOCK_REGISTRY.length > 10);
+  for (const p of HOMEPAGE_ROLE_PRESETS) assert.ok(p.blockIds.length > 0 && p.blockIds.every((id) => !isHomeBlockHidden(id)), p.id);
+  const pages = KUNDALI_REPORT_PAGES.map((p) => p.id);
+  assert.ok(pages.includes('charts') && pages.includes('lalKitab') && !pages.includes('lifeEventsSpouse'));
+});
+
+test('Doshas without a verse are not counted; the popup can still show them', () => {
+  const k = calculateVedicKundali({ name: 'x', birthDateStr: '1990-05-14', birthTimeStr: '10:20', city: INDIAN_CITIES[0] });
+  const shown = calculateKundaliDoshas(k);
+  assert.deepEqual(shown.items.map((i) => i.id), ['mangal', 'sade-sati']);
+  assert.equal(shown.presentCount + shown.clearCount, 2);
+  assert.equal(calculateKundaliDoshas(k, true).items.length, 6);
+  assert.ok(isHidden('other-doshas'));
+});

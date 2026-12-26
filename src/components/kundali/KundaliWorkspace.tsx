@@ -1,3 +1,4 @@
+import { isHidden, isKundaliViewHidden } from '../../data/unverifiedFeatures';
 import { plainShareLines } from '../../lib/plainReading';
 import { buildComprehensiveDashaAnalysis } from '../../lib/vedicDashaPsychology';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -48,7 +49,7 @@ interface KundaliWorkspaceProps {
   onOpenGunaMilanShare?: () => void;
 }
 
-const SUB_TABS: { id: KundaliSubViewId; shortEn: string; shortHi: string; icon: string }[] = [
+const SUB_TABS: { id: KundaliSubViewId; shortEn: string; shortHi: string; icon: string }[] = ([
   { id: 'overview', shortEn: 'Overview', shortHi: 'अवलोकन', icon: 'visibility' },
   { id: 'lal-kitab', shortEn: 'Lal Kitab Studio', shortHi: 'लाल किताब स्टूडियो', icon: 'menu_book' },
   { id: 'timing-muhurat', shortEn: 'Timing Navigator', shortHi: 'मुहूर्त व गोचर निर्णय', icon: 'alarm_on' },
@@ -69,7 +70,7 @@ const SUB_TABS: { id: KundaliSubViewId; shortEn: string; shortHi: string; icon: 
   { id: 'learn-chart', shortEn: 'Learn Chart', shortHi: 'स्व-कुंडली पाठशाला', icon: 'school' },
   { id: 'rectification', shortEn: 'Time Rectify', shortHi: 'जन्म-समय शुद्धि', icon: 'update' },
   { id: 'acharya-qa', shortEn: 'Acharya Q&A', shortHi: 'आचार्य Q&A', icon: 'support_agent' },
-];
+] as { id: KundaliSubViewId; shortEn: string; shortHi: string; icon: string }[]).filter((t) => !isKundaliViewHidden(t.id));
 
 type KundaliGroupId = 'core' | 'time' | 'remedies' | 'learn';
 
@@ -80,7 +81,7 @@ const KUNDALI_GROUPS: {
   titleEn: string;
   icon: string;
   tabs: KundaliSubViewId[];
-}[] = [
+}[] = ([
   {
     id: 'core',
     titleHi: 'मेरी कुंडली',
@@ -117,7 +118,10 @@ const KUNDALI_GROUPS: {
     icon: 'school',
     tabs: ['acharya-qa', 'learn-chart', 'rashi-psychology', 'orrery', 'rectification'],
   },
-];
+] as { id: KundaliGroupId; titleHi: string; titleEn: string; icon: string; tabs: KundaliSubViewId[] }[]).map((g) => ({
+  ...g,
+  tabs: g.tabs.filter((t) => !isKundaliViewHidden(t)),
+}));
 
 /** Tools hidden in Simple mode (still reachable via search, "show more", Expert mode or direct link). */
 const KUNDALI_EXPERT_TOOLS = new Set<KundaliSubViewId>([
@@ -933,7 +937,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
       )}
       {subView === 'charts' && (
         <div className="flex flex-col gap-6">
-          <PersonalChartsView onOpenRectification={() => setSubView('rectification')} />
+          <PersonalChartsView onOpenRectification={isHidden('rectification') ? undefined : () => setSubView('rectification')} />
           <KundaliDeepExplorerSuite />
         </div>
       )}

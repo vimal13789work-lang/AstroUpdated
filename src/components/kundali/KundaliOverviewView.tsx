@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import { SampleChartNotice } from '../common/ReverseChartCard';
 import { CombinedVerdictCard } from '../common/CombinedVerdictCard';
 import { PlainMeaning } from '../common/PlainMeaning';
@@ -126,7 +127,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
     setPdfStatus(
       isEn
         ? 'Preparing Multi-Page Remedial & Lal Kitab Dossier PDF…'
-        : 'उपाय, रत्न एवं लाल किताब रिपोर्ट तैयार हो रही है…'
+        : 'उपाय एवं लाल किताब रिपोर्ट तैयार हो रही है…'
     );
     try {
       const result = await downloadKundaliStrengthPdf({
@@ -265,7 +266,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
             onClick={handleDownloadRemedialPdf}
             disabled={pdfExporting}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-amber-300 dark:border-amber-700/60 bg-amber-50/70 dark:bg-amber-950/20 text-xs font-semibold text-amber-900 dark:text-amber-200 hover:border-amber-500 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
-            title={isEn ? 'Download Complete Multi-Page Remedial Report PDF (Gemstones, Charity & Lal Kitab Precautions)' : 'संपूर्ण उपाय रिपोर्ट (रत्न, दान संहिता व लाल किताब सावधानियाँ) PDF डाउनलोड करें'}
+            title={isEn ? 'Download Complete Multi-Page Remedial Report PDF (Dasha & Lal Kitab)' : 'संपूर्ण उपाय रिपोर्ट (दशा और लाल किताब) PDF डाउनलोड करें'}
           >
             <span className="material-symbols-outlined text-[15px] text-amber-600 dark:text-amber-400" aria-hidden="true">diamond</span>
             <span>{isEn ? 'Remedial Report' : 'उपाय रिपोर्ट'}</span>
@@ -276,12 +277,12 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
       <SampleChartNotice />
       <TimeSensitivityBanner
         kundali={kundali}
-        onOpenRectification={() => onNavigateSubView('rectification')}
+        onOpenRectification={isHidden('rectification') ? undefined : () => onNavigateSubView('rectification')}
       />
       <CombinedVerdictCard />
 
       {/* 60-Second Interactive Chart Story + Offline Audio & PNG Share Card */}
-      <SixtySecondChartStoryCard />
+      {!isHidden('acharya-desk') && <SixtySecondChartStoryCard />}
 
       {/* Plain-Spoken Layman General-Life Verdict + Good / Bad / Remedy & Lal Kitab Summary */}
       <LaymanAnalysisVerdictStrip
@@ -290,7 +291,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
       />
 
       {/* Daily 30-Second Personal Morning Brief + 7-Day Weekday Remedy Planner & Streak */}
-      <MorningBriefAndRemedyPlannerCard />
+      {!isHidden('weekday-plan') && <MorningBriefAndRemedyPlannerCard />}
 
       {/* Main 12-Col Grid: Avakahada + Elemental Donut (5) & 360° Sky Rashi Chakra (7) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch">
@@ -502,16 +503,16 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
       </section>
 
       {/* Detailed Mahadasha & Antardasha Forecast Breakdown + Psychological Planetary Remedies */}
-      <DashaForecastRemediesCard onNavigateSubView={onNavigateSubView} />
+      {!isHidden('dasha-remedies') && <DashaForecastRemediesCard onNavigateSubView={onNavigateSubView} />}
 
       {/* Detailed Antardasha & Pratyantardasha Transition Timeline + Spiritual Sandhi Remedies */}
       <AntardashaPratyantardashaTimelineCard />
 
       {/* 30-Year Veteran Astrologer Layman Consultation Desk (Planets, Nakshatra, Houses, Drishti & Malefic Precautions) */}
-      <MasterAstrologerDeskCard />
+      {!isHidden('acharya-desk') && <MasterAstrologerDeskCard />}
 
       {/* 6 Life-Topic Explorer + 12-Month Opportunity Roadmap + Past Event Matcher */}
-      <LifeTopicsAndRoadmapCard />
+      {!isHidden('life-topics') && <LifeTopicsAndRoadmapCard />}
 
       {/* Quick Launch Banner: Timing & Gochar Decision Hub */}
       <section className="rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 bg-gradient-to-r from-indigo-50/90 via-purple-50/80 to-amber-50/60 dark:from-indigo-950/40 dark:via-purple-950/30 dark:to-amber-950/20 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">

@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import React, { useMemo } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useBodyScans, useUserProfile } from '../../context/UserProfileContext';
@@ -33,7 +34,7 @@ export const BodyChartCard: React.FC<{ group: BodyGroupId }> = ({ group }) => {
   const g = report.groups.find((x) => x.id === group);
   if (!g) return null;
   // जन्म विवरण न हो तो नमूने की कुंडली से मेल बताना ग़लत होगा; फ़ोटो से उल्टा अंदाज़ा दिखाएँ
-  if (profile.isDefault) return <ReverseChartCard />;
+  if (profile.isDefault) return isHidden('reverse-chart') ? null : <ReverseChartCard />;
 
   return (
     <>

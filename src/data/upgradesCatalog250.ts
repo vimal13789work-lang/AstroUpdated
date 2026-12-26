@@ -1062,7 +1062,10 @@ const RAW_UPGRADES_1000: CompactEntry[] = [
   ['settings-data', 'ux', 'Developer Console Quick Astrological Test Benchmark', 'डेवलपर कंसोल त्वरित ज्योतिषीय बेंचमार्क', 'Runs 10,000 astrological calculations in console reporting execution time in milliseconds.', '१०,००० गणनाएं करके आपके फोन के प्रोसेसर की गति मापने वाला बेंचमार्क टूल।', 'settings', 'diagnostics'],
 ];
 
-export const UPGRADE_CATALOG_1000: UpgradeCatalogItem[] = RAW_UPGRADES_1000.map((entry, idx) => ({
+/** जो फीचर अब सिर्फ़ सेटिंग के "अनवेरिफ़ाइड फीचर्स" में हैं, वे इस सूची में नहीं आते */
+const MOVED_OUT = /lucky|gemstone|ratna|rudraksha guide|mood|behaviou?r|kaal ?sarp|pitra|chougan|karmic|forehead|dinacharya|ritucharya|yantra|mudra|rectif|consensus|convergence|triguna|tamas guna|dasha psychology|life events|cosmic alignment|readiness/i;
+
+export const UPGRADE_CATALOG_1000: UpgradeCatalogItem[] = RAW_UPGRADES_1000.filter((e) => !MOVED_OUT.test(`${e[2]} ${e[4]}`)).map((entry, idx) => ({
   id: idx + 1,
   category: entry[0],
   kind: entry[1],

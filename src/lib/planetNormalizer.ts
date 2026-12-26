@@ -310,11 +310,11 @@ export function evaluateTimeSensitivityBand(
   const minWindow = flags.length > 0 ? Math.min(...flags.map((f) => f.approxTimeWindowMin)) : 12;
 
   const summaryHi = isSensitive
-    ? `जन्म-समय संवेदनशीलता चेतावनी: आपका लग्न/नवांश/दशमांश केवल ~${minWindow} मिनट (${flags[0].distanceDeg.toFixed(2)}°) के भीतर राशि बदलने की सीमा पर है। ३–५ मिनट का अंतर भी D9 विवाह व D10 करियर चक्र बदल सकता है — जन्म-समय शुद्धि (Rectification) से पुष्टि करें।`
+    ? `जन्म-समय संवेदनशीलता चेतावनी: आपका लग्न/नवांश/दशमांश केवल ~${minWindow} मिनट (${flags[0].distanceDeg.toFixed(2)}°) के भीतर राशि बदलने की सीमा पर है। ३–५ मिनट का अंतर भी D9 विवाह व D10 करियर चक्र बदल सकता है। जन्म प्रमाणपत्र से समय मिला लें।`
     : 'जन्म-समय स्पष्टता उत्तम है: लग्न, D9 नवांश और D10 दशमांश किसी संवेदनशील संधि के निकट नहीं हैं।';
 
   const summaryEn = isSensitive
-    ? `Birth-Time Sensitivity Notice: Key boundaries sit within ~${minWindow} min (${flags[0].distanceDeg.toFixed(2)}°). Even a 3–5 min birth-time error can flip D9 Navamsha, D10 Career, or KP Sub-Lords — verify with Birth Time Rectification.`
+    ? `Birth-Time Sensitivity Notice: Key boundaries sit within ~${minWindow} min (${flags[0].distanceDeg.toFixed(2)}°). Even a 3–5 min birth-time error can flip D9 Navamsha, D10 Career, or KP Sub-Lords. Check the time on a birth certificate.`
     : 'Birth-time margin is clear: Lagna, D9 Navamsha, and D10 Dashamsha lie well clear of sensitive sign boundaries.';
 
   const result: TimeSensitivityBand = {

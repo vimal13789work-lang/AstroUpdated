@@ -1,3 +1,4 @@
+import { isJyotishViewHidden } from '../../data/unverifiedFeatures';
 import { AppScoreNote } from '../common/AppScoreNote';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PanchangData } from '../../lib/vedicPanchang';
@@ -5,7 +6,6 @@ import {
   BEHAVIOUR_MOOD_META,
   BehaviourCheckInEntry,
   BehaviourMoodId,
-  calculateDailyBehaviourPulse,
 } from '../../lib/vedicBehaviour';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { useAppSettings } from '../../context/AppSettingsContext';
@@ -83,12 +83,12 @@ const WORKSPACE_TABS: {
   labelHi: string;
   labelEn: string;
   icon: string;
-}[] = [
+}[] = ([
   { id: 'behaviour-hub', labelHi: 'मनोविज्ञान व व्यवहार', labelEn: 'Behaviour Hub', icon: 'psychology' },
   { id: 'chandra-science', labelHi: 'चन्द्र विज्ञान व खगोल', labelEn: 'Chandra & Khagol', icon: 'brightness_3' },
   { id: 'swapna-shastra', labelHi: 'स्वप्न शास्त्र', labelEn: 'Swapna Shastra', icon: 'bedtime' },
   { id: 'dinacharya', labelHi: 'दिनचर्या व ऋतुचर्या', labelEn: 'Dinacharya & Ritu', icon: 'schedule' },
-];
+] as { id: JyotishBehaviourTabId; labelHi: string; labelEn: string; icon: string }[]).filter((t) => !isJyotishViewHidden(t.id));
 
 const PRANAYAMA_PRESETS = [
   {
@@ -144,7 +144,7 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
   const { showToast } = useToast();
 
   const [internalSubTab, setInternalSubTab] = useState<JyotishBehaviourTabId>(
-    controlledSubTab ?? 'behaviour-hub'
+    controlledSubTab ?? WORKSPACE_TABS[0].id
   );
   const activeSubTab = controlledSubTab ?? internalSubTab;
   const [subSearch, setSubSearch] = useState('');
@@ -227,11 +227,6 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
     return () => window.removeEventListener('astropi-cloud-hydrated', handleHydrated);
   }, []);
 
-  const dailyPulse = useMemo(
-    () => calculateDailyBehaviourPulse(panchang, kundali, dasha),
-    [panchang, kundali, dasha]
-  );
-
   const handleToggleHabit = useCallback((dateKey: string, habitId: SadhanaHabitId) => {
     setSadhanaMap((prev) => toggleSadhanaHabit(prev, dateKey, habitId));
   }, []);
@@ -261,7 +256,7 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
         labelHi: 'मन व दिनचर्या',
         labelEn: 'Mind & Daily Rhythm',
         icon: 'psychology',
-        tabs: ['behaviour-hub', 'chandra-science', 'dinacharya', 'swapna-shastra'] as JyotishBehaviourTabId[],
+        tabs: WORKSPACE_TABS.map((t) => t.id),
       },
     ],
     []

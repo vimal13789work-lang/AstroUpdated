@@ -1,3 +1,4 @@
+import { isDreamHidden } from '../../data/unverifiedFeatures';
 import { KundaliLinkStrip } from '../common/KundaliLinkStrip';
 import { PlainMeaning } from '../common/PlainMeaning';
 import { plainDreamSymbol } from '../../lib/plainReading';
@@ -315,7 +316,7 @@ export const SwapnaShastraView: React.FC<SwapnaShastraViewProps> = ({
               )}
             </span>
             <div className="flex flex-wrap gap-1.5">
-              {DREAM_SYMBOLS.map((sym) => {
+              {DREAM_SYMBOLS.filter((x) => !isDreamHidden(x.id)).map((sym) => {
                 const active = selectedSymbols.includes(sym.id);
                 return (
                   <button

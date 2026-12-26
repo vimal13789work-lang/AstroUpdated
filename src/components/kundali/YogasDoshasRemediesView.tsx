@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { SOURCE_LEVEL_LABEL } from '../../lib/shastraSources';
@@ -116,7 +117,7 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
     }
 
     // 4. Pitra Dosh essential remedy if triggered
-    if (pitraReport.hasPitraDosh && pitraReport.remedies[0]) {
+    if (!isHidden('pitra-dosh') && pitraReport.hasPitraDosh && pitraReport.remedies[0]) {
       items.push({
         id: `pitra-${pitraReport.remedies[0].id}`,
         title: pitraReport.remedies[0].titleHi,
@@ -268,7 +269,7 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
                     {isEn ? 'Kundali Dosha Analysis' : 'दोष विश्लेषण एवं शांति संकेत'}
                   </h2>
                   <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {doshReport.overallStatusHi} · {doshReport.clearCount}/6 {isEn ? 'Clear' : 'मुक्त'}
+                    {doshReport.overallStatusHi} · {doshReport.clearCount}/{doshReport.items.length} {isEn ? 'Clear' : 'मुक्त'}
                   </p>
                 </div>
               </header>

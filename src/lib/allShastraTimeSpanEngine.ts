@@ -26,10 +26,7 @@ import { shastraReports } from './shastraHub';
 import type { AshtakavargaReport } from './ashtakavarga';
 import { faceSelectionFor, loadBodyScans } from './bodyScans';
 import {
-  computeChouganDestinyCross,
   computeDailyRealTimeSync,
-  computeForeheadLines,
-  diagnoseLalKitabTevas,
 } from './bhavishyaDeepEngines';
 import {
   analyzeHastarekha,
@@ -43,7 +40,7 @@ import { computeDailyRashifal } from './dailyRashifal';
 import { buildUnifiedLifeForecastReport } from './dashaGocharAshtakavargaEngine';
 import type { AppLanguageMode } from './i18n';
 import { calculateJaiminiProfile } from './jaiminiSutramEngine';
-import { jaiminiNow, KP_CAREER, kpNow, nadiNow, palmMeaning, vastuNow } from './shastraScores';
+import { jaiminiNow, KP_CAREER, kpNow, nadiNow, palmMeaning } from './shastraScores';
 import { yoginiAt } from './yoginiDasha';
 import { timeEffect, type TimeTrust } from './birthTimeTrust';
 import { buildPanchapakshiSchedule } from './panchapakshi';
@@ -548,13 +545,10 @@ export function evaluateAllShastrasForTimeSpan(
   const kpMid = atMid.kp();
   const lalKitabStart = atStart.lalKitab();
   const lalKitabEnd = shastraReports(kundali, ashtakavargaReport, end).lalKitab();
-  const tevaList = diagnoseLalKitabTevas(kundali);
   const jaimini = calculateJaiminiProfile(kundali);
   const nandiNadi = atMid.nadi();
   const ayurJyotish = atMid.ayur();
   const numerology = atMid.numerology();
-  const chougan = computeChouganDestinyCross(kundali);
-  const foreheadLines = computeForeheadLines(kundali);
   const samudrika = analyzeSamudrikaVidya(faceSelectionFor(kundali, loadBodyScans()));
   const realTimeMid = computeDailyRealTimeSync(
     midDate.getHours() * 60 + midDate.getMinutes(),
@@ -631,7 +625,8 @@ export function evaluateAllShastrasForTimeSpan(
   const lkScore = VOTE_ANCHOR[lkVote];
   const lkNekStart = lalKitabStart.baseReport.planets.filter((p) => p.verdict === 'good').length;
   const lkVarshaStart = lalKitabStart.varshaphalShifts.filter((v) => v.annualVerdict === 'good').length;
-  const activeTevaIssues = tevaList.filter((t) => t.active).length;
+  // तेवा किताब (लाल किताब 1952) की शर्तों से; धर्मी टेवा दोष नहीं है
+  const activeTevaIssues = lalKitabStart.tevaTypes.filter((t) => t.active && t.id !== 'dharmi-teva').length;
 
   const atmakaraka = jaimini.charaKarakas[0];
   const jaiminiAt = jaiminiNow(kundali, jaimini, midCalc.date);
@@ -673,13 +668,12 @@ export function evaluateAllShastrasForTimeSpan(
   const samudrikaScore = calibrateScore('samudrika-forehead', samudrikaUsedReal
     ? clamp(
         Math.round(
-          latestSamudrika.result.overallHarmonyScore * 0.58 +
-            (latestSamudrika.result.facial.triBhag?.balanceScore ?? latestSamudrika.result.facial.goldenRatioScore) * 0.22 +
-            (foreheadLines[0]?.score ?? 75) * 0.2
+          latestSamudrika.result.overallHarmonyScore * 0.72 +
+            (latestSamudrika.result.facial.triBhag?.balanceScore ?? latestSamudrika.result.facial.goldenRatioScore) * 0.28
         )
       )
     : clamp(
-        Math.round((samudrika.verdict.goodPct + (foreheadLines[0]?.score ?? 75)) / 2)
+        Math.round(samudrika.verdict.goodPct)
       ));
 
   const ayurVitalityScore = clamp(
@@ -698,14 +692,9 @@ export function evaluateAllShastrasForTimeSpan(
     )
   ));
 
-  // वास्तु: सिर्फ़ दिशा और भावों का संतुलन; रमल और चीनी राशि इसमें नहीं मिलाए जाते
-  const personalDirId = getPersonalLagnaVastuDirection(kundali.lagnaRashiIndex);
-  const personalDirObj = VASTU_SECTORS.find((v) => v.id === personalDirId);
-  // कितने प्रतिशत दिन दिशा-शूल है (एक ही दिन के कई हिस्से अलग-अलग दिन न गिने जाएँ)
-  const dishaShoolMatches = Math.round(
-    (cpCalcs.filter((c) => WEEKDAY_DISHA_SHOOL_ID[c.panchang.weekdayIndex] === personalDirId).length / cpCalcs.length) * 100
-  );
-  const globalVastuScore = calibrateScore('global-vastu', vastuNow(kundali, chougan.overallBalanceScore, dishaShoolMatches / 100));
+  // वास्तु: लग्न से "शुभ दिशा" और चौगान का स्रोत नहीं मिला, इसलिए व्यक्ति का कोई अंक नहीं; सब के लिए बीच का मान
+  const globalVastuScore = calibrateScore('global-vastu', 60);
+  const startPanchang = cpCalcs[0].panchang;
 
   // Build 14 Shastra Span Readings
   const drafts: Omit<ShastraSpanReading, 'role' | 'source'>[] = [
@@ -1023,10 +1012,10 @@ export function evaluateAllShastrasForTimeSpan(
       category: 'body',
       nameHi: samudrikaUsedReal
         ? 'सामुद्रिक विद्या (आपका लाइव मुख/देह स्कैन)'
-        : 'सामुद्रिक विद्या व ललाट सप्त-रेखा',
+        : 'सामुद्रिक विद्या (कुंडली से अंदाज़ा)',
       nameEn: samudrikaUsedReal
         ? 'Samudrika (Your Saved Face/Body Scan)'
-        : 'Samudrika & Forehead 7-Lines',
+        : 'Samudrika (estimated from the chart)',
       score: samudrikaScore,
       status: toStatus(samudrikaScore),
       usesRealScan: samudrikaUsedReal,
@@ -1038,10 +1027,10 @@ export function evaluateAllShastrasForTimeSpan(
       detailEn: samudrikaUsedReal ? latestSamudrika.result.summaryEn : samudrika.verdict.goodEn,
       keyFactorHi: samudrikaUsedReal
         ? `समरूपता ${latestSamudrika.result.facial.symmetryScore}% · त्रिभाग ${latestSamudrika.result.facial.triBhag?.balanceScore ?? latestSamudrika.result.facial.goldenRatioScore}%`
-        : `${foreheadLines[0]?.nameHi ?? 'ललाट रेखा'} सक्रिय`,
+        : samudrika.verdict.titleHi,
       keyFactorEn: samudrikaUsedReal
         ? `Symmetry ${latestSamudrika.result.facial.symmetryScore}% · Tri-Bhag ${latestSamudrika.result.facial.triBhag?.balanceScore ?? latestSamudrika.result.facial.goldenRatioScore}%`
-        : `${foreheadLines[0]?.nameEn ?? 'Forehead Line'} active`,
+        : samudrika.verdict.titleEn,
       plainLanguageHi: 'आम भाषा में: सामुद्रिक शास्त्र चेहरे के भाव, मुस्कान और शारीरिक मुद्रा से दिखने वाले आत्मविश्वास व जनसंपर्क प्रभाव को पढ़ता है।',
       plainLanguageEn: 'In plain words: Samudrika reads how your facial poise, posture, and expression project calm confidence to people you meet.',
       dailyLifeActionHi: 'मीटिंग या पारिवारिक बातचीत में चेहरा शांत व प्रसन्न रखें, कंधे सीधे रखें और जल्दीबाज़ी में तीखी प्रतिक्रिया न दें।',
@@ -1061,8 +1050,8 @@ export function evaluateAllShastrasForTimeSpan(
       headlineEn: `Tridosha Balance · Vitality ${ayurScore}%`,
       detailHi: `इस कालखंड में शारीरिक स्फूर्ति व प्रतिरोधक संतुलन हेतु ${ayurJyotish.dominantDoshaHi} को शांत रखने वाली दिनचर्या लाभप्रद है।`,
       detailEn: ayurJyotish.summaryEn,
-      keyFactorHi: 'दैनिक ऋतुचर्या व आहार संतुलन',
-      keyFactorEn: 'Seasonal Dinacharya aligned',
+      keyFactorHi: 'जन्म कुंडली से शरीर की प्रकृति',
+      keyFactorEn: 'Body nature from the birth chart',
       plainLanguageHi: `सरल अर्थ: आपकी शरीर प्रकृति (${ayurJyotish.dominantDoshaHi}) के हिसाब से आपकी ऊर्जा, पाचन और नींद इस समय कैसा व्यवहार करेगी—ताकि थकान से बचा जा सके।`,
       plainLanguageEn: `In plain words: shows how your body constitution and seasonal rhythm affect daily stamina, digestion, and mental freshness.`,
       dailyLifeActionHi: 'सुबह गुनगुना पानी पिएँ, समय पर हल्का ताज़ा भोजन लें, और रात को सोने से ३० मिनट पहले मोबाइल स्क्रीन बंद कर दें।',
@@ -1072,22 +1061,22 @@ export function evaluateAllShastrasForTimeSpan(
       id: 'global-vastu',
       targetSubView: 'vastu',
       category: 'remedy',
-      nameHi: 'वास्तु दिशा व चौगान',
-      nameEn: 'Vastu Direction & Chougan',
+      nameHi: 'वास्तु दिशा',
+      nameEn: 'Vastu directions',
       score: globalVastuScore,
       status: toStatus(globalVastuScore),
-      statusLabelHi: dishaShoolMatches === 0 ? 'दिशा अनुकूल' : 'दिशा सावधानी',
-      statusLabelEn: dishaShoolMatches === 0 ? 'Aligned' : 'Watch Direction',
-      headlineHi: `शुभ लग्न दिशा: ${personalDirObj?.nameHi ?? 'उत्तर-पूर्व'}`,
-      headlineEn: `Favorable Direction: ${personalDirObj?.nameEn ?? 'North-East'}`,
-      detailHi: `${chougan.synthesisHi} (अवधि के ${dishaShoolMatches}% समय इसी दिशा में दिशा-शूल है)`,
-      detailEn: `${chougan.synthesisEn} (Disha-Shool falls in this direction for ${dishaShoolMatches}% of the span)`,
-      keyFactorHi: `दिशा: ${personalDirObj?.nameHi ?? 'पूर्व/उत्तर'}`,
-      keyFactorEn: `Focus Dir: ${personalDirObj?.nameEn ?? 'East/North'}`,
-      plainLanguageHi: `सरल शब्दों में: आपके बैठने-काम करने की दिशा (${personalDirObj?.nameHi ?? 'उत्तर-पूर्व'}) और आसपास के वातावरण की व्यवस्था मन की एकाग्रता बढ़ाती है।`,
-      plainLanguageEn: `In plain words: aligns your seating direction (${personalDirObj?.nameEn ?? 'North-East'}) and room setup so focus flows with minimal mental friction.`,
-      dailyLifeActionHi: `अपनी कार्य-मेज़ पर ${personalDirObj?.nameHi ?? 'उत्तर-पूर्व'} दिशा की ओर मुँह रखकर बैठें, मेज़ साफ रखें और उस कोने में अच्छी रोशनी रखें।`,
-      dailyLifeActionEn: `Face ${personalDirObj?.nameEn ?? 'North-East'} while studying or working, keep your desk tidy, and maintain bright natural lighting there.`,
+      statusLabelHi: 'सब के लिए एक',
+      statusLabelEn: 'Same for everyone',
+      headlineHi: `शुरू के दिन का दिशा-शूल: ${startPanchang.dishaShoolHi}`,
+      headlineEn: `Disha-Shool on the first day: ${startPanchang.dishaShoolHi}`,
+      detailHi: 'दिशा-शूल मुहूर्त चिन्तामणि से, सोने की दिशा वास्तु ग्रंथों से है। यह कुंडली से नहीं बनता।',
+      detailEn: 'Disha-Shool is from Muhurta Chintamani and the sleeping direction from the Vastu texts. It is not drawn from your chart.',
+      keyFactorHi: 'सोते समय सिर पूर्व या दक्षिण',
+      keyFactorEn: 'Sleep with the head east or south',
+      plainLanguageHi: `सरल शब्दों में: लंबी यात्रा हो तो इस दिशा से बचें: ${startPanchang.dishaShoolHi}। सोते समय सिर पूर्व या दक्षिण रखें।`,
+      plainLanguageEn: `In plain words: for a long journey avoid this direction: ${startPanchang.dishaShoolHi}. Sleep with your head to the east or south.`,
+      dailyLifeActionHi: 'आज सोते समय सिर पूर्व या दक्षिण की ओर रखें।',
+      dailyLifeActionEn: 'Tonight, sleep with your head to the east or south.',
     },
   ];
 
@@ -1417,7 +1406,7 @@ export function evaluateAllShastrasForTimeSpan(
 
   const dosHi = [
     `इस पूरे कालखंड का सबसे प्रबल समय (${peakWindow.labelHi}) महत्वपूर्ण निर्णयों, हस्ताक्षर या नई शुरुआत के लिए चुनें।`,
-    `लग्न के स्वामी की दिशा (${personalDirObj?.nameHi ?? 'उत्तर-पूर्व'}) की ओर मुख कर मुख्य कार्य व योजना बनाएँ।`,
+    `लंबी यात्रा में शुरू के दिन का दिशा-शूल देखें: ${startPanchang.dishaShoolHi}।`,
     midCalc.rashifal.tarabala?.quality === 'shubh'
       ? `शुभ ताराबल (${midCalc.rashifal.tarabala.nameHi}) सक्रिय है—अटके कार्य पूरे करने के लिए उत्तम अवसर है।`
       : `दैनिक पंचांग में अभिजीत मुहूर्त व अपने मूलांक-भाग्यांक (${personalLuckyNums.join(', ')}) का उपयोग करें।`,
@@ -1425,16 +1414,14 @@ export function evaluateAllShastrasForTimeSpan(
 
   const dosEn = [
     `Schedule high-stakes talks or launches during your Peak Sub-Window (${peakWindow.labelEn}).`,
-    `Face your favorable Lagna Vastu direction (${personalDirObj?.nameEn ?? 'North-East'}) when planning or signing.`,
+    `For long journeys, check the Disha-Shool of the first day: ${startPanchang.dishaShoolHi}.`,
     `Leverage active ${topShastras[0].nameEn} momentum and your core Personal Numbers (${personalLuckyNums.join(', ')}).`,
   ];
 
   const dontsHi = [
     `सावधानी बिंदु (${cautionWindow.labelHi}) के आसपास आवेशपूर्ण विवाद, ऋण लेन-देन या जल्दबाज़ी न करें।`,
     `${weakShastras[0].nameHi} इस अवधि की सबसे संवेदनशील कड़ी है—बिना दोहरी जाँच के जोखिम न लें।`,
-    dishaShoolMatches > 0
-      ? 'अवधि के दिशा-शूल दिनों में अनावश्यक लंबी यात्रा बिना स्वस्ति-उपाय के टालें।'
-      : 'राहु काल या संध्या संधि समय में नए वित्तीय अनुबंध टालना श्रेष्ठ रहेगा।',
+    'राहु काल या संध्या संधि समय में नए वित्तीय अनुबंध टालना श्रेष्ठ रहेगा।',
   ];
 
   const dontsEn = [
@@ -1482,13 +1469,13 @@ export function evaluateAllShastrasForTimeSpan(
         : `In everyday terms: treat this span as a protect-and-consolidate phase rather than a high-risk sprint. Guarding budgets, reading contracts twice, keeping sleep steady, and using simple grounding remedies will protect your momentum.`;
 
   const dailyRoutineStepsHi = [
-    `सुबह (५ मिनट): ${personalDirObj?.nameHi ?? 'उत्तर-पूर्व दिशा'} में बैठकर गहरी श्वास लें और दिन के २ सबसे जरूरी काम लिखें।`,
+    `सुबह (५ मिनट): शांत बैठकर गहरी श्वास लें और दिन के २ सबसे जरूरी काम लिखें।`,
     `दोपहर (मुख्य कार्य): सबसे ज़रूरी फ़ोन, मीटिंग या लेन-देन ${peakWindow.labelHi} / अभिजीत मुहूर्त में रखें; ${cautionWindow.labelHi} के समय केवल सामान्य कार्य करें।`,
     `शाम व रात्रि (संतुलन): अनावश्यक बहस या आवेगी ख़र्च से बचें, परिवार संग २० मिनट शांत समय बिताएँ और समय पर हल्का भोजन कर विश्राम करें।`,
   ];
 
   const dailyRoutineStepsEn = [
-    `Morning (5 min): Sit facing ${personalDirObj?.nameEn ?? 'North-East'}, take 5 calm breaths, and write down your top 2 priorities.`,
+    `Morning (5 min): Sit quietly, take 5 calm breaths, and write down your top 2 priorities.`,
     `Midday (Key Work): Place vital talks, decisions, or submissions near ${peakWindow.labelEn} / Abhijit; keep routine admin for ${cautionWindow.labelEn}.`,
     `Evening (Reset): Pause before reactive replies or impulse buys, spend 20 screen-free minutes with family, and keep sleep regular.`,
   ];
@@ -1514,14 +1501,11 @@ export function evaluateAllShastrasForTimeSpan(
               : 'Go slow and avoid new risks.',
         dos: [
           `Keep your most important work for ${peakWhen}.`,
-          `Face ${personalDirObj?.nameEn ?? 'North-East'} while working.`,
           `Your lucky numbers: ${nums}.`,
         ],
         donts: [
           `Avoid arguments, lending and haste around ${cautionWhen}.`,
-          dishaShoolMatches > 0
-            ? 'Put off long trips that are not necessary.'
-            : 'Do not sign new money deals during Rahu Kaal.',
+          'Do not sign new money deals during Rahu Kaal.',
         ],
         remedies: [
           'Say a short prayer or give a small donation in the morning.',
@@ -1546,14 +1530,11 @@ export function evaluateAllShastrasForTimeSpan(
             : 'अभी धीरे चलें, नया जोखिम न लें।',
       dos: [
         `सबसे ज़रूरी काम ${peakWhen} के लिए रखें।`,
-        `काम करते समय मुँह ${personalDirObj?.nameHi ?? 'उत्तर-पूर्व'} की ओर रखें।`,
         `आपके शुभ अंक: ${nums}।`,
       ],
       donts: [
         `${cautionWhen} के आसपास बहस, उधार और जल्दबाज़ी से बचें।`,
-        dishaShoolMatches > 0
-          ? 'जो लंबी यात्रा ज़रूरी न हो, उसे टाल दें।'
-          : 'राहु काल में पैसों का नया समझौता न करें।',
+        'राहु काल में पैसों का नया समझौता न करें।',
       ],
       remedies: [
         `सुबह ${activeMahaPlanet} का मंत्र जपें या छोटा-सा दान करें।`,

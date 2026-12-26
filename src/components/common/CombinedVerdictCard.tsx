@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import React, { useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useBodyScans, useUserProfile } from '../../context/UserProfileContext';
@@ -21,7 +22,8 @@ const DOT: Record<PlainTone, string> = {
 /** सब इंजनों का मिला-जुला नतीजा: ऊपर आसान मतलब, खोलने पर टेक्निकल आधार। */
 export const CombinedVerdictCard: React.FC = () => {
   const { profile } = useUserProfile();
-  return profile.isDefault ? <ReverseChartCard /> : <VerdictBody />;
+  if (!profile.isDefault) return <VerdictBody />;
+  return isHidden('reverse-chart') ? null : <ReverseChartCard />;
 };
 
 const VerdictBody: React.FC = () => {

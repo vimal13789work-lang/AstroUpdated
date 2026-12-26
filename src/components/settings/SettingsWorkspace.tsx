@@ -1,3 +1,4 @@
+import { HIDDEN_FEATURES, UnverifiedFeaturesDialog, type UnverifiedExtras } from './UnverifiedFeaturesDialog';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AutoThemeOption } from '../common/ThemeEngine';
 import { CityLocation, INDIAN_CITIES } from '../../data/indianCities';
@@ -64,6 +65,7 @@ interface SettingsWorkspaceProps {
   onChangeSubTab?: (tab: SettingsTabId) => void;
   onOpenUpgrades?: () => void;
   onOpenShortcuts?: () => void;
+  unverified: UnverifiedExtras;
 }
 
 const FEATURED_CITY_IDS = ['varanasi', 'delhi', 'mumbai', 'ujjain', 'jaipur', 'bengaluru'];
@@ -95,7 +97,9 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
   onChangeSubTab,
   onOpenUpgrades,
   onOpenShortcuts,
+  unverified,
 }) => {
+  const [unverifiedOpen, setUnverifiedOpen] = useState(false);
   const isEn = languageMode === 'en';
   const { showToast } = useToast();
   const {
@@ -513,6 +517,34 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
           </button>
         </div>
       </section>
+
+      {/* जिन फीचर्स की किताब नहीं मिली: सिर्फ़ यहीं, पॉपअप में */}
+      <button
+        type="button"
+        data-unverified-open
+        onClick={() => setUnverifiedOpen(true)}
+        className="w-full flex items-center justify-between gap-3 rounded-xl border border-amber-400/70 dark:border-amber-600/60 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-left hover:bg-amber-100/70 dark:hover:bg-amber-950/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+      >
+        <span className="flex flex-col gap-0.5 min-w-0">
+          <span className="text-base font-bold text-amber-950 dark:text-amber-100">
+            {isEn ? 'Unverified features' : 'अनवेरिफ़ाइड फीचर्स'} ({HIDDEN_FEATURES.length})
+          </span>
+          <span className="text-sm text-amber-900 dark:text-amber-200">
+            {isEn ? 'No book was found for these, so they are shown only here.' : 'इनकी किताब नहीं मिली, इसलिए ये सिर्फ़ यहाँ दिखते हैं।'}
+          </span>
+        </span>
+        <span className="material-symbols-outlined shrink-0 text-amber-900 dark:text-amber-200" aria-hidden="true">chevron_right</span>
+      </button>
+      {unverifiedOpen && (
+        <UnverifiedFeaturesDialog
+          {...unverified}
+          panchang={panchang}
+          selectedDate={selectedDate}
+          onSelectDate={onSelectDate}
+          languageMode={languageMode}
+          onClose={() => setUnverifiedOpen(false)}
+        />
+      )}
 
       {/* Sub-navigation Tabs */}
       <MotionSubTabBar

@@ -164,7 +164,7 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
         descEn: 'Macroeconomic, geopolitical, and seasonal cycles read through outer-planet transits.',
         ctaHi: 'जीवन व गोचर घटनाएँ',
         ctaEn: 'Open Life & Cycles',
-        target: 'life-events' as KundaliSubViewId,
+        target: 'gochar-dasha' as KundaliSubViewId,
       },
     ];
 

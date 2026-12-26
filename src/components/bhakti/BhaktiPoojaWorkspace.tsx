@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import { SadhanaPracticeViews } from './SadhanaPracticeViews';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -210,7 +211,7 @@ const SADHANA_GROUPS: {
     modes: [
       { id: 'mala', icon: 'radio_button_checked', hi: 'डिजिटल माला', en: 'Digital Mala' },
       { id: 'mantra-rituals', icon: 'spa', hi: 'आज के मंत्र व अनुष्ठान', en: "Today's Mantras" },
-      { id: 'yantra', icon: 'filter_vintage', hi: 'यन्त्र व मुद्रा', en: 'Yantra & Mudra' },
+      ...(isHidden('yantra-mudra') ? [] : [{ id: 'yantra' as const, icon: 'filter_vintage', hi: 'यन्त्र व मुद्रा', en: 'Yantra & Mudra' }]),
     ],
   },
   {
@@ -368,9 +369,9 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
   const [copiedEntry, setCopiedEntry] = useState<boolean>(false);
   const [activeManualStanza, setActiveManualStanza] = useState<number | null>(null);
   const [checkedSamagri, setCheckedSamagri] = useState<Record<string, boolean>>({});
-  const [workspaceMode, setWorkspaceMode] = useState<SadhanaModeId>(requestedMode ?? 'library');
+  const [workspaceMode, setWorkspaceMode] = useState<SadhanaModeId>(requestedMode === 'yantra' && isHidden('yantra-mudra') ? 'library' : requestedMode ?? 'library');
   useEffect(() => {
-    if (requestedMode) setWorkspaceMode(requestedMode);
+    if (requestedMode) setWorkspaceMode(requestedMode === 'yantra' && isHidden('yantra-mudra') ? 'library' : requestedMode);
   }, [requestedMode]);
   const activeSadhanaGroup = findSadhanaGroup(workspaceMode);
 

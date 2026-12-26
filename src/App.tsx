@@ -15,6 +15,7 @@ import {
   getWorkspacePageTitle,
   parseDateParam,
   parseLocationToRoute,
+  withoutHiddenViews,
 } from './lib/appRouter';
 import {
   BehaviourCheckInEntry,
@@ -1091,6 +1092,12 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
                     }
                     onOpenUpgrades={() => setUpgradesOpen(true)}
                     onOpenShortcuts={() => setShortcutsOpen(true)}
+                    unverified={{
+                      nowMinutes: effectiveNowMinutes,
+                      behaviourLogs,
+                      onAddBehaviourLog: handleAddBehaviourLog,
+                      onDeleteBehaviourLog: handleDeleteBehaviourLog,
+                    }}
                   />
                 )}
               </Suspense>
@@ -1400,7 +1407,7 @@ export default function App() {
   const didMountUrlSyncRef = useRef(false);
 
   const updateRoute = useCallback((patch: Partial<AppRouteState>) => {
-    setRouteState((prev) => ({ ...prev, ...patch }));
+    setRouteState((prev) => withoutHiddenViews({ ...prev, ...patch }));
   }, []);
 
   useEffect(() => {

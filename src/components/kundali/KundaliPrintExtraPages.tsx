@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import { PLAIN_TONE_HEX, collectKundaliPlainItems } from '../../lib/plainReport';
 import type { KundaliYogasReport } from '../../lib/kundaliYogas';
 import React, { useMemo } from 'react';
@@ -230,6 +231,7 @@ export const PrintVargaJaiminiPage: React.FC<
           </div>
         </div>
 
+        {!isHidden('element-guna') && (
         <div className="sm:col-span-5 rounded border border-[#C8BCA8] bg-white p-3 space-y-2">
           <h3 className="font-headline text-sm font-bold text-[#6E091C] border-b border-[#E5DAC8] pb-1">
             {isEn ? 'Panchatatva & Triguna Balance' : 'पंचतत्व एवं त्रिगुण संतुलन'}
@@ -271,6 +273,7 @@ export const PrintVargaJaiminiPage: React.FC<
             {isEn ? elGuna.balanceTipEn : elGuna.balanceTipHi}
           </p>
         </div>
+        )}
       </section>
 
       <footer className="mt-auto pt-2 border-t border-[#DDD1C0] flex items-center justify-between text-[11px] text-[#645B50]">
@@ -497,7 +500,7 @@ export const PrintLifeEventsSpousePage: React.FC<
     () => generateLifeEventsPrediction(kundali, dasha, selectedDate),
     [kundali, dasha, selectedDate]
   );
-  const { turningPoints, spouseProfile, sensitiveYogas } = lifeReport;
+  const { turningPoints, spouseProfile } = lifeReport;
 
   return (
     <article
@@ -591,31 +594,6 @@ export const PrintLifeEventsSpousePage: React.FC<
             </p>
           </div>
         </div>
-      </section>
-
-      {/* Classical Sensitivity Checks */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px]">
-        {sensitiveYogas.slice(0, 3).map((sy) => (
-          <div
-            key={sy.id}
-            className={`rounded border p-2.5 leading-snug space-y-1 ${
-              sy.level === 'strong'
-                ? 'border-[#C98989] bg-[#FFFDFB]'
-                : sy.level === 'clear'
-                  ? 'border-[#BDD8C9] bg-[#FAFDFB]'
-                  : 'border-[#D4C5B3] bg-white'
-            }`}
-          >
-            <div className="font-bold text-[#6E091C]">{sy.titleHi}</div>
-            <div className="font-mono tabular-nums text-[10px] font-semibold text-[#4A4035]">
-              {sy.statusLabelHi} · {sy.scoreLabelHi}
-            </div>
-            <p className="text-[#2C241D]">{sy.classicalInterpretationHi}</p>
-            <p className="text-[#1B6B46] font-medium">
-              ● {sy.remediesAndGuidanceHi.slice(0, 2).join(' ')}
-            </p>
-          </div>
-        ))}
       </section>
 
       <footer className="mt-auto pt-2 border-t border-[#DDD1C0] flex items-center justify-between text-[11px] text-[#645B50]">

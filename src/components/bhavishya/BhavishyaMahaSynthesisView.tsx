@@ -1,3 +1,4 @@
+import { isHidden, isSynthTabHidden } from '../../data/unverifiedFeatures';
 import { expectedSwara } from '../../lib/swara';
 import { toneFromValue } from '../../lib/softGrade';
 import { daySkyKundali } from '../../lib/daySky';
@@ -22,7 +23,6 @@ import {
 import { SWARA_VIGYAN_MAP } from '../../lib/ramalAndOraclesEngine';
 import {
   computeChouganDestinyCross,
-  diagnoseLalKitabTevas,
   computeForeheadLines,
   computeDailyRealTimeSync,
 } from '../../lib/bhavishyaDeepEngines';
@@ -76,11 +76,13 @@ interface BhavishyaMahaSynthesisViewProps {
   languageMode: AppLanguageMode;
   onChangeSubView: (sub: BhavishyaSubViewId) => void;
   onJumpToKundaliSubView: (sub: KundaliSubViewId) => void;
+  /** सेटिंग के पॉपअप में: सिर्फ़ यही हिस्सा, बिना ऊपर की पट्टी के */
+  only?: SynthesisSubTab;
 }
 
 type SynthesisModeGroup = 'forecast' | 'timing' | 'diagnostics';
 
-type SynthesisSubTab =
+export type SynthesisSubTab =
   | 'timespan'
   | 'triforecast'
   | 'consensus'
@@ -96,7 +98,6 @@ type SynthesisSubTab =
   | 'journal'
   | 'spheres'
   | 'chougan'
-  | 'teva'
   | 'forehead';
 
 function toIsoDate(d: Date): string {
@@ -139,6 +140,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
   languageMode,
   onChangeSubView,
   onJumpToKundaliSubView,
+  only,
 }) => {
   const isEn = languageMode === 'en';
   const { numeralStyle } = useAppSettings();
@@ -157,7 +159,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
   } = useUserProfile();
 
   const [modeGroup, setModeGroup] = useState<SynthesisModeGroup>('forecast');
-  const [activeTab, setActiveTab] = useState<SynthesisSubTab>('timespan');
+  const [activeTab, setActiveTab] = useState<SynthesisSubTab>(only ?? 'timespan');
   const [activeSphere, setActiveSphere] = useState<'all' | 'health' | 'career' | 'marriage' | 'mind'>('all');
 
   // Date / Future Time-Travel Simulator state
@@ -285,7 +287,6 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
 
   // Deep Engines Computations
   const chougan = useMemo(() => computeChouganDestinyCross(kundali), [kundali]);
-  const tevaDiagnostics = useMemo(() => diagnoseLalKitabTevas(kundali), [kundali]);
   const foreheadLines = useMemo(() => computeForeheadLines(kundali), [kundali]);
   const realTimeSync = useMemo(
     () => computeDailyRealTimeSync(nowMinutes, panchang),
@@ -594,7 +595,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
     window.speechSynthesis.speak(utter);
   };
 
-  const MODE_GROUPS: {
+  const ALL_MODE_GROUPS: {
     id: SynthesisModeGroup;
     hi: string;
     en: string;
@@ -755,14 +756,6 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
           hintEn: 'Engines: Parashari H6/8/12 + Lal Kitab + KP Significators + Ayur-Jyotish Tridosha',
         },
         {
-          id: 'teva',
-          hi: 'लाल किताब तेवा',
-          en: 'Lal Kitab Teva',
-          icon: 'menu_book',
-          hintHi: 'इंजन: लाल किताब १९३९ विशेष तेवा निदान (अंधा, धर्मी, रतौंधी, बीमार)',
-          hintEn: 'Engine: Lal Kitab 1939 Special Teva Diagnostic Engine',
-        },
-        {
           id: 'forehead',
           hi: 'ललाट सप्त-रेखा',
           en: 'Forehead 7-Lines',
@@ -773,6 +766,12 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
       ],
     },
   ];
+
+  // बिना स्रोत वाले हिस्से यहाँ नहीं; वे सेटिंग के "अनवेरिफ़ाइड फीचर्स" में हैं
+  const MODE_GROUPS = ALL_MODE_GROUPS.map((g) => {
+    const tabs = g.tabs.filter((t) => !isSynthTabHidden(t.id));
+    return { ...g, tabs, defaultTab: tabs.some((t) => t.id === g.defaultTab) ? g.defaultTab : tabs[0]?.id ?? g.defaultTab };
+  }).filter((g) => g.tabs.length > 0);
 
   const activeGroupObj = MODE_GROUPS.find((g) => g.id === modeGroup) ?? MODE_GROUPS[0];
 
@@ -786,6 +785,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
 
   return (
     <div className="flex flex-col gap-5">
+      {!only && (<>
       {/* 1. Grand Cosmic Synthesis Header Banner */}
       <section className="rounded-md border border-amber-800/40 dark:border-amber-500/40 bg-gradient-to-br from-[#FFFBF2] via-[#FAF3E0] to-[#F5EAD0] dark:from-[#201A12] dark:via-[#261E14] dark:to-[#1C1710] p-4 sm:p-6 shadow-sm flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1016,6 +1016,8 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
           ))}
         </nav>
       </div>
+
+      </>)}
 
       {/* COMPLETE ALL-14-SHASTRA CUSTOM DATE-TIME SPAN ENGINE */}
       {activeTab === 'timespan' && (
@@ -1354,82 +1356,6 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
         </section>
       )}
 
-      {/* 5. SUB-TAB 3: LAL KITAB SPECIAL TEVA DIAGNOSTICS */}
-      {activeTab === 'teva' && (
-        <section className="flex flex-col gap-3.5">
-          <div className="flex flex-col gap-1">
-            <h3 className="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
-              {isEn ? 'Lal Kitab Special Teva Diagnostics (लाल किताब तेवा व फरमान निदान)' : 'लाल किताब विशेष तेवा निदान · धर्मी, अंधा, रतौंधी व बीमार तेवा'}
-            </h3>
-            <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {isEn
-                ? 'Classical 1939 Lal Kitab diagnostic classifications determining congenital strengths, vulnerable blind spots, and household remedies.'
-                : 'पंडित रूपचंद जोशी (१९३९) की मूल लाल किताब अनुसार जन्म-कुंडली के विशेष तेवा प्रकार, संकट के कारण एवं अचूक घरेलू उपाय।'}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            {tevaDiagnostics.map((teva) => (
-              <div
-                key={teva.id}
-                className={`rounded-md border p-4 flex flex-col gap-2.5 text-xs ${
-                  teva.active
-                    ? 'border-amber-800/60 dark:border-amber-500/60 bg-amber-50/60 dark:bg-amber-950/30'
-                    : 'border-light-outline-variant/70 dark:border-dark-outline-variant/70 bg-light-surface-container-lowest dark:bg-dark-surface-container-low'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40 pb-2">
-                  <div>
-                    <h4 className="font-bold text-light-on-surface dark:text-dark-on-surface">
-                      {isEn ? teva.titleEn : teva.titleHi}
-                    </h4>
-                    <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {isEn ? teva.conditionEn : teva.conditionHi}
-                    </span>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                      teva.active
-                        ? 'bg-amber-700/20 text-amber-900 dark:text-amber-200 border border-amber-700/30'
-                        : 'bg-light-surface-container-high text-light-on-surface-variant'
-                    }`}
-                  >
-                    {isEn ? teva.badgeEn : teva.badgeHi}
-                  </span>
-                </div>
-
-                <div>
-                  <strong className="text-light-primary dark:text-dark-primary">
-                    {isEn ? 'Life Expression: ' : 'जीवन प्रभाव: '}
-                  </strong>
-                  <span className="text-light-on-surface dark:text-dark-on-surface">
-                    {isEn ? teva.lifeEffectEn : teva.lifeEffectHi}
-                  </span>
-                </div>
-
-                <div className="rounded border border-rose-700/20 bg-rose-700/5 p-2">
-                  <strong className="text-rose-800 dark:text-rose-300">
-                    {isEn ? 'Deficiency Risk: ' : 'यदि उपाय न हो तो संकट: '}
-                  </strong>
-                  <span className="text-light-on-surface dark:text-dark-on-surface">
-                    {isEn ? teva.deficiencyRisksEn : teva.deficiencyRisksHi}
-                  </span>
-                </div>
-
-                <div className="rounded border border-emerald-700/20 bg-emerald-700/5 p-2">
-                  <strong className="text-emerald-800 dark:text-emerald-300">
-                    {isEn ? 'Lal Kitab Household Remedy: ' : 'लाल किताब घरेलू टोटका/उपाय: '}
-                  </strong>
-                  <span className="text-light-on-surface dark:text-dark-on-surface">
-                    {isEn ? teva.householdRemedyEn : teva.householdRemedyHi}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* 6. SUB-TAB 4: SAMUDRIKA FOREHEAD 7-LINE READER */}
       {activeTab === 'forehead' && (
         <section className="flex flex-col gap-3.5">
@@ -1513,7 +1439,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
         targetDateIso={effectiveDateIso}
         kundali={kundali}
         unifiedForecast={unifiedTriForecast}
-        convergence12Months={convergence12Months}
+        convergence12Months={isHidden('convergence') ? [] : convergence12Months}
         languageMode={languageMode}
       />
 

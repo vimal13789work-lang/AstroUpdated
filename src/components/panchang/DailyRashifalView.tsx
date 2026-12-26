@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import { dayNumberAndColor } from '../../lib/bhavishyaVidyaEngine';
 import { plainShareLines } from '../../lib/plainReading';
 import { PlainMeaning } from '../common/PlainMeaning';
@@ -146,6 +147,7 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
   const isUserMoonSign = activeRashiIdx === userMoonRashiIdx;
 
   // "क्या पहनें" में वही रंग जो "आज का अंक और रंग" बताता है; किसी और की राशि देख रहे हों तो उस राशि का
+  const showColor = !isHidden('day-number-color');
   const dayColor =
     isUserMoonSign && !profile.isDefault ? dayNumberAndColor(profile.birthDateStr, panchang.date).color.name : null;
   const wearHi = dayColor ? dayColor[0] : rashifal.rashiMeta.luckyColorHi;
@@ -422,13 +424,13 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
               {abhijit
                 ? pickLang(
                     languageMode,
-                    `मुख्य कार्य ${formatTimeShortHi(abhijit.startMinutes)}–${formatTimeShortHi(abhijit.endMinutes)} (अभिजीत) के आसपास रखें; राहुकाल में नियमित कार्य करें और ${wearHi} रंग अपनाएँ।`,
-                    `Anchor key talks near Abhijit (${formatTimeShortHi(abhijit.startMinutes)}–${formatTimeShortHi(abhijit.endMinutes)}), stay steady in Rahu Kaal, and favor ${wearEn}.`
+                    `मुख्य कार्य ${formatTimeShortHi(abhijit.startMinutes)}–${formatTimeShortHi(abhijit.endMinutes)} (अभिजीत) के आसपास रखें; राहुकाल में नियमित कार्य करें${showColor ? ` और ${wearHi} रंग अपनाएँ` : ''}।`,
+                    `Anchor key talks near Abhijit (${formatTimeShortHi(abhijit.startMinutes)}–${formatTimeShortHi(abhijit.endMinutes)}), and stay steady in Rahu Kaal${showColor ? `, and favor ${wearEn}` : ''}.`
                   )
                 : pickLang(
                     languageMode,
-                    `सुबह दिन का सबसे ज़रूरी १ काम निपटाएँ और ${wearHi} रंग के प्रयोग से मन संतुलित रखें।`,
-                    `Finish your top priority in the clean morning hours and favor ${wearEn} for mental calm.`
+                    `सुबह दिन का सबसे ज़रूरी १ काम निपटाएँ${showColor ? ` और ${wearHi} रंग के प्रयोग से मन संतुलित रखें` : ''}।`,
+                    `Finish your top priority in the clean morning hours${showColor ? ` and favor ${wearEn} for mental calm` : ''}.`
                   )}
             </p>
           </div>
@@ -452,6 +454,7 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
                   : `${nakshatraLimb.nameHi} (${nakshatraLimb.qualityLabelHi})`}
               </span>
             </div>
+            {showColor && (<>
             <div className="flex flex-col gap-0.5">
               <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {pickLang(languageMode, 'राशि का रंग', 'Sign colour')}
@@ -468,6 +471,7 @@ export const DailyRashifalView: React.FC<DailyRashifalViewProps> = ({
                 {rashifal.rashiMeta.luckyNumber}
               </span>
             </div>
+            </>)}
           </footer>
         </article>
 

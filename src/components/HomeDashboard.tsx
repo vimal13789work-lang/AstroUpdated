@@ -1,3 +1,4 @@
+import { isHidden } from '../data/unverifiedFeatures';
 import { PlainMeaning } from './common/PlainMeaning';
 import { plainPanchangDay, plainShareLines, type PlainReading } from '../lib/plainReading';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -1408,10 +1409,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
 
             <footer className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-2 border-t border-amber-200/50 dark:border-amber-800/50">
-              <span className="inline-flex items-center gap-1 font-bold text-amber-900 dark:text-amber-200">
-                <span className="w-2 h-2 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 inline-block" />
-                <span>{isEn ? 'Sign' : 'राशि का रंग व अंक'}: {dailyRashifal.rashiMeta.luckyColorHi} · {dailyRashifal.rashiMeta.luckyNumber}</span>
-              </span>
+              {!isHidden('day-number-color') && (
+                <span className="inline-flex items-center gap-1 font-bold text-amber-900 dark:text-amber-200">
+                  <span className="w-2 h-2 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 inline-block" />
+                  <span>{isEn ? 'Sign' : 'राशि का रंग व अंक'}: {dailyRashifal.rashiMeta.luckyColorHi} · {dailyRashifal.rashiMeta.luckyNumber}</span>
+                </span>
+              )}
               <span className="text-amber-800 dark:text-amber-300 font-semibold truncate max-w-full">
                 {isEn ? 'Upaya' : 'उपाय'}: {dailyRashifal.rashiMeta.dailyUpayaHi}
               </span>
@@ -2731,6 +2734,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   >
                     {isEn ? 'Janma Kundali' : 'जन्म कुंडली'}
                   </button>
+                  {!isHidden('behaviour-hub') && (
                   <button
                     type="button"
                     onClick={() => onNavigate('mann', 'behaviour-hub')}
@@ -2738,6 +2742,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   >
                     {isEn ? 'Mind Journal' : 'मनोभाव डायरी'}
                   </button>
+                  )}
                 </div>
               )}
             </div>
@@ -2769,15 +2774,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       />
 
       {/* Oura / Apple-Weather / Drik-Inspired Shubh Readiness Ring + 24h Energy Wave & Intent Finder */}
-      <DailyShubhReadinessCard
-        panchang={panchang}
-        nowMinutes={nowMinutes}
-        languageMode={languageMode}
-        onExploreMuhurat={() => onNavigate('panchang', 'muhurat')}
-      />
+      {!isHidden('day-readiness') && (
+        <DailyShubhReadinessCard
+          panchang={panchang}
+          nowMinutes={nowMinutes}
+          languageMode={languageMode}
+          onExploreMuhurat={() => onNavigate('panchang', 'muhurat')}
+        />
+      )}
 
       {/* Co-Star / Astrotalk-Inspired Morning Lucky Color, Numbers, Direction & 1-Tap Mantra Strip */}
-      <DailyVedicLuckStrip panchang={panchang} languageMode={languageMode} />
+      {!isHidden('day-number-color') && <DailyVedicLuckStrip panchang={panchang} languageMode={languageMode} />}
 
       {/* Apple-Weather / Sky-Guide-Inspired Live Astronomical Moon Phase & Sacred Tithi Countdowns */}
       <LunarPhasePakshaCard
@@ -2840,7 +2847,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             if (el) el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'start' });
             else onNavigate('kundali');
           }}
-          onOpenDeepPsychology={() => {
+          onOpenDeepPsychology={isHidden('dasha-psychology') ? undefined : () => {
             const el = document.getElementById('home-dasha-psychology');
             if (el) {
               el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'start' });

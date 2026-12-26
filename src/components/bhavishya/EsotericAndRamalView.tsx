@@ -1,3 +1,4 @@
+import { isGuhyaHidden } from '../../data/unverifiedFeatures';
 import { KundaliLinkStrip } from '../common/KundaliLinkStrip';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
@@ -105,8 +106,8 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
           <div className="flex flex-col gap-1 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
             <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn
-                ? '7 Classical Esoteric Disciplines · Tantra · Trataka · Trikal · Madhu · Indrajal · Para-Apara · Darpan'
-                : '७ प्राचीन गुह्य विद्याएँ · तंत्र · त्राटक · त्रिकाल · मधु विद्या · इन्द्रजाल · परा-अपरा · दर्पण विद्या'}
+                ? 'Disciplines whose verses were found'
+                : 'वे गुह्य विद्याएँ जिनके श्लोक मिले'}
             </p>
             <h2 className="font-headline text-xl sm:text-2xl font-bold text-light-on-surface dark:text-dark-on-surface">
               {isEn ? 'Guhya Vidya — Sattvic Esoteric Sciences & Guided Trataka' : 'गुह्य विद्या — सात्विक रहस्य विज्ञान एवं त्राटक अभ्यास'}
@@ -115,7 +116,7 @@ export const EsotericAndRamalView: React.FC<EsotericAndRamalProps> = ({
 
           {/* 7 Discipline Selector */}
           <div className="flex flex-wrap gap-1.5">
-            {GUHYA_DISCIPLINES.map((disc) => {
+            {GUHYA_DISCIPLINES.filter((x) => !isGuhyaHidden(x.id)).map((disc) => {
               const active = disc.id === selectedGuhyaId;
               return (
                 <button

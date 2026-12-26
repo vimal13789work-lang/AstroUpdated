@@ -1522,7 +1522,7 @@ export const BhavishyaForecastDossierModal: React.FC<{
           </section>
 
           {/* Top 4 Convergence Months */}
-          <section className="flex flex-col gap-2">
+          {topMonths.length > 0 && <section className="flex flex-col gap-2">
             <h3 className="font-headline text-sm font-bold text-light-primary dark:text-dark-primary">
               {isEn ? '4. Strongest Upcoming Convergence Windows' : '४. आगामी १२ माह के श्रेष्ठ शुभ अभिसरण माह'}
             </h3>
@@ -1542,7 +1542,7 @@ export const BhavishyaForecastDossierModal: React.FC<{
                 </div>
               ))}
             </div>
-          </section>
+          </section>}
         </div>
       </div>
     </div>

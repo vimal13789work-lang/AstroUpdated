@@ -1,3 +1,4 @@
+import { isHomeBlockHidden } from '../data/unverifiedFeatures';
 export type HomepageBlockId =
   | 'daily-summary'
   | 'behaviour-pulse'
@@ -70,7 +71,7 @@ export interface HomepageBlockConfigItem {
   enabled: boolean;
 }
 
-export const HOMEPAGE_BLOCK_REGISTRY: HomepageBlockMeta[] = [
+const ALL_HOMEPAGE_BLOCKS: HomepageBlockMeta[] = [
   {
     id: 'daily-summary',
     titleHi: 'दैनिक पंचांग सार',
@@ -234,8 +235,11 @@ export const HOMEPAGE_BLOCK_REGISTRY: HomepageBlockMeta[] = [
   },
 ];
 
+/** बिना स्रोत वाले खंड यहाँ से छूट जाते हैं, इसलिए होम, सेटिंग और सहेजी हुई पसंद में नहीं आते */
+export const HOMEPAGE_BLOCK_REGISTRY = ALL_HOMEPAGE_BLOCKS.filter((b) => !isHomeBlockHidden(b.id));
+
 export const HOMEPAGE_BLOCK_MAP: Record<HomepageBlockId, HomepageBlockMeta> =
-  HOMEPAGE_BLOCK_REGISTRY.reduce(
+  ALL_HOMEPAGE_BLOCKS.reduce(
     (acc, item) => {
       acc[item.id] = item;
       return acc;
@@ -284,7 +288,7 @@ export interface HomepageRolePreset {
   blockIds: HomepageBlockId[];
 }
 
-export const HOMEPAGE_ROLE_PRESETS: HomepageRolePreset[] = [
+const ALL_ROLE_PRESETS: HomepageRolePreset[] = [
   {
     id: 'simple-essentials',
     labelHi: 'सरल (ज़रूरी बातें)',
@@ -353,6 +357,11 @@ export const HOMEPAGE_ROLE_PRESETS: HomepageRolePreset[] = [
     ],
   },
 ];
+
+export const HOMEPAGE_ROLE_PRESETS = ALL_ROLE_PRESETS.map((p) => ({
+  ...p,
+  blockIds: p.blockIds.filter((id) => !isHomeBlockHidden(id)),
+}));
 
 const DEFAULT_ENABLED_SET = new Set<HomepageBlockId>(POPULAR_HOMEPAGE_PRESET_IDS);
 

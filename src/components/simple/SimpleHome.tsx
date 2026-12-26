@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -356,7 +357,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
         )}
 
         {/* जन्म विवरण न हो, सिर्फ़ फ़ोटो हो: ग्रहों का अंदाज़ा */}
-        {!hasRealBirthDetails && <ReverseChartCard />}
+        {!hasRealBirthDetails && !isHidden('reverse-chart') && <ReverseChartCard />}
 
         {/* First Visit / Onboarding Flow */}
         {isFirstVisit && (
@@ -563,7 +564,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
         <SimpleFeedbackCard city={currentCity} today={todayDate} nowMinutes={nowMinutes} />
 
         {/* Section 4: रोज़ बदलने वाले दो नतीजे: आज का अंक और आज का टैरो */}
-        <SimpleNumberCard today={todayDate} />
+        {!isHidden('day-number-color') && <SimpleNumberCard today={todayDate} />}
         <SimpleTarotCard />
         <SimplePrashnaCard city={currentCity} />
 

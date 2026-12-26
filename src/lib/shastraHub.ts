@@ -27,7 +27,7 @@ import { buildBodyChart } from './bodyChartEngine';
 import { computeTarabalaAndChandrabala } from './dailyTimingIntelligence';
 import { buildPanchapakshiSchedule } from './panchapakshi';
 import { computeDailyRealTimeSync } from './bhavishyaDeepEngines';
-import { VASTU_SECTORS, getPersonalLagnaVastuDirection } from './vastuShastra';
+import { VASTU_SECTORS, doorDirectionsForMoon } from './vastuShastra';
 import { calculateAshtakootaMilan } from './ashtakootaMilan';
 import { INDIAN_CITIES } from '../data/indianCities';
 
@@ -309,11 +309,14 @@ export const SHASTRAS: ShastraDef[] = [
   {
     id: 'vastu', nameHi: 'वास्तु', nameEn: 'Vastu', basis: 'birth', path: '/mann/vastu',
     read: (c) => {
-      const s = VASTU_SECTORS.find((x) => x.id === getPersonalLagnaVastuDirection(c.kundali.lagnaRashiIndex))!;
+      const moon = c.kundali.planets.find((p) => p.key === 'moon');
+      const doors = doorDirectionsForMoon(moon?.rashiIndex ?? c.kundali.lagnaRashiIndex).map((id) => VASTU_SECTORS.find((x) => x.id === id)!);
+      const hi = doors.map((d) => d.nameHi).join(' या ');
+      const en = doors.map((d) => d.nameEn).join(' or ');
       return {
-        technicalHi: `लग्न ${c.kundali.lagnaRashiNameHi} से मुख्य दिशा ${s.nameHi} (${s.planetHi})`, technicalEn: `Main direction from Lagna ${c.kundali.lagnaRashiNameHi}: ${s.nameEn} (${s.planetEn})`,
-        plain: say('mixed', [`आपकी कुंडली के हिसाब से घर की ‘${s.nameHi}’ दिशा आपके लिए खास है।`, 'यह हिस्सा साफ़ और खुला रहे तो घर में मन लगता है।', 'पहले इस दिशा का फ़ालतू सामान हटाएँ; तोड़-फोड़ की ज़रूरत नहीं।'],
-          [`By your chart, the ${s.nameEn} side of the home matters most to you.`, 'Keeping it clean and open makes home feel good.', 'Clear clutter there first; no demolition is needed.']),
+        technicalHi: `चन्द्र राशि ${c.kundali.avakahada.janmaRashiHi} से मुख्य द्वार: ${hi}`, technicalEn: `Main door from Moon sign ${c.kundali.avakahada.janmaRashiHi}: ${en}`,
+        plain: say('mixed', [`वास्तु ग्रंथों में आपकी चन्द्र राशि के लिए मुख्य दरवाज़ा ‘${hi}’ में अच्छा माना गया है।`, 'यह नया घर चुनते या बनाते समय काम की बात है।', 'सोते समय सिर पूर्व या दक्षिण रखें; घर में तोड़-फोड़ की ज़रूरत नहीं।'],
+          [`The Vastu texts favour a main door to the ${en} for your Moon sign.`, 'This helps when choosing or building a home.', 'Sleep with your head to the east or south; no demolition is needed.']),
       };
     },
   },

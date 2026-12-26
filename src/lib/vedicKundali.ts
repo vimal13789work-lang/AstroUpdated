@@ -1,3 +1,4 @@
+import { isDoshaHidden } from '../data/unverifiedFeatures';
 import { yuddhaFirstWins } from './grahaYuddha';
 import type { OuterOrInnerPlanet } from './highPrecisionEphemeris';
 import { cityAtLocal } from './cityTime';
@@ -1659,7 +1660,7 @@ function isBetweenForwardArc(lon: number, startLon: number, endLon: number): boo
   return offset > 0.0001 && offset < span - 0.0001;
 }
 
-function calculateKundaliDoshasCore(kundali: KundaliData): KundaliDoshReport {
+function calculateKundaliDoshasCore(kundali: KundaliData, all = false): KundaliDoshReport {
   const byKey = {} as Record<PlanetKey, KundaliPlanetPosition>;
   for (const p of kundali.planets) {
     byKey[p.key] = p;
@@ -1964,6 +1965,9 @@ function calculateKundaliDoshasCore(kundali: KundaliData): KundaliDoshReport {
     explanationHi: kundali.sadeSati.explanationHi,
     remedyHi: kundali.sadeSati.adviceHi,
   });
+
+  // जिन दोषों का श्लोक नहीं मिला वे नतीजे, PDF और गिनती में नहीं आते (सेटिंग के पॉपअप में all = true)
+  if (!all) items.splice(0, items.length, ...items.filter((i) => !isDoshaHidden(i.id)));
 
   // Summary metrics
   const presentItems = items.filter((i) => i.present);
