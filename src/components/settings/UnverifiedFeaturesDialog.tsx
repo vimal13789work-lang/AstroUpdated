@@ -7,6 +7,7 @@ import { calculateAyurJyotish } from '../../lib/ayurJyotishEngine';
 import { buildDailyLaymanAndLalKitabGuide, buildLalKitabDeepSuite } from '../../lib/lalKitabDeepEngine';
 import { loadDecisionJournal, saveDecisionJournal } from '../../lib/bhavishyaAdvancedSuiteEngine';
 import type { JournalSavePayload } from '../bhavishya/BhavishyaAdvancedPanels';
+import { analyzeKundaliYogas } from '../../lib/kundaliYogas';
 import { analyzePitraDosh } from '../../lib/pitraDoshAnalysis';
 import { GUHYA_DISCIPLINES } from '../../lib/ramalAndOraclesEngine';
 import { DREAM_SYMBOLS } from '../../lib/swapnaShastra';
@@ -40,6 +41,7 @@ const DashaForecastRemediesCard = lazyNamed(() => import('../kundali/DashaForeca
 const ElementGunaPanel = lazyNamed(() => import('../kundali/ElementGunaPanel').then((m) => m.ElementGunaPanel));
 const BirthTimeRectificationView = lazyNamed(() => import('../kundali/BirthTimeRectificationView').then((m) => m.BirthTimeRectificationView));
 const ReverseChartCard = lazyNamed(() => import('../common/ReverseChartCard').then((m) => m.ReverseChartCard));
+const PrashnavaliView = lazyNamed(() => import('../bhakti/PrashnavaliView').then((m) => m.PrashnavaliView));
 const YantraMudraStudioView = lazyNamed(() => import('../bhakti/YantraMudraStudioView').then((m) => m.YantraMudraStudioView));
 const BhavishyaMahaSynthesisView = lazyNamed(() => import('../bhavishya/BhavishyaMahaSynthesisView').then((m) => m.BhavishyaMahaSynthesisView));
 const AllShastraTimeSpanView = lazyNamed(() => import('../bhavishya/AllShastraTimeSpanView').then((m) => m.AllShastraTimeSpanView));
@@ -225,6 +227,21 @@ const FeatureBody: React.FC<Props & { id: UnverifiedId }> = (p) => {
       const dir = VASTU_SECTORS.find((v) => v.id === getPersonalLagnaVastuDirection(kundali.lagnaRashiIndex));
       return <TextCards rows={[{ key: 'dir', title: (isEn ? dir?.nameEn : dir?.nameHi) ?? '', body: isEn ? `This is the direction of your Lagna lord (${kundali.lagnaRashiNameHi}).` : `यह आपके लग्न (${kundali.lagnaRashiNameHi}) के स्वामी की दिशा है।` }]} />;
     }
+    case 'khala-yoga': {
+      const y = analyzeKundaliYogas(kundali, 'khala').yogas.find((x) => x.id === 'parivartana-yoga');
+      if (!y?.present)
+        return <TextCards rows={[{ key: 'no', title: isEn ? 'Not in your chart' : 'आपकी कुंडली में नहीं है', body: isEn ? 'The lord of the 3rd house has not exchanged signs in a way that forms this yoga.' : 'तीसरे भाव के स्वामी की ऐसी अदला-बदली नहीं है जिससे यह योग बने।' }]} />;
+      return (
+        <TextCards
+          rows={[
+            { key: 'p', title: isEn ? 'Phaladeepika 6.32-33' : 'फलदीपिका 6.32-33', body: (isEn ? y.plain?.effectEn : undefined) ?? y.significanceHi, note: isEn ? undefined : y.formationDetailHi },
+            ...(y.secondText ?? []).map((t, i) => ({ key: String(i), title: isEn ? 'Parashara' : 'पाराशर', body: isEn ? t.en : t.hi })),
+          ]}
+        />
+      );
+    }
+    case 'hanuman-jyotish':
+      return <PrashnavaliView panchang={panchang} languageMode={languageMode} hanumanOnly />;
     case 'yantra-mudra':
       return <YantraMudraStudioView languageMode={languageMode} />;
     default:
@@ -263,8 +280,8 @@ export const UnverifiedFeaturesDialog: React.FC<Props> = (props) => {
             {open
               ? isEn ? open.whyEn : open.whyHi
               : isEn
-                ? 'No book or verse was found for these. They are hidden everywhere else and count in no result. When a valid book is found, the feature goes back to its place.'
-                : 'इनकी कोई किताब या श्लोक नहीं मिला। ये ऐप में और कहीं नहीं दिखते और किसी नतीजे में नहीं गिने जाते। सही किताब मिलने पर फीचर अपनी जगह लौट जाएगा।'}
+                ? 'For these, no book or verse was found, or the books disagree. They are hidden everywhere else and count in no result. When a valid book is found, the feature goes back to its place.'
+                : 'इनकी किताब या श्लोक नहीं मिला, या किताबें आपस में मेल नहीं खातीं। ये ऐप में और कहीं नहीं दिखते और किसी नतीजे में नहीं गिने जाते। सही किताब मिलने पर फीचर अपनी जगह लौट जाएगा।'}
           </DialogDescription>
         </DialogHeader>
 

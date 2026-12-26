@@ -6,6 +6,7 @@ import {
   hanumanNameEn,
   type PrashnaTone,
 } from '../../data/prashnavaliData';
+import { isHidden } from '../../data/unverifiedFeatures';
 import type { ShalakaVerse } from '../../lib/ramShalaka';
 import { RamShalakaBoard } from '../bhavishya/RamShalakaBoard';
 import { PanchangData, resolveActiveHora } from '../../lib/vedicPanchang';
@@ -75,18 +76,24 @@ function getToneClasses(tone: PrashnaTone): { badge: string; border: string } {
 interface PrashnavaliViewProps {
   panchang: PanchangData;
   languageMode: AppLanguageMode;
+  /** सेटिंग के पॉपअप में सिर्फ़ हनुमान ज्योतिष */
+  hanumanOnly?: boolean;
 }
 
 export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
   panchang,
   languageMode,
+  hanumanOnly = false,
 }) => {
   const isEn = languageMode === 'en';
-  const [oracleMode, setOracleMode] = useState<'ram-shalaka' | 'hanuman'>('ram-shalaka');
+  const [oracleMode, setOracleMode] = useState<'ram-shalaka' | 'hanuman'>(hanumanOnly ? 'hanuman' : 'ram-shalaka');
+  const showHanuman = !isHidden('hanuman-jyotish');
   const [question, setQuestion] = useState('');
   const [hanumanQid, setHanumanQid] = useState(HANUMAN_QUESTIONS[0].id);
   const [hanumanCell, setHanumanCell] = useState<number | null>(null);
   const [history, setHistory] = useState<PrashnaHistoryItem[]>(() => loadHistory());
+
+  const shownHistory = history.filter((h) => (hanumanOnly ? h.system === 'hanuman' : showHanuman || h.system !== 'hanuman'));
 
   const currentHora = useMemo(() => {
     const now = new Date();
@@ -147,12 +154,11 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <div className="text-xs font-semibold text-amber-700 dark:text-amber-300">
-              {pickLang(
-                languageMode,
-                'श्री रामचरितमानस और हनुमान ज्योतिष',
-                'Ramcharitmanas & Hanuman Jyotish',
-                'Ram Shalaka & Hanuman Prashnavali'
-              )}
+              {hanumanOnly
+                ? pickLang(languageMode, 'हनुमान ज्योतिष', 'Hanuman Jyotish', 'Hanuman Prashnavali')
+                : showHanuman
+                  ? pickLang(languageMode, 'श्री रामचरितमानस और हनुमान ज्योतिष', 'Ramcharitmanas & Hanuman Jyotish', 'Ram Shalaka & Hanuman Prashnavali')
+                  : pickLang(languageMode, 'श्री रामचरितमानस', 'Ramcharitmanas', 'Ram Shalaka')}
             </div>
             <h2 className="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface mt-0.5">
               {oracleMode === 'ram-shalaka'
@@ -165,6 +171,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
             </p>
           </div>
 
+          {showHanuman && !hanumanOnly && (
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -189,6 +196,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
               {isEn ? 'Hanuman Jyotish' : 'हनुमान ज्योतिष'}
             </button>
           </div>
+          )}
         </div>
 
         {/* Sankalp / Question Bar */}
@@ -200,7 +208,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
             placeholder={
               isEn
                 ? 'Optional: Write your sincere question in mind, then close eyes and select a cell...'
-                : 'ऐच्छिक: मन में अपना स्पष्ट प्रश्न सोचें या यहाँ लिखें, फिर श्रीराम/हनुमान स्मरण कर एक अक्षर या अंक चुनें...'
+                : 'ऐच्छिक: मन में अपना स्पष्ट प्रश्न सोचें या यहाँ लिखें, फिर ईश्वर का स्मरण कर एक अक्षर या अंक चुनें...'
             }
             className="flex-1 min-h-[42px] px-3.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs sm:text-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-amber-500"
           />
@@ -313,7 +321,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
           )}
 
           {/* Recent Prashna Journal */}
-          {history.length > 0 && (
+          {shownHistory.length > 0 && (
             <div className="rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 flex flex-col gap-2.5">
               <div className="flex items-center justify-between">
                 <h4 className="font-title text-xs font-bold uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -322,8 +330,9 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setHistory([]);
-                    saveHistory([]);
+                    const rest = history.filter((h) => !shownHistory.includes(h));
+                    setHistory(rest);
+                    saveHistory(rest);
                   }}
                   className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error transition-colors"
                 >
@@ -331,7 +340,7 @@ export const PrashnavaliView: React.FC<PrashnavaliViewProps> = ({
                 </button>
               </div>
               <div className="flex flex-col gap-2 max-h-60 overflow-y-auto overscroll-contain">
-                {history.slice(0, 6).map((item) => (
+                {shownHistory.slice(0, 6).map((item) => (
                   <div
                     key={item.id}
                     className="p-2.5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/50 dark:border-dark-outline-variant/50 text-xs flex flex-col gap-1"

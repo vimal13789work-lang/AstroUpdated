@@ -14,6 +14,7 @@ export type UnverifiedId =
   | 'all-shastra' | 'tri-forecast' | 'timing-navigator' | 'rashifal' | 'daily-guide'
   | 'deep-analysis' | 'sandhi-remedies' | 'home-remedies' | 'daily-mantras' | 'learn-chart' | 'number-colors'
   | 'own-scores' | 'graha-power' | 'planet-mantras'
+  | 'hanuman-jyotish' | 'khala-yoga'
   | 'guhya-own' | 'dream-own' | 'vastu-lagna' | 'yantra-mudra';
 
 export interface UnverifiedFeature {
@@ -188,6 +189,12 @@ export const UNVERIFIED_FEATURES: UnverifiedFeature[] = [
   f('number-colors', 'other', 'अंक विद्या के शुभ रंग', 'Lucky colours by number',
     'शुभ वार और मित्र अंक कीरो की किताब से हैं, पर रंग उससे नहीं मिलाए गए।', 'Lucky days and friendly numbers are from Cheiro’s book, but the colours were not matched with it.',
     'कीरो, Book of Numbers का रंग वाला अध्याय, पन्ना संख्या सहित', 'The colour chapter of Cheiro’s Book of Numbers, with page numbers'),
+  f('khala-yoga', 'kundali', 'खल परिवर्तन योग', 'Khala exchange yoga',
+    'तीसरे भाव के स्वामी की अदला-बदली का फल फलदीपिका 6.32-33 मिला-जुला कहती है, पर पाराशर अध्याय 24 में ऐसी आठ में से छह जोड़ियों का फल ज़्यादातर अच्छा है। दोनों मेल नहीं खाते।', 'For an exchange with the 3rd lord, Phaladeepika 6.32-33 gives a mixed result, but Parashara ch. 24 is mostly good for six of the eight such pairs. The two do not agree.',
+    'तीसरा ग्रंथ जो खल योग का नाम लेकर फल कहे', 'A third text that names Khala yoga and gives its result'),
+  f('hanuman-jyotish', 'other', 'हनुमान ज्योतिष (28 सवाल)', 'Hanuman Jyotish (28 questions)',
+    'रणधीर और खेमराज के दो संस्करण मिले, पर यात्रा वाले चक्र में "राम" के खाने पर दोनों उलटी बात कहते हैं।', 'Two editions were found, Randhir and Khemraj, but they say opposite things for the "Rama" cell of the travel chart.',
+    'तीसरे प्रकाशक का हनुमान ज्योतिष, यात्रा वाले चक्र का पन्ना', 'Hanuman Jyotish from a third publisher, the page with the travel chart'),
   f('guhya-own', 'other', 'इन्द्रजाल और दर्पण विद्या', 'Indrajal and Darpan Vidya',
     'श्लोक में नाम या भाव है, पर अभ्यास का तरीका ऐप का अपना है।', 'The verses give a name or a meaning, but the practice is the app’s own.',
     'अभ्यास की विधि वाला श्लोक', 'A verse that gives the method'),

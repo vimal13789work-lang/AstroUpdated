@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { INDIAN_CITIES } from '../src/data/indianCities';
+import { isHidden } from '../src/data/unverifiedFeatures';
 import { bhaveshRow } from '../src/lib/bhavesh';
 import { analyzeKundaliYogas } from '../src/lib/kundaliYogas';
 import { calculateVedicKundali } from '../src/lib/vedicKundali';
@@ -39,4 +40,23 @@ test('Every exchange shows both Parashara verses for its own houses', () => {
   }
   assert.ok(seen.length > 3);
   console.log(seen.slice(0, 5).join(' | '));
+});
+
+test('Khala yoga is only in the popup: hidden from every result, and nothing else is lost', () => {
+  assert.ok(isHidden('khala-yoga') && isHidden('hanuman-jyotish'));
+  const city = INDIAN_CITIES[0];
+  let khala = 0;
+  for (let y = 1950; y < 2010; y++)
+    for (const m of ['02', '06', '10']) {
+      const k = calculateVedicKundali({ name: 'x', birthDateStr: `${y}-${m}-15`, birthTimeStr: '10:30', city });
+      const main = analyzeKundaliYogas(k);
+      assert.ok(!main.yogas.some((x) => /खल/.test(JSON.stringify(x))), `${y}-${m}`);
+      const only = analyzeKundaliYogas(k, 'khala').yogas.find((x) => x.id === 'parivartana-yoga')!;
+      if (only.present) {
+        khala++;
+        assert.equal(only.nameHi, 'खल परिवर्तन योग');
+        assert.ok(only.secondText!.length >= 2);
+      }
+    }
+  assert.ok(khala > 2);
 });

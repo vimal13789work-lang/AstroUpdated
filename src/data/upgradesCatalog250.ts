@@ -1063,7 +1063,7 @@ const RAW_UPGRADES_1000: CompactEntry[] = [
 ];
 
 /** जो फीचर अब सिर्फ़ सेटिंग के "अनवेरिफ़ाइड फीचर्स" में हैं, वे इस सूची में नहीं आते */
-const MOVED_OUT = /lucky|gemstone|ratna|rudraksha guide|mood|behaviou?r|kaal ?sarp|pitra|chougan|karmic|forehead|dinacharya|ritucharya|yantra|mudra|rectif|consensus|convergence|triguna|tamas guna|dasha psychology|life events|cosmic alignment|readiness/i;
+const MOVED_OUT = /Hanuman Prashnavali|lucky|gemstone|ratna|rudraksha guide|mood|behaviou?r|kaal ?sarp|pitra|chougan|karmic|forehead|dinacharya|ritucharya|yantra|mudra|rectif|consensus|convergence|triguna|tamas guna|dasha psychology|life events|cosmic alignment|readiness/i;
 
 export const UPGRADE_CATALOG_1000: UpgradeCatalogItem[] = RAW_UPGRADES_1000.filter((e) => !MOVED_OUT.test(`${e[2]} ${e[4]}`)).map((entry, idx) => ({
   id: idx + 1,

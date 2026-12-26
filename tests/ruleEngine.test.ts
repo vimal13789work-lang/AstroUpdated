@@ -44,9 +44,8 @@ const BEFORE: Record<string, number> = {
   "neecha-bhanga:partial": 74,
   "pancha-mahapurusha:full": 77,
   "pancha-mahapurusha:partial": 20,
-  // तीसरे भाव वाली अदला-बदली खल योग है, मिला-जुला फल (फलदीपिका 6.33); पहले सब 120 पूरे थे
-  "parivartana-yoga:full": 99,
-  "parivartana-yoga:partial": 21,
+  // खल योग (21 कुंडलियाँ) अब सिर्फ़ अनवेरिफ़ाइड पॉपअप में; उनमें एक में दैन्य भी था, इसलिए 99 से 100
+  "parivartana-yoga:full": 100,
   "shakata-yoga:cancelled": 28,
   "shakata-yoga:full": 48,
   // पूरा राजयोग उत्तर कालामृत 4.22 की पूरी शर्त से; पहले 28 और 148

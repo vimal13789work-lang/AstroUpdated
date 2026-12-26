@@ -1,5 +1,6 @@
 import React from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
+import { isHidden } from '../../data/unverifiedFeatures';
 import { RULE_SOURCES, SOURCE_LEVEL_LABEL } from '../../lib/shastraSources';
 
 /** कौन सा नियम किस ग्रंथ से */
@@ -11,7 +12,7 @@ export const RuleSourcesList: React.FC = () => {
         {isEn ? 'Which rule comes from which text' : 'कौन सा नियम किस ग्रंथ से है'}
       </summary>
       <ul className="pb-3 flex flex-col gap-2 text-xs leading-snug text-light-on-surface dark:text-dark-on-surface">
-        {RULE_SOURCES.map((r) => (
+        {RULE_SOURCES.filter((r) => !r.feature || !isHidden(r.feature)).map((r) => (
           <li key={r.ruleEn}>
             {isEn ? r.ruleEn : r.ruleHi}
             <span className="block text-light-on-surface-variant dark:text-dark-on-surface-variant">

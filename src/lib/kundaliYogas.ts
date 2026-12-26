@@ -1,3 +1,4 @@
+import { isHidden } from '../data/unverifiedFeatures';
 import { bhaveshRow } from './bhavesh';
 import { attachYogaPlain, type PlainReading, withPlain } from './plainReading';
 import { buildNormalizedPlanetMap } from './planetNormalizer';
@@ -83,7 +84,8 @@ function angularGap(lonA: number, lonB: number): number {
   return diff > 180 ? 360 - diff : diff;
 }
 
-function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
+/** `only: 'khala'` सिर्फ़ सेटिंग के पॉपअप के लिए: वहाँ छिपा हुआ खल योग अकेला देखा जाता है */
+function analyzeKundaliYogasCore(kundali: KundaliData, only?: 'khala'): KundaliYogasReport {
   const byKey = {} as Record<PlanetKey, KundaliPlanetPosition>;
   for (const p of kundali.planets) {
     byKey[p.key] = p;
@@ -647,6 +649,7 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
             : kind === 'khala'
               ? 'खल परिवर्तन योग'
               : 'दैन्य परिवर्तन योग';
+        if (only ? kind !== only : kind === 'khala' && isHidden('khala-yoga')) continue;
         parivartanaPairs.push({
           p1: a,
           p2: b,
@@ -698,7 +701,7 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
               `${x.p1.nameHi} (भाव ${x.h1}) व ${x.p2.nameHi} (भाव ${x.h2}) एक-दूसरे की राशि में बैठकर परस्पर घर बदल रहे हैं`
           )
           .join(' · ')
-      : 'किन्हीं दो ग्रहों के बीच सीधा राशि परिवर्तन (एक-दूसरे के घर में बैठना) नहीं बन रहा।',
+      : 'महा या दैन्य परिवर्तन (दो स्वामियों का एक-दूसरे के घर में बैठना) नहीं बन रहा।',
   });
 
   void rahu;

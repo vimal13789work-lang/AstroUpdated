@@ -1,3 +1,5 @@
+import type { UnverifiedId } from '../data/unverifiedFeatures';
+
 /**
  * कौन सा नियम कहाँ से है। `level`:
  *  - verse   : श्लोक संख्या प्रकाशित पाठ से मिलाई गई
@@ -34,7 +36,7 @@ export const SHASTRA_SOURCE: Record<string, ShastraSource> = {
 };
 
 /** इंजन के अंदर के मुख्य नियम */
-export const RULE_SOURCES: { ruleHi: string; ruleEn: string; source: ShastraSource }[] = [
+export const RULE_SOURCES: { feature?: UnverifiedId; ruleHi: string; ruleEn: string; source: ShastraSource }[] = [
   { ruleHi: 'मंगल दोष: लग्न से 1, 4, 7, 8, 12, शुभ दृष्टि या युति न हो तभी', ruleEn: 'Mangal dosha: houses 1, 4, 7, 8, 12 from Lagna without benefic aspect or conjunction', source: { hi: 'बृ.पा.हो.शा. 80.47', en: 'BPHS 80.47', level: 'verse' } },
   { ruleHi: 'दोनों मांगलिक हों तो दोष कटता है', ruleEn: 'The dosha cancels when both partners have it', source: { hi: 'बृ.पा.हो.शा. 80.48-49', en: 'BPHS 80.48-49', level: 'verse' } },
   { ruleHi: 'शनि, मंगल, गुरु की विशेष दृष्टि के अंश', ruleEn: 'Special aspects of Saturn, Mars and Jupiter by degree', source: { hi: 'बृ.पा.हो.शा. 26.9-12', en: 'BPHS 26.9-12', level: 'verse' } },
@@ -64,7 +66,7 @@ export const RULE_SOURCES: { ruleHi: string; ruleEn: string; source: ShastraSour
   { ruleHi: 'भ्रातृकारक से भक्ति: सौम्य या तेजस्वी रूप, और भक्ति कितनी टिकती है', ruleEn: 'Devotion from the Bhratrikaraka: gentle or fierce form, and how steady it is', source: { hi: 'जैमिनि सूत्र 1.4.43; टीका: काशीराम, सीताराम झा, सुरेश चन्द्र मिश्र', en: 'Jaimini Sutra 1.4.43; commentaries of Kashirama, Sitaram Jha and Suresh Chandra Mishra', level: 'verse' } },
   { ruleHi: 'वास्तु: सोलह कमरों की दिशा, कुएँ की जगह, मुख्य द्वार और सोने की दिशा', ruleEn: 'Vastu: directions of sixteen rooms, the well, the main door and sleeping', source: { hi: 'बृहद्वास्तुमाला 115, 149-155; वास्तुसौख्य 274-280; विश्वकर्मप्रकाश 2.94-98, 7.14-16', en: 'Brihad Vastumala 115, 149-155; Vastu Saukhya 274-280; Vishwakarma Prakash 2.94-98, 7.14-16', level: 'verse' } },
   { ruleHi: 'लाल किताब: हर ग्रह के श्रेष्ठ और मन्दे घर, 108 घर-फल और उपाय', ruleEn: 'Lal Kitab: good and weak houses of each planet, 108 house results and remedies', source: { hi: 'असली प्राचीन लाल किताब (गिरधारी लाल शर्मा), पृ. 33 से 208', en: 'Asli Prachin Lal Kitab (Girdhari Lal Sharma), pp. 33 to 208', level: 'modern' } },
-  { ruleHi: 'हनुमान ज्योतिष: 28 सवाल, हर एक के दस वचन', ruleEn: 'Hanuman Jyotish: 28 questions with ten sayings each', source: { hi: 'हनुमज्ज्यौतिषम् (रणधीर बुक सेल्स), श्लोक 4-11 और 28 चक्र', en: 'Hanumat Jyotisham (Randhir Book Sales), verses 4-11 and 28 chakras', level: 'verse' } },
+  { feature: 'hanuman-jyotish', ruleHi: 'हनुमान ज्योतिष: 28 सवाल, हर एक के दस वचन', ruleEn: 'Hanuman Jyotish: 28 questions with ten sayings each', source: { hi: 'हनुमज्ज्यौतिषम् (रणधीर बुक सेल्स), श्लोक 4-11 और 28 चक्र', en: 'Hanumat Jyotisham (Randhir Book Sales), verses 4-11 and 28 chakras', level: 'verse' } },
   { ruleHi: 'सपने: शुभ और सावधानी वाले सपने, और किस पहर का सपना कब फलता है', ruleEn: 'Dreams: good and cautionary ones, and when each watch bears fruit', source: { hi: 'प्रश्नमार्ग 31.20-41; पाराशर संहिता (स्वप्न-दर्शन में उद्धृत)। नाग और आँधी: स्वप्न संहिता, आधुनिक', en: 'Prasna Marga 31.20-41; Parashara Samhita (quoted in Svapna-darshan). Serpent and storm: Swapna Samhita, modern', level: 'verse' } },
   { ruleHi: 'टैरो के पत्तों के अर्थ', ruleEn: 'Tarot card meanings', source: { hi: 'ए. ई. वेट, The Pictorial Key to the Tarot; यूरोप की पद्धति', en: 'A. E. Waite, The Pictorial Key to the Tarot; a European practice', level: 'modern' } },
   { ruleHi: 'चीनी ज्योतिष: बारह जानवरों का स्वभाव और मेल', ruleEn: 'Chinese zodiac: nature and matches of the twelve animals', source: { hi: 'थियोडोरा लाऊ, The Handbook of Chinese Horoscopes (मेल की तालिकाएँ); पॉला डेलसोल, Chinese Astrology (1969); हेनरी डोरे, Researches into Chinese Superstitions भाग 4, पृ. 326', en: 'Theodora Lau, The Handbook of Chinese Horoscopes (matching tables); Paula Delsol, Chinese Astrology (1969); Henri Doré, Researches into Chinese Superstitions vol. 4, p. 326', level: 'modern' } },
