@@ -1,3 +1,4 @@
+import type { AnalyzedKundaliYoga } from '../../lib/kundaliYogas';
 import { isHidden } from '../../data/unverifiedFeatures';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
@@ -206,6 +207,50 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
               </div>
     </>
   );
+  const yogaCard = (yoga: AnalyzedKundaliYoga) => (
+    <article
+      key={yoga.id}
+      className="h-full rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-md"
+    >
+      <div className="flex flex-col gap-gutter-xs">
+        <div className="flex items-center justify-between">
+          <span className="font-body text-label-sm text-light-tertiary dark:text-dark-tertiary uppercase">
+            {yoga.categoryHi} · {yoga.statusLabelHi}
+          </span>
+          <span
+            className="material-symbols-outlined text-light-tertiary dark:text-dark-tertiary text-[18px]"
+            aria-hidden="true"
+          >
+            {yoga.grade === 'full' && yoga.nature === 'auspicious' ? 'verified' : 'info'}
+          </span>
+        </div>
+        <h3 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+          {yoga.nameHi}
+        </h3>
+        <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+          {yoga.significanceHi}
+        </p>
+        <PlainMeaning reading={yoga.plain} />
+        {yoga.secondText?.map((t) => (
+          <p key={t.hi} className="pt-1 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+            {isEn ? t.en : t.hi}
+          </p>
+        ))}
+      </div>
+      <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant font-mono tabular-nums text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        {yoga.formationDetailHi}
+        <span data-yoga-source className="block pt-1">
+          {isEn ? 'Source' : 'स्रोत'}: {isEn ? yoga.source.en : yoga.source.hi} · {SOURCE_LEVEL_LABEL[yoga.source.level][isEn ? 1 : 0]}
+        </span>
+      </div>
+    </article>
+  );
+  // अच्छे, सावधानी वाले और अधूरे, तीनों दिखें; पहले पन्ना सिर्फ़ अच्छे दिखाता था
+  const yogaGroups = [
+    { id: 'full', hi: 'पूरे शुभ योग', en: 'Full good yogas', noteHi: '', noteEn: '', list: yogasReport.activeAuspicious },
+    { id: 'care', hi: 'सावधानी वाले योग', en: 'Yogas that need care', noteHi: 'इन बातों का ध्यान रखें।', noteEn: 'Points to be careful about.', list: yogasReport.activeChallenging },
+    { id: 'partial', hi: 'आधे-अधूरे या कटे हुए योग', en: 'Partial or cancelled yogas', noteHi: 'योग बनता है, पर ग्रह कमज़ोर हैं, शर्त अधूरी है या दोष कट गया है; फल पूरा न मानें।', noteEn: 'The yoga forms, but planets are weak, a condition is missing, or it is cancelled; do not count the full result.', list: yogasReport.neutralizedYogas },
+  ].filter((g) => g.list.length > 0);
   if (initialMode === 'remedies') return <div className="flex flex-col gap-gutter-md">{checklist}</div>;
 
   return (
@@ -270,47 +315,24 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
               )}
             </div>
 
-            {yogasReport.activeAuspicious.length === 0 ? (
+            {yogasReport.activeAuspicious.length === 0 && (
               <div className="p-gutter-lg rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {yogasReport.overallSummaryHi}
               </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
-                {yogasReport.activeAuspicious.map((yoga) => (
-                  <article
-                    key={yoga.id}
-                    className="h-full rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-md"
-                  >
-                    <div className="flex flex-col gap-gutter-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="font-body text-label-sm text-light-tertiary dark:text-dark-tertiary uppercase">
-                          {yoga.categoryHi} · {yoga.statusLabelHi}
-                        </span>
-                        <span
-                          className="material-symbols-outlined text-light-tertiary dark:text-dark-tertiary text-[18px]"
-                          aria-hidden="true"
-                        >
-                          verified
-                        </span>
-                      </div>
-                      <h3 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                        {yoga.nameHi}
-                      </h3>
-                      <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
-                        {yoga.significanceHi}
-                      </p>
-                      <PlainMeaning reading={yoga.plain} />
-                    </div>
-                    <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant font-mono tabular-nums text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {yoga.formationDetailHi}
-                      <span data-yoga-source className="block pt-1">
-                        {isEn ? 'Source' : 'स्रोत'}: {isEn ? yoga.source.en : yoga.source.hi} · {SOURCE_LEVEL_LABEL[yoga.source.level][isEn ? 1 : 0]}
-                      </span>
-                    </div>
-                  </article>
-                ))}
-              </div>
             )}
+            {yogaGroups.map((g) => (
+              <div key={g.id} data-yoga-group={g.id} className="flex flex-col gap-gutter-sm">
+                {g.id !== 'full' && (
+                  <div>
+                    <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                      {isEn ? g.en : g.hi} ({g.list.length})
+                    </h3>
+                    <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{isEn ? g.noteEn : g.noteHi}</p>
+                  </div>
+                )}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">{g.list.map(yogaCard)}</div>
+              </div>
+            ))}
           </section>
 
           {/* 12-Col Split: Dosha Analysis (7) + Interactive Remedies Checklist (5) */}

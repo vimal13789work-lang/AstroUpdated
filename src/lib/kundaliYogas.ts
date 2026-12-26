@@ -1,3 +1,4 @@
+import { bhaveshRow } from './bhavesh';
 import { attachYogaPlain, type PlainReading, withPlain } from './plainReading';
 import { buildNormalizedPlanetMap } from './planetNormalizer';
 import { runRules, YOGA_RULES } from './ruleEngine';
@@ -28,6 +29,8 @@ export interface AnalyzedKundaliYoga {
   statusLabelHi: string;
   planetsInvolvedHi: string[];
   formationDetailHi: string;
+  /** इसी कुंडली के भावों पर दूसरे ग्रंथ का फल (अभी सिर्फ़ परिवर्तन योग में) */
+  secondText?: readonly { hi: string; en: string }[];
   significanceHi: string;
   guidanceHi: string;
   /** किस ग्रंथ से */
@@ -656,6 +659,12 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
     }
   }
 
+  /** अदला-बदली के दोनों आधे हिस्से पाराशर 24 में अलग-अलग लिखे हैं: h1 का स्वामी h2 में, और h2 का h1 में */
+  const parasharaHalves = (h1: number, h2: number) =>
+    [bhaveshRow(h1, h2), bhaveshRow(h2, h1)].map((r) => ({
+      hi: `पाराशर 24.${r.verse}, भाव ${r.lord} का स्वामी भाव ${r.house} में: ${r.views?.hi ?? r.hi}`,
+      en: `Parashara 24.${r.verse}, lord of house ${r.lord} in house ${r.house}: ${r.views?.en ?? r.en}`,
+    }));
   const pariPresent = parivartanaPairs.length > 0;
   const hasMahaPari = parivartanaPairs.some((x) => x.kind === 'maha');
   const onlyDainyaPari =
@@ -669,6 +678,7 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
     categoryHi: hasMahaPari ? 'उच्च संबंध राजयोग' : 'भाव-विनिमय योग',
     nature: onlyDainyaPari ? 'challenging' : 'auspicious',
     present: pariPresent,
+    secondText: parivartanaPairs.flatMap((x) => parasharaHalves(x.h1, x.h2)),
     statusLabelHi: pariPresent
       ? hasMahaPari
         ? 'प्रबल महा-परिवर्तन'
