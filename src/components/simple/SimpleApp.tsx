@@ -15,6 +15,8 @@ import { SettingsHub } from '../app/SettingsHub';
 import { ThemeScreen } from '../app/ThemeScreen';
 import { KundaliAddModal } from '../kundali/KundaliAddModal';
 import { WorkspaceLoadingFallback } from '../ui';
+import { GoldAsk } from '../gold/GoldAsk';
+import { GoldToday } from '../gold/GoldToday';
 import { SimpleAsk } from './SimpleAsk';
 import { SimpleMe } from './SimpleMe';
 import { SimpleTime } from './SimpleTime';
@@ -88,7 +90,7 @@ export const SimpleApp: React.FC<{
   onPro: (patch?: Partial<AppRouteState>, unverified?: boolean) => void;
 }> = ({ city, onCity, onPro }) => {
   const { isEn, say } = useSay();
-  const { languageMode } = useAppSettings();
+  const { languageMode, goldLook } = useAppSettings();
   const { profile, kundali } = useUserProfile();
   const now = useNow();
   const [screen, go, back] = useScreen();
@@ -160,10 +162,11 @@ export const SimpleApp: React.FC<{
         </button>
       </div>
     );
+  else if (screen === 'today' && goldLook) body = <GoldToday now={now} city={city} moonRashi={moonRashi} onCity={() => setCitySheet(true)} onSettings={() => go('settings')} onTime={() => go('time')} onAsk={() => go('ask')} />;
   else if (screen === 'today') body = <SimpleToday now={now} city={city} moonRashi={moonRashi} onCity={() => setCitySheet(true)} onSettings={() => go('settings')} onTime={() => go('time')} onAsk={() => go('ask')} onOpenAdvanced={() => onPro()} />;
   else if (screen === 'time') body = <SimpleTime now={now} city={city} onBack={back} />;
-  else if (screen === 'ask') body = <SimpleAsk city={city} />;
-  else if (screen === 'me') body = <SimpleMe now={now} city={city} moonRashi={moonRashi} onRashi={() => go('rashi')} onBirth={() => setBirthForm(true)} onOpenPro={() => onPro({ activeTab: 'kundali' })} />;
+  else if (screen === 'ask') body = goldLook ? <GoldAsk city={city} /> : <SimpleAsk city={city} />;
+  else if (screen === 'me') body = <SimpleMe now={now} city={city} moonRashi={moonRashi} onRashi={() => go('rashi')} onBirth={() => setBirthForm(true)} onOpenPro={() => onPro({ activeTab: 'kundali' })} onDasha={() => onPro({ activeTab: 'kundali', kundaliSubView: 'dasha-now' })} />;
   else if (screen === 'settings') body = <SettingsHub mode="simple" onMode={(m) => m === 'pro' && onPro()} onBack={back} city={city} onCity={onCity} onOpen={openSetting} onOpenUnverified={() => onPro({ activeTab: 'settings', settingsSubView: 'general' }, true)} />;
   else if (screen === 'theme') body = <ThemeScreen onBack={back} onAddBirth={() => setBirthForm(true)} />;
   else

@@ -31,6 +31,8 @@ export interface UpcomingVedicEvent {
   observanceNoteHi: string;
   sunriseHi: string;
   tithiEndHi: string | null;
+  /** तिथि कब लगती और कब उतरती है (epoch ms); संक्रांति में नहीं */
+  tithiSpan?: { start: number; end: number };
 }
 
 const ADHIK_EKADASHI: { krishna: [string, string]; shukla: [string, string] } = {
@@ -971,7 +973,7 @@ export function getUpcomingVedicFestivals(
   const add = (index: number, kind: Kind, monthHi: string, span: TithiSpan | null) => {
     const ahead = index - PAD;
     if (index < 0 || ahead < 0 || ahead >= days) return;
-    found.push({ index, events: buildEvents(list[index], ahead, kind, monthHi, span) });
+    found.push({ index, events: buildEvents(list[index], ahead, kind, monthHi, span).map((e) => (span ? { ...e, tithiSpan: { start: span.start, end: span.end } } : e)) });
   };
 
   // सूर्यास्त से पहले राशि बदली तो उसी दिन की संक्रांति, नहीं तो अगले दिन

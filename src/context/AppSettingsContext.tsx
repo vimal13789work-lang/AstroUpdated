@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -371,6 +372,8 @@ interface AppSettingsContextValue {
   accentPalette: AccentPaletteId;
   /** कुंडली के शुभ रंगों से थीम */
   autoTheme: boolean;
+  /** स्वर्ण रात थीम चालू: अपना अलग रूप, हमेशा गहरा */
+  goldLook: boolean;
   setAutoTheme: (on: boolean) => void;
   setAccentPalette: (palette: AccentPaletteId) => void;
   uiDensity: UiDensityId;
@@ -868,13 +871,12 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
     }
   }, [settings]);
 
+  const darkNow = themeMode === 'dark' || (accentPalette === 'gold' && !autoTheme);
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('dark', darkNow);
+  }, [darkNow]);
+
   useEffect(() => {
-    const root = document.documentElement;
-    if (themeMode === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
     const themeMetas = document.querySelectorAll('meta[name="theme-color"]');
     themeMetas.forEach((meta) => {
       if (!meta.hasAttribute('media')) {
@@ -1088,6 +1090,8 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       // ignore
     }
   }, [showShortcutHints]);
+
+  const goldLook = accentPalette === 'gold' && !autoTheme;
 
   const setAccentPalette = useCallback((palette: AccentPaletteId) => {
     setAccentPaletteState(palette);
@@ -1458,7 +1462,8 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       setMode,
       setOnlineManualOnly,
       themeMode,
-      isDarkMode: themeMode === 'dark',
+      isDarkMode: themeMode === 'dark' || goldLook,
+      goldLook,
       setThemeMode,
       followSystemTheme,
       setFollowSystemTheme,

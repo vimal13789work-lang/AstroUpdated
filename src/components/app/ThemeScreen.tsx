@@ -5,6 +5,7 @@ import { ACCENT_PALETTES, triggerHaptic } from '../../lib/uxEnhancements';
 import { cn } from '../../lib/utils';
 import { useKundaliTheme } from '../common/ThemeEngine';
 import { Switch } from '../ui';
+import { RashiEmblem } from '../gold/art';
 import { BackButton, Pills, SunArc, useSay } from './kit';
 
 /** थीम: कुंडली के रंग, हाथ से चुने रंग, लाइट/डार्क, अक्षर। ऊपर का नमूना उसी पल बदलता है। */
@@ -55,10 +56,28 @@ export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void 
           )}
         </section>
 
+        <button
+          type="button"
+          data-palette="gold"
+          aria-pressed={s.goldLook}
+          onClick={() => {
+            triggerHaptic('medium');
+            s.setAccentPalette('gold');
+          }}
+          className={cn('gold-sky flex min-h-[132px] items-center gap-4 rounded-2xl border-2 px-4 text-left text-[#F8F5EC] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun', s.goldLook ? 'border-[#E8D49A]' : 'border-[#6E6040]')}
+        >
+          <RashiEmblem rashi={8} className="h-24 w-24 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-2xl font-semibold leading-snug">{say('स्वर्ण रात', 'Golden night')}</span>
+            <span className="block text-base leading-snug text-[#D8D2C2]">{say('काला और सुनहरा, अपने अलग रूप में। हमेशा रात वाला रंग।', 'Black and gold with its own look. Always dark.')}</span>
+            {s.goldLook && <span className="mt-1 block text-base font-bold text-[#E8D49A]">{say('अभी यही चालू है', 'In use now')}</span>}
+          </span>
+        </button>
+
         <section className="rounded-2xl border border-line bg-sheet p-4">
           <h2 className="mb-3 text-xl font-bold">{say('या खुद चुनें', 'Or choose one')}</h2>
           <div className="grid grid-cols-3 gap-2.5">
-            {ACCENT_PALETTES.map((p) => {
+            {ACCENT_PALETTES.filter((p) => p.id !== 'gold').map((p) => {
               const on = !auto && s.accentPalette === p.id;
               return (
                 <button
@@ -83,7 +102,7 @@ export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void 
           </div>
         </section>
 
-        <section className="rounded-2xl border border-line bg-sheet p-4">
+        {!s.goldLook && <section className="rounded-2xl border border-line bg-sheet p-4">
           <h2 className="mb-3 text-xl font-bold">{say('रोशनी', 'Brightness')}</h2>
           <div role="group" aria-label={say('रोशनी', 'Brightness')} className="grid grid-cols-3 gap-2">
             {([['light', Sun, 'दिन', 'Light'], ['dark', Moon, 'रात', 'Dark'], ['phone', Monitor, 'फ़ोन जैसी', 'As phone']] as const).map(([id, Icon, hi, en]) => (
@@ -100,7 +119,7 @@ export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void 
               </button>
             ))}
           </div>
-        </section>
+        </section>}
 
         <section className="rounded-2xl border border-line bg-sheet p-4">
           <h2 className="mb-3 text-xl font-bold">{say('अक्षर का आकार', 'Text size')}</h2>

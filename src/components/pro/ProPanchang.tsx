@@ -9,7 +9,7 @@ import { cn } from '../../lib/utils';
 import { Panel, Pills, TileGrid, useSay } from '../app/kit';
 import { SHORT_DAY } from '../simple/SimpleToday';
 
-const SHORT_MONTH = [['जन', 'Jan'], ['फ़र', 'Feb'], ['मार्च', 'Mar'], ['अप्रै', 'Apr'], ['मई', 'May'], ['जून', 'Jun'], ['जुल', 'Jul'], ['अग', 'Aug'], ['सित', 'Sep'], ['अक्टू', 'Oct'], ['नव', 'Nov'], ['दिस', 'Dec']] as const;
+export const SHORT_MONTH = [['जन', 'Jan'], ['फ़र', 'Feb'], ['मार्च', 'Mar'], ['अप्रै', 'Apr'], ['मई', 'May'], ['जून', 'Jun'], ['जुल', 'Jul'], ['अग', 'Aug'], ['सित', 'Sep'], ['अक्टू', 'Oct'], ['नव', 'Nov'], ['दिस', 'Dec']] as const;
 type View = 'day' | 'month' | 'sky';
 export const useTiles = (...groups: FeatureGroup[]) => {
   const { isEn } = useSay();

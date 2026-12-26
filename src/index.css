@@ -474,6 +474,11 @@ html[data-zen-reading="true"] main {
   -webkit-text-fill-color: currentColor;
 }
 
+/* जहाँ सिर्फ़ दिन वाला रंग लिखा था, वहाँ रात में भी अक्षर दिखें */
+html.dark .app-detail .text-light-on-surface-variant:not([class*="dark:text"]) {
+  color: var(--color-dark-on-surface-variant);
+}
+
 /* 12px से छोटे अक्षर नहीं */
 .app-detail :is([class~="text-[8px]"], [class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[10.5px]"], [class~="text-[11px]"], .text-label-xs) {
   font-size: 0.8125rem;
@@ -489,6 +494,89 @@ html[data-zen-reading="true"] main {
   .app-detail :is(button)[class*="w-9"]:not([class*="absolute"]) {
     min-width: 44px;
   }
+}
+
+/* ------------------------------------------------------------------
+   स्वर्ण रात (html[data-look="gold"]): काला आकाश, सोने की धातु, हल्की चमक।
+   बाकी थीमों पर इनका कोई असर नहीं; .gold-* सिर्फ़ components/gold में हैं।
+   ------------------------------------------------------------------ */
+.gold-sky {
+  background: #0b0b0c url('./assets/gold/sky.svg') center top / cover no-repeat;
+}
+.gold-metal {
+  background: radial-gradient(120% 150% at 50% 0%, #f7e9bd 0%, #dcc07a 48%, #b3934c 100%);
+}
+.gold-glow {
+  background: radial-gradient(100% 120% at 50% 0%, rgba(232, 212, 154, 0.2), rgba(0, 0, 0, 0.55) 75%);
+  box-shadow: 0 0 18px rgba(217, 185, 108, 0.16);
+}
+@keyframes gold-flip {
+  from { transform: perspective(600px) rotateY(90deg); }
+  to { transform: perspective(600px) rotateY(0); }
+}
+.gold-flip {
+  animation: gold-flip 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+html[data-look="gold"] body {
+  background-color: #0b0b0c;
+}
+/* डिब्बे: ऊपर की किनारी पर सोने की रेखा और हल्की रोशनी */
+html[data-look="gold"] :is(section, div, button).border-line.bg-sheet.rounded-2xl,
+html[data-look="gold"] .app-detail :is(section, article)[class*="rounded-2xl"][class*="border"] {
+  background-image:
+    linear-gradient(90deg, transparent 4%, rgba(232, 212, 154, 0.75) 50%, transparent 96%),
+    radial-gradient(90% 90px at 50% 0, rgba(232, 212, 154, 0.09), transparent);
+  background-size: 100% 1px, 100% 100%;
+  background-repeat: no-repeat;
+}
+/* मुख्य बटन: धातु और गोल */
+html[data-look="gold"] button:is(.bg-solid, .bg-sun):not([aria-pressed]) {
+  background-image: radial-gradient(120% 150% at 50% 0%, #f7e9bd 0%, #dcc07a 48%, #b3934c 100%);
+}
+html[data-look="gold"] button.w-full:is(.bg-solid, .bg-sun, .bg-tint, .bg-ink-soft).rounded-xl {
+  border-radius: 999px;
+}
+html[data-look="gold"] header.bg-ink {
+  background: #0b0b0c url('./assets/gold/sky.svg') center 0 / 640px auto no-repeat;
+  border-bottom: 1px solid #3d392f;
+}
+@media (min-width: 640px) {
+  html[data-look="gold"] header.bg-ink {
+    background-size: cover;
+  }
+}
+/* गहरी पट्टी पर चुना हुआ विकल्प सफ़ेद की जगह सुनहरा */
+html[data-look="gold"] button[aria-pressed="true"].bg-white.text-ink {
+  background-color: #e8d49a;
+  color: #1a1508;
+}
+html[data-look="gold"] :is(h1, h2, h3) {
+  font-weight: 600;
+}
+/* पुराने पन्नों के गहरे नीले और चटक ग्रेडिएंट वाले डिब्बे भी काले में */
+html[data-look="gold"] .app-detail :is(section, header, article, div)[class*="bg-gradient-to"]:not([class*="text-white"]):not([class*="h-1"]):not([class*="h-2"]):not([class*="bg-clip-text"]) {
+  background-image: none;
+  background-color: var(--app-card);
+}
+html[data-look="gold"] .app-detail :is(button, a, [role="tab"], label)[class*="bg-gradient-to"][class*="text-white"],
+html[data-look="gold"] .app-detail :is(button, a, span, label):is(.bg-amber-600, .bg-emerald-600, .bg-teal-600, .bg-sky-600, .bg-indigo-600, .bg-violet-600, .bg-orange-600).text-white {
+  background-color: #e8d49a;
+  color: #1a1508;
+}
+html[data-look="gold"] .app-detail :is(button, a, [role="tab"], label)[class*="bg-gradient-to"][class*="text-white"] *,
+html[data-look="gold"] .app-detail :is(button, a, span, label):is(.bg-amber-600, .bg-emerald-600, .bg-teal-600, .bg-sky-600, .bg-indigo-600, .bg-violet-600, .bg-orange-600).text-white * {
+  color: inherit;
+}
+/* पुराने टैरो पन्ने पर भी पत्ते की नई पीठ */
+html[data-look="gold"] .app-detail button.tarot-back.tarot-back {
+  background: url('./assets/gold/card-back.svg') center / cover;
+  color: transparent;
+}
+html[data-look="gold"] .app-detail button.tarot-back.tarot-back * {
+  color: transparent;
+}
+html[data-look="gold"] .app-detail :is(.text-rose-600, .text-emerald-600, .text-slate-500):not([class*="dark:text"]) {
+  color: #d9b96c;
 }
 
 /* UI Density Modes */

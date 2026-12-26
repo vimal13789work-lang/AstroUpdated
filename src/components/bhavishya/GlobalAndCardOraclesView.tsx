@@ -408,7 +408,7 @@ export const GlobalAndCardOraclesView: React.FC<GlobalAndCardProps> = ({
                     ? 'border-light-primary dark:border-dark-primary bg-light-primary/12 dark:bg-dark-primary/18 opacity-65'
                     : disabled
                       ? 'border-light-outline-variant/50 dark:border-dark-outline-variant/50 opacity-45 cursor-not-allowed'
-                      : 'border-amber-800/40 dark:border-amber-400/40 bg-gradient-to-b from-[#6E091C] to-[#3B0812] text-amber-100 hover:-translate-y-1 cursor-pointer shadow-xs'
+                      : 'tarot-back border-amber-800/40 dark:border-amber-400/40 bg-gradient-to-b from-[#6E091C] to-[#3B0812] text-amber-100 hover:-translate-y-1 cursor-pointer shadow-xs'
                 } motion-reduce:transition-none`}
                 aria-label={`${isEn ? 'Select Tarot Card' : 'टैरो कार्ड चुनें'} ${idx + 1}`}
               >

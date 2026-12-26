@@ -136,8 +136,68 @@ function themeVars(tones: Tone[], k: number, dark: boolean, highContrast: boolea
   return vars;
 }
 
+/** स्वर्ण रात: हमेशा गहरी; रंगों के साथ रूप भी अलग है (index.css में html[data-look="gold"], और components/gold) */
+function goldVars(highContrast: boolean): Record<string, string> {
+  const vars: Record<string, string> = { ...GOLD };
+  for (const [step, l, c] of SCALE) vars[`--color-theme-${step}`] = css(l, 0.085 * c, 88);
+  if (!highContrast) Object.assign(vars, { '--ui-border': '#3D392F', '--ui-input': '#7A725E' });
+  return vars;
+}
+const GOLD: Record<string, string> = {
+  '--app-ink': '#111112',
+  '--app-ink-soft': '#2B2822',
+  '--app-solid': '#E8D49A',
+  '--app-solid-fg': '#1A1508',
+  '--app-text': '#F8F5EC',
+  '--app-dim': '#C2BCAD',
+  '--app-line': '#3D392F',
+  '--app-sun': '#E8D49A',
+  '--app-sun-fg': '#1A1508',
+  '--app-page': '#0B0B0C',
+  '--app-canvas': '#0B0B0C',
+  '--app-tint': '#262420',
+  '--app-card': '#19191A',
+  '--app-go-soft': '#12301F',
+  '--app-go-text': '#B9F0D0',
+  '--app-stop-soft': '#3A1518',
+  '--app-stop-text': '#FFC9CC',
+  '--ui-background': '#0B0B0C',
+  '--ui-foreground': '#F8F5EC',
+  '--ui-card': '#19191A',
+  '--ui-card-foreground': '#F8F5EC',
+  '--ui-popover': '#1D1D1E',
+  '--ui-popover-foreground': '#F8F5EC',
+  '--ui-primary': '#E8D49A',
+  '--ui-primary-foreground': '#1A1508',
+  '--ui-secondary': '#2B2822',
+  '--ui-secondary-foreground': '#F8F5EC',
+  '--ui-muted': '#232220',
+  '--ui-muted-foreground': '#C2BCAD',
+  '--ui-ring': '#E8D49A',
+  '--color-dark-primary': '#E8D49A',
+  '--color-dark-on-primary': '#1A1508',
+  '--color-dark-primary-container': '#4A3C18',
+  '--color-dark-on-primary-container': '#FBEFC8',
+  '--color-dark-secondary': '#D9B66A',
+  '--color-dark-background': '#0B0B0C',
+  '--color-dark-surface': '#0B0B0C',
+  '--color-dark-surface-dim': '#080808',
+  '--color-dark-surface-bright': '#242322',
+  '--color-dark-surface-container-lowest': '#161617',
+  '--color-dark-surface-container-low': '#19191A',
+  '--color-dark-surface-container': '#1E1E1F',
+  '--color-dark-surface-container-high': '#272624',
+  '--color-dark-surface-container-highest': '#312F2B',
+  '--color-dark-surface-variant': '#262420',
+  '--color-dark-on-surface': '#F8F5EC',
+  '--color-dark-on-background': '#F8F5EC',
+  '--color-dark-on-surface-variant': '#C2BCAD',
+  '--color-dark-outline': '#8D8674',
+  '--color-dark-outline-variant': '#3D392F',
+};
+
 /** हाथ से चुने रंग; 'classic' में साइट के मूल रंग */
-const MANUAL: Record<Exclude<AccentPaletteId, 'classic'>, Tone[]> = {
+const MANUAL: Record<Exclude<AccentPaletteId, 'classic' | 'gold'>, Tone[]> = {
   rose: [{ h: 0, c: 0.17 }, { h: 315, c: 0.12 }],
   saffron: [{ h: 45, c: 0.17 }, { h: 78, c: 0.15 }],
   emerald: [{ h: 160, c: 0.13 }, { h: 118, c: 0.15 }],
@@ -153,5 +213,6 @@ export function resolveThemeVars(input: {
 }): Record<string, string> {
   if (input.auto) return themeVars(input.auto.tones.map((p) => PLANET_THEME[p]), input.auto.vividness, input.dark, input.highContrast);
   if (input.palette === 'classic') return {};
+  if (input.palette === 'gold') return goldVars(input.highContrast);
   return themeVars(MANUAL[input.palette], 1, input.dark, input.highContrast);
 }

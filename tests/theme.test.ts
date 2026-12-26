@@ -47,3 +47,13 @@ test('text stays readable in every theme, light and dark', () => {
     }
   }
 });
+
+test('golden night is dark whatever the light setting, and sets no colour that other themes keep', () => {
+  const [day, night] = [false, true].map((dark) => resolveThemeVars({ auto: null, palette: 'gold', dark, highContrast: false }));
+  assert.deepEqual(day, night);
+  assert.ok(contrast(day['--app-page'], '#FFFFFF') >= 18);
+  assert.ok(contrast(day['--app-sun'], day['--app-page']) >= 10);
+  // धातु वाले बटन के सबसे गहरे किनारे पर भी अक्षर साफ़
+  assert.ok(contrast('#b3934c', day['--app-sun-fg']) >= 4.5);
+  assert.deepEqual(resolveThemeVars({ auto: null, palette: 'classic', dark: true, highContrast: false }), {});
+});

@@ -1,6 +1,6 @@
 import { WorkspaceTabId } from '../types/navigation';
 
-export const ACCENT_PALETTE_IDS = ['classic', 'rose', 'saffron', 'emerald', 'ocean', 'indigo'] as const;
+export const ACCENT_PALETTE_IDS = ['classic', 'rose', 'saffron', 'emerald', 'ocean', 'indigo', 'gold'] as const;
 export type AccentPaletteId = (typeof ACCENT_PALETTE_IDS)[number];
 export type UiDensityId = 'compact' | 'comfortable' | 'spacious';
 export type ReadingComfortId = 'standard' | 'relaxed' | 'dyslexia';
@@ -23,6 +23,7 @@ export const ACCENT_PALETTES: AccentPaletteMeta[] = [
   { id: 'emerald', labelEn: 'Mehendi', labelHi: 'मेहंदी', descEn: 'Green and lime', descHi: 'हरा और धानी', swatchLight: '#0E4632', swatchDark: '#C8E27A' },
   { id: 'ocean', labelEn: 'Lagoon', labelHi: 'फ़िरोज़ी', descEn: 'Teal and peach', descHi: 'फ़िरोज़ी और आड़ू', swatchLight: '#0C4250', swatchDark: '#FFC2A1' },
   { id: 'indigo', labelEn: 'Jamun', labelHi: 'जामुनी', descEn: 'Purple and pink', descHi: 'जामुनी और गुलाबी', swatchLight: '#3A2470', swatchDark: '#FFBBD6' },
+  { id: 'gold', labelEn: 'Golden night', labelHi: 'स्वर्ण रात', descEn: 'Black and gold, with its own look', descHi: 'काला और सुनहरा, अपने अलग रूप में', swatchLight: '#121212', swatchDark: '#E8D49A' },
 ];
 
 export const UX_STORAGE_KEYS = {

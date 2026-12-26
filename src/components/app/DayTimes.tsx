@@ -63,12 +63,12 @@ export const DayTimes: React.FC<{
 
   return (
     <section data-day-times className="overflow-hidden rounded-2xl border border-line bg-sheet text-text">
-      <header className="flex min-h-[56px] items-center justify-between gap-3 px-4">
+      {(title || aside) && <header className="flex min-h-[56px] items-center justify-between gap-3 px-4">
         <h2 className="text-xl font-bold leading-snug">{title}</h2>
         {aside}
-      </header>
+      </header>}
 
-      <div className="grid grid-cols-2 divide-x divide-line border-y border-line">
+      <div className="grid grid-cols-2 divide-x divide-line border-b border-line [header+&]:border-t">
         {top.map((t) => {
           const kind = kindOf(t);
           const Icon = MARK[kind].icon;

@@ -16,8 +16,8 @@ const AllShastraSlot = lazy(() => import('./AllShastraSlot'));
 const SimpleNumberCard = lazy(() => import('./SimpleNumberCard').then((m) => ({ default: m.SimpleNumberCard })));
 
 export const SHORT_DAY = [['रवि', 'Sun'], ['सोम', 'Mon'], ['मंगल', 'Tue'], ['बुध', 'Wed'], ['गुरु', 'Thu'], ['शुक्र', 'Fri'], ['शनि', 'Sat']] as const;
-const MONTH = [['जनवरी', 'January'], ['फ़रवरी', 'February'], ['मार्च', 'March'], ['अप्रैल', 'April'], ['मई', 'May'], ['जून', 'June'], ['जुलाई', 'July'], ['अगस्त', 'August'], ['सितंबर', 'September'], ['अक्टूबर', 'October'], ['नवंबर', 'November'], ['दिसंबर', 'December']] as const;
-export const dayLabel = (d: Date, isEn: boolean): string => `${SHORT_DAY[d.getDay()][isEn ? 1 : 0]}, ${d.getDate()} ${MONTH[d.getMonth()][isEn ? 1 : 0]}`;
+export const MONTH_NAME = [['जनवरी', 'January'], ['फ़रवरी', 'February'], ['मार्च', 'March'], ['अप्रैल', 'April'], ['मई', 'May'], ['जून', 'June'], ['जुलाई', 'July'], ['अगस्त', 'August'], ['सितंबर', 'September'], ['अक्टूबर', 'October'], ['नवंबर', 'November'], ['दिसंबर', 'December']] as const;
+export const dayLabel = (d: Date, isEn: boolean): string => `${SHORT_DAY[d.getDay()][isEn ? 1 : 0]}, ${d.getDate()} ${MONTH_NAME[d.getMonth()][isEn ? 1 : 0]}`;
 
 /** आज का फल सिर्फ़ किताब से (बृहत्संहिता 57): चन्द्र पहले, फिर जल्दी चलने वाले ग्रह; हर तरफ़ दो बातें */
 const ORDER = ['moon', 'sun', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'];

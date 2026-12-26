@@ -9,6 +9,11 @@ import { PLANET_NAMES_EN, PLANET_NAMES_HI } from '../../lib/jyotishCore';
 import { clockWord, dayAnswer, nowAnswer } from '../../lib/simpleDay';
 import type { PlanetKey } from '../../lib/vedicKundali';
 import type { PanchangData } from '../../lib/vedicPanchang';
+import { useAppSettings } from '../../context/AppSettingsContext';
+import { useJapCounter } from '../../hooks/useJapCounter';
+import { DashaCards } from '../gold/DashaCards';
+import { FestivalBlock } from '../gold/FestivalBlock';
+import { GoldHeading, LotusMark } from '../gold/art';
 import { DayTimes } from '../app/DayTimes';
 import { BigButton, Panel, TileGrid, ToneTag, useSay } from '../app/kit';
 import { ResultSheet, type ResultDetail } from './ResultSheet';
@@ -67,6 +72,8 @@ export const ProToday: React.FC<{
 }> = ({ panchang, date, minute, city, onGo, onAddBirth, onChat, onShare }) => {
   const { isEn, say, num } = useSay();
   const { profile, kundali, dasha } = useUserProfile();
+  const { goldLook } = useAppSettings();
+  const { japCount } = useJapCounter();
   const [detail, setDetail] = useState<ResultDetail | null>(null);
   const moon = kundali.planets.find((p) => p.key === 'moon')!.rashiIndex;
   const rows = useMemo(
@@ -120,6 +127,19 @@ export const ProToday: React.FC<{
             ))}
           </ul>
         </Panel>
+      )}
+
+      {goldLook && (
+        <>
+          {!profile.isDefault && <DashaCards now={date} onOpen={() => onGo({ activeTab: 'kundali', kundaliSubView: 'dasha-now' })} />}
+          <FestivalBlock date={date} city={city} />
+          <GoldHeading>{say('आज का जप', 'Japa for today')}</GoldHeading>
+          <button type="button" onClick={() => onGo({ activeTab: 'sadhana' })} className="flex min-h-[80px] items-center gap-3.5 rounded-2xl border border-line bg-sheet px-4 text-left text-text focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun">
+            <LotusMark className="h-12 w-12 shrink-0" />
+            <span className="min-w-0 flex-1"><span className="block text-lg font-semibold leading-snug">{say('माला शुरू करें', 'Start your mala')}</span><span className="block text-base text-dim">{num(say(`${japCount % 108} / 108`, `${japCount % 108} / 108`))}</span></span>
+            <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#D9B96C] text-sun"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
+          </button>
+        </>
       )}
 
       <BigButton look="solid" onClick={onChat}><MessageCircleQuestion className="h-5 w-5" aria-hidden="true" />{say('ज्योतिषी से पूछें', 'Ask the astrologer')}</BigButton>

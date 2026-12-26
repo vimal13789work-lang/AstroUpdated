@@ -17,18 +17,31 @@ export function useKundaliTheme(): KundaliTheme | null {
 
 /** थीम के रंग पूरी साइट पर लगाता है; खुद कुछ नहीं दिखाता */
 export const ThemeEngine: React.FC = () => {
-  const { autoTheme, accentPalette, isDarkMode, highContrast } = useAppSettings();
+  const { autoTheme, accentPalette, isDarkMode, highContrast, goldLook } = useAppSettings();
   const theme = useKundaliTheme();
   const auto = autoTheme ? theme : null;
 
   useLayoutEffect(() => {
     const root = document.documentElement;
-    const vars = resolveThemeVars({ auto, palette: accentPalette, dark: isDarkMode, highContrast });
+    const vars = resolveThemeVars({ auto, palette: accentPalette === 'gold' && !goldLook ? 'classic' : accentPalette, dark: isDarkMode, highContrast });
     for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
     return () => {
       for (const name of Object.keys(vars)) root.style.removeProperty(name);
     };
-  }, [auto, accentPalette, isDarkMode, highContrast]);
+  }, [auto, accentPalette, isDarkMode, highContrast, goldLook]);
+
+  // स्वर्ण रात का अपना रूप, और फ़ोन की ऊपरी पट्टी भी काली
+  useLayoutEffect(() => {
+    if (!goldLook) return;
+    const root = document.documentElement;
+    const bars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => ({ m, old: m.content }));
+    root.dataset.look = 'gold';
+    for (const b of bars) b.m.content = '#0B0B0C';
+    return () => {
+      delete root.dataset.look;
+      for (const b of bars) b.m.content = b.old;
+    };
+  }, [goldLook]);
 
   return null;
 };

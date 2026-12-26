@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { Briefcase, CircleHelp, Coins, Heart, HeartPulse, Plane, type LucideIcon } from 'lucide-react';
+import { LotusMark } from '../gold/art';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import type { CityLocation } from '../../data/indianCities';
 import { formatDigits } from '../../lib/numeralUtils';
@@ -58,9 +60,12 @@ const CHOICES = {
 
 const choiceOf = (level: PrashnaReading['verdictLevel']) => (level === 'wait' ? 'no' : level === 'delayed' ? 'maybe' : 'yes');
 
+/** स्वर्ण रात में हर विषय का निशान */
+const TOPIC_ICON: Partial<Record<PrashnaTopicId, LucideIcon>> = { career: Briefcase, wealth: Coins, marriage: Heart, travel: Plane, health: HeartPulse };
+
 /** प्रश्न कुंडली: विषय छूते ही उसी पल के ग्रहों से जवाब; अगला लग्न आने तक वही जवाब रहता है। इंजन एडवांस मोड वाला ही है। */
 export const SimplePrashnaCard: React.FC<{ city: CityLocation }> = ({ city }) => {
-  const { languageMode, numeralStyle } = useAppSettings();
+  const { languageMode, numeralStyle, goldLook } = useAppSettings();
   const isEn = languageMode === 'en';
   const fmt = (v: string | number) => formatDigits(v, numeralStyle);
   const [{ answers, open }, setState] = useState(() => restore(city));
@@ -99,7 +104,8 @@ export const SimplePrashnaCard: React.FC<{ city: CityLocation }> = ({ city }) =>
 
   return (
     <section data-simple-prashna className="flex flex-col gap-3.5">
-      <h1 className="text-[1.4375rem] font-extrabold leading-snug text-text">{isEn ? 'Think of your question, then tap its topic' : 'मन में सवाल सोचें, फिर विषय छुएँ'}</h1>
+      {goldLook && !answer && <LotusMark className="mx-auto h-32 w-32 drop-shadow-[0_0_26px_rgba(217,185,108,0.45)]" />}
+      <h1 className="text-[1.4375rem] font-extrabold leading-snug text-text [[data-look=gold]_&]:text-center">{isEn ? 'Think of your question, then tap its topic' : 'मन में सवाल सोचें, फिर विषय छुएँ'}</h1>
       <div className="grid grid-cols-3 gap-2">
         {EASY_PRASHNA_TOPICS.map((t) => (
           <button
@@ -107,8 +113,9 @@ export const SimplePrashnaCard: React.FC<{ city: CityLocation }> = ({ city }) =>
             type="button"
             aria-pressed={open === t.id}
             onClick={() => onTopic(t.id)}
-            className={`min-h-[52px] rounded-xl px-1 text-[1.0625rem] font-semibold leading-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun ${open === t.id ? 'bg-solid text-solid-fg' : 'border border-line bg-sheet text-text'}`}
+            className={`${goldLook ? 'flex min-h-[104px] flex-col items-center justify-center gap-2' : 'min-h-[52px]'} rounded-xl px-1 text-[1.0625rem] font-semibold leading-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun ${open === t.id ? 'bg-solid text-solid-fg' : 'border border-line bg-sheet text-text'}`}
           >
+            {goldLook && React.createElement(TOPIC_ICON[t.id] ?? CircleHelp, { className: 'h-8 w-8', strokeWidth: 1.5, 'aria-hidden': true })}
             {isEn ? t.en : t.hi}
           </button>
         ))}
