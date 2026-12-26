@@ -4,7 +4,16 @@ import type { ToEcliptic } from './phoneToEcliptic';
 import type { PlanetKey } from './vedicKundali';
 
 const D = Math.PI / 180;
-export const DIAL = { cx: 195, cy: 168, tilt: 0.88, outer: 163, inner: 124 } as const;
+export const DIAL = { cx: 195, cy: 186, tilt: 0.95, rim: 167, outer: 137, inner: 104 } as const;
+/** 27 नक्षत्र, हर एक 13°20′; राशियों की तरह इनकी जगह भी स्थिर है */
+export const NAK_SPAN = 360 / 27;
+export const nakshatraAt = (lon: number): { index: number; pada: number } => {
+  const at = (((lon % 360) + 360) % 360) / NAK_SPAN;
+  return { index: Math.floor(at) % 27, pada: Math.floor((at % 1) * 4) + 1 };
+};
+/** छोटे नाम, पंचांग वाले; पूरा नाम छूने पर */
+export const NAK_SHORT_HI = ['अश्वि', 'भरणी', 'कृत्ति', 'रोहि', 'मृग', 'आर्द्रा', 'पुन', 'पुष्य', 'आश्ले', 'मघा', 'पूफा', 'उफा', 'हस्त', 'चित्रा', 'स्वाति', 'विशा', 'अनु', 'ज्ये', 'मूल', 'पूषा', 'उषा', 'श्रवण', 'धनि', 'शत', 'पूभा', 'उभा', 'रेवती'] as const;
+export const NAK_SHORT_EN = ['Ashw', 'Bhar', 'Krit', 'Rohi', 'Mrig', 'Ardr', 'Puna', 'Push', 'Ashl', 'Magh', 'PPha', 'UPha', 'Hast', 'Chit', 'Swat', 'Vish', 'Anur', 'Jyes', 'Mula', 'PAsh', 'UAsh', 'Shra', 'Dhan', 'Shat', 'PBha', 'UBha', 'Reva'] as const;
 /** front = वह भोगांश जो सबसे आगे (नीचे) है */
 export function dialPoint(lon: number, radius: number, front: number): [number, number] {
   const a = (90 - (lon - front)) * D;
@@ -17,8 +26,8 @@ export function seatPlanets(planets: readonly { key: PlanetKey; lon: number }[])
   for (let round = 0; round < 4; round++)
     for (const p of [...planets].sort((a, b) => a.lon - b.lon)) {
       const others = planets.filter((q) => q.key !== p.key && out[q.key]).map((q) => xy(q.lon, out[q.key]));
-      let best = { cost: Infinity, r: 100 };
-      for (const [i, r] of [100, 91, 82, 73, 64, 55, 46, 37].entries()) {
+      let best = { cost: Infinity, r: 86 };
+      for (const [i, r] of [86, 79, 72, 65, 57, 49, 41, 33].entries()) {
         const [x, y] = xy(p.lon, r);
         const cost = others.reduce((s, [u, v]) => s + Math.max(0, 30 - Math.hypot(u - x, v - y)) ** 2, 0) + i * 2;
         if (cost < best.cost) best = { cost, r };

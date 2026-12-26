@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { INDIAN_CITIES } from '../src/data/indianCities';
 import { drishtiSigns } from '../src/lib/drishti';
+import { NAKSHATRA_NAMES_HI } from '../src/lib/jyotishCore';
 import { getTrueLahiriAyanamsa } from '../src/lib/highPrecisionEphemeris';
 import { lonLat, skyToEcliptic } from '../src/lib/phoneToEcliptic';
 import { skyVector } from '../src/lib/pointSky';
-import { DIAL, dialPoint, eclipticToSky, seatPlanets } from '../src/lib/skyDial';
+import { DIAL, NAK_SHORT_HI, dialPoint, nakshatraAt, eclipticToSky, seatPlanets } from '../src/lib/skyDial';
 import { calculateLocalSkyDome } from '../src/lib/skyDomeAstronomy';
 
 const delhi = INDIAN_CITIES.find((c) => c.id === 'delhi')!;
@@ -23,6 +24,15 @@ test('पास के ग्रह अलग घेरों पर बैठ�
     const at = ps.map((p) => ({ k: p.key, x: seats[p.key] * Math.cos((p.lon * Math.PI) / 180), y: seats[p.key] * Math.sin((p.lon * Math.PI) / 180) }));
     for (const a of at) for (const b of at) if (a.k < b.k) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 9, `${i} ${a.k} ${b.k} ${Math.hypot(a.x - b.x, a.y - b.y)}`);
   }
+});
+
+test('नक्षत्र: 27 स्थिर खाने, और पंचांग वाली गिनती से मेल', () => {
+  assert.equal(NAK_SHORT_HI.length, 27);
+  assert.deepEqual(nakshatraAt(0), { index: 0, pada: 1 });
+  assert.deepEqual(nakshatraAt(120.01), { index: 9, pada: 1 }); // मघा सिंह से शुरू
+  assert.deepEqual(nakshatraAt(359.99), { index: 26, pada: 4 });
+  for (let i = 0; i < 60; i++)
+    for (const b of calculateLocalSkyDome(new Date(2026, 0, 1 + i * 11, 12), 720, delhi).bodies) assert.equal(NAKSHATRA_NAMES_HI[nakshatraAt(b.siderealLon).index], b.nakshatraNameHi);
 });
 
 test('तारों की दिशा: भोगांश से आसमान और वापस एक ही, और ग्रह की असली जगह से मेल', () => {

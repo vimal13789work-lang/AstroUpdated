@@ -8,11 +8,11 @@ import { cityAtUtc } from '../../lib/cityTime';
 import { daySkyKundali } from '../../lib/daySky';
 import { drishtiSigns } from '../../lib/drishti';
 import { getTrueLahiriAyanamsa } from '../../lib/highPrecisionEphemeris';
-import { PLANET_NAMES_EN, PLANET_NAMES_HI, RASHI_NAMES_EN, RASHI_NAMES_HI } from '../../lib/jyotishCore';
+import { NAKSHATRA_NAMES_EN, NAKSHATRA_NAMES_HI, PLANET_NAMES_EN, PLANET_NAMES_HI, RASHI_NAMES_EN, RASHI_NAMES_HI } from '../../lib/jyotishCore';
 import { skyToEcliptic } from '../../lib/phoneToEcliptic';
 import { startPhoneView } from '../../lib/phoneView';
 import { dirWord, project, skyVector, viewAt, type View } from '../../lib/pointSky';
-import { heightWord } from '../../lib/skyDial';
+import { heightWord, nakshatraAt } from '../../lib/skyDial';
 import { calculateLocalSkyDome } from '../../lib/skyDomeAstronomy';
 import { triggerHaptic } from '../../lib/uxEnhancements';
 import { cn } from '../../lib/utils';
@@ -67,6 +67,7 @@ export const SkyHome: React.FC<{ date: Date; city: CityLocation; moonRashi: numb
   }, [slot, city]); // eslint-disable-line react-hooks/exhaustive-deps
   const planets: DialPlanet[] = useMemo(() => sky.planets.map((p) => ({ key: p.key, lon: p.siderealLon, rashi: p.rashiIndex, name: isEn ? PLANET_NAMES_EN[p.key] : PLANET_NAMES_HI[p.key] })), [sky, isEn]);
   const me = planets.find((p) => p.key === selected)!;
+  const nak = nakshatraAt(me.lon);
   const looks = drishtiSigns(selected, me.rashi).map((l) => l.rashi);
   const shadow = selected === 'rahu' || selected === 'ketu';
   const effect = useMemo(() => (moonRashi === null ? [] : gocharFrom(moonRashi, sky).map((r) => r.fal)), [moonRashi, sky]).find((r) => r.planet === selected);
@@ -179,6 +180,7 @@ export const SkyHome: React.FC<{ date: Date; city: CityLocation; moonRashi: numb
         {chips}
         <section data-planet-now className="px-4">
           <h2 className="text-2xl font-bold leading-snug">{say(`${name(selected)} ${sign(me.rashi)} राशि में है`, `${name(selected)} is in ${sign(me.rashi)}`)} <span data-deg className="whitespace-nowrap text-lg font-semibold text-dim">{num(say(`${Math.floor(me.lon)}° पर`, `at ${Math.floor(me.lon)}°`))}</span></h2>
+          <p data-nak-now className="mt-0.5 text-lg leading-snug">{num(say(`नक्षत्र ${NAKSHATRA_NAMES_HI[nak.index]}, चरण ${nak.pada}`, `Nakshatra ${NAKSHATRA_NAMES_EN[nak.index]}, pada ${nak.pada}`))}</p>
           {shadow
             ? <p className="mt-0.5 text-lg leading-snug">{say('इसकी नज़र पर ग्रंथ एकमत नहीं हैं, इसलिए नहीं दिखाई।', 'The texts do not agree on its gaze, so none is shown.')}</p>
             : <p className="mt-1 flex flex-wrap items-center gap-1.5 text-lg leading-snug">{say('इसकी नज़र', 'It looks at')} {looks.map((r) => <strong key={r} className="rounded-md bg-sun px-2.5 py-0.5 font-bold text-sun-fg">{sign(r)}</strong>)} {say('पर है', '')}</p>}
