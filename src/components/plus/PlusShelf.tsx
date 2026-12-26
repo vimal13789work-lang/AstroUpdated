@@ -30,5 +30,5 @@ export const YearBanner: React.FC<{ now: Date; always?: boolean }> = ({ now, alw
 export const PlusShelf: React.FC<{ ids: readonly PlusId[] }> = ({ ids }) => {
   const { isEn } = useSay();
   const items = ids.flatMap((id) => FEATURES.find((f) => f.plus === id) ?? []);
-  return <div data-plus-shelf><TileGrid cols={2} items={items.map((f) => ({ id: f.id, label: isEn ? f.en : f.hi }))} onPick={(id) => openPlus(items.find((f) => f.id === id)!.plus!)} /></div>;
+  return <div data-plus-shelf><TileGrid cols={ids.length === 3 ? 3 : 2} items={items.map((f) => ({ id: f.id, label: isEn ? f.en : f.hi }))} onPick={(id) => openPlus(items.find((f) => f.id === id)!.plus!)} /></div>;
 };

@@ -1,5 +1,5 @@
 /** ऐप के ऊपर खुलने वाले नए पन्ने। सरल और प्रो दोनों में वही; पता #plus-year जैसा, ताकि फ़ोन का बैक बटन चले। */
-export const PLUS_IDS = ['year', 'work', 'point', 'family', 'match', 'alerts'] as const;
+export const PLUS_IDS = ['year', 'work', 'family', 'match', 'alerts'] as const;
 export type PlusId = (typeof PLUS_IDS)[number];
 const EVENT = 'astropi-plus';
 

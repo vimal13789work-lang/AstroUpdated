@@ -138,7 +138,7 @@ export const SimpleToday: React.FC<{
 
         <DayCheckCard now={now} city={city} moonRashi={moonRashi} />
         <YearBanner now={now} />
-        <PlusShelf ids={['work', 'point', 'family', 'alerts']} />
+        <PlusShelf ids={['work', 'family', 'alerts']} />
         {/* किताब मिलते ही ये अपने आप लौट आते हैं */}
         {!isHidden('all-shastra') && <Suspense fallback={null}><AllShastraSlot city={city} date={now} onOpenAdvanced={onOpenAdvanced} /></Suspense>}
         {!isHidden('day-number-color') && <Suspense fallback={null}><SimpleNumberCard today={now} /></Suspense>}

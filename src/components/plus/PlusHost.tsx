@@ -11,7 +11,6 @@ import { useSay } from '../app/kit';
 
 const YearStoryPage = lazy(() => import('./YearStoryPage').then((m) => ({ default: m.YearStoryPage })));
 const WorkPage = lazy(() => import('./WorkPage').then((m) => ({ default: m.WorkPage })));
-const PointPage = lazy(() => import('./PointPage').then((m) => ({ default: m.PointPage })));
 const FamilyPage = lazy(() => import('./FamilyPage').then((m) => ({ default: m.FamilyPage })));
 const MatchPage = lazy(() => import('./MatchPage').then((m) => ({ default: m.MatchPage })));
 const AlertsPage = lazy(() => import('./AlertsPage').then((m) => ({ default: m.AlertsPage })));
@@ -60,8 +59,8 @@ export const PlusHost: React.FC<{ city: CityLocation }> = ({ city }) => {
     };
   }, [id]);
 
-  // साल की कहानी और आसमान में बाएँ-दाएँ का अपना मतलब है
-  useSwipe(box, id && id !== 'year' && id !== 'point' ? { prev: { label: say('वापस', 'Back'), go: closePlus } } : null);
+  // साल की कहानी में बाएँ-दाएँ का अपना मतलब है
+  useSwipe(box, id && id !== 'year' ? { prev: { label: say('वापस', 'Back'), go: closePlus } } : null);
 
   const props = { now, city, onClose: closePlus };
   const mine = () => setForm('mine');
@@ -81,7 +80,6 @@ export const PlusHost: React.FC<{ city: CityLocation }> = ({ city }) => {
         <Suspense fallback={<WorkspaceLoadingFallback />}>
           {id === 'year' && <YearStoryPage {...props} onBirth={mine} />}
           {id === 'work' && <WorkPage {...props} onBirth={mine} />}
-          {id === 'point' && <PointPage {...props} />}
           {id === 'family' && <FamilyPage {...props} onBirth={() => setForm(profile.isDefault ? 'mine' : 'other')} />}
           {id === 'match' && <MatchPage key={round} city={city} onClose={closePlus} onBirth={mine} />}
           {id === 'alerts' && <AlertsPage {...props} />}

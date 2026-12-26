@@ -8,7 +8,7 @@ import { calculateLocalSkyDome } from '../../lib/skyDomeAstronomy';
 import { triggerHaptic } from '../../lib/uxEnhancements';
 import type { PlanetKey } from '../../lib/vedicKundali';
 import { cn } from '../../lib/utils';
-import { BackButton, BigButton, useSay } from '../app/kit';
+import { BigButton, useSay } from './kit';
 
 /** आँख से दिखने वाले सात; राहु-केतु दिखते नहीं */
 const SEEN = ['moon', 'venus', 'jupiter', 'saturn', 'mars', 'mercury', 'sun'] as const;
@@ -16,7 +16,8 @@ const LOOK: Record<string, [string, number]> = { sun: ['#FFB347', 30], moon: ['#
 const FOV = 62;
 type IosEvent = DeviceOrientationEvent & { webkitCompassHeading?: number };
 
-export const PointPage: React.FC<{ now: Date; city: CityLocation; onClose: () => void }> = ({ now, city, onClose }) => {
+/** फ़ोन उठाकर ग्रह ढूँढना; 3D खगोल पन्ने का दूसरा दृश्य (SkyModes) */
+export const SkyFinder: React.FC<{ now: Date; city: CityLocation }> = ({ now, city }) => {
   const { isEn, say, num } = useSay();
   const minuteKey = Math.floor(now.getTime() / 60000);
   const bodies = useMemo(() => {
@@ -102,17 +103,13 @@ export const PointPage: React.FC<{ now: Date; city: CityLocation; onClose: () =>
   const name = (k: PlanetKey) => (isEn ? PLANET_NAMES_EN[k] : PLANET_NAMES_HI[k]);
   const where = below
     ? say(`${name(pick)} अभी ज़मीन के नीचे है, ${dirWord(target.azimuthDeg, false)} की ओर।`, `${name(pick)} is below the horizon now, towards the ${dirWord(target.azimuthDeg, true)}.`)
-    : say(`${name(pick)} ${dirWord(target.azimuthDeg, false)} में है, ज़मीन से ${Math.round(target.altitudeDeg)}° ऊपर।`, `${name(pick)} is in the ${dirWord(target.azimuthDeg, true)}, ${Math.round(target.altitudeDeg)}° above the horizon.`);
+    : say(`${name(pick)} अभी ${dirWord(target.azimuthDeg, false)} में है, ज़मीन से ${Math.round(target.altitudeDeg)}° ऊपर।`, `${name(pick)} is now in the ${dirWord(target.azimuthDeg, true)}, ${Math.round(target.altitudeDeg)}° above the horizon.`);
 
   const drag = useRef<{ x: number; y: number; az: number; alt: number } | null>(null);
   const horizon = Array.from({ length: 73 }, (_, i) => place(eye.az - 90 + i * 2.5, 0)).filter((p) => p.front);
   const rashi = Math.floor(target.siderealLon / 30);
   return (
     <div data-point-sky className="flex h-full flex-col bg-[#050816] text-white">
-      <header className="flex items-center gap-1 px-4 pb-2 pt-[calc(0.6rem+env(safe-area-inset-top))]">
-        <BackButton onClick={onClose} className="-ml-2" />
-        <h1 className="text-[1.375rem] font-bold leading-snug text-white">{say('आसमान में ढूँढें', 'Find it in the sky')}</h1>
-      </header>
       <div
         ref={box}
         className="relative min-h-0 flex-1 touch-none overflow-hidden bg-[linear-gradient(180deg,#050816,#16225A)]"

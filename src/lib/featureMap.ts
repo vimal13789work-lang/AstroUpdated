@@ -33,7 +33,6 @@ const ALL: Feature[] = [
   plusPage('year', 'मेरा साल', 'My year', 'year story 2027 saal varsh card share naya'),
   plusPage('work', 'मेरे काम का मुहूर्त', 'Best time for my work', 'interview yatra travel kaam muhurat job deal'),
   plusPage('match', 'लिंक से मिलान', 'Match by link', 'match link milan partner dost shaadi share'),
-  plusPage('point', 'आसमान में ढूँढें', 'Find it in the sky', 'sky point phone planet graha akash compass'),
   plusPage('family', 'आज सबका दिन', 'Everyone today', 'family parivar aaj sab'),
   plusPage('alerts', 'समय की सूचना', 'Time alerts', 'notification alert suchna rahukaal push'),
 
@@ -88,7 +87,7 @@ const ALL: Feature[] = [
   f('v-ramal', 'ask', 'रमल', 'Ramal', 'ramal dice shalaka', { activeTab: 'bhavishya', bhavishyaSubView: 'ramal-shalaka' }),
   f('v-chinese', 'ask', 'चीनी राशि', 'Chinese zodiac', 'chinese zodiac animal', { activeTab: 'bhavishya', bhavishyaSubView: 'chinese' }),
   f('v-dream', 'ask', 'सपने', 'Dreams', 'swapna dream sapna', { activeTab: 'mann', jyotishSubView: 'swapna-shastra' }),
-  f('v-3d', 'explore', '3D खगोल', '3D sky', 'khagol khagola akash आकाश खगोल planets observatory orrery vedhshala 3d solar', { activeTab: 'observatory' }),
+  f('v-3d', 'explore', '3D खगोल', '3D sky', 'khagol khagola akash आकाश खगोल planets observatory orrery vedhshala 3d solar आसमान में ढूँढें find sky point phone compass', { activeTab: 'observatory' }),
   f('v-prana', 'explore', 'स्वर विद्या', 'Breath (Swara)', 'prana swara breath', { activeTab: 'bhavishya', bhavishyaSubView: 'prana' }),
   f('v-guhya', 'explore', 'गुह्य विद्या', 'Guhya Vidya', 'guhya esoteric', { activeTab: 'bhavishya', bhavishyaSubView: 'guhya' }),
   f('v-routine', 'explore', 'दिनचर्या', 'Daily routine', 'dinacharya ritucharya routine ayurveda', { activeTab: 'mann', jyotishSubView: 'dinacharya' }),

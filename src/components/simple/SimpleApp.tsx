@@ -11,6 +11,7 @@ import { cn } from '../../lib/utils';
 import { CitySheet } from '../app/CitySheet';
 import { Dock } from '../app/Dock';
 import { BackButton, useSay } from '../app/kit';
+import { SkyModes } from '../app/SkyModes';
 import { SettingsHub } from '../app/SettingsHub';
 import { ThemeScreen } from '../app/ThemeScreen';
 import { KundaliAddModal } from '../kundali/KundaliAddModal';
@@ -176,11 +177,13 @@ export const SimpleApp: React.FC<{
       <div data-simple-sky className="app-detail">
         <header className="flex items-center gap-1 bg-ink px-4 pb-2 pt-[calc(0.6rem+env(safe-area-inset-top))] text-white">
           <BackButton onClick={back} className="-ml-2" />
-          <div className="min-w-0"><h1 className="text-[1.375rem] font-bold leading-snug text-white">{say('3D खगोल', '3D sky')}</h1><p className="text-base leading-snug text-white/90">{say('उँगली से घुमाएँ, दो उँगलियों से ज़ूम करें', 'Drag to turn, pinch to zoom')}</p></div>
+          <h1 className="text-[1.375rem] font-bold leading-snug text-white">{say('3D खगोल', '3D sky')}</h1>
         </header>
-        <Suspense fallback={<WorkspaceLoadingFallback />}>
-          <LiveSky panchang={vedicDayAt(skyDate, city).panchang} selectedDate={skyDate} onSelectDate={setSkyDate} />
-        </Suspense>
+        <SkyModes city={city}>
+          <Suspense fallback={<WorkspaceLoadingFallback />}>
+            <LiveSky panchang={vedicDayAt(skyDate, city).panchang} selectedDate={skyDate} onSelectDate={setSkyDate} />
+          </Suspense>
+        </SkyModes>
       </div>
     );
   else if (screen === 'time') body = <SimpleTime now={now} city={city} onBack={back} />;

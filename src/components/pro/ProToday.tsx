@@ -133,7 +133,7 @@ export const ProToday: React.FC<{
       )}
 
       <YearBanner now={new Date()} />
-      <PlusShelf ids={['work', 'match', 'point', 'family']} />
+      <PlusShelf ids={['work', 'match', 'family', 'alerts']} />
 
       {goldLook && (
         <>

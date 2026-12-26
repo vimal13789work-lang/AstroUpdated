@@ -124,7 +124,7 @@ export const GoldToday: React.FC<{
         )}
         <DayCheckCard now={now} city={city} moonRashi={moonRashi} />
         <YearBanner now={now} />
-        <PlusShelf ids={['work', 'point', 'family', 'alerts']} />
+        <PlusShelf ids={['work', 'family', 'alerts']} />
         <FestivalBlock date={date} city={city} />
         <p className="pt-1 text-center text-[0.9375rem] leading-snug text-dim">{say('यह पारंपरिक ज्योतिष पर आधारित मार्गदर्शन है।', 'This is guidance based on traditional astrology.')}</p>
       </div>

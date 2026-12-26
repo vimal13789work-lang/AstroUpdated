@@ -2016,6 +2016,7 @@ export const FloatingAstrologerChatDrawer: React.FC<FloatingAstrologerChatDrawer
           aria-label={
             isEn ? 'Open AI Astrologer Chat Assistant' : 'आचार्य ज्योतिष चैट खोलें'
           }
+          data-chat-bubble
           className={`fixed ${
             isPlaying
               ? 'bottom-[calc(142px+env(safe-area-inset-bottom))] lg:bottom-5'

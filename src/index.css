@@ -849,3 +849,7 @@ html.dark .vedic-cosmic-bg {
     break-after: page;
   }
 }
+
+html[data-sky-find] [data-chat-bubble] {
+  display: none;
+}
