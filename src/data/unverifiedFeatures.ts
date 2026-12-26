@@ -16,7 +16,8 @@ export type UnverifiedId =
   | 'own-scores' | 'graha-power' | 'planet-mantras'
   | 'choghadiya' | 'amrit-kaal' | 'instant-advisor' | 'hanuman-jyotish' | 'khala-yoga'
   | 'guhya-own' | 'dream-own' | 'vastu-lagna' | 'yantra-mudra'
-  | 'body-chart' | 'number-extra' | 'sky-advice';
+  | 'body-chart' | 'number-extra' | 'sky-advice'
+  | 'lk-own' | 'av-moon' | 'prashna-days';
 
 export interface UnverifiedFeature {
   id: UnverifiedId;
@@ -211,9 +212,18 @@ export const UNVERIFIED_FEATURES: UnverifiedFeature[] = [
   f('number-extra', 'other', 'लो-शू ग्रिड, निजी साल, मोबाइल और गाड़ी नंबर', 'Lo Shu grid, personal year, phone and vehicle numbers',
     'कीरो की Book of Numbers में घर का नंबर चुनने की सलाह है, पर लो-शू ग्रिड, नौ साल का चक्र, मोबाइल या गाड़ी का नंबर नहीं।', 'Cheiro’s Book of Numbers advises on house numbers, but not on the Lo Shu grid, the nine-year cycle, phones or vehicles.',
     'इन तीनों के नियम वाली किताब, पन्ना संख्या सहित', 'A book with rules for these, with page numbers'),
-  f('sky-advice', 'other', '3D आकाश की "क्या करें" सलाह', 'The 3D sky’s “what to do” advice',
+  f('sky-advice', 'other', '3D आकाश की सलाह, मन का मूड और "खगोल मौसम"', '3D sky: advice, mood check-in and “cosmic weather”',
     'दृष्टि, अंश और ग्रहों की जगह गणित से हैं, पर हर दृष्टि पर लिखा असर, सावधानी और उपाय ऐप का अपना है।', 'Aspects, degrees and positions are calculated, but the effect, precaution and remedy written for each aspect are the app’s own.',
     'हर दृष्टि का अलग फल और उपाय बताने वाला ग्रंथ', 'A text giving the result and remedy of each aspect'),
+  f('lk-own', 'kundali', 'लाल किताब: ऐप की लिखी सलाह', 'Lal Kitab: advice written by the app',
+    'ग्रह का घर-फल, ऋण, टेवा और दान के नियम किताब से हैं और अपने पन्ने पर हैं। पर छह जीवन विषय, "समस्या चुनें", घर की चीज़ों की जाँच और आदत वाली सलाह ऐप की लिखी हैं।', 'House results, debts, chart types and donation rules come from the book and stay on their page. The six life topics, the problem finder, the home check and the habit advice were written by the app.',
+    'लाल किताब 1952 का फलादेश भाग, हर विषय की पन्ना संख्या सहित', 'The results part of Lal Kitab 1952, with a page number for each topic'),
+  f('av-moon', 'kundali', 'अष्टकवर्ग: चन्द्र राशि से 12 भावों के काम', 'Ashtakavarga: activities by house from the Moon',
+    'बिंदु पाराशर के हैं, पर चन्द्र से हर भाव के "शुभ कार्य" और सलाह ऐप की लिखी हैं। पाराशर 72 में भाव लग्न से गिने जाते हैं।', 'The points are Parashara’s, but the "good activities" and advice for each house from the Moon were written by the app. Parashara 72 counts houses from the Lagna.',
+    'चन्द्र से सर्वाष्टकवर्ग के भाव-फल का श्लोक', 'A verse with house results of the total points counted from the Moon'),
+  f('prashna-days', 'future', 'प्रश्न कुंडली: कितने दिन या हफ़्ते में', 'Prashna: in how many days or weeks',
+    'प्रश्नतन्त्र सिर्फ़ जल्दी या देर बताता है। "3 से 7 दिन", "2 से 3 महीने" वाली गिनती ऐप की अपनी थी।', 'The Prashna Tantra only says soon or late. Counts such as "3 to 7 days" or "2 to 3 months" were the app’s own.',
+    'प्रश्न से काम का समय गिनने का श्लोक (दिन, मास)', 'A verse that counts the time of an event from the question (days, months)'),
   f('guhya-own', 'other', 'इन्द्रजाल और दर्पण विद्या', 'Indrajal and Darpan Vidya',
     'श्लोक में नाम या भाव है, पर अभ्यास का तरीका ऐप का अपना है।', 'The verses give a name or a meaning, but the practice is the app’s own.',
     'अभ्यास की विधि वाला श्लोक', 'A verse that gives the method'),

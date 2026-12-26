@@ -1670,7 +1670,7 @@ export function renderLalKitabFullPage(
     `${isEn ? 'Teva Type' : 'टेवा प्रकार'}: ${
       activeTevas.length > 0
         ? activeTevas.map((t) => (isEn ? t.nameEn : t.nameHi)).join(', ')
-        : isEn ? 'Balanced Standard Teva' : 'संतुलित सामान्य टेवा'
+        : isEn ? 'Balanced Standard Teva' : 'कोई ख़ास टेवा नहीं'
     }  ·  ${isEn ? 'Sleeping' : 'सोये ग्रह'}: ${
       sleeping.length > 0
         ? sleeping.map((s) => (isEn ? PLANET_NAMES_EN[s.planet.key] : s.planet.nameHi)).join(', ')

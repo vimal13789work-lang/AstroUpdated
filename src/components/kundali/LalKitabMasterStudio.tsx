@@ -1,3 +1,4 @@
+import { LK_OWN } from '../../lib/lalKitabAnalysis';
 import { isHidden } from '../../data/unverifiedFeatures';
 import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -149,7 +150,8 @@ const VEDIC_VS_LALKITAB_ROWS = [
   },
 ];
 
-export const LalKitabMasterStudio: React.FC = () => {
+/** own: ऐप की अपनी लिखी सलाह के साथ (सिर्फ़ "अनवेरिफ़ाइड" पॉपअप में) */
+export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN }) => {
   const { kundali, ashtakavargaReport, activeProfileId, profile, selectedDate } = useUserProfile();
   const { languageMode, numeralStyle } = useAppSettings();
   const { showToast } = useToast();
@@ -167,8 +169,8 @@ export const LalKitabMasterStudio: React.FC = () => {
   const [expandedHouse, setExpandedHouse] = useState<number>(1);
 
   const deepSuite = useMemo(
-    () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, selectedDate, overrideAge),
-    [kundali, ashtakavargaReport, selectedDate, overrideAge]
+    () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, selectedDate, overrideAge, own),
+    [kundali, ashtakavargaReport, selectedDate, overrideAge, own]
   );
 
   const naturalAge = useMemo(
@@ -388,7 +390,7 @@ export const LalKitabMasterStudio: React.FC = () => {
     { id: 'lk-donation', labelEn: 'Do Not Donate', labelHi: 'दान सावधानी' },
     { id: 'lk-43day', labelEn: '43-Day Tracker', labelHi: '४३-दिन साधना' },
     { id: 'lk-home-audit', labelEn: 'Home Audit', labelHi: 'गृह-वस्तु जाँच' },
-  ];
+  ].filter((n) => own || !['lk-chapters', 'lk-problem-finder', 'lk-home-audit'].includes(n.id));
 
   return (
     <div className="flex flex-col gap-5">
@@ -670,6 +672,7 @@ export const LalKitabMasterStudio: React.FC = () => {
       <LaymanAnalysisVerdictStrip bundle={deepSuite.overallLaymanVerdict} />
 
       {/* 6-Topic Layman Life Chapters Quick Switcher (#31) */}
+      {own && (
       <section
         id="lk-chapters"
         className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 scroll-mt-28"
@@ -754,6 +757,7 @@ export const LalKitabMasterStudio: React.FC = () => {
           ))}
         </div>
       </section>
+      )}
 
       {/* Interactive Lal Kitab Varshaphal Annual House Rotation Chart (#3, #14) */}
       <section
@@ -831,14 +835,18 @@ export const LalKitabMasterStudio: React.FC = () => {
               <p className="text-[11px] font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isEn ? shift.annualThemeEn : shift.annualThemeHi}
               </p>
+              {(isEn ? shift.goodEn : shift.goodHi) && (
               <p className="text-[11px] text-emerald-900 dark:text-emerald-200 leading-snug">
                 <strong>+ </strong>
                 {isEn ? shift.goodEn : shift.goodHi}
               </p>
+              )}
+              {(isEn ? shift.badEn : shift.badHi) && (
               <p className="text-[11px] text-rose-900 dark:text-rose-200 leading-snug">
                 <strong>− </strong>
                 {isEn ? shift.badEn : shift.badHi}
               </p>
+              )}
               <p className="mt-auto pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 text-[11px] text-amber-950 dark:text-amber-200 leading-snug">
                 <strong>{isEn ? 'Annual Upaay: ' : 'वार्षिक उपाय: '}</strong>
                 {isEn ? shift.remedyEn : shift.remedyHi}
@@ -897,6 +905,7 @@ export const LalKitabMasterStudio: React.FC = () => {
         </div>
 
         <div className="rounded-lg border border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-low/60 dark:bg-dark-surface-container-low/60 p-3 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          {own && (<>
           <div>
             <div className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 mb-0.5">
               {isEn ? 'What Works Well Now' : 'इस चक्र का शुभ पक्ष'}
@@ -913,6 +922,7 @@ export const LalKitabMasterStudio: React.FC = () => {
               {isEn ? deepSuite.activeCycle35.badEn : deepSuite.activeCycle35.badHi}
             </p>
           </div>
+          </>)}
           <div>
             <div className="text-[11px] font-bold text-amber-900 dark:text-amber-300 mb-0.5">
               {isEn ? 'Lal Kitab Cycle Remedy' : 'चक्र-संतुलन लाल किताब उपाय'}
@@ -963,7 +973,7 @@ export const LalKitabMasterStudio: React.FC = () => {
           {filteredPlanets.map((ev) => (
             <LaymanAnalysisVerdictStrip
               key={ev.planet.key}
-              bundle={buildPlanetLaymanVerdict(ev)}
+              bundle={buildPlanetLaymanVerdict(ev, own)}
               compact
             />
           ))}
@@ -977,8 +987,8 @@ export const LalKitabMasterStudio: React.FC = () => {
       >
         <h3 className="text-sm font-bold text-light-on-surface dark:text-dark-on-surface mb-1">
           {isEn
-            ? '12 Houses (Bhaav) — Complete Layman Life Chapters & Home Remedies'
-            : '१२ भाव (घर) — सरल जीवन फल, व्यवहार सुधार व लाल किताब उपाय'}
+            ? '12 Houses (Bhaav): results and remedies'
+            : '१२ भाव (घर): फल और उपाय'}
         </h3>
         <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mb-3">
           {isEn
@@ -1045,12 +1055,13 @@ export const LalKitabMasterStudio: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
                 <div className="rounded-lg border border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-lowest dark:bg-dark-surface-container p-2.5">
                   <div className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 mb-1">
-                    {isEn ? 'Good / Strength' : 'शुभ प्रभाव'}
+                    {own ? (isEn ? 'Good / Strength' : 'शुभ प्रभाव') : isEn ? 'Result' : 'फल'}
                   </div>
                   <p className="leading-relaxed text-light-on-surface dark:text-dark-on-surface">
                     {activeH.goodSummaryHi}
                   </p>
                 </div>
+                {activeH.badSummaryHi && (
                 <div className="rounded-lg border border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-lowest dark:bg-dark-surface-container p-2.5">
                   <div className="text-[11px] font-bold text-rose-800 dark:text-rose-300 mb-1">
                     {isEn ? 'Bad / Watch-Out' : 'सावधानी / अशुभ'}
@@ -1059,6 +1070,8 @@ export const LalKitabMasterStudio: React.FC = () => {
                     {activeH.badSummaryHi}
                   </p>
                 </div>
+                )}
+                {activeH.behaviourImprovementHi && (
                 <div className="rounded-lg border border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-lowest dark:bg-dark-surface-container p-2.5">
                   <div className="text-[11px] font-bold text-sky-900 dark:text-sky-300 mb-1">
                     {isEn ? 'Everyday Habit Fix' : 'सरल व्यावहारिक सुधार'}
@@ -1067,6 +1080,8 @@ export const LalKitabMasterStudio: React.FC = () => {
                     {activeH.behaviourImprovementHi}
                   </p>
                 </div>
+                )}
+                {activeH.homeRemedyHi && (
                 <div className="rounded-lg border border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-lowest dark:bg-dark-surface-container p-2.5">
                   <div className="text-[11px] font-bold text-amber-900 dark:text-amber-300 mb-1">
                     {isEn ? 'Lal Kitab Upaay' : 'लाल किताब घरेलू उपाय'}
@@ -1075,6 +1090,7 @@ export const LalKitabMasterStudio: React.FC = () => {
                     {activeH.homeRemedyHi}
                   </p>
                 </div>
+                )}
               </div>
             </div>
           );
@@ -1087,8 +1103,8 @@ export const LalKitabMasterStudio: React.FC = () => {
         <div className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5">
           <h3 className="text-sm font-bold text-light-on-surface dark:text-dark-on-surface mb-3">
             {isEn
-              ? 'Lal Kitab Chart Type (Teva) — Dharmi, Andha & Bhagya Axis'
-              : 'लाल किताब टेवा (कुंडली प्रकार) — धर्मी, अंधी व भाग्य अक्ष'}
+              ? 'Lal Kitab chart type (Teva)'
+              : 'लाल किताब टेवा (कुंडली का प्रकार)'}
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {deepSuite.tevaTypes.map((t) => (
@@ -1115,18 +1131,24 @@ export const LalKitabMasterStudio: React.FC = () => {
                 <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
                   {isEn ? t.meaningEn : t.meaningHi}
                 </p>
+                {(isEn ? t.goodEn : t.goodHi) && (
                 <p className="text-emerald-900 dark:text-emerald-200">
                   <strong>{isEn ? 'Good: ' : 'शुभ: '}</strong>
                   {isEn ? t.goodEn : t.goodHi}
                 </p>
+                )}
+                {(isEn ? t.badEn : t.badHi) && (
                 <p className="text-rose-900 dark:text-rose-200">
                   <strong>{isEn ? 'Watch-Out: ' : 'सावधानी: '}</strong>
                   {isEn ? t.badEn : t.badHi}
                 </p>
+                )}
+                {(isEn ? t.remedyEn : t.remedyHi) && (
                 <p className="text-amber-950 dark:text-amber-200 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 pt-1">
                   <strong>{isEn ? 'Upaay: ' : 'उपाय: '}</strong>
                   {isEn ? t.remedyEn : t.remedyHi}
                 </p>
+                )}
               </div>
             ))}
           </div>
@@ -1182,10 +1204,12 @@ export const LalKitabMasterStudio: React.FC = () => {
                       ? rin.goodIfClearEn
                       : rin.goodIfClearHi}
                 </p>
+                {rin.present && (
                 <p className="text-amber-950 dark:text-amber-200 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 pt-1">
                   <strong>{isEn ? 'Upaay: ' : 'उपाय: '}</strong>
                   {isEn ? rin.remedyEn : rin.remedyHi}
                 </p>
+                )}
               </div>
             ))}
           </div>
@@ -1221,10 +1245,12 @@ export const LalKitabMasterStudio: React.FC = () => {
                 <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {isEn ? sp.reasonEn : sp.reasonHi}
                 </p>
+                {(isEn ? sp.awakeningUpaayEn : sp.awakeningUpaayHi) && (
                 <p className="text-[11px] text-amber-950 dark:text-amber-200">
                   <strong>{isEn ? 'Activator: ' : 'जागृति उपाय: '}</strong>
                   {isEn ? sp.awakeningUpaayEn : sp.awakeningUpaayHi}
                 </p>
+                )}
               </div>
             ))}
           </div>
@@ -1249,6 +1275,7 @@ export const LalKitabMasterStudio: React.FC = () => {
                   <span className="font-mono tabular-nums font-bold text-light-on-surface dark:text-dark-on-surface">
                     H{fmt(d.fromHouse)} ({isEn ? d.fromPlanetsEn : d.fromPlanetsHi}) → H{fmt(d.toHouse)}
                   </span>
+                  {own && (
                   <span
                     className={`font-mono tabular-nums text-[10px] font-bold uppercase ${
                       d.relation === 'supportive'
@@ -1260,14 +1287,17 @@ export const LalKitabMasterStudio: React.FC = () => {
                   >
                     {d.relation}
                   </span>
+                  )}
                 </div>
                 <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
                   {isEn ? d.laymanEffectEn : d.laymanEffectHi}
                 </p>
+                {(isEn ? d.remedyEn : d.remedyHi) && (
                 <p className="text-[11px] text-amber-950 dark:text-amber-200">
                   <strong>{isEn ? 'Balance Upaay: ' : 'संतुलन उपाय: '}</strong>
                   {isEn ? d.remedyEn : d.remedyHi}
                 </p>
+                )}
               </div>
             ))}
           </div>
@@ -1282,8 +1312,8 @@ export const LalKitabMasterStudio: React.FC = () => {
           {deepSuite.masnuiConjunctions.length === 0 ? (
             <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn
-                ? 'Your planets are spread across distinct houses without multi-planet conjunctions — giving clear, independent life results.'
-                : 'आपकी कुंडली में ग्रह अलग-अलग भावों में स्वतंत्र स्थित हैं, जिससे प्रत्येक क्षेत्र स्पष्ट व स्वतंत्र फल देता है।'}
+                ? 'No such pair sits together in your chart.'
+                : 'आपकी कुंडली में ऐसी कोई जोड़ी साथ नहीं बैठी।'}
             </p>
           ) : (
             <div className="space-y-2.5">
@@ -1323,6 +1353,7 @@ export const LalKitabMasterStudio: React.FC = () => {
       </section>
 
       {/* Interactive Life Problem -> Instant Chart-Matched Remedy Finder (#37) */}
+      {own && (
       <section
         id="lk-problem-finder"
         className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 scroll-mt-28"
@@ -1402,6 +1433,7 @@ export const LalKitabMasterStudio: React.FC = () => {
           </div>
         )}
       </section>
+      )}
 
       {/* Personalized "Do NOT Donate / Do NOT Accept Free" Caution Table (#18) */}
       <section
@@ -1538,6 +1570,7 @@ export const LalKitabMasterStudio: React.FC = () => {
       </section>
 
       {/* 6-Room Household Object & Vastu-Grah Audit Checklist (#11, #22) */}
+      {own && (
       <section
         id="lk-home-audit"
         className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5 scroll-mt-28"
@@ -1607,6 +1640,7 @@ export const LalKitabMasterStudio: React.FC = () => {
           })}
         </div>
       </section>
+      )}
     </div>
   );
 };

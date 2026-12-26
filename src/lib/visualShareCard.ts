@@ -619,11 +619,11 @@ export function getShareCardPlain(o: Omit<RenderVisualShareCardOptions, 'theme'>
     case 'guna-milan':
       return o.gunaMilan?.plain;
     case 'kundali':
-      return o.kundali ? computeNatalBehaviourProfile(o.kundali).plain : undefined;
+      return o.kundali && !isHidden('behaviour-hub') ? computeNatalBehaviourProfile(o.kundali).plain : undefined;
     case 'behaviour':
       return o.behaviourPulse?.plain;
     case 'dasha':
-      return o.dasha ? buildComprehensiveDashaAnalysis(o.dasha, o.kundali).plain : undefined;
+      return o.dasha && !isHidden('dasha-psychology') ? buildComprehensiveDashaAnalysis(o.dasha, o.kundali).plain : undefined;
     case 'monthly-trend':
       return o.monthlyTrend?.plain;
     case 'transit-map':
@@ -1047,7 +1047,7 @@ export async function renderVisualShareCardDataUrl(
       ctx.fillStyle = p.primary;
       ctx.font = `600 21px ${FONT_SANS}`;
       ctx.fillText(
-        isEn ? 'Daily Vedic Wisdom & Safeguards' : 'दैनिक वैदिक सूत्र व दिशाशूल परिहार',
+        isEn ? 'Works for today’s tithi, and Disha Shool' : 'आज की तिथि के काम और दिशाशूल',
         110,
         cursorY + 42
       );

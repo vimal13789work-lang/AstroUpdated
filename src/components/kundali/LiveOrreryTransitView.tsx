@@ -1290,6 +1290,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
               </>
             )}
 
+            {showAdvice && (
             <button
               type="button"
               onClick={() => {
@@ -1308,6 +1309,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
               </span>
               <span>{isEn ? 'Daily Check-in' : 'मनोभाव दर्ज करें'}</span>
             </button>
+            )}
           </div>
         </header>
 
@@ -1577,7 +1579,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
           >
             <div className="flex flex-col gap-0.5 min-w-0">
               <span className="font-headline text-sm sm:text-base font-bold text-light-on-surface dark:text-dark-on-surface">
-                {isEn ? 'Cosmic Weather, Synastry & Mood Check-in' : 'आज का खगोल मौसम, ३D मिलान व मनोभाव जांच'}
+                {showAdvice ? (isEn ? 'Cosmic Weather, Synastry & Mood Check-in' : 'आज का खगोल मौसम, ३D मिलान व मनोभाव जांच') : isEn ? 'Closest transit and 3D matching' : 'सबसे सटीक गोचर और ३D मिलान'}
               </span>
               <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
                 {topPeakTransit
@@ -1585,8 +1587,8 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                     ? `Peak: ${topPeakTransit.transitNameEn} ${topPeakTransit.aspectLabelEn} ${topPeakTransit.natalNameEn} · Synastry ${milanReport.percentage}%`
                     : `उच्चतम: ${topPeakTransit.transitNameHi}→${topPeakTransit.natalNameHi} · मिलान ${milanReport.percentage}%`
                   : isEn
-                    ? `Synastry ${milanReport.percentage}% · Guided Daily Check-in`
-                    : `मिलान ${milanReport.percentage}% · दैनिक मनोभाव`}
+                    ? `Synastry ${milanReport.percentage}%`
+                    : `मिलान ${milanReport.percentage}%`}
               </span>
             </div>
             <span className="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" aria-hidden="true">
@@ -1616,9 +1618,11 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                         ? `${topPeakTransit.transitNameEn} ${topPeakTransit.aspectLabelEn} ${topPeakTransit.natalNameEn}`
                         : `गोचर ${topPeakTransit.transitNameHi} · जन्म ${topPeakTransit.natalNameHi} (${topPeakTransit.aspectLabelHi})`}
                     </h3>
+                    {showAdvice && (
                     <p className="font-body text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
                       {isEn ? topPeakTransit.summaryEn : topPeakTransit.summaryHi}
                     </p>
+                    )}
                     <div className="mt-auto flex items-center justify-between pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-[11px] font-mono tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       <span>
                         {isEn ? topPeakTransit.peakWindowEn : topPeakTransit.peakWindowHi}
@@ -1718,6 +1722,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
               </article>
 
               {/* Card 3: Guided Daily Check-in */}
+              {showAdvice && (
               <article
                 ref={checkinSectionRef}
                 className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/50 dark:bg-dark-surface-container/50 p-4 flex flex-col gap-3"
@@ -1770,6 +1775,7 @@ export const LiveOrreryTransitView: React.FC<LiveOrreryTransitViewProps> = ({
                   </div>
                 )}
               </article>
+              )}
             </div>
           )}
         </section>

@@ -2118,8 +2118,8 @@ export function detectObservatoryYogas(kundali: KundaliData): ObservatoryYogaCon
         nameEn: 'Gajakesari Yoga',
         nature: 'auspicious',
         planetKeys: ['moon', 'jupiter'],
-        summaryHi: `गुरु व चन्द्र परस्पर केंद्र (${dMoonJup}वें भाव) में स्थित हैं—विवेक, सम्मान व समृद्धि योग।`,
-        summaryEn: `Jupiter & Moon form an active Kendra harmony (House ${dMoonJup} apart), strengthening wisdom and vitality.`,
+        summaryHi: `गुरु व चन्द्र परस्पर केंद्र (${dMoonJup}वें भाव) में स्थित हैं।`,
+        summaryEn: `Jupiter & Moon form an active Kendra harmony (House ${dMoonJup} apart).`,
         color: '#F59E0B',
       });
     }
@@ -2133,8 +2133,8 @@ export function detectObservatoryYogas(kundali: KundaliData): ObservatoryYogaCon
       nameEn: 'Budhaditya Yoga',
       nature: 'auspicious',
       planetKeys: ['sun', 'mercury'],
-      summaryHi: `सूर्य व बुध ${sun.rashiNameHi} राशि में युति बना रहे हैं—तीक्ष्ण बुद्धि व अभिव्यक्ति का संयोग।`,
-      summaryEn: `Sun & Mercury unite in ${RASHI_NAMES_EN[sun.rashiIndex]}, illuminating intellect and speech.`,
+      summaryHi: `सूर्य व बुध ${sun.rashiNameHi} राशि में युति बना रहे हैं।`,
+      summaryEn: `Sun & Mercury unite in ${RASHI_NAMES_EN[sun.rashiIndex]}.`,
       color: '#10B981',
     });
   }
@@ -2208,8 +2208,8 @@ export function detectObservatoryYogas(kundali: KundaliData): ObservatoryYogaCon
       nameEn: 'Guru–Chandal Pairing',
       nature: 'challenging',
       planetKeys: ['jupiter', 'rahu'],
-      summaryHi: 'बृहस्पति व राहु एक ही राशि में हैं—निर्णयों में विवेक व गुरुजनों से परामर्श लाभकारी।',
-      summaryEn: 'Jupiter & Rahu share the same Rashi; discernment and grounded guidance keep focus clear.',
+      summaryHi: 'बृहस्पति व राहु एक ही राशि में हैं।',
+      summaryEn: 'Jupiter & Rahu share the same Rashi.',
       color: '#A855F7',
     });
   }
@@ -2220,8 +2220,8 @@ export function detectObservatoryYogas(kundali: KundaliData): ObservatoryYogaCon
       nameEn: 'Moon–Saturn Pairing',
       nature: 'challenging',
       planetKeys: ['moon', 'saturn'],
-      summaryHi: 'चन्द्र व शनि एक साथ संचरण/स्थिति में हैं—धैर्य, प्राणायाम व शांत दिनचर्या उपयोगी।',
-      summaryEn: 'Moon & Saturn conjoin—mindfulness and steady pacing cultivate emotional steadiness.',
+      summaryHi: 'चन्द्र व शनि एक साथ संचरण/स्थिति में हैं।',
+      summaryEn: 'Moon & Saturn share the same Rashi.',
       color: '#6366F1',
     });
   }

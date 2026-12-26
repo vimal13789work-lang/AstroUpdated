@@ -296,7 +296,7 @@ export function attachMilanPlain(report: AshtakootaMilanReport): AshtakootaMilan
     : make('care', ['मंगल दोष एक की कुंडली में है, दूसरे की में नहीं।', 'Mangal dosha is in one chart and not the other.'], ['पाराशर के अनुसार दोनों में हो, तभी यह कटता है।', 'By Parashara it is cancelled only when both have it.'], NONE);
   const got = report.totalObtained;
   const weak = report.kootas.filter((k) => k.status === 'dosh');
-  const tone: PlainTone = got >= 24 && weak.length === 0 ? 'good' : got >= 18 ? 'mixed' : 'care';
+  const tone: PlainTone = got > 20 && weak.length === 0 ? 'good' : got >= 18 ? 'mixed' : 'care';
   report.plain = make(
     tone,
     tone === 'good'
@@ -330,7 +330,7 @@ export function attachQuickMilanPlain(report: NakshatraQuickMilanReport): Naksha
   });
   const got = report.totalObtained;
   const serious = report.doshaSummary.activeHighCount;
-  const tone: PlainTone = got >= 24 && serious === 0 ? 'good' : got >= 18 && serious <= 1 ? 'mixed' : 'care';
+  const tone: PlainTone = got > 20 && serious === 0 ? 'good' : got >= 18 && serious <= 1 ? 'mixed' : 'care';
   report.plain = make(
     tone,
     tone === 'good'
@@ -569,44 +569,22 @@ export function attachVarshaphalPlain(report: VarshaphalReport): VarshaphalRepor
   return report;
 }
 
-/** विषय और नतीजे के हिसाब से सिर्फ़ जवाब; असर और सलाह का श्लोक नहीं है */
-const PRASHNA_TEXT: Record<PrashnaReading['topic']['id'], Record<PrashnaReading['verdictLevel'], Pair>> = {
-  career: {
-    'strong-yes': ['नौकरी या काम की बात बनने के अच्छे आसार हैं।', 'Your job or work matter looks likely to succeed.'],
-    'yes-effort': ['नौकरी या काम बनेगा, पर मेहनत दिखानी पड़ेगी।', 'The job or work can happen, but you must show effort.'],
-    delayed: ['नौकरी या काम में देर लग सकती है, रास्ता बंद नहीं है।', 'The job or work may take time, but the door is open.'],
-    wait: ['अभी नौकरी बदलने या नया काम पकड़ने का समय नहीं दिखता।', 'This does not look like the time to change jobs or take on new work.'],
-  },
-  wealth: {
-    'strong-yes': ['पैसे के मामले में जवाब अच्छा है, फ़ायदे के आसार हैं।', 'The answer on money is good; a gain looks likely.'],
-    'yes-effort': ['पैसा आएगा, पर भाग-दौड़ के बाद।', 'Money can come, but after some running around.'],
-    delayed: ['पैसा मिलने में देर हो सकती है।', 'Money may come late.'],
-    wait: ['अभी पैसा लगाने या उधार देने का समय नहीं दिखता।', 'This does not look like the time to invest or lend.'],
-  },
-  marriage: {
-    'strong-yes': ['शादी या रिश्ते की बात आगे बढ़ने के अच्छे आसार हैं।', 'The marriage or relationship looks likely to move ahead.'],
-    'yes-effort': ['रिश्ता बनेगा, पर बातचीत से।', 'The relationship can work, through talking.'],
-    delayed: ['रिश्ते की बात बन सकती है, पर समय लेकर।', 'The relationship can work out, but slowly.'],
-    wait: ['अभी शादी या रिश्ते का पक्का फ़ैसला न करें।', 'Do not take a final decision on marriage or a relationship now.'],
-  },
-  travel: {
-    'strong-yes': ['यात्रा या जगह बदलने का जवाब ‘हाँ’ है।', 'The answer on travel or moving is yes.'],
-    'yes-effort': ['यात्रा होगी, पर तैयारी करनी पड़ेगी।', 'The trip can happen, with preparation.'],
-    delayed: ['यात्रा टल सकती है या तारीख बदल सकती है।', 'The trip may be postponed or its date may change.'],
-    wait: ['अभी यात्रा या जगह बदलना टालना अच्छा रहेगा।', 'It is better to put off travel or moving for now.'],
-  },
-  health: {
-    'strong-yes': ['सेहत के लिए जवाब अच्छा है, सुधार के आसार हैं।', 'The answer on health is good; improvement looks likely.'],
-    'yes-effort': ['सेहत सुधरेगी, पर अपना ध्यान रखना होगा।', 'Health can improve if you take care of yourself.'],
-    delayed: ['सेहत में सुधार धीरे-धीरे होगा।', 'Health may improve slowly.'],
-    wait: ['अभी सेहत पर ज़्यादा ध्यान देने की ज़रूरत है।', 'Health needs more attention right now.'],
-  },
-  general: {
-    'strong-yes': ['मन में जो सोचा है, उसके पूरे होने के अच्छे आसार हैं।', 'What you have in mind looks likely to happen.'],
-    'yes-effort': ['सोचा हुआ काम बनेगा, पर कोशिश से।', 'What you have in mind can happen, with effort.'],
-    delayed: ['सोचा हुआ काम हो सकता है, पर देर से।', 'What you have in mind can happen, but later.'],
-    wait: ['अभी जवाब ‘रुकिए’ है।', 'For now the answer is wait.'],
-  },
+/** जवाब प्रश्नतन्त्र के योग से (prashnaTantra.ts); असर और सलाह का श्लोक नहीं है */
+const PRASHNA_SUBJECT: Record<PrashnaReading['topic']['id'], Pair> = {
+  career: ['नौकरी या काम', 'The job or work'], wealth: ['पैसे का काम', 'The money matter'], marriage: ['शादी या रिश्ते की बात', 'The marriage or relationship'],
+  travel: ['यात्रा या जगह बदलने का काम', 'The travel or move'], health: ['सेहत', 'Health'], general: ['सोचा हुआ काम', 'What you have in mind'],
+};
+const PRASHNA_ANSWER: Record<PrashnaReading['verdictLevel'], Pair> = {
+  'strong-yes': ['बनने का योग पूरा है।', 'has the complete combination for success.'],
+  'yes-effort': ['बनने का योग है।', 'has the combination for success.'],
+  delayed: ['बनने का योग अधूरा है; देर या अड़चन हो सकती है।', 'has only a partial combination; delay or hurdles are possible.'],
+  wait: ['बनने का योग अभी नहीं है।', 'has no combination for success now.'],
+};
+const HEALTH_ANSWER: Record<PrashnaReading['verdictLevel'], Pair> = {
+  'strong-yes': ['सेहत के लिए जवाब अच्छा है: तकलीफ़ मिटने का योग है।', 'The answer on health is good: the sign that trouble ends.'],
+  'yes-effort': ['सेहत के लिए जवाब ठीक है: बीमारी का योग नहीं है।', 'The answer on health is fair: no sign of illness.'],
+  delayed: ['सेहत के लिए जवाब बीच का है।', 'The answer on health is in between.'],
+  wait: ['सेहत के लिए योग कमज़ोर है।', 'The combination for health is weak.'],
 };
 const PRASHNA_TONE: Record<PrashnaReading['verdictLevel'], PlainTone> = {
   'strong-yes': 'good',
@@ -616,8 +594,14 @@ const PRASHNA_TONE: Record<PrashnaReading['verdictLevel'], PlainTone> = {
 };
 
 export function attachPrashnaPlain(r: PrashnaReading): PrashnaReading {
-  const known: Pair | undefined = PRASHNA_TEXT[r.topic.id]?.[r.verdictLevel];
-  r.plain = known ? make(PRASHNA_TONE[r.verdictLevel], known, NONE, r.topic.id === 'health' ? ['तकलीफ़ हो तो डॉक्टर को दिखाएँ; इस जवाब पर इलाज न रोकें।', 'If you are unwell, see a doctor; never stop treatment because of this.'] : NONE) : autoPlain(r);
+  const health = r.topic.id === 'health';
+  const [s, a] = [PRASHNA_SUBJECT[r.topic.id], PRASHNA_ANSWER[r.verdictLevel]];
+  r.plain = make(
+    PRASHNA_TONE[r.verdictLevel],
+    health ? HEALTH_ANSWER[r.verdictLevel] : [`${s[0]}: ${a[0]}`, `${s[1]} ${a[1]}`],
+    NONE,
+    health ? ['तकलीफ़ हो तो डॉक्टर को दिखाएँ; इस जवाब पर इलाज न रोकें।', 'If you are unwell, see a doctor; never stop treatment because of this.'] : NONE
+  );
   return r;
 }
 

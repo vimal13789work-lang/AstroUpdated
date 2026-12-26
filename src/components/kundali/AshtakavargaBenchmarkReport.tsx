@@ -323,6 +323,7 @@ export const AshtakavargaBenchmarkReport: React.FC = () => {
             >
               लग्न से (D1)
             </button>
+            {!isHidden('av-moon') && (
             <button
               type="button"
               onClick={() => {
@@ -337,6 +338,7 @@ export const AshtakavargaBenchmarkReport: React.FC = () => {
             >
               चन्द्र राशि से
             </button>
+            )}
           </div>
         </div>
       </header>
@@ -620,38 +622,15 @@ export const AshtakavargaBenchmarkReport: React.FC = () => {
             </>
           )}
 
-          {/* Plain-Language Meaning & Daily-Life Implementation for Selected House */}
-          {(() => {
-            const activeHouseNumber =
-              perspective === 'moon'
-                ? selectedChandraHouse.chandraHouseNumber
-                : selectedLagnaHouse.houseNumber;
-            const activeSavVal =
-              perspective === 'moon'
-                ? selectedChandraHouse.savBindus
-                : selectedLagnaHouse.savBindus;
-            const houseGuide = getAshtakavargaHouseGuide(
-              activeHouseNumber,
-              activeSavVal
-            );
-            return (
-              <div className="rounded border border-light-tertiary/30 dark:border-dark-tertiary/30 bg-light-tertiary/6 dark:bg-dark-tertiary/10 p-3 flex flex-col gap-1 text-body-sm">
-                <span className="font-title text-title-sm text-light-tertiary dark:text-dark-tertiary">
-                  इस भाव का मतलब
-                </span>
-                <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-                  {houseGuide.plainMeaningHi}
-                </p>
-              </div>
-            );
-          })()}
-
           {/* Classical Wealth Balance (11th vs 12th) */}
           <p className="font-body text-body-sm text-light-tertiary dark:text-dark-tertiary pt-gutter-xs border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
             {perspective === 'moon'
               ? moonAnalysis.overallMoonSummaryHi
               : ashtakavargaReport.incomeVsExpenseHi}
           </p>
+          {perspective === 'lagna' && (
+            <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">{ashtakavargaReport.moonBestHi}</p>
+          )}
         </div>
 
         {/* Right 5 cols: Local Ashtakavarga Gochar Check-in Card */}

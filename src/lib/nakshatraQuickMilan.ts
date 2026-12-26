@@ -1429,39 +1429,17 @@ function calculateNakshatraQuickMilanCore(
   let verdictSummaryHi: string;
   let verdictSummaryEn: string;
 
-  if (totalObtained >= 28 && activeHighCount === 0) {
-    verdictLevel = 'ati-uttam';
-    verdictTitleHi = 'अति उत्तम नक्षत्र मिलान';
-    verdictTitleEn = 'Exceptional Nakshatra Match';
-    verdictSummaryHi = `${totalObtained}/३६ गुण प्राप्त हैं और कोई प्रबल सक्रिय दोष नहीं है। नक्षत्र व राशि स्तर पर अत्यंत शुभ सामंजस्य है।`;
-    verdictSummaryEn = `${totalObtained}/36 Gunas with zero active high-severity doshas — highly auspicious alignment across Nakshatra and Rashi dimensions.`;
-  } else if (totalObtained >= 22 && activeHighCount <= 1) {
-    verdictLevel = 'uttam';
-    verdictTitleHi = 'उत्तम मिलान';
-    verdictTitleEn = 'Strong Compatibility';
-    verdictSummaryHi = `${totalObtained}/३६ गुण प्राप्त हैं।${
-      activeHighCount === 0
-        ? ' प्रमुख अष्टकूट दोष शांत या अनुपस्थित हैं।'
-        : ' नीचे दर्शाये गए १ प्रमुख दोष और पूर्ण कुंडली बल का संज्ञान लें।'
-    }`;
-    verdictSummaryEn = `${totalObtained}/36 Gunas.${
-      activeHighCount === 0
-        ? ' Major Ashtakoota doshas are clear or cancelled via classical Parihar.'
-        : ' Review the flagged high-priority dosha below alongside full natal charts.'
-    }`;
-  } else if (totalObtained >= 18) {
-    verdictLevel = 'madhyam';
-    verdictTitleHi = 'मध्यम मिलान (दोष परीक्षण आवश्यक)';
-    verdictTitleEn = 'Moderate Match (Review Doshas)';
-    verdictSummaryHi = `${totalObtained}/३६ गुण न्यूनतम शास्त्रीय सीमा (१८) से ऊपर हैं, परंतु ${activeHighCount} प्रबल एवं ${activeModerateCount} मध्यम दोषों का परिहार व पूर्ण कुंडली परीक्षण आवश्यक है।`;
-    verdictSummaryEn = `${totalObtained}/36 Gunas meets the 18-point baseline, with ${activeHighCount} high and ${activeModerateCount} moderate dosha points to inspect closely.`;
-  } else {
-    verdictLevel = 'vicharniya';
-    verdictTitleHi = 'विचारणीय मिलान (१८ से कम गुण)';
-    verdictTitleEn = 'Challenging Match (< 18 Gunas)';
-    verdictSummaryHi = `${totalObtained}/३६ गुण पारंपरिक १८-गुण सीमा से कम हैं। केवल नक्षत्र के स्थान पर पूर्ण जन्मकुंडली (सप्तमेश, गुरु, शुक्र व नवांश) का विस्तृत विश्लेषण अनिवार्य है।`;
-    verdictSummaryEn = `${totalObtained}/36 Gunas falls below the traditional 18-point threshold. Full birth-chart evaluation (7th lord, Jupiter, Venus, D9) is strongly advised.`;
-  }
+  // वही सीमाएँ जो ashtakootaMilan.ts में; प्रबल दोष हो तो एक दर्जा नीचे (ऐप का नियम)
+  const rank = totalObtained > 30 ? 3 : totalObtained > 20 ? 2 : totalObtained >= 18 ? 1 : 0;
+  verdictLevel = (['vicharniya', 'madhyam', 'uttam', 'ati-uttam'] as const)[rank > 1 && activeHighCount > 0 ? rank - 1 : rank];
+  [verdictTitleHi, verdictTitleEn] = {
+    'ati-uttam': ['अति उत्तम मिलान', 'Excellent match'],
+    uttam: ['उत्तम मिलान', 'Good match'],
+    madhyam: ['विवाह योग्य, दोष देखें', 'Acceptable, check the doshas'],
+    vicharniya: ['18 से कम गुण', 'Below 18 points'],
+  }[verdictLevel];
+  verdictSummaryHi = `36 में से ${totalObtained} गुण मिले। सक्रिय दोष: ${activeHighCount} बड़े, ${activeModerateCount} मध्यम। 18 से 20 विवाह योग्य और 20 से ऊपर उत्तम माना गया है (मुहूर्त चिन्तामणि की टीका)।`;
+  verdictSummaryEn = `${totalObtained} of 36 points. Active doshas: ${activeHighCount} major, ${activeModerateCount} medium. 18 to 20 is acceptable and above 20 is good (commentary on Muhurta Chintamani).`;
 
   let overallRisk: 'clear' | 'mitigated' | 'caution' | 'high-attention';
   let headlineHi: string;

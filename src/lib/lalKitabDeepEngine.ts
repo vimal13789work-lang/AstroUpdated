@@ -16,8 +16,9 @@
  * - Universal Layman Narration Builders for Planets, Houses, Dashas, Transits & Today's Panchang
  */
 
-import { LK_ASPECTS, LK_HOUSE_WAKER, LK_MASNUI, LK_RINS, lkHouseResult, lkHouseVerdict, lkRinCause, lkSleepCause, lkTeva } from './lalKitabRules';
+import { RIN_BOOK, RIN_CLEAR, LK_ASPECTS, LK_HOUSE_WAKER, LK_MASNUI, LK_RINS, lkHouseResult, lkHouseVerdict, lkRinCause, lkSleepCause, lkTeva } from './lalKitabRules';
 import type { AshtakavargaReport } from './ashtakavarga';
+import { LK_OWN } from './lalKitabAnalysis';
 import {
   buildLalKitabAndEasternReport,
   type LalKitabAndEasternReport,
@@ -893,52 +894,16 @@ function buildExtended9Rins(
   kundali: KundaliData,
   baseReport: LalKitabAndEasternReport
 ): ExtendedLalKitabRin[] {
-  const baseEnNames: Record<string, { en: string; lifeEn: string; goodEn: string; badEn: string; remEn: string }> = {
-    'pitra-rin': {
-      en: 'Pitra Rin (Ancestral & Lineage Debt)',
-      lifeEn: 'Shows whether family traditions and elder blessings flow smoothly or face sudden last-minute hurdles.',
-      goodEn: 'Ancestral goodwill and elders’ advice protect your reputation naturally.',
-      badEn: 'Last-minute delays in important work or family property disputes.',
-      remEn: 'Collect equal small coins from all family members and donate to a temple or feed elders on Amavasya.',
-    },
-    'matri-rin': {
-      en: 'Matri Rin (Mother & Home Peace Debt)',
-      lifeEn: 'Reflects emotional comfort at home, mother’s wellbeing, and inner peace.',
-      goodEn: 'Home feels peaceful and nurturing; emotional recovery is quick.',
-      badEn: 'Restlessness at home, property delays, or worry regarding mother’s comfort.',
-      remEn: 'Collect equal silver/coins from family members and immerse in flowing water or offer sweets to mother with gratitude.',
-    },
-    'swayam-rin': {
-      en: 'Swayam Rin (Self-Discipline & Wisdom Debt)',
-      lifeEn: 'Measures how well your own past choices support current education, creativity, and judgment.',
-      goodEn: 'Clear thinking and steady self-reliance lead to reliable growth.',
-      badEn: 'Hasty risks or breaking personal promises create avoidable setbacks.',
-      remEn: 'Host or contribute to Sattvic food charity (Anna-Daan) with family participation and write a clear morning promise.',
-    },
-    'stri-rin': {
-      en: 'Stri Rin (Spouse & Griha-Lakshmi Debt)',
-      lifeEn: 'Governs warmth in marriage, respect for women at home, and household prosperity.',
-      goodEn: 'Spouse harmony and steady household abundance stay protected.',
-      badEn: 'Tension on auspicious family occasions or prosperity feeling stalled.',
-      remEn: 'Respect all women in the family, donate green fodder to a Gaushala on Fridays, and gift something sweet to your spouse.',
-    },
-    'sambandhi-rin': {
-      en: 'Sambandhi Rin (Relatives & Siblings Debt)',
-      lifeEn: 'Reflects reliability of siblings, extended relatives, and close teammates.',
-      goodEn: 'Siblings and friends stand by you reliably in times of need.',
-      badEn: 'Misunderstandings with relatives or lack of support during crucial milestones.',
-      remEn: 'Collect equal small contributions from family and donate medicine or warm blankets to a charitable clinic.',
-    },
+  const baseEn: Record<string, { en: string; lifeEn: string }> = {
+    'pitra-rin': { en: 'Pitra Rin (Ancestral Debt)', lifeEn: 'Linked with changing the family priest or harming a shrine or peepal.' },
+    'matri-rin': { en: 'Matri Rin (Mother’s Debt)', lifeEn: 'Linked with turning out or hurting one’s mother.' },
+    'swayam-rin': { en: 'Swayam Rin (Own Debt)', lifeEn: 'Linked with unbelief and contempt for old customs.' },
+    'stri-rin': { en: 'Stri Rin (Wife’s Debt)', lifeEn: 'Linked with cruelty to a pregnant woman out of greed.' },
+    'sambandhi-rin': { en: 'Sambandhi Rin (Relatives’ Debt)', lifeEn: 'Linked with betraying a friend or burning someone’s crop or house.' },
   };
 
   const baseMapped: ExtendedLalKitabRin[] = baseReport.rins.map((r) => {
-    const meta = baseEnNames[r.id] ?? {
-      en: r.nameHi,
-      lifeEn: r.triggerDetailHi,
-      goodEn: r.goodIfClearHi,
-      badEn: r.badIfPresentHi,
-      remEn: r.homeRemedyHi,
-    };
+    const meta = baseEn[r.id];
     return {
       id: r.id,
       nameEn: meta.en,
@@ -950,11 +915,11 @@ function buildExtended9Rins(
       triggerHi: r.triggerDetailHi,
       lifeImpactEn: meta.lifeEn,
       lifeImpactHi: r.behaviourSignHi,
-      goodIfClearEn: meta.goodEn,
+      goodIfClearEn: RIN_CLEAR[1],
       goodIfClearHi: r.goodIfClearHi,
-      badIfPresentEn: meta.badEn,
+      badIfPresentEn: RIN_BOOK[r.id].badEn,
       badIfPresentHi: r.badIfPresentHi,
-      remedyEn: meta.remEn,
+      remedyEn: RIN_BOOK[r.id].remedyEn,
       remedyHi: r.homeRemedyHi,
     };
   });
@@ -972,12 +937,12 @@ function buildExtended9Rins(
       triggerHi: present ? `${cause.map((c) => `${PLANET_NAMES_HI[c.key]} (भाव ${c.house})`).join(', ')} ने ${m.planetHi} की जड़ वाला खाना घेरा है।` : `${m.planetHi} की जड़ साफ़ है, यह ऋण नहीं बनता।`,
       lifeImpactEn: m.lifeEn,
       lifeImpactHi: m.lifeHi,
-      goodIfClearEn: 'No family debt of this kind is indicated.',
-      goodIfClearHi: 'इस तरह का कोई पुराना ऋण नहीं दिखता।',
-      badIfPresentEn: 'The book links it with trouble that repeats in a family. The same planet should also be weak in the charts of other relatives.',
-      badIfPresentHi: 'किताब इसे परिवार में बार-बार आने वाली परेशानी से जोड़ती है; यही ग्रह दूसरे रिश्तेदारों की कुंडली में भी कमज़ोर मिलना चाहिए।',
-      remedyEn: 'All blood relatives give an equal share together in one act of charity.',
-      remedyHi: 'खून के सब रिश्तेदार बराबर हिस्सा डालकर मिलकर एक दान या सेवा करें।',
+      goodIfClearEn: RIN_CLEAR[1],
+      goodIfClearHi: RIN_CLEAR[0],
+      badIfPresentEn: RIN_BOOK[m.id].badEn,
+      badIfPresentHi: RIN_BOOK[m.id].badHi,
+      remedyEn: RIN_BOOK[m.id].remedyEn,
+      remedyHi: RIN_BOOK[m.id].remedyHi,
     };
   });
 
@@ -1221,12 +1186,14 @@ export function buildLalKitabDeepSuite(
   kundali: KundaliData,
   ashtakavargaReport: AshtakavargaReport,
   referenceDate: Date = new Date(),
-  overrideAge?: number
+  overrideAge?: number,
+  own: boolean = LK_OWN
 ): LalKitabDeepSuiteReport {
   const baseReport = buildLalKitabAndEasternReport(
     kundali,
     ashtakavargaReport,
-    kundali.birthDateStr
+    kundali.birthDateStr,
+    own
   );
   const runningAge = overrideAge ?? computeRunningAge(kundali.birthDateStr, referenceDate);
   const nekCount = baseReport.goodPlanets.length;
@@ -1275,7 +1242,7 @@ export function buildLalKitabDeepSuite(
     precautionHi: `अपने नेक ग्रह ${strongestLk.planet.nameHi} की वस्तुएँ (${strongSpec.itemsHi}) दान न करें और ${primaryFocusLk.planet.nameHi} से जुड़ी मुफ़्त वस्तुएँ न लें।`,
   };
 
-  return {
+  const suite: LalKitabDeepSuiteReport = {
     baseReport,
     runningAge,
     nekCount,
@@ -1295,13 +1262,78 @@ export function buildLalKitabDeepSuite(
     homeAuditItems,
     overallLaymanVerdict,
   };
+  return own ? suite : bookOnlySuite(suite);
+}
+
+/** ऐप के अपने शब्द हटाता है; जो बचता है वह लाल किताब 1941/1952 और "असली प्राचीन लाल किताब" से है */
+function bookOnlySuite(s: LalKitabDeepSuiteReport): LalKitabDeepSuiteReport {
+  const TEVA: Record<string, { meaningHi: string; meaningEn: string; remedyHi: string; remedyEn: string }> = {
+    'andha-teva': {
+      meaningHi: 'दसवें भाव में आपस में लड़ने वाले ग्रह हैं; सब ग्रह अंधे की तरह असर देते हैं। फ़ैसला चन्द्र की हालत से होता है (लाल किताब 1952)।',
+      meaningEn: 'Planets that fight each other sit in the 10th; all planets then act as if blind. The Moon’s state decides (Lal Kitab 1952).',
+      remedyHi: 'दृष्टिहीन लोगों को एक साथ मुफ़्त भोजन कराएँ; नक़द पैसा न दें।',
+      remedyEn: 'Feed blind people together free of cost; do not give cash.',
+    },
+    'ardh-andha-teva': {
+      meaningHi: 'चौथे में सूर्य और सातवें में शनि: ऐसे ग्रह जो दिन में देखें और रात में नहीं (लाल किताब 1952)।',
+      meaningEn: 'Sun in the 4th and Saturn in the 7th: planets that see by day but not by night (Lal Kitab 1952).',
+      remedyHi: '', remedyEn: '',
+    },
+  };
+  return {
+    ...s,
+    varshaphalShifts: s.varshaphalShifts.map((v) => {
+      const fal = lkHouseResult(v.planet.key, v.annualHouse);
+      const care = v.annualVerdict === 'challenging';
+      return { ...v, goodHi: care ? '' : fal.hi, goodEn: care ? '' : fal.en, badHi: care ? fal.hi : '', badEn: care ? fal.en : '' };
+    }),
+    tevaTypes: s.tevaTypes.filter((x) => x.id !== 'bhagya-axis').map((x) => ({
+      ...x,
+      goodHi: '', goodEn: '', badHi: '', badEn: '',
+      meaningHi: !x.active ? 'यह टेवा नहीं बनता।' : TEVA[x.id]?.meaningHi ?? x.meaningHi,
+      meaningEn: !x.active ? 'This type is not formed.' : TEVA[x.id]?.meaningEn ?? x.meaningEn,
+      remedyHi: x.active ? TEVA[x.id]?.remedyHi ?? '' : '',
+      remedyEn: x.active ? TEVA[x.id]?.remedyEn ?? '' : '',
+    })),
+    sleepingPlanets: s.sleepingPlanets.map((x) => {
+      const waker = (Object.keys(PLANET_NAMES_HI) as PlanetKey[]).find((k) => PLANET_NAMES_HI[k] === x.activatorPlanetHi);
+      return {
+        ...x,
+        reasonHi: x.isSleeping ? x.reasonHi : `${x.planet.nameHi} भाव ${x.planet.house} में जागा हुआ है।`,
+        reasonEn: x.isSleeping ? x.reasonEn : `${PLANET_NAMES_EN[x.planet.key]} is awake in House ${x.planet.house}.`,
+        awakeningUpaayHi: x.isSleeping && waker ? LAL_KITAB_PLANET_SHORT[waker].lkRemedyHi : '',
+        awakeningUpaayEn: x.isSleeping && waker ? LAL_KITAB_PLANET_SHORT[waker].lkRemedyEn : '',
+      };
+    }),
+    cycle35Years: s.cycle35Years.map((c) => ({ ...c, goodHi: '', goodEn: '', badHi: '', badEn: '' })),
+    activeCycle35: { ...s.activeCycle35, goodHi: '', goodEn: '', badHi: '', badEn: '' },
+    specialDrishtis: s.specialDrishtis.map((d) => ({
+      ...d, relation: 'mixed' as const,
+      laymanEffectHi: `भाव ${d.fromHouse} के ग्रह (${d.fromPlanetsHi}) भाव ${d.toHouse} को देखते हैं${d.toPlanetsHi === 'रिक्त भाव' ? ', जो खाली है' : `, जहाँ ${d.toPlanetsHi} है`}।`,
+      laymanEffectEn: `The planets of House ${d.fromHouse} (${d.fromPlanetsEn}) see House ${d.toHouse}${d.toPlanetsEn === 'Open House' ? ', which is empty' : `, where ${d.toPlanetsEn} sits`}.`,
+      remedyHi: '', remedyEn: '',
+    })),
+    donationCautions: s.donationCautions.map((d) => ({
+      ...d,
+      whyHi: d.status === 'do-not-donate' ? 'नेक ग्रह की चीज़ देने से उसका बल घटता है।' : d.status === 'safe-to-donate' ? 'जो ग्रह मंदा फल दे, उसकी चीज़ का दान बचाव है (लाल किताब 1952)।' : '',
+      whyEn: d.status === 'do-not-donate' ? 'Giving away a good planet’s items lowers its strength.' : d.status === 'safe-to-donate' ? 'Donating the items of a planet that gives bad results is protection (Lal Kitab 1952).' : '',
+    })).filter((d) => d.status !== 'do-not-accept-free'),
+    homeAuditItems: [],
+    overallLaymanVerdict: {
+      ...s.overallLaymanVerdict,
+      lalKitabAnalysisHi: `${s.activeExtendedRinCount} ऋण बनते हैं और ${s.sleepingPlanets.filter((x) => x.isSleeping).length} ग्रह सोए हुए हैं।`,
+      lalKitabAnalysisEn: `${s.activeExtendedRinCount} debts are formed and ${s.sleepingPlanets.filter((x) => x.isSleeping).length} planets are asleep.`,
+      precautionHi: undefined, precautionEn: undefined,
+    },
+  };
 }
 
 /**
  * Builds a complete Layman Good / Bad / Everyday Fix / Lal Kitab Verdict for any single planet
  */
 export function buildPlanetLaymanVerdict(
-  evalItem: LalKitabPlanetEvaluation
+  evalItem: LalKitabPlanetEvaluation,
+  own: boolean = LK_OWN
 ): LaymanVerdictBundle {
   const p = evalItem.planet;
   const spec = LAL_KITAB_PLANET_SHORT[p.key];
@@ -1310,7 +1342,7 @@ export function buildPlanetLaymanVerdict(
   const goodPct = evalItem.verdict === 'good' ? 82 : evalItem.verdict === 'mixed' ? 58 : 34;
   const inHouse = lkHouseResult(p.key, p.house);
 
-  return {
+  const full: LaymanVerdictBundle = {
     titleEn: `${PLANET_NAMES_EN[p.key]} in House ${p.house} (${domainEn})`,
     titleHi: `${p.nameHi} — भाव ${p.house} (${domainHi})`,
     subtitleEn: `Pakka Ghar: ${spec.pakkaHouseEn} · ${evalItem.verdict === 'good' ? 'Nek (Benefic)' : evalItem.verdict === 'challenging' ? 'Needs Care' : 'Balanced'}`,
@@ -1333,6 +1365,13 @@ export function buildPlanetLaymanVerdict(
       ? `Avoid donating ${spec.itemsEn} since ${PLANET_NAMES_EN[p.key]} is already helping you.`
       : `Avoid taking free ${spec.itemsEn} and follow the daytime-only Lal Kitab rule.`,
     precautionHi: evalItem.precautionsHi[0] ?? `दिन के समय उपाय करें और ${spec.itemsHi} मुफ़्त न लें।`,
+  };
+  if (own) return full;
+  return {
+    ...full,
+    goodEn: '', goodHi: '', badEn: '', badHi: '', laymanRemedyEn: '', laymanRemedyHi: '', precautionEn: undefined, precautionHi: undefined,
+    lalKitabAnalysisEn: `Pakka Ghar: ${spec.pakkaHouseEn.replace(/\s*\(.*\)/, '')}.`,
+    lalKitabRemedyHi: inHouse.remedyHi || spec.lkRemedyHi,
   };
 }
 

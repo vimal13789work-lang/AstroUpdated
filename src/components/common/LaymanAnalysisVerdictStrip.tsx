@@ -106,7 +106,7 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
             `${isEn ? 'Lal Kitab Remedy' : 'लाल किताब उपाय'}: ${isEn ? bundle.lalKitabRemedyEn : bundle.lalKitabRemedyHi}`,
           ]
         : []),
-    ];
+    ].filter((l) => !/: $/.test(l));
     if (bundle.precautionEn || bundle.precautionHi) {
       lines.push(
         `${isEn ? 'Precaution' : 'विशेष सावधानी'}: ${isEn ? bundle.precautionEn : bundle.precautionHi}`
@@ -195,6 +195,7 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
 
       {/* 4-Pillar Grid: Good · Bad/Watch-Out · Layman Everyday Remedy · Lal Kitab Analysis & Upaay */}
       <div className={`grid grid-cols-1 ${compact ? 'md:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-4'} gap-3 text-xs`}>
+        {(isEn ? bundle.goodEn : bundle.goodHi) && (
         <div className="rounded-xl border border-emerald-200/90 dark:border-emerald-800/60 bg-gradient-to-br from-emerald-50/90 to-teal-50/70 dark:from-emerald-950/40 dark:to-teal-950/30 p-3 flex flex-col gap-1.5">
           <span className="font-bold text-emerald-700 dark:text-emerald-300">
             ● {isEn ? 'Good / What Helps You' : 'शुभ / अच्छा प्रभाव'}
@@ -203,7 +204,9 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
             {isEn ? bundle.goodEn : bundle.goodHi}
           </p>
         </div>
+        )}
 
+        {(isEn ? bundle.badEn : bundle.badHi) && (
         <div className="rounded-xl border border-rose-200/90 dark:border-rose-800/60 bg-gradient-to-br from-rose-50/90 to-pink-50/70 dark:from-rose-950/40 dark:to-pink-950/30 p-3 flex flex-col gap-1.5">
           <span className="font-bold text-rose-700 dark:text-rose-300">
             ▲ {isEn ? 'Bad / Watch-Out' : 'कमजोर / सावधानी पक्ष'}
@@ -212,7 +215,9 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
             {isEn ? bundle.badEn : bundle.badHi}
           </p>
         </div>
+        )}
 
+        {(isEn ? bundle.laymanRemedyEn : bundle.laymanRemedyHi) && (
         <div className="rounded-xl border border-indigo-200/90 dark:border-indigo-800/60 bg-gradient-to-br from-indigo-50/90 to-sky-50/70 dark:from-indigo-950/40 dark:to-sky-950/30 p-3 flex flex-col gap-1.5">
           <span className="font-bold text-indigo-700 dark:text-indigo-300">
             ✦ {isEn ? 'Simple Layman Remedy' : 'सरल व्यावहारिक उपाय'}
@@ -221,6 +226,7 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
             {isEn ? bundle.laymanRemedyEn : bundle.laymanRemedyHi}
           </p>
         </div>
+        )}
 
         {bundle.lalKitabRemedyHi && (
         <div className="rounded-xl border border-amber-200/90 dark:border-amber-800/60 bg-gradient-to-br from-amber-50/95 to-orange-50/75 dark:from-amber-950/40 dark:to-orange-950/30 p-3 flex flex-col gap-1.5">

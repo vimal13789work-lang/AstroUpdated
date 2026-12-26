@@ -1,10 +1,14 @@
-import { LK_PAKKA, LK_RINS, lkHouseResult, lkHouseVerdict, lkRinCause } from './lalKitabRules';
+import { isHidden } from '../data/unverifiedFeatures';
+import { RIN_BOOK, RIN_CLEAR, LK_PAKKA, LK_RINS, lkHouseResult, lkHouseVerdict, lkRinCause } from './lalKitabRules';
 import {
   KundaliData,
   KundaliPlanetPosition,
   PlanetKey,
 } from './vedicKundali';
 import { AshtakavargaPlanetKey, AshtakavargaReport } from './ashtakavarga';
+
+/** true हो तो ऐप की अपनी लिखी सलाह भी (सिर्फ़ "अनवेरिफ़ाइड" पॉपअप में) */
+export const LK_OWN = !isHidden('lk-own');
 
 export type LalKitabVerdict = 'good' | 'mixed' | 'challenging';
 
@@ -394,70 +398,50 @@ function evaluateLalKitabRins(kundali: KundaliData): LalKitabRinEvaluation[] {
       nameHi: 'पितृ ऋण (पूर्वज व कुल-परंपरा ऋण)',
       present: pitraPresent,
       triggerDetailHi: pitraPresent ? because(pitraTriggers, 'गुरु') : 'गुरु की जड़ साफ़ है, पितृ ऋण नहीं बनता।',
-      goodIfClearHi:
-        'कुल-परंपरा, बुजुर्गों के आशीर्वाद और परिवार के नैतिक आधार से सहज सुरक्षा प्राप्त रहती है।',
-      badIfPresentHi:
-        'बनते कार्यों में अंतिम क्षण पर अड़चन, मान-सम्मान में अनावश्यक संदेह या पारिवारिक संपत्ति में विलंब आ सकता है।',
-      behaviourSignHi:
-        'बड़ों की परंपरागत सलाह के प्रति अधीरता या घर में बुजुर्गों के साथ संवाद कम होना।',
-      homeRemedyHi:
-        'परिवार के सभी सदस्यों से बराबर-बराबर धन एकत्र कर मंदिर में अन्न/पीपल सेवा में अर्पित करें और अमावस्या को पूर्वजों के निमित्त अन्नदान करें।',
+      goodIfClearHi: RIN_CLEAR[0],
+      badIfPresentHi: RIN_BOOK['pitra-rin'].badHi,
+      behaviourSignHi: 'कुल पुरोहित बदलने या धर्मस्थान और पीपल को नुकसान पहुँचाने से जुड़ा माना गया है।',
+      homeRemedyHi: RIN_BOOK['pitra-rin'].remedyHi,
     },
     {
       id: 'matri-rin',
       nameHi: 'मातृ ऋण (माता व गृह-शांति ऋण)',
       present: matriPresent,
       triggerDetailHi: matriPresent ? because(matriTriggers, 'चन्द्र') : 'चन्द्र की जड़ (भाव 4) साफ़ है, मातृ ऋण नहीं बनता।',
-      goodIfClearHi:
-        'माता का स्नेह, गृह-सुख और मानसिक शांति स्वाभाविक रूप से सहयोगी बनी रहती है।',
-      badIfPresentHi:
-        'घर बदलने पर असुविधा, मानसिक अशांति या माता के स्वास्थ्य/सुख को लेकर चिंता बढ़ सकती है।',
-      behaviourSignHi:
-        'घर के भीतर छोटी बातों पर बेचैनी या माता के प्रति कृतज्ञता व्यक्त न कर पाना।',
-      homeRemedyHi:
-        'परिवार के सदस्यों से बराबर चाँदी/सिक्के एकत्र कर एक ही दिन बहते जल में प्रवाहित करें या माता के हाथों से मीठा ग्रहण कर आशीर्वाद लें।',
+      goodIfClearHi: RIN_CLEAR[0],
+      badIfPresentHi: RIN_BOOK['matri-rin'].badHi,
+      behaviourSignHi: 'माता को घर से अलग या दुखी करने से जुड़ा माना गया है।',
+      homeRemedyHi: RIN_BOOK['matri-rin'].remedyHi,
     },
     {
       id: 'swayam-rin',
       nameHi: 'स्वयं का ऋण (स्वावलंबन व विवेक ऋण)',
       present: selfPresent,
       triggerDetailHi: selfPresent ? because(selfTriggers, 'सूर्य') : 'सूर्य की जड़ (भाव 5) साफ़ है, स्वयं का ऋण नहीं बनता।',
-      goodIfClearHi:
-        'व्यक्तिगत निर्णयों, शिक्षा और रचनात्मक योजनाओं में स्पष्ट दिशा बनी रहती है।',
-      badIfPresentHi:
-        'अपनी ही जल्दबाज़ी या पुराने नियमों की अनदेखी से शिक्षा, निवेश या प्रतिष्ठा में अनावश्यक बाधा आ सकती है।',
-      behaviourSignHi:
-        'बिना पूर्ण तैयारी जोखिम उठाना या स्वयं से किए गए अनुशासन के वादे तोड़ देना।',
-      homeRemedyHi:
-        'परिवार के सदस्यों के सहयोग से यज्ञ/सात्त्विक अन्न-सेवा कराएँ और प्रतिदिन प्रातः अपने कार्य का स्पष्ट संकल्प लिखें।',
+      goodIfClearHi: RIN_CLEAR[0],
+      badIfPresentHi: RIN_BOOK['swayam-rin'].badHi,
+      behaviourSignHi: 'नास्तिकता और पुरानी रस्मों के अपमान से जुड़ा माना गया है।',
+      homeRemedyHi: RIN_BOOK['swayam-rin'].remedyHi,
     },
     {
       id: 'stri-rin',
       nameHi: 'स्त्री ऋण (दांपत्य व गृह-लक्ष्मी ऋण)',
       present: striPresent,
       triggerDetailHi: striPresent ? because(striTriggers, 'शुक्र') : 'शुक्र की जड़ (भाव 2, 7) साफ़ है, स्त्री ऋण नहीं बनता।',
-      goodIfClearHi:
-        'दांपत्य सौहार्द, परिवार की महिलाओं का सम्मान और गृह-लक्ष्मी की कृपा स्थिर रहती है।',
-      badIfPresentHi:
-        'मांगलिक अवसरों पर तनाव, वैवाहिक संवाद में दूरी या घर में समृद्धि रुकने जैसा अनुभव हो सकता है।',
-      behaviourSignHi:
-        'जीवनसाथी या घर की स्त्रियों के विचारों को अनसुना करना या संवाद में कठोरता।',
-      homeRemedyHi:
-        'खून के सब रिश्तेदार बराबर हिस्सा डालकर सौ गायों को चारा खिलाएँ।',
+      goodIfClearHi: RIN_CLEAR[0],
+      badIfPresentHi: RIN_BOOK['stri-rin'].badHi,
+      behaviourSignHi: 'लालच में किसी गर्भवती स्त्री पर ज़ुल्म से जुड़ा माना गया है।',
+      homeRemedyHi: RIN_BOOK['stri-rin'].remedyHi,
     },
     {
       id: 'sambandhi-rin',
       nameHi: 'संबंधी ऋण (भाई-बंधु व मित्र ऋण)',
       present: relPresent,
       triggerDetailHi: relPresent ? because(relTriggers, 'मंगल') : 'मंगल की जड़ (भाव 1, 8) साफ़ है, संबंधी ऋण नहीं बनता।',
-      goodIfClearHi:
-        'भाई-बहनों, मित्रों और सहकर्मियों के साथ सहयोगपूर्ण व भरोसेमंद संबंध बने रहते हैं।',
-      badIfPresentHi:
-        'जरूरत के समय रिश्तेदारों से गलतफहमी या त्यौहारों के समय स्वास्थ्य/मनमुटाव संभव है।',
-      behaviourSignHi:
-        'छोटी पारिवारिक बातों को मन में रखकर संवाद बंद कर लेना।',
-      homeRemedyHi:
-        'खून के सब रिश्तेदार बराबर हिस्सा डालकर रोगियों के लिए दवा दान करें।',
+      goodIfClearHi: RIN_CLEAR[0],
+      badIfPresentHi: RIN_BOOK['sambandhi-rin'].badHi,
+      behaviourSignHi: 'मित्र से दगा या किसी की खेती और मकान जलाने से जुड़ा माना गया है।',
+      homeRemedyHi: RIN_BOOK['sambandhi-rin'].remedyHi,
     },
   ];
 }
@@ -739,7 +723,8 @@ function evaluateBirthChartHouses(
 export function buildLalKitabAndEasternReport(
   kundali: KundaliData,
   ashtakavargaReport: AshtakavargaReport,
-  birthDateStr: string
+  birthDateStr: string,
+  own: boolean = LK_OWN
 ): LalKitabAndEasternReport {
   const planets = evaluateLalKitabPlanets(kundali, ashtakavargaReport);
   const goodPlanets = planets.filter((p) => p.verdict === 'good');
@@ -751,6 +736,8 @@ export function buildLalKitabAndEasternReport(
 
   const overallBirthChartSummaryHi = `आपकी ${kundali.lagnaRashiNameHi} लग्न एवं ${kundali.avakahada.janmaRashiHi} राशि की जन्म कुंडली में लाल किताब के अनुसार ${goodPlanets.length} ग्रह नेक (शुभ) स्थिति में और ${challengingPlanets.length} ग्रह विशेष सुधार/उपाय श्रेणी में हैं। प्राच्य ज्योतिष का “${eastern.animalNameHi} · ${eastern.easternElementHi}” स्वभाव आपके वैदिक ${eastern.vedicTattvaHi} तत्व के साथ मिलकर व्यावहारिक कर्म और शांत घरेलू अनुशासन से श्रेष्ठ फल देता है।`;
 
+  if (!own) return bookOnlyBase({ planets, goodPlanets, challengingPlanets, rins, activeRinCount, eastern, birthChartHouses, overallBirthChartSummaryHi }, kundali);
+
   return {
     planets,
     goodPlanets,
@@ -760,5 +747,38 @@ export function buildLalKitabAndEasternReport(
     eastern,
     birthChartHouses,
     overallBirthChartSummaryHi,
+  };
+}
+
+/** ऐप के अपने शब्द हटाकर सिर्फ़ किताब का घर-फल और उपाय (108 खाने, lalKitabHouses.json) */
+function bookOnlyBase(r: LalKitabAndEasternReport, kundali: KundaliData): LalKitabAndEasternReport {
+  const planet = (e: LalKitabPlanetEvaluation): LalKitabPlanetEvaluation => {
+    const fal = lkHouseResult(e.planet.key, e.planet.house);
+    return {
+      ...e,
+      goodEffectsHi: [], badEffectsHi: [], behaviourTendencyHi: '', improvementActionHi: '', precautionsHi: [],
+      lalKitabHomeRemediesHi: fal.remedyHi ? [fal.remedyHi] : [],
+    };
+  };
+  const planets = r.planets.map(planet);
+  const birthChartHouses = r.birthChartHouses.map((h): BirthChartHouseReading => {
+    const here = planets.filter((e) => e.planet.house === h.houseNumber);
+    const tones = here.map((e) => e.verdict);
+    const verdict: LalKitabVerdict = tones.length && tones.every((v) => v === 'good') ? 'good' : tones.length && tones.every((v) => v === 'challenging') ? 'challenging' : 'mixed';
+    return {
+      ...h,
+      verdict,
+      verdictLabelHi: !here.length ? 'खाली' : verdict === 'good' ? 'नेक' : verdict === 'challenging' ? 'मंदा' : 'मिला-जुला',
+      goodSummaryHi: here.length ? here.map((e) => `${e.planet.nameHi}: ${lkHouseResult(e.planet.key, h.houseNumber).hi}`).join(' ') : 'इस भाव में कोई ग्रह नहीं है।',
+      badSummaryHi: '',
+      behaviourImprovementHi: '',
+      homeRemedyHi: here.flatMap((e) => e.lalKitabHomeRemediesHi.map((x) => `${e.planet.nameHi}: ${x}`)).join(' '),
+    };
+  });
+  const goodPlanets = planets.filter((e) => e.verdict === 'good');
+  const challengingPlanets = planets.filter((e) => e.verdict === 'challenging');
+  return {
+    ...r, planets, goodPlanets, challengingPlanets, birthChartHouses,
+    overallBirthChartSummaryHi: `${kundali.lagnaRashiNameHi} लग्न: ${goodPlanets.length} ग्रह नेक और ${challengingPlanets.length} मंदे घर में हैं।`,
   };
 }

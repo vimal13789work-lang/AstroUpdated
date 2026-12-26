@@ -802,33 +802,22 @@ function calculateAshtakootaMilanCore(
   let verdictLevel: MilanVerdictLevel;
   let verdictTitleHi: string;
   let verdictSummaryHi: string;
-  let guidanceHi: string;
 
-  if (totalObtained >= 28) {
-    verdictLevel = 'ati-uttam';
-    verdictTitleHi = 'अति उत्तम कुंडली मिलान';
-    verdictSummaryHi = `३६ में से ${totalObtained} गुणों का मिलान अत्यंत श्रेष्ठ है। मानसिक, भावनात्मक और पारिवारिक समृद्धि का प्रबल योग बन रहा है।`;
-    guidanceHi =
-      'अष्टकूट स्कोर अत्यंत शुभ है। यदि कोई आंशिक मंगल या नाड़ी संकेत हो तो केवल उसकी पुष्टि कर शुभ मुहूर्त में आगे बढ़ा जा सकता है।';
-  } else if (totalObtained >= 22) {
-    verdictLevel = 'uttam';
-    verdictTitleHi = 'उत्तम एवं शुभ मिलान';
-    verdictSummaryHi = `३६ में से ${totalObtained} गुण प्राप्त हुए हैं, जो सुखद, स्थायी और सहयोगी दांपत्य जीवन के लिए उत्तम माने जाते हैं।`;
-    guidanceHi =
-      'दोनों के बीच अधिकांश मुख्य कूट अनुकूल हैं। जिन १–२ क्षेत्रों में मध्यम अंक हैं, वहाँ आपसी समझ और संवाद से जीवन सहज रहेगा।';
+  // मुहूर्त चिन्तामणि, केदारदत्त जोशी की टीका, पृ. 358: 16 या कम ग्राह्य नहीं; 18-20 विवाह योग्य; 20 से 30 उत्तम; आगे और अच्छा
+  if (totalObtained > 20) {
+    verdictLevel = totalObtained > 30 ? 'ati-uttam' : 'uttam';
+    verdictTitleHi = totalObtained > 30 ? 'अति उत्तम मिलान' : 'उत्तम मिलान';
+    verdictSummaryHi = `36 में से ${totalObtained} गुण मिले। 20 से ऊपर का मेल उत्तम माना गया है, और गुण जितने ज़्यादा उतना अच्छा (मुहूर्त चिन्तामणि की टीका)।`;
   } else if (totalObtained >= 18) {
     verdictLevel = 'madhyam';
-    verdictTitleHi = 'मध्यम / स्वीकार्य मिलान';
-    verdictSummaryHi = `३६ में से ${totalObtained} गुण मिल रहे हैं, जो न्यूनतम शास्त्रीय सीमा (१८ गुण) के भीतर एक संतुलित व स्वीकार्य मिलान है।`;
-    guidanceHi =
-      'इस स्थिति में केवल गुण संख्या के साथ-साथ दोनों के सप्तम भाव, नवांश कुंडली (D9), दशा अवधि और मंगल स्थिति का भी अवलोकन करना हितकारी है।';
+    verdictTitleHi = 'विवाह योग्य मिलान';
+    verdictSummaryHi = `36 में से ${totalObtained} गुण मिले। 18 से 20 का मेल विवाह के योग्य माना गया है (मुहूर्त चिन्तामणि की टीका)।`;
   } else {
     verdictLevel = 'vicharniya';
-    verdictTitleHi = 'सामान्य से कम · विशेष विचारणीय';
-    verdictSummaryHi = `३६ में से ${totalObtained} गुण प्राप्त हुए हैं जो पारंपरिक १८ गुणों की सीमा से कम हैं।`;
-    guidanceHi =
-      'केवल अष्टकूट के अतिरिक्त दोनों की संपूर्ण लग्न कुंडली, नवांश (D9) और ग्रह मैत्री का अनुभवी ज्योतिषी से विस्तृत मिलान कराना अनुशंसित है।';
+    verdictTitleHi = '18 से कम गुण';
+    verdictSummaryHi = `36 में से ${totalObtained} गुण मिले। ${totalObtained <= 16 ? '16 या उससे कम का मेल ग्राह्य नहीं माना गया' : 'विवाह के योग्य मेल 18 से शुरू होता है'} (मुहूर्त चिन्तामणि की टीका)।`;
   }
+  const guidanceHi = '';
 
   // Strengths & Watch Points
   const strengthsHi: string[] = [];

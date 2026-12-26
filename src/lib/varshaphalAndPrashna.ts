@@ -1,3 +1,4 @@
+import { prashnaRuling, type PrashnaLevel, type PrashnaRuling } from './prashnaTantra';
 import { cityAtUtc, tzOffsetAtLocal } from './cityTime';
 import { attachPrashnaPlain, attachVarshaphalPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
@@ -647,7 +648,10 @@ export const EASY_PRASHNA_TOPICS: { id: PrashnaTopicId; hi: string; en: string }
   { id: 'general', hi: 'कुछ और', en: 'Other' },
 ];
 
-// जल्दी से देर तक
+/** "कब तक": ग्रंथ सिर्फ़ जल्दी या देर बताता है (प्रश्नतन्त्र 2.10-11), दिनों की गिनती नहीं */
+export const prashnaSpeed = (r: PrashnaReading, isEn: boolean): string => (r.ruling.speed ? r.ruling.speed[isEn ? 1 : 0] : '');
+
+/* ऐप की अपनी गिनती, सिर्फ़ "अनवेरिफ़ाइड" पॉपअप में */
 const PRASHNA_TIME_STEPS: [string, string][] = [
   ['3 से 7 दिन', '3 to 7 days'],
   ['1 से 2 हफ़्ते', '1 to 2 weeks'],
@@ -677,12 +681,7 @@ function prashnaTimeStep(
   return slow(lagnaIdx) + slow(karyesh.rashiIndex) + ((karyesh.house - 1) % 3) + Math.min(2, Math.floor(toNextAspect / 10));
 }
 
-/** सिंपल मोड का "कब तक" */
-export function easyPrashnaTiming(r: PrashnaReading, isEn: boolean): string {
-  const [hi, en] = PRASHNA_TIME_STEPS[prashnaTimeStep(r.prashnaKundali.lagnaRashiIndex, r.karyesh, r.moon, r.lagnesh)];
-  if (r.verdictLevel === 'wait') return isEn ? `Things may change in about ${en}.` : `लगभग ${hi} में हालात बदल सकते हैं।`;
-  return isEn ? `In about ${en}.` : `लगभग ${hi} में।`;
-}
+export const ownPrashnaDays = (r: PrashnaReading): [string, string] => PRASHNA_TIME_STEPS[prashnaTimeStep(r.prashnaKundali.lagnaRashiIndex, r.karyesh, r.moon, r.lagnesh)];
 
 export interface PrashnaReading {
   /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
@@ -694,17 +693,12 @@ export interface PrashnaReading {
   topic: PrashnaTopicMeta;
   questionText: string;
   prashnaKundali: KundaliData;
-  lagnaModalityHi: 'चर राशि (शीघ्र परिणाम)' | 'स्थिर राशि (स्थायी व क्रमिक)' | 'द्विस्वभाव राशि (परिवर्तनशील व संवाद से सिद्धि)';
   lagnesh: KundaliPlanetPosition;
   karyesh: KundaliPlanetPosition;
   moon: KundaliPlanetPosition;
-  verdictScore: number; // 0..100
-  verdictLevel: 'strong-yes' | 'yes-effort' | 'delayed' | 'wait';
-  verdictTitleHi: string;
-  verdictSummaryHi: string;
-  timingEstimateHi: string;
-  factorsHi: string[];
-  adviceHi: string;
+  verdictLevel: PrashnaLevel;
+  /** नियम, श्लोक सहित (prashnaTantra.ts) */
+  ruling: PrashnaRuling;
 }
 
 function calculatePrashnaKundaliCore(params: {
@@ -777,125 +771,7 @@ function calculatePrashnaKundaliCore(params: {
   const lagnesh = prashnaKundali.planets.find((p) => p.key === lagneshKey)!;
   const karyesh = prashnaKundali.planets.find((p) => p.key === karyeshKey)!;
   const moon = prashnaKundali.planets.find((p) => p.key === 'moon')!;
-  const jupiter = prashnaKundali.planets.find((p) => p.key === 'jupiter')!;
-
-  const modalityRem = lagnaIdx % 3;
-  const lagnaModalityHi =
-    modalityRem === 0
-      ? 'चर राशि (शीघ्र परिणाम)'
-      : modalityRem === 1
-      ? 'स्थिर राशि (स्थायी व क्रमिक)'
-      : 'द्विस्वभाव राशि (परिवर्तनशील व संवाद से सिद्धि)';
-
-  // Classical Prashna Marga scoring
-  let score = 50;
-  const factorsHi: string[] = [];
-
-  // 1. Lagnesh & Karyesh Tajika Aspect / Connection
-  if (lagnesh.key === karyesh.key) {
-    score += 14;
-    factorsHi.push(
-      `लग्नेश और कार्येश दोनों ${lagnesh.nameHi} हैं — प्रश्नकर्ता और लक्ष्य के बीच प्रत्यक्ष संबंध है।`
-    );
-  } else {
-    // वही ताजिक नियम जो वर्षफल में (षोडशयोग 18-31)
-    const y = workYoga(tajikaChart(prashnaKundali), lagnesh.key as Seven, karyesh.key as Seven);
-    if (y.id === 'none') {
-      factorsHi.push(
-        `लग्नेश (${lagnesh.nameHi}, भाव ${lagnesh.house}) और कार्येश (${karyesh.nameHi}, भाव ${karyesh.house}) स्वतंत्र स्थित हैं — स्पष्ट योजना से गति बनेगी।`
-      );
-    } else {
-      const w = WORK_YOGA[y.id];
-      const mild = y.id === 'ishrafa' && !y.harm;
-      score += y.id === 'purna' ? 22 : y.id === 'itthashala' ? (y.kamboola ? 22 : 18) : w.type === 'neutral' ? 10 : mild ? 0 : -8;
-      factorsHi.push(`लग्नेश ${lagnesh.nameHi} और कार्येश ${karyesh.nameHi} में ${w.hi} योग${y.kamboola ? ' (कम्बूल सहित)' : ''}: ${mild ? 'मौका आगे निकल गया, पर नुकसान नहीं।' : w.textHi}`);
-    }
-  }
-
-  // 2. Moon strength & house in Prashna
-  if ([1, 2, 3, 5, 7, 9, 10, 11].includes(moon.house)) {
-    score += 12;
-    factorsHi.push(
-      `प्रश्न चन्द्रमा शुभ भाव (भाव ${moon.house}, ${moon.rashiNameHi}) में स्थित है — मन की स्पष्टता व अनुकूल प्रवाह का संकेत।`
-    );
-  } else if ([6, 8, 12].includes(moon.house)) {
-    score -= 14;
-    factorsHi.push(
-      `प्रश्न चन्द्रमा त्रिक भाव (भाव ${moon.house}, ${moon.rashiNameHi}) में है — अनावश्यक शीघ्रता के बजाय धैर्यपूर्वक प्रतीक्षा श्रेष्ठ रहेगी।`
-    );
-  } else {
-    score += 4;
-    factorsHi.push(
-      `प्रश्न चन्द्रमा चतुर्थ भाव (${moon.rashiNameHi}) में स्थित है — घरेलू व भावनात्मक संतुलन से निर्णय सुदृढ़ होगा।`
-    );
-  }
-
-  // 3. Karyesh house & dignity
-  if ([1, 4, 5, 7, 9, 10, 11].includes(karyesh.house)) {
-    score += 10;
-    factorsHi.push(
-      `कार्येश ${karyesh.nameHi} (${topic.targetHouseLabelHi} का स्वामी) शुभ भाव ${karyesh.house} में विराजमान है।`
-    );
-  } else if ([6, 8, 12].includes(karyesh.house)) {
-    score -= 10;
-    factorsHi.push(
-      `कार्येश ${karyesh.nameHi} भाव ${karyesh.house} में है — कार्य पूर्ण होने में अस्थायी विलंब या बाधा संभव है।`
-    );
-  }
-
-  if (karyesh.dignity === 'exalted' || karyesh.dignity === 'own') {
-    score += 8;
-  } else if (karyesh.dignity === 'debilitated') {
-    score -= 8;
-  }
-
-  // 4. Jupiter in Kendra / Trikona acts as Prashna Rakshak
-  if ([1, 4, 5, 7, 9, 10, 11].includes(jupiter.house)) {
-    score += 8;
-    factorsHi.push(
-      `देवगुरु बृहस्पति भाव ${jupiter.house} में होकर प्रश्न कुंडली को शुभ सुरक्षा व सकारात्मक मोड़ प्रदान कर रहे हैं।`
-    );
-  }
-
-  const verdictScore = Math.max(22, Math.min(96, score));
-
-  let verdictLevel: PrashnaReading['verdictLevel'];
-  let verdictTitleHi: string;
-  let verdictSummaryHi: string;
-  let adviceHi: string;
-
-  if (verdictScore >= 76) {
-    verdictLevel = 'strong-yes';
-    verdictTitleHi = 'प्रबल कार्यसिद्धि (सकारात्मक संकेत)';
-    verdictSummaryHi =
-      'इस क्षण की ग्रह स्थिति, चन्द्र बल और कार्येश का संयोग अत्यंत अनुकूल है। आत्मविश्वासपूर्वक आगे बढ़ने से वांछित परिणाम प्राप्त होने के प्रबल योग हैं।';
-    adviceHi =
-      'शुभ मुहूर्त (अभिजित या गुरु/शुक्र होरा) में पहला ठोस कदम उठाएँ और कार्य को गुप्त व केंद्रित रखें।';
-  } else if (verdictScore >= 60) {
-    verdictLevel = 'yes-effort';
-    verdictTitleHi = 'सफलता संभव (नियोजित प्रयास से)';
-    verdictSummaryHi =
-      'परिस्थिति कुल मिलाकर आपके पक्ष में है, परंतु परिणाम स्वतः नहीं बल्कि स्पष्ट संवाद, दस्तावेज़ी जाँच और निरंतर प्रयास से प्राप्त होगा।';
-    adviceHi =
-      'सभी विवरणों की पुनः जाँच करें और किसी अनुभवी व्यक्ति या वरिष्ठ से परामर्श लेकर आगे बढ़ें।';
-  } else if (verdictScore >= 46) {
-    verdictLevel = 'delayed';
-    verdictTitleHi = 'विलंब के साथ प्रगति (धैर्य आवश्यक)';
-    verdictSummaryHi =
-      'कार्य की संभावना समाप्त नहीं हुई है, किंतु वर्तमान ग्रह संधि कुछ प्रतीक्षा या अतिरिक्त तैयारी की माँग कर रही है।';
-    adviceHi =
-      'तत्काल अंतिम निर्णय लेने के बजाय ७–१५ दिन प्रतीक्षा करें और विकल्पों को और सशक्त बनाएँ।';
-  } else {
-    verdictLevel = 'wait';
-    verdictTitleHi = 'अभी प्रतीक्षा व पुनर्विचार उचित';
-    verdictSummaryHi =
-      'प्रश्न कुंडली में चन्द्रमा या कार्येश की स्थिति अभी स्पष्ट अनुकूलता नहीं दे रही है। इस समय बड़ा जोखिम लेने से बचना बुद्धिमानी होगी।';
-    adviceHi =
-      'योजना की कमज़ोर कड़ियों को सुधारें, भगवान गणेश या इष्टदेव का स्मरण करें और अनुकूल समय आने पर पुनः विचार करें।';
-  }
-
-  const timeStep = prashnaTimeStep(lagnaIdx, karyesh, moon, lagnesh);
-  const timingEstimateHi = `${timeStep <= 3 ? 'शीघ्र संकेत' : timeStep <= 6 ? 'मध्यम अवधि' : 'देर से, पर स्थायी'} (लगभग ${PRASHNA_TIME_STEPS[timeStep][0]} में)`;
+  const ruling = prashnaRuling(prashnaKundali, topic.id, topic.targetHouse);
 
   return {
     castAt: moment,
@@ -905,17 +781,11 @@ function calculatePrashnaKundaliCore(params: {
     topic,
     questionText: questionText.trim() || topic.sampleQuestionHi,
     prashnaKundali,
-    lagnaModalityHi,
     lagnesh,
     karyesh,
     moon,
-    verdictScore,
-    verdictLevel,
-    verdictTitleHi,
-    verdictSummaryHi,
-    timingEstimateHi,
-    factorsHi,
-    adviceHi,
+    verdictLevel: ruling.level,
+    ruling,
   };
 }
 

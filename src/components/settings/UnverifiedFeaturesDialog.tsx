@@ -13,6 +13,8 @@ import { GUHYA_DISCIPLINES } from '../../lib/ramalAndOraclesEngine';
 import { DREAM_SYMBOLS } from '../../lib/swapnaShastra';
 import { VASTU_SECTORS, getPersonalLagnaVastuDirection } from '../../lib/vastuShastra';
 import { isDreamHidden, isGuhyaHidden } from '../../data/unverifiedFeatures';
+import { analyzeMoonSignAshtakavarga } from '../../lib/ashtakavarga';
+import { EASY_PRASHNA_TOPICS, calculatePrashnaKundali, ownPrashnaDays } from '../../lib/varshaphalAndPrashna';
 import { calculateKundaliDoshas } from '../../lib/vedicKundali';
 import { calculateChandraGochar, formatTimeShortHi, type PanchangData } from '../../lib/vedicPanchang';
 import { lazyNamed } from '../common/lazyNamed';
@@ -61,6 +63,7 @@ const AntardashaPratyantardashaTimelineCard = lazyNamed(() => import('../kundali
 const YogasDoshasRemediesView = lazyNamed(() => import('../kundali/YogasDoshasRemediesView').then((m) => m.YogasDoshasRemediesView));
 const VedicDeepAnalysisPanel = lazyNamed(() => import('../kundali/VedicDeepAnalysisPanel').then((m) => m.VedicDeepAnalysisPanel));
 const KundaliOverviewView = lazyNamed(() => import('../kundali/KundaliOverviewView').then((m) => m.KundaliOverviewView));
+const LalKitabMasterStudio = lazyNamed(() => import('../kundali/LalKitabMasterStudio').then((m) => m.LalKitabMasterStudio));
 const LearnFromChartView = lazyNamed(() => import('../kundali/LearnFromChartView').then((m) => m.LearnFromChartView));
 const DrishtiWheelAndSkyAnalyzer = lazyNamed(() => import('../kundali/DrishtiWheelAndSkyAnalyzer').then((m) => m.DrishtiWheelAndSkyAnalyzer));
 
@@ -229,6 +232,26 @@ const FeatureBody: React.FC<Props & { id: UnverifiedId }> = (p) => {
       return <NumerologyCalculatorWorkspaceView extraOnly selectedDate={selectedDate} languageMode={languageMode} onJumpToKundaliSubView={noop} />;
     case 'sky-advice':
       return <LiveOrreryTransitView showAdvice panchang={panchang} selectedDate={selectedDate} onSelectDate={p.onSelectDate} />;
+    case 'lk-own':
+      return <LalKitabMasterStudio own />;
+    case 'av-moon':
+      return (
+        <TextCards
+          rows={analyzeMoonSignAshtakavarga(kundali, ashtakavargaReport).chandraHouses.map((h) => ({
+            key: String(h.chandraHouseNumber), title: `${h.chandraHouseNumber}. ${h.domainTitleHi} (${h.savBindus})`, body: h.interpretationHi, note: h.auspiciousActivitiesHi.join(' · '),
+          }))}
+        />
+      );
+    case 'prashna-days': {
+      const now = new Date();
+      return (
+        <TextCards
+          rows={EASY_PRASHNA_TOPICS.map((x) => ({
+            key: x.id, title: isEn ? x.en : x.hi, body: ownPrashnaDays(calculatePrashnaKundali({ topicId: x.id, city: panchang.city, moment: now }))[isEn ? 1 : 0],
+          }))}
+        />
+      );
+    }
     case 'guhya-own':
       return <TextCards rows={GUHYA_DISCIPLINES.filter((g) => isGuhyaHidden(g.id)).map((g) => ({ key: g.id, title: isEn ? g.titleEn : g.titleHi, body: isEn ? g.originEn : g.originHi, note: isEn ? g.safePracticeEn : g.safePracticeHi }))} />;
     case 'dream-own':

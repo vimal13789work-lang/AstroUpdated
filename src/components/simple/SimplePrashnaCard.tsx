@@ -5,7 +5,7 @@ import { formatDigits } from '../../lib/numeralUtils';
 import {
   EASY_PRASHNA_TOPICS,
   calculatePrashnaKundali,
-  easyPrashnaTiming,
+  prashnaSpeed,
   prashnaValidity,
   type PrashnaReading,
   type PrashnaTopicId,
@@ -98,7 +98,8 @@ export const SimplePrashnaCard: React.FC<{ city: CityLocation }> = ({ city }) =>
       ? [
           { id: 'effect', name: isEn ? 'Meaning' : 'मतलब', text: isEn ? `${plain.meaningEn} ${plain.effectEn}` : `${plain.meaningHi} ${plain.effectHi}`, tone: 'text-emerald-700 dark:text-emerald-300' },
           { id: 'action', name: isEn ? 'What to do' : 'क्या करें', text: isEn ? plain.actionEn : plain.actionHi, tone: 'text-amber-800 dark:text-amber-300' },
-          { id: 'when', name: isEn ? 'By when' : 'कब तक', text: easyPrashnaTiming(reading, isEn), tone: 'text-foreground' },
+          { id: 'when', name: isEn ? 'By when' : 'कब तक', text: prashnaSpeed(reading, isEn), tone: 'text-foreground' },
+          { id: 'why', name: isEn ? 'Why' : 'क्यों', text: reading.ruling.main[isEn ? 1 : 0], tone: 'text-foreground' },
         ].filter((r) => r.text.trim())
       : [];
 

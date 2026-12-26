@@ -69,8 +69,8 @@ const ALL_TEMPLATE_OPTIONS: {
     icon: 'calendar_today',
     titleHi: 'दैनिक पंचांग',
     titleEn: 'Daily Panchang',
-    subHi: 'पंचांग, मुहूर्त व दैनिक संतुलन',
-    subEn: '5 Limbs, Muhurat & Daily Alignment',
+    subHi: 'पंचांग और मुहूर्त',
+    subEn: '5 limbs and muhurat',
   },
   {
     id: 'festival',
@@ -223,7 +223,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
     [behaviourLogs, selectedDateKey]
   );
 
-  const [mode, setMode] = useState<StudioTemplateMode>(initialMode);
+  const [mode, setMode] = useState<StudioTemplateMode>(isShareCardHidden(initialMode) ? 'panchang' : initialMode);
   const [aspectRatio, setAspectRatio] = useState<ShareCardAspectRatio>('4:5');
   const [cardTheme, setCardTheme] = useState<ShareCardTheme>(
     isDarkMode ? 'sandhya' : 'parchment'
@@ -232,7 +232,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
   useEffect(() => setSelectedRashiIdx(natalMoonRashi), [natalMoonRashi]);
   const [selectedFestivalId, setSelectedFestivalId] = useState<string>('');
   const [showMuhurat, setShowMuhurat] = useState(true);
-  const [showAlignment, setShowAlignment] = useState(true);
+  const [showAlignment, setShowAlignment] = useState(!isHidden('behaviour-hub'));
   const [showCoordinates, setShowCoordinates] = useState(true);
   const [showPlain, setShowPlain] = useState(true);
   const [customBlessing, setCustomBlessing] = useState('');
@@ -242,7 +242,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    setMode(initialMode);
+    setMode(isShareCardHidden(initialMode) ? 'panchang' : initialMode);
     setCardTheme(isDarkMode ? 'sandhya' : 'parchment');
     setStatusMessage(null);
     if (initialFestival) {
@@ -949,7 +949,7 @@ export const VisualShareCardStudio: React.FC<VisualShareCardStudioProps> = ({
                 {pickLang(languageMode, '४. विवरण व शुभकामना पंक्ति', '4. Details & Personal Note')}
               </span>
 
-              {mode === 'panchang' && (
+              {mode === 'panchang' && !isHidden('behaviour-hub') && (
                 <label className="flex items-center justify-between gap-3 p-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container cursor-pointer">
                   <div className="min-w-0">
                     <div className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">

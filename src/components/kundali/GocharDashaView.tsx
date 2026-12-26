@@ -1081,29 +1081,13 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
 
             {/* Prashna Verdict */}
             <div className="pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm">
-              <div className="flex items-center justify-between">
-                <span className="font-title text-title-md text-light-primary dark:text-dark-primary">
-                  {prashnaReading.verdictTitleHi}
-                </span>
-                {!isHidden('own-scores') && (
-                <span className="font-mono text-title-sm tabular-nums text-light-tertiary dark:text-dark-tertiary">
-                  {prashnaReading.verdictScore}/100
-                </span>
-                )}
-              </div>
-              <span className="font-mono tabular-nums text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {prashnaReading.prashnaKundali.lagnaRashiNameHi} लग्न · {prashnaReading.lagnaModalityHi}
-              </span>
-              <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-                {prashnaReading.verdictSummaryHi}
-              </p>
-              <p className="font-body text-body-sm text-light-secondary dark:text-dark-secondary">
-                {prashnaReading.timingEstimateHi}
-              </p>
               <PlainMeaning reading={prashnaReading.plain} />
-              <ul className="flex flex-col gap-1 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant list-disc pl-4">
-                {prashnaReading.factorsHi.slice(0, 3).map((f, i) => (
-                  <li key={i}>{f}</li>
+              <span className="font-mono tabular-nums text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {prashnaReading.prashnaKundali.lagnaRashiNameHi} {isEn ? 'Lagna' : 'लग्न'}
+              </span>
+              <ul data-prashna-rules className="flex flex-col gap-1 text-body-sm text-light-on-surface dark:text-dark-on-surface list-disc pl-4">
+                {[prashnaReading.ruling.main, ...prashnaReading.ruling.lines, ...(prashnaReading.ruling.speed ? [prashnaReading.ruling.speed] : [])].map((l) => (
+                  <li key={l[1]}>{l[isEn ? 1 : 0]}</li>
                 ))}
               </ul>
             </div>
