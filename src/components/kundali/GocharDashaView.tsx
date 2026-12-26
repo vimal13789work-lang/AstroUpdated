@@ -1,3 +1,4 @@
+import { AppScoreNote } from '../common/AppScoreNote';
 import { KundaliLinkStrip } from '../common/KundaliLinkStrip';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -368,6 +369,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
   return (
     <div className="flex flex-col gap-gutter-xl">
       {/* Page Header & Section Switcher */}
+      <AppScoreNote isEn={isEn} />
       <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-md">
         <div className="flex flex-col gap-gutter-xs">
           <span className="font-body text-label-sm text-light-secondary dark:text-dark-secondary uppercase tracking-wider">

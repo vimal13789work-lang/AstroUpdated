@@ -1,3 +1,4 @@
+import { AppScoreNote } from '../common/AppScoreNote';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PanchangData } from '../../lib/vedicPanchang';
 import {
@@ -709,6 +710,7 @@ export const JyotishBehaviourWorkspace: React.FC<JyotishBehaviourWorkspaceProps>
 
 
       {/* Active Sub-View */}
+      {activeSubTab === 'behaviour-hub' && <AppScoreNote isEn={languageMode === 'en'} />}
       {activeSubTab === 'behaviour-hub' ? (
         <BehaviourHubView
           panchang={panchang}

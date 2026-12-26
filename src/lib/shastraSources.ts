@@ -17,8 +17,8 @@ export const SOURCE_LEVEL_LABEL: Record<SourceLevel, readonly [string, string]> 
 
 /** सर्व-शास्त्र कार्ड के 14 शास्त्र */
 export const SHASTRA_SOURCE: Record<string, ShastraSource> = {
-  'parashari-dasha': { hi: 'बृहत् पाराशर होरा शास्त्र, अध्याय 46-47 (दशा)', en: 'BPHS ch. 46-47 (dashas)', level: 'chapter' },
-  'gochar-sav': { hi: 'फलदीपिका (गोचर, वेध); बृहत् पाराशर होरा शास्त्र, अध्याय 66-70 (अष्टकवर्ग)', en: 'Phaladeepika (transits, vedha); BPHS ch. 66-70 (Ashtakavarga)', level: 'chapter' },
+  'parashari-dasha': { hi: 'फलदीपिका 19.5-26, 20.2-20; बृ.पा.हो.शा. 47.5-89, 48.1-8; अंक ऐप के अपने', en: 'Phaladeepika 19.5-26, 20.2-20; BPHS 47.5-89, 48.1-8; scoring is the app’s own', level: 'verse' },
+  'gochar-sav': { hi: 'फलदीपिका 26.2-8 (गोचर, वेध); बृ.पा.हो.शा. 66.16-60, 67-68 (अष्टकवर्ग); अंक ऐप के अपने', en: 'Phaladeepika 26.2-8 (transits, vedha); BPHS 66.16-60, ch. 67-68 (Ashtakavarga); scoring is the app’s own', level: 'verse' },
   'panchang-muhurat': { hi: 'मुहूर्त चिन्तामणि, शुभाशुभ व नक्षत्र प्रकरण', en: 'Muhurta Chintamani', level: 'chapter' },
   'kp-system': { hi: 'के. एस. कृष्णमूर्ति की पद्धति (20वीं सदी)', en: 'K.S. Krishnamurti’s system (20th century)', level: 'modern' },
   'lal-kitab': { hi: 'लाल किताब (1939 से 1952)', en: 'Lal Kitab (1939 to 1952)', level: 'modern' },

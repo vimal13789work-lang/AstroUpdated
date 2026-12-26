@@ -1,3 +1,4 @@
+import { AppScoreNote } from '../common/AppScoreNote';
 import { VastuDirectionView } from '../jyotish/VastuDirectionView';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
@@ -686,6 +687,7 @@ export const BhavishyaVidyaWorkspace: React.FC<BhavishyaVidyaWorkspaceProps> = (
       </header>
 
       {/* Active Sub-Tab Body */}
+      <AppScoreNote isEn={isEn} />
       {groupFilter === 'synthesis' ? (
         <BhavishyaMahaSynthesisView
           panchang={panchang}
