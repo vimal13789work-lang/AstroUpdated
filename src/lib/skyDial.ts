@@ -4,31 +4,26 @@ import type { ToEcliptic } from './phoneToEcliptic';
 import type { PlanetKey } from './vedicKundali';
 
 const D = Math.PI / 180;
-export const DIAL = { cx: 195, cy: 160, tilt: 0.84, outer: 184, inner: 140 } as const;
+export const DIAL = { cx: 195, cy: 168, tilt: 0.88, outer: 163, inner: 124 } as const;
 /** front = वह भोगांश जो सबसे आगे (नीचे) है */
 export function dialPoint(lon: number, radius: number, front: number): [number, number] {
   const a = (90 - (lon - front)) * D;
   return [DIAL.cx + radius * Math.cos(a), DIAL.cy + radius * DIAL.tilt * Math.sin(a)];
 }
-/** पास के ग्रह एक-दूसरे पर न चढ़ें: घेरा बदले, ज़रूरत हो तो अपनी ही राशि के अंदर थोड़ा सरके */
-export function seatPlanets(planets: readonly { key: PlanetKey; lon: number }[]): Record<PlanetKey, { lon: number; radius: number }> {
-  const out = {} as Record<PlanetKey, { lon: number; radius: number }>;
-  const xy = (lon: number, radius: number) => [radius * Math.cos(lon * D), radius * Math.sin(lon * D)];
-  // पहले एक-एक करके बैठाएँ, फिर भीड़ वाली राशि में तीन बार और सँवारें
+/** ग्रह हमेशा अपने असली अंश पर; पास के ग्रह सिर्फ़ अंदर-बाहर के घेरे से अलग होते हैं */
+export function seatPlanets(planets: readonly { key: PlanetKey; lon: number }[]): Record<PlanetKey, number> {
+  const out = {} as Record<PlanetKey, number>;
+  const xy = (lon: number, r: number) => [r * Math.cos(lon * D), r * Math.sin(lon * D)];
   for (let round = 0; round < 4; round++)
     for (const p of [...planets].sort((a, b) => a.lon - b.lon)) {
-      const start = Math.floor(p.lon / 30) * 30;
-      const others = planets.filter((q) => q.key !== p.key && out[q.key]).map((q) => xy(out[q.key].lon, out[q.key].radius));
-      let best = { cost: Infinity, lon: p.lon, radius: 106 };
-      for (const [ri, radius] of [106, 75, 46].entries())
-        for (const shift of [0, 4, -4, 8, -8, 13, -13, 18, -18, 23, -23]) {
-          const lon = p.lon + shift;
-          if (shift !== 0 && (lon < start + 3 || lon > start + 27)) continue;
-          const [x, y] = xy(lon, radius);
-          const cost = others.reduce((s, [u, v]) => s + Math.max(0, 36 - Math.hypot(u - x, v - y)) ** 2 * 0.3, 0) + Math.abs(shift) * 0.5 + ri * 3;
-          if (cost < best.cost) best = { cost, lon, radius };
-        }
-      out[p.key] = { lon: best.lon, radius: best.radius };
+      const others = planets.filter((q) => q.key !== p.key && out[q.key]).map((q) => xy(q.lon, out[q.key]));
+      let best = { cost: Infinity, r: 100 };
+      for (const [i, r] of [100, 91, 82, 73, 64, 55, 46, 37].entries()) {
+        const [x, y] = xy(p.lon, r);
+        const cost = others.reduce((s, [u, v]) => s + Math.max(0, 30 - Math.hypot(u - x, v - y)) ** 2, 0) + i * 2;
+        if (cost < best.cost) best = { cost, r };
+      }
+      out[p.key] = best.r;
     }
   return out;
 }

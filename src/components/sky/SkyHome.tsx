@@ -1,6 +1,7 @@
 /** 3D खगोल का पहला पन्ना: कहाँ है, किसे देख रहा है, आप पर असर, और आसमान में ढूँढना। पुराना मॉडल "गहराई से देखें" में। */
 import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, Compass, SlidersHorizontal, X } from 'lucide-react';
+import sky3d from '../../assets/gold/sky.svg';
 import type { CityLocation } from '../../data/indianCities';
 import { gocharFrom } from '../../lib/bookRules';
 import { cityAtUtc } from '../../lib/cityTime';
@@ -44,7 +45,7 @@ function useFace(): [Face, (f: Face) => void, () => void] {
 }
 
 export const SkyHome: React.FC<{ date: Date; city: CityLocation; moonRashi: number | null; children: React.ReactNode }> = ({ date, city, moonRashi, children }) => {
-  const { isEn, say } = useSay();
+  const { isEn, say, num } = useSay();
   const [face, go, back] = useFace();
   const [selected, setSelected] = useState<PlanetKey>('jupiter');
   const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60000));
@@ -173,11 +174,11 @@ export const SkyHome: React.FC<{ date: Date; city: CityLocation; moonRashi: numb
 
   return (
     <div ref={root} data-sky-face="home" className="bg-page pb-6 text-text">
-      <div className="bg-ink pt-1"><SkyDial planets={planets} selected={selected} onSelect={(k) => { triggerHaptic('light'); setSelected(k); }} looks={looks} /></div>
+      <div className="bg-ink bg-cover bg-center pt-1" style={{ backgroundImage: `url("${sky3d}")` }}><SkyDial planets={planets} selected={selected} onSelect={(k) => { triggerHaptic('light'); setSelected(k); }} looks={looks} /></div>
       <div className="mx-auto flex max-w-[640px] flex-col gap-3 pt-3.5">
         {chips}
         <section data-planet-now className="px-4">
-          <h2 className="text-2xl font-bold leading-snug">{say(`${name(selected)} ${sign(me.rashi)} राशि में है`, `${name(selected)} is in ${sign(me.rashi)}`)}</h2>
+          <h2 className="text-2xl font-bold leading-snug">{say(`${name(selected)} ${sign(me.rashi)} राशि में है`, `${name(selected)} is in ${sign(me.rashi)}`)} <span data-deg className="whitespace-nowrap text-lg font-semibold text-dim">{num(say(`${Math.floor(me.lon)}° पर`, `at ${Math.floor(me.lon)}°`))}</span></h2>
           {shadow
             ? <p className="mt-0.5 text-lg leading-snug">{say('इसकी नज़र पर ग्रंथ एकमत नहीं हैं, इसलिए नहीं दिखाई।', 'The texts do not agree on its gaze, so none is shown.')}</p>
             : <p className="mt-1 flex flex-wrap items-center gap-1.5 text-lg leading-snug">{say('इसकी नज़र', 'It looks at')} {looks.map((r) => <strong key={r} className="rounded-md bg-sun px-2.5 py-0.5 font-bold text-sun-fg">{sign(r)}</strong>)} {say('पर है', '')}</p>}

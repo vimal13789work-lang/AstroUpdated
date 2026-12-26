@@ -16,13 +16,12 @@ test('राशि चक्र: चुना ग्रह नीचे बी�
   assert.ok(dialPoint(152, 100, 122)[0] > DIAL.cx);
 });
 
-test('ग्रह हमेशा अपनी ही राशि में बैठें और साल भर एक-दूसरे पर न चढ़ें', () => {
-  for (let i = 0; i < 120; i++) {
+test('पास के ग्रह अलग घेरों पर बैठें, अंश कभी न बदले', () => {
+  for (let i = 0; i < 400; i++) {
     const ps = calculateLocalSkyDome(new Date(2026, 0, 1 + i * 9, 12), 720, delhi).bodies.map((b) => ({ key: b.key, lon: b.siderealLon }));
     const seats = seatPlanets(ps);
-    const at = ps.map((p) => ({ k: p.key, x: seats[p.key].radius * Math.cos((seats[p.key].lon * Math.PI) / 180), y: seats[p.key].radius * Math.sin((seats[p.key].lon * Math.PI) / 180) }));
-    for (const p of ps) assert.equal(Math.floor(seats[p.key].lon / 30), Math.floor(p.lon / 30), p.key);
-    for (const a of at) for (const b of at) if (a.k < b.k) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 20, `${i} ${a.k} ${b.k} ${Math.hypot(a.x - b.x, a.y - b.y)}`);
+    const at = ps.map((p) => ({ k: p.key, x: seats[p.key] * Math.cos((p.lon * Math.PI) / 180), y: seats[p.key] * Math.sin((p.lon * Math.PI) / 180) }));
+    for (const a of at) for (const b of at) if (a.k < b.k) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 9, `${i} ${a.k} ${b.k} ${Math.hypot(a.x - b.x, a.y - b.y)}`);
   }
 });
 
