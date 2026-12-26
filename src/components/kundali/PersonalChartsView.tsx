@@ -157,7 +157,7 @@ export const PersonalChartsView: React.FC<PersonalChartsViewProps> = ({
             <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
               print
             </span>
-            <span>{isEn ? 'Full 11-Page Print & PDF' : '११-पृष्ठ संपूर्ण प्रिंट व PDF'}</span>
+            <span>{isEn ? 'Full Print & PDF' : 'संपूर्ण प्रिंट व PDF'}</span>
           </button>
         </div>
       </section>

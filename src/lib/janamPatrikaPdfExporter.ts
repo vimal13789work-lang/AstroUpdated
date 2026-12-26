@@ -1,3 +1,4 @@
+import { dashaLine } from './bookReport';
 import { isHidden } from '../data/unverifiedFeatures';
 import { collectKundaliPlainItems, drawPlainItemGrid } from './plainReport';
 import {
@@ -1292,7 +1293,7 @@ function renderDasha120Page(
     ctx.fillStyle = '#645B50';
     ctx.font = `400 13.5px ${FONT_SANS}`;
     const maxThemeW = CONTENT_W - mCols[5] - 18;
-    let theme = m.planet.mahadashaThemeHi;
+    let theme = dashaLine(kundali, m.planet.key as Parameters<typeof dashaLine>[1], false);
     while (theme.length > 8 && ctx.measureText(theme).width > maxThemeW) {
       theme = `${theme.slice(0, -2)}…`;
     }

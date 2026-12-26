@@ -583,7 +583,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                     <span className="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">
                       print
                     </span>
-                    <span>{isEn ? 'Full 11-Page Print & PDF Sheet' : '११-पृष्ठ संपूर्ण प्रिंट रिपोर्ट'}</span>
+                    <span>{isEn ? 'Full Print & PDF Sheet' : 'संपूर्ण प्रिंट रिपोर्ट'}</span>
                   </button>
                   <button
                     type="button"
@@ -611,7 +611,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
                     <span className="material-symbols-outlined text-[16px] text-amber-600" aria-hidden="true">
                       diamond
                     </span>
-                    <span>{isEn ? 'Remedies & Lal Kitab PDF' : 'उपाय, रत्न व लाल किताब PDF'}</span>
+                    <span>{isEn ? 'Lal Kitab PDF' : 'लाल किताब PDF'}</span>
                   </button>
                   <div className="my-0.5 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60" />
                   <button

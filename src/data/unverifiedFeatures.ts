@@ -213,7 +213,7 @@ const HOME_BLOCK: Record<string, UnverifiedId> = {
   'daily-rashifal': 'rashifal', 'daily-mantra': 'daily-mantras', 'daily-rituals': 'daily-mantras',
 };
 const REPORT_PAGE: Record<string, UnverifiedId> = {
-  planets: 'acharya-desk', houses: 'acharya-desk', domainsYogasDoshas: 'life-topics',
+  // ग्रह, भाव और योग वाले पन्ने अब किताब का फल दिखाते हैं (bookReport.ts), इसलिए यहाँ नहीं
   lifeEventsSpouse: 'life-events', precautionsGemsUpaay: 'gemstones',
 };
 const SHARE_CARD: Record<string, UnverifiedId> = { behaviour: 'behaviour-hub', dasha: 'dasha-psychology', 'monthly-trend': 'monthly-trend', rashifal: 'rashifal' };

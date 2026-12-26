@@ -36,7 +36,7 @@ export interface ShastraRule {
   textHi: RuleText;
   guidanceHi?: RuleText;
   /** आसान भाषा: [हिंदी, अंग्रेज़ी] */
-  plain?: { effect: [string, string]; action: [string, string] };
+  plain?: { effect: [string, string]; action: [string, string]; /** हालत या योग के हिस्से के हिसाब से असर */ states?: Record<string, [string, string]> };
   source: ShastraSource;
 }
 
@@ -71,7 +71,7 @@ export function checkRules(rules: unknown): ShastraRule[] {
     if (!r.source?.hi || !r.source?.en || !(r.source.level in SOURCE_LEVEL_LABEL)) fail(id, 'source is missing or wrong');
     if (!r.textHi?.yes) fail(id, 'textHi.yes is missing');
     if (r.partOf ? !rules.some((x) => x.id === r.partOf) : !r.categoryHi || !r.guidanceHi?.yes || !r.plain) fail(id, 'categoryHi, guidanceHi, plain or partOf is missing');
-    for (const p of r.plain ? [r.plain.effect, r.plain.action] : []) if (!Array.isArray(p) || p.length !== 2 || !p.every(Boolean)) fail(id, 'plain needs Hindi and English');
+    for (const p of r.plain ? [r.plain.effect, r.plain.action, ...Object.values(r.plain.states ?? {})] : []) if (!Array.isArray(p) || p.length !== 2 || !p.every(Boolean)) fail(id, 'plain needs Hindi and English');
     if (r.inCode ? r.when !== undefined : !Array.isArray(r.when) || !r.when.length) fail(id, 'use either when or inCode');
     if (r.cancelIfAny !== undefined && !Array.isArray(r.cancelIfAny)) fail(id, 'cancelIfAny must be a list');
     const flat = [...(r.when ?? []), ...(r.cancelIfAny ?? [])].flatMap((c) => ('or' in c ? c.or : [c]));

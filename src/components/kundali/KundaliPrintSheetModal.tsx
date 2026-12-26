@@ -1,3 +1,5 @@
+import { BOOK_REPORT, HIDE_LIFE_TOPICS, houseCells, nakshatraCell, planetCells, yutiCells } from '../../lib/bookReport';
+import { BookCells } from './BookCells';
 import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -995,6 +997,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
         </section>
 
         {/* Birth Nakshatra & Pada Deep Analysis (Pros, Cons & Upaay) */}
+        {BOOK_REPORT ? <BookCells cells={[nakshatraCell(kundali, isEn)]} isEn={isEn} /> : (
         <section className="rounded border border-[#C8BCA8] bg-white p-3.5 flex flex-col gap-2 text-xs">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E5DAC8] pb-1.5">
             <h3 className="font-headline text-sm font-bold text-[#6E091C]">
@@ -1040,6 +1043,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
             </div>
           </div>
         </section>
+        )}
 
         <footer className="mt-auto pt-2 border-t border-[#DDD1C0] flex items-center justify-between text-[11px] text-[#645B50]">
           <span>
@@ -1066,14 +1070,15 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
         <header className="border-t-4 border-[#6E091C] pt-3 pb-2 border-b border-[#D4C5B3] flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-headline text-xl font-bold text-[#6E091C]">
             {isEn
-              ? 'All 9 Planets (Navagraha) — Everyday Effect, Pros, Cons & Practical Upaay'
-              : 'सभी ९ ग्रहों (नवग्रह) का विस्तृत फलादेश — लाभ (Pros), सावधानी (Cons) एवं उपाय'}
+              ? 'What each planet gives in its house'
+              : 'नौ ग्रह अपने भाव में क्या देते हैं'}
           </h2>
           <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
             {isEn ? '● Benefic · ◆ Balanced · ▲ Needs Care' : '● शुभ · ◆ संतुलित · ▲ सावधानी'}
           </span>
         </header>
 
+        {BOOK_REPORT ? <BookCells cells={planetCells(kundali, isEn)} isEn={isEn} /> : (
         <div className="flex flex-col gap-2.5">
           {consultation.planets.map((pl) => (
             <section
@@ -1120,11 +1125,12 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
             </section>
           ))}
         </div>
+        )}
 
         <footer className="mt-auto pt-2 border-t border-[#DDD1C0] flex items-center justify-between text-[11px] text-[#645B50]">
           <span>
             {kundali.name} ·{' '}
-            {isEn ? 'Complete Navagraha Pros, Cons & Solutions' : 'संपूर्ण नवग्रह लाभ-हानि व उपाय'}
+            {isEn ? 'All 9 planets' : 'नवग्रह फल'}
           </span>
           <span className="font-mono tabular-nums">
             {isEn
@@ -1146,14 +1152,15 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
         <header className="border-t-4 border-[#6E091C] pt-3 pb-2 border-b border-[#D4C5B3] flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-headline text-xl font-bold text-[#6E091C]">
             {isEn
-              ? 'All 12 Houses (Bhaav & Bhavesh) — Life Area Pros, Cons & Practical Upaay'
-              : 'संपूर्ण १२ भाव (भावेश सहित) — जीवन क्षेत्र के लाभ, सावधानी व उपाय'}
+              ? 'Where each house’s lord sits'
+              : 'हर भाव का स्वामी कहाँ बैठा है'}
           </h2>
           <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
-            {isEn ? 'House Lord + SAV Bindus + Everyday Implementation' : 'भावेश स्थिति + SAV बिंदु + व्यावहारिक मार्गदर्शन'}
+            {isEn ? 'Parashara, chapter 24' : 'पाराशर, अध्याय 24'}
           </span>
         </header>
 
+        {BOOK_REPORT ? <BookCells cells={houseCells(kundali, isEn)} isEn={isEn} cols={2} /> : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {consultation.houses.map((hs) => (
             <section
@@ -1188,10 +1195,11 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
             </section>
           ))}
         </div>
+        )}
 
         <footer className="mt-auto pt-2 border-t border-[#DDD1C0] flex items-center justify-between text-[11px] text-[#645B50]">
           <span>
-            {kundali.name} · {isEn ? '12-House Life Blueprint (H1–H12)' : '१२-भाव जीवन मानचित्र (H1–H12)'}
+            {kundali.name} · {isEn ? '12 houses' : '१२ भाव'}
           </span>
           <span className="font-mono tabular-nums">
             {isEn
@@ -1213,15 +1221,16 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
         <header className="border-t-4 border-[#6E091C] pt-3 pb-2 border-b border-[#D4C5B3] flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-headline text-xl font-bold text-[#6E091C]">
             {isEn
-              ? '6 Core Life Domains, 6-Dosha Audit, Auspicious Yogas & Drishti'
-              : '६ प्रमुख जीवन क्षेत्र, ६-दोष परीक्षण, सक्रिय शुभ योग एवं ग्रह दृष्टियाँ'}
+              ? 'Yogas, doshas and planets sitting together'
+              : 'योग, दोष और साथ बैठे ग्रह'}
           </h2>
           <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
-            {isEn ? 'Career · Money · Marriage · Health · Property · Foreign' : 'करियर · धन · विवाह · स्वास्थ्य · संपत्ति · विदेश'}
+            {isEn ? '' : ''}
           </span>
         </header>
 
         {/* 6 Real-Life Topics Grid */}
+        {!HIDE_LIFE_TOPICS && (
         <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {topics.map((topic) => (
             <div
@@ -1260,18 +1269,19 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
             </div>
           ))}
         </section>
+        )}
 
         {/* Complete 6-Dosha Audit Strip */}
         <section className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#D4C5B3] pb-1">
             <h3 className="font-headline text-sm font-bold text-[#6E091C]">
               {isEn
-                ? `Complete 6-Dosha Audit (${doshReport.presentCount} Active / ${doshReport.clearCount} Clear)`
-                : `संपूर्ण ६-दोष परीक्षण (${doshReport.presentCount} सक्रिय / ${doshReport.clearCount} दोष-मुक्त)`}
+                ? `Dosha check (${doshReport.presentCount} Active / ${doshReport.clearCount} Clear)`
+                : `दोष परीक्षण (${doshReport.presentCount} सक्रिय / ${doshReport.clearCount} दोष-मुक्त)`}
             </h3>
             <span className="font-mono tabular-nums text-[10px] text-[#645B50]">{doshReport.overallStatusHi}</span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-1.5 text-center text-[10.5px]">
+          <div className="grid grid-cols-2 gap-1.5 text-center text-[10.5px]">
             {doshReport.items.slice(0, 6).map((d) => (
               <div
                 key={d.id}
@@ -1294,13 +1304,13 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
         <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="rounded border border-[#C8BCA8] bg-white p-3.5 text-[11.5px] flex flex-col gap-2">
             <h3 className="font-headline text-sm font-bold text-[#1B6B46] border-b border-[#E5DAC8] pb-1">
-              ● {isEn ? 'Active Auspicious Yogas & Benefits' : 'सक्रिय शुभ राजयोग एवं वास्तविक लाभ'}
+              ● {isEn ? 'Yogas formed in full' : 'पूरे बने शुभ योग'}
             </h3>
             {activeYogas.length === 0 ? (
               <p className="text-[#4A4035] leading-relaxed">
                 {isEn
-                  ? 'Your chart grows reliably through steady personal effort, Shadbala strengths, and disciplined Dasha execution rather than sudden shortcut yogas.'
-                  : 'आपकी कुंडली में सफलता अचानक चमत्कार के बजाय निरंतर कर्म, षड्बल शक्ति और अनुशासित दशा-उपयोग से स्थायी रूप से बनती है।'}
+                  ? 'No good yoga is formed in full.'
+                  : 'कोई शुभ योग पूरा नहीं बना।'}
               </p>
             ) : (
               <ul className="flex flex-col gap-1.5">
@@ -1321,9 +1331,9 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
 
           <div className="rounded border border-[#C8BCA8] bg-white p-3.5 text-[11.5px] flex flex-col gap-2">
             <h3 className="font-headline text-sm font-bold text-[#6E091C] border-b border-[#E5DAC8] pb-1">
-              ◆ {isEn ? 'Major Planetary Aspects (Drishti) & Precautions' : 'प्रमुख ग्रह दृष्टियाँ (Drishti) व प्रभाव'}
+              ◆ {BOOK_REPORT ? (isEn ? 'Planets sitting together' : 'साथ बैठे ग्रह') : isEn ? 'Major Planetary Aspects' : 'प्रमुख ग्रह दृष्टियाँ'}
             </h3>
-            {topDrishtis.length === 0 ? (
+            {BOOK_REPORT ? <BookCells cells={yutiCells(kundali, isEn)} isEn={isEn} empty={isEn ? 'No two planets share a sign.' : 'कोई दो ग्रह एक राशि में नहीं हैं।'} /> : topDrishtis.length === 0 ? (
               <p className="text-[#4A4035] leading-relaxed">
                 {isEn
                   ? 'Planets act cleanly in their respective houses without intense cross-aspect friction.'
@@ -1352,7 +1362,7 @@ export const KundaliPrintSheetModal: React.FC<KundaliPrintSheetModalProps> = ({
 
         <footer className="mt-auto pt-2 border-t border-[#DDD1C0] flex items-center justify-between text-[11px] text-[#645B50]">
           <span>
-            {kundali.name} · {isEn ? '6 Life Domains, Yogas & Drishti' : '६ जीवन क्षेत्र, योग एवं दृष्टि'}
+            {kundali.name} · {isEn ? 'Yogas and doshas' : 'योग व दोष'}
           </span>
           <span className="font-mono tabular-nums">
             {isEn

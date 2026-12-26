@@ -1,3 +1,4 @@
+import { BOOK_REPORT, HIDE_LIFE_TOPICS, houseCells, nakshatraCell, planetCells, TONE_LABEL, yutiCells, type BookCell } from './bookReport';
 import { isReportPageHidden } from '../data/unverifiedFeatures';
 import { collectKundaliPlainItems, drawPlainItemGrid } from './plainReport';
 /**
@@ -541,6 +542,43 @@ function renderPage1BirthChart(
   return canvas;
 }
 
+const TONE_HEX = { good: '#1B6B46', mixed: '#B45309', care: '#9F2B2B' } as const;
+
+/** किताब वाले फल के डिब्बे। नीचे का किनारा लौटाता है */
+function drawBookCells(ctx: CanvasRenderingContext2D, cells: BookCell[], y: number, cols: 1 | 2, cardH: number, isEn: boolean): number {
+  const gap = 14;
+  const w = (CONTENT_W - gap * (cols - 1)) / cols;
+  cells.forEach((c, i) => {
+    const x = MARGIN_X + (i % cols) * (w + gap);
+    const cy = y + Math.floor(i / cols) * (cardH + gap);
+    drawRoundedRect(ctx, x, cy, w, cardH, 8);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#D4C5B3';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#6E091C';
+    ctx.font = `700 21px ${FONT_SANS}`;
+    ctx.fillText(c.title, x + 18, cy + 34);
+    if (c.tone) {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = TONE_HEX[c.tone];
+      ctx.font = `700 18px ${FONT_SANS}`;
+      ctx.fillText(TONE_LABEL[c.tone][isEn ? 1 : 0], x + w - 18, cy + 34);
+      ctx.textAlign = 'left';
+    }
+    ctx.fillStyle = '#1C1814';
+    ctx.font = `500 20px ${FONT_SANS}`;
+    drawWrappedText(ctx, c.text, x + 18, cy + 66, w - 36, 28, Math.floor((cardH - 84) / 28));
+    ctx.fillStyle = '#645B50';
+    ctx.font = `500 15px ${FONT_SANS}`;
+    ctx.fillText(c.source, x + 18, cy + cardH - 14);
+  });
+  return y + Math.ceil(cells.length / cols) * (cardH + gap);
+}
+
 // ============================================================================
 // PAGE 2: SHADBALA MATRIX, BENCHMARK CHART, SAV 337 & NAKSHATRA PROFILE
 // ============================================================================
@@ -807,6 +845,10 @@ function renderPage2PlanetaryStrength(
 
   // Birth Nakshatra Deep Profile (Pros, Cons & Upaay)
   y += 96;
+  if (BOOK_REPORT) {
+    drawBookCells(ctx, [nakshatraCell(kundali, isEn)], y, 1, 140, isEn);
+    return canvas;
+  }
   y = drawSectionHeading(
     ctx,
     MARGIN_X,
@@ -929,12 +971,17 @@ function renderPage3AllNinePlanets(
     ctx,
     pageNumber,
     totalPages,
-    isEn ? 'Navagraha Detailed Analysis (Pros, Cons & Upaay)' : 'नवग्रह विस्तृत फलादेश (लाभ, सावधानी एवं उपाय)',
+    BOOK_REPORT ? (isEn ? 'What Each Planet Gives in Its House' : 'नौ ग्रह अपने भाव में क्या देते हैं') : isEn ? 'Navagraha Detailed Analysis (Pros, Cons & Upaay)' : 'नवग्रह विस्तृत फलादेश (लाभ, सावधानी एवं उपाय)',
     kundali.name,
     isEn
   );
 
   let y = 108;
+  if (BOOK_REPORT) {
+    y = drawSectionHeading(ctx, MARGIN_X, y, isEn ? 'Shown only when two old texts agree' : 'वही फल जो कम से कम दो पुराने ग्रंथों में मिला', '');
+    drawBookCells(ctx, planetCells(kundali, isEn), y, 1, 196, isEn);
+    return canvas;
+  }
   y = drawSectionHeading(
     ctx,
     MARGIN_X,
@@ -1049,12 +1096,17 @@ function renderPage4AllTwelveHouses(
     ctx,
     pageNumber,
     totalPages,
-    isEn ? 'All 12 Houses (Bhaav & Bhavesh) Real-Life Blueprint' : 'संपूर्ण १२ भाव एवं भावेश व्यावहारिक फल व उपाय',
+    BOOK_REPORT ? (isEn ? 'Where Each House’s Lord Sits' : 'हर भाव का स्वामी कहाँ बैठा है') : isEn ? 'All 12 Houses (Bhaav & Bhavesh) Real-Life Blueprint' : 'संपूर्ण १२ भाव एवं भावेश व्यावहारिक फल व उपाय',
     kundali.name,
     isEn
   );
 
   let y = 108;
+  if (BOOK_REPORT) {
+    y = drawSectionHeading(ctx, MARGIN_X, y, isEn ? 'Brihat Parashara, chapter 24' : 'बृहत् पाराशर होरा शास्त्र, अध्याय 24', '');
+    drawBookCells(ctx, houseCells(kundali, isEn), y, 2, 320, isEn);
+    return canvas;
+  }
   y = drawSectionHeading(
     ctx,
     MARGIN_X,
@@ -1181,12 +1233,15 @@ function renderPage5LifeTopicsAndYogas(
     ctx,
     pageNumber,
     totalPages,
-    isEn ? '6 Life Areas, Auspicious Yogas, 6-Dosha Audit & Drishti' : '६ जीवन क्षेत्र, शुभ योग, ६-दोष परीक्षण एवं ग्रह दृष्टि',
+    HIDE_LIFE_TOPICS ? (isEn ? 'Yogas, Doshas and Planets Together' : 'योग, दोष और साथ बैठे ग्रह') : isEn ? '6 Life Areas, Auspicious Yogas, 6-Dosha Audit & Drishti' : '६ जीवन क्षेत्र, शुभ योग, ६-दोष परीक्षण एवं ग्रह दृष्टि',
     kundali.name,
     isEn
   );
 
   let y = 108;
+  const cardH = 310;
+  const gapY = 14;
+  if (!HIDE_LIFE_TOPICS) {
   y = drawSectionHeading(
     ctx,
     MARGIN_X,
@@ -1198,8 +1253,6 @@ function renderPage5LifeTopicsAndYogas(
   );
 
   const cardW = (CONTENT_W - 20) / 2;
-  const cardH = 310;
-  const gapY = 14;
 
   topics.forEach((t, idx) => {
     const col = idx % 2;
@@ -1270,20 +1323,21 @@ function renderPage5LifeTopicsAndYogas(
       3
     );
   });
+  y += 3 * (cardH + gapY) + 22;
+  }
 
   // Complete 6-Dosha Audit Strip
-  y += 3 * (cardH + gapY) + 22;
   y = drawSectionHeading(
     ctx,
     MARGIN_X,
     y,
     isEn
-      ? `Complete 6-Dosha Audit (${doshReport.presentCount} Active / ${doshReport.clearCount} Clear)`
-      : `संपूर्ण ६-दोष परीक्षण (${doshReport.presentCount} सक्रिय / ${doshReport.clearCount} दोष-मुक्त)`,
+      ? `Dosha Check (${doshReport.presentCount} Active / ${doshReport.clearCount} Clear)`
+      : `दोष परीक्षण (${doshReport.presentCount} सक्रिय / ${doshReport.clearCount} दोष-मुक्त)`,
     doshReport.overallStatusHi
   );
 
-  const dCellW = CONTENT_W / 6;
+  const dCellW = CONTENT_W / Math.max(1, Math.min(6, doshReport.items.length));
   const dBoxH = 84;
   doshReport.items.slice(0, 6).forEach((d, idx) => {
     const dx = MARGIN_X + idx * dCellW;
@@ -1315,12 +1369,14 @@ function renderPage5LifeTopicsAndYogas(
     MARGIN_X,
     y,
     isEn
-      ? `Active Auspicious Yogas (${yogasReport.activeAuspicious.length}) & Major Planetary Aspects (Drishti)`
-      : `सक्रिय शुभ योग (${yogasReport.activeAuspicious.length}) एवं प्रमुख ग्रह दृष्टियाँ (Drishti)`,
-    isEn ? 'Combined Classical Combinations' : 'शास्त्रीय राजयोग व दृष्टि फल'
+      ? `Active Auspicious Yogas (${yogasReport.activeAuspicious.length}) ${HIDE_LIFE_TOPICS ? '' : ' & Major Planetary Aspects (Drishti)'}`
+      : `सक्रिय शुभ योग (${yogasReport.activeAuspicious.length})`,
+    isEn ? '' : ''
   );
 
-  const bottomH = PAGE_H - y - 108;
+  // जीवन के विषय छिपे हों तो जगह ज़्यादा है, इसलिए अक्षर बड़े
+  const big = HIDE_LIFE_TOPICS ? 6 : 0;
+  const bottomH = Math.min(PAGE_H - y - 108, HIDE_LIFE_TOPICS ? 1100 : Infinity);
   const colW = (CONTENT_W - 20) / 2;
 
   // Left box: Active Yogas
@@ -1336,21 +1392,21 @@ function renderPage5LifeTopicsAndYogas(
   ctx.fillStyle = '#1B6B46';
   ctx.font = `700 17px ${FONT_SANS}`;
   ctx.fillText(
-    isEn ? '● ACTIVE AUSPICIOUS YOGAS & REAL-LIFE BENEFITS' : '● सक्रिय शुभ राजयोग एवं वास्तविक लाभ',
+    isEn ? '● Yogas formed in full' : '● पूरे बने शुभ योग',
     MARGIN_X + 16,
     y + 32
   );
 
   let yy = y + 60;
-  const yogasToShow = yogasReport.activeAuspicious.slice(0, 5);
+  const yogasToShow = yogasReport.activeAuspicious.slice(0, HIDE_LIFE_TOPICS ? 9 : 5);
   if (yogasToShow.length === 0) {
     ctx.fillStyle = '#4A4035';
     ctx.font = `500 16px ${FONT_SANS}`;
     drawWrappedText(
       ctx,
       isEn
-        ? 'Your chart grows through steady personal karma, Shadbala strengths, and disciplined Dasha timing rather than dramatic shortcut yogas.'
-        : 'आपकी कुंडली में सफलता अचानक चमत्कार के बजाय निरंतर कर्म, षड्बल शक्ति और अनुशासित दशा-उपयोग से स्थायी रूप से बनती है।',
+        ? 'No good yoga is formed in full.'
+        : 'कोई शुभ योग पूरा नहीं बना।',
       MARGIN_X + 16,
       yy,
       colW - 32,
@@ -1361,11 +1417,11 @@ function renderPage5LifeTopicsAndYogas(
     yogasToShow.forEach((yg) => {
       if (yy > y + bottomH - 40) return;
       ctx.fillStyle = '#1C1814';
-      ctx.font = `700 16px ${FONT_SANS}`;
+      ctx.font = `700 ${16 + big}px ${FONT_SANS}`;
       ctx.fillText(`• ${yg.nameHi} (${yg.statusLabelHi})`, MARGIN_X + 16, yy);
       ctx.fillStyle = '#4A4035';
-      ctx.font = `500 14.5px ${FONT_SANS}`;
-      yy = drawWrappedText(ctx, yg.significanceHi, MARGIN_X + 26, yy + 20, colW - 42, 19, 3) + 10;
+      ctx.font = `500 ${14.5 + big}px ${FONT_SANS}`;
+      yy = drawWrappedText(ctx, big ? `${yg.significanceHi} (${isEn ? yg.source.en : yg.source.hi})` : yg.significanceHi, MARGIN_X + 26, yy + 20 + big, colW - 42, 19 + big * 1.5, big ? 5 : 3) + 10 + big;
     });
   }
 
@@ -1381,12 +1437,30 @@ function renderPage5LifeTopicsAndYogas(
   ctx.fillStyle = '#6E091C';
   ctx.font = `700 17px ${FONT_SANS}`;
   ctx.fillText(
-    isEn ? '◆ MAJOR PLANETARY ASPECTS (DRISHTI) & PRECAUTIONS' : '◆ प्रमुख ग्रह दृष्टियाँ (Drishti) व व्यावहारिक प्रभाव',
+    BOOK_REPORT ? (isEn ? '◆ Planets sitting together' : '◆ साथ बैठे ग्रह') : isEn ? '◆ MAJOR PLANETARY ASPECTS (DRISHTI) & PRECAUTIONS' : '◆ प्रमुख ग्रह दृष्टियाँ (Drishti) व व्यावहारिक प्रभाव',
     rx + 16,
     y + 32
   );
 
   let dy = y + 60;
+  if (BOOK_REPORT) {
+    const pairs = yutiCells(kundali, isEn);
+    if (pairs.length === 0) {
+      ctx.fillStyle = '#4A4035';
+      ctx.font = `500 16px ${FONT_SANS}`;
+      ctx.fillText(isEn ? 'No two planets share a sign.' : 'कोई दो ग्रह एक राशि में नहीं हैं।', rx + 16, dy);
+    }
+    pairs.forEach((c) => {
+      if (dy > y + bottomH - 60) return;
+      ctx.fillStyle = TONE_HEX[c.tone!];
+      ctx.font = `700 22px ${FONT_SANS}`;
+      ctx.fillText(`${c.title} (${TONE_LABEL[c.tone!][isEn ? 1 : 0]})`, rx + 16, dy);
+      ctx.fillStyle = '#4A4035';
+      ctx.font = `500 20px ${FONT_SANS}`;
+      dy = drawWrappedText(ctx, `${c.text} (${c.source})`, rx + 24, dy + 28, colW - 40, 28, 5) + 16;
+    });
+    return canvas;
+  }
   const drishtisToShow = consultation.drishtis.slice(0, 5);
   if (drishtisToShow.length === 0) {
     ctx.fillStyle = '#4A4035';
@@ -1832,7 +1906,7 @@ export async function downloadKundaliStrengthPdf(
     },
     {
       id: 'planets',
-      label: opts.isEn ? 'All 9 Planets Pros, Cons & Upaay' : 'नवग्रह लाभ, सावधानी व उपाय',
+      label: opts.isEn ? 'All 9 Planets' : 'नवग्रह फल',
       run: (p, t) => renderPage3AllNinePlanets(opts, consultation, p, t),
     },
     {
@@ -1842,7 +1916,7 @@ export async function downloadKundaliStrengthPdf(
     },
     {
       id: 'domainsYogasDoshas',
-      label: opts.isEn ? '6 Life Domains, Yogas, Doshas & Drishti' : '६ जीवन क्षेत्र, योग, दोष व दृष्टि',
+      label: opts.isEn ? 'Yogas and Doshas' : 'योग व दोष',
       run: (p, t) => renderPage5LifeTopicsAndYogas(opts, consultation, p, t),
     },
     {

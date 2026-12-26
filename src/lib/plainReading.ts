@@ -464,9 +464,14 @@ export function attachQuickMilanPlain(report: NakshatraQuickMilanReport): Naksha
  * योग और दोष
  * ------------------------------------------------------------------------- */
 
+const effectOf = (known: { effect: Pair; states?: Record<string, Pair> }, keys: string[] = []): Pair => {
+  const found = keys.map((k) => known.states?.[k]).filter((x): x is Pair => Boolean(x));
+  return found.length ? [found.map((x) => x[0]).join(' '), found.map((x) => x[1]).join(' ')] : known.effect;
+};
+
 /** योग का असर और सलाह src/data/rules/yogas.json से आते हैं */
 export function attachYogaPlain(
-  report: KundaliYogasReport, everyday: (id: string) => { effect: Pair; action: Pair } | undefined = () => undefined
+  report: KundaliYogasReport, everyday: (id: string) => { effect: Pair; action: Pair; states?: Record<string, Pair> } | undefined = () => undefined
 ): KundaliYogasReport {
   for (const y of report.yogas) {
     const known = everyday(y.id);
@@ -483,15 +488,19 @@ export function attachYogaPlain(
       y.plain = autoPlain(y);
       continue;
     }
-    const tone: PlainTone = y.nature === 'auspicious' ? 'good' : y.nature === 'neutralized' ? 'mixed' : 'care';
+    // हर्ष, सरल, विमल अपने आप में पूरे शुभ योग हैं; "आंशिक" सिर्फ़ राजयोग के लिए है
+    const half = y.grade === 'partial' && y.id !== 'vipareeta-rajayoga';
+    const tone: PlainTone = y.nature === 'neutralized' || half ? 'mixed' : y.nature === 'auspicious' ? 'good' : 'care';
     y.plain = make(
       tone,
       tone === 'good'
         ? ['यह आपकी कुंडली की एक अच्छी बात है।', 'This is a good point in your chart.']
+        : half
+          ? ['यह योग बना है, पर पूरा नहीं, इसलिए असर कम मानें।', 'This forms only in part, so expect a smaller effect.']
         : tone === 'mixed'
           ? ['यह कमज़ोरी बनी तो है, पर दूसरी अच्छी बातों ने इसका असर घटा दिया है।', 'This weakness exists, but other good factors have reduced it.']
           : ['यह एक ऐसी बात है जिस पर थोड़ा ध्यान रखना है, डरना नहीं।', 'This needs some attention, not fear.'],
-      known.effect,
+      effectOf(known, y.plainKeys),
       known.action
     );
   }
@@ -500,9 +509,9 @@ export function attachYogaPlain(
 
 const DOSH_PLAIN: Record<KundaliDoshItem['id'], { topic: Pair; effect: Pair; action: Pair }> = {
   mangal: {
-    topic: ['गुस्सा और शादीशुदा जीवन', 'temper and married life'],
-    effect: ['जीवनसाथी से छोटी बात पर बहस बढ़ सकती है।', 'Small matters can become arguments with your spouse.'],
-    action: ['गुस्से में बात रोक दें और रोज़ कसरत करें।', 'Pause when angry and exercise daily.'],
+    topic: ['शादीशुदा जीवन', 'married life'],
+    effect: ['पाराशर इसे शादीशुदा जीवन के लिए सावधानी वाली स्थिति मानते हैं।', 'Parashara treats this as a position that needs care in married life.'],
+    action: ['शादी से पहले दोनों की कुंडली देखें; दोनों में यह योग हो तो असर नहीं माना जाता।', 'Check both charts before marriage; if both have it, it is not counted.'],
   },
   'kaal-sarp': {
     topic: ['काम में रुकावट और बेचैनी', 'delays and restlessness'],
@@ -552,7 +561,7 @@ export function attachDoshPlain(report: KundaliDoshReport): KundaliDoshReport {
     d.plain = make(
       d.severityScore >= 2 ? 'care' : 'mixed',
       [`यह ‘${t.topic[0]}’ से जुड़ी बात है और ${level[0]}।`, `This is about ${t.topic[1]}, and its effect is ${level[1]}.`],
-      t.effect,
+      d.bookEffect ?? t.effect,
       t.action
     );
   }

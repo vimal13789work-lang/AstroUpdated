@@ -1,3 +1,5 @@
+import { houseCells, nakshatraCell, planetCells } from '../src/lib/bookReport';
+import { calculateKundaliDoshas } from '../src/lib/vedicKundali';
 /** नियम डेटा में, गणित कोड में: नतीजे वही रहें, और गलत नियम पकड़ा जाए */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,18 +36,22 @@ const BEFORE: Record<string, number> = {
   "dharma-karmadhipati:partial": 55,
   "gaja-kesari:full": 52,
   "gaja-kesari:partial": 49,
-  "kemadruma:cancelled": 119,
-  "kemadruma:full": 1,
+  // भंग सिर्फ़ गर्ग और फलदीपिका 6.5 की शर्त से; गुरु की त्रिकोण दृष्टि और सूर्य का स्रोत नहीं मिला। पहले 119 और 1
+  "kemadruma:cancelled": 114,
+  "kemadruma:full": 6,
   "neecha-bhanga:full": 75,
   // 72 से 74: स्वामी की विशेष दृष्टि भी गिनी (फलदीपिका 7.28)
   "neecha-bhanga:partial": 74,
   "pancha-mahapurusha:full": 77,
   "pancha-mahapurusha:partial": 20,
-  "parivartana-yoga:full": 120,
+  // तीसरे भाव वाली अदला-बदली खल योग है, मिला-जुला फल (फलदीपिका 6.33); पहले सब 120 पूरे थे
+  "parivartana-yoga:full": 99,
+  "parivartana-yoga:partial": 21,
   "shakata-yoga:cancelled": 28,
   "shakata-yoga:full": 48,
-  "vipareeta-rajayoga:full": 28,
-  "vipareeta-rajayoga:partial": 148,
+  // पूरा राजयोग उत्तर कालामृत 4.22 की पूरी शर्त से; पहले 28 और 148
+  "vipareeta-rajayoga:full": 9,
+  "vipareeta-rajayoga:partial": 167,
   "visha-yoga:full": 26
 };
 
@@ -96,4 +102,22 @@ test('When yogas disagree: strength first, then dasha, then transit; the summary
     if (new Set(s.top.map((r) => r.yoga.nature)).size > 1) mixed++;
   }
   assert.ok(mixed > 0);
+});
+
+test('Yoga results come with a book and invented remedies stay out', () => {
+  const invented = /चालीसा|जलाभिषेक|प्राणायाम|विष्णु पाठ|३० वर्ष|मसूर/;
+  for (const r of YOGA_RULES) assert.ok(!invented.test(JSON.stringify([r.textHi, r.guidanceHi, r.plain])), r.id);
+  const seen = new Set<string>();
+  for (let i = 0; i < 300; i++) {
+    const k = chart(i);
+    for (const y of analyzeKundaliYogas(k).yogas) {
+      assert.ok(y.plain?.effectHi && y.plain.effectEn, y.id);
+      for (const key of y.present ? (y.plainKeys ?? []) : []) if (YOGA_RULES.find((r) => r.id === y.id)?.plain?.states?.[key]) seen.add(key);
+    }
+    for (const d of calculateKundaliDoshas(k).items) assert.ok(!invented.test(d.explanationHi + d.remedyHi), d.id);
+    assert.equal(planetCells(k, false).length, 9);
+    assert.equal(houseCells(k, true).length, 12);
+    assert.ok([nakshatraCell(k, false), ...planetCells(k, false), ...houseCells(k, false)].every((c) => c.title && c.text));
+  }
+  for (const key of ['maha', 'dainya', 'harsha', 'sarala', 'vimala', 'ruchaka', 'hamsa', 'partial', 'cancelled']) assert.ok(seen.has(key), key);
 });

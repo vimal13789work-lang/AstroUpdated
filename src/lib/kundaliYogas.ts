@@ -17,6 +17,8 @@ export const YOGA_GRADE_HI: Record<YogaGrade, string> = { full: 'पूर्ण
 export interface AnalyzedKundaliYoga {
   /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
   plain?: PlainReading;
+  /** yogas.json के plain.states की चाबियाँ */
+  plainKeys?: string[];
   id: string;
   nameHi: string;
   categoryHi: string;
@@ -62,14 +64,16 @@ function houseDistance(fromRashi: number, toRashi: number): number {
 }
 
 /** नाम, मतलब, सलाह और स्रोत नियम-फ़ाइल से */
-function fromRule(id: string, state: 'yes' | 'partial' | 'cancelled' | 'maha' | 'dainya' | 'no', traits = '') {
+function fromRule(id: string, state: 'yes' | 'partial' | 'cancelled' | 'maha' | 'dainya' | 'no', traits = '', plainKeys: string[] = [state]) {
   const r = YOGA_RULES.find((x) => x.id === id)!;
   return {
-    id, nameHi: r.nameHi, categoryHi: r.categoryHi!, source: r.source,
+    id, nameHi: r.nameHi, categoryHi: r.categoryHi!, source: r.source, plainKeys,
     significanceHi: (r.textHi[state] ?? r.textHi.yes).replace('{traits}', traits),
     guidanceHi: r.guidanceHi![state] ?? r.guidanceHi!.yes,
   };
 }
+
+const VIPAREETA_FAL = YOGA_RULES.find((x) => x.id === 'vipareeta-rajayoga')!.plain!.states!;
 
 function angularGap(lonA: number, lonB: number): number {
   const diff = Math.abs(lonA - lonB) % 360;
@@ -191,9 +195,6 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
   const conjunctMoon = realPlanetsExceptSunMoon.some(
     (p) => p.rashiIndex === moon.rashiIndex
   );
-  const jupAspectsMoon = [1, 5, 7, 9].includes(
-    houseDistance(jupiter.rashiIndex, moon.rashiIndex)
-  );
 
   const kemadrumaBhanga = applied.get('kemadruma')?.status === 'cancelled';
   const activeKemadruma = rawKemadruma && !kemadrumaBhanga;
@@ -218,9 +219,7 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
           .join(', ')} स्थित होने से केमद्रुम योग नहीं बनता।`
       : kemadrumaBhanga
       ? `चन्द्र (${moon.rashiNameHi}) के दोनों ओर कोई ग्रह नहीं है, किंतु ${
-          jupAspectsMoon
-            ? 'बृहस्पति की शुभ दृष्टि'
-            : conjunctMoon
+          conjunctMoon
             ? 'चन्द्र के साथ ग्रह युति'
             : 'केंद्र भावों में ग्रह उपस्थिति'
         } के कारण शास्त्रीय केमद्रुम भंग हो रहा है।`
@@ -232,10 +231,10 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
   // ==========================================================================
   const activeMahapurushas = [...applied.values()]
     .filter((r) => r.rule.partOf === 'pancha-mahapurusha')
-    .map((r) => ({ planet: byKey[r.planets[0]], yogaNameHi: r.rule.nameHi, traitHi: r.rule.textHi.yes }));
+    .map((r) => ({ planet: byKey[r.planets[0]], id: r.rule.id, yogaNameHi: r.rule.nameHi, traitHi: r.rule.textHi.yes }));
 
   yogas.push({
-    ...fromRule('pancha-mahapurusha', activeMahapurushas.length > 0 ? 'yes' : 'no', activeMahapurushas.map((r) => r.traitHi).join(' तथा ')),
+    ...fromRule('pancha-mahapurusha', activeMahapurushas.length > 0 ? 'yes' : 'no', activeMahapurushas.map((r) => r.traitHi).join(' '), activeMahapurushas.map((r) => r.id)),
     nameHi:
       activeMahapurushas.length > 0
         ? activeMahapurushas.map((m) => m.yogaNameHi).join(' · ')
@@ -439,48 +438,52 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
   // 10. VIPAREETA RAJAYOGA (विपरीत राजयोग — 6/8/12 Lords in 6/8/12)
   // ==========================================================================
   const dusthanaHouses = [6, 8, 12];
-  const vipareetaList: { nameHi: string; detail: string; planet: string }[] = [];
+  const vipareetaList: { id: 'harsha' | 'sarala' | 'vimala'; nameHi: string; detail: string; planet: string }[] = [];
   const l6 = getHouseLord(6);
   const l8 = getHouseLord(8);
   const l12 = getHouseLord(12);
 
   if (dusthanaHouses.includes(l6.house)) {
     vipareetaList.push({
-      nameHi: 'हर्ष विपरीत राजयोग',
+      id: 'harsha',
+      nameHi: 'हर्ष योग',
       detail: `षष्ठेश ${l6.nameHi} भाव ${l6.house} में`,
       planet: l6.nameHi,
     });
   }
   if (dusthanaHouses.includes(l8.house)) {
     vipareetaList.push({
-      nameHi: 'सरल विपरीत राजयोग',
+      id: 'sarala',
+      nameHi: 'सरल योग',
       detail: `अष्टमेश ${l8.nameHi} भाव ${l8.house} में`,
       planet: l8.nameHi,
     });
   }
   if (dusthanaHouses.includes(l12.house)) {
     vipareetaList.push({
-      nameHi: 'विमल विपरीत राजयोग',
+      id: 'vimala',
+      nameHi: 'विमल योग',
       detail: `द्वादशेश ${l12.nameHi} भाव ${l12.house} में`,
       planet: l12.nameHi,
     });
   }
 
   const vipareetaPresent = vipareetaList.length > 0;
-  // पूर्ण तभी जब ये स्वामी 6-8-12 के स्वामियों को छोड़ किसी और ग्रह से युति या दृष्टि में न हों (उत्तर कालामृत 4.22)
-  const trikKeys = new Set([l6.key, l8.key, l12.key]);
+  // राजयोग (उत्तर कालामृत 4.22): 6-8-12 के दो स्वामी अपने नहीं, एक-दूसरे वाले भावों में; आपस में युति, दृष्टि या अदला-बदली; किसी और ग्रह से वही संबंध नहीं
+  const trik = [{ l: l6, own: 6 }, { l: l8, own: 8 }, { l: l12, own: 12 }];
   const seesFully = (from: KundaliPlanetPosition, to: KundaliPlanetPosition) => {
     const n = houseDistance(from.rashiIndex, to.rashiIndex);
-    return n === 1 || n === 7 || (from.key === 'mars' && (n === 4 || n === 8)) || (from.key === 'jupiter' && (n === 5 || n === 9)) || (from.key === 'saturn' && (n === 3 || n === 10));
+    return n === 7 || (from.key === 'mars' && (n === 4 || n === 8)) || (from.key === 'jupiter' && (n === 5 || n === 9)) || (from.key === 'saturn' && (n === 3 || n === 10));
   };
+  const linked = (a: KundaliPlanetPosition, b: KundaliPlanetPosition) =>
+    a.rashiIndex === b.rashiIndex || (seesFully(a, b) && seesFully(b, a)) || (RASHI_LORD_KEY[a.rashiIndex] === b.key && RASHI_LORD_KEY[b.rashiIndex] === a.key);
+  const trikKeys = new Set(trik.map((t) => t.l.key));
   const outsiders = [sun, moon, mars, mercury, jupiter, venus, saturn].filter((p) => !trikKeys.has(p.key));
-  const ownsGood = (key: PlanetKey) => [1, 4, 5, 7, 9, 10].some((h) => getHouseLord(h).key === key);
-  const vipareetaPure = [l6, l8, l12].some(
-    (l) => dusthanaHouses.includes(l.house) && !ownsGood(l.key) && !outsiders.some((p) => seesFully(p, l) || p.rashiIndex === l.rashiIndex)
-  );
+  const fit = trik.filter((t) => dusthanaHouses.includes(t.l.house) && t.l.house !== t.own && !outsiders.some((p) => linked(p, t.l)));
+  const vipareetaPure = fit.some((x) => fit.some((y) => x.l.key !== y.l.key && linked(x.l, y.l)));
 
   yogas.push({
-    ...fromRule('vipareeta-rajayoga', vipareetaPresent ? 'yes' : 'no'),
+    ...fromRule('vipareeta-rajayoga', vipareetaPresent ? 'yes' : 'no', vipareetaList.map((v) => VIPAREETA_FAL[v.id][0]).join(' '), vipareetaList.map((v) => v.id)),
     nameHi: vipareetaPresent
       ? vipareetaList.map((v) => v.nameHi).join(' · ')
       : 'विपरीत राजयोग (हर्ष / सरल / विमल)',
@@ -489,7 +492,7 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
     statusLabelHi: vipareetaPresent
       ? vipareetaPure
         ? 'पूर्ण सक्रिय'
-        : 'आंशिक (दूसरे ग्रहों का संबंध या शुभ भाव का स्वामित्व)'
+        : 'शुभ योग, पर पूरा राजयोग नहीं'
       : 'अनुपस्थित',
     planetsInvolvedHi: vipareetaPresent
       ? Array.from(new Set(vipareetaList.map((v) => v.planet)))
@@ -564,7 +567,7 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
   );
 
   yogas.push({
-    ...fromRule('neecha-bhanga', nbPresent ? 'yes' : 'no'),
+    ...fromRule('neecha-bhanga', nbPresent ? (nbRajayoga ? 'yes' : 'partial') : 'no'),
     nameHi: nbPresent && !nbRajayoga ? 'नीच भंग (राजयोग नहीं)' : 'नीच भंग राजयोग',
     nature: nbPresent
       ? 'auspicious'
@@ -603,7 +606,7 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
     p2: KundaliPlanetPosition;
     h1: number;
     h2: number;
-    kind: 'maha' | 'kahala' | 'dainya';
+    kind: 'maha' | 'khala' | 'dainya';
     kindLabelHi: string;
   }[] = [];
   const seenExch = new Set<string>();
@@ -630,17 +633,17 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
         const involvesDusthana =
           [6, 8, 12].includes(a.house) || [6, 8, 12].includes(b.house);
         const involvesThird = a.house === 3 || b.house === 3;
-        const kind: 'maha' | 'kahala' | 'dainya' = involvesDusthana
+        const kind: 'maha' | 'khala' | 'dainya' = involvesDusthana
           ? 'dainya'
           : involvesThird
-            ? 'kahala'
+            ? 'khala'
             : 'maha';
         const kindLabelHi =
           kind === 'maha'
-            ? 'महा परिवर्तन राजयोग'
-            : kind === 'kahala'
-              ? 'कहल (पराक्रम) परिवर्तन योग'
-              : 'दैन्य (रूपांतरण) परिवर्तन योग';
+            ? 'महा परिवर्तन योग'
+            : kind === 'khala'
+              ? 'खल परिवर्तन योग'
+              : 'दैन्य परिवर्तन योग';
         parivartanaPairs.push({
           p1: a,
           p2: b,
@@ -671,7 +674,7 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
         ? 'प्रबल महा-परिवर्तन'
         : onlyDainyaPari
           ? 'सक्रिय (धैर्य अपेक्षित)'
-          : 'सक्रिय परिवर्तन'
+          : 'मिला-जुला'
       : 'अनुपस्थित',
     planetsInvolvedHi: pariPresent
       ? Array.from(
@@ -700,6 +703,7 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
   if (adhiPresent && adhiMatches.length < 3) partial.add('adhi-yoga');
   if (vipareetaPresent && !vipareetaPure) partial.add('vipareeta-rajayoga');
   if (nbPresent && !nbRajayoga) partial.add('neecha-bhanga');
+  if (pariPresent && !hasMahaPari && !onlyDainyaPari) partial.add('parivartana-yoga');
   if (chandraMangalPresent && !(able(moon) && able(mars))) partial.add('chandra-mangal');
 
   const yogasGraded: AnalyzedKundaliYoga[] = yogas.map((y) => ({
@@ -719,17 +723,10 @@ function analyzeKundaliYogasCore(kundali: KundaliData): KundaliYogasReport {
   );
   const absentYogas = yogasGraded.filter((y) => !y.present);
 
-  let overallSummaryHi = '';
-  if (activeAuspicious.length >= 3 && activeChallenging.length === 0) {
-    overallSummaryHi = `आपकी कुंडली में ${activeAuspicious.length} प्रमुख शुभ योग सक्रिय हैं और कोई प्रबल अशुभ योग नहीं है — यह उन्नति, विवेक और स्थायी सफलता का अत्यंत उज्ज्वल संयोग है।`;
-  } else if (activeAuspicious.length > activeChallenging.length) {
-    overallSummaryHi = `कुंडली में ${activeAuspicious.length} शुभ योग सक्रिय हैं जो आपके व्यक्तित्व और कर्मक्षेत्र को सशक्त आधार देते हैं; साथ ही ${activeChallenging.length} सावधानी योग धैर्य और संतुलन की शिक्षा देते हैं।`;
-  } else if (activeChallenging.length > 0) {
-    overallSummaryHi = `इस कुंडली में ${activeChallenging.length} संयम-परीक्षण योग व ${activeAuspicious.length} शुभ योग चिह्नित हुए हैं। नियमित साधना, स्पष्ट योजना और दशा के सही उपयोग से चुनौतियाँ सुदृढ़ अनुभव में बदलती हैं।`;
-  } else {
-    overallSummaryHi =
-      'आपकी कुंडली संतुलित ग्रह-विन्यास रखती है जहाँ प्रत्येक ग्रह अपने भाव और दशा के अनुसार क्रमिक एवं स्थिर फल प्रदान करता है।';
-  }
+  const partialCount = yogasGraded.filter((y) => y.grade === 'partial' && y.nature === 'auspicious').length;
+  const overallSummaryHi =
+    `पूरे शुभ योग: ${activeAuspicious.length}। आधे-अधूरे शुभ योग: ${partialCount}। सावधानी वाले योग: ${activeChallenging.length}। ` +
+    'फल हर योग के नीचे लिखे ग्रंथ से है; ‘क्या करें’ ऐप की सामान्य सलाह है।';
 
   return {
     yogas: yogasGraded,

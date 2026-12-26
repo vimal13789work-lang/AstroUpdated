@@ -36,7 +36,7 @@ test('Hidden home blocks and report pages do not come back from saved choices', 
   assert.ok(HOMEPAGE_BLOCK_REGISTRY.length > 10);
   for (const p of HOMEPAGE_ROLE_PRESETS) assert.ok(p.blockIds.length > 0 && p.blockIds.every((id) => !isHomeBlockHidden(id)), p.id);
   const pages = KUNDALI_REPORT_PAGES.map((p) => p.id);
-  assert.ok(pages.includes('charts') && pages.includes('lalKitab') && !pages.includes('lifeEventsSpouse') && pages.includes('dashaTransitions'));
+  assert.ok(pages.includes('charts') && pages.includes('lalKitab') && !pages.includes('lifeEventsSpouse') && pages.includes('dashaTransitions') && pages.includes('planets') && pages.includes('houses') && pages.includes('domainsYogasDoshas'));
   for (const id of ['daily-rashifal', 'daily-mantra', 'daily-rituals'] as const) assert.ok(isHomeBlockHidden(id), id);
 });
 

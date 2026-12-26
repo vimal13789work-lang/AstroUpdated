@@ -1,3 +1,4 @@
+import { dashaLine } from '../../lib/bookReport';
 import { isHidden } from '../../data/unverifiedFeatures';
 import { PLAIN_TONE_HEX, collectKundaliPlainItems } from '../../lib/plainReport';
 import type { KundaliYogasReport } from '../../lib/kundaliYogas';
@@ -403,7 +404,7 @@ export const PrintDashaTransitionsPage: React.FC<
                 >
                   {m.isActive ? (isEn ? '● Active' : '● सक्रिय') : m.progressPct >= 100 ? (isEn ? 'Done' : 'पूर्ण') : (isEn ? 'Upcoming' : 'आगामी')}
                 </td>
-                <td className="py-1 px-2 text-[#4A4035]">{m.planet.mahadashaThemeHi}</td>
+                <td className="py-1 px-2 text-[#4A4035]">{dashaLine(kundali, m.planet.key as PlanetKey, isEn)}</td>
               </tr>
             ))}
           </tbody>

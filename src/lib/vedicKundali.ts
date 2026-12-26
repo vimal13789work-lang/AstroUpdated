@@ -1,3 +1,4 @@
+import { gocharFal } from './bookRules';
 import { isDoshaHidden } from '../data/unverifiedFeatures';
 import { yuddhaFirstWins } from './grahaYuddha';
 import type { OuterOrInnerPlanet } from './highPrecisionEphemeris';
@@ -102,6 +103,7 @@ export interface KundaliYogaCheck {
   statusLabelHi: string;
   explanationHi: string;
   adviceHi: string;
+  bookEffect?: [string, string];
 }
 
 export interface AvakahadaDetails {
@@ -1246,10 +1248,10 @@ export function calculateVedicKundali(params: {
       ? `मंगल आपकी कुंडली के ${mars.house}वें भाव (${mars.rashiNameHi}) में हैं। लग्न से 1, 4, 7, 8 या 12वें भाव में न होने के कारण कुंडली मांगलिक दोष से मुक्त है।`
       : hasManglikMitigation
       ? `मंगल ${mars.house}वें भाव (${mars.rashiNameHi}) में हैं, किंतु ${manglikEval.cancellationReasonsHi.join(' एवं ')} के कारण शास्त्रीय मांगलिक भंग (परिहार) बनता है और उग्र प्रभाव स्वतः शांत हो जाता है।`
-      : `मंगल लग्न से ${mars.house}वें भाव (${mars.rashiNameHi}) में स्थित हैं। शास्त्रों में इसे मांगलिक योग कहा जाता है, जो उच्च ऊर्जा, स्पष्टवादिता और दृढ़ निश्चय दर्शाता है — भय की कोई आवश्यकता नहीं है।`,
+      : `मंगल लग्न से ${mars.house}वें भाव (${mars.rashiNameHi}) में स्थित हैं। शास्त्रों में इसे मांगलिक योग कहा जाता है। पाराशर (80.47) इसे शादीशुदा जीवन के लिए सावधानी वाली स्थिति मानते हैं।`,
     adviceHi: isManglik
-      ? 'संबंधों में धैर्य व मधुर संवाद रखें; मंगलवार को हनुमान चालीसा पाठ या नियमित प्राणायाम मंगल ऊर्जा को संतुलित करता है।'
-      : 'मंगल ग्रह की स्थिति सामान्य व अनुकूल है; नियमित व्यायाम से शारीरिक ऊर्जा श्रेष्ठ बनी रहेगी।',
+      ? 'शादी से पहले दोनों की कुंडली देखें। दोनों में यह योग हो तो असर नहीं माना जाता (पाराशर 80.48-49)।'
+      : 'कुछ करने की ज़रूरत नहीं।',
   };
 
   // Current Transit Saturn vs Birth Moon (Sade Sati / Dhaiya Check)
@@ -1264,10 +1266,11 @@ export function calculateVedicKundali(params: {
   const transitSaturnRashiIdx = Math.floor(transitSaturnSid / 30) % 12;
   const saturnHouseFromMoon = getHouseFromSign(transitSaturnRashiIdx, moon.rashiIndex);
 
+  const saturnFal = gocharFal('saturn', saturnHouseFromMoon);
   let sadeSatiStatusHi = 'साढ़ेसाती व ढैया से मुक्त';
   let sadeSatiActive = false;
   let sadeSatiDescHi = `वर्तमान में शनि ${RASHI_NAMES_HI[transitSaturnRashiIdx]} राशि में गोचर कर रहे हैं, जो आपकी जन्म राशि (${moon.rashiNameHi}) से ${saturnHouseFromMoon}वें भाव में है। आप वर्तमान में साढ़ेसाती और ढैया दोनों से मुक्त हैं।`;
-  let sadeSatiAdviceHi = 'दीर्घकालिक योजनाओं, करियर विस्तार और स्थिर निवेश के लिए समय अनुकूल है।';
+  let sadeSatiAdviceHi = 'कुछ करने की ज़रूरत नहीं।';
 
   if (saturnHouseFromMoon === 12 || saturnHouseFromMoon === 1 || saturnHouseFromMoon === 2) {
     sadeSatiActive = true;
@@ -1278,13 +1281,13 @@ export function calculateVedicKundali(params: {
         ? 'द्वितीय चरण (शिखर)'
         : 'तृतीय चरण (अस्त)';
     sadeSatiStatusHi = `शनि साढ़ेसाती — ${phaseLabel}`;
-    sadeSatiDescHi = `वर्तमान गोचर में शनि ${RASHI_NAMES_HI[transitSaturnRashiIdx]} राशि (जन्म राशि ${moon.rashiNameHi} से ${saturnHouseFromMoon}वाँ भाव) में हैं। साढ़ेसाती का यह समय धैर्य, अनुशासन और परिपक्वता सिखाता है।`;
-    sadeSatiAdviceHi = 'जल्दबाज़ी के बजाय अनुशासित मेहनत, समय का सम्मान और शनिवार को सेवा-दान से अत्यंत शुभ फल मिलते हैं।';
+    sadeSatiDescHi = `वर्तमान गोचर में शनि ${RASHI_NAMES_HI[transitSaturnRashiIdx]} राशि (जन्म राशि ${moon.rashiNameHi} से ${saturnHouseFromMoon}वाँ भाव) में हैं। ${saturnFal.hi} (बृहत्संहिता, भाग 2, 57.${saturnFal.verse})`;
+    sadeSatiAdviceHi = 'उधार और जोखिम से बचें, और सब्र रखें।';
   } else if (saturnHouseFromMoon === 4 || saturnHouseFromMoon === 8) {
     sadeSatiActive = true;
     sadeSatiStatusHi = `शनि ढैया (${saturnHouseFromMoon === 4 ? 'चतुर्थ' : 'अष्टम'} भाव)`;
-    sadeSatiDescHi = `वर्तमान में शनि ${RASHI_NAMES_HI[transitSaturnRashiIdx]} राशि (आपकी चन्द्र राशि से ${saturnHouseFromMoon}वें भाव) में गोचर कर रहे हैं, जिसे लघु कल्याणी ढैया कहा जाता है।`;
-    sadeSatiAdviceHi = 'स्वास्थ्य व कार्य-संतुलन पर ध्यान दें, अनावश्यक वाद-विवाद से बचें और नियमित ध्यान का अभ्यास करें।';
+    sadeSatiDescHi = `वर्तमान में शनि ${RASHI_NAMES_HI[transitSaturnRashiIdx]} राशि (आपकी चन्द्र राशि से ${saturnHouseFromMoon}वें भाव) में गोचर कर रहे हैं, जिसे ढैया कहते हैं। ${saturnFal.hi} (बृहत्संहिता, भाग 2, 57.${saturnFal.verse})`;
+    sadeSatiAdviceHi = 'उधार और जोखिम से बचें, और बहस टालें।';
   }
 
   const sadeSati: KundaliYogaCheck = {
@@ -1295,6 +1298,7 @@ export function calculateVedicKundali(params: {
     statusLabelHi: sadeSatiStatusHi,
     explanationHi: sadeSatiDescHi,
     adviceHi: sadeSatiAdviceHi,
+    bookEffect: [saturnFal.hi, saturnFal.en],
   };
 
   return {
@@ -1614,6 +1618,8 @@ export interface KundaliDoshItem {
   triggerDetailHi: string;
   explanationHi: string;
   remedyHi: string;
+  /** ग्रंथ से मिला असर [हिंदी, अंग्रेज़ी]; न हो तो आम वाक्य */
+  bookEffect?: [string, string];
 }
 
 export interface KundaliDoshReport {
@@ -1689,17 +1695,17 @@ function calculateKundaliDoshasCore(kundali: KundaliData, all = false): KundaliD
   let mangalSeverity: DoshSeverity = 'none';
   let mangalSubtype: string | null = null;
   let mangalExplanation = manglikEval.summaryHi;
-  let mangalRemedy = 'मंगल स्थिति संतुलित है; नियमित व्यायाम व सकारात्मक ऊर्जा का सदुपयोग लाभकारी रहेगा।';
+  let mangalRemedy = 'कुछ करने की ज़रूरत नहीं।';
 
   if (manglikEval.effectiveLevel !== 'none') {
     if (manglikEval.effectiveLevel === 'high') {
       mangalSeverity = 'high';
       mangalSubtype = isChandraManglik ? 'द्वि-मांगलिक (लग्न व चन्द्र)' : 'प्रबल लग्न मांगलिक';
-      mangalExplanation = `मंगल लग्न से ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में स्थित हैं। यह उच्च ऊर्जा, स्पष्टवादिता और दांपत्य व साझेदारी में धैर्य की विशेष आवश्यकता दर्शाता है।`;
+      mangalExplanation = `मंगल लग्न से ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में स्थित हैं। पाराशर (80.47) इसे शादीशुदा जीवन के लिए सावधानी वाली स्थिति मानते हैं।`;
     } else if (manglikEval.effectiveLevel === 'moderate') {
       mangalSeverity = 'moderate';
       mangalSubtype = isChandraManglik ? 'लग्न व चन्द्र मांगलिक' : 'लग्न मांगलिक योग';
-      mangalExplanation = `मंगल लग्न से ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में हैं। यह मध्यम मंगल प्रभाव बनाता है, जो साहस व कर्मठता देता है किंतु पारिवारिक संवाद में कोमलता अपेक्षित है।`;
+      mangalExplanation = `मंगल लग्न से ${marsHouseFromLagna}वें भाव (${mars.rashiNameHi}) में हैं। असर मध्यम माना गया है; पाराशर (80.47) इसे शादीशुदा जीवन के लिए सावधानी वाली स्थिति मानते हैं।`;
     } else {
       mangalSeverity = 'mild';
       mangalSubtype = isLagnaManglik
@@ -1708,7 +1714,7 @@ function calculateKundaliDoshasCore(kundali: KundaliData, all = false): KundaliD
       mangalExplanation = manglikEval.summaryHi;
     }
     mangalRemedy =
-      'विवाह पूर्व कुंडली मिलान करें, संवाद में धैर्य रखें तथा मंगलवार को हनुमान चालीसा पाठ या मसूर दाल/गुड़ का दान करना शुभ माना जाता है।';
+      'शादी से पहले दोनों की कुंडली देखें। दोनों में यह योग हो तो असर नहीं माना जाता (पाराशर 80.48-49)।';
   }
 
   items.push({
@@ -1964,6 +1970,7 @@ function calculateKundaliDoshasCore(kundali: KundaliData, all = false): KundaliD
     triggerDetailHi: `जन्म चन्द्र राशि: ${moon.rashiNameHi} · ${kundali.sadeSati.statusLabelHi}`,
     explanationHi: kundali.sadeSati.explanationHi,
     remedyHi: kundali.sadeSati.adviceHi,
+    bookEffect: kundali.sadeSati.bookEffect,
   });
 
   // जिन दोषों का श्लोक नहीं मिला वे नतीजे, PDF और गिनती में नहीं आते (सेटिंग के पॉपअप में all = true)

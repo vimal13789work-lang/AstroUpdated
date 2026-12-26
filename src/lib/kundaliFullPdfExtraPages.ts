@@ -1,3 +1,4 @@
+import { BOOK_REPORT, HIDE_LIFE_TOPICS, dashaLine } from './bookReport';
 import { isHidden, isReportPageHidden } from '../data/unverifiedFeatures';
 /**
  * Extended Archival A4 PDF Page Renderers & Shared Report Metadata
@@ -106,8 +107,8 @@ const ALL_REPORT_PAGES: KundaliReportPageMeta[] = [
     order: 4,
     shortEn: 'P4 9 Planets',
     shortHi: '४ नवग्रह फल',
-    titleEn: 'All 9 Planets — Everyday Effect, Pros, Cons & Upaay',
-    titleHi: 'सभी ९ ग्रह — व्यावहारिक प्रभाव, लाभ, सावधानी व उपाय',
+    titleEn: BOOK_REPORT ? 'All 9 Planets: What Each Gives in Its House' : 'All 9 Planets — Everyday Effect, Pros, Cons & Upaay',
+    titleHi: BOOK_REPORT ? 'नौ ग्रह अपने भाव में क्या देते हैं' : 'सभी ९ ग्रह — व्यावहारिक प्रभाव, लाभ, सावधानी व उपाय',
     coreIncluded: false,
   },
   {
@@ -115,8 +116,8 @@ const ALL_REPORT_PAGES: KundaliReportPageMeta[] = [
     order: 5,
     shortEn: 'P5 12 Houses',
     shortHi: '५ १२ भाव',
-    titleEn: 'All 12 Houses (Bhaav & Bhavesh) Life Blueprint',
-    titleHi: 'संपूर्ण १२ भाव व भावेश जीवन मानचित्र',
+    titleEn: BOOK_REPORT ? 'All 12 Houses: Where Each Lord Sits' : 'All 12 Houses (Bhaav & Bhavesh) Life Blueprint',
+    titleHi: BOOK_REPORT ? '१२ भाव: हर भाव का स्वामी कहाँ और क्या फल' : 'संपूर्ण १२ भाव व भावेश जीवन मानचित्र',
     coreIncluded: false,
   },
   {
@@ -124,8 +125,8 @@ const ALL_REPORT_PAGES: KundaliReportPageMeta[] = [
     order: 6,
     shortEn: 'P6 Life, Yogas & Doshas',
     shortHi: '६ योग, दोष व क्षेत्र',
-    titleEn: '6 Life Domains, Auspicious Yogas, 6-Dosha Audit & Drishti',
-    titleHi: '६ जीवन क्षेत्र, शुभ योग, ६-दोष परीक्षण एवं ग्रह दृष्टि',
+    titleEn: HIDE_LIFE_TOPICS ? 'Yogas, Doshas and Planets Sitting Together' : '6 Life Domains, Auspicious Yogas, 6-Dosha Audit & Drishti',
+    titleHi: HIDE_LIFE_TOPICS ? 'योग, दोष और साथ बैठे ग्रह' : '६ जीवन क्षेत्र, शुभ योग, ६-दोष परीक्षण एवं ग्रह दृष्टि',
     coreIncluded: true,
   },
   {
@@ -1046,7 +1047,7 @@ export function renderDashaTransitionsPage(
     ctx.fillStyle = '#4A4035';
     ctx.font = `500 14px ${FONT_SANS}`;
     const maxW = CONTENT_W - mCols[5] - 18;
-    let theme = m.planet.mahadashaThemeHi;
+    let theme = dashaLine(kundali, m.planet.key as PlanetKey, isEn);
     while (theme.length > 8 && ctx.measureText(theme).width > maxW) {
       theme = `${theme.slice(0, -2)}…`;
     }
