@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import { BirthTimeNotice } from '../common/BirthTimeNotice';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
@@ -323,7 +324,7 @@ export const PersonalChartsView: React.FC<PersonalChartsViewProps> = ({
       </section>
 
       {/* 5-Tab Classical Deep Analysis for Lagna / Navamsha */}
-      <VedicDeepAnalysisPanel sectionId={chartStyle === 'south' ? 'rashi-chakra' : 'lagna-main'} />
+      {!isHidden('deep-analysis') && <VedicDeepAnalysisPanel sectionId={chartStyle === 'south' ? 'rashi-chakra' : 'lagna-main'} />}
 
       {/* Complete Sidereal Planetary Degrees Table */}
       <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
@@ -481,7 +482,7 @@ export const PersonalChartsView: React.FC<PersonalChartsViewProps> = ({
       <DrishtiWheelAndSkyAnalyzer />
 
       {/* 5-Tab Classical Deep Analysis for Graha Sthiti */}
-      <VedicDeepAnalysisPanel sectionId="graha-sthiti" />
+      {!isHidden('deep-analysis') && <VedicDeepAnalysisPanel sectionId="graha-sthiti" />}
 
       {/* Formatted 2-Page A4 Print & Strength PDF Modal */}
       <KundaliPrintSheetModal

@@ -1,3 +1,4 @@
+import { BookTodayCard } from '../common/BookTodayCard';
 import { isHidden } from '../../data/unverifiedFeatures';
 import React, { useEffect, useMemo, useState } from 'react';
 import { PanchangData, formatTimeShortHi } from '../../lib/vedicPanchang';
@@ -671,6 +672,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
               />
             )}
           </div>
+          {isHidden('rashifal') ? <BookTodayCard city={panchang.city} date={selectedDate} /> : (
           <DailyRashifalView
             panchang={panchang}
             selectedDate={selectedDate}
@@ -678,6 +680,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
             onOpenKundaliProfile={onOpenKundaliProfile}
             onOpenShareStudio={onOpenShareStudio}
           />
+          )}
         </div>
       )}
 

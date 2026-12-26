@@ -210,7 +210,7 @@ const SADHANA_GROUPS: {
     en: 'Japa, Mantra & Dhyana',
     modes: [
       { id: 'mala', icon: 'radio_button_checked', hi: 'डिजिटल माला', en: 'Digital Mala' },
-      { id: 'mantra-rituals', icon: 'spa', hi: 'आज के मंत्र व अनुष्ठान', en: "Today's Mantras" },
+      ...(isHidden('daily-mantras') ? [] : [{ id: 'mantra-rituals' as const, icon: 'spa', hi: 'आज के मंत्र व अनुष्ठान', en: "Today's Mantras" }]),
       ...(isHidden('yantra-mudra') ? [] : [{ id: 'yantra' as const, icon: 'filter_vintage', hi: 'यन्त्र व मुद्रा', en: 'Yantra & Mudra' }]),
     ],
   },
@@ -226,6 +226,9 @@ const SADHANA_GROUPS: {
     ],
   },
 ];
+
+const allowedMode = (mode: SadhanaModeId): SadhanaModeId =>
+  (mode === 'yantra' && isHidden('yantra-mudra')) || (mode === 'mantra-rituals' && isHidden('daily-mantras')) ? 'library' : mode;
 
 function findSadhanaGroup(mode: SadhanaModeId) {
   return SADHANA_GROUPS.find((g) => g.modes.some((m) => m.id === mode)) ?? SADHANA_GROUPS[0];
@@ -369,9 +372,9 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
   const [copiedEntry, setCopiedEntry] = useState<boolean>(false);
   const [activeManualStanza, setActiveManualStanza] = useState<number | null>(null);
   const [checkedSamagri, setCheckedSamagri] = useState<Record<string, boolean>>({});
-  const [workspaceMode, setWorkspaceMode] = useState<SadhanaModeId>(requestedMode === 'yantra' && isHidden('yantra-mudra') ? 'library' : requestedMode ?? 'library');
+  const [workspaceMode, setWorkspaceMode] = useState<SadhanaModeId>(allowedMode(requestedMode ?? 'library'));
   useEffect(() => {
-    if (requestedMode) setWorkspaceMode(requestedMode === 'yantra' && isHidden('yantra-mudra') ? 'library' : requestedMode);
+    if (requestedMode) setWorkspaceMode(allowedMode(requestedMode));
   }, [requestedMode]);
   const activeSadhanaGroup = findSadhanaGroup(workspaceMode);
 

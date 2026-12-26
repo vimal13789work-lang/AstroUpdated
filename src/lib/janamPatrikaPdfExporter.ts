@@ -1,3 +1,4 @@
+import { isHidden } from '../data/unverifiedFeatures';
 import { collectKundaliPlainItems, drawPlainItemGrid } from './plainReport';
 import {
   AshtakavargaReport,
@@ -104,8 +105,8 @@ export const JANAM_PATRIKA_SECTION_META: JanamPatrikaSectionMeta[] = [
   {
     key: 'doshas',
     chapterNumHi: '०५',
-    titleHi: 'संपूर्ण कुंडली दोष परीक्षण (६ प्रमुख दोष)',
-    subtitleHi: 'मंगल, कालसर्प, पितृ, ग्रहण, गुरु-चांडाल व शनि साढ़ेसाती की तीव्रता एवं शांति',
+    titleHi: isHidden('other-doshas') ? 'मंगल दोष व साढ़ेसाती परीक्षण' : 'संपूर्ण कुंडली दोष परीक्षण (६ प्रमुख दोष)',
+    subtitleHi: isHidden('other-doshas') ? 'मंगल दोष और शनि साढ़ेसाती की स्थिति' : 'मंगल, कालसर्प, पितृ, ग्रहण, गुरु-चांडाल व शनि साढ़ेसाती की तीव्रता एवं शांति',
   },
   {
     key: 'remedies',
@@ -123,7 +124,7 @@ export const JANAM_PATRIKA_SECTION_META: JanamPatrikaSectionMeta[] = [
     key: 'plainSummary',
     chapterNumHi: '०८',
     titleHi: 'पूरी पत्रिका आसान भाषा में',
-    subtitleHi: 'स्वभाव, काम, पैसा, रिश्ते, अभी का दौर और आगे का समय: मतलब, असर और क्या करें',
+    subtitleHi: 'ताकत, चालू साल, योग और दोष: मतलब, असर और क्या करें',
   },
 ];
 
@@ -1627,8 +1628,8 @@ function renderDoshasPage(
   drawRunningHeader(
     ctx,
     kundali,
-    'अध्याय ०४ · मंगल, कालसर्प, पितृ, ग्रहण, गुरु-चांडाल एवं साढ़ेसाती',
-    'संपूर्ण कुंडली दोष परीक्षण एवं शांति विश्लेषण',
+    isHidden('other-doshas') ? 'मंगल दोष व शनि साढ़ेसाती' : 'अध्याय ०४ · मंगल, कालसर्प, पितृ, ग्रहण, गुरु-चांडाल एवं साढ़ेसाती',
+    isHidden('other-doshas') ? 'दोष परीक्षण' : 'संपूर्ण कुंडली दोष परीक्षण एवं शांति विश्लेषण',
     pageNumber,
     totalPages
   );
@@ -1715,6 +1716,7 @@ function renderDoshasPage(
     ctx.textAlign = 'left';
     ctx.fillStyle = '#645B50';
     ctx.font = `500 13.5px ${FONT_SANS}`;
+    if (!isHidden('home-remedies')) {
     drawEllipsizedLine(
       ctx,
       `वार: ${guide.weekdayHi}  ·  मंत्र: ${guide.mantraHi}`,
@@ -1722,6 +1724,7 @@ function renderDoshasPage(
       cy + bandH / 2 + 1,
       620
     );
+    }
 
     // Split body into Left (Analysis) & Right (Remedies & Precautions)
     const bodyY = cy + bandH + 14;
@@ -1764,6 +1767,7 @@ function renderDoshasPage(
 
     ctx.fillStyle = '#645B50';
     ctx.font = `500 13.5px ${FONT_SANS}`;
+    if (!isHidden('home-remedies')) {
     drawWrappedText(
       ctx,
       `प्रभाव व संतुलन: ${dosh.present ? guide.behaviourDifferenceHi : guide.balancedShiftHi}`,
@@ -1773,6 +1777,7 @@ function renderDoshasPage(
       20,
       3
     );
+    }
 
     // Right Column: Shanti Remedy, Practical Home Remedies, Precaution
     const rightX = splitX + 22;
@@ -1795,7 +1800,7 @@ function renderDoshasPage(
     );
 
     ctx.font = `400 13.5px ${FONT_SANS}`;
-    const homeItems = guide.homeRemediesHi.slice(0, 2);
+    const homeItems = isHidden('home-remedies') ? [] : guide.homeRemediesHi.slice(0, 2);
     for (const hItem of homeItems) {
       curRY = drawWrappedText(
         ctx,
@@ -1808,7 +1813,7 @@ function renderDoshasPage(
       );
     }
 
-    const precaution = envAndPrecautions.precautionsHi[0];
+    const precaution = isHidden('home-remedies') ? undefined : envAndPrecautions.precautionsHi[0];
     if (precaution) {
       ctx.fillStyle = '#645B50';
       ctx.font = `500 13px ${FONT_SANS}`;
@@ -2608,7 +2613,7 @@ export async function renderJanamPatrikaPages(
     ...(options.sections ?? {}),
   };
 
-  const activeMetas = JANAM_PATRIKA_SECTION_META.filter((m) => sections[m.key]);
+  const activeMetas = JANAM_PATRIKA_SECTION_META.filter((m) => sections[m.key] && !(isHidden('home-remedies') && m.key === 'remedies'));
   if (activeMetas.length === 0) {
     throw new Error('कृपया जन्म पत्रिका के लिए कम से कम एक अध्याय चुनें।');
   }

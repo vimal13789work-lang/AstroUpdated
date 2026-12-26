@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { INDIAN_CITIES } from '../src/data/indianCities';
 import { UNVERIFIED_FEATURES, isHidden, isHomeBlockHidden } from '../src/data/unverifiedFeatures';
+import { gocharFrom, gocharToday } from '../src/lib/bookRules';
 import { DEFAULT_ROUTE_STATE, parseLocationToRoute, withoutHiddenViews } from '../src/lib/appRouter';
 import { KUNDALI_REPORT_PAGES } from '../src/lib/kundaliFullPdfExtraPages';
 import { calculateKundaliDoshas, calculateVedicKundali } from '../src/lib/vedicKundali';
-import { HOMEPAGE_BLOCK_REGISTRY, HOMEPAGE_ROLE_PRESETS, mergeHomepageConfig } from '../src/types/homepageConfig';
+import { DEFAULT_HOMEPAGE_CONFIG, HOMEPAGE_BLOCK_REGISTRY, HOMEPAGE_ROLE_PRESETS, mergeHomepageConfig } from '../src/types/homepageConfig';
 
 test('Unverified list: every item says why and what is needed; approval needs a source', () => {
   const ids = UNVERIFIED_FEATURES.map((x) => x.id);
@@ -17,7 +18,7 @@ test('Unverified list: every item says why and what is needed; approval needs a 
 });
 
 test('Hidden pages cannot be opened by address', () => {
-  for (const [path, view] of [['/kundali/gemstones-remedies', 'gemstones-remedies'], ['/kundali/life-events', 'life-events'], ['/kundali/rectification', 'rectification'], ['/kundali/rashi-psychology', 'rashi-psychology']] as const) {
+  for (const [path, view] of [['/kundali/gemstones-remedies', 'gemstones-remedies'], ['/kundali/life-events', 'life-events'], ['/kundali/timing-muhurat', 'timing-muhurat'], ['/kundali/learn-chart', 'learn-chart'], ['/kundali/rectification', 'rectification'], ['/kundali/rashi-psychology', 'rashi-psychology']] as const) {
     assert.notEqual(parseLocationToRoute(path, '').kundaliSubView, view);
   }
   assert.notEqual(parseLocationToRoute('/mann/dinacharya', '').jyotishSubView, 'dinacharya');
@@ -31,10 +32,12 @@ test('Hidden home blocks and report pages do not come back from saved choices', 
   const merged = mergeHomepageConfig(saved);
   assert.ok(merged.every((b) => !isHomeBlockHidden(b.id)));
   assert.ok(merged.some((b) => b.id === 'daily-summary' && b.enabled));
+  assert.ok(DEFAULT_HOMEPAGE_CONFIG.length > 0 && DEFAULT_HOMEPAGE_CONFIG.every((b) => !isHomeBlockHidden(b.id)));
   assert.ok(HOMEPAGE_BLOCK_REGISTRY.length > 10);
   for (const p of HOMEPAGE_ROLE_PRESETS) assert.ok(p.blockIds.length > 0 && p.blockIds.every((id) => !isHomeBlockHidden(id)), p.id);
   const pages = KUNDALI_REPORT_PAGES.map((p) => p.id);
-  assert.ok(pages.includes('charts') && pages.includes('lalKitab') && !pages.includes('lifeEventsSpouse'));
+  assert.ok(pages.includes('charts') && pages.includes('lalKitab') && !pages.includes('lifeEventsSpouse') && pages.includes('dashaTransitions'));
+  for (const id of ['daily-rashifal', 'daily-mantra', 'daily-rituals'] as const) assert.ok(isHomeBlockHidden(id), id);
 });
 
 test('Doshas without a verse are not counted; the popup can still show them', () => {
@@ -44,4 +47,17 @@ test('Doshas without a verse are not counted; the popup can still show them', ()
   assert.equal(shown.presentCount + shown.clearCount, 2);
   assert.equal(calculateKundaliDoshas(k, true).items.length, 6);
   assert.ok(isHidden('other-doshas'));
+});
+
+test('Book transit from a Moon sign alone matches the same chart', () => {
+  const city = INDIAN_CITIES[0];
+  const sky = calculateVedicKundali({ name: 's', birthDateStr: '2026-12-26', birthTimeStr: '09:00', city });
+  const natal = calculateVedicKundali({ name: 'x', birthDateStr: '1990-05-14', birthTimeStr: '10:20', city });
+  const moon = natal.planets.find((p) => p.key === 'moon')!.rashiIndex;
+  assert.deepEqual(gocharFrom(moon, sky), gocharToday(natal, sky));
+  for (let m = 0; m < 12; m++) {
+    const rows = gocharFrom(m, sky);
+    assert.equal(rows.length, 7);
+    assert.ok(rows.every((r) => r.fal.hi && r.fal.en && r.fal.verse));
+  }
 });

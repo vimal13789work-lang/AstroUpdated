@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bar,
@@ -721,7 +722,7 @@ export const AshtakavargaBenchmarkReport: React.FC = () => {
       </div>
 
       {/* Embedded Reusable 5-Tab Deep Analysis Panel for Ashtakavarga */}
-      <VedicDeepAnalysisPanel sectionId="ashtakavarga" compact />
+      {!isHidden('deep-analysis') && <VedicDeepAnalysisPanel sectionId="ashtakavarga" compact />}
     </section>
   );
 };

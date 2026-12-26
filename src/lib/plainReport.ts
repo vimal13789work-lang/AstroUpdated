@@ -50,8 +50,8 @@ export function collectKundaliPlainItems(params: {
     bodyScans: params.bodyScans ?? loadBodyScans(),
   });
   const turning = isHidden('life-events') ? [] : generateLifeEventsPrediction(kundali, dasha, date).turningPoints;
-  push('combined', 'सब मिलाकर नतीजा', 'All results combined', all.plain);
-  all.areas.forEach((a) => push(`area-${a.id}`, a.titleHi, a.titleEn, a.plain));
+  if (!isHidden('all-shastra')) push('combined', 'सब मिलाकर नतीजा', 'All results combined', all.plain);
+  if (!isHidden('all-shastra')) all.areas.forEach((a) => push(`area-${a.id}`, a.titleHi, a.titleEn, a.plain));
   push('body', 'शरीर और कुंडली का मेल', 'Body and chart', all.body.plain);
   if (!isHidden('behaviour-hub')) push('nature', 'आपका स्वभाव', 'Your nature', computeNatalBehaviourProfile(kundali).plain);
   push('power', 'आपकी ताकत और कमज़ोरी', 'Strength and weakness', calculateKundaliGrahaPowerReport(kundali).plain);

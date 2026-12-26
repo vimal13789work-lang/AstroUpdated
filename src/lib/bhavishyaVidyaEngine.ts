@@ -1,3 +1,4 @@
+import { isHidden } from '../data/unverifiedFeatures';
 import * as Astronomy from 'astronomy-engine';
 import { romanName } from './romanName';
 import { attachCyclePlain, attachLoShuPlain, attachNadiPlain, attachNamePlain, attachVibrationPlain, type PlainReading, withPlain } from './plainReading';
@@ -361,8 +362,8 @@ export function calculateGanitiyaNumerology(
     goodEn: `${mulankProfile.goodEn} Destiny ${bhagyank} adds: ${bhagyankProfile.goodEn}`,
     badHi: `${mulankProfile.badHi} व्यक्तिगत वर्ष ${personalYear} में ${ANK_PLANET_TABLE[personalYear].badHi}`,
     badEn: `${mulankProfile.badEn} In Personal Year ${personalYear}: ${ANK_PLANET_TABLE[personalYear].badEn}`,
-    laymanRemedyHi: `${mulankProfile.laymanRemedyHi} शुभ दिन (${mulankProfile.luckyDaysHi}) व शुभ रंग (${mulankProfile.luckyColorsHi}) महत्वपूर्ण कार्यों में चुनें।`,
-    laymanRemedyEn: `${mulankProfile.laymanRemedyEn} Prefer your lucky days (${mulankProfile.luckyDaysEn}) and tones (${mulankProfile.luckyColorsEn}) for major launches.`,
+    laymanRemedyHi: `${mulankProfile.laymanRemedyHi} शुभ दिन (${mulankProfile.luckyDaysHi})${isHidden('number-colors') ? '' : ` व शुभ रंग (${mulankProfile.luckyColorsHi})`} महत्वपूर्ण कार्यों में चुनें।`,
+    laymanRemedyEn: `${mulankProfile.laymanRemedyEn} Prefer your lucky days (${mulankProfile.luckyDaysEn})${isHidden('number-colors') ? '' : ` and tones (${mulankProfile.luckyColorsEn})`} for major launches.`,
     lalKitabAnalysisHi: '',
     lalKitabAnalysisEn: '',
     lalKitabRemedyHi: '',

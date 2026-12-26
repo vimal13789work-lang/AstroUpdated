@@ -470,7 +470,7 @@ export interface BreadcrumbSegment {
 }
 
 export const PANCHANG_SUB_LABELS: Record<PanchangSubViewId, string> = {
-  summary: 'आज का सार व राशिफल',
+  summary: 'आज का सार व गोचर',
   muhurat: 'मुहूर्त, चक्र व होरा',
   table: 'संपूर्ण पंचांग तालिका',
   calendar: 'चन्द्र, पर्व व कैलेंडर',
@@ -558,7 +558,7 @@ export function getBhaktiCategoryLabelHi(category: BhaktiCategoryId): string {
 }
 
 export const PANCHANG_SUB_LABELS_EN: Record<PanchangSubViewId, string> = {
-  summary: "Today's Summary & Rashifal",
+  summary: "Today's Summary & Transits",
   muhurat: 'Muhurat, Choghadiya & Hora',
   table: 'Full Panchang Table',
   calendar: 'Lunar Calendar & Festivals',

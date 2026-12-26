@@ -133,8 +133,8 @@ const ALL_REPORT_PAGES: KundaliReportPageMeta[] = [
     order: 7,
     shortEn: 'P7 Dasha & Sandhi',
     shortHi: '७ १२०-वर्ष दशा',
-    titleEn: '120-Year Vimshottari Dasha, Antardasha & Sandhi Remedies',
-    titleHi: '१२० वर्षीय विंशोत्तरी दशा, अन्तर्दशा व संधि उपाय',
+    titleEn: isHidden('sandhi-remedies') ? '120-Year Vimshottari Dasha and Antardasha' : '120-Year Vimshottari Dasha, Antardasha & Sandhi Remedies',
+    titleHi: isHidden('sandhi-remedies') ? '१२० वर्षीय विंशोत्तरी दशा व अन्तर्दशा' : '१२० वर्षीय विंशोत्तरी दशा, अन्तर्दशा व संधि उपाय',
     coreIncluded: true,
   },
   {
@@ -864,6 +864,8 @@ export function renderDashaTransitionsPage(
   shell: ShellDrawFns
 ): HTMLCanvasElement {
   const { kundali, dasha, selectedDate, isEn, pageNumber, totalPages } = params;
+  /** संधि के उपाय का स्रोत न हो तो सिर्फ़ तारीखें */
+  const plainOnly = isHidden('sandhi-remedies');
   const upcomingTransitions = buildUpcomingTransitionsCalendar({
     kundali,
     dasha,
@@ -881,8 +883,8 @@ export function renderDashaTransitionsPage(
     pageNumber,
     totalPages,
     isEn
-      ? '120-Year Vimshottari Dasha, Active Antardashas & Sandhi Transition Remedies'
-      : '१२० वर्षीय विंशोत्तरी दशा, अन्तर्दशा एवं ग्रह-संधि उपाय',
+      ? `120-Year Vimshottari Dasha and Active Antardashas${plainOnly ? '' : ' with Sandhi Remedies'}`
+      : plainOnly ? '१२० वर्षीय विंशोत्तरी दशा व अन्तर्दशा' : '१२० वर्षीय विंशोत्तरी दशा, अन्तर्दशा एवं ग्रह-संधि उपाय',
     kundali.name,
     isEn
   );
@@ -1117,13 +1119,13 @@ export function renderDashaTransitionsPage(
     MARGIN_X,
     y,
     isEn
-      ? 'Upcoming Antardasha & Pratyantardasha Transitions (Next 24 Months) + Sandhi Remedies'
-      : 'आगामी २४ माह के ग्रह-संधि परिवर्तन (अन्तर्दशा / प्रत्यन्तर्दशा) एवं आध्यात्मिक उपाय',
-    isEn ? 'Prepare Before Every Planetary Shift' : 'प्रत्येक दशा संधि हेतु मंत्र व साधना'
+      ? `Upcoming Antardasha & Pratyantardasha Changes (Next 24 Months)${plainOnly ? '' : ' + Sandhi Remedies'}`
+      : plainOnly ? 'अगले २४ माह में दशा कब बदलेगी' : 'आगामी २४ माह के ग्रह-संधि परिवर्तन (अन्तर्दशा / प्रत्यन्तर्दशा) एवं आध्यात्मिक उपाय',
+    plainOnly ? '' : isEn ? 'Prepare Before Every Planetary Shift' : 'प्रत्येक दशा संधि हेतु मंत्र व साधना'
   );
 
   const transitionsToShow = upcomingTransitions.slice(0, 6);
-  const trRowH = 128;
+  const trRowH = plainOnly ? 36 : 128;
   const trCardW = (CONTENT_W - 18) / 2;
 
   if (transitionsToShow.length === 0) {
@@ -1137,8 +1139,8 @@ export function renderDashaTransitionsPage(
     ctx.font = `600 17px ${FONT_SANS}`;
     ctx.fillText(
       isEn
-        ? 'No major planetary transition falls in the next 24 months — steady continuation of current Dasha remedies.'
-        : 'आगामी २४ माह में कोई तीव्र ग्रह-संधि नहीं है — वर्तमान दशा के नियमित उपाय जारी रखें।',
+        ? 'No sub-period changes in the next 24 months.'
+        : 'अगले २४ माह में कोई दशा नहीं बदलती।',
       MARGIN_X + 20,
       y + 52
     );
@@ -1182,6 +1184,7 @@ export function renderDashaTransitionsPage(
         tx + trCardW - 12,
         ty + 18
       );
+      if (plainOnly) return;
 
       ctx.textBaseline = 'alphabetic';
       ctx.textAlign = 'left';

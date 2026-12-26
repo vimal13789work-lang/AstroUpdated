@@ -11,6 +11,8 @@ export type UnverifiedId =
   | 'dasha-remedies' | 'element-guna' | 'rectification' | 'reverse-chart'
   | 'consensus' | 'convergence' | 'conflicts' | 'karmic' | 'crises' | 'remedies-43' | 'two-person'
   | 'tri-clock' | 'past-check' | 'life-spheres' | 'chougan' | 'forehead-lines'
+  | 'all-shastra' | 'tri-forecast' | 'timing-navigator' | 'rashifal' | 'daily-guide'
+  | 'deep-analysis' | 'sandhi-remedies' | 'home-remedies' | 'daily-mantras' | 'learn-chart' | 'number-colors'
   | 'guhya-own' | 'dream-own' | 'vastu-lagna' | 'yantra-mudra';
 
 export interface UnverifiedFeature {
@@ -56,6 +58,15 @@ export const UNVERIFIED_FEATURES: UnverifiedFeature[] = [
     'हर दिन का अंक ऐप का अपना हिसाब है।', 'The score for each day is the app’s own.',
     'तिथि, नक्षत्र और चन्द्र को जोड़कर दिन का फल बताने वाला नियम', 'A rule combining tithi, nakshatra and Moon into a day result'),
 
+  f('rashifal', 'daily', 'दैनिक राशिफल', 'Daily rashifal',
+    'चन्द्र का भाव सही गिना जाता है, पर काम, पैसा, परिवार के वाक्य और प्रतिशत किसी ग्रंथ से मिलाए नहीं गए। बृहत्संहिता वाला गोचर फल अब इसकी जगह दिखता है।', 'The Moon’s house is counted correctly, but the lines on work, money and family and the percentage were not matched with a text. The Brihat Samhita transit result now shows in its place.',
+    'चन्द्र गोचर के रोज़ के फल का ग्रंथ, विषय के हिसाब से', 'A text with daily Moon-transit results by topic'),
+  f('daily-guide', 'daily', 'आज का सरल मार्गदर्शन और गोचर सार', 'Simple guidance for today and transit summary',
+    'वार और गोचर से बनी यह कहानी और "अनुकूल ग्रह का प्रतिशत" ऐप के अपने हैं।', 'This story from the weekday and transits, and the share of good planets, are the app’s own.',
+    'वार और चन्द्र को साथ पढ़ने वाला ग्रंथ', 'A text that reads weekday and Moon together'),
+  f('daily-mantras', 'daily', 'आज के मंत्र और अनुष्ठान', 'Mantras and rituals for today',
+    'मंत्र परंपरा के हैं, पर किस दिन कौन सा और कितनी बार, यह किसी ग्रंथ से मिलाया नहीं गया।', 'The mantras are traditional, but which one on which day and how many times was not matched with a text.',
+    'वार और नक्षत्र के मंत्र वाला ग्रंथ, श्लोक सहित', 'A text on mantras by weekday and star, with verses'),
   f('behaviour-hub', 'mind', 'मन और व्यवहार', 'Mind and behaviour',
     'चन्द्र और दशा से रोज़ का मूड और प्रतिशत बताने का नियम ऐप का अपना है।', 'Reading daily mood and percentages from the Moon and dasha is the app’s own idea.',
     'चन्द्र गोचर से मन की दशा बताने वाला ग्रंथ', 'A text on states of mind from the Moon’s transit'),
@@ -96,6 +107,18 @@ export const UNVERIFIED_FEATURES: UnverifiedFeature[] = [
   f('dasha-remedies', 'kundali', 'दशा पूर्वानुमान के अंक और मन के उपाय', 'Dasha forecast scores and mind remedies',
     'करियर, मन, धन और रिश्ते के अंक और पाँच तरह के उपाय ऐप के अपने हैं।', 'The scores for career, mind, money and relationships, and the five kinds of remedy, are the app’s own.',
     'दशा के अनुसार उपाय का ग्रंथ', 'A text on remedies by dasha'),
+  f('sandhi-remedies', 'kundali', 'अन्तर्दशा समयरेखा और संधि उपाय', 'Sub-period timeline and transition remedies',
+    'दशा की तारीखें सही हैं और दशा कैलेंडर में हैं, पर संधि के मंत्र, दान और सावधानी का स्रोत नहीं मिला।', 'The dasha dates are correct and stay in the Dasha Calendar, but no source was found for the transition mantras, gifts and cautions.',
+    'दशा संधि के उपाय वाला ग्रंथ', 'A text on remedies at dasha transitions'),
+  f('home-remedies', 'kundali', 'ग्रह और नक्षत्र के घरेलू उपाय', 'Home remedies by planet and star',
+    'ये उपाय किसी ग्रंथ से मिलाए नहीं गए। लाल किताब के उपाय अपने पन्ने पर हैं।', 'These remedies were not matched with a text. Lal Kitab remedies stay on their own page.',
+    'ग्रह शांति का ग्रंथ (जैसे बृ.पा.हो.शा. का शांति अध्याय)', 'A text on planetary remedies, such as the BPHS remedies chapter'),
+  f('deep-analysis', 'kundali', 'वैदिक गहन विश्लेषण और कुंडली सार', 'Deep analysis and chart summary',
+    'पन्ने पर ग्रंथों के नाम थे, पर हर वाक्य का श्लोक से मिलान नहीं हुआ।', 'The page named texts, but its lines were never matched with verses one by one.',
+    'हर वाक्य का श्लोक से मिलान', 'A verse for each statement'),
+  f('learn-chart', 'kundali', 'स्व-कुंडली पाठशाला', 'Learn from your chart',
+    'पाठ और सवाल-जवाब अभी किताब से नहीं मिलाए गए।', 'The lessons and quiz have not been checked against a book yet.',
+    'ज्योतिष की एक प्रामाणिक पाठ्य-पुस्तक', 'A reliable Jyotish textbook'),
   f('element-guna', 'kundali', 'तत्व और त्रिगुण का प्रतिशत', 'Element and guna percentages',
     'राशि के तत्व और ग्रह के गुण ग्रंथ में हैं, पर गिनकर प्रतिशत बनाना और उससे सलाह देना ऐप का अपना है।', 'Sign elements and planet gunas are in the texts, but counting them into percentages and advice is the app’s own.',
     'तत्व या गुण गिनकर फल बताने का नियम', 'A rule that reads results from such a count'),
@@ -106,6 +129,15 @@ export const UNVERIFIED_FEATURES: UnverifiedFeature[] = [
     'हाथ या चेहरे से ग्रह की ताकत पीछे की ओर निकालना किसी किताब में नहीं मिला।', 'No book was found that works back from hand or face to planet strength.',
     'अंग-लक्षण से ग्रह बताने वाला ग्रंथ', 'A text that names planets from body signs'),
 
+  f('all-shastra', 'future', 'सर्व-शास्त्र कालखंड निर्णय और मिला-जुला अंक', 'All-shastra verdict and combined score',
+    'हर शास्त्र के नियम किताब से हैं, पर 14 शास्त्रों को जोड़कर प्रतिशत और काम, पैसा, परिवार, सेहत का नतीजा बनाना ऐप का अपना है।', 'Each shastra’s rules come from books, but joining 14 of them into percentages and results for work, money, family and health is the app’s own.',
+    'कई शास्त्रों को मिलाकर एक नतीजा निकालने का नियम', 'A rule for combining several shastras into one result'),
+  f('tri-forecast', 'future', 'त्रिसूत्र जीवन पूर्वानुमान', 'Three-part life forecast',
+    'दशा, गोचर और अष्टकवर्ग किताब के हैं, पर तीनों का एक अंक ऐप का अपना है।', 'Dasha, transit and Ashtakavarga are from books, but the single score is the app’s own.',
+    'तीनों को जोड़ने का शास्त्रीय नियम', 'A classical rule for joining the three'),
+  f('timing-navigator', 'future', 'मुहूर्त व गोचर निर्णय', 'Timing navigator',
+    'ज़मीन, गाड़ी या करियर के लिए अभी का समय कैसा है, यह अंक ऐप का अपना है। किताब वाले मुहूर्त पंचांग में हैं।', 'The score for whether now suits land, a vehicle or career is the app’s own. Book-based muhurtas are in the Panchang.',
+    'जन्म कुंडली से हर काम का समय बताने वाला ग्रंथ', 'A text that times each task from the birth chart'),
   f('consensus', 'future', 'सात पद्धतियों का महा-निर्णय', 'Seven-system consensus',
     'सात अलग पद्धतियों के वोट जोड़ना ऐप का अपना तरीका है।', 'Adding votes of seven separate systems is the app’s own method.',
     'पद्धतियाँ मिलाने का कोई मान्य नियम', 'An accepted rule for combining systems'),
@@ -143,6 +175,9 @@ export const UNVERIFIED_FEATURES: UnverifiedFeature[] = [
     'यहाँ रेखाएँ माथा देखकर नहीं, कुंडली से मानी जाती हैं। सामुद्रिकतिलक वाले माथे के फल अलग पन्ने पर हैं।', 'The lines here are assumed from the chart, not seen on the forehead. Results from Samudrika Tilaka are on their own page.',
     'सात ग्रह-रेखाओं वाला सामुद्रिक ग्रंथ', 'A Samudrika text on seven planetary lines'),
 
+  f('number-colors', 'other', 'अंक विद्या के शुभ रंग', 'Lucky colours by number',
+    'शुभ वार और मित्र अंक कीरो की किताब से हैं, पर रंग उससे नहीं मिलाए गए।', 'Lucky days and friendly numbers are from Cheiro’s book, but the colours were not matched with it.',
+    'कीरो, Book of Numbers का रंग वाला अध्याय, पन्ना संख्या सहित', 'The colour chapter of Cheiro’s Book of Numbers, with page numbers'),
   f('guhya-own', 'other', 'इन्द्रजाल और दर्पण विद्या', 'Indrajal and Darpan Vidya',
     'श्लोक में नाम या भाव है, पर अभ्यास का तरीका ऐप का अपना है।', 'The verses give a name or a meaning, but the practice is the app’s own.',
     'अभ्यास की विधि वाला श्लोक', 'A verse that gives the method'),
@@ -169,24 +204,26 @@ export const isHidden = (id: UnverifiedId): boolean => {
 const KUNDALI_VIEW: Record<string, UnverifiedId> = {
   'life-events': 'life-events', 'dasha-psychology': 'dasha-psychology', 'rashi-psychology': 'rashi-psychology',
   'gemstones-remedies': 'gemstones', rectification: 'rectification',
+  'timing-muhurat': 'timing-navigator', 'learn-chart': 'learn-chart',
 };
 const JYOTISH_VIEW: Record<string, UnverifiedId> = { 'behaviour-hub': 'behaviour-hub', dinacharya: 'dinacharya' };
 const HOME_BLOCK: Record<string, UnverifiedId> = {
   'behaviour-pulse': 'behaviour-hub', 'mood-correlation': 'mood-dasha', 'dasha-psychology': 'dasha-psychology',
   'cosmic-alignment': 'cosmic-alignment', 'monthly-cosmic-trend': 'monthly-trend',
+  'daily-rashifal': 'rashifal', 'daily-mantra': 'daily-mantras', 'daily-rituals': 'daily-mantras',
 };
 const REPORT_PAGE: Record<string, UnverifiedId> = {
   planets: 'acharya-desk', houses: 'acharya-desk', domainsYogasDoshas: 'life-topics',
   lifeEventsSpouse: 'life-events', precautionsGemsUpaay: 'gemstones',
 };
-const SHARE_CARD: Record<string, UnverifiedId> = { behaviour: 'behaviour-hub', dasha: 'dasha-psychology', 'monthly-trend': 'monthly-trend' };
+const SHARE_CARD: Record<string, UnverifiedId> = { behaviour: 'behaviour-hub', dasha: 'dasha-psychology', 'monthly-trend': 'monthly-trend', rashifal: 'rashifal' };
 const DREAM: Record<string, UnverifiedId> = { 'serpent-naga': 'dream-own', 'flying-sky': 'dream-own', 'rain-storm': 'dream-own' };
 const GUHYA: Record<string, UnverifiedId> = { indrajal: 'guhya-own', darpan: 'guhya-own' };
 const DOSHA: Record<string, UnverifiedId> = {
   'kaal-sarp': 'other-doshas', grahan: 'other-doshas', 'guru-chandal': 'other-doshas', pitra: 'pitra-dosh',
 };
 const SYNTH_TAB: Record<string, UnverifiedId> = {
-  consensus: 'consensus', compat: 'two-person', spheres: 'life-spheres', timeline12: 'convergence', realtime: 'tri-clock',
+  timespan: 'all-shastra', triforecast: 'tri-forecast', consensus: 'consensus', compat: 'two-person', spheres: 'life-spheres', timeline12: 'convergence', realtime: 'tri-clock',
   backtest: 'past-check', chougan: 'chougan', remedies: 'remedies-43', conflicts: 'conflicts', karmic: 'karmic',
   crises: 'crises', forehead: 'forehead-lines',
 };

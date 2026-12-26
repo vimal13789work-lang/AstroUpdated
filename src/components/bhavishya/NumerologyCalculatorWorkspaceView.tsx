@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
@@ -411,7 +412,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                     <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Rashi' : 'राशि'}</th>
                     <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Nakshatras' : 'संबद्ध नक्षत्र'}</th>
                     <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Lucky Days' : 'शुभ वार'}</th>
-                    <th scope="col" className="py-2 font-semibold">{isEn ? 'Lucky Colors' : 'शुभ रंग'}</th>
+                    {!isHidden('number-colors') && <th scope="col" className="py-2 font-semibold">{isEn ? 'Lucky Colors' : 'शुभ रंग'}</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">
@@ -459,9 +460,11 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                         <td className="py-2 pr-3 text-light-on-surface-variant dark:text-dark-on-surface-variant">
                           {isEn ? row.luckyDaysEn : row.luckyDaysHi}
                         </td>
+                        {!isHidden('number-colors') && (
                         <td className="py-2 text-light-on-surface-variant dark:text-dark-on-surface-variant">
                           {isEn ? row.luckyColorsEn : row.luckyColorsHi}
                         </td>
+                        )}
                       </tr>
                     );
                   })}

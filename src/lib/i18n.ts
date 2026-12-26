@@ -102,9 +102,9 @@ export const MOBILE_TAB_LABELS: Record<
 
 export const PANCHANG_SUB_I18N: Record<PanchangSubViewId, TrilingualText> = {
   summary: {
-    hi: 'आज का सार व राशिफल',
-    en: "Today's Summary & Rashifal",
-    hinglish: 'Aaj ka Saar & Rashifal',
+    hi: 'आज का सार व गोचर',
+    en: "Today's Summary & Transits",
+    hinglish: 'Aaj ka Saar & Gochar',
   },
   muhurat: {
     hi: 'मुहूर्त, चक्र व होरा',

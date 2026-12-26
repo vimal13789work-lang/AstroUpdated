@@ -493,7 +493,7 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
       </div>
 
       {/* Today's Plain-Spoken Layman Life Narration & Lal Kitab Weekday Pocket Charm */}
-      <LaymanAnalysisVerdictStrip bundle={dailyLaymanGuide} compact />
+      {!isHidden('daily-guide') && <LaymanAnalysisVerdictStrip bundle={dailyLaymanGuide} compact />}
     </section>
   );
 };

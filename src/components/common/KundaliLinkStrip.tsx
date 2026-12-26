@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import React from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { formatDigits } from '../../lib/numeralUtils';
@@ -8,7 +9,8 @@ import { useCombinedVerdict } from './useCombinedVerdict';
 /** सवाल, पत्ते, सपने वाले पेजों पर भी वही कुंडली का हाल दिखे जो बाकी जगह दिखता है। */
 export const KundaliLinkStrip: React.FC = () => {
   const { profile } = useUserProfile();
-  return profile.isDefault ? <SampleChartNotice /> : <LinkBody />;
+  if (profile.isDefault) return <SampleChartNotice />;
+  return isHidden('all-shastra') ? null : <LinkBody />;
 };
 
 const LinkBody: React.FC = () => {

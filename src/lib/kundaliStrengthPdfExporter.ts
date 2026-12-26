@@ -1847,7 +1847,7 @@ export async function downloadKundaliStrengthPdf(
     },
     {
       id: 'dashaTransitions',
-      label: opts.isEn ? '120-Year Dasha & Sandhi Remedies' : '१२०-वर्ष दशा व संधि उपाय',
+      label: opts.isEn ? '120-Year Dasha' : '१२०-वर्ष दशा',
       run: (p, t) =>
         renderDashaTransitionsPage(
           {

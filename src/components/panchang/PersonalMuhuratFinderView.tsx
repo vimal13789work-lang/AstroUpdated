@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
 import { INDIAN_CITIES } from '../../data/indianCities';
@@ -173,6 +174,7 @@ export const PersonalMuhuratFinderView: React.FC<PersonalMuhuratFinderViewProps>
         </div>
 
         {/* Deep Kundali Timing Recommendation Link */}
+        {!isHidden('timing-navigator') && (
         <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 bg-indigo-50/70 dark:bg-indigo-950/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-400 text-[22px] shrink-0" aria-hidden="true">
@@ -196,6 +198,7 @@ export const PersonalMuhuratFinderView: React.FC<PersonalMuhuratFinderViewProps>
             <span className="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
           </button>
         </div>
+        )}
 
         {/* Event Category & Horizon Controls */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pt-2 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">

@@ -252,14 +252,14 @@ export const HOMEPAGE_BLOCK_MAP: Record<HomepageBlockId, HomepageBlockMeta> =
  * so the home screen is short and calm. Everything else can be switched on in
  * Settings > Homepage or with a preset below.
  */
-export const POPULAR_HOMEPAGE_PRESET_IDS: HomepageBlockId[] = [
+export const POPULAR_HOMEPAGE_PRESET_IDS: HomepageBlockId[] = ([
   'daily-summary',
   'shubh-muhurat',
   'graha-hora',
   'daily-rashifal',
   'daily-mantra',
   'vedic-festivals',
-];
+] as HomepageBlockId[]).filter((id) => !isHomeBlockHidden(id));
 
 /** The previous, very rich default (kept as the "सम्पूर्ण" preset). */
 const FULL_HOMEPAGE_PRESET_IDS: HomepageBlockId[] = [
@@ -292,19 +292,19 @@ const ALL_ROLE_PRESETS: HomepageRolePreset[] = [
   {
     id: 'simple-essentials',
     labelHi: 'सरल (ज़रूरी बातें)',
-    subtitleHi: 'आज का सार, शुभ मुहूर्त, होरा, राशिफल, मंत्र और आने वाले पर्व — छोटा व साफ़ होम',
+    subtitleHi: 'आज का सार, शुभ मुहूर्त, होरा और आने वाले पर्व — छोटा व साफ़ होम',
     blockIds: POPULAR_HOMEPAGE_PRESET_IDS,
   },
   {
     id: 'full-everything',
     labelHi: 'सम्पूर्ण (सब कुछ)',
-    subtitleHi: 'पहले वाला विस्तृत होम: दशा, गोचर मानचित्र, मासिक प्रवृत्ति, मनःस्थिति व सभी कार्ड',
+    subtitleHi: 'पहले वाला विस्तृत होम: दशा, गोचर मानचित्र व सभी कार्ड',
     blockIds: FULL_HOMEPAGE_PRESET_IDS,
   },
   {
     id: 'daily-panchang',
     labelHi: 'दैनिक पंचांग',
-    subtitleHi: 'आज का पंचांग सार, मुहूर्त निर्णय व .ics, ३०-दिवसीय प्रवृत्ति, लाइव होरा, दैनिक राशिफल और मंत्र',
+    subtitleHi: 'आज का पंचांग सार, मुहूर्त निर्णय व .ics, और लाइव होरा',
     blockIds: [
       'daily-summary',
       'behaviour-pulse',
@@ -323,7 +323,7 @@ const ALL_ROLE_PRESETS: HomepageRolePreset[] = [
   {
     id: 'jyotish-analyst',
     labelHi: 'ज्योतिष विश्लेषक',
-    subtitleHi: 'दैनिक राशिफल, ३०-दिवसीय मासिक प्रवृत्ति, गोचर मानचित्र, दशा मनोविज्ञान व मनःस्थिति सहसंबंध, आचार्य प्रश्नोत्तरी और सूर्य मुहूर्त चक्र',
+    subtitleHi: 'गोचर मानचित्र, दशा मनोविज्ञान व मनःस्थिति सहसंबंध, आचार्य प्रश्नोत्तरी और सूर्य मुहूर्त चक्र',
     blockIds: [
       'daily-summary',
       'behaviour-pulse',
@@ -343,7 +343,7 @@ const ALL_ROLE_PRESETS: HomepageRolePreset[] = [
   {
     id: 'bhakti-sadhana',
     labelHi: 'भक्ति व साधना',
-    subtitleHi: 'दैनिक वैदिक मंत्र, दशा मनोविज्ञान, मनःस्थिति पत्रिका, दैनिक अनुष्ठान, ३०-दिवसीय साधना प्रगति और आगामी पर्व',
+    subtitleHi: '३०-दिवसीय साधना प्रगति और आगामी पर्व',
     blockIds: [
       'daily-summary',
       'behaviour-pulse',

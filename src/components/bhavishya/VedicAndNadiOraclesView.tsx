@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
@@ -144,9 +145,9 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
         titleEn: '2. Electional / Muhurat (Katarchik)',
         descHi: 'विवाह, गृह-प्रवेश, व्यापार या यात्रा हेतु ग्रह-नक्षत्रों का सर्वाधिक शुभ समय चुनना।',
         descEn: 'Selecting the most auspicious planetary window to launch vital milestones.',
-        ctaHi: 'कार्य मुहूर्त खोलें',
-        ctaEn: 'Open Muhurat',
-        target: 'timing-muhurat' as KundaliSubViewId,
+        ctaHi: 'कुंडली खोलें',
+        ctaEn: 'Open Kundali',
+        target: 'overview' as KundaliSubViewId,
       },
       {
         titleHi: '३. प्रतिघंटा / प्रश्न कुंडली (Horary)',
@@ -553,7 +554,7 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
                   <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Planet' : 'स्वामी ग्रह'}</th>
                   <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Rashi' : 'राशि'}</th>
                   <th scope="col" className="py-2 pr-3 font-semibold">{isEn ? 'Nakshatras' : 'संबद्ध नक्षत्र'}</th>
-                  <th scope="col" className="py-2 font-semibold">{isEn ? 'Lucky Days & Colors' : 'शुभ वार व रंग'}</th>
+                  <th scope="col" className="py-2 font-semibold">{isHidden('number-colors') ? (isEn ? 'Lucky Days' : 'शुभ वार') : isEn ? 'Lucky Days & Colors' : 'शुभ वार व रंग'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">
@@ -593,8 +594,8 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
                       </td>
                       <td className="py-2 text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         {isEn
-                          ? `${row.luckyDaysEn} · ${row.luckyColorsEn}`
-                          : `${row.luckyDaysHi} · ${row.luckyColorsHi}`}
+                          ? `${row.luckyDaysEn}${isHidden('number-colors') ? '' : ` · ${row.luckyColorsEn}`}`
+                          : `${row.luckyDaysHi}${isHidden('number-colors') ? '' : ` · ${row.luckyColorsHi}`}`}
                       </td>
                     </tr>
                   );

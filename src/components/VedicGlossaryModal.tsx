@@ -410,12 +410,12 @@ export const GLOBAL_VEDIC_GLOSSARY: VedicGlossaryTerm[] = [
     definitionHi:
       'गोचर चन्द्रमा का जन्म राशि से १, ३, ६, ७, १० या ११वें भाव में होना शुभ चन्द्रबल है। जन्म नक्षत्र से दैनिक नक्षत्र की गणना ९ ताराओं में ताराबल दर्शाती है।',
     practicalUseHi:
-      'दैनिक राशिफल, यात्रा, महत्वपूर्ण संवाद और मानसिक स्पष्टता के आकलन के लिए।',
+      'आज का गोचर, यात्रा, महत्वपूर्ण संवाद और मानसिक स्पष्टता के आकलन के लिए।',
     keywords: 'chandrabala tarabala moon transit चन्द्रबल ताराबल',
     jumpTarget: {
       tab: 'panchang',
       panchangSubView: 'summary',
-      sectionLabelHi: 'आज का सार व राशिफल',
+      sectionLabelHi: 'आज का सार व गोचर',
     },
   },
   {

@@ -1,4 +1,5 @@
 import { isHidden } from '../data/unverifiedFeatures';
+import { BookTodayCard } from './common/BookTodayCard';
 import { PlainMeaning } from './common/PlainMeaning';
 import { plainPanchangDay, plainShareLines, type PlainReading } from '../lib/plainReading';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -2869,6 +2870,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch"
       >
         <div className="lg:col-span-6 min-w-0 flex">
+          {isHidden('all-shastra') ? (
+            <BookTodayCard city={panchang.city} date={selectedDate} />
+          ) : (
           <PersonalDailyVedicScorecard
             panchang={panchang}
             kundali={kundali}
@@ -2876,6 +2880,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             languageMode={languageMode}
             onNavigate={onNavigate}
           />
+          )}
         </div>
 
         <div className="lg:col-span-6 min-w-0 flex">
@@ -2892,11 +2897,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       </section>
 
       {/* Today's Plain-Spoken General Life Narration + Good / Watch-Out / Layman Remedy / Lal Kitab Tip */}
+      {!isHidden('daily-guide') && (
       <LaymanAnalysisVerdictStrip
         bundle={dailyLaymanGuide}
         compact
         onOpenLalKitabStudio={() => onNavigate('kundali', 'lal-kitab')}
       />
+      )}
 
       {/* Widget Arrange Toolbar + Time-of-Day Focus + Search + Drag-and-Drop 12-Column Compact Bento Grid */}
       <section className="flex flex-col gap-3">
@@ -3176,6 +3183,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       )}
 
       {/* All-14-Shastra Time-Span Analyzer (सर्व-शास्त्र कालखंड निर्णय) */}
+      {!isHidden('all-shastra') && (
       <section className="space-y-3 pt-2">
         <AllShastraTimeSpanView
           kundali={kundali}
@@ -3211,6 +3219,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           onChangeSubView={(sub) => onNavigate('bhavishya', sub)}
         />
       </section>
+      )}
 
       {/* Progressive Disclosure: More Daily Insights & Astronomy Drawer */}
       <section className="border-t border-light-outline-variant dark:border-dark-outline-variant pt-3">

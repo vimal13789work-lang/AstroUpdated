@@ -1,3 +1,4 @@
+import { isHidden } from '../../data/unverifiedFeatures';
 import React, { useMemo } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useBodyScans, useUserProfile } from '../../context/UserProfileContext';
@@ -21,6 +22,8 @@ const GROUPS: { hi: string; en: string; has: (r: ShastraReading) => boolean }[] 
   { hi: 'फ़ोटो देने पर गिने जाएँगे', en: 'Counted once you add a photo', has: (r) => r.basis === 'photo' && !r.counted },
   { hi: 'कुंडली से जुड़े, पर अंक में नहीं', en: 'Linked to the chart, not in the total', has: (r) => !r.counted && r.basis !== 'photo' },
 ];
+/** मिला-जुला अंक छिपा हो तो "गिने गए" वाला बँटवारा बेमतलब है */
+const SHOWN_GROUPS = isHidden('all-shastra') ? [{ hi: 'हर शास्त्र का अपना नतीजा', en: 'Each shastra’s own result', has: () => true }] : GROUPS;
 
 /** ऐप के अंदर ही दूसरे पेज पर जाएँ (पेज दोबारा लोड किए बिना) */
 function openPath(path: string): void {
@@ -57,11 +60,11 @@ export const ShastraHubCard: React.FC<Props> = ({ panchang, nowMinutes, date, tr
         {isEn ? `All ${readings.length} shastras, from one kundali` : fmt(`सभी ${readings.length} शास्त्र, एक ही कुंडली से`)}
       </h3>
       <SampleChartNotice />
-      {GROUPS.map((g) => {
+      {SHOWN_GROUPS.map((g) => {
         const list = readings.filter(g.has);
         if (!list.length) return null;
         return (
-          <details key={g.en} open={g.en === GROUPS[0].en} className="flex flex-col">
+          <details key={g.en} open={g.en === SHOWN_GROUPS[0].en} className="flex flex-col">
             <summary className="min-h-[44px] flex items-center justify-between gap-3 cursor-pointer text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
               <span>{isEn ? g.en : g.hi}</span>
               <span className="tabular-nums">{fmt(String(list.length))}</span>

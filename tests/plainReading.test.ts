@@ -1,3 +1,4 @@
+import { isHidden } from '../src/data/unverifiedFeatures';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -312,7 +313,7 @@ test('PDF, share, gemstone and AI answers carry the everyday meaning too', () =>
     const doshReport = calculateKundaliDoshas(k);
     const yogasReport = analyzeKundaliYogas(k);
     const items = collectKundaliPlainItems({ kundali: k, dasha, doshReport, yogasReport, date: NOW });
-    assert.ok(items.length >= 10 && items.length <= 18, `items ${items.length}`);
+    assert.ok(items.length >= 4 && items.length <= 18, `items ${items.length}`);
     items.forEach((x) => check(`report ${x.id}`, x.reading));
     check('offline reading', buildOfflineKundaliReading(k).plain);
     check('qa', generateOfflineAcharyaQa({ question: 'नौकरी', kundali: k, dasha, yogasReport, doshReport, ashtakavargaReport: calculateAshtakavarga(k), panchang }).plain);
@@ -403,8 +404,10 @@ test('PDF summary agrees with the screen and never repeats a line', () => {
     const p = setup(i);
     const items = collectKundaliPlainItems(p);
     const screen = buildCombinedVerdict(p);
-    assert.equal(items.find((x) => x.id === 'combined')?.reading.meaningHi, screen.plain.meaningHi);
-    screen.areas.forEach((a) => assert.deepEqual(items.find((x) => x.id === `area-${a.id}`)?.reading, a.plain));
+    // मिला-जुला अंक छिपा हो तो PDF में भी नहीं
+    assert.equal(items.find((x) => x.id === 'combined')?.reading.meaningHi, isHidden('all-shastra') ? undefined : screen.plain.meaningHi);
+    if (isHidden('all-shastra')) assert.ok(!items.some((x) => x.id.startsWith('area-')));
+    else screen.areas.forEach((a) => assert.deepEqual(items.find((x) => x.id === `area-${a.id}`)?.reading, a.plain));
     const whole = items.map((x) => `${x.titleHi}|${x.reading.meaningHi}|${x.reading.effectHi}`);
     assert.equal(new Set(whole).size, whole.length, 'same result shown twice');
   }

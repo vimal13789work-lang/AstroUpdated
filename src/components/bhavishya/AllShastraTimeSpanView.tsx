@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { DAY_FEEDBACK_EVENT } from '../../lib/dayFeedback';
 import { Ban, Bookmark, BookmarkCheck, CheckCircle2, Flower2 } from 'lucide-react';
 import { VOTE_WORD, scoreWord } from '../../lib/parashariVerdict';
-import { RULE_SOURCES, SOURCE_LEVEL_LABEL } from '../../lib/shastraSources';
+import { RuleSourcesList } from '../common/RuleSourcesList';
+import { SOURCE_LEVEL_LABEL } from '../../lib/shastraSources';
 import type { AshtakavargaReport } from '../../lib/ashtakavarga';
 import {
   evaluateAllShastrasForTimeSpan,
@@ -1172,21 +1173,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
           ))}
         </div>
 
-        <details data-rule-sources className="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant px-3">
-          <summary className="min-h-[44px] flex items-center cursor-pointer text-sm font-bold text-light-on-surface dark:text-dark-on-surface">
-            {isEn ? 'Which rule comes from which text' : 'कौन सा नियम किस ग्रंथ से है'}
-          </summary>
-          <ul className="pb-3 flex flex-col gap-2 text-xs leading-snug text-light-on-surface dark:text-dark-on-surface">
-            {RULE_SOURCES.map((r) => (
-              <li key={r.ruleEn}>
-                {fmt(isEn ? r.ruleEn : r.ruleHi)}
-                <span className="block text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {fmt(isEn ? r.source.en : r.source.hi)} · {SOURCE_LEVEL_LABEL[r.source.level][isEn ? 1 : 0]}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
+        <RuleSourcesList />
       </div>
 
       {/* 6. CONSOLIDATED ACTION ROADMAP (DO / AVOID / REMEDIES) */}

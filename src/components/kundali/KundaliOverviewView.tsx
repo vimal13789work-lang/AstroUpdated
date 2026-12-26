@@ -1,3 +1,5 @@
+import { BookTodayCard } from '../common/BookTodayCard';
+import { RuleSourcesList } from '../common/RuleSourcesList';
 import { isHidden } from '../../data/unverifiedFeatures';
 import { SampleChartNotice } from '../common/ReverseChartCard';
 import { CombinedVerdictCard } from '../common/CombinedVerdictCard';
@@ -30,10 +32,13 @@ import type { KundaliSubViewId } from '../../types/navigation';
 
 interface KundaliOverviewViewProps {
   onNavigateSubView: (sub: KundaliSubViewId) => void;
+  /** सेटिंग के पॉपअप में सिर्फ़ कुंडली सार */
+  only?: 'reading';
 }
 
 export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
   onNavigateSubView,
+  only,
 }) => {
   const { languageMode } = useAppSettings();
   const { showToast } = useToast();
@@ -89,7 +94,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
   const handleDownloadPdf = async () => {
     if (pdfExporting) return;
     setPdfExporting(true);
-    setPdfStatus(isEn ? 'Preparing 6-chapter Janam Patrika PDF…' : '६-अध्याय जन्म पत्रिका PDF तैयार हो रही है…');
+    setPdfStatus(isEn ? 'Preparing Janam Patrika PDF…' : 'जन्म पत्रिका PDF तैयार हो रही है…');
     try {
       const result = await downloadCompleteJanamPatrikaPdf({
         kundali,
@@ -216,6 +221,85 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
     }
   };
 
+  // अपना लिखा कुंडली सार
+  const reading = (
+      <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-sm">
+          <div>
+            <span className="font-body text-label-sm text-light-secondary dark:text-dark-secondary uppercase tracking-wider">
+              {aiReading
+                ? isEn ? 'Deep Parashari Synthesis' : 'विस्तृत पाराशरी कुंडली फल'
+                : isEn ? 'Classical Kundali Summary' : 'शास्त्रीय जन्म कुंडली सार'}
+            </span>
+            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface mt-0.5">
+              {activeReading.headlineHi}
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleFetchAiReading}
+            disabled={aiLoading}
+            className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-primary dark:text-dark-primary hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high disabled:opacity-60 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+            <span className="font-body text-label-md">
+              {aiLoading
+                ? isEn ? 'Synthesizing…' : 'विश्लेषण जारी…'
+                : aiReading
+                  ? isEn ? 'Refresh Deep Reading' : 'विश्लेषण ताज़ा करें'
+                  : isEn ? 'Deepen Reading' : 'विस्तृत फलादेश प्राप्त करें'}
+            </span>
+          </button>
+        </header>
+
+        {aiError && (
+          <p className="text-body-sm text-light-error dark:text-dark-error">{aiError}</p>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+          <div className="flex flex-col gap-1">
+            <h3 className="font-title text-title-sm text-light-primary dark:text-dark-primary">
+              {isEn ? 'Personality & Temperament' : 'व्यक्तित्व एवं स्वभाव'}
+            </h3>
+            <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+              {activeReading.personalityHi}
+            </p>
+          </div>
+          <div className="flex flex-col gap-1">
+            <h3 className="font-title text-title-sm text-light-secondary dark:text-dark-secondary">
+              {isEn ? 'Career & Wealth' : 'करियर एवं आर्थिक संतुलन'}
+            </h3>
+            <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+              {activeReading.careerWealthHi}
+            </p>
+          </div>
+          <div className="flex flex-col gap-1">
+            <h3 className="font-title text-title-sm text-light-tertiary dark:text-dark-tertiary">
+              {isEn ? 'Relationships & Family' : 'परिवार एवं संबंध'}
+            </h3>
+            <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+              {activeReading.relationshipsHi}
+            </p>
+          </div>
+          <div className="flex flex-col gap-1">
+            <h3 className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
+              {isEn ? 'Health & Daily Rhythm' : 'स्वास्थ्य एवं मानसिक संतुलन'}
+            </h3>
+            <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
+              {activeReading.wellnessBalanceHi}
+            </p>
+          </div>
+        </div>
+
+        <p className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant font-headline text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant italic">
+          “{activeReading.closingGuidanceHi}”
+        </p>
+        <PlainMeaning reading={activeReading.plain} />
+      </section>
+  );
+  if (only === 'reading') return reading;
+
   return (
     <div className="flex flex-col gap-gutter-xl">
 
@@ -266,7 +350,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
             onClick={handleDownloadRemedialPdf}
             disabled={pdfExporting}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-amber-300 dark:border-amber-700/60 bg-amber-50/70 dark:bg-amber-950/20 text-xs font-semibold text-amber-900 dark:text-amber-200 hover:border-amber-500 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
-            title={isEn ? 'Download Complete Multi-Page Remedial Report PDF (Dasha & Lal Kitab)' : 'संपूर्ण उपाय रिपोर्ट (दशा और लाल किताब) PDF डाउनलोड करें'}
+            title={isEn ? 'Download Complete Multi-Page Remedial Report PDF (Lal Kitab)' : 'संपूर्ण उपाय रिपोर्ट (लाल किताब) PDF डाउनलोड करें'}
           >
             <span className="material-symbols-outlined text-[15px] text-amber-600 dark:text-amber-400" aria-hidden="true">diamond</span>
             <span>{isEn ? 'Remedial Report' : 'उपाय रिपोर्ट'}</span>
@@ -280,6 +364,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
         onOpenRectification={isHidden('rectification') ? undefined : () => onNavigateSubView('rectification')}
       />
       <CombinedVerdictCard />
+      {isHidden('all-shastra') && <BookTodayCard city={birthCity} date={selectedDate} />}
 
       {/* 60-Second Interactive Chart Story + Offline Audio & PNG Share Card */}
       {!isHidden('acharya-desk') && <SixtySecondChartStoryCard />}
@@ -506,7 +591,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
       {!isHidden('dasha-remedies') && <DashaForecastRemediesCard onNavigateSubView={onNavigateSubView} />}
 
       {/* Detailed Antardasha & Pratyantardasha Transition Timeline + Spiritual Sandhi Remedies */}
-      <AntardashaPratyantardashaTimelineCard />
+      {!isHidden('sandhi-remedies') && <AntardashaPratyantardashaTimelineCard />}
 
       {/* 30-Year Veteran Astrologer Layman Consultation Desk (Planets, Nakshatra, Houses, Drishti & Malefic Precautions) */}
       {!isHidden('acharya-desk') && <MasterAstrologerDeskCard />}
@@ -515,6 +600,7 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
       {!isHidden('life-topics') && <LifeTopicsAndRoadmapCard />}
 
       {/* Quick Launch Banner: Timing & Gochar Decision Hub */}
+      {!isHidden('timing-navigator') && (
       <section className="rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 bg-gradient-to-r from-indigo-50/90 via-purple-50/80 to-amber-50/60 dark:from-indigo-950/40 dark:via-purple-950/30 dark:to-amber-950/20 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
         <div className="flex items-start gap-3.5">
           <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
@@ -549,91 +635,19 @@ export const KundaliOverviewView: React.FC<KundaliOverviewViewProps> = ({
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
         </button>
       </section>
+      )}
 
       {/* Interactive 337-Bindu Ashtakavarga 12-House Benchmark Report + Recharts + Check-ins */}
       <AshtakavargaBenchmarkReport />
 
       {/* 5-Tab Classical Deep Analysis for Overview */}
-      <VedicDeepAnalysisPanel sectionId="overview" defaultExpanded />
+      {!isHidden('deep-analysis') && <VedicDeepAnalysisPanel sectionId="overview" defaultExpanded />}
 
-      {/* Personalized Synthesis (Offline Instant + On-Demand AI Deepening) */}
-      <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
-        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-sm">
-          <div>
-            <span className="font-body text-label-sm text-light-secondary dark:text-dark-secondary uppercase tracking-wider">
-              {aiReading
-                ? isEn ? 'Deep Parashari Synthesis' : 'विस्तृत पाराशरी कुंडली फल'
-                : isEn ? 'Classical Kundali Summary' : 'शास्त्रीय जन्म कुंडली सार'}
-            </span>
-            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface mt-0.5">
-              {activeReading.headlineHi}
-            </h2>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleFetchAiReading}
-            disabled={aiLoading}
-            className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-primary dark:text-dark-primary hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high disabled:opacity-60 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 transition-colors"
-          >
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
-            <span className="font-body text-label-md">
-              {aiLoading
-                ? isEn ? 'Synthesizing…' : 'विश्लेषण जारी…'
-                : aiReading
-                  ? isEn ? 'Refresh Deep Reading' : 'विश्लेषण ताज़ा करें'
-                  : isEn ? 'Deepen Reading' : 'विस्तृत फलादेश प्राप्त करें'}
-            </span>
-          </button>
-        </header>
-
-        {aiError && (
-          <p className="text-body-sm text-light-error dark:text-dark-error">{aiError}</p>
-        )}
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
-          <div className="flex flex-col gap-1">
-            <h3 className="font-title text-title-sm text-light-primary dark:text-dark-primary">
-              {isEn ? 'Personality & Temperament' : 'व्यक्तित्व एवं स्वभाव'}
-            </h3>
-            <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-              {activeReading.personalityHi}
-            </p>
-          </div>
-          <div className="flex flex-col gap-1">
-            <h3 className="font-title text-title-sm text-light-secondary dark:text-dark-secondary">
-              {isEn ? 'Career & Wealth' : 'करियर एवं आर्थिक संतुलन'}
-            </h3>
-            <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-              {activeReading.careerWealthHi}
-            </p>
-          </div>
-          <div className="flex flex-col gap-1">
-            <h3 className="font-title text-title-sm text-light-tertiary dark:text-dark-tertiary">
-              {isEn ? 'Relationships & Family' : 'परिवार एवं संबंध'}
-            </h3>
-            <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-              {activeReading.relationshipsHi}
-            </p>
-          </div>
-          <div className="flex flex-col gap-1">
-            <h3 className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
-              {isEn ? 'Health & Daily Rhythm' : 'स्वास्थ्य एवं मानसिक संतुलन'}
-            </h3>
-            <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-              {activeReading.wellnessBalanceHi}
-            </p>
-          </div>
-        </div>
-
-        <p className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant font-headline text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant italic">
-          “{activeReading.closingGuidanceHi}”
-        </p>
-        <PlainMeaning reading={activeReading.plain} />
-      </section>
+      {!isHidden('deep-analysis') && reading}
 
       <GrahaBhavaCard />
       <BhaveshFalCard />
+      <RuleSourcesList />
     </div>
   );
 };

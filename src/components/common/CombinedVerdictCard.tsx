@@ -20,9 +20,9 @@ const DOT: Record<PlainTone, string> = {
 };
 
 /** सब इंजनों का मिला-जुला नतीजा: ऊपर आसान मतलब, खोलने पर टेक्निकल आधार। */
-export const CombinedVerdictCard: React.FC = () => {
+export const CombinedVerdictCard: React.FC<{ force?: boolean }> = ({ force }) => {
   const { profile } = useUserProfile();
-  if (!profile.isDefault) return <VerdictBody />;
+  if (!profile.isDefault) return isHidden('all-shastra') && !force ? null : <VerdictBody />;
   return isHidden('reverse-chart') ? null : <ReverseChartCard />;
 };
 

@@ -2,6 +2,10 @@ import React, { Suspense, useMemo, useState } from 'react';
 import { UNVERIFIED_FEATURES, UNVERIFIED_GROUPS, type UnverifiedFeature, type UnverifiedId } from '../../data/unverifiedFeatures';
 import { useUserProfile } from '../../context/UserProfileContext';
 import type { AppLanguageMode } from '../../lib/i18n';
+import { ANK_PLANET_TABLE } from '../../lib/bhavishyaVidyaEngine';
+import { buildDailyLaymanAndLalKitabGuide } from '../../lib/lalKitabDeepEngine';
+import { loadDecisionJournal, saveDecisionJournal } from '../../lib/bhavishyaAdvancedSuiteEngine';
+import type { JournalSavePayload } from '../bhavishya/BhavishyaAdvancedPanels';
 import { analyzePitraDosh } from '../../lib/pitraDoshAnalysis';
 import { GUHYA_DISCIPLINES } from '../../lib/ramalAndOraclesEngine';
 import { DREAM_SYMBOLS } from '../../lib/swapnaShastra';
@@ -37,6 +41,22 @@ const BirthTimeRectificationView = lazyNamed(() => import('../kundali/BirthTimeR
 const ReverseChartCard = lazyNamed(() => import('../common/ReverseChartCard').then((m) => m.ReverseChartCard));
 const YantraMudraStudioView = lazyNamed(() => import('../bhakti/YantraMudraStudioView').then((m) => m.YantraMudraStudioView));
 const BhavishyaMahaSynthesisView = lazyNamed(() => import('../bhavishya/BhavishyaMahaSynthesisView').then((m) => m.BhavishyaMahaSynthesisView));
+const AllShastraTimeSpanView = lazyNamed(() => import('../bhavishya/AllShastraTimeSpanView').then((m) => m.AllShastraTimeSpanView));
+const PersonalDailyVedicScorecard = lazyNamed(() => import('../common/PersonalDailyVedicScorecard').then((m) => m.PersonalDailyVedicScorecard));
+const CombinedVerdictCard = lazyNamed(() => import('../common/CombinedVerdictCard').then((m) => m.CombinedVerdictCard));
+const SimpleFeedbackCard = lazyNamed(() => import('../simple/SimpleFeedbackCard').then((m) => m.SimpleFeedbackCard));
+const KundaliGocharTimingView = lazyNamed(() => import('../kundali/KundaliGocharTimingView').then((m) => m.KundaliGocharTimingView));
+const DailyRashifalView = lazyNamed(() => import('../panchang/DailyRashifalView').then((m) => m.DailyRashifalView));
+const LaymanAnalysisVerdictStrip = lazyNamed(() => import('../common/LaymanAnalysisVerdictStrip').then((m) => m.LaymanAnalysisVerdictStrip));
+const GocharDashaView = lazyNamed(() => import('../kundali/GocharDashaView').then((m) => m.GocharDashaView));
+const SadhanaPracticeViews = lazyNamed(() => import('../bhakti/SadhanaPracticeViews').then((m) => m.SadhanaPracticeViews));
+const AntardashaPratyantardashaTimelineCard = lazyNamed(() => import('../kundali/AntardashaPratyantardashaTimelineCard').then((m) => m.AntardashaPratyantardashaTimelineCard));
+const YogasDoshasRemediesView = lazyNamed(() => import('../kundali/YogasDoshasRemediesView').then((m) => m.YogasDoshasRemediesView));
+const VedicDeepAnalysisPanel = lazyNamed(() => import('../kundali/VedicDeepAnalysisPanel').then((m) => m.VedicDeepAnalysisPanel));
+const KundaliOverviewView = lazyNamed(() => import('../kundali/KundaliOverviewView').then((m) => m.KundaliOverviewView));
+const LearnFromChartView = lazyNamed(() => import('../kundali/LearnFromChartView').then((m) => m.LearnFromChartView));
+
+const DEEP_SECTIONS = ['overview', 'kundali-yogas', 'dosh-analysis', 'vimshottari-dasha', 'gochar-timeline', 'ashtakavarga', 'graha-sthiti'] as const;
 
 /** अभी मंज़ूर न हुए फीचर */
 export const HIDDEN_FEATURES = UNVERIFIED_FEATURES.filter((x) => !x.approved);
@@ -57,9 +77,15 @@ interface Props extends UnverifiedExtras {
 }
 
 const noop = () => {};
+const saveToJournal = (p: JournalSavePayload) => {
+  const today = new Date();
+  const createdAtIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const row = { ...p, id: `journal-${Date.now()}`, createdAtIso, targetDateIso: p.targetDateIso || createdAtIso, outcome: 'pending' as const, notes: '' };
+  saveDecisionJournal([row, ...loadDecisionJournal()].slice(0, 50));
+};
 
 const SYNTH: Partial<Record<UnverifiedId, SynthesisSubTab>> = {
-  consensus: 'consensus', convergence: 'timeline12', conflicts: 'conflicts', karmic: 'karmic', crises: 'crises',
+  'tri-forecast': 'triforecast', consensus: 'consensus', convergence: 'timeline12', conflicts: 'conflicts', karmic: 'karmic', crises: 'crises',
   'remedies-43': 'remedies', 'two-person': 'compat', 'tri-clock': 'realtime', 'past-check': 'backtest',
   'life-spheres': 'spheres', chougan: 'chougan', 'forehead-lines': 'forehead',
 };
@@ -78,7 +104,7 @@ const TextCards: React.FC<{ rows: { key: string; title: string; body: string; no
 
 const FeatureBody: React.FC<Props & { id: UnverifiedId }> = (p) => {
   const { id, panchang, selectedDate, languageMode, nowMinutes, behaviourLogs } = p;
-  const { kundali, dasha } = useUserProfile();
+  const { kundali, dasha, profile, birthCity, ashtakavargaReport } = useUserProfile();
   const isEn = languageMode === 'en';
   const shift = (n: number) => p.onSelectDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() + n));
 
@@ -144,6 +170,33 @@ const FeatureBody: React.FC<Props & { id: UnverifiedId }> = (p) => {
       return <BirthTimeRectificationView selectedDate={selectedDate} languageMode={languageMode} />;
     case 'reverse-chart':
       return <ReverseChartCard />;
+    case 'all-shastra':
+      return (
+        <>
+          <AllShastraTimeSpanView kundali={kundali} ashtakavargaReport={ashtakavargaReport} profile={profile} birthCity={birthCity} currentCity={panchang.city} selectedDate={selectedDate} languageMode={languageMode} onSaveToJournal={saveToJournal} onChangeSubView={noop} />
+          <PersonalDailyVedicScorecard panchang={panchang} kundali={kundali} dasha={dasha} languageMode={languageMode} />
+          <CombinedVerdictCard force />
+          <SimpleFeedbackCard city={panchang.city} today={selectedDate} nowMinutes={nowMinutes} />
+        </>
+      );
+    case 'timing-navigator':
+      return <KundaliGocharTimingView kundali={kundali} panchang={panchang} selectedDate={selectedDate} city={birthCity} languageMode={languageMode} onSelectDate={p.onSelectDate} />;
+    case 'rashifal':
+      return <DailyRashifalView panchang={panchang} selectedDate={selectedDate} languageMode={languageMode} />;
+    case 'daily-guide':
+      return (<><LaymanAnalysisVerdictStrip bundle={buildDailyLaymanAndLalKitabGuide(panchang, kundali, dasha)} compact /><GocharDashaView selectedDate={selectedDate} only="guide" /></>);
+    case 'daily-mantras':
+      return <SadhanaPracticeViews view="mantra-rituals" panchang={panchang} selectedDate={selectedDate} languageMode={languageMode} />;
+    case 'sandhi-remedies':
+      return <AntardashaPratyantardashaTimelineCard />;
+    case 'home-remedies':
+      return <YogasDoshasRemediesView initialMode="remedies" />;
+    case 'deep-analysis':
+      return (<><KundaliOverviewView onNavigateSubView={noop} only="reading" />{DEEP_SECTIONS.map((x) => <VedicDeepAnalysisPanel key={x} sectionId={x} compact />)}</>);
+    case 'learn-chart':
+      return <LearnFromChartView panchang={panchang} languageMode={languageMode} />;
+    case 'number-colors':
+      return <TextCards rows={Object.values(ANK_PLANET_TABLE).map((r) => ({ key: String(r.num), title: isEn ? `Number ${r.num}` : `अंक ${r.num} · ${r.planetHi}`, body: isEn ? r.luckyColorsEn : r.luckyColorsHi }))} />;
     case 'guhya-own':
       return <TextCards rows={GUHYA_DISCIPLINES.filter((g) => isGuhyaHidden(g.id)).map((g) => ({ key: g.id, title: isEn ? g.titleEn : g.titleHi, body: isEn ? g.originEn : g.originHi, note: isEn ? g.safePracticeEn : g.safePracticeHi }))} />;
     case 'dream-own':

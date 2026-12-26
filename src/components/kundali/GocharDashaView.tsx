@@ -44,6 +44,8 @@ interface GocharDashaViewProps {
   selectedDate: Date;
   initialSection?: GocharSectionTab;
   onOpenDashaCalendar?: () => void;
+  /** सेटिंग के पॉपअप में सिर्फ़ गोचर सार */
+  only?: 'guide';
 }
 
 const TRANSIT_PLANET_KEYS: PlanetKey[] = [
@@ -108,6 +110,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
   selectedDate,
   initialSection = 'dasha-gochar',
   onOpenDashaCalendar,
+  only,
 }) => {
   const { languageMode } = useAppSettings();
   const { kundali, transitKundali, dasha, birthCity } = useUserProfile();
@@ -368,6 +371,8 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
     };
   }, [gocharRows, dasha.activeMahadasha.planet, dasha.activeAntardasha.planet]);
 
+  if (only === 'guide') return <LaymanAnalysisVerdictStrip bundle={gocharLaymanBundle} compact />;
+
   return (
     <div className="flex flex-col gap-gutter-xl">
       {/* Page Header & Section Switcher */}
@@ -441,7 +446,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
       </div>
 
       {/* Universal Layman & Lal Kitab Gochar Verdict Strip */}
-      <LaymanAnalysisVerdictStrip bundle={gocharLaymanBundle} compact />
+      {!isHidden('daily-guide') && <LaymanAnalysisVerdictStrip bundle={gocharLaymanBundle} compact />}
 
       {/* SECTION 1: VIMSHOTTARI DASHA & 7-PLANET GOCHAR */}
       {section === 'dasha-gochar' && (
@@ -761,10 +766,12 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
           </section>
 
           {/* Detailed Antardasha & Pratyantardasha Transition Timeline + Spiritual Sandhi Remedies */}
+          {!isHidden('sandhi-remedies') && (
           <AntardashaPratyantardashaTimelineCard
             selectedMahaKey={selectedMahaKey}
             onSelectMahaKey={setSelectedMahaKey}
           />
+          )}
 
           {/* Dual Transit-over-Natal Interactive Chart Overlay */}
           <DualTransitNatalChartCard />
@@ -838,8 +845,12 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
           </section>
 
           {/* 5-Tab Classical Deep Analysis for Vimshottari Dasha & Gochar */}
-          <VedicDeepAnalysisPanel sectionId="vimshottari-dasha" />
-          <VedicDeepAnalysisPanel sectionId="gochar-timeline" />
+          {!isHidden('deep-analysis') && (
+            <>
+              <VedicDeepAnalysisPanel sectionId="vimshottari-dasha" />
+              <VedicDeepAnalysisPanel sectionId="gochar-timeline" />
+            </>
+          )}
         </div>
       )}
 

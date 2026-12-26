@@ -9,6 +9,7 @@ import {
   AlertCircle,
   ChevronDown,
 } from 'lucide-react';
+import { BookTodayCard } from '../common/BookTodayCard';
 import { ReverseChartCard } from '../common/ReverseChartCard';
 import { SimpleNumberCard } from './SimpleNumberCard';
 import { SimplePrashnaCard } from './SimplePrashnaCard';
@@ -421,7 +422,7 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
 
         {/* Section 2: आज का राशिफल (Compact Table Form) */}
         {/* जन्म विवरण हो तो काम, पैसा, परिवार, सेहत नीचे सर्व-शास्त्र निर्णय में आते हैं; यह सिर्फ़ राशि चुनने वालों के लिए */}
-        {!hasRealBirthDetails && !isFirstVisit && activeRashiIdx !== null && (
+        {!isHidden('rashifal') && !hasRealBirthDetails && !isFirstVisit && activeRashiIdx !== null && (
           <section className="bg-card border border-border rounded-xl p-3 sm:p-4 shadow-xs space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
@@ -545,6 +546,11 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
               </span>
             </button>
           )}
+          {isHidden('all-shastra') ? (
+            (hasRealBirthDetails || activeRashiIdx !== null) && (
+              <BookTodayCard city={currentCity} date={todayDate} moonRashi={hasRealBirthDetails ? undefined : activeRashiIdx ?? undefined} />
+            )
+          ) : (
           <AllShastraTimeSpanView
             compact
             kundali={kundali}
@@ -559,9 +565,10 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
               onOpenBhavishyaSubView ? onOpenBhavishyaSubView(sub) : onSwitchToAdvanced()
             }
           />
+          )}
         </section>
 
-        <SimpleFeedbackCard city={currentCity} today={todayDate} nowMinutes={nowMinutes} />
+        {!isHidden('all-shastra') && <SimpleFeedbackCard city={currentCity} today={todayDate} nowMinutes={nowMinutes} />}
 
         {/* Section 4: रोज़ बदलने वाले दो नतीजे: आज का अंक और आज का टैरो */}
         {!isHidden('day-number-color') && <SimpleNumberCard today={todayDate} />}
@@ -573,10 +580,12 @@ export const SimpleHome: React.FC<SimpleHomeProps> = ({
           <p className="text-xs text-foreground/75">
             {isEn ? 'This is guidance based on traditional astrology' : 'यह पारंपरिक ज्योतिष पर आधारित मार्गदर्शन है'}
           </p>
+          {!isHidden('all-shastra') && (
           <p className="text-xs leading-relaxed text-foreground/75 max-w-xl">
             {(isEn ? SHASTRA_NAMES_EN : SHASTRA_NAMES_HI).join(' · ')}{' '}
             {isEn ? '— for a detailed reading from these 14 shastras, go to Advanced mode.' : '— इन 14 शास्त्रों से विस्तार में जानने के लिए एडवांस मोड में जाएँ।'}
           </p>
+          )}
         </footer>
       </div>
 

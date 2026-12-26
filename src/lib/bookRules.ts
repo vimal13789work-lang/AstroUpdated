@@ -56,8 +56,11 @@ export function gocharHalf(planet: Seven, degree: number): 'now' | 'later' | 'pa
 
 export interface GocharToday { fal: GocharFal; half: ReturnType<typeof gocharHalf> }
 /** आज के सातों गोचर, धीमे ग्रह पहले क्योंकि उनका असर लंबा है */
-export function gocharToday(natal: KundaliData, sky: KundaliData): GocharToday[] {
-  const moon = natal.planets.find((p) => p.key === 'moon')!.rashiIndex;
+export const gocharToday = (natal: KundaliData, sky: KundaliData): GocharToday[] =>
+  gocharFrom(natal.planets.find((p) => p.key === 'moon')!.rashiIndex, sky);
+
+/** जन्म की चन्द्र राशि (0 से 11) से */
+export function gocharFrom(moon: number, sky: KundaliData): GocharToday[] {
   return (['saturn', 'jupiter', 'mars', 'sun', 'venus', 'mercury', 'moon'] as const).map((key) => {
     const p = sky.planets.find((x) => x.key === key)!;
     return { fal: gocharFal(key, ((p.rashiIndex - moon + 12) % 12) + 1), half: gocharHalf(key, p.degreeInRashi) };

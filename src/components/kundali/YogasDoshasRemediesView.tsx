@@ -21,7 +21,7 @@ import { buildLalKitabDeepSuite } from '../../lib/lalKitabDeepEngine';
 import { PlainMeaning } from '../common/PlainMeaning';
 
 interface YogasDoshasRemediesViewProps {
-  initialMode?: 'yogas-doshas' | 'baby-names';
+  initialMode?: 'yogas-doshas' | 'baby-names' | 'remedies';
 }
 
 export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = ({
@@ -154,6 +154,59 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
   }, [selectedNakIdx, selectedPada, selectedGender, nameSearch]);
 
   const showYogasBlock = initialMode === 'yogas-doshas';
+
+  // ग्रह और नक्षत्र के घरेलू उपाय
+  const checklist = (
+    <>
+              <header className="flex items-start justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-sm">
+                <div>
+                  <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                    {isEn ? 'Vedic Remedies Checklist' : 'सात्त्विक उपाय सूची'}
+                  </h2>
+                  <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {isEn ? 'Saved automatically to your profile' : 'प्रगति आपके प्रोफ़ाइल में सहेजी जाती है'}
+                  </p>
+                </div>
+                <span className="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary">
+                  {completedCount} / {checklistItems.length}
+                </span>
+              </header>
+
+              <div className="flex flex-col gap-gutter-sm">
+                {checklistItems.map((item) => {
+                  const checked = completedRemedyIds.includes(item.id);
+                  return (
+                    <label
+                      key={item.id}
+                      className="p-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-start gap-gutter-sm cursor-pointer"
+                    >
+                      <input aria-label="Toggle option in Yogas Doshas Remedies View"
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleCompletedRemedyId(item.id)}
+                        className="mt-1 rounded border-light-outline dark:border-dark-outline accent-light-primary dark:accent-dark-primary"
+                      />
+                      <div className="flex flex-col gap-0.5">
+                        <span
+                          className={`font-body text-label-md ${
+                            checked
+                              ? 'line-through text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                              : 'text-light-on-surface dark:text-dark-on-surface'
+                          }`}
+                        >
+                          {item.title}
+                        </span>
+                        <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          {item.subtitle}
+                        </span>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+    </>
+  );
+  if (initialMode === 'remedies') return <div className="flex flex-col gap-gutter-md">{checklist}</div>;
 
   return (
     <div className="flex flex-col gap-gutter-xl">
@@ -316,52 +369,7 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
 
             {/* Right 5 Cols: Remedies Checklist + Lal Kitab Toggle */}
             <aside className="lg:col-span-5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
-              <header className="flex items-start justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-sm">
-                <div>
-                  <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                    {isEn ? 'Vedic Remedies Checklist' : 'सात्त्विक उपाय सूची'}
-                  </h2>
-                  <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {isEn ? 'Saved automatically to your profile' : 'प्रगति आपके प्रोफ़ाइल में सहेजी जाती है'}
-                  </p>
-                </div>
-                <span className="font-mono text-mono-sm tabular-nums text-light-primary dark:text-dark-primary">
-                  {completedCount} / {checklistItems.length}
-                </span>
-              </header>
-
-              <div className="flex flex-col gap-gutter-sm">
-                {checklistItems.map((item) => {
-                  const checked = completedRemedyIds.includes(item.id);
-                  return (
-                    <label
-                      key={item.id}
-                      className="p-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-start gap-gutter-sm cursor-pointer"
-                    >
-                      <input aria-label="Toggle option in Yogas Doshas Remedies View"
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleCompletedRemedyId(item.id)}
-                        className="mt-1 rounded border-light-outline dark:border-dark-outline accent-light-primary dark:accent-dark-primary"
-                      />
-                      <div className="flex flex-col gap-0.5">
-                        <span
-                          className={`font-body text-label-md ${
-                            checked
-                              ? 'line-through text-light-on-surface-variant dark:text-dark-on-surface-variant'
-                              : 'text-light-on-surface dark:text-dark-on-surface'
-                          }`}
-                        >
-                          {item.title}
-                        </span>
-                        <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          {item.subtitle}
-                        </span>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
+              {!isHidden('home-remedies') && checklist}
 
               {/* Lal Kitab & Eastern Summary Drawer Toggle */}
               <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm">
@@ -397,8 +405,8 @@ export const YogasDoshasRemediesView: React.FC<YogasDoshasRemediesViewProps> = (
           </section>
 
           {/* 5-Tab Classical Deep Analysis Panels for Yogas & Doshas */}
-          <VedicDeepAnalysisPanel sectionId="kundali-yogas" />
-          <VedicDeepAnalysisPanel sectionId="dosh-analysis" />
+          {!isHidden('deep-analysis') && <VedicDeepAnalysisPanel sectionId="kundali-yogas" />}
+          {!isHidden('deep-analysis') && <VedicDeepAnalysisPanel sectionId="dosh-analysis" />}
         </>
       )}
 

@@ -159,7 +159,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
   } = useUserProfile();
 
   const [modeGroup, setModeGroup] = useState<SynthesisModeGroup>('forecast');
-  const [activeTab, setActiveTab] = useState<SynthesisSubTab>(only ?? 'timespan');
+  const [activeTab, setActiveTab] = useState<SynthesisSubTab>(only ?? (isSynthTabHidden('timespan') ? 'prashna' : 'timespan'));
   const [activeSphere, setActiveSphere] = useState<'all' | 'health' | 'career' | 'marriage' | 'mind'>('all');
 
   // Date / Future Time-Travel Simulator state
@@ -787,6 +787,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
     <div className="flex flex-col gap-5">
       {!only && (<>
       {/* 1. Grand Cosmic Synthesis Header Banner */}
+      {!isHidden('all-shastra') && (
       <section className="rounded-md border border-amber-800/40 dark:border-amber-500/40 bg-gradient-to-br from-[#FFFBF2] via-[#FAF3E0] to-[#F5EAD0] dark:from-[#201A12] dark:via-[#261E14] dark:to-[#1C1710] p-4 sm:p-6 shadow-sm flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1 min-w-0">
@@ -958,6 +959,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
           </div>
         </div>
       </section>
+      )}
 
       <ShastraHubCard panchang={panchang} nowMinutes={nowMinutes} date={effectiveDate} transitKundali={effectiveTransitKundali} dasha={effectiveDasha} />
 

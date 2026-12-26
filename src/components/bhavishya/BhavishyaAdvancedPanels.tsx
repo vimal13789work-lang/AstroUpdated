@@ -1203,8 +1203,8 @@ export const DecisionJournalPanel: React.FC<{
             </h3>
             <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isEn
-                ? 'Save forecasts from Unified Life Forecast, Grand Consensus, or Custom Prashna, then log how real-world outcomes unfolded over time.'
-                : 'त्रिसूत्र पूर्वानुमान, महा-निर्णय या व्यक्तिगत प्रश्न से महत्वपूर्ण निष्कर्ष सहेजें और समय के साथ उनके वास्तविक परिणाम दर्ज करें।'}
+                ? 'Save forecasts from Custom Prashna, then log how real-world outcomes unfolded over time.'
+                : 'व्यक्तिगत प्रश्न से महत्वपूर्ण निष्कर्ष सहेजें और समय के साथ उनके वास्तविक परिणाम दर्ज करें।'}
             </p>
           </div>
           <div className="font-mono tabular-nums text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -1243,8 +1243,8 @@ export const DecisionJournalPanel: React.FC<{
         {filtered.length === 0 ? (
           <div className="py-8 text-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {isEn
-              ? 'No journal entries yet. Click "Save to Journal" inside Unified Life Forecast, Grand Consensus, or Custom Prashna to start your personal accuracy log.'
-              : 'अभी कोई प्रविष्टि नहीं है। त्रिसूत्र पूर्वानुमान, महा-निर्णय या प्रश्न-शास्त्र में "निर्णय डायरी में सहेजें" बटन पर क्लिक करके शुरुआत करें।'}
+              ? 'No journal entries yet. Click "Save to Journal" inside Custom Prashna to start your personal accuracy log.'
+              : 'अभी कोई प्रविष्टि नहीं है। प्रश्न-शास्त्र में "निर्णय डायरी में सहेजें" बटन पर क्लिक करके शुरुआत करें।'}
           </div>
         ) : (
           <div className="flex flex-col gap-3">

@@ -310,8 +310,8 @@ export const PrintDashaTransitionsPage: React.FC<
       <header className="border-t-4 border-[#6E091C] pt-3 pb-2 border-b border-[#D4C5B3] flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-headline text-xl font-bold text-[#6E091C]">
           {isEn
-            ? '120-Year Vimshottari Dasha, Active Antardashas & Sandhi Remedies'
-            : '१२० वर्षीय विंशोत्तरी दशा, अन्तर्दशा एवं ग्रह-संधि आध्यात्मिक उपाय'}
+            ? '120-Year Vimshottari Dasha and Active Antardashas'
+            : '१२० वर्षीय विंशोत्तरी दशा व अन्तर्दशा'}
         </h2>
         <span className="font-mono tabular-nums text-[11px] text-[#645B50]">
           {isEn ? `Birth Balance: ${dasha.birthBalanceLabelHi}` : `जन्म दशा शेष: ${dasha.birthBalanceLabelHi}`}
@@ -446,8 +446,8 @@ export const PrintDashaTransitionsPage: React.FC<
       <section>
         <h3 className="font-headline text-sm font-bold text-[#6E091C] mb-1.5">
           {isEn
-            ? 'Upcoming Planetary Transitions (Next 24 Months) & Spiritual Sandhi Remedies'
-            : 'आगामी २४ माह के ग्रह-संधि परिवर्तन एवं आध्यात्मिक उपाय'}
+            ? 'Dasha changes in the next 24 months'
+            : 'अगले २४ माह में दशा कब बदलेगी'}
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
           {upcomingTransitions.slice(0, 6).map((tr) => (
@@ -469,6 +469,8 @@ export const PrintDashaTransitionsPage: React.FC<
                   {isEn ? tr.transitionDateStrEn : tr.transitionDateStrHi}
                 </span>
               </div>
+              {!isHidden('sandhi-remedies') && (
+                <>
               <p className="text-[#2C241D]">{isEn ? tr.shiftMeaningEn : tr.shiftMeaningHi}</p>
               <p className="text-[#1B6B46] font-medium">
                 <strong>{isEn ? 'Upaay: ' : 'उपाय: '}</strong>
@@ -476,6 +478,8 @@ export const PrintDashaTransitionsPage: React.FC<
                 {isEn ? tr.remedy.mantraTranslit : tr.remedy.mantraDevanagari} ·{' '}
                 {isEn ? tr.remedy.daanEn : tr.remedy.daanHi}
               </p>
+                </>
+              )}
             </div>
           ))}
         </div>
@@ -483,7 +487,7 @@ export const PrintDashaTransitionsPage: React.FC<
 
       <footer className="mt-auto pt-2 border-t border-[#DDD1C0] flex items-center justify-between text-[11px] text-[#645B50]">
         <span>
-          {kundali.name} · {isEn ? '120-Year Dasha & Sandhi Remedies' : '१२०-वर्षीय दशा एवं संधि उपाय'}
+          {kundali.name} · {isEn ? '120-Year Dasha' : '१२०-वर्षीय दशा'}
         </span>
         <span className="font-mono tabular-nums">
           {isEn ? `Page ${pageNumber} / ${totalPages}` : `पृष्ठ ${pageNumber} / ${totalPages}`}
