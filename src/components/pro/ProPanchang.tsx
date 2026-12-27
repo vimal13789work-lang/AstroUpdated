@@ -1,3 +1,4 @@
+import { SpanTimes, cutAdvice, hasSpanTimes } from '../app/SpanTimes';
 import React, { useMemo, useState } from 'react';
 import type { CityLocation } from '../../data/indianCities';
 import type { AppRouteState } from '../../lib/appRouter';
@@ -54,6 +55,7 @@ export const ProPanchang: React.FC<{ panchang: PanchangData; date: Date; city: C
   const week = Array.from({ length: 7 }, (_, i) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + i, 12));
   const fests = useMemo(() => (view === 'month' ? getUpcomingVedicFestivals(date, city, 45).slice(0, 6) : []), [view, date, city]);
 
+  const named = useMemo(() => dayTimes(panchang), [panchang]);
   const limbs = useLimbs(panchang);
   const facts = look && (
     <Facts
@@ -77,7 +79,7 @@ export const ProPanchang: React.FC<{ panchang: PanchangData; date: Date; city: C
             ))}
           </div>
           <Panel title={say('दिन के समय', 'Times of the day')}>
-            <ul>
+            {hasSpanTimes(look) ? <SpanTimes look={look} date={date} minute={null} items={shown.map((w) => ({ id: w.id, start: w.s, end: w.e, name: w.name, kind: w.good ? 'good' as const : w.soft ? 'neutral' as const : 'avoid' as const, ...(w.good ? cutAdvice(named.find((t) => t.id === w.id), say) : null) }))} /> : <ul>
               {shown.map((w) => (
                 <li key={w.id} className="grid min-h-[38px] grid-cols-[minmax(0,5.2rem)_minmax(0,1fr)_auto] items-center gap-2.5">
                   <span className="text-[1.0625rem] font-semibold leading-tight">{w.name}</span>
@@ -87,7 +89,7 @@ export const ProPanchang: React.FC<{ panchang: PanchangData; date: Date; city: C
                   <span className="text-[0.9375rem]"><span className="sr-only">{w.good ? say('अच्छा', 'good') : w.soft ? say('सामान्य', 'neutral') : say('बचें', 'avoid')}, </span>{num(`${clock(w.s)} ${say('से', 'to')} ${clock(w.e)}`)}</span>
                 </li>
               ))}
-            </ul>
+            </ul>}
             <p className="mt-1.5 text-base leading-snug">
               {lost
                 ? say('हरे समय अच्छे हैं। उनका जो हिस्सा लाल समय में पड़े, उसे छोड़ दें।', 'Green ones are good times. Skip any part that falls inside a red one.')

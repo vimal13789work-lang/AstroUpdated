@@ -10,6 +10,7 @@ import { useSay } from '../app/kit';
 import { CELLS, type ResultRow } from './groups';
 import { LOOK_RING, RingTile } from './parts';
 import { Board, Chat, Mosaic, Ticket, Window } from './heroes';
+import { Deck, Forecast, Lotus, Metro, News, Player, Score, Type, Watch, Wave } from './heroesTen';
 
 export interface Head { state: string; color: string; word: string; text: string }
 /** चक्र और तारों वाला पन्ना LookToday में है, बाकी सब यहाँ */
@@ -242,4 +243,4 @@ const Story: React.FC<Inner> = ({ head, when, day, good, hora, horas, limb, till
 };
 
 /** रूप का नाम और उसका कोड; नई थीम का नया पहला पन्ना यहीं जुड़ता है */
-const HOMES: Record<Exclude<Look['home'], 'wheel' | 'stars'>, React.FC<Inner>> = { boxes: Boxes, orb: Orb, line: Line, leaf: Leaf, story: Story, ticket: Ticket, board: Board, mosaic: Mosaic, chat: Chat, window: Window };
+const HOMES: Record<Exclude<Look['home'], 'wheel' | 'stars'>, React.FC<Inner>> = { boxes: Boxes, orb: Orb, line: Line, leaf: Leaf, story: Story, ticket: Ticket, board: Board, mosaic: Mosaic, chat: Chat, window: Window, wave: Wave, watch: Watch, news: News, metro: Metro, deck: Deck, type: Type, score: Score, lotus: Lotus, forecast: Forecast, player: Player };

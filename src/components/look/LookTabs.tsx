@@ -80,6 +80,42 @@ export function LookTabs<T extends string>({ look, items, current, onTab, label 
         {items.map((t) => { const on = t.id === current; return <button key={t.id} {...props(t)} className={cn('flex flex-col items-center justify-center gap-0.5 rounded-t-[50%_1.75rem] px-0.5 pb-1.5 text-[0.8125rem] leading-tight', LOOK_RING, on ? '-mt-4 min-h-[72px] bg-solid pt-3 font-semibold text-solid-fg' : 'min-h-[58px] bg-tint pt-2 font-medium text-text')}>{icon(t, on)}{t.label}</button>; })}
       </nav>
     );
+  if (menu === 'swell')
+    return (
+      <nav aria-label={label} style={{ ...cols, paddingBottom: safe }} className="grid bg-sheet px-1 pt-1.5">
+        {items.map((t) => { const on = t.id === current; return <button key={t.id} {...props(t)} className={cn('relative flex min-h-[58px] flex-col items-center justify-center gap-0.5 text-[0.8125rem] leading-tight', LOOK_RING, on ? 'font-bold text-solid' : 'font-medium text-dim')}>{on && <svg viewBox="0 0 80 18" className="absolute -top-[21px] h-[18px] w-20 text-sheet" aria-hidden="true"><path d="M0 18C18 18 22 2 40 2S62 18 80 18Z" fill="currentColor" /></svg>}<span className={cn('relative', on && '-mt-2.5')}>{icon(t, on, on ? 'h-[27px] w-[27px]' : undefined)}</span>{t.label}</button>; })}
+      </nav>
+    );
+  if (menu === 'stops')
+    return (
+      <nav aria-label={label} style={{ ...cols, paddingBottom: safe }} className="grid border-t border-line bg-page">
+        {items.map((t, i) => { const on = t.id === current; return <button key={t.id} {...props(t)} className={cn('relative flex min-h-[60px] flex-col items-center gap-1 pt-2 text-[0.8125rem] leading-tight', LOOK_RING, on ? 'font-bold text-text' : 'font-medium text-dim')}><i aria-hidden="true" className={cn('absolute top-[19px] h-1.5 bg-solid', i === 0 ? 'left-1/2 right-0' : i === items.length - 1 ? 'left-0 right-1/2' : 'inset-x-0')} /><span className={cn('relative flex items-center justify-center rounded-full border-[3px] border-solid', on ? 'h-7 w-7 bg-solid text-solid-fg' : 'mb-1.5 mt-1 h-[18px] w-[18px] bg-page')}>{on && icon(t, on, 'h-[17px] w-[17px]')}</span>{t.label}</button>; })}
+      </nav>
+    );
+  if (menu === 'grow')
+    return (
+      <nav aria-label={label} style={{ marginBottom: `calc(0.5rem + ${safe})` }} className="mx-3 flex items-center justify-between gap-1 rounded-[20px] border border-line bg-sheet p-1.5">
+        {items.map((t) => { const on = t.id === current; return <button key={t.id} {...props(t)} aria-label={t.label} className={cn('flex min-h-[48px] items-center justify-center gap-2 rounded-[14px] text-base font-bold leading-tight', LOOK_RING, on ? 'shrink-0 bg-solid px-[min(1rem,3.6vw)] text-solid-fg' : 'min-w-0 flex-1 text-text')}>{icon(t, on, 'h-6 w-6')}{on && t.label}</button>; })}
+      </nav>
+    );
+  if (menu === 'words')
+    return (
+      <nav aria-label={label} style={{ paddingBottom: safe }} className="flex justify-between border-t-2 border-text bg-page px-2">
+        {items.map((t) => { const on = t.id === current; return <button key={t.id} {...props(t)} className={cn('min-h-[54px] px-1.5 text-[min(1.0625rem,4.4vw)] leading-tight', LOOK_RING, on ? 'font-extrabold text-sun underline decoration-[3px] underline-offset-[7px]' : 'font-medium text-text')}>{t.label}</button>; })}
+      </nav>
+    );
+  if (menu === 'petals')
+    return (
+      <nav aria-label={label} style={{ ...cols, paddingBottom: safe }} className="grid border-t border-line bg-sheet px-1.5 pt-1.5">
+        {items.map((t) => { const on = t.id === current; return <button key={t.id} {...props(t)} className={cn('mb-1.5 flex min-h-[54px] flex-col items-center justify-center gap-0.5 text-[0.8125rem] leading-tight', LOOK_RING, on ? 'rounded-[26px_5px_26px_5px] bg-solid font-semibold text-solid-fg' : 'rounded-xl font-medium text-dim')}>{icon(t, on)}{t.label}</button>; })}
+      </nav>
+    );
+  if (menu === 'dots')
+    return (
+      <nav aria-label={label} style={{ ...cols, paddingBottom: safe }} className="grid bg-page px-1 shadow-[0_-14px_18px_-6px_var(--app-page)]">
+        {items.map((t) => { const on = t.id === current; return <button key={t.id} {...props(t)} className={cn('flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-lg text-[0.8125rem] leading-tight', LOOK_RING, on ? 'font-bold text-text' : 'font-medium text-dim')}>{icon(t, on, 'h-6 w-6')}{t.label}<i aria-hidden="true" className={cn('h-1 w-1 rounded-full', on ? 'bg-sun' : 'bg-transparent')} /></button>; })}
+      </nav>
+    );
   const float = menu === 'float';
   return (
     <nav aria-label={label} style={cols} className={cn('grid', float ? 'mx-3 mb-[calc(0.5rem+env(safe-area-inset-bottom))] rounded-[22px] border border-line bg-tint px-1 py-1' : 'border-t border-line bg-sheet px-1 pb-[calc(0.375rem+env(safe-area-inset-bottom))] pt-1')}>

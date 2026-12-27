@@ -20,27 +20,27 @@ export interface LookColors {
  */
 export const FORMS = {
   /** ऊपर की पट्टी: सादी, खानों में, बीच में, नीचे, छपे पन्ने जैसी, बड़े अक्षरों में */
-  header: ['top', 'cells', 'center', 'bottom', 'paper', 'story'],
+  header: ['top', 'cells', 'center', 'bottom', 'paper', 'story', 'line'],
   /** टैब: नीचे भरी, तैरती, खाने, गोले, ऊपर, किनारे पर, एक गोल बटन, जवाब की गोलियाँ, मेहराब */
-  menu: ['block', 'float', 'cells', 'orbs', 'tabs', 'side', 'fab', 'chips', 'arches'],
+  menu: ['block', 'float', 'cells', 'orbs', 'tabs', 'side', 'fab', 'chips', 'arches', 'swell', 'stops', 'grow', 'words', 'petals', 'dots'],
   /** पहले पन्ने पर सबसे ऊपर क्या */
-  home: ['wheel', 'stars', 'boxes', 'orb', 'line', 'leaf', 'story', 'ticket', 'board', 'mosaic', 'chat', 'window'],
+  home: ['wheel', 'stars', 'boxes', 'orb', 'line', 'leaf', 'story', 'ticket', 'board', 'mosaic', 'chat', 'window', 'wave', 'watch', 'news', 'metro', 'deck', 'type', 'score', 'lotus', 'forecast', 'player'],
   /** डिब्बे: घेरा, सटे खाने, गोल, बाईं रेखा, छपी तालिका, भरा पोस्टर, फटा टिकट, पट्टी, नरम, बातचीत का बुलबुला, मेहराब */
-  box: ['card', 'cell', 'pill', 'rail', 'ruled', 'poster', 'ticket', 'slat', 'soft', 'bubble', 'arch'],
+  box: ['card', 'cell', 'pill', 'rail', 'ruled', 'poster', 'ticket', 'slat', 'soft', 'bubble', 'arch', 'swell', 'bezel', 'column', 'platform', 'stack', 'bare', 'band', 'petal', 'pane', 'track'],
   /** विद्याओं के बटन */
-  tile: ['row', 'cell', 'circle', 'line', 'ruled', 'poster', 'mosaic', 'chip', 'arch'],
+  tile: ['row', 'cell', 'circle', 'line', 'ruled', 'poster', 'mosaic', 'chip', 'arch', 'level', 'dial', 'index', 'sign', 'folder', 'words', 'block', 'petal', 'pane', 'album'],
   /** मुहूर्त की सूची */
-  time: ['rows', 'grid', 'rings', 'gantt', 'table', 'stubs', 'board', 'cards'],
+  time: ['rows', 'grid', 'rings', 'gantt', 'table', 'stubs', 'board', 'cards', 'lanes', 'dials', 'brief', 'stops', 'deck', 'words', 'overs', 'petals', 'hours', 'queue'],
   /** तिथि, नक्षत्र जैसे पाँच अंग */
-  facts: ['rows', 'grid', 'bubbles', 'gantt', 'table'],
+  facts: ['rows', 'grid', 'bubbles', 'gantt', 'table', 'levels', 'gauges', 'columns', 'stops', 'deck', 'words', 'stats', 'petals', 'panes', 'track'],
   /** अच्छा और संभलकर */
-  result: ['rows', 'cells', 'bubbles', 'rail', 'poster'],
+  result: ['rows', 'cells', 'bubbles', 'rail', 'poster', 'swell', 'columns', 'sign', 'words', 'band', 'petals', 'track'],
   /** राशि का बड़ा निशान (कुंडली) */
-  stage: ['wheel', 'square', 'orb', 'strip', 'frame', 'poster', 'arch'],
+  stage: ['wheel', 'square', 'orb', 'strip', 'frame', 'poster', 'arch', 'bare', 'petal', 'album'],
   /** डिब्बों के शीर्षक: सादे, नीचे रेखा, बीच में, भरी पट्टी, बड़े, टूटी रेखा */
-  title: ['plain', 'rule', 'center', 'sign', 'huge', 'dash'],
+  title: ['plain', 'rule', 'center', 'sign', 'huge', 'dash', 'news', 'dot', 'band'],
   /** बटन: थीम के कोने, सीधे, गोली, रेखा, कुंजी */
-  button: ['round', 'square', 'pill', 'line', 'key'],
+  button: ['round', 'square', 'pill', 'line', 'key', 'leaf'],
   /** अंदर के टैब: भरे, सटे, नीचे रेखा, गोलियाँ */
   tabs: ['fill', 'join', 'under', 'pill'],
 } as const;
@@ -81,6 +81,16 @@ const KIT: Record<Form<'box'>, Omit<Forms, 'box' | 'home'>> = {
   slat: { header: 'cells', menu: 'cells', tile: 'line', time: 'board', facts: 'rows', result: 'rail', stage: 'square', title: 'sign', button: 'key', tabs: 'join' },
   soft: { header: 'center', menu: 'float', tile: 'mosaic', time: 'cards', facts: 'grid', result: 'bubbles', stage: 'poster', title: 'huge', button: 'pill', tabs: 'pill' },
   bubble: { header: 'top', menu: 'chips', tile: 'chip', time: 'rows', facts: 'rows', result: 'bubbles', stage: 'orb', title: 'plain', button: 'pill', tabs: 'pill' },
+  swell: { header: 'story', menu: 'swell', tile: 'level', time: 'lanes', facts: 'levels', result: 'swell', stage: 'orb', title: 'plain', button: 'pill', tabs: 'pill' },
+  bezel: { header: 'top', menu: 'float', tile: 'dial', time: 'dials', facts: 'gauges', result: 'cells', stage: 'orb', title: 'center', button: 'pill', tabs: 'pill' },
+  column: { header: 'paper', menu: 'words', tile: 'index', time: 'brief', facts: 'columns', result: 'columns', stage: 'frame', title: 'news', button: 'square', tabs: 'under' },
+  platform: { header: 'line', menu: 'stops', tile: 'sign', time: 'stops', facts: 'stops', result: 'sign', stage: 'strip', title: 'dot', button: 'round', tabs: 'join' },
+  stack: { header: 'top', menu: 'grow', tile: 'folder', time: 'deck', facts: 'deck', result: 'poster', stage: 'poster', title: 'plain', button: 'round', tabs: 'fill' },
+  bare: { header: 'story', menu: 'words', tile: 'words', time: 'words', facts: 'words', result: 'words', stage: 'bare', title: 'huge', button: 'line', tabs: 'under' },
+  band: { header: 'cells', menu: 'cells', tile: 'block', time: 'overs', facts: 'stats', result: 'band', stage: 'square', title: 'band', button: 'round', tabs: 'join' },
+  petal: { header: 'center', menu: 'petals', tile: 'petal', time: 'petals', facts: 'petals', result: 'petals', stage: 'petal', title: 'center', button: 'leaf', tabs: 'pill' },
+  pane: { header: 'center', menu: 'float', tile: 'pane', time: 'hours', facts: 'panes', result: 'bubbles', stage: 'orb', title: 'plain', button: 'pill', tabs: 'pill' },
+  track: { header: 'top', menu: 'dots', tile: 'album', time: 'queue', facts: 'track', result: 'track', stage: 'album', title: 'plain', button: 'pill', tabs: 'under' },
   arch: { header: 'paper', menu: 'arches', tile: 'arch', time: 'cards', facts: 'table', result: 'cells', stage: 'arch', title: 'center', button: 'round', tabs: 'under' },
 };
 type Brief<I extends string> = { id: I } & Pick<Look, 'hi' | 'en' | 'noteHi' | 'noteEn' | 'colors' | 'radius' | 'box' | 'home'> & Partial<Look>;

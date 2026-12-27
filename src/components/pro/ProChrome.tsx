@@ -82,7 +82,7 @@ export const ProHeader: React.FC<ProHeaderProps> = ({ route, date, isToday, city
   useSwipe(dateBar, dated ? { next: { label: shifted(1), go: () => onShiftDate(1) }, prev: { label: shifted(-1), go: () => onShiftDate(-1) } } : null);
 
   return (
-    <header ref={dateBar} data-header={kind} className={cn('z-30 print:hidden md:static', plain ? 'bg-page text-text' : 'bg-ink text-white', bottom ? 'max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:border-t max-md:border-line max-md:!bg-sheet max-md:pb-[env(safe-area-inset-bottom)] max-md:!text-text' : 'sticky top-0', kind === 'paper' && 'border-b-[3px] border-double border-sun')}>
+    <header ref={dateBar} data-header={kind} className={cn('z-30 print:hidden md:static', plain ? 'bg-page text-text' : 'bg-ink text-white', bottom ? 'max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:border-t max-md:border-line max-md:!bg-sheet max-md:pb-[env(safe-area-inset-bottom)] max-md:!text-text' : 'sticky top-0', kind === 'paper' && 'border-b-[3px] border-double border-sun', kind === 'line' && '!border-b-[5px] !border-sun')}>
       <div className={cn('mx-auto flex w-full max-w-[1100px] items-center md:px-6', cells ? 'gap-0 border-b border-line pl-3 pt-[env(safe-area-inset-top)] md:pl-6' : bottom ? 'gap-1.5 px-3 pt-1.5 md:pt-3' : 'gap-1.5 px-4 pb-2 pt-[calc(0.6rem+env(safe-area-inset-top))]')}>
         {inner && <BackButton onClick={onBack} className="ml-[-0.6rem]" />}
         {center && !inner && <span aria-hidden="true" className="w-[5.75rem] shrink-0" />}

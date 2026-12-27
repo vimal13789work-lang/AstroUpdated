@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Briefcase, CircleHelp, Coins, Heart, HeartPulse, Plane, type LucideIcon } from 'lucide-react';
-import { Stage } from '../look/groups';
+import { Stage, Tiles } from '../look/groups';
+import { TILES } from '../look/groupsTen';
 import { LotusMark } from '../gold/art';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import type { CityLocation } from '../../data/indianCities';
@@ -107,7 +108,7 @@ export const SimplePrashnaCard: React.FC<{ city: CityLocation }> = ({ city }) =>
     <section data-simple-prashna className="flex flex-col gap-3.5">
       {goldLook && !answer && <LotusMark className="mx-auto h-32 w-32 drop-shadow-[0_0_26px_rgba(217,185,108,0.45)]" />}
       <h1 className="text-[1.4375rem] font-extrabold leading-snug text-text [[data-look=gold]_&]:text-center">{isEn ? 'Think of your question, then tap its topic' : 'मन में सवाल सोचें, फिर विषय छुएँ'}</h1>
-      <div className="grid grid-cols-3 gap-2">
+      {look && TILES[look.tile] ? <Tiles look={look} on={open ?? undefined} onPick={(id) => { const t = EASY_PRASHNA_TOPICS.find((x) => x.id === id); if (t) onTopic(t.id); }} items={EASY_PRASHNA_TOPICS.map((t) => ({ id: t.id, label: isEn ? t.en : t.hi, icon: React.createElement(TOPIC_ICON[t.id] ?? CircleHelp, { className: 'h-6 w-6 shrink-0', strokeWidth: 1.6, 'aria-hidden': true }) }))} /> : <div className="grid grid-cols-3 gap-2">
         {EASY_PRASHNA_TOPICS.map((t) => (
           <button
             key={t.id}
@@ -120,7 +121,7 @@ export const SimplePrashnaCard: React.FC<{ city: CityLocation }> = ({ city }) =>
             {isEn ? t.en : t.hi}
           </button>
         ))}
-      </div>
+      </div>}
       {look && answer && reading && plain && choice && (
         <div aria-live="polite" data-answer={choiceOf(reading.verdictLevel)} className={expired ? 'opacity-60' : ''}>
           <Stage look={look} size="max-w-[300px]" fill={reading.prashnaKundali.lagnaRashiIndex}>

@@ -96,10 +96,11 @@ test('every theme picks only forms that exist, and every form has its code', () 
   const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
   const css = read('themes/css/parts.css');
   const look = (f: string) => read(`components/look/${f}.tsx`);
+  const many = look('groups') + look('groupsTen');
   const code: Record<Slot, string> = {
     box: css, title: css, button: css, tabs: css,
-    home: look('DayHero') + look('LookToday'), menu: look('LookTabs'), tile: look('groups'), facts: look('groups'), result: look('groups'), stage: look('groups'),
-    time: read('components/app/DayTimes.tsx'), header: read('components/pro/ProChrome.tsx') + look('LookToday'),
+    home: look('DayHero') + look('LookToday'), menu: look('LookTabs'), tile: many, facts: many, result: many, stage: look('groups'),
+    time: read('components/app/DayTimes.tsx') + read('components/app/dayTimesTen.tsx'), header: read('components/pro/ProChrome.tsx') + look('LookToday'),
   };
   // बिना नाम वाला रूप ही उस हिस्से का सादा रूप है
   const usual: Partial<Record<Slot, string>> = { box: 'card', title: 'plain', tabs: 'fill', menu: 'block', tile: 'row', facts: 'rows', result: 'rows', stage: 'wheel', home: 'wheel', header: 'top' };

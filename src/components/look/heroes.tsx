@@ -11,7 +11,7 @@ const useRange = () => { const { say, num } = useSay(); return (s: Span) => num(
 const LIT = { go: { backgroundColor: 'var(--color-go-lit)', color: 'var(--app-page)' }, stop: { backgroundColor: 'var(--color-stop-lit)', color: 'var(--app-page)' } } as const;
 
 /** चाँद अपनी असली कला में */
-const Moon: React.FC<{ angle: number; className?: string }> = ({ angle, className }) => {
+export const Moon: React.FC<{ angle: number; className?: string }> = ({ angle, className }) => {
   const bulge = 46 * Math.cos((angle * Math.PI) / 180);
   return <svg viewBox="-50 -50 100 100" className={className} aria-hidden="true"><circle r="46" fill="currentColor" opacity="0.18" /><path transform={angle >= 180 ? 'scale(-1 1)' : undefined} d={`M0 -46A46 46 0 0 1 0 46A${Math.abs(bulge).toFixed(1)} 46 0 0 ${bulge > 0 ? 0 : 1} 0 -46Z`} fill="currentColor" /></svg>;
 };

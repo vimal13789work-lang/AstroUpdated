@@ -5,6 +5,7 @@ import { cn } from '../../lib/utils';
 import type { Look } from '../../themes';
 import { SIGN } from '../gold/art';
 import { ZodiacWheel } from './parts';
+import { FACTS, RESULTS, TILES } from './groupsTen';
 
 /** सटे हुए खाने: दोहरी रेखा नहीं बनती */
 export const CELLS = 'grid border-l border-t border-line [&>*]:border-b [&>*]:border-r [&>*]:border-line';
@@ -14,6 +15,8 @@ export const Sign: React.FC<{ rashi: number; className?: string; width?: number 
 
 export interface Fact { k: string; v: string; note: string; /** मिनट, कब तक */ end?: number | null }
 export const Facts: React.FC<{ look: Look; items: Fact[]; from: number }> = ({ look, items, from }) => {
+  const More = FACTS[look.facts];
+  if (More) return <More items={items} from={from} />;
   if (look.facts === 'grid')
     return <dl className={cn(look.box === 'cell' ? CELLS : 'grid gap-2', 'grid-cols-2')}>{items.map((x, i) => <div key={x.k} className={cn('px-3 py-2.5', look.box !== 'cell' && 'rounded-2xl bg-sheet', i === 0 && items.length % 2 === 1 && 'col-span-2')}><dt className="text-[0.9375rem] text-dim">{x.k}</dt><dd className={cn('font-semibold leading-snug', i === 0 ? 'text-[1.625rem]' : 'text-lg')}>{x.v}</dd><dd className="text-[0.875rem] text-dim">{x.note}</dd></div>)}</dl>;
   if (look.facts === 'bubbles')
@@ -35,6 +38,8 @@ export const Facts: React.FC<{ look: Look; items: Fact[]; from: number }> = ({ l
 
 export interface ResultRow { id: string; title: string; good: boolean; lines: string[] }
 export const Results: React.FC<{ look: Look; rows: ResultRow[] }> = ({ look, rows }) => {
+  const More = RESULTS[look.result];
+  if (More) return <More rows={rows} />;
   const color = (r: ResultRow) => (r.good ? 'text-go-lit' : 'text-stop-lit');
   const text = (r: ResultRow) => r.lines.map((l) => <p key={l}>{l}</p>);
   if (look.result === 'cells') return <div className={cn(CELLS, rows.length > 1 && 'grid-cols-2')}>{rows.map((r) => <div key={r.id} data-result={r.id} className="px-3 py-2.5 text-base leading-snug"><h3 className={cn('text-[0.9375rem] font-semibold', color(r))}>{r.title}</h3>{text(r)}</div>)}</div>;
@@ -55,6 +60,9 @@ export const Stage: React.FC<{ look: Look; fill: number | null; size?: string; c
   if (look.stage === 'orb') return <div className={cn('mx-auto flex aspect-square w-full flex-col items-center justify-center rounded-full border-[14px] border-tint bg-sheet p-6 text-center', size)}>{children}</div>;
   if (look.stage === 'frame') return <div className="border-[3px] border-double border-sun p-1.5"><div className="flex min-h-[140px] flex-col items-center justify-center border border-line px-3 py-3 text-center">{children}</div></div>;
   if (look.stage === 'arch') return <div className="mx-auto w-full max-w-[250px] rounded-b-md rounded-t-[50%_5.5rem] border-2 border-solid bg-sheet p-1.5"><div className="flex min-h-[150px] flex-col items-center justify-center rounded-b rounded-t-[50%_5rem] border border-line px-3 pb-3 pt-8 text-center">{children}</div></div>;
+  if (look.stage === 'bare') return <div className="flex min-h-[120px] w-full flex-col items-start justify-center [&_svg]:h-24 [&_svg]:w-24">{children}</div>;
+  if (look.stage === 'petal') return <div className={cn('mx-auto flex aspect-square w-full flex-col items-center justify-center rounded-[50%_8px_50%_8px] border-2 border-solid bg-tint p-5 text-center', size)}>{children}</div>;
+  if (look.stage === 'album') return <div className={cn('relative mx-auto flex aspect-square w-full flex-col items-center justify-center overflow-hidden rounded-xl p-4 text-center [--color-sun:currentColor]', size)} style={{ backgroundColor: 'var(--story-2)', color: 'var(--story-2-fg)' }}><i aria-hidden="true" className="absolute -right-1/4 -top-1/4 aspect-square w-3/4 rounded-full border-[10px] border-current opacity-15" />{children}</div>;
   if (look.stage === 'poster') return <div className="flex min-h-[210px] flex-col items-center justify-center rounded-2xl p-5 text-center [--color-dim:currentColor] [--color-go-lit:currentColor] [--color-stop-lit:currentColor] [--color-sun:currentColor]" style={{ backgroundColor: 'var(--story-1)', color: 'var(--story-1-fg)' }}>{children}</div>;
   return <ZodiacWheel className={size} fill={fill}>{children}</ZodiacWheel>;
 };
@@ -62,7 +70,9 @@ export const Stage: React.FC<{ look: Look; fill: number | null; size?: string; c
 /* ------------------------------ विद्याओं के बटन ------------------------------ */
 
 export interface Tile { id: string; label: string; note?: string; icon: React.ReactNode | null }
-export const Tiles: React.FC<{ look: Look; items: Tile[]; onPick: (id: string) => void }> = ({ look, items, onPick }) => {
+export const Tiles: React.FC<{ look: Look; items: Tile[]; onPick: (id: string) => void; /** चुना हुआ */ on?: string }> = ({ look, items, onPick, on }) => {
+  const More = TILES[look.tile];
+  if (More) return <More items={items} onPick={onPick} on={on} />;
   const ring = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sun';
   const words = (x: Tile) => <span className="min-w-0">{x.label}{x.note && <span className="block text-[0.875rem] font-normal opacity-80">{x.note}</span>}</span>;
   const press = (x: Tile) => ({ key: x.id, type: 'button' as const, onClick: () => onPick(x.id) });

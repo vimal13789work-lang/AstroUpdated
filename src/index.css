@@ -672,7 +672,7 @@ html[data-tone="light"] button[aria-pressed="true"].bg-white.text-ink {
   html[data-frame="bottom"] .fixed.bottom-\[calc\(76px\+env\(safe-area-inset-bottom\)\)\] {
     bottom: calc(6.75rem + env(safe-area-inset-bottom));
   }
-  html:is([data-frame="orbs"], [data-frame="arches"]) [data-chat-bubble] {
+  html:is([data-frame="orbs"], [data-frame="arches"], [data-frame="swell"], [data-frame="grow"]) [data-chat-bubble] {
     bottom: calc(6.25rem + env(safe-area-inset-bottom));
   }
   html:is([data-frame="bottom"], [data-frame="orbs"], [data-frame="arches"]) [data-chat-bubble].bottom-\[calc\(142px\+env\(safe-area-inset-bottom\)\)\] {

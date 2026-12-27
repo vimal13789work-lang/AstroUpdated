@@ -14,10 +14,11 @@
 | हिस्सा | कोड |
 | --- | --- |
 | box, title, button, tabs | `css/parts.css` |
-| home | `components/look/heroes.tsx`, फिर `DayHero.tsx` का `HOMES` |
+| home | `components/look/heroes.tsx` या `heroesTen.tsx`, फिर `DayHero.tsx` का `HOMES` |
 | menu | `components/look/LookTabs.tsx` |
-| tile, facts, result, stage | `components/look/groups.tsx` |
-| time | `components/app/DayTimes.tsx` |
+| tile, facts, result | `components/look/groupsTen.tsx` की TILES, FACTS, RESULTS सूची |
+| stage | `components/look/groups.tsx` |
+| time | `components/app/dayTimesTen.tsx` की TIMES सूची; "अच्छा समय" और पंचांग भी यही लगाते हैं |
 | header | `components/pro/ProChrome.tsx`, `components/look/LookToday.tsx` |
 
 फिर वह रूप हर पुरानी और नई थीम चुन सकती है।

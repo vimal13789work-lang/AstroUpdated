@@ -8,6 +8,7 @@ import { useLook } from '../look/parts';
 import { BigButton, BottomSheet, useSay } from './kit';
 import { CELLS } from '../look/groups';
 import { AvoidMark, TimeRow } from './TimeRow';
+import { TIMES } from './dayTimesTen';
 
 /** सुबह 9:47 से 11:04; पहर बदले तो दोनों ओर लिखा जाए */
 export function rangeWord(s: Span, isEn: boolean): string {
@@ -98,9 +99,11 @@ export const DayTimes: React.FC<{
     const [lo, hi] = [Math.min(panchang.sunriseMinutes, ...by.map((t) => t.start)), Math.max(panchang.sunsetMinutes, ...by.map((t) => t.end))];
     const x = (m: number) => ((m - lo) / (hi - lo)) * 100;
     const tap = (t: DayTime) => ({ type: 'button' as const, 'data-time': t.id, onClick: () => setOpenId(t.id) });
+    const More = TIMES[look.time];
     return (
       <section data-day-times={look.time} className="flex flex-col gap-2 text-text">
         {(title || aside) && <header className="flex min-h-[44px] items-center justify-between gap-3"><h2 className="text-xl font-bold leading-snug">{title}</h2>{aside ?? <span className="text-[0.9375rem] text-dim">{num(`${say('उदय', 'Rise')} ${clock(panchang.sunriseMinutes)}, ${say('अस्त', 'Set')} ${clock(panchang.sunsetMinutes)}`)}</span>}</header>}
+        {More && <More c={{ by, minute, say, num, name, span, word: (t) => (cut(t) ? state(t) : wordOf(t)), tone, bad: (t) => kindOf(t) === 'avoid', good: (t) => kindOf(t) === 'good' || kindOf(t) === 'puja', over, running, tap, long: (s) => num(lengthWord(s.end - s.start, isEn)), ring: RING }} />}
         {look.time === 'grid' && <div className={cn(CELLS, 'grid-cols-2 min-[360px]:grid-cols-3')}>{by.map((t) => <button key={t.id} {...tap(t)} className={cn('min-w-0 px-2.5 py-2 text-left leading-snug', RING, over(t) && 'opacity-55', running(t) && 'bg-tint')}><strong className={cn('block font-semibold', tone(t)[0])}>{name(t)}</strong><span className="block whitespace-nowrap text-[min(0.9375rem,3.7vw)]">{span(t)}</span><span className="block text-[0.8125rem] text-dim">{cut(t) ? state(t) : wordOf(t)}</span></button>)}</div>}
         {look.time === 'rings' && <div className="grid grid-cols-3 gap-y-3">{by.map((t) => <button key={t.id} {...tap(t)} className={cn('flex flex-col items-center rounded-2xl text-center leading-tight', RING, over(t) && 'opacity-55')}><span style={{ borderColor: tone(t)[2] }} className="flex h-[84px] w-[84px] flex-col items-center justify-center rounded-full border-4"><strong className="text-[1.0625rem] font-semibold">{num(clock(t.start))}</strong><span className="text-[0.875rem] text-dim">{num(clock(t.end))}</span></span><span className="mt-1 text-[0.9375rem] font-medium">{name(t)}</span><span className={cn('text-[0.8125rem]', tone(t)[0])}>{cut(t) ? state(t) : wordOf(t)}</span></button>)}</div>}
         {look.time === 'gantt' && <div className="relative divide-y divide-line border-y border-line">{by.map((t) => <button key={t.id} {...tap(t)} className={cn('grid min-h-[48px] w-full grid-cols-[4.4rem_1fr_7.4rem] items-center gap-2.5 text-left', RING, over(t) && 'opacity-55')}><span className="text-[0.9375rem] leading-tight">{name(t)}</span><span aria-hidden="true" className="relative h-3 bg-sheet"><i className={cn('absolute inset-y-0 min-w-[6px] rounded-sm', tone(t)[1])} style={{ left: `${x(t.start)}%`, width: `${x(t.end) - x(t.start)}%` }} />{minute !== null && minute >= lo && minute <= hi && <i className="absolute -inset-y-1 w-0.5 bg-text" style={{ left: `${x(minute)}%` }} />}</span><span className="text-right leading-tight"><span className="block text-[0.9375rem]">{span(t)}</span><span className={cn('block text-[0.8125rem]', tone(t)[0])}>{cut(t) ? state(t) : wordOf(t)}</span></span></button>)}</div>}

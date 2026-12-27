@@ -7,10 +7,13 @@ import { calculateVedicPanchang } from '../../lib/vedicPanchang';
 import { cn } from '../../lib/utils';
 import { BackButton, BigButton, SunArc, useSay } from '../app/kit';
 import { AvoidMark, TimeRow } from '../app/TimeRow';
+import { SpanTimes, hasSpanTimes } from '../app/SpanTimes';
+import { useLook } from '../look/parts';
 import { SHORT_DAY } from './SimpleToday';
 
 export const SimpleTime: React.FC<{ now: Date; city: CityLocation; onBack: () => void; onAll: () => void }> = ({ now, city, onBack, onAll }) => {
   const { isEn, say, num } = useSay();
+  const look = useLook();
   const dateKey = now.toDateString();
   // पन्ना उसी दिन पर खुलता है जिस दिन अगला साफ़ अच्छा समय है
   const [offset, setOffset] = useState(() => Math.min(4, nextGood(now, city)?.offset ?? 0));
@@ -65,7 +68,7 @@ export const SimpleTime: React.FC<{ now: Date; city: CityLocation; onBack: () =>
       </section>
 
       <div className="flex flex-col gap-3 px-5 py-4">
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-sheet text-text">
+        {hasSpanTimes(look) ? <SpanTimes look={look} date={date} minute={offset === 0 ? minute : null} items={rows.map((s) => ({ id: `${s.good}-${s.start}`, start: s.start, end: s.end, kind: s.good ? 'good' : 'avoid', name: s.good ? say('अच्छा', 'Good') : say('बचें', 'Avoid') }))} /> : <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-sheet text-text">
           {rows.map((s) => {
             const [from, to] = [s.start, s.end].map((m) => (isEn ? clockWord(m, true).slice(-2) : clockWord(m, false).split(' ')[0]));
             return (
@@ -74,7 +77,7 @@ export const SimpleTime: React.FC<{ now: Date; city: CityLocation; onBack: () =>
               </li>
             );
           })}
-        </ul>
+        </ul>}
         {best && (
           <BigButton look="sun" onClick={() => remind(date, best, say('अच्छा समय शुरू', 'Good time starts'))}>
             {num(say(`${clock(best.start)} की याद कैलेंडर में डालें`, `Add ${clock(best.start)} to my calendar`))}

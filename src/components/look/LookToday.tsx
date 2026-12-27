@@ -81,9 +81,9 @@ export const LookToday: React.FC<{ look: Look; now: Date; city: CityLocation; mo
   const hero = hasHero(look);
   const story = look.home === 'story';
   /** इन पन्नों पर नतीजे और मुहूर्त ऊपर ही आ चुके होते हैं */
-  const told = { results: story || look.home === 'chat', times: look.home === 'board' };
+  const told = { results: story || look.home === 'chat' || look.home === 'news', times: look.home === 'board' || look.home === 'metro' };
   const bar = (
-    <div className={cn('flex items-center gap-3', look.header === 'cells' ? 'border-b border-line pl-3' : look.header === 'paper' ? 'border-b-[3px] border-double border-sun px-3 pb-2' : 'px-3 pb-2')}>
+    <div className={cn('flex items-center gap-3', look.header === 'cells' ? 'border-b border-line pl-3' : look.header === 'line' ? 'border-b-[5px] border-sun px-3 pb-1.5' : look.header === 'paper' ? 'border-b-[3px] border-double border-sun px-3 pb-2' : 'px-3 pb-2')}>
       {look.header === 'center' && <span className="w-11 shrink-0" />}
       <div className={cn('min-w-0 flex-1', look.header === 'center' && 'flex flex-col items-center')}><h1 className={cn('max-w-full truncate font-semibold leading-snug', look.header === 'paper' ? 'text-[1.625rem] text-sun' : look.header === 'center' ? 'text-[1.375rem]' : 'text-xl')}>{look.header === 'paper' ? say('सूर्य पंचांग', 'Surya Panchang') : look.header === 'center' ? (name ? say(`नमस्ते ${name}`, `Hello ${name}`) : say('नमस्ते', 'Hello')) : name || say('आज', 'Today')}</h1>{!name && <NoUser onAdd={onBirth} className="!text-base !min-h-[32px]" />}{place}</div>
       {look.header === 'cells' ? <button type="button" onClick={onSettings} aria-label={say('सेटिंग', 'Settings')} className={cn('flex w-14 shrink-0 items-center justify-center self-stretch border-l border-line', LOOK_RING)}><UserRound className="h-6 w-6" strokeWidth={1.7} aria-hidden="true" /></button> : settings}
