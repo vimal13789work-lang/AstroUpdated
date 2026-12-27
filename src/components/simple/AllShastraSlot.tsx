@@ -8,7 +8,7 @@ import type { JournalSavePayload } from '../bhavishya/BhavishyaAdvancedPanels';
 import { AllShastraTimeSpanView } from '../bhavishya/AllShastraTimeSpanView';
 import { SimpleFeedbackCard } from './SimpleFeedbackCard';
 
-/** "सर्व-शास्त्र कालखंड निर्णय": अभी सेटिंग के पॉपअप में है; मंज़ूर होते ही सरल मोड में यहीं दिखेगा */
+/** "सर्व-शास्त्र कालखंड निर्णय": अभी सेटिंग के पॉपअप में है; मंज़ूर होते ही आज के पन्ने पर दिखेगा */
 const AllShastraSlot: React.FC<{ city: CityLocation; date: Date; onOpenAdvanced: () => void }> = ({ city, date, onOpenAdvanced }) => {
   const { languageMode } = useAppSettings();
   const { kundali, ashtakavargaReport, profile, birthCity } = useUserProfile();

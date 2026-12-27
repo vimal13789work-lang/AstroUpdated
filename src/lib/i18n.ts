@@ -74,6 +74,9 @@ export const WORKSPACE_TAB_LABELS: Record<
 > = {
   home: { hi: 'आज', en: 'Today', hinglish: 'Aaj' },
   universe: { hi: 'My Universe', en: 'My Universe', hinglish: 'My Universe' },
+  ask: { hi: 'पूछें', en: 'Ask', hinglish: 'Poochein' },
+  time: { hi: 'अच्छा समय', en: 'Good time', hinglish: 'Achha samay' },
+  rashi: { hi: 'राशि', en: 'Rashi', hinglish: 'Rashi' },
   panchang: { hi: 'पंचांग', en: 'Panchang', hinglish: 'Panchang' },
   kundali: { hi: 'कुंडली', en: 'Kundali', hinglish: 'Kundali' },
   transits: { hi: 'गोचर', en: 'Transits', hinglish: 'Gochar' },
@@ -90,6 +93,9 @@ export const MOBILE_TAB_LABELS: Record<
 > = {
   home: { hi: 'आज', en: 'Today', hinglish: 'Aaj' },
   universe: { hi: 'My Universe', en: 'My Universe', hinglish: 'My Universe' },
+  ask: { hi: 'पूछें', en: 'Ask', hinglish: 'Poochein' },
+  time: { hi: 'अच्छा समय', en: 'Good time', hinglish: 'Achha samay' },
+  rashi: { hi: 'राशि', en: 'Rashi', hinglish: 'Rashi' },
   panchang: { hi: 'पंचांग', en: 'Panchang', hinglish: 'Panchang' },
   kundali: { hi: 'कुंडली', en: 'Kundali', hinglish: 'Kundali' },
   transits: { hi: 'गोचर', en: 'Transits', hinglish: 'Gochar' },

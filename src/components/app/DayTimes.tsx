@@ -32,7 +32,7 @@ export const DayTimes: React.FC<{
   title: string;
   aside?: React.ReactNode;
   onAll: () => void;
-  /** प्रो में पर्ची में पूरी बात भी */
+  /** पर्ची में पूरी बात भी */
   full?: boolean;
 }> = ({ panchang, date, minute, title, aside, onAll, full = false }) => {
   const { isEn, say, num } = useSay();

@@ -388,6 +388,12 @@ function parseLocation(
     return state;
   }
 
+  if (root === 'ask' || root === 'time' || root === 'rashi') {
+    state.activeTab = root;
+    state.hub = true;
+    return state;
+  }
+
   if (root === 'transits' || root === 'gochar' || root === 'ingress') {
     state.activeTab = 'transits';
     return state;
@@ -435,9 +441,13 @@ function parseLocation(
   return state;
 }
 
+/** पुराने सरल मोड के #ask जैसे पते */
+const OLD_HASH: Record<string, string> = { ask: '/ask', me: '/kundali', time: '/time', rashi: '/rashi', universe: '/universe', sky: '/universe', settings: '/settings', theme: '/settings/theme', general: '/settings/general', alerts: '/settings/alerts', 'data-pwa': '/settings/data-pwa' };
+export const pathOfOldHash = (path: string, hash: string): string => (path === '/' && OLD_HASH[hash.slice(1)]) || path;
+
 type RoutePatch = Partial<AppRouteState>;
 /** जिन टैबों का नया पहला पन्ना है */
-export const HUB_TABS: ReadonlySet<WorkspaceTabId> = new Set<WorkspaceTabId>(['home', 'universe', 'panchang', 'kundali', 'bhavishya', 'sadhana', 'settings']);
+export const HUB_TABS: ReadonlySet<WorkspaceTabId> = new Set<WorkspaceTabId>(['home', 'universe', 'ask', 'time', 'rashi', 'panchang', 'kundali', 'bhavishya', 'sadhana', 'settings']);
 const SUB_KEYS = ['panchangSubView', 'kundaliSubView', 'bhavishyaSubView', 'jyotishSubView', 'settingsSubView', 'bhaktiCategory', 'bhaktiEntryId', 'sadhanaMode'] as const;
 
 /** सिर्फ़ टैब बदला तो उसका पहला पन्ना; अंदर का कोई पन्ना माँगा तो वही */
@@ -471,6 +481,8 @@ export function buildPathFromRoute(
     }
   } else if (state.activeTab === 'universe') {
     path = '/universe';
+  } else if (state.activeTab === 'ask' || state.activeTab === 'time' || state.activeTab === 'rashi') {
+    path = `/${state.activeTab}`;
   } else if (state.activeTab === 'transits') {
     path = '/transits';
   } else if (state.activeTab === 'sadhana' || state.activeTab === 'pooja') {
@@ -692,6 +704,12 @@ export function getWorkspacePageTitle(
       };
     case 'universe':
       return { title: `My Universe · ${brand}`, sectionLabel: 'My Universe', subLabel: isEn ? 'The real sky' : 'असली आसमान' };
+    case 'ask':
+      return { title: `${isEn ? 'Ask' : 'पूछें'} · ${brand}`, sectionLabel: isEn ? 'Ask' : 'पूछें', subLabel: isEn ? 'Question and tarot' : 'सवाल और टैरो' };
+    case 'time':
+      return { title: `${isEn ? 'Good time' : 'अच्छा समय'} · ${brand}`, sectionLabel: isEn ? 'Today' : 'आज', subLabel: isEn ? 'Good time' : 'अच्छा समय' };
+    case 'rashi':
+      return { title: `${isEn ? 'Your rashi' : 'आपकी राशि'} · ${brand}`, sectionLabel: isEn ? 'Today' : 'आज', subLabel: isEn ? 'Your rashi' : 'आपकी राशि' };
     case 'sadhana':
     case 'pooja': {
       const BHAKTI_EN_LABELS: Record<BhaktiCategoryId, string> = {

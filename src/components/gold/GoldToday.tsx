@@ -3,7 +3,7 @@ import { ArrowUp, ChevronRight, ShieldAlert, Sparkles, UserRound } from 'lucide-
 import type { CityLocation } from '../../data/indianCities';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { clock, clockWord, dayAnswer, nowAnswer, vedicDayAt } from '../../lib/simpleDay';
-import { calculateVedicPanchang } from '../../lib/vedicPanchang';
+import { calculateVedicPanchang, type PanchangData } from '../../lib/vedicPanchang';
 import { triggerHaptic } from '../../lib/uxEnhancements';
 import { cn } from '../../lib/utils';
 import { DayTimes } from '../app/DayTimes';
@@ -17,7 +17,7 @@ import { GoldHeading, GoldLine, LotusMark } from './art';
 
 const RING = 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun';
 
-/** स्वर्ण रात में सरल मोड का पहला पन्ना। नतीजे वही, रूप अलग। */
+/** स्वर्ण रात का पहला पन्ना। नतीजे वही, रूप अलग। */
 export const GoldToday: React.FC<{
   now: Date;
   city: CityLocation;
@@ -26,7 +26,8 @@ export const GoldToday: React.FC<{
   onSettings: () => void;
   onTime: () => void;
   onAsk: () => void;
-}> = ({ now, city, moonRashi, onCity, onSettings, onTime, onAsk }) => {
+  more: (panchang: PanchangData, date: Date) => React.ReactNode;
+}> = ({ now, city, moonRashi, onCity, onSettings, onTime, onAsk, more }) => {
   const { isEn, say, num } = useSay();
   const { profile } = useUserProfile();
   const dateKey = now.toDateString();
@@ -119,6 +120,7 @@ export const GoldToday: React.FC<{
             </div>
           </>
         )}
+        {more(dayPanchang, date)}
         <DayCheckCard now={now} city={city} moonRashi={moonRashi} />
         <YearBanner now={now} />
         <PlusShelf ids={['work', 'family', 'alerts']} />

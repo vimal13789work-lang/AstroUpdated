@@ -11,7 +11,7 @@ import {
 const ICONS: Record<string, LucideIcon> = {
   panchang: CalendarDays, 'n-year': GalleryHorizontalEnd, 'n-work': AlarmClockCheck, 'n-match': Link2, 'n-family': Users, 'n-alerts': BellRing,
   'p-summary': Sun, 'p-muhurat': Clock, 'p-table': Table, 'p-pakshi': Bird, 'p-calendar': CalendarDays, 'p-muhurat-cal': CalendarRange, 'p-personal': CalendarHeart, 'p-parana': UtensilsCrossed, 'p-compare': GitCompare,
-  'p-grahan': Eclipse, 'p-gochar': Orbit, 'mn-moon': Moon,
+  'p-grahan': Eclipse, 'p-gochar': Orbit, 'mn-moon': Moon, 'a-time': AlarmClockCheck, 'a-ask': MessageCircleQuestion, 'a-panchang': CalendarDays, 'a-sadhana': Flame,
   'k-overview': FileText, 'k-charts': Grid3x3, 'k-yogas': Scale, 'k-lalkitab': BookText, 'k-family': Users, 'k-dasha-now': Target, 'k-gochar': Orbit, 'k-dasha-cal': CalendarClock, 'k-dasha-tree': ListTree, 'k-varsha': Repeat,
   'k-timing': Timer, 'k-life': TrendingUp, 'k-dasha-mind': Brain, 'k-milan': HeartHandshake, 'k-names': Baby, 'k-gems': Gem, 'k-qa': MessageCircleQuestion, 'k-learn': GraduationCap, 'k-rashi': User, 'k-rectify': CalendarSearch,
   'v-kundali': ChartPie, 'v-lalkitab': BookText, 'v-kp': KeyRound, 'v-nadi': Activity, 'v-pakshi': Bird, 'v-ank': Hash, 'v-vastu': Compass, 'v-hand': Hand, 'v-thumb': ThumbsUp, 'v-face': ScanFace,

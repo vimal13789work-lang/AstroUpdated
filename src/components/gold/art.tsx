@@ -18,7 +18,7 @@ const Rule: React.FC<{ flip?: boolean }> = ({ flip }) => (
     <path d="M90 7l6-5 6 5-6 5zM98 7l6-5 6 5-6 5zM106 7l6-5 6 5-6 5z" strokeWidth="1" />
   </svg>
 );
-export const GoldHeading: React.FC<{ children: React.ReactNode; hint?: string; as?: 'h1' | 'h2' }> = ({ children, hint, as: Tag = 'h2' }) => useAppSettings().look ? (
+export const GoldHeading: React.FC<{ children: React.ReactNode; hint?: string; as?: 'h1' | 'h2' }> = ({ children, hint, as: Tag = 'h2' }) => { const { look, goldLook } = useAppSettings(); return look || !goldLook ? (
   <div className="flex items-baseline justify-between gap-3 pt-1.5"><Tag className="text-xl font-semibold leading-snug text-text">{children}</Tag>{hint && <span className="text-right text-[0.9375rem] leading-snug text-dim">{hint}</span>}</div>
 ) : (
   <div className="pt-3 text-center">
@@ -29,7 +29,7 @@ export const GoldHeading: React.FC<{ children: React.ReactNode; hint?: string; a
     </div>
     {hint && <p className="mt-0.5 text-base leading-snug text-dim">{hint}</p>}
   </div>
-);
+); };
 export const GoldLine: React.FC<{ className?: string }> = ({ className }) => <div aria-hidden="true" className={cn('h-px w-full bg-[linear-gradient(90deg,transparent,#8A7038_20%,#F3DFA6_50%,#8A7038_80%,transparent)]', className)} />;
 
 /** बारह राशियों के चिह्न, 100 के खाने में */

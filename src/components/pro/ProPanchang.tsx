@@ -8,7 +8,7 @@ import { getUpcomingVedicFestivals } from '../../lib/vedicFestivals';
 import type { PanchangData } from '../../lib/vedicPanchang';
 import { cn } from '../../lib/utils';
 import { Panel, Pills, TileGrid, useSay } from '../app/kit';
-import { Facts } from '../look/groups';
+import { Facts, type Fact } from '../look/groups';
 import { useLook } from '../look/parts';
 import { SHORT_DAY } from '../simple/SimpleToday';
 
@@ -22,6 +22,17 @@ export const goTo = (onGo: (p: Partial<AppRouteState>) => void) => (id: string) 
   const f = FEATURES.find((x) => x.id === id)!;
   if (f.plus) openPlus(f.plus);
   else onGo(f.go);
+};
+
+/** तिथि, वार, नक्षत्र, योग, करण: नाम और कब तक */
+export const useLimbs = (panchang: PanchangData): Fact[] => {
+  const { isEn, say, num } = useSay();
+  return panchang.limbs.map((l) => ({
+    k: isEn ? ({ tithi: 'Tithi', vara: 'Day', nakshatra: 'Nakshatra', yoga: 'Yoga', karana: 'Karana' }[l.key as string] ?? l.labelHi) : l.labelHi,
+    v: l.nameHi,
+    note: l.key !== 'vara' && l.endTimeMinutes ? `${num(say(`${clockWord(l.endTimeMinutes, false)} तक`, `until ${clockWord(l.endTimeMinutes, true)}`))}${l.key === 'karana' && panchang.karanaSecondHi && panchang.karanaSecondHi !== l.nameHi ? say(`, फिर ${panchang.karanaSecondHi}`, `, then ${panchang.karanaSecondHi}`) : ''}` : say('पूरा दिन', 'all day'),
+    end: l.key === 'vara' ? null : l.endTimeMinutes,
+  }));
 };
 
 export const ProPanchang: React.FC<{ panchang: PanchangData; date: Date; city: CityLocation; onDate: (d: Date) => void; onGo: (p: Partial<AppRouteState>) => void }> = ({ panchang, date, city, onDate, onGo }) => {
@@ -43,16 +54,12 @@ export const ProPanchang: React.FC<{ panchang: PanchangData; date: Date; city: C
   const week = Array.from({ length: 7 }, (_, i) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + i, 12));
   const fests = useMemo(() => (view === 'month' ? getUpcomingVedicFestivals(date, city, 45).slice(0, 6) : []), [view, date, city]);
 
+  const limbs = useLimbs(panchang);
   const facts = look && (
     <Facts
       look={look}
       from={panchang.sunriseMinutes}
-      items={panchang.limbs.map((l) => ({
-        k: isEn ? ({ tithi: 'Tithi', vara: 'Day', nakshatra: 'Nakshatra', yoga: 'Yoga', karana: 'Karana' }[l.key as string] ?? l.labelHi) : l.labelHi,
-        v: l.nameHi,
-        note: l.key !== 'vara' && l.endTimeMinutes ? `${num(say(`${clockWord(l.endTimeMinutes, false)} तक`, `until ${clockWord(l.endTimeMinutes, true)}`))}${l.key === 'karana' && panchang.karanaSecondHi && panchang.karanaSecondHi !== l.nameHi ? say(`, फिर ${panchang.karanaSecondHi}`, `, then ${panchang.karanaSecondHi}`) : ''}` : say('पूरा दिन', 'all day'),
-        end: l.key === 'vara' ? null : l.endTimeMinutes,
-      }))}
+      items={limbs}
     />
   );
 

@@ -8,17 +8,21 @@ import { daySkyKundali } from '../../lib/daySky';
 import { BOOK_NAME, grahaBhavaFal } from '../../lib/grahaBhava';
 import { PLANET_NAMES_EN, PLANET_NAMES_HI, RASHI_NAMES_EN, RASHI_NAMES_HI } from '../../lib/jyotishCore';
 import type { PlanetKey } from '../../lib/vedicKundali';
-import { BigButton, Panel, Pills, TileGrid, ToneTag, useSay } from '../app/kit';
+import { Pills, TileGrid, ToneTag, useSay } from '../app/kit';
 import { BirthTimeNotice } from '../common/BirthTimeNotice';
 import { ChartStylePick, HouseChart, type ChartHouse } from './HouseChart';
 import { goTo, useTiles } from './ProPanchang';
 import { ResultSheet, type ResultDetail } from './ResultSheet';
-import { gocharDetail } from './ProToday';
+import { DashaCards } from '../gold/DashaCards';
+import { NoBirth, Strength, WhoAmI, useChartFirst } from '../hub/KundaliMe';
+import { SeeAll } from '../hub/SeeAll';
+import { gocharDetail } from '../hub/TodayMore';
+import { YearBanner } from '../plus/PlusShelf';
 
 type View = 'lagna' | 'navamsha' | 'gochar';
 const HOUSE_WORD = ['', 'पहला', 'दूसरा', 'तीसरा', 'चौथा', 'पाँचवाँ', 'छठा', 'सातवाँ', 'आठवाँ', 'नौवाँ', 'दसवाँ', 'ग्यारहवाँ', 'बारहवाँ'];
 
-export const ProKundali: React.FC<{ date: Date; city: CityLocation; onGo: (p: Partial<AppRouteState>) => void; onAddBirth: () => void }> = ({ date, city, onGo, onAddBirth }) => {
+export const ProKundali: React.FC<{ date: Date; city: CityLocation; moonRashi: number | null; onGo: (p: Partial<AppRouteState>) => void; onAddBirth: () => void }> = ({ date, city, moonRashi, onGo, onAddBirth }) => {
   const { isEn, say, num } = useSay();
   const { profile, kundali } = useUserProfile();
   const [view, setView] = useState<View>('lagna');
@@ -83,54 +87,79 @@ export const ProKundali: React.FC<{ date: Date; city: CityLocation; onGo: (p: Pa
   const timeTiles = useTiles('time');
   const matchTiles = useTiles('match', 'learn');
 
+  const chartFirst = useChartFirst();
+  const openDasha = () => onGo({ activeTab: 'kundali', kundaliSubView: 'dasha-now' });
+  const chart = (
+    <>
+        <Pills<View> label={say('चक्र', 'Chart')} value={view} onChange={setView} items={[{ id: 'lagna', label: say('लग्न', 'Lagna') }, { id: 'navamsha', label: say('नवांश', 'Navamsha') }, { id: 'gochar', label: say('गोचर', 'Transit') }]} />
+        <HouseChart houses={houses} active={house} onPick={(h) => setChosen({ view, id: `${kundali.birthDateStr}${kundali.birthTimeStr}`, house: h })} label={say('कुंडली चक्र, कोई भाव छुएँ', 'Chart, tap a house')} lagnaDegree={view === 'lagna' ? kundali.lagnaDegreeInRashi : undefined} />
+        <ChartStylePick />
+        <p className="-mt-1 text-center text-base leading-snug text-dim">
+          {view === 'navamsha'
+            ? say('अंश जन्म कुंडली (D1) के हैं।', 'Degrees are from the birth chart (D1).')
+            : view === 'gochar'
+              ? say('अंश उस दिन के सूर्योदय के हैं।', 'Degrees are at sunrise that day.')
+              : say('ग्रह के साथ उसका अंश लिखा है।', 'Each planet is shown with its degree.')}
+          {houses.some((h) => h.planets.some((p) => p.retro && p.key !== 'rahu' && p.key !== 'ketu')) && say(' * वक्री ग्रह', ' * Retrograde')}
+        </p>
+        <section aria-live="polite" className="rounded-2xl border border-line bg-sheet px-4 py-3.5 text-text">
+          <h2 className="text-xl font-bold leading-snug">{houseTitle}</h2>
+          {view === 'gochar' && <p className="text-base">{say('चन्द्र राशि से गिनती', 'Counted from the Moon sign')}</p>}
+          <ul>
+            {lines.map((l) => (
+              <li key={l.key}>
+                <button type="button" disabled={!l.open} onClick={l.open ?? undefined} className="flex min-h-[52px] w-full items-center gap-2.5 rounded-xl text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun">
+                  <span className="w-[72px] shrink-0 text-lg font-bold leading-snug">{planetName(l.key)}<span className="block text-[0.9375rem] font-medium text-dim">{degreeOf(l.key)}</span></span>
+                  <span className="min-w-0 flex-1 text-base leading-snug">{l.text}</span>
+                  {l.tone && <ToneTag tone={l.tone} />}
+                </button>
+              </li>
+            ))}
+            {lines.length === 0 && <li className="py-1.5 text-base">{say('इस भाव में कोई ग्रह नहीं है।', 'No planet is in this house.')}</li>}
+          </ul>
+          {view === 'lagna' && lordRow && (
+            <p className="mt-1.5 border-t border-line pt-2.5 text-base leading-snug">
+              <strong className="font-bold">{say(`इस भाव के स्वामी ${planetName(lordRow.planet)}, ${HOUSE_WORD[lordRow.house]} भाव में:`, `Its lord ${planetName(lordRow.planet)} is in house ${lordRow.house}:`)}</strong> {isEn ? lordRow.en : lordRow.hi} <span className="whitespace-nowrap text-[0.9375rem]">({say('बृ.पा.हो.शा.', 'BPHS')} {num(`24.${lordRow.verse}`)})</span>
+            </p>
+          )}
+        </section>
+    </>
+  );
+  const pages = (
+    <SeeAll id="kundali" label={say('पूरा देखें: सारे चक्र, योग, मिलान', 'See all: charts, yogas, matching')}>
+      {() => (
+        <>
+          <h2 className="mt-1 text-xl font-bold text-text">{say('मेरी कुंडली', 'My chart')}</h2>
+          <TileGrid items={chartTiles} onPick={goTo(onGo)} />
+          <h2 className="mt-1 text-xl font-bold text-text">{say('दशा और समय', 'Dasha and time')}</h2>
+          <TileGrid items={timeTiles} onPick={goTo(onGo)} />
+          <h2 className="mt-1 text-xl font-bold text-text">{say('मिलान, नाम और सवाल', 'Matching, names and questions')}</h2>
+          <TileGrid items={matchTiles} onPick={goTo(onGo)} />
+        </>
+      )}
+    </SeeAll>
+  );
+
   return (
     <div data-pro-kundali data-stack className="flex flex-col gap-3">
-      {profile.isDefault && (
-        <Panel className="border-transparent bg-sun text-sun-fg">
-          <p className="mb-3 text-lg font-semibold leading-snug">{say('यह सिर्फ़ नमूना कुंडली है। अपनी देखने के लिए जन्म विवरण डालें।', 'This is only a sample chart. Add your birth details to see yours.')}</p>
-          <button type="button" onClick={onAddBirth} className="min-h-[48px] w-full rounded-xl bg-ink text-lg font-bold text-white">{say('जन्म विवरण जोड़ें', 'Add birth details')}</button>
-        </Panel>
+      {profile.isDefault ? (
+        <>
+          <NoBirth moonRashi={moonRashi} onBirth={onAddBirth} onRashi={() => onGo({ activeTab: 'rashi' })} />
+          <SeeAll id="sample" label={say('नमूना कुंडली देखें', 'See a sample chart')}>{() => <><p className="text-base leading-snug text-text">{say('यह सिर्फ़ नमूना है, आपकी कुंडली नहीं।', 'This is only a sample, not your chart.')}</p>{chart}</>}</SeeAll>
+        </>
+      ) : (
+        <>
+          {!chartFirst && <WhoAmI onBirth={onAddBirth} />}
+          {!chartFirst && <Strength date={date} city={city} />}
+          {chart}
+          {chartFirst && <WhoAmI onBirth={onAddBirth} />}
+          {chartFirst && <Strength date={date} city={city} />}
+          <DashaCards now={new Date()} onOpen={openDasha} />
+          <BirthTimeNotice />
+          <YearBanner now={new Date()} always />
+        </>
       )}
-      <Pills<View> label={say('चक्र', 'Chart')} value={view} onChange={setView} items={[{ id: 'lagna', label: say('लग्न', 'Lagna') }, { id: 'navamsha', label: say('नवांश', 'Navamsha') }, { id: 'gochar', label: say('गोचर', 'Transit') }]} />
-      <HouseChart houses={houses} active={house} onPick={(h) => setChosen({ view, id: `${kundali.birthDateStr}${kundali.birthTimeStr}`, house: h })} label={say('कुंडली चक्र, कोई भाव छुएँ', 'Chart, tap a house')} lagnaDegree={view === 'lagna' ? kundali.lagnaDegreeInRashi : undefined} />
-      <ChartStylePick />
-      <p className="-mt-1 text-center text-base leading-snug text-dim">
-        {view === 'navamsha'
-          ? say('अंश जन्म कुंडली (D1) के हैं।', 'Degrees are from the birth chart (D1).')
-          : view === 'gochar'
-            ? say('अंश उस दिन के सूर्योदय के हैं।', 'Degrees are at sunrise that day.')
-            : say('ग्रह के साथ उसका अंश लिखा है।', 'Each planet is shown with its degree.')}
-        {houses.some((h) => h.planets.some((p) => p.retro && p.key !== 'rahu' && p.key !== 'ketu')) && say(' * वक्री ग्रह', ' * Retrograde')}
-      </p>
-      <section aria-live="polite" className="rounded-2xl border border-line bg-sheet px-4 py-3.5 text-text">
-        <h2 className="text-xl font-bold leading-snug">{houseTitle}</h2>
-        {view === 'gochar' && <p className="text-base">{say('चन्द्र राशि से गिनती', 'Counted from the Moon sign')}</p>}
-        <ul>
-          {lines.map((l) => (
-            <li key={l.key}>
-              <button type="button" disabled={!l.open} onClick={l.open ?? undefined} className="flex min-h-[52px] w-full items-center gap-2.5 rounded-xl text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun">
-                <span className="w-[72px] shrink-0 text-lg font-bold leading-snug">{planetName(l.key)}<span className="block text-[0.9375rem] font-medium text-dim">{degreeOf(l.key)}</span></span>
-                <span className="min-w-0 flex-1 text-base leading-snug">{l.text}</span>
-                {l.tone && <ToneTag tone={l.tone} />}
-              </button>
-            </li>
-          ))}
-          {lines.length === 0 && <li className="py-1.5 text-base">{say('इस भाव में कोई ग्रह नहीं है।', 'No planet is in this house.')}</li>}
-        </ul>
-        {view === 'lagna' && lordRow && (
-          <p className="mt-1.5 border-t border-line pt-2.5 text-base leading-snug">
-            <strong className="font-bold">{say(`इस भाव के स्वामी ${planetName(lordRow.planet)}, ${HOUSE_WORD[lordRow.house]} भाव में:`, `Its lord ${planetName(lordRow.planet)} is in house ${lordRow.house}:`)}</strong> {isEn ? lordRow.en : lordRow.hi} <span className="whitespace-nowrap text-[0.9375rem]">({say('बृ.पा.हो.शा.', 'BPHS')} {num(`24.${lordRow.verse}`)})</span>
-          </p>
-        )}
-      </section>
-      <BirthTimeNotice />
-      <BigButton onClick={() => onGo({ activeTab: 'kundali', kundaliSubView: 'dasha-now' })}>{say('अभी की दशा का नतीजा', 'Result of my dasha now')}</BigButton>
-      <h2 className="mt-1 text-xl font-bold text-text">{say('मेरी कुंडली', 'My chart')}</h2>
-      <TileGrid items={chartTiles} onPick={goTo(onGo)} />
-      <h2 className="mt-1 text-xl font-bold text-text">{say('दशा और समय', 'Dasha and time')}</h2>
-      <TileGrid items={timeTiles} onPick={goTo(onGo)} />
-      <h2 className="mt-1 text-xl font-bold text-text">{say('मिलान, नाम और सवाल', 'Matching, names and questions')}</h2>
-      <TileGrid items={matchTiles} onPick={goTo(onGo)} />
+      {pages}
       <ResultSheet detail={detail} onClose={() => setDetail(null)} />
     </div>
   );

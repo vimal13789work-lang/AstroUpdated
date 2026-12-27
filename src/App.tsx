@@ -16,6 +16,7 @@ import {
   getWorkspacePageTitle,
   parseDateParam,
   parseLocationToRoute,
+  pathOfOldHash,
 } from './lib/appRouter';
 import {
   BehaviourCheckInEntry,
@@ -45,7 +46,13 @@ import { useSwipe } from './hooks/useSwipe';
 import { menuFor } from './themes';
 import { DOCK, ProDock, ProHeader, dockTabOf } from './components/pro/ProChrome';
 import { ProPanchang } from './components/pro/ProPanchang';
-import { NowStrip, ProToday } from './components/pro/ProToday';
+import { AskPage } from './components/hub/AskPage';
+import { RashiPick } from './components/hub/RashiPick';
+import { TodayPage } from './components/hub/TodayPage';
+import { SimpleTime } from './components/simple/SimpleTime';
+import { CitySheet } from './components/app/CitySheet';
+import { useMoonRashi } from './hooks/useMoonRashi';
+import { useNow } from './hooks/useNow';
 import { ProTools } from './components/pro/ProTools';
 import { KundaliAddModal } from './components/kundali/KundaliAddModal';
 import type { GlossaryJumpTarget } from './components/VedicGlossaryModal';
@@ -66,7 +73,6 @@ import {
 import type { UpgradeCatalogItem } from './data/upgradesCatalog250';
 
 const PlusHost = lazy(() => import('./components/plus/PlusHost').then((m) => ({ default: m.PlusHost })));
-const SimpleApp = lazy(() => import('./components/simple/SimpleApp'));
 const ProKundali = lazy(() => import('./components/pro/ProKundali').then((m) => ({ default: m.ProKundali })));
 const ProDasha = lazy(() => import('./components/pro/ProDasha').then((m) => ({ default: m.ProDasha })));
 const ProSadhana = lazy(() => import('./components/pro/ProSadhana').then((m) => ({ default: m.ProSadhana })));
@@ -189,7 +195,7 @@ function readInitialRoute(): AppRouteState {
     return parseLocationToRoute('/', '', KNOWN_BHAKTI_IDS);
   }
   return parseLocationToRoute(
-    window.location.pathname,
+    pathOfOldHash(window.location.pathname, window.location.hash),
     window.location.search,
     KNOWN_BHAKTI_IDS
   );
@@ -292,8 +298,6 @@ interface InnerAppProps {
   setSelectedCity: (city: CityLocation) => void;
   customTimeMinutes: number | null;
   setCustomTimeMinutes: (minutes: number | null) => void;
-  onSwitchToSimple: () => void;
-  startUnverified: boolean;
 }
 
 const AstroPiShell: React.FC<InnerAppProps> = ({
@@ -305,8 +309,6 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
   setSelectedCity,
   customTimeMinutes,
   setCustomTimeMinutes,
-  onSwitchToSimple,
-  startUnverified,
 }) => {
   const {
     languageMode,
@@ -321,12 +323,13 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
     toggleZenReading,
     toggleNumeralStyle,
     astroEngineRevision,
-    uiMode,
-    toggleUiMode,
   } = useAppSettings();
   const { dasha, profile, setIsProfileEditorOpen } = useUserProfile();
   const [birthForm, setBirthForm] = useState(false);
-  const [unverifiedStart, setUnverifiedStart] = useState(startUnverified);
+  const [unverifiedStart, setUnverifiedStart] = useState(false);
+  const now = useNow();
+  const [moonRashi, pickRashi] = useMoonRashi();
+  const [cityOpen, setCityOpen] = useState(false);
   const addBirth = useCallback(() => setBirthForm(true), []);
   const { showToast } = useToast();
 
@@ -422,6 +425,9 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         panchang: 'calendar_month',
         kundali: 'auto_awesome',
         universe: 'public',
+        ask: 'help',
+        time: 'schedule',
+        rashi: 'stars',
         transits: 'explore',
         sadhana: 'temple_hindu',
         pooja: 'temple_hindu',
@@ -757,7 +763,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
   const goBack = useCallback(() => {
     if ((window.history.state as { inApp?: boolean } | null)?.inApp) window.history.back();
     else {
-      const home = dockTabOf(routeState.activeTab) ?? 'home';
+      const home = !routeState.hub && ['panchang', 'sadhana'].includes(routeState.activeTab) ? routeState.activeTab : dockTabOf(routeState.activeTab) ?? 'home';
       updateRoute({ activeTab: routeState.activeTab === 'settings' && !routeState.hub ? 'settings' : home, hub: true });
     }
   }, [routeState.activeTab, routeState.hub, updateRoute]);
@@ -882,17 +888,22 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
     routeState.hub ||
     (routeState.activeTab === 'kundali' && routeState.kundaliSubView === 'dasha-now') ||
     (routeState.activeTab === 'settings' && routeState.settingsSubView === 'theme');
+  /** राशि या जन्म विवरण के बिना आज का नतीजा नहीं बनता, इसलिए पहले वही */
+  const firstRashi = routeState.hub && routeState.activeTab === 'home' && moonRashi === null;
   /** पहले पन्नों पर स्वाइप = अगला-पिछला टैब; अंदर के पन्ने पर दाएँ स्वाइप = वापस */
   const mainRef = useRef<HTMLElement>(null);
-  const dockAt = routeState.hub && routeState.activeTab !== 'panchang' ? DOCK.findIndex((t) => t.id === dockTabOf(routeState.activeTab)) : -1;
+  const dockAt = routeState.hub && !['panchang', 'sadhana', 'time', 'rashi'].includes(routeState.activeTab) ? DOCK.findIndex((t) => t.id === dockTabOf(routeState.activeTab)) : -1;
   const dockSide = (i: number) => (DOCK[i] ? { label: languageMode === 'en' ? DOCK[i].en : DOCK[i].hi, go: () => handleSelectTab(DOCK[i].id) } : null);
-  useSwipe(mainRef, routeState.activeTab === 'universe' ? null : dockAt >= 0 ? { next: dockSide(dockAt + 1), prev: dockSide(dockAt - 1) } : { prev: { label: languageMode === 'en' ? 'Back' : 'वापस', go: goBack } });
+  useSwipe(mainRef, routeState.activeTab === 'universe' || routeState.activeTab === 'time' || firstRashi ? null : dockAt >= 0 ? { next: dockSide(dockAt + 1), prev: dockSide(dockAt - 1) } : { prev: { label: languageMode === 'en' ? 'Back' : 'वापस', go: goBack } });
+  /** इन पन्नों का सिरा उनका अपना है, थीम के हिसाब से */
+  const ownHead = showHub && ['home', 'time', 'rashi', 'universe', 'settings'].includes(routeState.activeTab);
+  const openChat = () => window.dispatchEvent(new CustomEvent('astropi-toggle-astrologer-chat'));
   const inkPage = showHub && routeState.activeTab === 'sadhana';
   const menu = look ? menuFor(look, routeState.activeTab) : null;
 
   return (
     <AmbientAudioProvider behaviourLogs={behaviourLogs} selectedDate={selectedDate}>
-      <div className={`min-h-[100dvh] flex text-foreground ${inkPage ? 'bg-ink' : 'bg-canvas'} transition-colors duration-300`}>
+      <div className={`min-h-[100dvh] flex text-foreground ${inkPage ? 'bg-ink' : ownHead && routeState.activeTab !== 'settings' ? 'bg-page' : 'bg-canvas'} transition-colors duration-300`}>
         {/* Desktop Collapsible Sidebar & Tablet Icon Rail */}
         {!isPageFullscreen && (
           <AppShellSidebar activeTab={routeState.activeTab} collapsed={sidebarCollapsed} onToggleCollapsed={toggleSidebarCollapsed} onGo={goPage} />
@@ -912,7 +923,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
           <div className="sr-only" aria-live="polite" aria-atomic="true">
             {pageMeta.sectionLabel} — {pageMeta.subLabel}
           </div>
-          {routeState.activeTab !== 'settings' && routeState.activeTab !== 'universe' && !isPageFullscreen && (
+          {routeState.activeTab !== 'settings' && !ownHead && !isPageFullscreen && (
             <ProHeader
               route={routeState}
               date={selectedDate}
@@ -927,11 +938,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
               }}
               onOpenDateCity={() => setDateCityOpen(true)}
               onOpenSettings={() => goPage({ activeTab: 'settings' })}
-            >
-              {routeState.hub && routeState.activeTab === 'home' && (
-                <NowStrip panchang={panchang} minute={isToday ? effectiveNowMinutes : null} />
-              )}
-            </ProHeader>
+            />
           )}
 
           <main
@@ -942,32 +949,36 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
               routeState.activeTab === 'universe'
                 ? 'flex-1 w-full focus:outline-none'
                 : showHub
-                  ? `app-hub flex-1 w-full max-w-[640px] mx-auto focus:outline-none ${routeState.activeTab === 'settings' ? '' : 'px-4 pt-4'}`
+                  ? `app-hub flex-1 w-full max-w-[640px] mx-auto focus:outline-none ${ownHead || routeState.activeTab === 'ask' ? '' : 'px-4 pt-4'}`
                   : `app-detail flex-1 w-full mx-auto px-3 sm:px-5 lg:px-6 pt-4 focus:outline-none ${isPageFullscreen ? 'max-w-none' : 'max-w-7xl'}`
             }
           >
             {showHub ? (
               <Suspense fallback={<WorkspaceLoadingFallback />}>
                 {routeState.activeTab === 'universe' ? (
-                  <UniversePage city={selectedCity} onAddBirth={addBirth} />
+                  <UniversePage city={selectedCity} moonRashi={moonRashi} onAddBirth={addBirth} />
+                ) : routeState.activeTab === 'rashi' || firstRashi ? (
+                  <RashiPick value={moonRashi} city={selectedCity} onBirth={addBirth} onCity={() => setCityOpen(true)} onBack={firstRashi ? undefined : goBack} onPick={(i) => { triggerHaptic('light'); pickRashi(i); if (!firstRashi) goBack(); window.scrollTo(0, 0); }} />
                 ) : routeState.activeTab === 'home' ? (
-                  <ProToday panchang={panchang} date={selectedDate} minute={isToday ? effectiveNowMinutes : null} city={selectedCity} onGo={goPage} onAddBirth={addBirth} onChat={() => window.dispatchEvent(new CustomEvent('astropi-toggle-astrologer-chat'))} onShare={() => openShareStudio('panchang', null)} />
+                  <TodayPage now={now} city={selectedCity} moonRashi={moonRashi} onCity={() => setCityOpen(true)} onGo={goPage} onChat={openChat} onShare={() => openShareStudio('panchang', null)} />
+                ) : routeState.activeTab === 'time' ? (
+                  <SimpleTime now={now} city={selectedCity} onBack={goBack} onAll={() => goPage({ activeTab: 'panchang', panchangSubView: 'muhurat' })} />
+                ) : routeState.activeTab === 'ask' ? (
+                  <AskPage city={selectedCity} onGo={goPage} onChat={openChat} />
                 ) : routeState.activeTab === 'panchang' ? (
                   <ProPanchang panchang={panchang} date={selectedDate} city={selectedCity} onDate={setSelectedDate} onGo={goPage} />
                 ) : routeState.activeTab === 'kundali' ? (
                   routeState.hub ? (
-                    <ProKundali date={selectedDate} city={selectedCity} onGo={goPage} onAddBirth={addBirth} />
+                    <ProKundali date={selectedDate} city={selectedCity} moonRashi={moonRashi} onGo={goPage} onAddBirth={addBirth} />
                   ) : (
                     <ProDasha onGo={goPage} onAddBirth={addBirth} />
                   )
                 ) : routeState.activeTab === 'bhavishya' ? (
-                  <ProTools date={selectedDate} city={selectedCity} onGo={goPage} />
+                  <ProTools onGo={goPage} />
                 ) : routeState.activeTab === 'sadhana' ? (
                   <ProSadhana onGo={goPage} />
                 ) : routeState.hub ? (
                   <SettingsHub
-                    mode="pro"
-                    onMode={(m) => m === 'simple' && onSwitchToSimple()}
                     onBack={goBack}
                     city={selectedCity}
                     onCity={setSelectedCity}
@@ -982,7 +993,6 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
                     extra={[
                       { label: languageMode === 'en' ? 'Share card' : 'शेयर कार्ड', onClick: () => openShareStudio('panchang', null) },
                       { label: languageMode === 'en' ? 'Morning message for WhatsApp' : 'व्हाट्सऐप का सुबह वाला संदेश', onClick: () => setWhatsAppModalOpen(true) },
-                      { label: languageMode === 'en' ? `Extra depth: ${uiMode === 'expert' ? 'on' : 'off'}` : `और गहराई: ${uiMode === 'expert' ? 'चालू' : 'बंद'}`, onClick: toggleUiMode },
                       { label: languageMode === 'en' ? 'Dashboard layout' : 'डैशबोर्ड की सजावट', onClick: () => goPage({ activeTab: 'settings', settingsSubView: 'homepage' }) },
                       { label: languageMode === 'en' ? 'Glossary' : 'शब्दकोश', onClick: () => setGlossaryOpen(true) },
                       { label: languageMode === 'en' ? 'Save my preferences to a file' : 'मेरी पसंद फ़ाइल में सहेजें', onClick: savePreferencesFile },
@@ -1345,107 +1355,16 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         />
 
         <OfflineIndicator languageMode={languageMode} />
-        {!isPageFullscreen && <ProDock active={routeState.activeTab} onTab={(tab) => handleSelectTab(tab)} onInk={inkPage} />}
-        <KundaliAddModal isOpen={birthForm} initialMode={profile.isDefault ? 'single' : 'edit'} languageMode={languageMode} onClose={() => setBirthForm(false)} />
+        {!isPageFullscreen && !firstRashi && <ProDock active={routeState.activeTab} onTab={(tab) => handleSelectTab(tab)} onInk={inkPage} />}
+        <KundaliAddModal isOpen={birthForm} initialMode={profile.isDefault ? 'single' : 'edit'} languageMode={languageMode} onClose={() => setBirthForm(false)} onTimeUnknown={() => goPage({ activeTab: 'rashi' })} />
+        <CitySheet open={cityOpen} onClose={() => setCityOpen(false)} city={selectedCity} onPick={setSelectedCity} />
       </div>
     </AmbientAudioProvider>
   );
 };
 
-function isDeepLinkPath(): boolean {
-  if (typeof window === 'undefined') return false;
-  const path = window.location.pathname.replace(/\/+$/, '');
-  return path !== '' && path !== '/' && path !== '/index.html';
-}
-
-interface AppModeRouterProps {
-  routeState: AppRouteState;
-  updateRoute: (patch: Partial<AppRouteState>) => void;
-  selectedDate: Date;
-  setSelectedDate: React.Dispatch<React.SetStateAction<Date>>;
-  selectedCity: CityLocation;
-  handleSelectCity: (city: CityLocation) => void;
-  customTimeMinutes: number | null;
-  setCustomTimeMinutes: (minutes: number | null) => void;
-  initialWasDeepLink: boolean;
-}
-
-const AppModeRouter: React.FC<AppModeRouterProps> = ({
-  routeState,
-  updateRoute,
-  selectedDate,
-  setSelectedDate,
-  selectedCity,
-  handleSelectCity,
-  customTimeMinutes,
-  setCustomTimeMinutes,
-  initialWasDeepLink,
-}) => {
-  const { appMode, setAppMode } = useAppSettings();
-  const [deepLinkOverride, setDeepLinkOverride] = useState<boolean>(initialWasDeepLink);
-
-  const effectiveMode: 'simple' | 'advanced' = deepLinkOverride ? 'advanced' : appMode;
-
-  const handleSwitchToAdvanced = useCallback(() => {
-    setDeepLinkOverride(false);
-    setAppMode('advanced');
-  }, [setAppMode]);
-
-  const [startUnverified, setStartUnverified] = useState(false);
-  const handleOpenPro = useCallback(
-    (patch?: Partial<AppRouteState>, unverified = false) => {
-      setStartUnverified(unverified);
-      // सरल मोड के #ask जैसे पते प्रो में न रहें
-      window.history.pushState({ inApp: true }, '', window.location.pathname + window.location.search);
-      handleSwitchToAdvanced();
-      updateRoute(patch ?? { activeTab: 'home' });
-      window.scrollTo(0, 0);
-    },
-    [handleSwitchToAdvanced, updateRoute]
-  );
-
-  const handleSwitchToSimple = useCallback(() => {
-    setDeepLinkOverride(false);
-    setAppMode('simple');
-    updateRoute({ activeTab: 'home' });
-    window.scrollTo(0, 0);
-  }, [setAppMode, updateRoute]);
-
-  if (effectiveMode === 'simple') {
-    return (
-      <Suspense fallback={<WorkspaceLoadingFallback />}>
-        <div data-under-plus>
-          <SimpleApp city={selectedCity} onCity={handleSelectCity} onPro={handleOpenPro} />
-        </div>
-        <Suspense fallback={null}><PlusHost city={selectedCity} /></Suspense>
-      </Suspense>
-    );
-  }
-
-  return (
-    <>
-    <div data-under-plus>
-    <AstroPiShell
-      routeState={routeState}
-      updateRoute={updateRoute}
-      selectedDate={selectedDate}
-      setSelectedDate={setSelectedDate}
-      selectedCity={selectedCity}
-      setSelectedCity={handleSelectCity}
-      customTimeMinutes={customTimeMinutes}
-      setCustomTimeMinutes={setCustomTimeMinutes}
-      onSwitchToSimple={handleSwitchToSimple}
-      startUnverified={startUnverified}
-    />
-    </div>
-    <Suspense fallback={null}><PlusHost city={selectedCity} /></Suspense>
-    </>
-  );
-};
-
 export default function App() {
   const initialRoute = useMemo(() => readInitialRoute(), []);
-  const initialWasDeepLink = useMemo(() => isDeepLinkPath(), []);
   const [routeState, setRouteState] = useState<AppRouteState>(initialRoute);
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
     const parsed = parseDateParam(initialRoute.dateParam);
@@ -1563,17 +1482,19 @@ export default function App() {
           >
             <UserProfileProvider selectedDate={selectedDate} fallbackCity={selectedCity}>
               <ThemeEngine />
-              <AppModeRouter
-                routeState={routeState}
-                updateRoute={updateRoute}
-                selectedDate={selectedDate}
-                setSelectedDate={setSelectedDate}
-                selectedCity={selectedCity}
-                handleSelectCity={handleSelectCity}
-                customTimeMinutes={customTimeMinutes}
-                setCustomTimeMinutes={setCustomTimeMinutes}
-                initialWasDeepLink={initialWasDeepLink}
-              />
+              <div data-under-plus>
+                <AstroPiShell
+                  routeState={routeState}
+                  updateRoute={updateRoute}
+                  selectedDate={selectedDate}
+                  setSelectedDate={setSelectedDate}
+                  selectedCity={selectedCity}
+                  setSelectedCity={handleSelectCity}
+                  customTimeMinutes={customTimeMinutes}
+                  setCustomTimeMinutes={setCustomTimeMinutes}
+                />
+              </div>
+              <Suspense fallback={null}><PlusHost city={selectedCity} /></Suspense>
             </UserProfileProvider>
             <AppUpdateNotice />
           </AppSettingsProvider>

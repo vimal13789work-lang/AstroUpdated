@@ -6,13 +6,13 @@ import type { PlanetKey } from '../../lib/vedicKundali';
 import { cn } from '../../lib/utils';
 import { useSay } from '../app/kit';
 import { MONTH_NAME } from '../simple/SimpleToday';
-import { useLook } from '../look/parts';
+import { useAppSettings } from '../../context/AppSettingsContext';
 import { GoldHeading } from './art';
 
 /** अभी की महादशा और अन्तर्दशा: कितनी बीती, कितनी बाकी, एक पंक्ति का नतीजा */
 export const DashaCards: React.FC<{ now: Date; onOpen: () => void }> = ({ now, onOpen }) => {
   const { isEn, say, num } = useSay();
-  const look = useLook();
+  const { goldLook } = useAppSettings();
   const { kundali, dasha } = useUserProfile();
   const maha = dasha.activeMahadasha;
   const antar = dasha.activeAntardasha;
@@ -29,7 +29,7 @@ export const DashaCards: React.FC<{ now: Date; onOpen: () => void }> = ({ now, o
     { k: say('महादशा', 'Mahadasha'), p: mk, a: maha.startDate, z: maha.endDate, text: mahaLine ? (isEn ? mahaLine.en : mahaLine.hi) : '' },
     { k: say('अन्तर्दशा', 'Antardasha'), p: ak, a: antar.startDate, z: antar.endDate, text: antarLine ? (isEn ? antarLine.en : antarLine.hi) : say('इस पर ग्रंथ एकमत नहीं हैं।', 'The texts do not agree on this.') },
   ];
-  if (look)
+  if (!goldLook)
     return (
       <section data-gold-dasha className="flex flex-col gap-2">
         <GoldHeading>{say('आपकी दशा', 'Your planet periods')}</GoldHeading>

@@ -6,7 +6,7 @@ import { daySkyKundali } from '../../lib/daySky';
 import { RASHI_NAMES_EN, RASHI_NAMES_HI } from '../../lib/jyotishCore';
 import { clock, clockWord, dayAnswer, dayTimes, vedicDayAt } from '../../lib/simpleDay';
 import { triggerHaptic } from '../../lib/uxEnhancements';
-import { calculateVedicPanchang } from '../../lib/vedicPanchang';
+import { calculateVedicPanchang, type PanchangData } from '../../lib/vedicPanchang';
 import { cn } from '../../lib/utils';
 import type { Look } from '../../themes';
 import { DayTimes } from '../app/DayTimes';
@@ -35,8 +35,8 @@ const DayLine: React.FC<{ day: DayRing }> = ({ day }) => {
   );
 };
 
-/** src/themes की थीमों में सरल मोड का पहला पन्ना: ऊपर एक नज़र में जवाब, नीचे सब कुछ वही */
-export const LookToday: React.FC<{ look: Look; now: Date; city: CityLocation; moonRashi: number | null; onCity: () => void; onSettings: () => void; onTime: () => void; onAsk: () => void; onSky: () => void; onOpenAdvanced: () => void }> = ({ look, now, city, moonRashi, onCity, onSettings, onTime, onAsk, onSky, onOpenAdvanced }) => {
+/** src/themes की थीमों में पहला पन्ना: ऊपर एक नज़र में जवाब, नीचे सब कुछ वही */
+export const LookToday: React.FC<{ look: Look; now: Date; city: CityLocation; moonRashi: number | null; onCity: () => void; onSettings: () => void; onTime: () => void; onAsk: () => void; onSky: () => void; onOpenAdvanced: () => void; more: (panchang: PanchangData, date: Date) => React.ReactNode }> = ({ look, now, city, moonRashi, onCity, onSettings, onTime, onAsk, onSky, onOpenAdvanced, more }) => {
   const { isEn, say, num } = useSay();
   const { profile } = useUserProfile();
   const dateKey = now.toDateString();
@@ -100,7 +100,7 @@ export const LookToday: React.FC<{ look: Look; now: Date; city: CityLocation; mo
           {!story && look.header !== 'bottom' && <div className="pt-[calc(0.625rem+env(safe-area-inset-top))]">{bar}</div>}
           {!story && <div className={cn(look.box === 'cell' ? '' : 'px-3 py-2')}>{days}</div>}
           {heroPart}
-          {look.header === 'bottom' && <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[640px] border-t border-line bg-sheet pb-[env(safe-area-inset-bottom)] pt-2">{bar}</div>}
+          {look.header === 'bottom' && <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[640px] border-t border-line bg-sheet pb-[env(safe-area-inset-bottom)] pt-2 md:static md:border-t-0 md:bg-transparent">{bar}</div>}
         </section>
       ) : look.home === 'stars' ? (
         <section data-now={head.state} className="relative px-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
@@ -157,6 +157,7 @@ export const LookToday: React.FC<{ look: Look; now: Date; city: CityLocation; mo
             <Results look={look} rows={rows} />
           </>
         )}
+        {more(panchang, date)}
         <button type="button" onClick={onAsk} data-ask className={cn('flex min-h-[52px] items-center gap-3 rounded-2xl border border-line bg-sheet px-3 text-left text-base font-medium', LOOK_RING)}>
           <MessageCircleQuestion className="h-[22px] w-[22px] shrink-0 text-sun" strokeWidth={1.7} aria-hidden="true" /><span className="flex-1">{say('मन का सवाल पूछें', 'Ask what is on your mind')}</span><ChevronRight className="h-5 w-5 text-dim" aria-hidden="true" />
         </button>

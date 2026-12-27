@@ -2004,7 +2004,8 @@ export const FloatingAstrologerChatDrawer: React.FC<FloatingAstrologerChatDrawer
     return () => window.removeEventListener('keydown', handleEsc);
   }, [isOpen]);
 
-  if (isHidden) return null;
+  // सिर्फ़ तैरता बटन छिपता है; पन्ने के अपने बटन से चैट फिर भी खुलती है
+  if (isHidden && !isOpen) return null;
 
   return (
     <>

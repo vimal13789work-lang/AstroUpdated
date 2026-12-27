@@ -9,7 +9,7 @@ import { BackButton, BigButton, SunArc, useSay } from '../app/kit';
 import { AvoidMark, TimeRow } from '../app/TimeRow';
 import { SHORT_DAY } from './SimpleToday';
 
-export const SimpleTime: React.FC<{ now: Date; city: CityLocation; onBack: () => void }> = ({ now, city, onBack }) => {
+export const SimpleTime: React.FC<{ now: Date; city: CityLocation; onBack: () => void; onAll: () => void }> = ({ now, city, onBack, onAll }) => {
   const { isEn, say, num } = useSay();
   const dateKey = now.toDateString();
   // पन्ना उसी दिन पर खुलता है जिस दिन अगला साफ़ अच्छा समय है
@@ -80,6 +80,7 @@ export const SimpleTime: React.FC<{ now: Date; city: CityLocation; onBack: () =>
             {num(say(`${clock(best.start)} की याद कैलेंडर में डालें`, `Add ${clock(best.start)} to my calendar`))}
           </BigButton>
         )}
+        <BigButton look="soft" onClick={onAll}>{say('सारे मुहूर्त और होरा देखें', 'See all muhurats and horas')}</BigButton>
       </div>
     </div>
   );

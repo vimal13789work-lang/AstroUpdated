@@ -7,7 +7,7 @@ import { gocharFrom } from '../../lib/bookRules';
 import { daySkyKundali } from '../../lib/daySky';
 import { clock, clockWord, dayAnswer, nowAnswer, vedicDayAt } from '../../lib/simpleDay';
 import { getUpcomingVedicFestivals } from '../../lib/vedicFestivals';
-import { calculateVedicPanchang } from '../../lib/vedicPanchang';
+import { calculateVedicPanchang, type PanchangData } from '../../lib/vedicPanchang';
 import { DayTimes } from '../app/DayTimes';
 import { SunArc, useSay } from '../app/kit';
 import { cn } from '../../lib/utils';
@@ -49,7 +49,8 @@ export const SimpleToday: React.FC<{
   onTime: () => void;
   onAsk: () => void;
   onOpenAdvanced: () => void;
-}> = ({ now, city, moonRashi, onCity, onSettings, onTime, onAsk, onOpenAdvanced }) => {
+  more: (panchang: PanchangData, date: Date) => React.ReactNode;
+}> = ({ now, city, moonRashi, onCity, onSettings, onTime, onAsk, onOpenAdvanced, more }) => {
   const { isEn, say, num } = useSay();
   const { profile } = useUserProfile();
   const minuteKey = Math.floor(now.getTime() / 60000);
@@ -140,6 +141,7 @@ export const SimpleToday: React.FC<{
           </>
         )}
 
+        {more(panchang, now)}
         <DayCheckCard now={now} city={city} moonRashi={moonRashi} />
         <YearBanner now={now} />
         <PlusShelf ids={['work', 'family', 'alerts']} />

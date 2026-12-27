@@ -1,5 +1,5 @@
 /**
- * ऐप के सारे पन्ने एक जगह: प्रो के पहले पन्ने, "और पन्ने" की सूची और खोज, तीनों यहीं से चलते हैं।
+ * ऐप के सारे पन्ने एक जगह: पहले पन्ने, "और पन्ने" की सूची और खोज, तीनों यहीं से चलते हैं।
  * नया पन्ना जोड़ें तो यहाँ एक पंक्ति लिखें। बिना किताब वाले पन्ने अपने आप हट जाते हैं (unverifiedFeatures.ts)।
  */
 import { isHidden, isJyotishViewHidden, isKundaliViewHidden } from '../data/unverifiedFeatures';
@@ -110,6 +110,10 @@ const ALL: Feature[] = [
   f('s-anushthan', 'resolve', '40 दिन का अनुष्ठान', '40-day anushthan', 'anushthan 40', { activeTab: 'sadhana', sadhanaMode: 'anushthan' }),
   f('s-diary', 'resolve', 'साधना डायरी', 'Sadhana diary', 'tracker journal diary streak', { activeTab: 'sadhana', sadhanaMode: 'tracker' }),
 
+  f('a-time', 'day', 'अच्छा समय', 'Good time', 'good time shubh samay accha', { activeTab: 'time' }),
+  f('a-ask', 'app', 'पूछें', 'Ask', 'ask sawal question prashna poochein', { activeTab: 'ask' }),
+  f('a-panchang', 'app', 'पंचांग', 'Panchang', 'panchang tithi nakshatra', { activeTab: 'panchang' }),
+  f('a-sadhana', 'app', 'साधना', 'Sadhana', 'sadhana jap mala path', { activeTab: 'sadhana' }),
   f('a-dashboard', 'app', 'मेरा डैशबोर्ड', 'My dashboard', 'dashboard widgets home', { activeTab: 'home', hub: false }),
   f('a-theme', 'app', 'थीम', 'Theme', 'theme colour color rang dark light', { activeTab: 'settings', settingsSubView: 'theme' }),
   f('a-settings', 'app', 'सेटिंग', 'Settings', 'settings', { activeTab: 'settings' }),

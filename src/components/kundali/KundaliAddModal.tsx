@@ -19,9 +19,9 @@ interface KundaliAddModalProps {
   languageMode: AppLanguageMode;
   onClose: () => void;
   onJumpToMatchmaking?: () => void;
-  /** सरल मोड: वही पॉपअप, पर कुंडली मिलान के बिना */
+  /** वही पॉपअप, पर कुंडली मिलान के बिना */
   hideMatchmaking?: boolean;
-  /** सरल मोड: जन्म समय न पता हो तो राशि चुनने का रास्ता */
+  /** जन्म समय न पता हो तो राशि चुनने का रास्ता */
   onTimeUnknown?: () => void;
 }
 

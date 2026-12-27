@@ -61,7 +61,6 @@ import {
 
 export type AppConnectionMode = 'offline' | 'online';
 export type AppThemeMode = 'light' | 'dark';
-export type AppMode = 'simple' | 'advanced';
 
 export interface AppConnectionSettings {
   mode: AppConnectionMode;
@@ -72,7 +71,6 @@ export interface AppConnectionSettings {
   onlineManualOnly: boolean;
 }
 
-const STORAGE_APP_MODE_KEY = 'astropi_app_mode_v1';
 const STORAGE_APP_SETTINGS_KEY = 'surya_panchang_app_settings_v1';
 const STORAGE_HOMEPAGE_CONFIG_KEY = 'surya_panchang_homepage_config_v2';
 const STORAGE_LEGACY_HOMEPAGE_KEY = 'surya_panchang_homepage_config_v1';
@@ -80,7 +78,6 @@ const STORAGE_THEME_KEY = 'surya_panchang_theme_v1';
 const STORAGE_FOLLOW_SYSTEM_KEY = 'ui.followSystemTheme';
 const STORAGE_LANGUAGE_KEY = 'surya_panchang_language_v1';
 const STORAGE_TEXT_SCALE_KEY = 'ui.textScale';
-const STORAGE_UI_MODE_KEY = 'ui.mode';
 const STORAGE_WIDGET_SPANS_KEY = 'surya_panchang_widget_spans_v1';
 const STORAGE_REDUCED_MOTION_KEY = 'ui.reducedMotion';
 const STORAGE_HIGH_CONTRAST_KEY = 'ui.highContrast';
@@ -97,7 +94,6 @@ const STORAGE_HAPTICS_KEY = 'ui.hapticsEnabled';
 const STORAGE_SHORTCUT_HINTS_KEY = 'ui.showShortcutHints';
 
 export type TextScaleOption = '100' | '112.5' | '125';
-export type UiModeOption = 'simple' | 'expert';
 export type NumeralStyleOption = 'western' | 'devanagari';
 export type NarrationStyleOption = 'layman' | 'classic';
 
@@ -146,26 +142,6 @@ function loadInitialTextScale(): TextScaleOption {
     // ignore
   }
   return '100';
-}
-
-function loadInitialUiMode(): UiModeOption {
-  try {
-    const raw = localStorage.getItem(STORAGE_UI_MODE_KEY);
-    if (raw === 'simple' || raw === 'expert') return raw;
-  } catch {
-    // ignore
-  }
-  return 'simple';
-}
-
-function loadInitialAppMode(): AppMode {
-  try {
-    const raw = localStorage.getItem(STORAGE_APP_MODE_KEY);
-    if (raw === 'simple' || raw === 'advanced') return raw;
-  } catch {
-    // ignore
-  }
-  return 'simple';
 }
 
 function loadBoolPref(key: string): boolean {
@@ -349,14 +325,8 @@ interface AppSettingsContextValue {
   languageMode: AppLanguageMode;
   setLanguageMode: (lang: AppLanguageMode) => void;
   cycleLanguageMode: () => void;
-  appMode: AppMode;
-  setAppMode: (mode: AppMode) => void;
-  toggleAppMode: () => void;
   textScale: TextScaleOption;
   setTextScale: (scale: TextScaleOption) => void;
-  uiMode: UiModeOption;
-  setUiMode: (mode: UiModeOption) => void;
-  toggleUiMode: () => void;
   reducedMotion: boolean;
   toggleReducedMotion: () => void;
   highContrast: boolean;
@@ -452,14 +422,8 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   const [languageMode, setLanguageModeState] = useState<AppLanguageMode>(() =>
     loadInitialLanguage()
   );
-  const [appMode, setAppModeState] = useState<AppMode>(() =>
-    loadInitialAppMode()
-  );
   const [textScale, setTextScaleState] = useState<TextScaleOption>(() =>
     loadInitialTextScale()
-  );
-  const [uiMode, setUiModeState] = useState<UiModeOption>(() =>
-    loadInitialUiMode()
   );
   const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
     loadBoolPref(STORAGE_REDUCED_MOTION_KEY)
@@ -583,9 +547,7 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       setSettings(loadAppSettings());
       setThemeModeState(loadInitialTheme());
       setLanguageModeState(loadInitialLanguage());
-      setAppModeState(loadInitialAppMode());
       setTextScaleState(loadInitialTextScale());
-      setUiModeState(loadInitialUiMode());
       setReducedMotion(loadBoolPref(STORAGE_REDUCED_MOTION_KEY));
       setHighContrast(loadBoolPref(STORAGE_HIGH_CONTRAST_KEY));
       setZenReading(loadBoolPref(STORAGE_ZEN_READING_KEY));
@@ -655,64 +617,6 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   const setTextScale = useCallback((scale: TextScaleOption) => {
     setTextScaleState(scale);
   }, []);
-
-  const setAppMode = useCallback((mode: AppMode) => {
-    setAppModeState(mode);
-    try {
-      localStorage.setItem(STORAGE_APP_MODE_KEY, mode);
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  const toggleAppMode = useCallback(() => {
-    setAppModeState((prev) => {
-      const next = prev === 'advanced' ? 'simple' : 'advanced';
-      try {
-        localStorage.setItem(STORAGE_APP_MODE_KEY, next);
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_APP_MODE_KEY, appMode);
-    } catch {
-      // ignore
-    }
-  }, [appMode]);
-
-  const setUiMode = useCallback((mode: UiModeOption) => {
-    setUiModeState(mode);
-    try {
-      localStorage.setItem(STORAGE_UI_MODE_KEY, mode);
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  const toggleUiMode = useCallback(() => {
-    setUiModeState((prev) => {
-      const next = prev === 'expert' ? 'simple' : 'expert';
-      try {
-        localStorage.setItem(STORAGE_UI_MODE_KEY, next);
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_UI_MODE_KEY, uiMode);
-    } catch {
-      // ignore
-    }
-  }, [uiMode]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -1222,14 +1126,8 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       languageMode,
       setLanguageMode,
       cycleLanguageMode,
-      appMode,
-      setAppMode,
-      toggleAppMode,
       textScale,
       setTextScale,
-      uiMode,
-      setUiMode,
-      toggleUiMode,
       reducedMotion,
       toggleReducedMotion,
       highContrast,
@@ -1302,14 +1200,8 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       languageMode,
       setLanguageMode,
       cycleLanguageMode,
-      appMode,
-      setAppMode,
-      toggleAppMode,
       textScale,
       setTextScale,
-      uiMode,
-      setUiMode,
-      toggleUiMode,
       reducedMotion,
       toggleReducedMotion,
       highContrast,

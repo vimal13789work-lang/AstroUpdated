@@ -121,7 +121,7 @@ const KUNDALI_GROUPS: {
   tabs: g.tabs.filter((t) => !isKundaliViewHidden(t)),
 }));
 
-/** Tools hidden in Simple mode (still reachable via search, "show more", Expert mode or direct link). */
+/** Tools hidden at first (still reachable via search, "show more" or direct link). */
 const KUNDALI_EXPERT_TOOLS = new Set<KundaliSubViewId>([
   'family-pulse',
   'dasha-calendar',
@@ -177,7 +177,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
     setIsProfileEditorOpen,
     birthCity,
   } = useUserProfile();
-  const { isPageFullscreen, uiMode } = useAppSettings();
+  const { isPageFullscreen } = useAppSettings();
   const { user } = useCloudSync();
   const { showToast } = useToast();
   const isEn = languageMode === 'en';
@@ -376,9 +376,9 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
   const [subViewQuery, setSubViewQuery] = useState('');
 
   const subTabMap = useMemo(() => new Map(SUB_TABS.map((t) => [t.id, t])), []);
-  // Simple mode: only everyday tools per group; Expert mode (or "show all") lists everything.
+  // Only everyday tools per group; "show all" lists everything.
   const [showAllTools, setShowAllTools] = useState(false);
-  const isSimpleList = uiMode === 'simple' && !showAllTools;
+  const isSimpleList = !showAllTools;
   const activeCategoryTabs = useMemo(() => {
     const cat = KUNDALI_CATEGORIES.find((c) => c.id === activeCategoryId) ?? KUNDALI_CATEGORIES[0];
     const ids = isSimpleList
@@ -714,7 +714,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-            {/* Cross-category quick search across all Kundali tools (also finds tools hidden in Simple mode) */}
+            {/* Cross-category quick search across all Kundali tools (also finds tools hidden at first) */}
             <div className="relative flex items-center flex-1 min-w-[140px] sm:flex-initial">
               <span
                 className="material-symbols-outlined text-[15px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 pointer-events-none"
@@ -878,7 +878,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
           />
         )}
 
-        {!normalizedSubQuery && uiMode === 'simple' && (hiddenToolCount > 0 || showAllTools) && (
+        {!normalizedSubQuery && (hiddenToolCount > 0 || showAllTools) && (
           <button
             type="button"
             onClick={() => setShowAllTools((v) => !v)}

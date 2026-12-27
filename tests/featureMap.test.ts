@@ -1,7 +1,7 @@
 import { hasFeatureIcon } from '../src/components/app/featureIcons';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyRoutePatch, buildPathFromRoute, DEFAULT_ROUTE_STATE, parseLocationToRoute, type AppRouteState } from '../src/lib/appRouter';
+import { applyRoutePatch, buildPathFromRoute, DEFAULT_ROUTE_STATE, parseLocationToRoute, pathOfOldHash, type AppRouteState } from '../src/lib/appRouter';
 import { FEATURES, featureOf, searchFeatures } from '../src/lib/featureMap';
 import { PLUS_IDS, readPlus } from '../src/lib/plus';
 import { BHAKTI_CATEGORY_TABS } from '../src/data/bhaktiLibrary';
@@ -51,4 +51,10 @@ test('search works in Hindi, Hinglish and English', () => {
 
 test('every page tile has its own icon', () => {
   assert.deepEqual(FEATURES.filter((x) => !hasFeatureIcon(x.id)).map((x) => x.id), []);
+});
+
+test('old addresses of the two modes open the one app', () => {
+  const at = (hash: string) => parseLocationToRoute(pathOfOldHash('/', hash), '').activeTab;
+  assert.deepEqual(['#ask', '#me', '#time', '#sky', '#universe', '#theme', ''].map(at), ['ask', 'kundali', 'time', 'universe', 'universe', 'settings', 'home']);
+  assert.equal(pathOfOldHash('/panchang', '#ask'), '/panchang');
 });
