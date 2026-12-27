@@ -31,25 +31,7 @@ import {
   mergeHomepageConfig,
 } from '../types/homepageConfig';
 import { AppLanguageMode } from '../lib/i18n';
-import {
-  AstroEngineTier,
-  HighPrecisionEngineStatus,
-  SWISS_EPH_EXPECTED_TOTAL_BYTES,
-  SWISS_EPH_FILES,
-  SWISS_EPH_PACK_VERSION,
-  SwissEphDownloadProgress,
-  checkOfflinePackIntegrity,
-  downloadAndInstallHighPrecisionPack,
-  getActiveAstroEngineTier,
-  getSelectedAstroEngineTier,
-  initializeSwissEphFromOfflineStorage,
-  isSwissEphLoadedInMemory,
-  isWebAssemblySupported,
-  loadStoredPackMeta,
-  removeHighPrecisionPack,
-  setSelectedAstroEngineTier,
-} from '../lib/swissEphManager';
-
+import { forgetOldEnginePack } from '../lib/oldEnginePack';
 import {
   ACCENT_PALETTE_IDS,
   type AccentPaletteId,
@@ -415,14 +397,8 @@ interface AppSettingsContextValue {
   enterPageFullscreen: () => void;
   exitPageFullscreen: () => void;
   togglePageFullscreen: () => void;
-  /** Dual Offline Ephemeris Engine (Low Size vs. Downloadable High Size Swiss Ephemeris WASM) */
-  astroEngineStatus: HighPrecisionEngineStatus;
-  astroEngineDownload: SwissEphDownloadProgress;
+  /** अयनांश जैसी गणना की सेटिंग बदलते ही बढ़ता है, ताकि सब फिर से निकले */
   astroEngineRevision: number;
-  selectAstroEngine: (tier: AstroEngineTier) => Promise<void>;
-  downloadHighPrecisionEngine: () => Promise<void>;
-  cancelHighPrecisionDownload: () => void;
-  removeHighPrecisionEngine: () => Promise<void>;
   /** Astronomical Ayanamsa, Node, Topocentric Parallax & Regional Panchang Ruleset */
   ayanamsaSystem: AyanamsaSystem;
   setAyanamsaSystem: (system: AyanamsaSystem) => void;
@@ -531,32 +507,6 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   const [panchangRuleset, setPanchangRulesetState] = useState<PanchangRulesetConfig>(() =>
     getPanchangRuleset()
   );
-  const [astroEngineStatus, setAstroEngineStatus] = useState<HighPrecisionEngineStatus>(() => {
-    const savedTier = getSelectedAstroEngineTier();
-    const meta = loadStoredPackMeta();
-    return {
-      selectedTier: savedTier,
-      activeTier: getActiveAstroEngineTier(),
-      isDownloaded: Boolean(meta),
-      isLoadedInMemory: isSwissEphLoadedInMemory(),
-      isInitializing: false,
-      storedBytes: meta?.totalBytes ?? 0,
-      downloadedAt: meta?.downloadedAt ?? null,
-      packVersion: meta?.version ?? SWISS_EPH_PACK_VERSION,
-      wasmSupported: isWebAssemblySupported(),
-    };
-  });
-  const [astroEngineDownload, setAstroEngineDownload] = useState<SwissEphDownloadProgress>({
-    stage: 'idle',
-    loadedBytes: 0,
-    totalBytes: SWISS_EPH_EXPECTED_TOTAL_BYTES,
-    percent: 0,
-    currentFileEn: SWISS_EPH_FILES[0].labelEn,
-    currentFileHi: SWISS_EPH_FILES[0].labelHi,
-    currentFileIndex: 1,
-    totalFiles: SWISS_EPH_FILES.length,
-  });
-  const downloadAbortRef = useRef<AbortController | null>(null);
   const homepageConfigRef = useRef<HomepageBlockConfigItem[]>(homepageConfig);
   const homepageHistoryRef = useRef<HomepageBlockConfigItem[][]>(homepageHistory);
 
@@ -568,231 +518,10 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
     homepageHistoryRef.current = homepageHistory;
   }, [homepageHistory]);
 
-  useEffect(() => {
-    return () => {
-      if (downloadAbortRef.current) {
-        downloadAbortRef.current.abort();
-        downloadAbortRef.current = null;
-      }
-    };
-  }, []);
-
   const skipAutoSyncRef = useRef(true);
   const nativePageFsActiveRef = useRef(false);
 
-  // Verify local offline pack integrity on startup; auto-hydrate from local storage if user chose 'high'
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const integrity = await checkOfflinePackIntegrity();
-      if (cancelled) return;
-      const meta = loadStoredPackMeta();
-      const savedTier = getSelectedAstroEngineTier();
-
-      if (!integrity.isDownloaded) {
-        if (savedTier === 'high') {
-          setSelectedAstroEngineTier('low');
-        }
-        setAstroEngineStatus((prev) => ({
-          ...prev,
-          selectedTier: 'low',
-          activeTier: 'low',
-          isDownloaded: false,
-          isLoadedInMemory: false,
-          isInitializing: false,
-          storedBytes: 0,
-          downloadedAt: null,
-        }));
-        return;
-      }
-
-      setAstroEngineStatus((prev) => ({
-        ...prev,
-        isDownloaded: true,
-        storedBytes: integrity.storedBytes,
-        downloadedAt: meta?.downloadedAt ?? prev.downloadedAt,
-        packVersion: meta?.version ?? SWISS_EPH_PACK_VERSION,
-      }));
-
-      if (savedTier === 'high' && !isSwissEphLoadedInMemory()) {
-        setAstroEngineStatus((prev) => ({ ...prev, isInitializing: true }));
-        const ok = await initializeSwissEphFromOfflineStorage();
-        if (cancelled) return;
-        if (!ok) {
-          setSelectedAstroEngineTier('low');
-        }
-        setAstroEngineStatus((prev) => ({
-          ...prev,
-          selectedTier: ok ? 'high' : 'low',
-          activeTier: getActiveAstroEngineTier(),
-          isLoadedInMemory: isSwissEphLoadedInMemory(),
-          isInitializing: false,
-        }));
-        if (ok) {
-          setAstroEngineRevision((r) => r + 1);
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const selectAstroEngine = useCallback(async (tier: AstroEngineTier) => {
-    if (tier === 'low') {
-      setSelectedAstroEngineTier('low');
-      setAstroEngineStatus((prev) => ({
-        ...prev,
-        selectedTier: 'low',
-        activeTier: 'low',
-        isInitializing: false,
-      }));
-      setAstroEngineRevision((r) => r + 1);
-      return;
-    }
-
-    // Switching to 'high' — must already be downloaded in offline storage
-    const integrity = await checkOfflinePackIntegrity();
-    if (!integrity.isDownloaded) {
-      setAstroEngineStatus((prev) => ({
-        ...prev,
-        isDownloaded: false,
-        storedBytes: 0,
-        activeTier: 'low',
-      }));
-      return;
-    }
-
-    setAstroEngineStatus((prev) => ({ ...prev, isInitializing: true }));
-    const ok = await initializeSwissEphFromOfflineStorage();
-    if (ok) {
-      setSelectedAstroEngineTier('high');
-      setAstroEngineStatus((prev) => ({
-        ...prev,
-        selectedTier: 'high',
-        activeTier: 'high',
-        isDownloaded: true,
-        isLoadedInMemory: true,
-        isInitializing: false,
-        storedBytes: integrity.storedBytes,
-      }));
-      setAstroEngineRevision((r) => r + 1);
-    } else {
-      setSelectedAstroEngineTier('low');
-      setAstroEngineStatus((prev) => ({
-        ...prev,
-        selectedTier: 'low',
-        activeTier: 'low',
-        isLoadedInMemory: false,
-        isInitializing: false,
-      }));
-    }
-  }, []);
-
-  const downloadHighPrecisionEngine = useCallback(async () => {
-    if (downloadAbortRef.current) {
-      downloadAbortRef.current.abort();
-    }
-    const controller = new AbortController();
-    downloadAbortRef.current = controller;
-
-    setAstroEngineDownload({
-      stage: 'downloading',
-      loadedBytes: 0,
-      totalBytes: SWISS_EPH_EXPECTED_TOTAL_BYTES,
-      percent: 0,
-      currentFileEn: SWISS_EPH_FILES[0].labelEn,
-      currentFileHi: SWISS_EPH_FILES[0].labelHi,
-      currentFileIndex: 1,
-      totalFiles: SWISS_EPH_FILES.length,
-    });
-
-    try {
-      const result = await downloadAndInstallHighPrecisionPack(
-        (progress) => {
-          setAstroEngineDownload(progress);
-        },
-        controller.signal
-      );
-
-      setAstroEngineStatus({
-        selectedTier: 'high',
-        activeTier: getActiveAstroEngineTier(),
-        isDownloaded: true,
-        isLoadedInMemory: isSwissEphLoadedInMemory(),
-        isInitializing: false,
-        storedBytes: result.totalBytes,
-        downloadedAt: result.downloadedAt,
-        packVersion: SWISS_EPH_PACK_VERSION,
-        wasmSupported: isWebAssemblySupported(),
-      });
-      setAstroEngineRevision((r) => r + 1);
-    } catch (err) {
-      const isAbort =
-        err instanceof DOMException && err.name === 'AbortError';
-      if (isAbort) {
-        setAstroEngineDownload({
-          stage: 'idle',
-          loadedBytes: 0,
-          totalBytes: SWISS_EPH_EXPECTED_TOTAL_BYTES,
-          percent: 0,
-          currentFileEn: SWISS_EPH_FILES[0].labelEn,
-          currentFileHi: SWISS_EPH_FILES[0].labelHi,
-          currentFileIndex: 1,
-          totalFiles: SWISS_EPH_FILES.length,
-        });
-      } else {
-        setAstroEngineDownload((prev) => ({
-          ...prev,
-          stage: 'error',
-          errorMessage:
-            err instanceof Error
-              ? err.message
-              : 'Failed to download High-Precision Engine pack.',
-        }));
-      }
-    } finally {
-      if (downloadAbortRef.current === controller) {
-        downloadAbortRef.current = null;
-      }
-    }
-  }, []);
-
-  const cancelHighPrecisionDownload = useCallback(() => {
-    if (downloadAbortRef.current) {
-      downloadAbortRef.current.abort();
-      downloadAbortRef.current = null;
-    }
-  }, []);
-
-  const removeHighPrecisionEngine = useCallback(async () => {
-    if (downloadAbortRef.current) {
-      downloadAbortRef.current.abort();
-      downloadAbortRef.current = null;
-    }
-    await removeHighPrecisionPack();
-    setAstroEngineStatus((prev) => ({
-      ...prev,
-      selectedTier: 'low',
-      activeTier: 'low',
-      isDownloaded: false,
-      isLoadedInMemory: false,
-      isInitializing: false,
-      storedBytes: 0,
-      downloadedAt: null,
-    }));
-    setAstroEngineDownload({
-      stage: 'idle',
-      loadedBytes: 0,
-      totalBytes: SWISS_EPH_EXPECTED_TOTAL_BYTES,
-      percent: 0,
-      currentFileEn: SWISS_EPH_FILES[0].labelEn,
-      currentFileHi: SWISS_EPH_FILES[0].labelHi,
-      currentFileIndex: 1,
-      totalFiles: SWISS_EPH_FILES.length,
-    });
-    setAstroEngineRevision((r) => r + 1);
-  }, []);
+  useEffect(() => { void forgetOldEnginePack(); }, []);
 
   const setAyanamsaSystem = useCallback((system: AyanamsaSystem) => {
     persistSelectedAyanamsaSystem(system);
@@ -1525,13 +1254,7 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       enterPageFullscreen,
       exitPageFullscreen,
       togglePageFullscreen,
-      astroEngineStatus,
-      astroEngineDownload,
       astroEngineRevision,
-      selectAstroEngine,
-      downloadHighPrecisionEngine,
-      cancelHighPrecisionDownload,
-      removeHighPrecisionEngine,
       ayanamsaSystem,
       setAyanamsaSystem,
       customAyanamsaOffsetDeg,
@@ -1611,13 +1334,7 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       enterPageFullscreen,
       exitPageFullscreen,
       togglePageFullscreen,
-      astroEngineStatus,
-      astroEngineDownload,
       astroEngineRevision,
-      selectAstroEngine,
-      downloadHighPrecisionEngine,
-      cancelHighPrecisionDownload,
-      removeHighPrecisionEngine,
       ayanamsaSystem,
       setAyanamsaSystem,
       customAyanamsaOffsetDeg,

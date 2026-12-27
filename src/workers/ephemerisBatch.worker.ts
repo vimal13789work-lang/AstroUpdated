@@ -9,17 +9,10 @@ import {
   setSelectedNodeMode,
   setTopocentricMoonEnabled,
 } from '../lib/jyotishCore';
-import {
-  type AstroEngineTier,
-  initializeSwissEphFromOfflineStorage,
-  isSwissEphLoadedInMemory,
-  setSelectedAstroEngineTier,
-} from '../lib/swissEphManager';
 import { PanchangData, calculateVedicPanchang } from '../lib/vedicPanchang';
 import { PlanetKey, getSinglePlanetSiderealLonAtTimestamp } from '../lib/vedicKundali';
 
 export interface WorkerEngineConfig {
-  tier?: AstroEngineTier;
   ayanamsa?: AyanamsaSystem;
   customAyanamsaOffsetDeg?: number;
   nodeMode?: LunarNodeMode;
@@ -55,14 +48,12 @@ export type EphemerisWorkerResponse =
       ok: true;
       type: 'panchang-batch';
       results: PanchangData[];
-      engineTierUsed: AstroEngineTier;
     }
   | {
       id: number;
       ok: true;
       type: 'planet-sweep';
       longitudes: number[];
-      engineTierUsed: AstroEngineTier;
     }
   | {
       id: number;
@@ -72,12 +63,9 @@ export type EphemerisWorkerResponse =
     };
 
 const cancelledRequestIds = new Set<number>();
-let wasmAttemptedInWorker = false;
 let jobQueue: Promise<void> = Promise.resolve();
 
-async function applyWorkerEngineConfig(
-  cfg?: WorkerEngineConfig
-): Promise<AstroEngineTier> {
+function applyWorkerEngineConfig(cfg?: WorkerEngineConfig): void {
   if (cfg?.ayanamsa) setSelectedAyanamsaSystem(cfg.ayanamsa);
   if (typeof cfg?.customAyanamsaOffsetDeg === 'number') {
     setCustomAyanamsaOffsetDeg(cfg.customAyanamsaOffsetDeg);
@@ -89,20 +77,6 @@ async function applyWorkerEngineConfig(
   if (cfg?.panchangRuleset) {
     setPanchangRuleset(cfg.panchangRuleset);
   }
-
-  if (cfg?.tier === 'high') {
-    if (!isSwissEphLoadedInMemory() && !wasmAttemptedInWorker) {
-      wasmAttemptedInWorker = true;
-      await initializeSwissEphFromOfflineStorage();
-    }
-    if (isSwissEphLoadedInMemory()) {
-      setSelectedAstroEngineTier('high');
-      return 'high';
-    }
-  }
-
-  setSelectedAstroEngineTier('low');
-  return 'low';
 }
 
 async function processRequest(msg: EphemerisWorkerRequest): Promise<void> {
@@ -120,7 +94,7 @@ async function processRequest(msg: EphemerisWorkerRequest): Promise<void> {
   }
 
   try {
-    const activeTier = await applyWorkerEngineConfig(msg.engineConfig);
+    applyWorkerEngineConfig(msg.engineConfig);
 
     if (cancelledRequestIds.has(msg.id)) {
       cancelledRequestIds.delete(msg.id);
@@ -143,7 +117,6 @@ async function processRequest(msg: EphemerisWorkerRequest): Promise<void> {
         ok: true,
         type: 'panchang-batch',
         results,
-        engineTierUsed: activeTier,
       };
       self.postMessage(response);
       return;
@@ -158,7 +131,6 @@ async function processRequest(msg: EphemerisWorkerRequest): Promise<void> {
         ok: true,
         type: 'planet-sweep',
         longitudes,
-        engineTierUsed: activeTier,
       };
       self.postMessage(response);
     }

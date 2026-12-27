@@ -6,7 +6,6 @@ import {
   getSelectedNodeMode,
   getTopocentricMoonEnabled,
 } from './jyotishCore';
-import { getSelectedAstroEngineTier } from './swissEphManager';
 import { PanchangData, calculateVedicPanchang } from './vedicPanchang';
 import { PlanetKey, getSinglePlanetSiderealLonAtTimestamp } from './vedicKundali';
 import type {
@@ -41,7 +40,6 @@ function createAbortError(message = 'Ephemeris request cancelled'): Error {
 
 function getCurrentEngineConfig(): WorkerEngineConfig {
   return {
-    tier: getSelectedAstroEngineTier(),
     ayanamsa: getSelectedAyanamsaSystem(),
     customAyanamsaOffsetDeg: getCustomAyanamsaOffsetDeg(),
     nodeMode: getSelectedNodeMode(),

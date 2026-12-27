@@ -59,7 +59,7 @@ export default defineConfig(() => {
           // ऐप बंद हो तब की सूचनाएँ (public/push-sw.js)
           importScripts: ['/push-sw.js'],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['**/assets/aistudio/**', '**/ephemeris/**', '**/mediapipe/**'],
+          globIgnores: ['**/assets/aistudio/**', '**/mediapipe/**'],
           // पेज हमेशा पहले सर्वर से आता है, ताकि डिप्लॉय के बाद एक ही रिफ्रेश में नया वर्शन दिखे।
           // इंटरनेट न हो या 5 सेकंड में जवाब न आए, तो फ़ोन में रखा पेज खुलता है।
           navigateFallback: null,
@@ -70,7 +70,7 @@ export default defineConfig(() => {
               urlPattern: ({ request, url, sameOrigin }) =>
                 sameOrigin &&
                 request.mode === 'navigate' &&
-                !/^\/(api|ephemeris|mediapipe|policy)/.test(url.pathname),
+                !/^\/(api|mediapipe|policy)/.test(url.pathname),
               // यह फ़ंक्शन sw.js में ज्यों का त्यों कॉपी होता है: बाहर की किसी चीज़ का इस्तेमाल न करें
               handler: async ({ request }) => {
                 const saved = () => caches.match('/index.html', { ignoreSearch: true });
@@ -134,24 +134,6 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
-      // Ensures optional Swiss Ephemeris WASM pack is available on-demand at /ephemeris/*
-      // without being bundled into the default JS chunk or precached by the PWA service worker.
-      {
-        name: 'sync-optional-swisseph-ephemeris',
-        buildStart(): void {
-          const srcDir = path.resolve(__dirname, 'node_modules/swisseph-wasm/wasm');
-          const destDir = path.resolve(__dirname, 'public/ephemeris');
-          if (!fs.existsSync(srcDir)) return;
-          fs.mkdirSync(destDir, { recursive: true });
-          for (const file of ['swisseph.js', 'swisseph.wasm', 'swisseph.data']) {
-            const from = path.join(srcDir, file);
-            const to = path.join(destDir, file);
-            if (fs.existsSync(from) && !fs.existsSync(to)) {
-              fs.copyFileSync(from, to);
-            }
-          }
-        },
-      },
       // Syncs local MediaPipe vision WASM runtime into public/mediapipe/wasm for 100% offline palm analysis
       {
         name: 'sync-local-mediapipe-wasm',

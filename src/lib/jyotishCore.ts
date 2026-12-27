@@ -44,13 +44,6 @@ export interface PanchangRulesetConfig {
   elevationMeters: number;
 }
 
-export interface EphemerisRangeStatus {
-  year: number;
-  inDe431Range: boolean;
-  activeSource: 'de431' | 'moshier' | 'vsop87';
-  warningHi: string | null;
-  warningEn: string | null;
-}
 
 export const SEVEN_GRAHAS: readonly SevenGrahaKey[] = [
   'sun',
@@ -534,43 +527,6 @@ export function setPanchangRuleset(partial: Partial<PanchangRulesetConfig>): Pan
     // ignore
   }
   return { ...next };
-}
-
-export function getEphemerisRangeStatus(
-  year: number,
-  highPrecisionActive: boolean
-): EphemerisRangeStatus {
-  const safeYear = Number.isFinite(year) ? Math.trunc(year) : new Date().getFullYear();
-  const inDe431Range = safeYear >= 1800 && safeYear <= 2399;
-  if (!highPrecisionActive) {
-    return {
-      year: safeYear,
-      inDe431Range,
-      activeSource: 'vsop87',
-      warningHi: inDe431Range
-        ? null
-        : `वर्ष ${safeYear} में Built-in NASA VSOP87 इंजन ऐतिहासिक/भविष्य रेंज में सक्रिय है।`,
-      warningEn: inDe431Range
-        ? null
-        : `Year ${safeYear} is computed using Built-in NASA VSOP87 ephemeris.`,
-    };
-  }
-  if (inDe431Range) {
-    return {
-      year: safeYear,
-      inDe431Range: true,
-      activeSource: 'de431',
-      warningHi: null,
-      warningEn: null,
-    };
-  }
-  return {
-    year: safeYear,
-    inDe431Range: false,
-    activeSource: 'moshier',
-    warningHi: `वर्ष ${safeYear} JPL DE431 सीमा (1800–2399) से बाहर है — स्वतः Moshier/VSOP87 (~1″) गणना सक्रिय।`,
-    warningEn: `Year ${safeYear} is outside JPL DE431 (1800–2399) — automatically using Moshier/VSOP87 (~1″) fallback.`,
-  };
 }
 
 // ---------------------------------------------------------------------------

@@ -123,6 +123,8 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
   const { w, h } = l;
   const { right: R, up: U, look: L } = l.view;
   const marks: Mark[] = [];
+  /** बड़ी स्क्रीन पर अक्षर और ग्रह भी थोड़े बड़े */
+  const roomy = Math.min(w, h) > 1000 ? 1.3 : Math.min(w, h) > 640 ? 1.15 : 1;
   const midY = h * (l.mid ?? 0.5);
   const edge = 40;
   const inside = (p: readonly number[], m = edge) => p[0] > -m && p[0] < w + m && p[1] > -m && p[1] < h + m && p[2] > -0.985;
@@ -174,7 +176,7 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
     const py = midY - (u0[0] * a + u0[1] * b + u0[2] * c) * q;
     if (py < -8 || py > h + 8) continue;
     const color = TINT[STARS[i + 4]];
-    const r = Math.max(0.45, (3.2 - mag * 0.5) * size);
+    const r = Math.max(0.45, (3.2 - mag * 0.5) * size * roomy);
     if (mag < 2.8) {
       x.globalAlpha = 0.55 * night;
       x.drawImage(glow(color), px - r * 4.5, py - r * 4.5, r * 9, r * 9);
@@ -200,7 +202,8 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
     x.stroke();
   };
   const boxes: [number, number, number, number][] = [...(o.avoid ?? [])];
-  const write = (t: string, px: number, py: number, px2: number, color: string, weight = 600, must = false) => {
+  const write = (t: string, px: number, py: number, base: number, color: string, weight = 600, must = false) => {
+    const px2 = Math.round(base * roomy);
     const tag = label(t, px2, color, weight, o.dpr);
     const half = tag.w / 2 + 3;
     if (px + half < 4 || px - half > w - 4) return;
@@ -343,7 +346,7 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
   const seen = s.bodies.map((b) => ({ b, p: at(b.v) })).filter(({ b, p }) => inside(p, 30) && !(dome && low(b.v)));
   for (const { b, p } of seen) {
     const on = chosen?.key === b.key;
-    const big = (b.key === 'sun' ? 15 : b.key === 'moon' ? 12 : b.key === 'jupiter' || b.key === 'venus' ? 7.5 : 6) * (dome ? 0.7 : l.fov < 35 ? 1.25 : 1);
+    const big = (b.key === 'sun' ? 15 : b.key === 'moon' ? 12 : b.key === 'jupiter' || b.key === 'venus' ? 7.5 : 6) * (dome ? 0.7 : l.fov < 35 ? 1.25 : 1) * roomy;
     const color = b.key === 'moon' ? '#F4F6FF' : PLANET_COLOR[b.key];
     x.globalAlpha = low(b.v) && !on ? 0.55 : 1;
     const halo = big * (b.key === 'sun' ? 5 : 4);

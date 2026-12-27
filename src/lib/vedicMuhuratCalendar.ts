@@ -10,7 +10,6 @@ import {
 import { SARVARTHA_SIDDHI } from './muhuratYogas';
 import { astaOn, blockedByAsta, pureLagnaWindows, type PureWindow } from './muhuratShuddhi';
 import { compareInOrder, tithiStrength } from './muhuratRules';
-import { getSelectedAstroEngineTier } from './swissEphManager';
 import { idbReadRecord, idbWriteRecord } from './astropiIndexedDb';
 import {
   HINDI_MONTHS_GREGORIAN,
@@ -29,7 +28,7 @@ function getPanchangEngineSignature(): string {
   const rs = getPanchangRuleset();
   return [
     MUHURAT_RULES_VERSION,
-    getSelectedAstroEngineTier(),
+    'low',
     getSelectedAyanamsaSystem(),
     getCustomAyanamsaOffsetDeg().toFixed(4),
     getSelectedNodeMode(),

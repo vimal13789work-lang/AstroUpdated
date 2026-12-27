@@ -30,7 +30,9 @@ const D = Math.PI / 180;
 const STORE = 'astropi_universe_layers_v1';
 const BASE: Layers = { grid: false, naks: true, ground: true, light: false, names: true, red: false };
 const RING = 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFC93C]';
-const ROUND = cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/25 bg-[#0E1530]/90 text-white', RING);
+const ROUND = cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0A1024]/60 text-white', RING);
+const GLASS = 'border border-white/[0.14] bg-[#0A1024]/[0.93] shadow-[0_10px_36px_rgba(0,0,0,.55)]';
+const INK = '[text-shadow:0_0_3px_#000,0_0_9px_#000]';
 const PLANETS: PlanetKey[] = ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn', 'rahu', 'ketu'];
 const p2 = (n: number) => String(n).padStart(2, '0');
 const still = () => document.documentElement.dataset.reducedMotion === 'true' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -53,8 +55,10 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
   const [seek, setSeek] = useState<Pick | null>(null);
   const [sheet, setSheet] = useState<'menu' | 'time' | 'search' | 'info' | null>(null);
   const [sensor, setSensor] = useState<Sensor>('off');
-  // फ़ोन पर खुलते ही पूरी स्क्रीन पर आसमान
-  const [full, setFull] = useState(() => window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches);
+  // खुलते ही पूरी स्क्रीन पर आसमान
+  const [full, setFull] = useState(true);
+  /** माउस वाला लैपटॉप: फ़ोन की बातें नहीं, माउस की */
+  const [mouse] = useState(() => !window.matchMedia('(pointer: coarse)').matches);
   /** आसमान छूने पर बटन छिपते हैं */
   const [bare, setBare] = useState(false);
   const [below, setBelow] = useState(false);
@@ -87,7 +91,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
       if (localStorage.getItem('astropi_universe_hint_v1')) return;
       localStorage.setItem('astropi_universe_hint_v1', '1');
     } catch { /* ignore */ }
-    const t = window.setTimeout(() => setNote(say('आसमान को छुएँ तो बटन छिपेंगे, फिर छुएँ तो दिखेंगे।', 'Tap the sky to hide the buttons; tap again to show them.')), 3200);
+    const t = window.setTimeout(() => setNote(mouse ? say('माउस से खींचकर घुमाएँ, स्क्रॉल से पास जाएँ। क्लिक से बटन छिपेंगे।', 'Drag to turn, scroll to zoom. Click the sky to hide the buttons.') : say('आसमान को छुएँ तो बटन छिपेंगे, फिर छुएँ तो दिखेंगे।', 'Tap the sky to hide the buttons; tap again to show them.')), 3200);
     return () => window.clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -281,10 +285,10 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
   };
   useEffect(() => {
     alive.current = true;
-    if (needsAsk()) setSensor('ask'); else void startSensor();
+    if (mouse) setSensor('off'); else if (needsAsk()) setSensor('ask'); else void startSensor();
     document.documentElement.dataset.skyFind = 'true';
     return () => { alive.current = false; stop.current(); delete document.documentElement.dataset.skyFind; };
-  }, [startSensor]);
+  }, [startSensor, mouse]);
   useEffect(() => {
     // आसमान देखते समय स्क्रीन बंद न हो
     if (sensor !== 'on') return;
@@ -327,6 +331,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
         hand.current.alt = Math.max(-88, Math.min(88, hand.current.alt + dy));
       }
       snap.current = true;
+      if (sensor === 'ask') setSensor('off');
     }
     touch.current.set(e.pointerId, next);
     ask();
@@ -461,7 +466,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
   /* ---- ग्रह, नक्षत्र या राशि का छोटा कार्ड ---- */
   const slot = Math.floor(ms / 600000);
   const rise = useMemo(() => (picked?.kind === 'planet' ? riseAndSet(picked.key, slot * 600000, city) : null), [picked, slot, city]);
-  const Fact: React.FC<{ label: string; value: string }> = ({ label, value }) => <div className="min-w-0"><dt className="text-base leading-tight text-[#AEB9DE]">{label}</dt><dd className="text-lg font-bold leading-snug">{num(value)}</dd></div>;
+  const Fact: React.FC<{ label: string; value: string }> = ({ label, value }) => <div className="min-w-0"><dt className="text-[0.9375rem] leading-tight text-[#AEB9DE]">{label}</dt><dd className="text-lg font-semibold leading-snug">{num(value)}</dd></div>;
   const angles = (v: V3) => ({ alt: Math.round(Math.asin(Math.max(-1, Math.min(1, v[2]))) / D), az: Math.round((Math.atan2(v[0], v[1]) / D + 360) % 360) % 360 });
   const height3 = (alt: number) => (alt >= 0 ? say(`${alt}° ऊपर`, `${alt}° up`) : say(`${-alt}° नीचे`, `${-alt}° down`));
   let card: React.ReactNode = null;
@@ -480,11 +485,11 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
         <>
           <p data-card-place className="text-lg leading-snug">{num(say(`${rName(rashi)} राशि, ${nName(nak.index)} नक्षत्र, चरण ${nak.pada}`, `${rName(rashi)}, ${nName(nak.index)}, pada ${nak.pada}`))}</p>
           {looks.length > 0
-            ? <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-lg leading-snug">{say('दृष्टि', 'Looks at')} {looks.map((r) => <button key={r} type="button" onClick={() => (mode === 'dial' ? undefined : lookTo({ kind: 'rashi', i: r }))} className={cn('min-h-[34px] rounded-md bg-[#FFC93C] px-2.5 font-bold text-[#141B4D]', RING)}>{rName(r)}</button>)}</p>
+            ? <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-lg leading-snug"><span className="text-[#AEB9DE]">{say('दृष्टि', 'Looks at')}</span> {looks.map((r) => <button key={r} type="button" onClick={() => (mode === 'dial' ? undefined : lookTo({ kind: 'rashi', i: r }))} className={cn('min-h-[34px] rounded-md px-1 font-bold text-[#FFC93C]', RING)}>{rName(r)}</button>)}</p>
             : <p className="mt-1 text-base leading-snug text-[#CFD8F5]">{say('इसकी दृष्टि पर ग्रंथ एकमत नहीं, इसलिए नहीं दिखाई।', 'The texts do not agree on its gaze, so none is shown.')}</p>}
           {fal && <div data-card-effect className="mt-2"><p className="flex items-center gap-2 text-base text-[#AEB9DE]">{say('आप पर असर', 'Effect on you')}<ToneTag tone={fal.tone} /></p><p className="text-lg font-semibold leading-snug">{isEn ? fal.en : fal.hi}</p></div>}
           {moonRashi === null && <button type="button" onClick={onAddBirth} className={cn('mt-2 min-h-[44px] text-left text-lg font-semibold underline underline-offset-4', RING)}>{say('जन्म तारीख डालें, आप पर असर देखें', 'Add your birth date to see its effect on you')}</button>}
-          <dl className="mt-2.5 grid grid-cols-3 gap-2 border-t border-white/20 pt-2">
+          <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-white/[0.12] pt-2.5">
             <Fact label={say('ऊँचाई', 'Height')} value={height3(a.alt)} />
             <Fact label={say('दिशा', 'Direction')} value={`${a.az}°`} />
             <Fact label={say('राशि-अंश', 'Longitude')} value={`${Math.floor(b.lon)}°`} />
@@ -505,7 +510,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
           {birthNak === i && <p className="mt-1 text-lg font-bold leading-snug text-[#FFC93C]">{say('यह आपका जन्म नक्षत्र है', 'This is your birth nakshatra')}</p>}
           <p className="mt-2 text-base text-[#AEB9DE]">{say('इसमें जन्मे लोग', 'People born in it')}</p>
           <p data-card-nature className="text-lg font-semibold leading-snug">{isEn ? janmaNakshatraFal(i).en : janmaNakshatraFal(i).hi}</p>
-          <dl className="mt-2.5 grid grid-cols-3 gap-2 border-t border-white/20 pt-2">
+          <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-white/[0.12] pt-2.5">
             <Fact label={say('ऊँचाई', 'Height')} value={height3(a.alt)} />
             <Fact label={say('दिशा', 'Direction')} value={`${a.az}°`} />
             <Fact label={say('शुरू', 'Starts')} value={deg(i)} />
@@ -520,7 +525,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
         <>
           <p className="text-lg leading-snug">{here.length ? say(`यहाँ अभी ${here.join(', ')}`, `Here now: ${here.join(', ')}`) : say('यहाँ अभी कोई ग्रह नहीं', 'No planet here now')}</p>
           {eyes.length > 0 && <p className="text-lg leading-snug">{say(`इस पर दृष्टि ${eyes.join(', ')}`, `Looked at by ${eyes.join(', ')}`)}</p>}
-          <dl className="mt-2.5 grid grid-cols-3 gap-2 border-t border-white/20 pt-2">
+          <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-white/[0.12] pt-2.5">
             <Fact label={say('ऊँचाई', 'Height')} value={height3(a.alt)} />
             <Fact label={say('दिशा', 'Direction')} value={`${a.az}°`} />
             <Fact label={say('राशि-अंश', 'Longitude')} value={`${picked.i * 30}° - ${picked.i * 30 + 30}°`} />
@@ -529,7 +534,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
       );
     }
     card = (
-      <section data-universe-card aria-live="polite" className={cn('text-white', mode === 'dial' ? 'px-4 pb-4' : 'absolute inset-x-0 bottom-0 z-20 mx-auto max-h-[62%] max-w-[560px] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-white/25 bg-[#0E1530]/95 px-4 pb-4 pt-3')} style={mode !== 'dial' && goldLook && !full ? { paddingBottom: 34 } : undefined}>
+      <section data-universe-card aria-live="polite" className={cn('text-white', mode === 'dial' ? 'px-4 pb-4' : cn('absolute inset-x-3 bottom-3 z-20 mx-auto max-h-[60%] max-w-[480px] md:left-auto md:right-4 md:mx-0 md:w-[400px] md:max-h-[80%] overflow-y-auto overscroll-contain rounded-[22px] px-4 pb-3.5 pt-2', GLASS))} style={mode !== 'dial' && goldLook && !full ? { bottom: 36 } : undefined}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-2xl font-bold leading-snug text-white">{title}</h2>
           {mode !== 'dial' && <button type="button" onClick={() => setPicked(null)} aria-label={say('बंद करें', 'Close')} className={cn('-mr-2 flex h-11 w-11 items-center justify-center rounded-full', RING)}><X className="h-6 w-6" aria-hidden="true" /></button>}
@@ -552,29 +557,31 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
     { id: 'dome', label: say('पूरा गोला', 'Whole sky'), icon: <svg {...line}><circle cx="12" cy="12" r="8.500" /><path d="M8 9h.01M14.500 7.500h.01M15.500 14h.01M9.500 15.500h.01M12 11.500h.01" strokeWidth="2.600" /></svg> },
     { id: 'dial', label: say('360° चक्र', '360° chart'), icon: <svg {...line}><circle cx="12" cy="12" r="8.500" /><circle cx="12" cy="12" r="3" /><path d="M12 3.500V9M12 15v5.500M3.500 12H9M15 12h5.500" /></svg> },
   ];
-  const SEG = (on: boolean) => cn('min-h-[44px] rounded-lg px-1 text-base font-bold leading-tight', RING, on ? 'bg-white text-[#141B4D]' : 'text-white');
-  const TILE = (on: boolean) => cn('flex min-h-[62px] flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-[0.9375rem] font-semibold leading-tight [&_svg]:h-[22px] [&_svg]:w-[22px]', RING, on ? 'bg-[#FFC93C] text-[#141B4D]' : 'bg-white/10 text-white');
   const menuButton = (
-    <button type="button" data-menu aria-expanded={sheet === 'menu'} aria-label={say('क्या-क्या दिखे', 'What to show')} onClick={() => { triggerHaptic('light'); setNote(''); setSheet((v) => (v === 'menu' ? null : 'menu')); }} className={cn(ROUND, sheet === 'menu' ? 'border-white bg-white text-[#141B4D]' : below && layers.ground && 'border-[#FFC93C] text-[#FFC93C]')}><LayersIcon className="h-5 w-5" aria-hidden="true" /></button>
+    <button type="button" data-menu aria-expanded={sheet === 'menu'} aria-label={say('क्या-क्या दिखे', 'What to show')} onClick={() => { triggerHaptic('light'); setNote(''); setSheet((v) => (v === 'menu' ? null : 'menu')); }} className={cn(ROUND, sheet === 'menu' ? 'bg-white text-[#0A1024]' : below && layers.ground && 'text-[#FFC93C]')}><LayersIcon className="h-5 w-5" aria-hidden="true" /></button>
   );
   /** छोटा पॉपअप: आसमान पीछे दिखता रहता है और चुनते ही बदलता है */
   const menuPop = sheet === 'menu' && (
-    <div data-menu-pop role="group" aria-label={say('क्या-क्या दिखे', 'What to show')} className="pointer-events-auto flex w-[276px] flex-col gap-2 rounded-2xl border border-white/25 bg-[#0E1530]/90 p-2 shadow-[0_8px_28px_rgba(0,0,0,.6)]">
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/35 p-1">
-        {MODES.map((m) => <button key={m.id} type="button" data-mode={m.id} aria-pressed={mode === m.id} onClick={() => pickMode(m.id)} className={cn(SEG(mode === m.id), 'flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[0.9375rem]')}>{m.icon}{m.label}</button>)}
+    <div data-menu-pop role="group" aria-label={say('क्या-क्या दिखे', 'What to show')} className={cn('pointer-events-auto w-[264px] divide-y divide-white/[0.12] rounded-[22px] px-3', GLASS)}>
+      <div className="grid grid-cols-3 py-1.5">
+        {MODES.map((m) => <button key={m.id} type="button" data-mode={m.id} aria-pressed={mode === m.id} onClick={() => pickMode(m.id)} className={cn('flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-xl text-[0.9375rem] leading-tight', RING, mode === m.id ? 'font-bold text-[#FFC93C]' : 'font-medium text-white')}>{m.icon}{m.label}</button>)}
       </div>
-      {mode === 'sky' && (
-        <div data-under className="grid grid-cols-2 gap-1 rounded-xl bg-black/35 p-1">
-          {([[true, say('ज़मीन', 'Ground')], [false, say('नीचे का आसमान', 'Sky below')]] as [boolean, string][]).map(([v, t]) => <button key={t} type="button" aria-pressed={layers.ground === v} onClick={() => toggle('ground', v)} className={SEG(layers.ground === v)}>{t}</button>)}
-        </div>
-      )}
       {mode !== 'dial' && (
-        <div className="grid grid-cols-3 gap-1.5">
-          {MENU.map((m) => <button key={m.id} type="button" data-layer={m.id} aria-pressed={layers[m.id]} onClick={() => toggle(m.id)} className={TILE(layers[m.id])}>{m.icon}{say(m.hi, m.en)}</button>)}
-          {mode === 'sky' && <button type="button" data-phone aria-pressed={sensor === 'on'} onClick={() => (sensor === 'on' ? stopSensor() : void startSensor())} className={TILE(sensor === 'on')}><Smartphone aria-hidden="true" />{say('फ़ोन के साथ', 'With phone')}</button>}
+        <div className="grid grid-cols-3 gap-y-2 py-3">
+          {[...MENU.map((m) => ({ key: m.id as string, on: layers[m.id], label: say(m.hi, m.en), icon: m.icon, go: () => toggle(m.id) })), ...(mode === 'sky' && !mouse ? [{ key: 'phone', on: sensor === 'on', label: say('फ़ोन के साथ', 'With phone'), icon: <Smartphone aria-hidden="true" />, go: () => (sensor === 'on' ? stopSensor() : void startSensor()) }] : [])].map((t) => (
+            <button key={t.key} type="button" data-layer={t.key} aria-pressed={t.on} onClick={t.go} className={cn('flex flex-col items-center gap-1 rounded-xl text-[0.9375rem] font-medium leading-tight', RING)}>
+              <span className={cn('flex h-11 w-11 items-center justify-center rounded-full transition-colors motion-reduce:transition-none [&_svg]:h-5 [&_svg]:w-5', t.on ? 'bg-white text-[#0A1024]' : 'bg-white/[0.12] text-white')}>{t.icon}</span>
+              {t.label}
+            </button>
+          ))}
         </div>
       )}
-      <button type="button" data-time onClick={() => setSheet('time')} className={cn('flex min-h-[46px] items-center gap-2 rounded-xl bg-white/10 px-3 text-left text-base font-semibold', RING)}><Clock className="h-5 w-5 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 truncate">{fixed === null ? say('समय और जन्म का आकाश', 'Time and birth sky') : `${hour(ms)}, ${day(ms)}`}</span><ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" /></button>
+      {mode === 'sky' && (
+        <div data-under className="grid grid-cols-[2fr_3fr] py-1.5" role="group" aria-label={say('पैरों के नीचे क्या दिखे', 'What to show below')}>
+          {([[true, say('ज़मीन', 'Ground')], [false, say('नीचे का आसमान', 'Sky below')]] as [boolean, string][]).map(([v, t]) => <button key={t} type="button" aria-pressed={layers.ground === v} onClick={() => toggle('ground', v)} className={cn('min-h-[44px] whitespace-nowrap rounded-xl text-base', RING, layers.ground === v ? 'font-bold text-[#FFC93C]' : 'font-medium text-white')}>{t}</button>)}
+        </div>
+      )}
+      <button type="button" data-time onClick={() => setSheet('time')} className={cn('flex min-h-[50px] w-full items-center gap-2.5 px-1 text-left text-base font-medium', RING)}><Clock className="h-5 w-5 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 truncate">{fixed === null ? say('समय और जन्म का आकाश', 'Time and birth sky') : `${hour(ms)}, ${day(ms)}`}</span><ChevronRight className="h-5 w-5 shrink-0 opacity-70" aria-hidden="true" /></button>
     </div>
   );
   const minute = local.getUTCHours() * 60 + local.getUTCMinutes();
@@ -601,7 +608,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
           ref={canvas}
           role="img"
           aria-label={say('असली आसमान: ग्रह और नक्षत्र। सूची के लिए खोज खोलें।', 'The real sky with planets and nakshatras. Open search for a list.')}
-          className="absolute inset-0 h-full w-full cursor-grab touch-none active:cursor-grabbing"
+          className="absolute inset-0 h-full w-full cursor-grab touch-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#FFC93C] active:cursor-grabbing"
           onPointerDown={(e) => {
             touch.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
             tap.current = touch.current.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
@@ -610,12 +617,28 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={(e) => { touch.current.delete(e.pointerId); tap.current = null; }}
+          tabIndex={0}
+          onKeyDown={(e) => {
+            const step = zoom.current.sky / 12;
+            const key = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
+            if (e.key === '+' || e.key === '=') zoomBy(0.88);
+            else if (e.key === '-') zoomBy(1.14);
+            else if (key && mode === 'dome') hand.current.dome = (hand.current.dome - key[0] + 360) % 360;
+            else if (key && sensor !== 'on') {
+              hand.current.az = (hand.current.az + key[0] + 360) % 360;
+              hand.current.alt = Math.max(-88, Math.min(88, hand.current.alt + key[1]));
+            } else return;
+            e.preventDefault();
+            ask();
+          }}
           onWheel={(e) => zoomBy(Math.exp(e.deltaY * 0.001))}
         />
       ) : (
         <div className="absolute inset-0 overflow-y-auto overscroll-contain pb-24 pt-[calc(4.75rem+env(safe-area-inset-top))]" style={{ '--app-ink': '#0B1130', '--app-ink-soft': '#27336F', '--app-sun': '#FFC93C', '--app-sun-fg': '#141B4D' } as React.CSSProperties}>
-          <SkyDial planets={scene.bodies.map((b) => ({ key: b.key, lon: b.lon, rashi: Math.floor(b.lon / 30) % 12, name: b.name }))} selected={picked?.kind === 'planet' ? picked.key : 'jupiter'} onSelect={(key) => { triggerHaptic('light'); setPicked({ kind: 'planet', key }); }} looks={looks} />
+          <div className="mx-auto max-w-[1100px] lg:grid lg:min-h-full lg:grid-cols-[3fr_2fr] lg:items-center lg:gap-6 lg:px-6 lg:[&_[data-sky-dial]]:max-w-[min(680px,calc(100dvh-11rem))]">
+          <div><SkyDial planets={scene.bodies.map((b) => ({ key: b.key, lon: b.lon, rashi: Math.floor(b.lon / 30) % 12, name: b.name }))} selected={picked?.kind === 'planet' ? picked.key : 'jupiter'} onSelect={(key) => { triggerHaptic('light'); setPicked({ kind: 'planet', key }); }} looks={looks} /></div>
           {card}
+          </div>
         </div>
       )}
 
@@ -623,11 +646,11 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
       <h1 className="sr-only">My Universe</h1>
       <div data-chrome aria-hidden={bare || undefined} className={cn('pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 px-3 pt-[calc(0.6rem+env(safe-area-inset-top))] transition-opacity duration-200 motion-reduce:transition-none', bare && 'invisible opacity-0')}>
         {mode === 'sky' ? (
-          <button type="button" data-readout onClick={() => setSheet('info')} className={cn('pointer-events-auto min-h-[44px] min-w-0 max-w-[270px] rounded-xl bg-[#05081A]/60 px-3 py-1 text-left leading-snug', RING)}>
+          <button type="button" data-readout onClick={() => setSheet('info')} className={cn('pointer-events-auto min-h-[44px] min-w-0 max-w-[270px] rounded-xl px-1.5 text-left leading-snug', INK, RING)}>
             <span className="block truncate text-base font-bold" ref={frontText} data-front />
             <span className="block text-[0.9375rem]">{say('ऊँचाई', 'Height')} <b ref={altText} className="font-bold text-[#FFC93C]" /> {say('दिशा', 'Dir.')} <b ref={azText} className="font-bold text-[#FFC93C]" /></span>
           </button>
-        ) : <p className="rounded-xl bg-[#05081A]/60 px-3 py-1.5 text-lg font-bold leading-snug">{born ? say('जिस पल आप जन्मे', 'When you were born') : mode === 'dial' ? say('360° चक्र', '360° chart') : say('पूरा गोला', 'Whole sky')}<span className="block text-base font-medium text-[#CFD8F5]">{day(ms, born)}, {hour(ms)}</span>{born && birthNak !== null && <span className="block text-base font-bold text-[#FFC93C]">{say(`जन्म नक्षत्र ${nName(birthNak)}`, `Birth nakshatra ${nName(birthNak)}`)}</span>}</p>}
+        ) : <p className={cn('px-1.5 text-lg font-bold leading-snug', INK)}>{born ? say('जिस पल आप जन्मे', 'When you were born') : mode === 'dial' ? say('360° चक्र', '360° chart') : say('पूरा गोला', 'Whole sky')}<span className="block text-base font-medium text-[#CFD8F5]">{day(ms, born)}, {hour(ms)}</span>{born && birthNak !== null && <span className="block text-base font-bold text-[#FFC93C]">{say(`जन्म नक्षत्र ${nName(birthNak)}`, `Birth nakshatra ${nName(birthNak)}`)}</span>}</p>}
         <button type="button" data-full onClick={full ? closeFull : openFull} aria-label={full ? say('छोटा करें, नीचे के टैब दिखाएँ', 'Leave full screen, show tabs') : say('पूरी स्क्रीन', 'Full screen')} className={cn(ROUND, 'pointer-events-auto h-11 w-11')}>{full ? <Minimize2 className="h-5 w-5" aria-hidden="true" /> : <Maximize2 className="h-5 w-5" aria-hidden="true" />}</button>
       </div>
 
@@ -638,7 +661,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
           <p role="status" className="absolute inset-x-4 top-[24%] z-10 mx-auto max-w-[420px] rounded-xl bg-[#0E1530]/90 px-4 py-2 text-center text-lg font-semibold leading-snug">{say('तीर की ओर फ़ोन घुमाएँ', 'Turn the phone along the arrow')}: <b className="text-[#FFC93C]">{seek.kind === 'planet' ? pName(seek.key) : seek.kind === 'nak' ? nName(seek.i) : rName(seek.i)}</b>{seek.kind === 'planet' && seek.key === 'sun' && <span className="block text-[#FFB4A6]">{say('सूरज को सीधे कभी न देखें।', 'Never look straight at the Sun.')}</span>}</p>
         </>
       )}
-      {sensor === 'ask' && mode === 'sky' && (
+      {sensor === 'ask' && mode === 'sky' && !picked && sheet === null && !bare && (
         <div className="absolute inset-x-6 top-[38%] z-10 mx-auto max-w-[360px] text-center">
           <button type="button" onClick={() => void startSensor()} className={cn('inline-flex min-h-[56px] items-center gap-2 rounded-xl bg-[#FFC93C] px-5 text-lg font-bold text-[#141B4D]', RING)}><Smartphone className="h-6 w-6" aria-hidden="true" />{say('फ़ोन घुमाकर आसमान देखें', 'Move the phone to see the sky')}</button>
         </div>
@@ -652,8 +675,8 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
             {menuButton}
             {fixed !== null && sheet !== 'menu' && (
               <div className="flex min-w-0 items-center gap-2">
-                {born && mode === 'dome' && <button type="button" onClick={() => void share()} className={cn('inline-flex min-h-[46px] items-center gap-1.5 rounded-full bg-[#FFC93C] px-4 text-base font-bold text-[#141B4D]', RING)}><Share2 className="h-5 w-5" aria-hidden="true" />{say('शेयर', 'Share')}</button>}
-                <button type="button" data-now onClick={playing ? () => setPlaying(false) : toNow} className={cn('inline-flex min-h-[46px] items-center gap-1.5 truncate rounded-full border border-white/25 bg-[#0E1530]/90 px-4 text-base font-bold', RING)}>{playing ? <><Pause className="h-5 w-5" aria-hidden="true" />{hour(ms)}</> : <><X className="h-5 w-5" aria-hidden="true" />{born ? say('आज', 'Today') : hour(ms)}</>}</button>
+                {born && mode === 'dome' && <button type="button" onClick={() => void share()} className={cn('inline-flex min-h-[46px] items-center gap-1.5 rounded-full bg-white px-4 text-base font-semibold text-[#0A1024]', RING)}><Share2 className="h-5 w-5" aria-hidden="true" />{say('शेयर', 'Share')}</button>}
+                <button type="button" data-now onClick={playing ? () => setPlaying(false) : toNow} className={cn('inline-flex min-h-[46px] items-center gap-1.5 truncate rounded-full bg-[#0A1024]/75 px-4 text-base font-semibold', RING)}>{playing ? <><Pause className="h-5 w-5" aria-hidden="true" />{hour(ms)}</> : <><X className="h-5 w-5" aria-hidden="true" />{born ? say('आज', 'Today') : hour(ms)}</>}</button>
               </div>
             )}
             <button type="button" data-search onClick={() => setSheet('search')} aria-label={say('ग्रह या नक्षत्र खोजें', 'Find a planet or nakshatra')} className={ROUND}><Search className="h-5 w-5" aria-hidden="true" /></button>
@@ -661,7 +684,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
         </div>
       )}
       {mode !== 'dial' && card}
-      {(note || (sensor === 'none' && mode === 'sky' && !picked && !bare)) && <p role="status" className="pointer-events-none absolute inset-x-4 top-[calc(4.9rem+env(safe-area-inset-top))] z-10 mx-auto max-w-[420px] rounded-xl bg-[#0E1530]/85 px-3 py-1.5 text-center text-base leading-snug">{note || say('फ़ोन की दिशा नहीं मिली। उँगली से घुमाएँ।', 'No direction from the phone. Drag with your finger.')}</p>}
+      {(note || (sensor === 'none' && !mouse && mode === 'sky' && !picked && !bare)) && <p role="status" className="pointer-events-none absolute inset-x-4 top-[calc(4.9rem+env(safe-area-inset-top))] z-10 mx-auto max-w-[420px] rounded-xl bg-[#0E1530]/85 px-3 py-1.5 text-center text-base leading-snug">{note || say('फ़ोन की दिशा नहीं मिली। उँगली से घुमाएँ।', 'No direction from the phone. Drag with your finger.')}</p>}
       {layers.red && <div data-red className="pointer-events-none absolute inset-0 z-40 bg-[#FF2A12] mix-blend-multiply" aria-hidden="true" />}
 
       {/* ---- पन्ने जो नीचे से खुलते हैं ---- */}

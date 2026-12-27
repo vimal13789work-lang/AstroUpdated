@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { INDIAN_CITIES } from '../src/data/indianCities';
 import {
-  getEphemerisRangeStatus,
   getPanchangRuleset,
   getSelectedAyanamsaSystem,
   getTopocentricMoonEnabled,
@@ -102,12 +101,6 @@ test('Track A: Extended ayanamsa systems, topocentric Moon parallax, and DE431 r
     const topoMoon = getMoonApparentTropical(jd, { lat: DELHI.lat, lon: DELHI.lon });
     assert.notEqual(geoMoon.lon, topoMoon.lon, 'topocentric parallax adjusts Moon position');
     assert.ok(Math.abs(geoMoon.lon - topoMoon.lon) < 1.5, 'lunar parallax within ~1 degree');
-
-    const inRange = getEphemerisRangeStatus(2026, true);
-    const early = getEphemerisRangeStatus(1750, true);
-    assert.equal(inRange.inDe431Range, true);
-    assert.equal(early.inDe431Range, false);
-    assert.ok(Boolean(early.warningEn));
   } finally {
     setSelectedAyanamsaSystem(prevSys);
     setTopocentricMoonEnabled(prevTopo);

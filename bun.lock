@@ -34,7 +34,6 @@
         "react": "^19.0.1",
         "react-dom": "^19.0.1",
         "recharts": "^3.11.3",
-        "swisseph-wasm": "^0.1.0",
         "tailwind-merge": "^3.7.3",
         "three": "^0.187.0",
         "vite": "^8.3.0",
@@ -1771,7 +1770,6 @@
 
     "supports-preserve-symlinks-flag": ["supports-preserve-symlinks-flag@1.0.0", "", {}, "sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w=="],
 
-    "swisseph-wasm": ["swisseph-wasm@0.1.0", "", {}, "sha512-Krgn8o9Qv+oJQO4xR12pgVyV8Am0x/21QqSTfGlUBqiIjUCwT5LfWWRX3d0N5EgNiwJ9tYoop3q7QahMrY/xSA=="],
 
     "tailwind-merge": ["tailwind-merge@3.7.3", "", {}, "sha512-mso1nJGehpi+6B8vjy21KqSBRiH07O2gTohSaf7TjbNTYRtT8CHqKJ+6IykDEhfE8e1UpKX7Cx5WjL3QI7jbrQ=="],
 

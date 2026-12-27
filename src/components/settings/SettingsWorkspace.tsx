@@ -145,7 +145,6 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
     cacheStats,
     refreshCacheStats,
     clearCache,
-    astroEngineStatus,
   } = useAppSettings();
 
   const { astrologyPrefs, updateAstrologyPrefs, resetAstrologyPrefs } = useUserProfile();
@@ -1016,7 +1015,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
             </div>
           </article>
 
-          {/* Astro Engine Selection (Low Size vs. Downloadable High Size Offline WASM) */}
+          {/* अयनांश, राहु-केतु और पंचांग के नियम */}
           <AstroEngineSettingsCard languageMode={languageMode} />
 
           {/* Kundali & Astrology Preferences */}
@@ -1994,17 +1993,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
                   {isEn ? 'Offline Astro Calculation Engine' : 'ऑफ़लाइन ज्योतिष गणना इंजन'}
                 </div>
                 <div className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono tabular-nums">
-                  {astroEngineStatus.activeTier === 'high'
-                    ? isEn
-                      ? 'High Size · Swiss Ephemeris WASM (Offline)'
-                      : 'उच्च सटीकता · स्विस इफेमेरिस (ऑफ़लाइन)'
-                    : astroEngineStatus.isDownloaded
-                      ? isEn
-                        ? 'Low Size Active · High Size Pack Cached Offline'
-                        : 'कम आकार सक्रिय · उच्च सटीकता पैक कैश में उपलब्ध'
-                      : isEn
-                        ? 'Low Size · NASA VSOP87 (Default)'
-                        : 'कम आकार · NASA VSOP87 (डिफ़ॉल्ट)'}
+                  astronomy-engine (VSOP87)
                 </div>
               </div>
               <button

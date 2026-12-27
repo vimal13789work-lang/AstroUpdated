@@ -214,7 +214,7 @@ export const SimpleApp: React.FC<{
   const plainPage = screen === 'settings' || screen === 'theme' || screen === 'general' || screen === 'alerts' || screen === 'data-pwa';
   return (
     <div className={cn('min-h-[100dvh]', plainPage ? 'bg-canvas' : 'bg-page')}>
-      <main ref={page} className={cn('mx-auto w-full', screen === 'sky' || screen === 'universe' ? 'max-w-[1100px]' : 'max-w-[640px]', !plainPage && 'min-h-[100dvh] bg-page', inTabs && 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]')}>{body}</main>
+      <main ref={page} className={cn('mx-auto w-full', screen === 'universe' ? 'max-w-none' : screen === 'sky' ? 'max-w-[1100px]' : 'max-w-[640px]', !plainPage && 'min-h-[100dvh] bg-page', inTabs && 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]')}>{body}</main>
       {inTabs && <Dock items={tabs} current={screen as (typeof tabs)[number]['id']} onTab={go} className="mx-auto max-w-[640px]" />}
       <CitySheet open={citySheet} onClose={() => setCitySheet(false)} city={city} onPick={onCity} />
       <KundaliAddModal isOpen={birthForm} initialMode={profile.isDefault ? 'single' : 'edit'} languageMode={languageMode} onClose={() => setBirthForm(false)} onTimeUnknown={() => go('rashi')} hideMatchmaking />
