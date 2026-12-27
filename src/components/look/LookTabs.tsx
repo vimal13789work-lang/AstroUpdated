@@ -6,7 +6,7 @@ import type { DockItem } from '../app/Dock';
 import { BottomSheet, useSay } from '../app/kit';
 import { LOOK_RING } from './parts';
 
-/** मेन्यू का ग्रुप: एक ही सूची, थीम के हिसाब से सात रूप */
+/** मेन्यू का ग्रुप: एक ही सूची, थीम के हिसाब से नौ रूप */
 export function LookTabs<T extends string>({ look, items, current, onTab, label }: { look: Look; items: DockItem<T>[]; current: T | null; onTab: (id: T) => void; label: string }) {
   const { say } = useSay();
   const [open, setOpen] = useState(false);
@@ -67,6 +67,18 @@ export function LookTabs<T extends string>({ look, items, current, onTab, label 
           </div>
         </BottomSheet>
       </>
+    );
+  if (menu === 'chips')
+    return (
+      <nav aria-label={label} style={{ paddingBottom: `calc(0.5rem + ${safe})` }} className="no-scrollbar flex justify-between gap-1 overflow-x-auto border-t border-line bg-ink px-2 pt-2">
+        {items.map((t) => { const on = t.id === current; return <button key={t.id} {...props(t)} className={cn('min-h-[44px] shrink-0 rounded-full border px-[min(0.8rem,3vw)] text-[min(0.9375rem,3.9vw)] leading-none', LOOK_RING, on ? 'border-solid bg-solid font-semibold text-solid-fg' : 'border-line bg-sheet font-medium text-text')}>{t.label}</button>; })}
+      </nav>
+    );
+  if (menu === 'arches')
+    return (
+      <nav aria-label={label} style={{ ...cols, paddingBottom: safe }} className="grid items-end gap-1 border-t-4 border-solid bg-page px-1.5 pt-1">
+        {items.map((t) => { const on = t.id === current; return <button key={t.id} {...props(t)} className={cn('flex flex-col items-center justify-center gap-0.5 rounded-t-[50%_1.75rem] px-0.5 pb-1.5 text-[0.8125rem] leading-tight', LOOK_RING, on ? '-mt-4 min-h-[72px] bg-solid pt-3 font-semibold text-solid-fg' : 'min-h-[58px] bg-tint pt-2 font-medium text-text')}>{icon(t, on)}{t.label}</button>; })}
+      </nav>
     );
   const float = menu === 'float';
   return (

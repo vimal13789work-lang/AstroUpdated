@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { defineConfig } from 'vite';
+import { themeParts } from './tools/themeParts';
 
 process.env.VITE_CONFIG_NATIVE_IGNORE_WARNING = 'true';
 const __dirname = import.meta.dirname ?? path.dirname(fileURLToPath(import.meta.url));
@@ -12,6 +13,7 @@ const __dirname = import.meta.dirname ?? path.dirname(fileURLToPath(import.meta.
 export default defineConfig(() => {
   return {
     plugins: [
+      themeParts(),
       react(),
       tailwindcss(),
       VitePWA({

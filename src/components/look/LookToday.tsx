@@ -80,6 +80,8 @@ export const LookToday: React.FC<{ look: Look; now: Date; city: CityLocation; mo
   const rows: ResultRow[] = lines ? ([['good', lines.good, say('अच्छा', 'Good'), true], ['care', lines.care, say('संभलकर', 'Careful'), false]] as const).filter(([, l]) => l.length > 0).map(([id, l, title, ok]) => ({ id, title, good: ok, lines: l.map((x) => (isEn ? x.en : x.hi)) })) : [];
   const hero = hasHero(look);
   const story = look.home === 'story';
+  /** इन पन्नों पर नतीजे और मुहूर्त ऊपर ही आ चुके होते हैं */
+  const told = { results: story || look.home === 'chat', times: look.home === 'board' };
   const bar = (
     <div className={cn('flex items-center gap-3', look.header === 'cells' ? 'border-b border-line pl-3' : look.header === 'paper' ? 'border-b-[3px] border-double border-sun px-3 pb-2' : 'px-3 pb-2')}>
       {look.header === 'center' && <span className="w-11 shrink-0" />}
@@ -151,9 +153,13 @@ export const LookToday: React.FC<{ look: Look; now: Date; city: CityLocation; mo
       )}
 
       <div data-stack className="flex flex-col gap-2.5 px-3 pb-4 pt-3">
-        <LookHeading hint={num(`${say('उदय', 'Rise')} ${clock(panchang.sunriseMinutes)}, ${say('अस्त', 'Set')} ${clock(panchang.sunsetMinutes)}`)}>{offset === 0 ? say('आज के मुहूर्त', 'Muhurat') : num(dayLabel(date, isEn))}</LookHeading>
-        <DayTimes panchang={panchang} date={date} minute={minute} title="" onAll={onTime} />
-        {rows.length > 0 && !story && (
+        {told.times ? <BigButton look="soft" onClick={onTime}>{say('अच्छा समय और बाकी सब देखें', 'See good times and the rest')}</BigButton> : (
+          <>
+            <LookHeading hint={num(`${say('उदय', 'Rise')} ${clock(panchang.sunriseMinutes)}, ${say('अस्त', 'Set')} ${clock(panchang.sunsetMinutes)}`)}>{offset === 0 ? say('आज के मुहूर्त', 'Muhurat') : num(dayLabel(date, isEn))}</LookHeading>
+            <DayTimes panchang={panchang} date={date} minute={minute} title="" onAll={onTime} />
+          </>
+        )}
+        {rows.length > 0 && !told.results && (
           <>
             <LookHeading>{offset === 0 ? say('आज का नतीजा', 'Your result today') : say('इस दिन का नतीजा', 'Your result this day')}</LookHeading>
             <Results look={look} rows={rows} />

@@ -49,15 +49,11 @@ export const ThemeEngine: React.FC = () => {
     if (!look) return;
     const root = document.documentElement;
     const bars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => ({ m, old: m.content }));
-    Object.assign(root.dataset, { look: 'studio', head: look.heading, space: look.space, box: look.box, frame: look.header === 'bottom' ? 'bottom' : look.menu, tone: look.light ? 'light' : 'dark' });
+    const marks = { look: 'studio', head: look.heading, space: look.space, box: look.box, title: look.title, button: look.button, tabs: look.tabs, frame: look.header === 'bottom' ? 'bottom' : look.menu, tone: look.light ? 'light' : 'dark' };
+    Object.assign(root.dataset, marks);
     for (const b of bars) b.m.content = paint(look, theme ? chartTones(theme) : null).colors.page;
     return () => {
-      delete root.dataset.look;
-      delete root.dataset.head;
-      delete root.dataset.space;
-      delete root.dataset.box;
-      delete root.dataset.frame;
-      delete root.dataset.tone;
+      for (const key of Object.keys(marks)) delete root.dataset[key];
       for (const b of bars) b.m.content = b.old;
     };
   }, [look, theme]);

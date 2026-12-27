@@ -1,0 +1,417 @@
+/* ------------------------------------------------------------------
+   थीम के हिस्से। data-part नाम tools/themeParts.ts बनाते समय खुद लिखता है;
+   कौन सा रूप, यह थीम (types.ts के FORMS) बताती है। हर रूप एक ही बार लिखा है,
+   किसी थीम या पन्ने का नाम यहाँ नहीं आता।
+   ------------------------------------------------------------------ */
+
+/* ---- सब थीमों में: एक रंगत, बिना छाया ---- */
+html[data-look="studio"] .app-detail [data-part="panel"]:not([class*="text-white"]) {
+  border-color: var(--app-line);
+  background-image: none;
+  box-shadow: none;
+}
+html[data-look="studio"] .app-detail :is([data-part="action"], [data-part="button"], [data-part="chip"], [data-part="tab"]) {
+  box-shadow: none;
+}
+html[data-look="studio"] .app-detail :is([data-part="button"], [data-part="field"]) {
+  border-color: var(--app-line);
+}
+html[data-look="studio"] .app-detail [data-part="table"] :is(th, td) {
+  border-color: var(--app-line);
+}
+
+/* पुराने पन्नों के नीले-बैंगनी अक्षर और रेखाएँ भी थीम के रंग में */
+html[data-look="studio"] .app-detail :is([class*="text-indigo-"], [class*="text-violet-"], [class*="text-purple-"], [class*="text-fuchsia-"]):not(.text-white, [data-part="action"], [data-part="tab"]) {
+  color: var(--app-sun);
+}
+html[data-look="studio"] .app-detail :is([class*="border-indigo-"], [class*="border-violet-"], [class*="border-purple-"]) {
+  border-color: var(--app-line);
+}
+
+/* ================= डिब्बे ================= */
+
+/* सटे खाने: पूरी चौड़ाई, बीच में जगह नहीं, दोहरी रेखा नहीं */
+html[data-box="cell"] .app-hub,
+html[data-box="cell"] [data-stack] {
+  padding-inline: 0 !important;
+}
+html[data-box="cell"] .app-detail [data-part="panel"],
+html[data-box="cell"] .app-detail [data-part="note"] {
+  border-radius: 0;
+}
+html[data-box="cell"] .app-detail [data-part="grid"] {
+  gap: 0;
+}
+html[data-box="cell"] .app-detail [data-part="grid"] > .border {
+  margin: 0 -1px -1px 0;
+}
+@media (max-width: 767px) {
+  html[data-box="cell"] .app-detail :is(.flex-col, .grid-cols-1):has(> [data-part="panel"]) {
+    gap: 0;
+  }
+  html[data-box="cell"] .app-detail :is(.flex-col, .grid-cols-1):has(> [data-part="panel"]) > :not([data-part="panel"], [data-part="note"], button) {
+    padding-block: 0.875rem;
+  }
+  html[data-box="cell"] .app-detail [data-part="panel"]:not([data-part="panel"] *, [data-part="grid"] > *) {
+    margin: -1px -0.75rem 0;
+    border-inline-width: 0;
+  }
+}
+
+/* गोल: नरम, बिना घेरे */
+html[data-box="pill"] :is(main, [role="dialog"], [data-under-plus]) :is(button, a, input, select).rounded-xl:not([data-part="option"], [data-universe] *) {
+  border-radius: 26px;
+}
+html[data-box="pill"] .app-detail [data-part="panel"] {
+  border-color: transparent;
+  border-radius: 28px;
+}
+html[data-box="pill"] .app-detail [data-part="panel"] [data-part="panel"],
+html[data-box="pill"] .app-detail [data-part="note"] {
+  border-radius: 20px;
+}
+html[data-box="pill"] .app-detail [data-part="panel"] [data-part="panel"]:not([class*="text-white"]) {
+  background-color: var(--app-tint);
+}
+
+/* रेखा: डिब्बे की जगह समय की रेखा पर एक पड़ाव */
+html[data-box="rail"] main :is(section, div:not([data-pills]), article, button:is([data-ask], [data-year-banner])).rounded-2xl.border.bg-sheet:not([data-universe] *) {
+  border-width: 0 0 0 3px;
+  border-style: solid;
+  border-radius: 0;
+  background-color: transparent;
+}
+html[data-box="rail"] .app-detail [data-part="panel"]:not([class*="text-white"]) {
+  border-width: 0 0 0 2px;
+  border-radius: 0;
+  background-color: transparent;
+}
+html[data-box="rail"] .app-detail [data-part="panel"]:not([data-part="panel"] *, [data-part="grid"] > *) {
+  position: relative;
+  margin-left: 0.45rem;
+  padding-block: 0.125rem 1rem;
+  padding-right: 0;
+}
+html[data-box="rail"] .app-detail [data-part="panel"]:not([data-part="panel"] *, [data-part="grid"] > *)::before {
+  content: '';
+  position: absolute;
+  top: 0.55rem;
+  left: -0.5rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 3px solid var(--app-sun);
+  border-radius: 50%;
+  background: var(--app-page);
+}
+html[data-box="rail"] .app-detail [data-part="note"] {
+  border-width: 0 0 0 3px;
+  border-radius: 0;
+}
+
+/* छपी तालिका: दोहरी रेखा का घेरा */
+html[data-box="ruled"] .app-detail [data-part="panel"] {
+  border-radius: 0;
+}
+html[data-box="ruled"] .app-detail [data-part="panel"]:not([data-part="panel"] *, [data-part="grid"] > *) {
+  border: 3px double var(--app-sun);
+}
+html[data-box="ruled"] .app-detail [data-part="grid"] {
+  gap: 0;
+}
+html[data-box="ruled"] .app-detail [data-part="grid"] > .border {
+  margin: 0 -1px -1px 0;
+}
+html:is([data-box="ruled"], [data-box="cell"], [data-box="arch"]) [data-part="table"] {
+  border-collapse: collapse;
+}
+html:is([data-box="ruled"], [data-box="cell"], [data-box="arch"]) [data-part="table"] :is(th, td) {
+  border: 1px solid var(--app-line);
+}
+html:is([data-box="ruled"], [data-box="arch"], [data-box="ticket"]) .app-detail [data-part="table"] thead {
+  background-color: var(--app-tint);
+}
+
+/* पोस्टर: ऊपर मोटी रंगीन पट्टी, हर डिब्बे की अलग */
+html[data-box="poster"] main :is(section, div, article, button).rounded-2xl.border.bg-sheet:not([data-universe] *) {
+  border-color: transparent;
+  background-color: var(--app-card);
+}
+html[data-box="poster"] .app-detail [data-part="panel"] {
+  border-color: transparent;
+  border-radius: 20px;
+}
+html[data-box="poster"] .app-detail [data-part="panel"]:not([data-part="panel"] *, [data-part="grid"] > *) {
+  border-top: 14px solid var(--story-2);
+}
+html[data-box="poster"] .app-detail [data-part="panel"]:not([data-part="panel"] *, [data-part="grid"] > *):nth-child(3n + 2) {
+  border-top-color: var(--story-1);
+}
+html[data-box="poster"] .app-detail [data-part="panel"]:not([data-part="panel"] *, [data-part="grid"] > *):nth-child(3n) {
+  border-top-color: var(--story-3);
+}
+html[data-box="poster"] .app-detail [data-part="panel"] [data-part="panel"]:not([class*="text-white"]) {
+  background-color: var(--app-tint);
+}
+
+/* टिकट: नीचे का किनारा फटा हुआ */
+html[data-box="ticket"] main [data-part="panel"]:not([class*="text-white"], [data-universe] *) {
+  border-color: transparent;
+  background-color: var(--app-card);
+}
+html[data-box="ticket"] main [data-part="panel"]:not([data-part="panel"] *, [data-part="grid"] > *, [data-pills]) {
+  position: relative;
+  border-radius: 12px 12px 0 0;
+  padding-bottom: 1.25rem !important;
+}
+html[data-box="ticket"] main [data-part="panel"]:not([data-part="panel"] *, [data-part="grid"] > *, [data-pills])::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  left: -1px;
+  height: 7px;
+  background: radial-gradient(circle 6px at 8px 100%, var(--app-page) 97%, transparent) 0 0 / 16px 7px repeat-x;
+  pointer-events: none;
+}
+html[data-box="ticket"] .app-detail [data-part="panel"] [data-part="panel"]:not([class*="text-white"]) {
+  border: 1px dashed var(--app-line);
+  border-radius: 8px;
+}
+
+/* पट्टी: स्टेशन के बोर्ड की पटरियाँ */
+html[data-box="slat"] main [data-part="panel"]:not([class*="text-white"], [data-universe] *) {
+  border-color: transparent;
+  border-radius: 3px;
+  background-color: var(--app-card);
+}
+html[data-box="slat"] .app-detail [data-part="panel"] [data-part="panel"]:not([class*="text-white"]) {
+  border-width: 2px 0 0;
+  border-color: var(--app-page);
+  border-radius: 0;
+  background-color: var(--app-tint);
+}
+html[data-box="slat"] .app-detail [data-part="grid"] {
+  gap: 3px;
+}
+
+/* नरम: बड़े गोल खाने, हर अगले की रंगत अलग */
+html[data-box="soft"] main [data-part="panel"]:not([class*="text-white"], [data-universe] *) {
+  border-color: transparent;
+  border-radius: 22px;
+  background-color: var(--app-card);
+}
+html[data-box="soft"] .app-detail [data-part="panel"]:not([data-part="panel"] *, [data-part="grid"] > *, [class*="text-white"]):nth-child(3n + 2) {
+  background-color: color-mix(in srgb, var(--app-solid) 13%, var(--app-card));
+}
+html[data-box="soft"] .app-detail [data-part="panel"] [data-part="panel"]:not([class*="text-white"]) {
+  border-radius: 16px;
+  background-color: var(--app-page);
+}
+
+/* बातचीत: बाईं ओर बुलबुले, हर तीसरा दाईं ओर */
+html[data-box="bubble"] main [data-part="panel"]:not([class*="text-white"], [data-universe] *) {
+  border-color: transparent;
+  border-radius: 18px 18px 18px 4px;
+  background-color: var(--app-card);
+}
+@media (max-width: 767px) {
+  html[data-box="bubble"] .app-detail [data-part="panel"]:not([data-part="panel"] *, [data-part="grid"] > *) {
+    margin-right: 1.25rem;
+  }
+  html[data-box="bubble"] .app-detail [data-part="panel"]:not([data-part="panel"] *, [data-part="grid"] > *):nth-child(3n) {
+    margin-right: 0;
+    margin-left: 1.25rem;
+    border-radius: 18px 18px 4px 18px;
+  }
+}
+html[data-box="bubble"] .app-detail [data-part="panel"]:not([data-part="panel"] *, [data-part="grid"] > *, [class*="text-white"]):nth-child(3n) {
+  background-color: var(--app-tint);
+}
+html[data-box="bubble"] .app-detail [data-part="panel"] [data-part="panel"]:not([class*="text-white"]) {
+  border-radius: 12px;
+  background-color: color-mix(in srgb, var(--app-page) 45%, transparent);
+}
+
+/* मेहराब: ऊपर झरोखे की गोलाई, अंदर दूसरी रेखा */
+html[data-box="arch"] main [data-part="panel"]:not([class*="text-white"], [data-universe] *) {
+  border-color: var(--app-line);
+  border-radius: 4px;
+  background-color: var(--app-card);
+}
+html[data-box="arch"] .app-detail [data-part="panel"]:not([data-part="panel"] *, [data-part="grid"] > *) {
+  padding-top: 2.6rem !important;
+  border: 2px solid var(--app-solid);
+  border-radius: 50% 50% 4px 4px / 2.75rem 2.75rem 4px 4px;
+  box-shadow: inset 0 0 0 4px var(--app-card), inset 0 0 0 5px var(--app-line);
+}
+
+/* हल्की सूचना: हर थीम में साफ़ पहचानी जाए */
+html:is([data-box="soft"], [data-box="bubble"]) .app-detail [data-part="note"] {
+  border-radius: 16px;
+}
+html:is([data-box="slat"], [data-box="arch"], [data-box="ruled"]) .app-detail [data-part="note"] {
+  border-width: 0 0 0 5px;
+  border-style: solid;
+  border-radius: 0;
+}
+
+/* ================= शीर्षक ================= */
+html[data-title="rule"] main :is([data-part="title"], [data-part="heading"]):not(.bg-ink *, [data-universe] *) {
+  color: var(--app-sun);
+}
+html[data-title="rule"] .app-detail h2[data-part="heading"] {
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--app-sun);
+}
+html[data-title="center"] .app-detail :is([data-part="title"], [data-part="heading"]) {
+  text-align: center;
+}
+@media (max-width: 767px) {
+  html[data-title="center"] .app-detail :is(div, header):has(> :is([data-part="title"], h2[data-part="heading"])) > p {
+    text-align: center;
+  }
+}
+html[data-title="sign"] main h2[data-part="heading"]:not([role="dialog"] *, [data-universe] *) {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.25rem 0.625rem;
+  border-radius: 3px;
+  background-color: var(--app-sun);
+  color: var(--app-sun-fg);
+}
+html[data-title="sign"] main h2[data-part="heading"]:not([role="dialog"] *, [data-universe] *) * {
+  border-color: currentColor;
+  background-color: transparent;
+  color: inherit;
+}
+html[data-title="sign"] .app-detail :is(h3, h4)[data-part="heading"] {
+  color: var(--app-sun);
+}
+html[data-title="huge"] main h2[data-part="heading"]:not([data-universe] *) {
+  overflow: visible;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: normal;
+}
+html[data-title="dash"] .app-detail h2[data-part="heading"] {
+  padding-bottom: 0.375rem;
+  border-bottom: 2px dashed var(--app-line);
+}
+
+/* ================= बटन और खाने ================= */
+html[data-button="square"] .app-detail :is([data-part="action"], [data-part="button"], [data-part="chip"], [data-part="field"]) {
+  border-radius: 0;
+}
+html[data-button="pill"] .app-detail :is([data-part="action"], [data-part="button"], [data-part="chip"], [data-part="field"]:not(textarea)) {
+  border-radius: 999px;
+}
+html[data-button="pill"] .app-detail :is([data-part="action"], [data-part="button"]):has(> :is(div, p)) {
+  border-radius: 20px;
+}
+html[data-button="line"] .app-detail [data-part="button"] {
+  border-width: 0 0 2px;
+  border-radius: 0;
+  border-color: var(--app-sun);
+  background-color: transparent;
+}
+html[data-button="line"] .app-detail :is([data-part="action"], [data-part="chip"]) {
+  border-radius: 4px;
+}
+html[data-button="line"] .app-detail [data-part="field"] {
+  border-width: 0 0 2px;
+  border-radius: 0;
+}
+html[data-button="key"] :is(main, [role="dialog"]) :is([data-part="action"], [data-part="button"], [data-part="chip"]):not([data-universe] *) {
+  border-radius: 4px;
+  border-bottom: 4px solid color-mix(in srgb, var(--app-line) 60%, #000);
+}
+html[data-button="key"] .app-detail [data-part="field"] {
+  border-radius: 4px;
+}
+html[data-button="round"] .app-detail :is([data-part="action"], [data-part="button"], [data-part="field"]) {
+  border-radius: min(var(--look-radius), 12px);
+}
+
+/* छूने वाले खाने: कोने डिब्बे जैसे, गोली जैसे कभी नहीं */
+html:is([data-button="square"], [data-button="line"]) .app-detail [data-part="option"] {
+  border-radius: 0;
+}
+html:is([data-button="round"], [data-button="key"]) .app-detail [data-part="option"] {
+  border-radius: min(var(--look-radius), 12px);
+}
+html[data-button="pill"] .app-detail [data-part="option"] {
+  border-radius: 14px;
+}
+
+/* ================= अंदर के टैब ================= */
+html[data-look="studio"] .app-detail [data-part="tabs"] {
+  border-color: var(--app-line);
+  background-color: var(--app-tint);
+  background-image: none;
+}
+html:is([data-tabs="join"], [data-tabs="under"]) .app-detail :is([data-part="tabs"], [data-part="tab"], [data-part="tab"] > span[aria-hidden]) {
+  border-radius: 0;
+}
+html[data-tabs="join"] .app-detail [data-part="tabs"] {
+  gap: 0;
+}
+html[data-tabs="join"] .app-detail [data-part="tab"] {
+  margin: 0 -1px -1px 0;
+  border: 1px solid var(--app-line);
+}
+html[data-tabs="under"] .app-detail [data-part="tabs"] {
+  border-width: 0 0 1px;
+  background-color: transparent;
+}
+html[data-tabs="under"] .app-detail [data-part="tab"] {
+  border-width: 0 0 3px;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--app-text);
+}
+html[data-tabs="under"] .app-detail [data-part="tab"]:is([aria-selected="true"], [aria-pressed="true"]) {
+  border-bottom-color: var(--app-sun);
+  color: var(--app-text);
+}
+html[data-tabs="under"] .app-detail [data-part="tab"] > span[aria-hidden="true"][class*="absolute"] {
+  background: transparent;
+}
+html[data-tabs="pill"] .app-detail :is([data-part="tabs"], [data-part="tab"], [data-part="tab"] > span[aria-hidden]) {
+  border-radius: 999px;
+}
+html[data-tabs="pill"] .app-detail [data-part="tabs"].flex-wrap {
+  border-radius: 24px;
+}
+
+/* नए पन्नों की विकल्प पट्टी (Pills) */
+html[data-tabs="pill"] [data-pills],
+html[data-tabs="pill"] [data-pills] button {
+  border-radius: 999px;
+}
+html[data-tabs="under"] [data-pills=""] {
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+html[data-tabs="under"] [data-pills=""] button {
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+}
+html[data-tabs="under"] [data-pills=""] button[aria-pressed="true"] {
+  background: transparent;
+  color: var(--app-text);
+  border-bottom-color: var(--app-sun);
+}
+
+/* ================= छोटे निशान ================= */
+html:is([data-button="square"], [data-button="line"]) .app-detail [data-part="badge"] {
+  border-radius: 0;
+}
+html[data-button="key"] .app-detail [data-part="badge"] {
+  border-radius: 2px;
+}
+html[data-button="pill"] .app-detail [data-part="badge"] {
+  border-radius: 999px;
+}

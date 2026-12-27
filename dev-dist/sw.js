@@ -76,7 +76,7 @@ define(['./workbox-93b12fef'], (function (workbox) { 'use strict';
 	  request,
 	  url,
 	  sameOrigin
-	}) => sameOrigin && request.mode === "navigate" && !/^\/(api|ephemeris|mediapipe|policy)/.test(url.pathname), async ({
+	}) => sameOrigin && request.mode === "navigate" && !/^\/(api|mediapipe|policy)/.test(url.pathname), async ({
 	  request
 	}) => {
 	  const saved = () => caches.match("/index.html", {

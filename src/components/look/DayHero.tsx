@@ -9,10 +9,11 @@ import type { Look } from '../../themes';
 import { useSay } from '../app/kit';
 import { CELLS, type ResultRow } from './groups';
 import { LOOK_RING, RingTile } from './parts';
+import { Board, Chat, Mosaic, Ticket, Window } from './heroes';
 
 export interface Head { state: string; color: string; word: string; text: string }
-export const HERO_HOMES = ['boxes', 'orb', 'line', 'leaf', 'story'];
-export const hasHero = (look: Look | null): boolean => look !== null && HERO_HOMES.includes(look.home);
+/** चक्र और तारों वाला पन्ना LookToday में है, बाकी सब यहाँ */
+export const hasHero = (look: Look | null): boolean => look !== null && look.home !== 'wheel' && look.home !== 'stars';
 
 /** अभी (या उस दिन) का सीधा जवाब */
 export function useHead(panchang: PanchangData, minute: number | null): Head {
@@ -67,14 +68,11 @@ export const DayHero: React.FC<HeroProps> = (p) => {
   const till = (m?: number | null) => (m ? num(say(`${clockWord(m, false)} तक`, `until ${clockWord(m, true)}`)) : '');
   const moon = Math.round(panchang.moonIllumination);
   const props = { ...p, day, good, rahu, horas, hora, night, limb, till, moon, part, times };
-  if (look.home === 'boxes') return <Boxes {...props} />;
-  if (look.home === 'orb') return <Orb {...props} />;
-  if (look.home === 'line') return <Line {...props} />;
-  if (look.home === 'leaf') return <Leaf {...props} />;
-  return <Story {...props} />;
+  const Home = HOMES[look.home as keyof typeof HOMES];
+  return <Home {...props} />;
 };
 
-type Inner = HeroProps & {
+export type Inner = HeroProps & {
   day: ReturnType<typeof dayAnswer>;
   good: Span | null;
   rahu: Span | null;
@@ -242,3 +240,6 @@ const Story: React.FC<Inner> = ({ head, when, day, good, hora, horas, limb, till
     </div>
   );
 };
+
+/** रूप का नाम और उसका कोड; नई थीम का नया पहला पन्ना यहीं जुड़ता है */
+const HOMES: Record<Exclude<Look['home'], 'wheel' | 'stars'>, React.FC<Inner>> = { boxes: Boxes, orb: Orb, line: Line, leaf: Leaf, story: Story, ticket: Ticket, board: Board, mosaic: Mosaic, chat: Chat, window: Window };

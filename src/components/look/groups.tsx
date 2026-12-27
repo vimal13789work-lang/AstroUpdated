@@ -54,6 +54,7 @@ export const Stage: React.FC<{ look: Look; fill: number | null; size?: string; c
   if (look.stage === 'strip') return <div className="border-y border-line"><Signs fill={fill} /><div className="flex min-h-[120px] flex-col items-center justify-center border-t border-line px-3 py-3 text-center">{children}</div></div>;
   if (look.stage === 'orb') return <div className={cn('mx-auto flex aspect-square w-full flex-col items-center justify-center rounded-full border-[14px] border-tint bg-sheet p-6 text-center', size)}>{children}</div>;
   if (look.stage === 'frame') return <div className="border-[3px] border-double border-sun p-1.5"><div className="flex min-h-[140px] flex-col items-center justify-center border border-line px-3 py-3 text-center">{children}</div></div>;
+  if (look.stage === 'arch') return <div className="mx-auto w-full max-w-[250px] rounded-b-md rounded-t-[50%_5.5rem] border-2 border-solid bg-sheet p-1.5"><div className="flex min-h-[150px] flex-col items-center justify-center rounded-b rounded-t-[50%_5rem] border border-line px-3 pb-3 pt-8 text-center">{children}</div></div>;
   if (look.stage === 'poster') return <div className="flex min-h-[210px] flex-col items-center justify-center rounded-2xl p-5 text-center [--color-dim:currentColor] [--color-go-lit:currentColor] [--color-stop-lit:currentColor] [--color-sun:currentColor]" style={{ backgroundColor: 'var(--story-1)', color: 'var(--story-1-fg)' }}>{children}</div>;
   return <ZodiacWheel className={size} fill={fill}>{children}</ZodiacWheel>;
 };
@@ -77,6 +78,22 @@ export const Tiles: React.FC<{ look: Look; items: Tile[]; onPick: (id: string) =
       return <div className={cn(CELLS, items.length === 1 ? 'grid-cols-1' : 'grid-cols-2 md:grid-cols-3', 'bg-sheet text-text')}>{items.map((x, i) => { const { key, ...p } = press(x); return <button key={key} {...p} className={cn('flex min-h-[48px] items-center gap-2.5 px-2.5 py-1.5 text-left text-base leading-tight', odd && i === items.length - 1 && 'max-md:col-span-2', ring)}><span className="text-sun">{x.icon}</span>{words(x)}</button>; })}</div>;
     case 'poster':
       return <div className="grid grid-cols-2 gap-2 md:grid-cols-3">{items.map((x, i) => { const { key, ...p } = press(x); const n = [1, 2, 4, 3, 5][i % 5]; return <button key={key} {...p} style={{ backgroundColor: `var(--story-${n})`, color: `var(--story-${n}-fg)` }} className={cn('flex min-h-[92px] flex-col justify-between gap-2 rounded-2xl p-3 text-left text-lg font-bold leading-tight', odd && i === items.length - 1 && 'max-md:col-span-2', ring)}>{x.icon}{words(x)}</button>; })}</div>;
+    case 'mosaic': {
+      // पंक्तियाँ बारी-बारी 2, 3, 2 खानों की; आख़िरी पंक्ति हमेशा पूरी भरे
+      const spans: number[] = [];
+      for (let left = items.length, row = 0; left > 0; row++) {
+        const pattern = [[4, 2], [2, 2, 2], [2, 4], [3, 3]][row % 4];
+        const take = left === 1 ? [6] : left === 2 ? [3, 3] : left === 4 && pattern.length === 3 ? [3, 3] : pattern;
+        spans.push(...take);
+        left -= take.length;
+      }
+      const skin = ['bg-solid text-solid-fg', 'bg-tint text-text', 'bg-sheet text-text', 'bg-sheet text-text', 'bg-text text-page', 'bg-tint text-text', 'bg-sheet text-text'];
+      return <div className="grid grid-cols-6 gap-2">{items.map((x, i) => { const { key, ...p } = press(x); return <button key={key} {...p} style={{ gridColumn: `span ${spans[i]}` }} className={cn('flex min-h-[88px] flex-col items-start justify-between gap-2 rounded-[20px] p-3 text-left text-base font-semibold leading-tight', ring, skin[i % 7])}>{x.icon}{words(x)}</button>; })}</div>;
+    }
+    case 'chip':
+      return <div className="flex flex-wrap gap-2">{items.map((x) => { const { key, ...p } = press(x); return <button key={key} {...p} className={cn('inline-flex min-h-[46px] items-center gap-2 rounded-[18px] rounded-br-[4px] border border-line bg-tint px-3.5 text-left text-base font-medium leading-tight text-text [&_svg]:h-5 [&_svg]:w-5 [&_svg]:text-sun', ring)}>{x.icon}{words(x)}</button>; })}</div>;
+    case 'arch':
+      return <div className={cn('grid gap-2', items.length === 1 ? 'mx-auto max-w-[160px] grid-cols-1' : items.length === 2 || items.length === 4 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-3 md:grid-cols-5')}>{items.map((x) => { const { key, ...p } = press(x); return <button key={key} {...p} className={cn('flex min-h-[104px] flex-col items-center justify-end gap-1.5 rounded-b-md rounded-t-[50%_2.6rem] border border-line bg-sheet px-1.5 pb-2.5 pt-5 text-center text-[0.9375rem] font-medium leading-tight text-text [&_svg]:text-sun', ring)}>{x.icon}{words(x)}</button>; })}</div>;
     default:
       return null;
   }
