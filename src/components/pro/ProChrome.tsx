@@ -19,7 +19,7 @@ type Go = (patch: Partial<AppRouteState>) => void;
 const RING = 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun';
 const ICON_BTN = cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-full', RING);
 
-/** पंचांग, साधना और विद्याएँ "और" के अंदर हैं */
+/** पंचांग, साधना और बाकी पन्ने "विद्याएँ" के अंदर हैं */
 export const dockTabOf = (tab: WorkspaceTabId): WorkspaceTabId | null =>
   tab === 'time' || tab === 'rashi' ? 'home' : tab === 'pooja' || tab === 'sadhana' || tab === 'panchang' || tab === 'transits' || tab === 'mann' || tab === 'jyotish' ? 'bhavishya' : tab === 'settings' ? null : tab;
 
@@ -28,7 +28,7 @@ export const DOCK: { id: WorkspaceTabId; hi: string; en: string; icon: React.Rea
   { id: 'universe', hi: 'Universe', en: 'Universe', icon: <><circle cx="12" cy="12" r="4.200" /><path d="M4.500 16.500C1 14.500 1.500 11 7 8.200M19.500 7.500c3.500 2 3 5.500-2.500 8.300M19 3.500v2.500M17.750 4.750h2.500" /></> },
   { id: 'kundali', hi: 'कुंडली', en: 'Kundali', icon: <path d="M3.500 3.500h17v17h-17zM12 3.500L20.500 12 12 20.500 3.500 12z" /> },
   { id: 'ask', hi: 'पूछें', en: 'Ask', icon: <><path d="M20.500 11.500a8.300 8.300 0 0 1-12 7.400L3.500 20.500l1.600-4.700a8.300 8.300 0 1 1 15.400-4.300z" /><path d="M9.700 9.400a2.400 2.400 0 0 1 4.700.8c0 1.600-2.400 2-2.400 3.200M12 16h.01" /></> },
-  { id: 'bhavishya', hi: 'और', en: 'More', icon: <><rect x="3.500" y="3.500" width="7" height="7" rx="2" /><rect x="13.500" y="3.500" width="7" height="7" rx="2" /><rect x="3.500" y="13.500" width="7" height="7" rx="2" /><circle cx="17" cy="17" r="3.500" /></> },
+  { id: 'bhavishya', hi: 'विद्याएँ', en: 'Vidyas', icon: <><rect x="3.500" y="3.500" width="7" height="7" rx="2" /><rect x="13.500" y="3.500" width="7" height="7" rx="2" /><rect x="3.500" y="13.500" width="7" height="7" rx="2" /><circle cx="17" cy="17" r="3.500" /></> },
 ];
 
 /** फ़ोन पर नीचे के पाँच टैब; बड़ी स्क्रीन पर बाईं पट्टी काम करती है */
@@ -71,8 +71,8 @@ export const ProHeader: React.FC<ProHeaderProps> = ({ route, date, isToday, city
   const name = profile.isDefault ? '' : profile.name.trim();
   const title = !route.hub
     ? feature ? (isEn ? feature.en : feature.hi) : say('पन्ना', 'Page')
-    : { home: say('आज', 'Today'), panchang: say('पंचांग', 'Panchang'), kundali: name ? say(`${name} की कुंडली`, `${name}'s chart`) : say('कुंडली', 'Kundali'), ask: say('पूछें', 'Ask'), bhavishya: say('और', 'More'), sadhana: say('साधना', 'Sadhana'), universe: 'My Universe' }[route.activeTab as string] ?? '';
-  /** "और" के अंदर खुलने वाले पहले पन्नों पर भी वापस का बटन */
+    : { home: say('आज', 'Today'), panchang: say('पंचांग', 'Panchang'), kundali: name ? say(`${name} की कुंडली`, `${name}'s chart`) : say('कुंडली', 'Kundali'), ask: say('पूछें', 'Ask'), bhavishya: say('विद्याएँ', 'Vidyas'), sadhana: say('साधना', 'Sadhana'), universe: 'My Universe' }[route.activeTab as string] ?? '';
+  /** "विद्याएँ" के अंदर खुलने वाले पहले पन्नों पर भी वापस का बटन */
   const inner = !route.hub || route.activeTab === 'panchang' || route.activeTab === 'sadhana';
   const dated = DATED.has(route.activeTab) && !(route.hub && route.activeTab === 'bhavishya');
 

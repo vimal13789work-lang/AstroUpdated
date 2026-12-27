@@ -26,7 +26,7 @@ export const FeatureSearch: React.FC<{ onGo: (p: Partial<AppRouteState>) => void
   );
 };
 
-/** और: पंचांग, साधना, सारी विद्याएँ, ऐप की सेटिंग */
+/** विद्याएँ: पंचांग, साधना, सारी विद्याएँ, ऐप की सेटिंग */
 export const ProTools: React.FC<{ onGo: (p: Partial<AppRouteState>) => void }> = ({ onGo }) => {
   const { say } = useSay();
   const go = goTo(onGo);
