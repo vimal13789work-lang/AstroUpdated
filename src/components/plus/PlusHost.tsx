@@ -13,6 +13,7 @@ const YearStoryPage = lazy(() => import('./YearStoryPage').then((m) => ({ defaul
 const WorkPage = lazy(() => import('./WorkPage').then((m) => ({ default: m.WorkPage })));
 const FamilyPage = lazy(() => import('./FamilyPage').then((m) => ({ default: m.FamilyPage })));
 const MatchPage = lazy(() => import('./MatchPage').then((m) => ({ default: m.MatchPage })));
+const ReferencesPage = lazy(() => import('./ReferencesPage').then((m) => ({ default: m.ReferencesPage })));
 const AlertsPage = lazy(() => import('./AlertsPage').then((m) => ({ default: m.AlertsPage })));
 
 /** दोनों मोड के ऊपर खुलने वाले पन्ने (src/lib/plus.ts) */
@@ -83,6 +84,7 @@ export const PlusHost: React.FC<{ city: CityLocation }> = ({ city }) => {
           {id === 'family' && <FamilyPage {...props} onBirth={() => setForm(profile.isDefault ? 'mine' : 'other')} />}
           {id === 'match' && <MatchPage key={round} city={city} onClose={closePlus} onBirth={mine} />}
           {id === 'alerts' && <AlertsPage {...props} />}
+          {id === 'refs' && <ReferencesPage onClose={closePlus} />}
         </Suspense>
       </div>
       {form && <KundaliAddModal isOpen initialMode={form === 'other' || profile.isDefault ? 'single' : 'edit'} languageMode={languageMode} onClose={() => setForm(null)} hideMatchmaking />}

@@ -119,6 +119,7 @@ const ALL: Feature[] = [
   f('a-settings', 'app', 'सेटिंग', 'Settings', 'settings', { activeTab: 'settings' }),
   f('a-alerts', 'app', 'समय की सूचना', 'Alerts', 'notification alert suchna', { activeTab: 'settings', settingsSubView: 'alerts' }),
   f('a-backup', 'app', 'बैकअप', 'Backup', 'backup cloud sync export', { activeTab: 'settings', settingsSubView: 'data-pwa' }),
+  { ...plusPage('refs', 'रेफरेंस डिटेल्स', 'References', 'reference sandarbh kitab book granth source shastra'), id: 'a-refs', group: 'app' },
 ];
 
 const hidden = (x: Feature): boolean =>

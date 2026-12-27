@@ -4,7 +4,7 @@ import {
   Compass, Cat, Dices, Eclipse, FileText, Flag, Flame, Gauge, Gem, Telescope, GraduationCap, Grid3x3, Hand, HandHeart, Hash, Heart, HeartHandshake, House, KeyRound,
   LayoutDashboard, ListTree, MessageCircleQuestion, Moon, MoonStar, Music, NotebookPen, Orbit, Palette, Repeat, ScanFace, ScrollText, Settings, Share2, Sparkles, Star,
   Sun, Sunrise, Table, Target, ThumbsUp, Timer, TrendingUp, User, Users, UtensilsCrossed, Wind, CloudUpload, Bell, Brain, GitCompare, WalletCards, Scale,
-  GalleryHorizontalEnd, AlarmClockCheck, Link2, BellRing,
+  GalleryHorizontalEnd, AlarmClockCheck, Link2, BellRing, LibraryBig,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -18,7 +18,7 @@ const ICONS: Record<string, LucideIcon> = {
   'v-prashna': MessageCircleQuestion, 'v-tarot': WalletCards, 'v-shalaka': Grid3x3, 'v-ramal': Dices, 'v-chinese': Cat, 'v-dream': MoonStar, 'v-universe': Telescope, 'v-prana': Wind, 'v-guhya': Sparkles, 'v-routine': Sunrise, 'v-mind': Brain,
   's-aarti': Flame, 's-chalisa': BookOpen, 's-mantra': Music, 's-stotram': ScrollText, 's-stuti': HandHeart, 's-ashtakam': Star, 's-names': Hash, 's-suktam': BookText, 's-pooja': House, 's-katha': BookOpen, 's-granth': GraduationCap,
   's-mala': CircleDot, 's-yantra': Grid3x3, 's-daily': Sunrise, 's-sankalp': Flag, 's-anushthan': CalendarRange, 's-diary': NotebookPen,
-  'a-dashboard': LayoutDashboard, 'a-theme': Palette, 'a-settings': Settings, 'a-alerts': Bell, 'a-backup': CloudUpload,
+  'a-dashboard': LayoutDashboard, 'a-theme': Palette, 'a-settings': Settings, 'a-alerts': Bell, 'a-backup': CloudUpload, 'a-refs': LibraryBig,
   dash: LayoutDashboard, share: Share2, 'dasha-calendar': CalendarClock, 'dasha-tree': ListTree, 'gochar-dasha': Gauge, 'varshaphal-prashna': Repeat, love: Heart,
 };
 export const featureIcon = (id: string): LucideIcon => ICONS[id] ?? Circle;
