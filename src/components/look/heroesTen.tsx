@@ -358,7 +358,8 @@ export const Player: React.FC<Inner> = ({ head, day, minute, times, horas, panch
   const song = songs[i];
   const isLive = minute !== null && i === live;
   const done = song ? (isLive ? (minute! - song.start) / (song.end - song.start) : minute !== null && song.end <= minute ? 1 : 0) : 0;
-  const hora = song && horas.find((h) => h.start <= song.start + 1 && h.end > song.start + 1);
+  // अभी वाले हिस्से में अभी की होरा; बाकी में उस हिस्से की शुरुआत की
+  const hora = song && (isLive ? horas.find((h) => h.on) : horas.find((h) => h.start <= song.start + 1 && h.end > song.start + 1));
   const [lo, hi] = [songs[0]?.start ?? 0, songs.at(-1)?.end ?? 1];
   const BARS = 48;
   const move = (n: number) => { triggerHaptic('light'); setPick({ key, i: Math.min(songs.length - 1, Math.max(0, i + n)) }); };
