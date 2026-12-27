@@ -73,6 +73,7 @@ export const WORKSPACE_TAB_LABELS: Record<
   TrilingualText
 > = {
   home: { hi: 'आज', en: 'Today', hinglish: 'Aaj' },
+  universe: { hi: 'My Universe', en: 'My Universe', hinglish: 'My Universe' },
   panchang: { hi: 'पंचांग', en: 'Panchang', hinglish: 'Panchang' },
   kundali: { hi: 'कुंडली', en: 'Kundali', hinglish: 'Kundali' },
   observatory: { hi: '३D खगोल', en: '3D Sky', hinglish: '3D Sky' },
@@ -89,6 +90,7 @@ export const MOBILE_TAB_LABELS: Record<
   TrilingualText
 > = {
   home: { hi: 'आज', en: 'Today', hinglish: 'Aaj' },
+  universe: { hi: 'My Universe', en: 'My Universe', hinglish: 'My Universe' },
   panchang: { hi: 'पंचांग', en: 'Panchang', hinglish: 'Panchang' },
   kundali: { hi: 'कुंडली', en: 'Kundali', hinglish: 'Kundali' },
   observatory: { hi: '३D खगोल', en: '3D Sky', hinglish: '3D Sky' },

@@ -1,5 +1,6 @@
 export type WorkspaceTabId =
   | 'home'
+  | 'universe'
   | 'panchang'
   | 'kundali'
   | 'observatory'

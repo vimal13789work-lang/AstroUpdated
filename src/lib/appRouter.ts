@@ -382,6 +382,11 @@ function parseLocation(
     return state;
   }
 
+  if (root === 'universe' || root === 'my-universe') {
+    state.activeTab = 'universe';
+    return state;
+  }
+
   if (root === 'observatory' || root === '3d-observatory' || root === 'orrery') {
     state.activeTab = 'observatory';
     return state;
@@ -436,7 +441,7 @@ function parseLocation(
 
 type RoutePatch = Partial<AppRouteState>;
 /** जिन टैबों का नया पहला पन्ना है */
-export const HUB_TABS: ReadonlySet<WorkspaceTabId> = new Set<WorkspaceTabId>(['home', 'panchang', 'kundali', 'bhavishya', 'sadhana', 'settings']);
+export const HUB_TABS: ReadonlySet<WorkspaceTabId> = new Set<WorkspaceTabId>(['home', 'universe', 'panchang', 'kundali', 'bhavishya', 'sadhana', 'settings']);
 const SUB_KEYS = ['panchangSubView', 'kundaliSubView', 'bhavishyaSubView', 'jyotishSubView', 'settingsSubView', 'bhaktiCategory', 'bhaktiEntryId', 'sadhanaMode'] as const;
 
 /** सिर्फ़ टैब बदला तो उसका पहला पन्ना; अंदर का कोई पन्ना माँगा तो वही */
@@ -468,6 +473,8 @@ export function buildPathFromRoute(
     } else {
       path = `/kundali/${KUNDALI_ID_TO_SLUG[state.kundaliSubView]}`;
     }
+  } else if (state.activeTab === 'universe') {
+    path = '/universe';
   } else if (state.activeTab === 'observatory') {
     path = '/observatory';
   } else if (state.activeTab === 'transits') {
@@ -693,6 +700,8 @@ export function getWorkspacePageTitle(
         sectionLabel: isEn ? 'Kundali' : 'कुंडली',
         subLabel: isEn ? KUNDALI_SUB_LABELS_EN[state.kundaliSubView] : KUNDALI_SUB_LABELS[state.kundaliSubView],
       };
+    case 'universe':
+      return { title: `My Universe · ${brand}`, sectionLabel: 'My Universe', subLabel: isEn ? 'The real sky' : 'असली आसमान' };
     case 'observatory':
       return {
         title: `${isEn ? '3D Vedshala · Celestial Observatory' : '३D वेधशाला · खगोल दर्शक'} · ${brand}`,

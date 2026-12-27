@@ -26,10 +26,12 @@ const SettingsWorkspace = lazy(() => import('../settings/SettingsWorkspace').the
 
 const LiveSky = lazy(() => import('../kundali/LiveOrreryTransitView').then((m) => ({ default: m.LiveOrreryTransitView })));
 
+const UniversePage = lazy(() => import('../universe/UniversePage').then((m) => ({ default: m.UniversePage })));
+
 const SkyHome = lazy(() => import('../sky/SkyHome').then((m) => ({ default: m.SkyHome })));
 
 const STORAGE_SIMPLE_RASHI_KEY = 'astropi_simple_rashi_v1';
-const SCREENS = ['today', 'ask', 'me', 'time', 'sky', 'rashi', 'settings', 'theme', 'general', 'alerts', 'data-pwa'] as const;
+const SCREENS = ['today', 'universe', 'ask', 'me', 'time', 'sky', 'rashi', 'settings', 'theme', 'general', 'alerts', 'data-pwa'] as const;
 type Screen = (typeof SCREENS)[number];
 
 const readScreen = (): Screen => SCREENS.find((s) => s === window.location.hash.slice(1)) ?? 'today';
@@ -131,16 +133,17 @@ export const SimpleApp: React.FC<{
   const openSetting = (view: SettingsSubViewId) => (view === 'homepage' ? onPro({ activeTab: 'settings', settingsSubView: view }) : go(view));
   const tabs = [
     { id: 'today' as const, label: say('आज', 'Today'), icon: <><circle cx="12" cy="12" r="4.5" /><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400" /></> },
+    { id: 'universe' as const, label: 'Universe', icon: <><circle cx="12" cy="12" r="4.200" /><path d="M4.500 16.500C1 14.500 1.500 11 7 8.200M19.500 7.500c3.500 2 3 5.500-2.500 8.300M19 3.500v2.500M17.750 4.750h2.500" /></> },
     { id: 'ask' as const, label: say('पूछें', 'Ask'), icon: <><path d="M20.500 11.500a8.300 8.300 0 0 1-12 7.400L3.500 20.500l1.600-4.700a8.300 8.300 0 1 1 15.400-4.300z" /><path d="M9.700 9.400a2.400 2.400 0 0 1 4.700.8c0 1.600-2.400 2-2.400 3.200M12 16h.01" /></> },
     { id: 'me' as const, label: say('मैं', 'Me'), icon: <><circle cx="12" cy="8" r="4" /><path d="M4.500 20.500c.8-4 3.800-6 7.500-6s6.700 2 7.500 6" /></> },
   ];
-  const inTabs = !first && (screen === 'today' || screen === 'ask' || screen === 'me');
+  const inTabs = !first && (screen === 'today' || screen === 'universe' || screen === 'ask' || screen === 'me');
 
   // टैब पर बाएँ-दाएँ स्वाइप = अगला-पिछला टैब; अंदर के पन्ने पर दाएँ स्वाइप = वापस
   const page = useRef<HTMLElement>(null);
   const at = tabs.findIndex((t) => t.id === screen);
   const side = (i: number) => (tabs[i] ? { label: tabs[i].label, go: () => go(tabs[i].id) } : null);
-  useSwipe(page, first || screen === 'time' || screen === 'sky' ? null : inTabs ? { next: side(at + 1), prev: side(at - 1) } : { prev: { label: say('वापस', 'Back'), go: back } });
+  useSwipe(page, first || screen === 'time' || screen === 'sky' || screen === 'universe' ? null : inTabs ? { next: side(at + 1), prev: side(at - 1) } : { prev: { label: say('वापस', 'Back'), go: back } });
 
   const openSky = () => {
     setSkyDate(new Date());
@@ -173,6 +176,12 @@ export const SimpleApp: React.FC<{
     );
   else if (screen === 'today' && goldLook) body = <GoldToday now={now} city={city} moonRashi={moonRashi} onCity={() => setCitySheet(true)} onSettings={() => go('settings')} onTime={() => go('time')} onAsk={() => go('ask')} onSky={openSky} />;
   else if (screen === 'today') body = <SimpleToday now={now} city={city} moonRashi={moonRashi} onCity={() => setCitySheet(true)} onSettings={() => go('settings')} onTime={() => go('time')} onAsk={() => go('ask')} onSky={openSky} onOpenAdvanced={() => onPro()} />;
+  else if (screen === 'universe')
+    body = (
+      <Suspense fallback={<WorkspaceLoadingFallback />}>
+        <UniversePage city={city} moonRashi={moonRashi} onAddBirth={() => setBirthForm(true)} />
+      </Suspense>
+    );
   else if (screen === 'sky')
     body = (
       <div data-simple-sky className="app-detail">
@@ -205,7 +214,7 @@ export const SimpleApp: React.FC<{
   const plainPage = screen === 'settings' || screen === 'theme' || screen === 'general' || screen === 'alerts' || screen === 'data-pwa';
   return (
     <div className={cn('min-h-[100dvh]', plainPage ? 'bg-canvas' : 'bg-page')}>
-      <main ref={page} className={cn('mx-auto w-full', screen === 'sky' ? 'max-w-[1100px]' : 'max-w-[640px]', !plainPage && 'min-h-[100dvh] bg-page', inTabs && 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]')}>{body}</main>
+      <main ref={page} className={cn('mx-auto w-full', screen === 'sky' || screen === 'universe' ? 'max-w-[1100px]' : 'max-w-[640px]', !plainPage && 'min-h-[100dvh] bg-page', inTabs && 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]')}>{body}</main>
       {inTabs && <Dock items={tabs} current={screen as (typeof tabs)[number]['id']} onTab={go} className="mx-auto max-w-[640px]" />}
       <CitySheet open={citySheet} onClose={() => setCitySheet(false)} city={city} onPick={onCity} />
       <KundaliAddModal isOpen={birthForm} initialMode={profile.isDefault ? 'single' : 'edit'} languageMode={languageMode} onClose={() => setBirthForm(false)} onTimeUnknown={() => go('rashi')} hideMatchmaking />

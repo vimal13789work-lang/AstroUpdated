@@ -36,7 +36,7 @@ export const ProTools: React.FC<{ date: Date; city: CityLocation; onGo: (p: Part
     { title: say('कुंडली से', 'From your chart'), items: useTiles('from-chart'), color: 'border-line bg-sheet text-text' },
     { title: say('फ़ोटो से', 'From a photo'), items: useTiles('from-photo'), color: 'border-line bg-sheet text-text', photo: true },
     { title: say('सवाल पूछें', 'Ask a question'), items: useTiles('ask'), color: 'border-line bg-sheet text-text' },
-    { title: say('देखें और सीखें', 'See and learn'), items: useTiles('explore').filter((t) => t.id !== 'v-3d'), color: 'border-line bg-sheet text-text' },
+    { title: say('देखें और सीखें', 'See and learn'), items: useTiles('explore').filter((t) => t.id !== 'v-3d' && t.id !== 'v-universe'), color: 'border-line bg-sheet text-text' },
   ];
   return (
     <div data-pro-tools className="flex flex-col gap-4">

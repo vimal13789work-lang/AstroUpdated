@@ -16,7 +16,7 @@ export function Dock<T extends string>({ items, current, onTab, onInk = false, c
   const swipe = useSwipeOn();
   const { goldLook } = useAppSettings();
   return (
-    <div className={cn('fixed inset-x-0 bottom-0 z-40 print:hidden', className)}>
+    <div data-dock className={cn('fixed inset-x-0 bottom-0 z-40 print:hidden', className)}>
       {hint && swipe && current && (
         <div data-swipe-hint className={cn(goldLook ? 'mb-8' : 'mb-2', 'mx-auto hidden w-[calc(100%-2.5rem)] max-w-[420px] items-center gap-3 rounded-xl border border-white/20 bg-ink py-1 pl-4 pr-1 text-white shadow-lg [@media(pointer:coarse)]:flex')}>
           <svg viewBox="0 0 48 20" className="h-5 w-12 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 4l-6 6 6 6M40 4l6 6-6 6M2 10h12M46 10H34" /><circle cx="24" cy="10" r="4" fill="currentColor" /></svg>
