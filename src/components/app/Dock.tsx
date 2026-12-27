@@ -4,6 +4,7 @@ import { doneSwipeHint, useSwipeHint, useSwipeOn } from '../../lib/gesturePrefs'
 import { triggerHaptic } from '../../lib/uxEnhancements';
 import { cn } from '../../lib/utils';
 import { useAppSettings } from '../../context/AppSettingsContext';
+import { LookTabs } from '../look/LookTabs';
 import { GoldTabs } from '../gold/GoldDock';
 import { useSay } from './kit';
 
@@ -14,7 +15,7 @@ export function Dock<T extends string>({ items, current, onTab, onInk = false, c
   const { say } = useSay();
   const hint = useSwipeHint();
   const swipe = useSwipeOn();
-  const { goldLook } = useAppSettings();
+  const { goldLook, look } = useAppSettings();
   return (
     <div data-dock className={cn('fixed inset-x-0 bottom-0 z-40 print:hidden', className)}>
       {hint && swipe && current && (
@@ -24,7 +25,7 @@ export function Dock<T extends string>({ items, current, onTab, onInk = false, c
           <button type="button" onClick={doneSwipeHint} aria-label={say('ठीक है', 'OK')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun"><X className="h-5 w-5" aria-hidden="true" /></button>
         </div>
       )}
-      {goldLook ? <GoldTabs items={items} current={current} onTab={onTab} label={say('मुख्य मेन्यू', 'Main menu')} /> : <nav aria-label={say('मुख्य मेन्यू', 'Main menu')} style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }} className={cn('grid px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]', onInk ? 'border-t border-white/20 bg-ink text-white' : 'border-t border-line bg-sheet text-text')}>
+      {look ? <LookTabs look={look} items={items} current={current} onTab={onTab} label={say('मुख्य मेन्यू', 'Main menu')} /> : goldLook ? <GoldTabs items={items} current={current} onTab={onTab} label={say('मुख्य मेन्यू', 'Main menu')} /> : <nav aria-label={say('मुख्य मेन्यू', 'Main menu')} style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }} className={cn('grid px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]', onInk ? 'border-t border-white/20 bg-ink text-white' : 'border-t border-line bg-sheet text-text')}>
         {items.map((t) => {
           const on = t.id === current;
           return (

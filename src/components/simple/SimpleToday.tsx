@@ -34,6 +34,13 @@ export function useTodayLines(moonRashi: number | null, date: Date, city: CityLo
   }, [moonRashi, dayKey, city]);
 }
 
+export const ReturningCards: React.FC<{ now: Date; city: CityLocation; onOpenAdvanced: () => void }> = ({ now, city, onOpenAdvanced }) => (
+  <>
+    {!isHidden('all-shastra') && <Suspense fallback={null}><AllShastraSlot city={city} date={now} onOpenAdvanced={onOpenAdvanced} /></Suspense>}
+    {!isHidden('day-number-color') && <Suspense fallback={null}><SimpleNumberCard today={now} /></Suspense>}
+  </>
+);
+
 export const SimpleToday: React.FC<{
   now: Date;
   city: CityLocation;
@@ -85,7 +92,7 @@ export const SimpleToday: React.FC<{
           </button>
         </div>
 
-        <SunArc from={from} to={to} bad={day.bad} good={day.good} mark={minute} night={night} badColor="#FF5C85" className="max-w-[290px]" label={`${hero.word}. ${hero.text}`}>
+        <SunArc from={from} to={to} bad={day.bad} good={day.good} mark={minute} night={night} badColor="var(--app-bad-lit, #FF5C85)" className="max-w-[290px]" label={`${hero.word}. ${hero.text}`}>
           <h1 className={cn('text-[clamp(1.9rem,10vw,2.625rem)] font-extrabold leading-[1.2]', hero.color)}>{hero.word}</h1>
           <p className="text-[clamp(14px,4vw,1rem)] font-semibold leading-snug">{hero.text}</p>
         </SunArc>
@@ -140,8 +147,7 @@ export const SimpleToday: React.FC<{
         <YearBanner now={now} />
         <PlusShelf ids={['work', 'family', 'alerts']} />
         {/* किताब मिलते ही ये अपने आप लौट आते हैं */}
-        {!isHidden('all-shastra') && <Suspense fallback={null}><AllShastraSlot city={city} date={now} onOpenAdvanced={onOpenAdvanced} /></Suspense>}
-        {!isHidden('day-number-color') && <Suspense fallback={null}><SimpleNumberCard today={now} /></Suspense>}
+        <ReturningCards now={now} city={city} onOpenAdvanced={onOpenAdvanced} />
 
         <button type="button" onClick={onAsk} className="flex min-h-[56px] items-center justify-between rounded-xl bg-sun px-4 text-left text-lg font-bold text-sun-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-solid">
           {say('मन में सवाल है? अभी पूछें', 'Have a question? Ask now')}

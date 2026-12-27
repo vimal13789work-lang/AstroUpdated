@@ -4,6 +4,7 @@ import { clock, clockWord, dayTimes, isMainTime, lengthWord, type DayTime, type 
 import { remind } from '../../lib/remind';
 import type { PanchangData } from '../../lib/vedicPanchang';
 import { cn } from '../../lib/utils';
+import { useLook } from '../look/parts';
 import { BigButton, BottomSheet, useSay } from './kit';
 import { AvoidMark, TimeRow } from './TimeRow';
 
@@ -34,6 +35,7 @@ export const DayTimes: React.FC<{
   full?: boolean;
 }> = ({ panchang, date, minute, title, aside, onAll, full = false }) => {
   const { isEn, say, num } = useSay();
+  const slim = useLook() !== null;
   const [openId, setOpenId] = useState<string | null>(null);
   const times = useMemo(() => dayTimes(panchang), [panchang]);
   const main = times.filter(isMainTime);
@@ -73,10 +75,10 @@ export const DayTimes: React.FC<{
         <h2 className="text-xl font-bold leading-snug">{title}</h2>
         {aside}
       </header>}
-      <div className="grid grid-cols-[45%_1fr] border-b border-line bg-tint text-base font-semibold leading-snug">
+      {slim ? title && <p className="border-b border-line px-3 py-1.5 text-[0.9375rem] text-dim">{num(`${say('सूर्योदय', 'Sunrise')} ${clock(panchang.sunriseMinutes)}, ${say('सूर्यास्त', 'Sunset')} ${clock(panchang.sunsetMinutes)}`)}</p> : <div className="grid grid-cols-[45%_1fr] border-b border-line bg-tint text-base font-semibold leading-snug">
         <span className="flex min-h-[46px] items-center gap-1.5 border-r border-line pl-3 pr-1"><Sunrise className="h-5 w-5 shrink-0" aria-hidden="true" />{num(`${say('उदय', 'Rise')} ${clock(panchang.sunriseMinutes)}`)}</span>
         <span className="flex min-h-[46px] items-center gap-2 px-2.5"><Sunset className="h-5 w-5 shrink-0" aria-hidden="true" />{num(`${say('सूर्यास्त', 'Sunset')} ${clock(panchang.sunsetMinutes)}`)}</span>
-      </div>
+      </div>}
 
       <ul className="divide-y divide-line">
         {[...top, ...rest].map((t) => {

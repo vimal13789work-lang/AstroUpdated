@@ -17,7 +17,7 @@ export function useKundaliTheme(): KundaliTheme | null {
 
 /** थीम के रंग पूरी साइट पर लगाता है; खुद कुछ नहीं दिखाता */
 export const ThemeEngine: React.FC = () => {
-  const { autoTheme, accentPalette, isDarkMode, highContrast, goldLook } = useAppSettings();
+  const { autoTheme, accentPalette, isDarkMode, highContrast, goldLook, look } = useAppSettings();
   const theme = useKundaliTheme();
   const auto = autoTheme ? theme : null;
 
@@ -42,6 +42,21 @@ export const ThemeEngine: React.FC = () => {
       for (const b of bars) b.m.content = b.old;
     };
   }, [goldLook]);
+
+  // src/themes की थीम: आकार, खाली जगह और अक्षर index.css में html[data-look="studio"] से
+  useLayoutEffect(() => {
+    if (!look) return;
+    const root = document.documentElement;
+    const bars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => ({ m, old: m.content }));
+    Object.assign(root.dataset, { look: 'studio', head: look.heading, space: look.space });
+    for (const b of bars) b.m.content = look.colors.page;
+    return () => {
+      delete root.dataset.look;
+      delete root.dataset.head;
+      delete root.dataset.space;
+      for (const b of bars) b.m.content = b.old;
+    };
+  }, [look]);
 
   return null;
 };

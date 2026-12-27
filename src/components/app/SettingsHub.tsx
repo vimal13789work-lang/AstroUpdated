@@ -29,7 +29,7 @@ export interface SettingsHubProps {
 /** सेटिंग का पहला पन्ना, दोनों मोड में एक ही */
 export const SettingsHub: React.FC<SettingsHubProps> = ({ mode, onMode, onBack, city, onCity, onOpen, onOpenUnverified, extra = [] }) => {
   const { isEn, say, num } = useSay();
-  const { languageMode, setLanguageMode, accentPalette, autoTheme } = useAppSettings();
+  const { languageMode, setLanguageMode, accentPalette, autoTheme, look } = useAppSettings();
   const { profile, savedProfiles, activeProfileId, selectFamilyProfile } = useUserProfile();
   const [sheet, setSheet] = useState<'city' | 'language' | 'people' | null>(null);
   const [birthForm, setBirthForm] = useState<'single' | 'edit' | null>(null);
@@ -37,7 +37,7 @@ export const SettingsHub: React.FC<SettingsHubProps> = ({ mode, onMode, onBack, 
   const swipe = useSwipeOn();
 
   const palette = ACCENT_PALETTES.find((p) => p.id === accentPalette);
-  const themeName = autoTheme && !profile.isDefault ? say('कुंडली से', 'From chart') : isEn ? palette?.labelEn : palette?.labelHi;
+  const themeName = look ? (isEn ? look.en : look.hi) : autoTheme && !profile.isDefault ? say('कुंडली से', 'From chart') : isEn ? palette?.labelEn : palette?.labelHi;
   const modes = [
     { id: 'simple', title: say('सरल', 'Simple'), text: say('सिर्फ़ आख़िरी नतीजा।', 'Only the final result.') },
     { id: 'pro', title: say('प्रो', 'Pro'), text: say('नतीजा, वजह और ग्रंथ। सारी विद्याएँ।', 'Result, reason and source. Every vidya.') },

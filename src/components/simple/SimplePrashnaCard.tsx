@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Briefcase, CircleHelp, Coins, Heart, HeartPulse, Plane, type LucideIcon } from 'lucide-react';
+import { ZodiacWheel } from '../look/parts';
 import { LotusMark } from '../gold/art';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import type { CityLocation } from '../../data/indianCities';
@@ -65,7 +66,7 @@ const TOPIC_ICON: Partial<Record<PrashnaTopicId, LucideIcon>> = { career: Briefc
 
 /** प्रश्न कुंडली: विषय छूते ही उसी पल के ग्रहों से जवाब; अगला लग्न आने तक वही जवाब रहता है। इंजन एडवांस मोड वाला ही है। */
 export const SimplePrashnaCard: React.FC<{ city: CityLocation }> = ({ city }) => {
-  const { languageMode, numeralStyle, goldLook } = useAppSettings();
+  const { languageMode, numeralStyle, goldLook, look } = useAppSettings();
   const isEn = languageMode === 'en';
   const fmt = (v: string | number) => formatDigits(v, numeralStyle);
   const [{ answers, open }, setState] = useState(() => restore(city));
@@ -113,14 +114,24 @@ export const SimplePrashnaCard: React.FC<{ city: CityLocation }> = ({ city }) =>
             type="button"
             aria-pressed={open === t.id}
             onClick={() => onTopic(t.id)}
-            className={`${goldLook ? 'flex min-h-[104px] flex-col items-center justify-center gap-2' : 'min-h-[52px]'} rounded-xl px-1 text-[1.0625rem] font-semibold leading-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun ${open === t.id ? 'bg-solid text-solid-fg' : 'border border-line bg-sheet text-text'}`}
+            className={`${look ? 'flex min-h-[76px] flex-col items-center justify-center gap-1.5' : goldLook ? 'flex min-h-[104px] flex-col items-center justify-center gap-2' : 'min-h-[52px]'} rounded-xl px-1 text-[1.0625rem] font-semibold leading-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun ${open === t.id ? 'bg-solid text-solid-fg' : 'border border-line bg-sheet text-text'}`}
           >
-            {goldLook && React.createElement(TOPIC_ICON[t.id] ?? CircleHelp, { className: 'h-8 w-8', strokeWidth: 1.5, 'aria-hidden': true })}
+            {(goldLook || look) && React.createElement(TOPIC_ICON[t.id] ?? CircleHelp, { className: look ? `h-6 w-6 ${open === t.id ? '' : 'text-sun'}` : 'h-8 w-8', strokeWidth: 1.5, 'aria-hidden': true })}
             {isEn ? t.en : t.hi}
           </button>
         ))}
       </div>
-      {answer && reading && plain && choice && (
+      {look && answer && reading && plain && choice && (
+        <div aria-live="polite" data-answer={choiceOf(reading.verdictLevel)} className={expired ? 'opacity-60' : ''}>
+          <ZodiacWheel className="max-w-[300px]" fill={reading.prashnaKundali.lagnaRashiIndex}>
+            <p className="text-[0.9375rem] leading-snug text-dim">{EASY_PRASHNA_TOPICS.find((t) => t.id === reading.topic.id)?.[isEn ? 'en' : 'hi']}</p>
+            <p className={`look-serif whitespace-nowrap font-semibold leading-[1.3] ${choice.hi.length > 5 ? 'text-[1.75rem]' : 'text-[2.625rem]'} ${choice === CHOICES.yes ? 'text-go-lit' : choice === CHOICES.no ? 'text-stop-lit' : 'text-sun'}`}>{isEn ? choice.en : choice.hi}</p>
+          </ZodiacWheel>
+          <p className="mt-2 text-center text-lg font-semibold leading-snug">{fmt(isEn ? plain.meaningEn : plain.meaningHi)}</p>
+          {speed && <p className="mt-0.5 text-center text-base leading-snug text-dim">{speed}</p>}
+        </div>
+      )}
+      {!look && answer && reading && plain && choice && (
         <div aria-live="polite" data-answer={choiceOf(reading.verdictLevel)} className={`flex min-h-[180px] flex-col justify-end rounded-2xl px-6 pb-6 pt-5 ${choice.color} ${expired ? 'opacity-60' : ''}`}>
           <p className="text-[clamp(2.75rem,15vw,4.5rem)] font-extrabold leading-[1.3]" style={{ fontStretch: '120%' }}>{isEn ? choice.en : choice.hi}</p>
           <p className="text-[1.375rem] font-semibold leading-snug">{fmt(isEn ? plain.meaningEn : plain.meaningHi)}</p>
@@ -128,7 +139,7 @@ export const SimplePrashnaCard: React.FC<{ city: CityLocation }> = ({ city }) =>
         </div>
       )}
       {answer && reading && (
-        <p data-prashna-validity className="text-base leading-snug text-text">
+        <p data-prashna-validity className={`text-base leading-snug ${look ? 'text-center text-dim' : 'text-text'}`}>
           {expired
             ? isEn ? 'This answer is over. Tap the topic to ask again.' : 'इस जवाब का समय निकल गया। दोबारा पूछने के लिए विषय छुएँ।'
             : isEn ? `The answer stays the same until ${untilText}.` : fmt(`${untilText} तक यही जवाब रहेगा।`)}

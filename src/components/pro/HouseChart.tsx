@@ -3,6 +3,7 @@ import type { PlanetKey } from '../../lib/vedicKundali';
 import { PLANET_SHORT_EN } from '../kundali/KundaliChartVisuals';
 import { DEG_RATIO, LAGNA_LABEL, layoutPlanets, NORTH, wholeDegree } from '../../lib/chartLayout';
 import { useSay } from '../app/kit';
+import { useLook } from '../look/parts';
 
 export interface ChartPlanet { key: PlanetKey; shortHi: string; retro: boolean; /** राशि में अंश, 0 से 30 */ degree: number }
 /** houses[0] = पहला भाव */
@@ -11,6 +12,7 @@ export interface ChartHouse { rashiNumber: number; planets: ChartPlanet[] }
 /** उत्तर भारतीय चक्र; हर भाव छूने लायक */
 export const HouseChart: React.FC<{ houses: ChartHouse[]; active: number; onPick: (house: number) => void; label: string; lagnaDegree?: number }> = ({ houses, active, onPick, label, lagnaDegree }) => {
   const { isEn, num } = useSay();
+  const look = useLook() !== null;
   return (
     <svg data-house-chart viewBox="-1 -1 102 102" className="mx-auto block w-full max-w-[360px]" role="group" aria-label={label}>
       {NORTH.map((shape, i) => {
@@ -34,8 +36,8 @@ export const HouseChart: React.FC<{ houses: ChartHouse[]; active: number; onPick
             }}
             className="cursor-pointer outline-none [&:focus-visible>path]:stroke-[1.8]"
           >
-            <path d={d} fill={on ? 'var(--app-sun)' : 'var(--app-card)'} stroke="var(--app-text)" strokeWidth="0.8" strokeLinejoin="round" />
-            <g fill={on ? 'var(--app-sun-fg)' : 'var(--app-text)'} textAnchor="middle">
+            <path d={d} fill={on ? (look ? 'color-mix(in srgb, var(--app-sun) 18%, var(--app-card))' : 'var(--app-sun)') : 'var(--app-card)'} stroke={look ? 'var(--app-sun)' : 'var(--app-text)'} strokeWidth={look ? 0.55 : 0.8} strokeLinejoin="round" />
+            <g fill={on && !look ? 'var(--app-sun-fg)' : 'var(--app-text)'} textAnchor="middle">
               {i === 0 && lagnaDegree !== undefined && (
                 <text x={LAGNA_LABEL[0]} y={LAGNA_LABEL[1] + 1.3} fontSize="4.2" fontWeight="600">{isEn ? 'Asc' : 'लग्न'} {num(wholeDegree(lagnaDegree))}</text>
               )}

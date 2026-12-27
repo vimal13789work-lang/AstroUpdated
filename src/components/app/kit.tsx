@@ -75,12 +75,23 @@ const TONE_WORD: Record<RuleTone, readonly [string, string, string]> = {
 };
 export const ToneTag: React.FC<{ tone: RuleTone }> = ({ tone }) => {
   const { isEn } = useSay();
+  const { look } = useAppSettings();
   const [hi, en, color] = TONE_WORD[tone];
+  if (look) return <span className={cn('shrink-0 text-right text-[0.9375rem] font-semibold leading-tight', tone === 'good' ? 'text-go-lit' : tone === 'care' ? 'text-stop-lit' : 'text-dim')}>{isEn ? en : hi}</span>;
   return <span className={cn('shrink-0 min-w-[68px] rounded-md px-2.5 py-1 text-center text-[0.9375rem] leading-tight font-bold', color)}>{isEn ? en : hi}</span>;
 };
 
 /** बड़े बटनों की जाली: विद्याएँ, कैलेंडर, पाठ */
-export const TileGrid: React.FC<{ items: { id: string; label: string; note?: string }[]; onPick: (id: string) => void; color?: string; cols?: 2 | 3 }> = ({ items, onPick, color = 'border-line bg-sheet text-text', cols = 3 }) => (
+export const TileGrid: React.FC<{ items: { id: string; label: string; note?: string }[]; onPick: (id: string) => void; color?: string; cols?: 2 | 3 }> = ({ items, onPick, color = 'border-line bg-sheet text-text', cols = 3 }) => useAppSettings().look ? (
+  <div className={cn('grid gap-2', items.length === 1 ? 'grid-cols-1' : items.length === 3 && items.every((x) => x.label.length <= 7) ? 'grid-cols-3' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4')}>
+    {items.map((x) => (
+      <button key={x.id} type="button" onClick={() => onPick(x.id)} className={cn('flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-2xl border px-2.5 py-2 text-left text-base font-medium leading-tight active:scale-[0.98] transition-transform motion-reduce:transition-none', items.length % 2 === 1 && !(items.length === 3 && items.every((y) => y.label.length <= 7)) && 'max-md:last:col-span-2', color, FOCUS)}>
+        {hasFeatureIcon(x.id) && React.createElement(featureIcon(x.id), { className: 'h-[21px] w-[21px] shrink-0 text-sun', strokeWidth: 1.6, 'aria-hidden': true })}
+        <span className="min-w-0">{x.label}{x.note && <span className="block text-[0.875rem] font-normal text-dim">{x.note}</span>}</span>
+      </button>
+    ))}
+  </div>
+) : (
   <div className={cn('grid gap-2', items.length === 1 ? 'grid-cols-1' : cols === 3 ? 'grid-cols-3 md:grid-cols-4' : 'grid-cols-2 md:grid-cols-3')}>
     {items.map((x) => (
       <button key={x.id} type="button" onClick={() => onPick(x.id)} className={cn('min-h-[84px] rounded-xl border px-2 py-2.5 gap-1.5 text-base leading-tight font-semibold flex flex-col items-center justify-center text-center active:scale-[0.97] transition-transform motion-reduce:transition-none', color, FOCUS)}>
@@ -156,7 +167,7 @@ export const SunArc: React.FC<{
       <svg viewBox="0 0 350 190" className="block w-full" role="img" aria-label={label}>
         <path d={arc({ start: from, end: to })!} fill="none" stroke="#FFFFFF" strokeOpacity="0.28" strokeWidth="8" strokeLinecap="round" />
         {bad.map((s) => <path key={s.start} d={arc(s) ?? ''} fill="none" stroke={badColor} strokeWidth="8" />)}
-        {good.map((s) => <path key={s.start} d={arc(s) ?? ''} fill="none" stroke="#4FE0A2" strokeWidth="14" />)}
+        {good.map((s) => <path key={s.start} d={arc(s) ?? ''} fill="none" stroke="var(--color-go-lit)" strokeWidth="14" />)}
         {dot && <circle cx={dot[0]} cy={dot[1]} r="14" fill={night ? '#E3E8FF' : 'var(--app-sun)'} stroke="#FFFFFF" strokeWidth="4" />}
         {dot && night && <circle cx={dot[0] + 6} cy={dot[1] - 5} r="8" fill="var(--app-ink)" />}
       </svg>

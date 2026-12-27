@@ -51,7 +51,7 @@ export const SimpleTime: React.FC<{ now: Date; city: CityLocation; onBack: () =>
             );
           })}
         </div>
-        <SunArc from={panchang.sunriseMinutes} to={panchang.sunsetMinutes} bad={day.bad} good={day.good} mark={best ? (best.start + best.end) / 2 : null} badColor="#FF5C85" className="max-w-[320px]" label={best ? `${say('सबसे अच्छा समय', 'Best time')} ${range(best)}` : say('आज साफ़ अच्छा समय नहीं', 'No clear good time')}>
+        <SunArc from={panchang.sunriseMinutes} to={panchang.sunsetMinutes} bad={day.bad} good={day.good} mark={best ? (best.start + best.end) / 2 : null} badColor="var(--app-bad-lit, #FF5C85)" className="max-w-[320px]" label={best ? `${say('सबसे अच्छा समय', 'Best time')} ${range(best)}` : say('आज साफ़ अच्छा समय नहीं', 'No clear good time')}>
           {best ? (
             <>
               <p className="text-lg font-semibold">{say('सबसे अच्छा', 'Best')}</p>

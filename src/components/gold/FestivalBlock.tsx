@@ -5,11 +5,13 @@ import { clockWord } from '../../lib/simpleDay';
 import { getUpcomingVedicFestivals } from '../../lib/vedicFestivals';
 import { useSay } from '../app/kit';
 import { MONTH_NAME, SHORT_DAY } from '../simple/SimpleToday';
+import { useLook } from '../look/parts';
 import { GoldHeading, ThaliArt } from './art';
 
 /** अगला व्रत या त्योहार बड़ा, तिथि कब लगेगी और उतरेगी, फिर आने वाले चार */
 export const FestivalBlock: React.FC<{ date: Date; city: CityLocation }> = ({ date, city }) => {
   const { isEn, say, num } = useSay();
+  const look = useLook();
   const key = date.toDateString();
   const list = useMemo(() => getUpcomingVedicFestivals(date, city, 30).slice(0, 5), [key, city]); // eslint-disable-line react-hooks/exhaustive-deps
   if (list.length === 0) return null;
@@ -22,6 +24,21 @@ export const FestivalBlock: React.FC<{ date: Date; city: CityLocation }> = ({ da
     return num(`${word}, ${clockWord(local.getUTCHours() * 60 + local.getUTCMinutes(), isEn)}`);
   };
   const when = (n: number) => (n === 0 ? say('आज', 'Today') : n === 1 ? say('कल', 'Tomorrow') : num(say(`${n} दिन बाद`, `In ${n} days`)));
+  if (look)
+    return (
+      <section data-gold-festivals className="flex flex-col gap-2 text-text">
+        <GoldHeading>{say('व्रत और त्योहार', 'Fasts and festivals')}</GoldHeading>
+        <ul className="divide-y divide-line rounded-2xl border border-line bg-sheet">
+          {list.map((e, i) => (
+            <li key={e.id} className="flex items-center gap-3 px-3 py-2">
+              <span aria-hidden="true" className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg text-lg font-semibold leading-none ${i === 0 ? 'bg-solid text-solid-fg' : 'bg-tint'}`}>{num(e.dayNum)}<span className="mt-0.5 text-[0.75rem] font-medium">{SHORT_DAY[e.date.getDay()][isEn ? 1 : 0]}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-base font-semibold leading-snug">{e.titleHi}</span>{i === 0 && e.tithiSpan && <span className="block text-[0.875rem] leading-snug text-dim">{say('तिथि', 'Tithi')}: {at(e.tithiSpan.start)} {say('से', 'to')} {at(e.tithiSpan.end)}{say(' तक', '')}</span>}</span>
+              <span className="shrink-0 text-[0.9375rem] text-dim">{when(e.daysAhead)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
   return (
     <section data-gold-festivals className="flex flex-col gap-4">
       <GoldHeading>{say('व्रत और त्योहार', 'Fasts and festivals')}</GoldHeading>

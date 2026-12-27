@@ -7,6 +7,7 @@
  */
 import type { AccentPaletteId } from './uxEnhancements';
 import type { KundaliData, PlanetKey } from './vedicKundali';
+import { findLook, lookVars } from '../themes/looks';
 import { RASHI_LORD_KEY, analyzeLagnaFunctionalNature } from './advancedParashariEngine';
 
 type Pair = readonly [hi: string, en: string];
@@ -197,7 +198,7 @@ const GOLD: Record<string, string> = {
 };
 
 /** हाथ से चुने रंग; 'classic' में साइट के मूल रंग */
-const MANUAL: Record<Exclude<AccentPaletteId, 'classic' | 'gold'>, Tone[]> = {
+const MANUAL: Partial<Record<AccentPaletteId, Tone[]>> = {
   rose: [{ h: 0, c: 0.17 }, { h: 315, c: 0.12 }],
   saffron: [{ h: 45, c: 0.17 }, { h: 78, c: 0.15 }],
   emerald: [{ h: 160, c: 0.13 }, { h: 118, c: 0.15 }],
@@ -214,5 +215,8 @@ export function resolveThemeVars(input: {
   if (input.auto) return themeVars(input.auto.tones.map((p) => PLANET_THEME[p]), input.auto.vividness, input.dark, input.highContrast);
   if (input.palette === 'classic') return {};
   if (input.palette === 'gold') return goldVars(input.highContrast);
-  return themeVars(MANUAL[input.palette], 1, input.dark, input.highContrast);
+  const look = findLook(input.palette);
+  if (look) return lookVars(look, input.highContrast);
+  const tones = MANUAL[input.palette];
+  return tones ? themeVars(tones, 1, input.dark, input.highContrast) : {};
 }

@@ -2,6 +2,7 @@
 import React from 'react';
 import { AlarmClock } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { useAppSettings } from '../../context/AppSettingsContext';
 
 export type RowLook = 'good' | 'avoid' | 'neutral';
 /** रंग हर थीम में एक ही मतलब: हरा अच्छा, लाल टालें, धूसर सामान्य */
@@ -43,7 +44,8 @@ export const AvoidMark: React.FC<{ rahu?: boolean; className?: string }> = ({ ra
     </svg>
   );
 
-export const TimeRow: React.FC<{ look: RowLook; name: string; word: string; time: string; note?: string; mark?: React.ReactNode; now?: boolean; past?: boolean }> = ({ look, name, word, time, note, mark, now, past }) => (
+interface RowProps { look: RowLook; name: string; word: string; time: string; note?: string; mark?: React.ReactNode; now?: boolean; past?: boolean }
+const BlockRow: React.FC<RowProps> = ({ look, name, word, time, note, mark, now, past }) => (
   <span className="grid min-h-[68px] w-full grid-cols-[45%_1fr] items-stretch text-left">
     <span className={cn('flex min-w-0 items-center gap-1.5 border-r border-line py-2 pl-3.5 pr-2 text-white', ROW_COLOR[look])}>
       <span className="min-w-0 flex-1"><span className="block text-[1.0625rem] font-bold leading-snug">{name}</span><span className="block text-[0.9375rem] font-medium leading-snug">{word}</span></span>
@@ -56,3 +58,15 @@ export const TimeRow: React.FC<{ look: RowLook; name: string; word: string; time
     </span>
   </span>
 );
+
+const LINE: Record<RowLook, readonly [string, string]> = { good: ['bg-go-lit', 'text-go-lit'], avoid: ['bg-stop-lit', 'text-stop-lit'], neutral: ['bg-dim/50', 'text-dim'] };
+/** src/themes की थीमों में: पतली पंक्ति, बाएँ रंग की रेखा, कोई चित्र नहीं */
+const SlimRow: React.FC<RowProps> = ({ look, name, word, time, note, now, past }) => (
+  <span className={cn('flex min-h-[54px] w-full items-stretch gap-2.5 py-2 pl-3 pr-3 text-left', now && 'bg-tint', past && 'opacity-60')}>
+    <span aria-hidden="true" className={cn('w-[3px] shrink-0 rounded-sm', LINE[look][0])} />
+    <span className="min-w-0 flex-1"><strong className="block text-base font-semibold leading-snug">{name}</strong>{note && <span className="block text-[0.875rem] leading-snug text-dim">{note}</span>}</span>
+    <span className="shrink-0 text-right"><strong className="block whitespace-nowrap text-base font-semibold leading-snug tabular-nums">{time}</strong><span className={cn('block text-[0.875rem] font-medium leading-snug', LINE[look][1])}>{word}</span></span>
+  </span>
+);
+
+export const TimeRow: React.FC<RowProps> = (props) => (useAppSettings().look ? <SlimRow {...props} /> : <BlockRow {...props} />);

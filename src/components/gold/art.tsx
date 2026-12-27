@@ -1,6 +1,7 @@
 /** स्वर्ण रात थीम के अपने चित्र: सब यहीं SVG में बने हैं */
 import React, { useId } from 'react';
 import { cn } from '../../lib/utils';
+import { useAppSettings } from '../../context/AppSettingsContext';
 
 const Gold: React.FC<{ id: string }> = ({ id }) => (
   <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
@@ -17,7 +18,9 @@ const Rule: React.FC<{ flip?: boolean }> = ({ flip }) => (
     <path d="M90 7l6-5 6 5-6 5zM98 7l6-5 6 5-6 5zM106 7l6-5 6 5-6 5z" strokeWidth="1" />
   </svg>
 );
-export const GoldHeading: React.FC<{ children: React.ReactNode; hint?: string; as?: 'h1' | 'h2' }> = ({ children, hint, as: Tag = 'h2' }) => (
+export const GoldHeading: React.FC<{ children: React.ReactNode; hint?: string; as?: 'h1' | 'h2' }> = ({ children, hint, as: Tag = 'h2' }) => useAppSettings().look ? (
+  <div className="flex items-baseline justify-between gap-3 pt-1.5"><Tag className="text-xl font-semibold leading-snug text-text">{children}</Tag>{hint && <span className="text-right text-[0.9375rem] leading-snug text-dim">{hint}</span>}</div>
+) : (
   <div className="pt-3 text-center">
     <div className="flex items-center justify-center gap-3">
       <Rule />

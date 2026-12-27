@@ -65,7 +65,7 @@ export const ProSadhana: React.FC<{ onGo: (p: Partial<AppRouteState>) => void }>
                 const on = inMala >= i * 2 + 1;
                 return <circle key={i} cx={160 + 142 * Math.cos(a)} cy={160 + 142 * Math.sin(a)} r={on ? 7.5 : 6} fill={on ? 'var(--app-sun)' : 'rgba(255,255,255,0.3)'} />;
               })}
-              <circle cx="160" cy="18" r="11" fill="#FF5C85" />
+              <circle cx="160" cy="18" r="11" fill="var(--app-bad-lit, #FF5C85)" />
             </svg>
             <span aria-live="polite" className="relative block text-[6.25rem] font-extrabold leading-none" style={{ fontStretch: '110%' }}>{num(inMala)}</span>
             <span className="relative block text-xl">{num(say('108 में से', 'of 108'))}</span>

@@ -32,6 +32,8 @@ import {
 } from '../types/homepageConfig';
 import { AppLanguageMode } from '../lib/i18n';
 import { forgetOldEnginePack } from '../lib/oldEnginePack';
+import { DEFAULT_LOOK, type Look } from '../themes';
+import { findLook, type MyLookId } from '../themes/looks';
 import {
   ACCENT_PALETTE_IDS,
   type AccentPaletteId,
@@ -87,6 +89,8 @@ const STORAGE_NUMERAL_STYLE_KEY = 'ui.numeralStyle';
 const STORAGE_NARRATION_STYLE_KEY = 'ui.narrationStyle';
 const STORAGE_ACCENT_PALETTE_KEY = 'ui.accentPalette';
 const STORAGE_AUTO_THEME_KEY = 'ui.autoTheme';
+/** नई थीम सबको एक बार अपने आप मिलती है; उसके बाद जो चुनो वही रहे */
+const STORAGE_LOOK_MOVED_KEY = 'ui.lookMoved';
 const STORAGE_UI_DENSITY_KEY = 'ui.density';
 const STORAGE_READING_COMFORT_KEY = 'ui.readingComfort';
 const STORAGE_HAPTICS_KEY = 'ui.hapticsEnabled';
@@ -190,7 +194,18 @@ function loadInitialNarrationStyle(): NarrationStyleOption {
   }
 }
 
-/** पहली बार चालू; जिसने पहले से कोई रंग चुन रखा है, उसका रंग न बदले */
+function moveToDefaultLook(): void {
+  try {
+    if (localStorage.getItem(STORAGE_LOOK_MOVED_KEY) === DEFAULT_LOOK.id) return;
+    localStorage.setItem(STORAGE_LOOK_MOVED_KEY, DEFAULT_LOOK.id);
+    localStorage.setItem(STORAGE_ACCENT_PALETTE_KEY, DEFAULT_LOOK.id);
+    localStorage.setItem(STORAGE_AUTO_THEME_KEY, 'false');
+  } catch {
+    // ignore
+  }
+}
+moveToDefaultLook();
+
 function loadInitialAutoTheme(): boolean {
   try {
     const raw = localStorage.getItem(STORAGE_AUTO_THEME_KEY);
@@ -198,7 +213,7 @@ function loadInitialAutoTheme(): boolean {
   } catch {
     // ignore
   }
-  return loadInitialAccentPalette() === 'classic';
+  return false;
 }
 
 function loadInitialAccentPalette(): AccentPaletteId {
@@ -206,10 +221,11 @@ function loadInitialAccentPalette(): AccentPaletteId {
     const raw = localStorage.getItem(STORAGE_ACCENT_PALETTE_KEY);
     const known = ACCENT_PALETTE_IDS.find((id) => id === raw);
     if (known) return known;
+    if (raw && findLook(raw)) return raw as MyLookId;
   } catch {
     // ignore
   }
-  return 'classic';
+  return DEFAULT_LOOK.id;
 }
 
 function loadInitialUiDensity(): UiDensityId {
@@ -356,6 +372,8 @@ interface AppSettingsContextValue {
   autoTheme: boolean;
   /** स्वर्ण रात थीम चालू: अपना अलग रूप, हमेशा गहरा */
   goldLook: boolean;
+  /** src/themes की चुनी हुई थीम; पुरानी थीम चालू हो तो null */
+  look: Look | null;
   setAutoTheme: (on: boolean) => void;
   setAccentPalette: (palette: AccentPaletteId) => void;
   uiDensity: UiDensityId;
@@ -600,7 +618,7 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
     }
   }, [settings]);
 
-  const darkNow = themeMode === 'dark' || (accentPalette === 'gold' && !autoTheme);
+  const darkNow = themeMode === 'dark' || (!autoTheme && (accentPalette === 'gold' || findLook(accentPalette) !== null));
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', darkNow);
   }, [darkNow]);
@@ -821,6 +839,7 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
   }, [showShortcutHints]);
 
   const goldLook = accentPalette === 'gold' && !autoTheme;
+  const look = useMemo(() => (autoTheme ? null : findLook(accentPalette)), [autoTheme, accentPalette]);
 
   const setAccentPalette = useCallback((palette: AccentPaletteId) => {
     setAccentPaletteState(palette);
@@ -1191,8 +1210,9 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
       setMode,
       setOnlineManualOnly,
       themeMode,
-      isDarkMode: themeMode === 'dark' || goldLook,
+      isDarkMode: darkNow,
       goldLook,
+      look,
       setThemeMode,
       followSystemTheme,
       setFollowSystemTheme,

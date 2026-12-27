@@ -546,25 +546,25 @@ html[data-look="gold"] header.bg-ink {
   }
 }
 /* गहरी पट्टी पर चुना हुआ विकल्प सफ़ेद की जगह सुनहरा */
-html[data-look="gold"] button[aria-pressed="true"].bg-white.text-ink {
-  background-color: #e8d49a;
-  color: #1a1508;
+html[data-look] button[aria-pressed="true"].bg-white.text-ink {
+  background-color: var(--app-sun);
+  color: var(--app-sun-fg);
 }
 html[data-look="gold"] :is(h1, h2, h3) {
   font-weight: 600;
 }
 /* पुराने पन्नों के गहरे नीले और चटक ग्रेडिएंट वाले डिब्बे भी काले में */
-html[data-look="gold"] .app-detail :is(section, header, article, div)[class*="bg-gradient-to"]:not([class*="text-white"]):not([class*="h-1"]):not([class*="h-2"]):not([class*="bg-clip-text"]) {
+html[data-look] .app-detail :is(section, header, article, div)[class*="bg-gradient-to"]:not([class*="text-white"]):not([class*="h-1"]):not([class*="h-2"]):not([class*="bg-clip-text"]) {
   background-image: none;
   background-color: var(--app-card);
 }
-html[data-look="gold"] .app-detail :is(button, a, [role="tab"], label)[class*="bg-gradient-to"][class*="text-white"],
-html[data-look="gold"] .app-detail :is(button, a, span, label):is(.bg-amber-600, .bg-emerald-600, .bg-teal-600, .bg-sky-600, .bg-indigo-600, .bg-violet-600, .bg-orange-600).text-white {
-  background-color: #e8d49a;
-  color: #1a1508;
+html[data-look] .app-detail :is(button, a, [role="tab"], label)[class*="bg-gradient-to"][class*="text-white"],
+html[data-look] .app-detail :is(button, a, span, label):is(.bg-amber-600, .bg-emerald-600, .bg-teal-600, .bg-sky-600, .bg-indigo-600, .bg-violet-600, .bg-orange-600).text-white {
+  background-color: var(--app-sun);
+  color: var(--app-sun-fg);
 }
-html[data-look="gold"] .app-detail :is(button, a, [role="tab"], label)[class*="bg-gradient-to"][class*="text-white"] *,
-html[data-look="gold"] .app-detail :is(button, a, span, label):is(.bg-amber-600, .bg-emerald-600, .bg-teal-600, .bg-sky-600, .bg-indigo-600, .bg-violet-600, .bg-orange-600).text-white * {
+html[data-look] .app-detail :is(button, a, [role="tab"], label)[class*="bg-gradient-to"][class*="text-white"] *,
+html[data-look] .app-detail :is(button, a, span, label):is(.bg-amber-600, .bg-emerald-600, .bg-teal-600, .bg-sky-600, .bg-indigo-600, .bg-violet-600, .bg-orange-600).text-white * {
   color: inherit;
 }
 /* पुराने टैरो पन्ने पर भी पत्ते की नई पीठ */
@@ -577,6 +577,83 @@ html[data-look="gold"] .app-detail button.tarot-back.tarot-back * {
 }
 html[data-look="gold"] .app-detail :is(.text-rose-600, .text-emerald-600, .text-slate-500):not([class*="dark:text"]) {
   color: #d9b96c;
+}
+
+/* ------------------------------------------------------------------
+   src/themes की सारी थीमें (html[data-look="studio"]): रंग lookVars() से,
+   यहाँ सिर्फ़ आकार, अक्षर और खाली जगह। My Universe अपने रूप में रहता है।
+   ------------------------------------------------------------------ */
+@font-face {
+  font-family: 'Tiro Devanagari Hindi';
+  font-display: swap;
+  src: url(./assets/fonts/tiro/tiro-devanagari-hindi-devanagari-400-normal.woff2) format('woff2');
+  unicode-range: U+900-97F, U+200B-200D, U+25CC;
+}
+@font-face {
+  font-family: 'Tiro Devanagari Hindi';
+  font-display: swap;
+  src: url(./assets/fonts/tiro/tiro-devanagari-hindi-latin-400-normal.woff2) format('woff2');
+  unicode-range: U+0-FF, U+2000-206F;
+}
+html[data-look="studio"] {
+  --radius-md: min(6px, var(--look-radius));
+  --radius-lg: min(8px, var(--look-radius));
+  --radius-xl: max(calc(var(--look-radius) - 2px), 0px);
+  --radius-2xl: var(--look-radius);
+  --radius-3xl: var(--look-radius);
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 700;
+}
+html[data-look="studio"][data-space="tight"] {
+  --text-lg: 1.0625rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.3125rem;
+  --text-3xl: 1.5rem;
+}
+html[data-look="studio"] [data-universe] {
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+}
+html[data-look="studio"] body {
+  background-color: var(--app-page);
+}
+html[data-look="studio"] :is(header, main) h1.font-bold {
+  font-size: 1.25rem;
+}
+html[data-look="studio"][data-head="serif"] :is(h1, h2, .look-serif):not([data-universe] *) {
+  font-family: 'Tiro Devanagari Hindi', var(--font-body);
+  font-weight: 400;
+}
+html[data-look="studio"][data-head="serif"] :is(header, main) h1.font-bold:not([data-universe] *) {
+  font-size: 1.4375rem;
+}
+/* किनारे और बीच की खाली जगह कम; छूने की ऊँचाई (min-h) वैसी ही */
+html[data-look="studio"][data-space="tight"] :is(main, [data-under-plus], [role="dialog"]) :is(.px-5, .px-4, .md\:px-6):not(button, [data-universe] *) {
+  padding-inline: 0.75rem;
+}
+html[data-look="studio"][data-space="tight"] :is(main, [data-under-plus]) :is(.p-4, .p-5, .p-6, .sm\:p-6):not(button, [data-universe] *) {
+  padding: 0.75rem;
+}
+html[data-look="studio"][data-space="tight"] :is(main, [data-under-plus]) :is(.gap-4, .gap-5, .gap-6):not([data-universe] *) {
+  gap: 0.625rem;
+}
+html[data-look="studio"][data-space="tight"] :is(main, [data-under-plus]) :is(.py-3\.5):not(button, [data-universe] *) {
+  padding-block: 0.625rem;
+}
+html[data-look="studio"] header.bg-ink {
+  border-bottom: 1px solid var(--app-line);
+}
+html[data-look="studio"] :is([data-pro-panchang], [data-simple-time]) :is(.bg-go, .bg-stop) {
+  background-color: var(--color-go-lit);
+}
+html[data-look="studio"] :is([data-pro-panchang], [data-simple-time]) .bg-stop {
+  background-color: var(--color-stop-lit);
+}
+html[data-look="studio"] .app-detail :is(.text-rose-600, .text-emerald-600, .text-slate-500):not([class*="dark:text"]) {
+  color: var(--app-sun);
 }
 
 /* UI Density Modes */

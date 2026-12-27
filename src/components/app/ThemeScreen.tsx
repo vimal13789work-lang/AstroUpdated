@@ -1,12 +1,32 @@
 import React from 'react';
 import { Check, Monitor, Moon, Sun } from 'lucide-react';
 import { useAppSettings, type TextScaleOption } from '../../context/AppSettingsContext';
+import { LOOKS, type Look } from '../../themes';
 import { ACCENT_PALETTES, triggerHaptic } from '../../lib/uxEnhancements';
 import { cn } from '../../lib/utils';
 import { useKundaliTheme } from '../common/ThemeEngine';
 import { Switch } from '../ui';
 import { RashiEmblem } from '../gold/art';
+import { ZodiacWheel } from '../look/parts';
+import { ThemeMaker } from './ThemeMaker';
 import { BackButton, Pills, SunArc, useSay } from './kit';
+
+/** थीम का नमूना उसी के अपने रंगों में, चाहे अभी कोई और थीम चालू हो */
+export const LookCard: React.FC<{ look: Look; on: boolean; onPick: () => void; className?: string }> = ({ look, on, onPick, className }) => {
+  const { isEn, say } = useSay();
+  const c = look.colors;
+  const style = { '--app-card': c.card, '--app-sun': c.accent, '--app-sun-fg': c.onAccent, '--app-text': c.text, backgroundColor: c.page, borderColor: on ? c.accent : c.line, color: c.text, borderRadius: look.radius } as React.CSSProperties;
+  return (
+    <button type="button" data-palette={look.id} aria-pressed={on} onClick={onPick} style={style} className={cn('flex min-h-[104px] w-full items-center gap-3 border-2 px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun', className)}>
+      <span className="w-20 shrink-0"><ZodiacWheel fill={3}>{null}</ZodiacWheel></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xl font-semibold leading-snug" style={look.heading === 'serif' ? { fontFamily: "'Tiro Devanagari Hindi'", fontWeight: 400 } : undefined}>{isEn ? look.en : look.hi}</span>
+        <span className="block text-[0.9375rem] leading-snug" style={{ color: c.dim }}>{isEn ? look.noteEn : look.noteHi}</span>
+        {on && <span className="mt-0.5 block text-[0.9375rem] font-semibold" style={{ color: c.accent }}>{say('अभी यही चालू है', 'In use now')}</span>}
+      </span>
+    </button>
+  );
+};
 
 /** थीम: कुंडली के रंग, हाथ से चुने रंग, लाइट/डार्क, अक्षर। ऊपर का नमूना उसी पल बदलता है। */
 export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void }> = ({ onBack, onAddBirth }) => {
@@ -23,7 +43,7 @@ export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void 
         <h1 className="text-[1.625rem] font-bold">{say('थीम', 'Theme')}</h1>
       </header>
 
-      <div aria-hidden="true" className="mb-4 overflow-hidden rounded-2xl border border-line bg-tint">
+      {!s.look && <div aria-hidden="true" className="mb-4 overflow-hidden rounded-2xl border border-line bg-tint">
         <div className="bg-ink px-5 pt-4 text-white">
           <SunArc from={360} to={1080} bad={[]} good={[{ start: 640, end: 760 }]} mark={690} badColor="#000" label="">
             <span className="text-3xl font-extrabold leading-tight">{say('नमस्ते', 'Hello')}</span>
@@ -34,9 +54,11 @@ export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void 
           <span className="flex-1 rounded-xl bg-sun py-2.5 text-center font-bold text-sun-fg">{say('पूछें', 'Ask')}</span>
           <span className="flex-1 rounded-xl bg-sheet py-2.5 text-center font-bold text-text">{say('मैं', 'Me')}</span>
         </div>
-      </div>
+      </div>}
 
       <div className="flex flex-col gap-4">
+        {LOOKS.map((l) => <LookCard key={l.id} look={l} on={s.look?.id === l.id} onPick={() => { triggerHaptic('medium'); s.setAccentPalette(l.id); }} />)}
+        <ThemeMaker />
         <section className="rounded-2xl border border-line bg-sheet p-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-xl font-bold">{say('मेरी कुंडली के रंग', 'Colours from my chart')}</h2>
@@ -77,7 +99,7 @@ export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void 
         <section className="rounded-2xl border border-line bg-sheet p-4">
           <h2 className="mb-3 text-xl font-bold">{say('या खुद चुनें', 'Or choose one')}</h2>
           <div className="grid grid-cols-3 gap-2.5">
-            {ACCENT_PALETTES.filter((p) => p.id !== 'gold').map((p) => {
+            {ACCENT_PALETTES.filter((p) => p.id !== 'gold' && !LOOKS.some((l) => l.id === p.id)).map((p) => {
               const on = !auto && s.accentPalette === p.id;
               return (
                 <button
@@ -102,7 +124,7 @@ export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void 
           </div>
         </section>
 
-        {!s.goldLook && <section className="rounded-2xl border border-line bg-sheet p-4">
+        {!s.goldLook && !s.look && <section className="rounded-2xl border border-line bg-sheet p-4">
           <h2 className="mb-3 text-xl font-bold">{say('रोशनी', 'Brightness')}</h2>
           <div role="group" aria-label={say('रोशनी', 'Brightness')} className="grid grid-cols-3 gap-2">
             {([['light', Sun, 'दिन', 'Light'], ['dark', Moon, 'रात', 'Dark'], ['phone', Monitor, 'फ़ोन जैसी', 'As phone']] as const).map(([id, Icon, hi, en]) => (

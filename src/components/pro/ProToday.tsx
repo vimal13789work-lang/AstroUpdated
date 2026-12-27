@@ -54,7 +54,7 @@ export const NowStrip: React.FC<{ panchang: PanchangData; minute: number | null 
       </div>
       <div aria-hidden="true" className="relative h-6">
         <div className="absolute inset-x-0 top-2 h-2 rounded-sm bg-white/25" />
-        {day.bad.filter((s) => s.end > from && s.start < to).map((s) => <div key={s.start} className="absolute top-2 h-2 rounded-sm bg-[#FF5C85]" style={span(s)} />)}
+        {day.bad.filter((s) => s.end > from && s.start < to).map((s) => <div key={s.start} className="absolute top-2 h-2 rounded-sm bg-stop-lit" style={span(s)} />)}
         {day.good.map((s) => <div key={s.start} className="absolute top-2 h-2 rounded-sm bg-go-lit" style={span(s)} />)}
         {minute !== null && minute >= from && minute <= to && <div className="absolute top-0 h-6 w-6 -translate-x-1/2 rounded-full border-[3px] border-ink bg-sun" style={{ left: part(minute) }} />}
       </div>
@@ -74,7 +74,7 @@ export const ProToday: React.FC<{
 }> = ({ panchang, date, minute, city, onGo, onAddBirth, onChat, onShare }) => {
   const { isEn, say, num } = useSay();
   const { profile, kundali, dasha } = useUserProfile();
-  const { goldLook } = useAppSettings();
+  const { goldLook, look } = useAppSettings();
   const { japCount } = useJapCounter();
   const [detail, setDetail] = useState<ResultDetail | null>(null);
   const moon = kundali.planets.find((p) => p.key === 'moon')!.rashiIndex;
@@ -94,7 +94,7 @@ export const ProToday: React.FC<{
 
   return (
     <div data-pro-today className="flex flex-col gap-4">
-      <SkyCard date={date} city={city} onOpen={() => onGo({ activeTab: 'observatory' })} />
+      {!look && <SkyCard date={date} city={city} onOpen={() => onGo({ activeTab: 'observatory' })} />}
       <DayTimes full panchang={panchang} date={date} minute={minute} title={say('मुहूर्त', 'Muhurat')} onAll={() => onGo({ activeTab: 'panchang', panchangSubView: 'muhurat' })} />
       <div className="grid grid-cols-2 gap-2">
         {facts.map((x) => (
@@ -132,18 +132,19 @@ export const ProToday: React.FC<{
         </Panel>
       )}
 
+      {look && <SkyCard date={date} city={city} onOpen={() => onGo({ activeTab: 'observatory' })} />}
       <YearBanner now={new Date()} />
       <PlusShelf ids={['work', 'match', 'family', 'alerts']} />
 
-      {goldLook && (
+      {(goldLook || look) && (
         <>
           {!profile.isDefault && <DashaCards now={date} onOpen={() => onGo({ activeTab: 'kundali', kundaliSubView: 'dasha-now' })} />}
           <FestivalBlock date={date} city={city} />
           <GoldHeading>{say('आज का जप', 'Japa for today')}</GoldHeading>
           <button type="button" onClick={() => onGo({ activeTab: 'sadhana' })} className="flex min-h-[80px] items-center gap-3.5 rounded-2xl border border-line bg-sheet px-4 text-left text-text focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun">
-            <LotusMark className="h-12 w-12 shrink-0" />
+            {goldLook && <LotusMark className="h-12 w-12 shrink-0" />}
             <span className="min-w-0 flex-1"><span className="block text-lg font-semibold leading-snug">{say('माला शुरू करें', 'Start your mala')}</span><span className="block text-base text-dim">{num(say(`${japCount % 108} / 108`, `${japCount % 108} / 108`))}</span></span>
-            <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#D9B96C] text-sun"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
+            <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-sun text-sun"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
           </button>
         </>
       )}

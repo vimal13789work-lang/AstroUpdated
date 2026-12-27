@@ -39,6 +39,8 @@ export const COMPANION_STORAGE_KEYS = [
   'ui.narrationStyle',
   'ui.accentPalette',
   'ui.autoTheme',
+  'ui.lookMoved',
+  'ui.myLooks',
   'ui.followSystemTheme',
   'ui.density',
   'ui.readingComfort',
