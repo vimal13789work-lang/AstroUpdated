@@ -5,7 +5,7 @@ function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>)
   return (
     <div
       className={cn(
-        'animate-pulse motion-reduce:animate-none rounded-xl bg-gradient-to-r from-orange-100/80 via-amber-100/60 to-rose-100/70 dark:from-indigo-950/80 dark:via-slate-800/70 dark:to-violet-950/70',
+        'animate-pulse motion-reduce:animate-none rounded-xl bg-muted',
         className
       )}
       {...props}

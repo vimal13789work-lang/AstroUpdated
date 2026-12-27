@@ -41,6 +41,7 @@ export const COMPANION_STORAGE_KEYS = [
   'ui.autoTheme',
   'ui.lookMoved',
   'ui.myLooks',
+  'ui.chartStyle',
   'ui.followSystemTheme',
   'ui.density',
   'ui.readingComfort',

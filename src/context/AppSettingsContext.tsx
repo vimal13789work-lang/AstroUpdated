@@ -618,7 +618,9 @@ export const AppSettingsProvider: React.FC<AppSettingsProviderProps> = ({
     }
   }, [settings]);
 
-  const darkNow = themeMode === 'dark' || (!autoTheme && (accentPalette === 'gold' || findLook(accentPalette) !== null));
+  const chosenLook = autoTheme ? null : findLook(accentPalette);
+  /** अपने रूप वाली थीम रोशनी खुद तय करती है, बाकी में दिन-रात का चुनाव */
+  const darkNow = chosenLook ? !chosenLook.light : themeMode === 'dark' || (!autoTheme && accentPalette === 'gold');
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', darkNow);
   }, [darkNow]);

@@ -13,15 +13,13 @@ import { cn } from '../../lib/utils';
 import { BigButton, useSay } from '../app/kit';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { DashaCards } from '../gold/DashaCards';
-import { ZodiacWheel } from '../look/parts';
-import { RashiEmblem, SIGN } from '../gold/art';
+import { Sign, Stage } from '../look/groups';
+import { RashiEmblem } from '../gold/art';
 import { YearBanner } from '../plus/PlusShelf';
 import { BirthTimeNotice } from '../common/BirthTimeNotice';
 import { ReverseChartCard } from '../common/ReverseChartCard';
 
 const HEAD = 'bg-ink px-5 pb-[22px] pt-[calc(1.25rem+env(safe-area-inset-top))] text-white';
-
-const Sign: React.FC<{ rashi: number }> = ({ rashi }) => <svg viewBox="0 0 100 100" className="h-[88px] w-[88px]" aria-hidden="true"><path d={SIGN[rashi]} fill="none" stroke="var(--app-sun)" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 export const SimpleMe: React.FC<{ now: Date; city: CityLocation; moonRashi: number | null; onRashi: () => void; onBirth: () => void; onOpenPro: () => void; onDasha: () => void }> = ({ now, city, moonRashi, onRashi, onBirth, onOpenPro, onDasha }) => {
   const { isEn, say } = useSay();
@@ -44,7 +42,7 @@ export const SimpleMe: React.FC<{ now: Date; city: CityLocation; moonRashi: numb
       <div data-simple-me>
         <section className={cn(HEAD, goldLook && 'gold-sky text-center')}>
           {goldLook && moonRashi !== null && <RashiEmblem rashi={moonRashi} className="mx-auto h-52 w-52" />}
-          {look && <div className="mb-3"><ZodiacWheel className="max-w-[240px]" fill={moonRashi}>{moonRashi !== null && <Sign rashi={moonRashi} />}</ZodiacWheel></div>}
+          {look && <div className="mb-3"><Stage look={look} fill={moonRashi}>{moonRashi !== null && <Sign rashi={moonRashi} className="h-[88px] w-[88px] text-sun" />}</Stage></div>}
           <h1 className="text-[1.75rem] font-extrabold leading-snug text-white">{say('मेरी कुंडली', 'My chart')}</h1>
           <p className="mt-1 text-lg">{say('जन्म की तारीख, समय और जगह डालें। नतीजा यहीं दिखेगा।', 'Add your birth date, time and place. Your result will show here.')}</p>
           <BigButton look="sun" className="mt-4" onClick={onBirth}>{say('जन्म विवरण जोड़ें', 'Add birth details')}</BigButton>
@@ -70,7 +68,7 @@ export const SimpleMe: React.FC<{ now: Date; city: CityLocation; moonRashi: numb
       {look ? (
         <section className="relative px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] text-center text-text">
           <button type="button" onClick={onBirth} className="absolute right-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-10 min-h-[44px] rounded-2xl border border-line bg-sheet px-3.5 text-[0.9375rem] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sun">{say('बदलें', 'Change')}</button>
-          <ZodiacWheel className="max-w-[236px]" fill={result.moon.rashiIndex}><Sign rashi={result.moon.rashiIndex} /></ZodiacWheel>
+          <div className={look.stage === 'wheel' || look.stage === 'orb' ? '' : 'pt-[3.25rem]'}><Stage look={look} fill={result.moon.rashiIndex}><Sign rashi={result.moon.rashiIndex} className="h-[88px] w-[88px] text-sun" /></Stage></div>
           <h1 className="mt-2 break-words text-2xl font-semibold leading-snug">{profile.name}</h1>
           <p className="text-base text-sun">{say('चन्द्र राशि', 'Moon sign')}: {facts[0][1]}</p>
           <dl className="mt-2.5 grid grid-cols-4 divide-x divide-line rounded-2xl border border-line bg-sheet py-2">

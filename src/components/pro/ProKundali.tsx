@@ -10,7 +10,7 @@ import { PLANET_NAMES_EN, PLANET_NAMES_HI, RASHI_NAMES_EN, RASHI_NAMES_HI } from
 import type { PlanetKey } from '../../lib/vedicKundali';
 import { BigButton, Panel, Pills, TileGrid, ToneTag, useSay } from '../app/kit';
 import { BirthTimeNotice } from '../common/BirthTimeNotice';
-import { HouseChart, type ChartHouse } from './HouseChart';
+import { ChartStylePick, HouseChart, type ChartHouse } from './HouseChart';
 import { goTo, useTiles } from './ProPanchang';
 import { ResultSheet, type ResultDetail } from './ResultSheet';
 import { gocharDetail } from './ProToday';
@@ -84,7 +84,7 @@ export const ProKundali: React.FC<{ date: Date; city: CityLocation; onGo: (p: Pa
   const matchTiles = useTiles('match', 'learn');
 
   return (
-    <div data-pro-kundali className="flex flex-col gap-3">
+    <div data-pro-kundali data-stack className="flex flex-col gap-3">
       {profile.isDefault && (
         <Panel className="border-transparent bg-sun text-sun-fg">
           <p className="mb-3 text-lg font-semibold leading-snug">{say('यह सिर्फ़ नमूना कुंडली है। अपनी देखने के लिए जन्म विवरण डालें।', 'This is only a sample chart. Add your birth details to see yours.')}</p>
@@ -93,6 +93,7 @@ export const ProKundali: React.FC<{ date: Date; city: CityLocation; onGo: (p: Pa
       )}
       <Pills<View> label={say('चक्र', 'Chart')} value={view} onChange={setView} items={[{ id: 'lagna', label: say('लग्न', 'Lagna') }, { id: 'navamsha', label: say('नवांश', 'Navamsha') }, { id: 'gochar', label: say('गोचर', 'Transit') }]} />
       <HouseChart houses={houses} active={house} onPick={(h) => setChosen({ view, id: `${kundali.birthDateStr}${kundali.birthTimeStr}`, house: h })} label={say('कुंडली चक्र, कोई भाव छुएँ', 'Chart, tap a house')} lagnaDegree={view === 'lagna' ? kundali.lagnaDegreeInRashi : undefined} />
+      <ChartStylePick />
       <p className="-mt-1 text-center text-base leading-snug text-dim">
         {view === 'navamsha'
           ? say('अंश जन्म कुंडली (D1) के हैं।', 'Degrees are from the birth chart (D1).')

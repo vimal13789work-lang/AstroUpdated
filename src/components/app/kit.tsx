@@ -9,6 +9,7 @@ import { cn } from '../../lib/utils';
 import { triggerHaptic } from '../../lib/uxEnhancements';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '../ui';
 import { featureIcon, hasFeatureIcon } from './featureIcons';
+import { Tiles } from '../look/groups';
 
 export function useSay() {
   const { languageMode, numeralStyle } = useAppSettings();
@@ -39,7 +40,7 @@ export const BigButton: React.FC<BtnProps> = ({ look = 'solid', className, child
 /** एक पंक्ति में 2-5 गोल विकल्प */
 export function Pills<T extends string>({ items, value, onChange, label, onInk = false, onSheet = false }: { items: { id: T; label: string }[]; value: T; onChange: (id: T) => void; label: string; onInk?: boolean; onSheet?: boolean }) {
   return (
-    <div role="group" aria-label={label} className={cn('flex gap-1 rounded-2xl border p-1', onInk ? 'border-white/20 bg-white/10' : onSheet ? 'border-line bg-tint' : 'border-line bg-sheet')}>
+    <div role="group" data-pills={onInk ? 'ink' : ''} aria-label={label} className={cn('flex gap-1 rounded-2xl border p-1', onInk ? 'border-white/20 bg-white/10' : onSheet ? 'border-line bg-tint' : 'border-line bg-sheet')}>
       {items.map((x) => {
         const on = x.id === value;
         return (
@@ -82,7 +83,10 @@ export const ToneTag: React.FC<{ tone: RuleTone }> = ({ tone }) => {
 };
 
 /** बड़े बटनों की जाली: विद्याएँ, कैलेंडर, पाठ */
-export const TileGrid: React.FC<{ items: { id: string; label: string; note?: string }[]; onPick: (id: string) => void; color?: string; cols?: 2 | 3 }> = ({ items, onPick, color = 'border-line bg-sheet text-text', cols = 3 }) => useAppSettings().look ? (
+export const TileGrid: React.FC<{ items: { id: string; label: string; note?: string }[]; onPick: (id: string) => void; color?: string; cols?: 2 | 3 }> = ({ items, onPick, color = 'border-line bg-sheet text-text', cols = 3 }) => {
+  const { look } = useAppSettings();
+  if (look && look.tile !== 'row') return <Tiles look={look} onPick={onPick} items={items.map((x) => ({ ...x, icon: hasFeatureIcon(x.id) ? React.createElement(featureIcon(x.id), { className: 'h-6 w-6 shrink-0', strokeWidth: 1.6, 'aria-hidden': true }) : null }))} />;
+  return look ? (
   <div className={cn('grid gap-2', items.length === 1 ? 'grid-cols-1' : items.length === 3 && items.every((x) => x.label.length <= 7) ? 'grid-cols-3' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4')}>
     {items.map((x) => (
       <button key={x.id} type="button" onClick={() => onPick(x.id)} className={cn('flex min-h-[48px] min-w-0 items-center gap-2.5 rounded-2xl border px-2.5 py-2 text-left text-base font-medium leading-tight active:scale-[0.98] transition-transform motion-reduce:transition-none', items.length % 2 === 1 && !(items.length === 3 && items.every((y) => y.label.length <= 7)) && 'max-md:last:col-span-2', color, FOCUS)}>
@@ -102,6 +106,7 @@ export const TileGrid: React.FC<{ items: { id: string; label: string; note?: str
     ))}
   </div>
 );
+};
 
 /** सूची की पंक्ति: बाएँ नाम, दाएँ हाल, तीर */
 export const Row: React.FC<{ label: string; value?: string; onClick: () => void }> = ({ label, value, onClick }) => (

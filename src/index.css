@@ -643,6 +643,181 @@ html[data-look="studio"][data-space="tight"] :is(main, [data-under-plus]) :is(.g
 html[data-look="studio"][data-space="tight"] :is(main, [data-under-plus]) :is(.py-3\.5):not(button, [data-universe] *) {
   padding-block: 0.625rem;
 }
+/* उजली थीम में गहरी पट्टी पर चमकीले रंग, ताकि उस पर लिखा साफ़ रहे */
+html[data-tone="light"] .bg-ink {
+  --color-go-lit: #7fe6b4;
+  --color-stop-lit: #ffbfb4;
+  --app-bad-lit: #ff9f92;
+  --color-sun: #ffe3a8;
+  --color-sun-fg: #2a1500;
+  --app-sun: #ffe3a8;
+  --app-sun-fg: #2a1500;
+  --color-solid: #ffe3a8;
+  --color-solid-fg: #2a1500;
+}
+html[data-tone="light"] .bg-ink :is(.bg-sheet, .bg-tint, .bg-page) {
+  --color-sun: var(--app-solid);
+  --color-sun-fg: var(--app-solid-fg);
+}
+html[data-tone="light"] button[aria-pressed="true"].bg-white.text-ink {
+  background-color: #ffffff;
+  color: var(--app-ink);
+}
+
+/* सिरा या उठे गोले नीचे हों तो तैरते बटन उनके ऊपर */
+@media (max-width: 767px) {
+  html[data-frame="bottom"] [data-chat-bubble],
+  html[data-frame="bottom"] .fixed.bottom-\[calc\(74px\+env\(safe-area-inset-bottom\)\)\],
+  html[data-frame="bottom"] .fixed.bottom-\[calc\(76px\+env\(safe-area-inset-bottom\)\)\] {
+    bottom: calc(6.75rem + env(safe-area-inset-bottom));
+  }
+  html[data-frame="orbs"] [data-chat-bubble] {
+    bottom: calc(6.25rem + env(safe-area-inset-bottom));
+  }
+  html:is([data-frame="bottom"], [data-frame="orbs"]) [data-chat-bubble].bottom-\[calc\(142px\+env\(safe-area-inset-bottom\)\)\] {
+    bottom: calc(10.75rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* ---- डिब्बे का ग्रुप: एक ही पन्ना, हर थीम में अलग घेरा। .app-detail = पुराने पन्ने ---- */
+/* खाने: सीधे कोने, सटे हुए, पूरी चौड़ाई */
+html[data-box="cell"] .app-hub,
+html[data-box="cell"] [data-stack] {
+  padding-inline: 0 !important;
+}
+html[data-box="cell"] .app-hub {
+  padding-top: 0;
+}
+html[data-box="cell"] [data-stack] {
+  gap: 0 !important;
+}
+html[data-box="cell"] [data-stack] > * {
+  margin-block: 0;
+}
+html[data-box="cell"] [data-pro-hero] {
+  margin-inline: 0;
+}
+html[data-box="cell"] [data-stack] > .grid.gap-2 {
+  gap: 0;
+}
+html[data-box="cell"] [data-stack] > .grid.gap-2 > .border {
+  margin: 0 -1px -1px 0;
+}
+html[data-box="cell"] [data-stack] > section:not(.border) > div:first-child:has(> h2) {
+  padding: 0.75rem 0.75rem 0.25rem;
+}
+html[data-box="cell"] header[data-header="cells"] > div:not(.px-5) {
+  padding-right: 0 !important;
+}
+html[data-box="cell"] [data-stack] > :is(section, button, div, ul).border {
+  border-inline-width: 0;
+  margin-top: -1px;
+}
+html[data-box="cell"] [data-stack] > :is(h2, p, div:has(> h2)) {
+  padding: 0.75rem 0.75rem 0.5rem;
+}
+html[data-box="cell"] [data-stack] > section:not(.border) > h2 {
+  padding: 0.75rem 0.75rem 0;
+}
+html[data-box="cell"] [data-day-times] > :is(header, button) {
+  padding-inline: 0.75rem;
+}
+html[data-box="cell"] :is(.rounded-full, .rounded-md):is(button, a):not([role="switch"], [data-universe] *) {
+  border-radius: 0;
+}
+html[data-box="cell"] .app-detail :is(.gap-2, .gap-2\.5, .gap-3, .gap-4):is(.grid) {
+  gap: 0;
+}
+html[data-box="cell"] .app-detail .grid:is(.gap-2, .gap-2\.5, .gap-3, .gap-4) > .border {
+  margin: 0 -1px -1px 0;
+}
+html[data-box="cell"] .app-detail :is(section, article, div, button).shadow-sm {
+  box-shadow: none;
+}
+/* पुराने पन्नों के वे डिब्बे और बटन जिन पर गोलाई का नाम नहीं लिखा */
+html[data-box="pill"] .app-detail :is(button, a, select, input).border:not(.rounded-full, [type="checkbox"]) {
+  border-radius: 26px;
+}
+html:is([data-box="pill"], [data-box="poster"]) .app-detail :is(section, article, div).border:is(.p-3, .p-3\.5, .p-4, .p-5, .p-6, .sm\:p-6) {
+  border-radius: 20px;
+}
+html[data-box="poster"] .app-detail :is(button, a, select, input).border:not(.rounded-full, [type="checkbox"]) {
+  border-radius: 14px;
+}
+html[data-box="rail"] .app-detail :is(section, article).border {
+  border-width: 0 0 0 3px;
+  border-radius: 0;
+  background-color: transparent;
+}
+/* गोल: नरम डिब्बे, गोली जैसे बटन */
+html[data-box="pill"] :is(main, [role="dialog"], [data-under-plus]) :is(button, a, input, select).rounded-xl:not([data-universe] *),
+html[data-box="pill"] .app-detail :is(button, a, input, select):is(.rounded-lg, .rounded-md, .rounded-xl) {
+  border-radius: 26px;
+}
+html[data-box="pill"] main .h-11.w-11.rounded-lg:not([data-universe] *) {
+  border-radius: 999px;
+}
+html[data-box="pill"] [data-pills] {
+  border-radius: 999px;
+}
+html[data-box="pill"] main :is(section, div, article).rounded-2xl.border:not([data-universe] *) {
+  border-color: transparent;
+}
+html[data-box="pill"] .app-detail :is(section, article, div):is(.rounded-lg, .rounded-xl).border {
+  border-radius: 20px;
+}
+/* रेखा: डिब्बा नहीं, बाईं ओर एक रेखा */
+html[data-box="rail"] main :is(section, div:not([data-pills]), article, button:is([data-ask], [data-year-banner], [data-sky-card])).rounded-2xl.border.bg-sheet:not([data-universe] *),
+html[data-box="rail"] .app-detail :is(section, article, div)[class*="rounded-2xl"][class*="border"] {
+  border-width: 0 0 0 3px;
+  border-radius: 0;
+  background-color: transparent;
+}
+html[data-box="rail"] [data-pills=""] {
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+html[data-box="rail"] [data-pills=""] button {
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+}
+html[data-box="rail"] [data-pills=""] button[aria-pressed="true"] {
+  background: transparent;
+  color: var(--app-text);
+  border-bottom-color: var(--app-sun);
+}
+/* छपी तालिका */
+html[data-box="ruled"] main h2:not(.bg-ink *, [data-universe] *),
+html[data-box="ruled"] main h3.font-bold:not(.bg-ink *, [data-universe] *) {
+  color: var(--app-sun);
+}
+html:is([data-box="ruled"], [data-box="cell"]) .app-detail table {
+  border-collapse: collapse;
+}
+html:is([data-box="ruled"], [data-box="cell"]) .app-detail :is(th, td) {
+  border: 1px solid var(--app-line);
+}
+html[data-box="ruled"] .app-detail thead {
+  background-color: var(--app-tint);
+}
+html[data-box="ruled"] .app-detail :is(section, article, div, button).shadow-sm {
+  box-shadow: none;
+}
+/* पोस्टर: घेरा नहीं, भरा रंग, बड़े अक्षर */
+html[data-box="poster"] main :is(section, div, article, button).rounded-2xl.border.bg-sheet:not([data-universe] *),
+html[data-box="poster"] .app-detail :is(section, article)[class*="rounded-2xl"][class*="border"] {
+  border-color: transparent;
+  background-color: var(--app-card);
+}
+html[data-box="poster"] {
+  --font-weight-bold: 700;
+}
+html[data-box="poster"] main h2.font-bold:not([data-universe] *) {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
 html[data-look="studio"] header.bg-ink {
   border-bottom: 1px solid var(--app-line);
 }

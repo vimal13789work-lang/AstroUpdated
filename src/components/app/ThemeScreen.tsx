@@ -3,7 +3,7 @@ import { Check, Monitor, Moon, Pipette, Sun } from 'lucide-react';
 import { useAppSettings, type TextScaleOption } from '../../context/AppSettingsContext';
 import { LOOKS, type Look } from '../../themes';
 import { COLORS } from '../../themes/colors';
-import { choicesOf, idOf, paint, type Choices } from '../../themes/looks';
+import { choicesOf, idOf, lookVars, paint, type Choices } from '../../themes/looks';
 import { chartTones } from '../../lib/kundaliTheme';
 import { ACCENT_PALETTES, triggerHaptic, type AccentPaletteId } from '../../lib/uxEnhancements';
 import { cn } from '../../lib/utils';
@@ -17,7 +17,7 @@ import { BackButton, Pills, useSay } from './kit';
 export const LookCard: React.FC<{ look: Look; on: boolean; onPick: () => void; className?: string }> = ({ look, on, onPick, className }) => {
   const { isEn, say } = useSay();
   const c = look.colors;
-  const style = { '--app-card': c.card, '--app-sun': c.accent, '--app-sun-fg': c.onAccent, '--app-text': c.text, backgroundColor: c.page, borderColor: on ? c.accent : c.line, color: c.text, borderRadius: look.radius } as React.CSSProperties;
+  const style = { '--app-card': c.card, '--app-sun': c.accent, '--app-sun-fg': c.onAccent, '--app-text': c.text, '--app-line': c.line, '--story-1': lookVars(look, false)['--story-1'], backgroundColor: c.page, borderColor: on ? c.accent : c.line, color: c.text, borderRadius: look.radius } as React.CSSProperties;
   return (
     <button type="button" data-theme-card={look.base ?? look.id} aria-pressed={on} onClick={onPick} style={style} className={cn('flex min-h-[104px] w-full items-center gap-3 border-2 px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun', className)}>
       <ThemeSketch id={look.base ?? look.id} className="h-[92px] w-[52px] shrink-0" />
@@ -60,7 +60,16 @@ export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void 
     ? [{ id: 'own', name: say('थीम का अपना', "Theme's own"), a: LOOKS.find((l) => l.id === (look.base ?? look.id))!.colors.page, b: LOOKS.find((l) => l.id === (look.base ?? look.id))!.colors.accent }, ...COLORS.filter((c) => c.id !== (look.base ?? look.id)).map((c) => { const p = paint({ ...look, color: c.id }, null).colors; return { id: c.id, name: isEn ? c.en : c.hi, a: p.raised, b: p.accent }; })]
     : OLD_COLORS.map((p) => ({ id: p.id as string, name: isEn ? p.labelEn : p.labelHi, a: p.swatchLight, b: p.swatchDark }));
   const now = old && color === 'own' ? 'classic' : color;
-  const row = 'flex min-h-[104px] w-full items-center gap-3 rounded-xl border-2 px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun';
+  const cards: { id: string; name: string; note: string; on: boolean; pick: () => void; style?: React.CSSProperties; className?: string; ink?: string }[] = [
+    ...LOOKS.map((l) => {
+      const p = paint({ ...l, color }, tones);
+      const on = (look?.base ?? look?.id) === l.id;
+      return { id: l.id, name: isEn ? l.en : l.hi, note: isEn ? l.noteEn : l.noteHi, on, pick: () => pickLook(l), style: { '--app-card': p.colors.card, '--app-sun': p.colors.accent, '--story-1': lookVars(p, false)['--story-1'], backgroundColor: p.colors.page, borderColor: on ? p.colors.accent : p.colors.line, color: p.colors.text } as React.CSSProperties };
+    }),
+    { id: 'gold', name: say('स्वर्ण रात', 'Golden night'), note: say('सोने की नक़्क़ाशी, बीच में उठा हुआ टैब। रंग हमेशा सुनहरा।', 'Gold ornaments and a raised middle tab. Always golden.'), on: s.goldLook, pick: () => { triggerHaptic('medium'); s.setAccentPalette('gold'); }, className: cn('gold-sky text-[#F8F5EC]', s.goldLook ? 'border-[#E8D49A]' : 'border-[#6E6040]'), ink: '#E8D49A' },
+    { id: 'classic', name: say('सादी', 'Classic'), note: say('सूरज का रास्ता और रंगीन पंक्तियाँ। दिन और रात, दोनों रोशनी में।', "The sun's path and coloured rows. In light or dark."), on: old, pick: pickOld, className: cn('bg-sheet', old ? 'border-solid' : 'border-line') },
+  ];
+  const current = cards.find((c) => c.on) ?? cards[0];
 
   return (
     <div className="mx-auto w-full max-w-[640px] px-5 pb-8 pt-4 text-text">
@@ -72,23 +81,15 @@ export const ThemeScreen: React.FC<{ onBack: () => void; onAddBirth: () => void 
       <div className="flex flex-col gap-4">
         <section className="flex flex-col gap-2.5">
           <div><h2 className="text-xl font-bold">{say('थीम', 'Theme')}</h2><p className="text-base leading-snug text-dim">{say('पन्ने कैसे दिखें, क्या कहाँ रहे', 'How pages are laid out')}</p></div>
-          {LOOKS.map((l) => <LookCard key={l.id} look={paint({ ...l, color }, tones)} on={(look?.base ?? look?.id) === l.id} onPick={() => pickLook(l)} />)}
-          <button type="button" data-theme-card="gold" aria-pressed={s.goldLook} onClick={() => { triggerHaptic('medium'); s.setAccentPalette('gold'); }} className={cn(row, 'gold-sky text-[#F8F5EC]', s.goldLook ? 'border-[#E8D49A]' : 'border-[#6E6040]')}>
-            <span className="text-[#E8D49A]"><ThemeSketch id="gold" className="h-[92px] w-[52px] shrink-0" /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-xl font-semibold leading-snug">{say('स्वर्ण रात', 'Golden night')}</span>
-              <span className="block text-[0.9375rem] leading-snug text-[#D8D2C2]">{say('सोने की नक़्क़ाशी, बीच में उठा हुआ टैब। रंग हमेशा सुनहरा।', 'Gold ornaments and a raised middle tab. Always golden.')}</span>
-              {s.goldLook && <span className="mt-0.5 block text-[0.9375rem] font-semibold text-[#E8D49A]">{say('अभी यही चालू है', 'In use now')}</span>}
-            </span>
-          </button>
-          <button type="button" data-theme-card="classic" aria-pressed={old} onClick={pickOld} className={cn(row, 'bg-sheet', old ? 'border-solid' : 'border-line')}>
-            <ThemeSketch id="classic" className="h-[92px] w-[52px] shrink-0" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-xl font-semibold leading-snug">{say('सादी', 'Classic')}</span>
-              <span className="block text-[0.9375rem] leading-snug text-dim">{say('सूरज का रास्ता और रंगीन पंक्तियाँ। दिन और रात, दोनों रोशनी में।', "The sun's path and coloured rows. In light or dark.")}</span>
-              {old && <span className="mt-0.5 block text-[0.9375rem] font-semibold">{say('अभी यही चालू है', 'In use now')}</span>}
-            </span>
-          </button>
+          <div className="grid grid-cols-3 gap-2">
+            {cards.map((c) => (
+              <button key={c.id} type="button" data-theme-card={c.id} aria-pressed={c.on} onClick={c.pick} style={c.style} className={cn('flex min-w-0 flex-col items-center gap-1.5 rounded-xl border-2 px-1 pb-2 pt-2.5 text-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun', c.className)}>
+                <span style={c.ink ? { color: c.ink } : undefined}><ThemeSketch id={c.id} className="h-[106px] w-[60px]" /></span>
+                <strong className="flex min-h-[2.4em] items-center text-[0.9375rem] font-semibold leading-tight">{c.name}</strong>
+              </button>
+            ))}
+          </div>
+          <p role="status" className="text-base leading-snug"><strong className="font-semibold">{current.name}:</strong> {current.note}</p>
         </section>
 
         {!s.goldLook && <section data-colors className="flex flex-col gap-3 rounded-2xl border border-line bg-sheet p-4">

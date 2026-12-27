@@ -18,4 +18,5 @@ export const COLORS: readonly ColorSet[] = [
   { id: 'emerald', hi: 'मेहंदी', en: 'Mehndi', tones: [{ h: 150, c: 0.14 }, { h: 160, c: 0.09 }] },
   { id: 'ocean', hi: 'फ़िरोज़ी', en: 'Turquoise', tones: [{ h: 205, c: 0.12 }, { h: 225, c: 0.11 }] },
   { id: 'indigo', hi: 'नील', en: 'Indigo', tones: [{ h: 285, c: 0.14 }, { h: 275, c: 0.12 }] },
+  { id: 'sindoor', hi: 'सिंदूर', en: 'Sindoor', tones: [{ h: 26, c: 0.17 }, { h: 45, c: 0.06 }] },
 ];

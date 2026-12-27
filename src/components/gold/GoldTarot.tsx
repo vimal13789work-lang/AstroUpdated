@@ -91,7 +91,7 @@ export const GoldTarot: React.FC = () => {
               {card ? (
                 <TarotArt art={card.art} className="gold-flip h-full w-full" />
               ) : (
-                <div className="flex h-full flex-col items-center justify-center gap-2 px-1 text-center text-sun">
+                <div className="flex h-full flex-col items-center justify-center gap-2 px-1 text-center text-sun" style={active ? { color: '#E8D49A' } : undefined}>
                   <svg viewBox="0 0 24 24" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="1.600" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{s.icon}</svg>
                   <span className={cn('text-base font-semibold leading-tight', !active && 'text-dim')}>{isEn ? s.en : s.hi}</span>
                 </div>

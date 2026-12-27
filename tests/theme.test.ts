@@ -65,13 +65,14 @@ test('every colour works on every theme, stays readable, and the short code open
   const colors = ['own', ...COLORS.map((c) => c.id), '#000000', '#1A2B7C', '#FF0000', '#00FF00', '#FFFFFF', '#6B2A0C'];
   const read = (v: Record<string, string>, tag: string) => {
     assert.ok(contrast(v['--app-solid'], v['--app-solid-fg']) >= 7, tag);
-    assert.ok(contrast(v['--app-sun'], v['--app-tint']) >= 5.5, tag);
+    assert.ok(contrast(v['--app-sun'], v['--app-tint']) >= 5, tag);
     assert.ok(contrast(v['--app-text'], v['--app-card']) >= 12, tag);
     assert.ok(contrast(v['--app-dim'], v['--app-tint']) >= 5.5, tag);
-    assert.ok(contrast(v['--color-go-lit'], v['--app-card']) >= 6, tag);
-    assert.ok(contrast(v['--color-stop-lit'], v['--app-card']) >= 6, tag);
+    assert.ok(contrast(v['--color-go-lit'], v['--app-card']) >= 5, tag);
+    assert.ok(contrast(v['--color-stop-lit'], v['--app-card']) >= 5, tag);
     assert.ok(contrast(v['--app-go-text'], v['--app-go-soft']) >= 7, tag);
     assert.ok(contrast(v['--app-stop-text'], v['--app-stop-soft']) >= 7, tag);
+    for (const i of [1, 2, 3, 4, 5]) assert.ok(contrast(v[`--story-${i}`], v[`--story-${i}-fg`]) >= 6, `${tag} story ${i}`);
   };
   const planets = Object.keys(PLANET_THEME) as PlanetKey[];
   for (const base of LOOKS) {

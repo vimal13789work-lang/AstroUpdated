@@ -8,6 +8,8 @@ import { getUpcomingVedicFestivals } from '../../lib/vedicFestivals';
 import type { PanchangData } from '../../lib/vedicPanchang';
 import { cn } from '../../lib/utils';
 import { Panel, Pills, TileGrid, useSay } from '../app/kit';
+import { Facts } from '../look/groups';
+import { useLook } from '../look/parts';
 import { SHORT_DAY } from '../simple/SimpleToday';
 
 export const SHORT_MONTH = [['जन', 'Jan'], ['फ़र', 'Feb'], ['मार्च', 'Mar'], ['अप्रै', 'Apr'], ['मई', 'May'], ['जून', 'Jun'], ['जुल', 'Jul'], ['अग', 'Aug'], ['सित', 'Sep'], ['अक्टू', 'Oct'], ['नव', 'Nov'], ['दिस', 'Dec']] as const;
@@ -26,6 +28,7 @@ export const ProPanchang: React.FC<{ panchang: PanchangData; date: Date; city: C
   const { isEn, say, num } = useSay();
   const [view, setView] = useState<View>('day');
   const [all, setAll] = useState(false);
+  const look = useLook();
   const tiles = useTiles(view);
   const day = useMemo(() => dayAnswer(panchang), [panchang]);
 
@@ -40,8 +43,21 @@ export const ProPanchang: React.FC<{ panchang: PanchangData; date: Date; city: C
   const week = Array.from({ length: 7 }, (_, i) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + i, 12));
   const fests = useMemo(() => (view === 'month' ? getUpcomingVedicFestivals(date, city, 45).slice(0, 6) : []), [view, date, city]);
 
+  const facts = look && (
+    <Facts
+      look={look}
+      from={panchang.sunriseMinutes}
+      items={panchang.limbs.map((l) => ({
+        k: isEn ? ({ tithi: 'Tithi', vara: 'Day', nakshatra: 'Nakshatra', yoga: 'Yoga', karana: 'Karana' }[l.key as string] ?? l.labelHi) : l.labelHi,
+        v: l.nameHi,
+        note: l.key !== 'vara' && l.endTimeMinutes ? `${num(say(`${clockWord(l.endTimeMinutes, false)} तक`, `until ${clockWord(l.endTimeMinutes, true)}`))}${l.key === 'karana' && panchang.karanaSecondHi && panchang.karanaSecondHi !== l.nameHi ? say(`, फिर ${panchang.karanaSecondHi}`, `, then ${panchang.karanaSecondHi}`) : ''}` : say('पूरा दिन', 'all day'),
+        end: l.key === 'vara' ? null : l.endTimeMinutes,
+      }))}
+    />
+  );
+
   return (
-    <div data-pro-panchang className="flex flex-col gap-3">
+    <div data-pro-panchang data-stack className="flex flex-col gap-3">
       <Pills<View> label={say('पंचांग', 'Panchang')} value={view} onChange={setView} items={[{ id: 'day', label: say('दिन', 'Day') }, { id: 'month', label: say('महीना', 'Month') }, { id: 'sky', label: say('आकाश', 'Sky') }]} />
 
       {view === 'day' && (
@@ -72,7 +88,7 @@ export const ProPanchang: React.FC<{ panchang: PanchangData; date: Date; city: C
             </p>
             <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="min-h-[44px] text-base font-bold underline underline-offset-4">{all ? say('मुख्य समय दिखाएँ', 'Show main times') : num(say(`सारे ${windows.length} समय दिखाएँ`, `Show all ${windows.length} times`))}</button>
           </Panel>
-          <Panel>
+          {look && look.facts !== 'rows' ? facts : <Panel>
             <ul className="divide-y divide-line">
               {panchang.limbs.map((l) => (
                 <li key={l.key} className="flex min-h-[44px] items-center gap-2 text-base">
@@ -82,7 +98,7 @@ export const ProPanchang: React.FC<{ panchang: PanchangData; date: Date; city: C
                 </li>
               ))}
             </ul>
-          </Panel>
+          </Panel>}
         </>
       )}
 

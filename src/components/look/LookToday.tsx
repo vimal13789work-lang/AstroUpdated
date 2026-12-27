@@ -4,7 +4,7 @@ import type { CityLocation } from '../../data/indianCities';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { daySkyKundali } from '../../lib/daySky';
 import { RASHI_NAMES_EN, RASHI_NAMES_HI } from '../../lib/jyotishCore';
-import { clock, clockWord, dayAnswer, dayTimes, nowAnswer, vedicDayAt } from '../../lib/simpleDay';
+import { clock, clockWord, dayAnswer, dayTimes, vedicDayAt } from '../../lib/simpleDay';
 import { triggerHaptic } from '../../lib/uxEnhancements';
 import { calculateVedicPanchang } from '../../lib/vedicPanchang';
 import { cn } from '../../lib/utils';
@@ -16,6 +16,8 @@ import { FestivalBlock } from '../gold/FestivalBlock';
 import { DayCheckCard } from '../plus/DayCheckCard';
 import { PlusShelf, YearBanner } from '../plus/PlusShelf';
 import { ReturningCards, SHORT_DAY, dayLabel, useTodayLines } from '../simple/SimpleToday';
+import { DayHero, hasHero, useHead } from './DayHero';
+import { Results, type ResultRow } from './groups';
 import { LOOK_RING, LookHeading, RingTile, Segments, ZodiacWheel, type DayRing } from './parts';
 
 const STARS = Array.from({ length: 56 }, (_, i) => { const r = (k: number) => ((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1; return [r(1) * 390, r(2) * 215, 0.5 + r(3) * 1.1, 0.3 + r(4) * 0.6] as const; });
@@ -46,25 +48,14 @@ export const LookToday: React.FC<{ look: Look; now: Date; city: CityLocation; mo
   const day = useMemo(() => dayAnswer(panchang), [panchang]);
   const minuteKey = Math.floor(now.getTime() / 60000);
   const live = useMemo(() => vedicDayAt(now, city), [minuteKey, city]); // eslint-disable-line react-hooks/exhaustive-deps
-  const answer = useMemo(() => nowAnswer(dayAnswer(live.panchang), live.minute), [live]);
   const moonAt = useMemo(() => daySkyKundali(date, city).planets.find((p) => p.key === 'moon')!.rashiIndex, [date, city]);
   const lines = useTodayLines(moonRashi, date, city);
   const civil = now.getHours() * 60 + now.getMinutes();
   const minute = offset === 0 ? civil : null;
 
   const part = (m: number) => (isEn ? clockWord(m, true).slice(-2) : clockWord(m, false).split(' ')[0]);
-  const until = answer.until === null ? '' : num(clockWord(answer.until, isEn));
-  const head =
-    offset > 0
-      ? day.best
-        ? { state: 'day', color: 'text-go-lit', word: num(clock(day.best.start)), text: num(say(`${part(day.best.start)}, ${clock(day.best.end)} तक सबसे अच्छा समय`, `${part(day.best.start)}, best time until ${clock(day.best.end)}`)) }
-        : { state: 'day', color: 'text-text', word: say('रुकिए', 'Wait'), text: say('इस दिन साफ़ अच्छा समय नहीं', 'No clear good time this day') }
-      : answer.state === 'stop'
-        ? { state: 'stop', color: 'text-stop-lit', word: say('रुकिए', 'Wait'), text: say(`नया काम ${until} के बाद`, `Start new work after ${until}`) }
-        : answer.state === 'go'
-          ? { state: 'go', color: 'text-go-lit', word: say('शुरू करें', 'Go ahead'), text: say(`अच्छा समय ${until} तक`, `A good time until ${until}`) }
-          : { state: 'plain', color: 'text-text', word: say('सामान्य', 'Normal'), text: until ? say(`${until} तक कोई रोक नहीं`, `Nothing to avoid until ${until}`) : say('आगे कोई रोक नहीं', 'Nothing to avoid') };
-
+  // आधी रात के बाद भी वही पंचांग-दिन गिना जाए
+  const head = useHead(offset === 0 ? live.panchang : panchang, offset === 0 ? live.minute : null);
   const good = (minute === null ? day.best : null) ?? day.good.find((s) => s.end > (minute ?? -1)) ?? null;
   const rahu = dayTimes(panchang).find((t) => t.id === 'rahu-kaal') ?? null;
   const ring: DayRing = { rise: panchang.sunriseMinutes, set: panchang.sunsetMinutes, bad: day.bad, good: day.good, now: minute };
@@ -86,9 +77,33 @@ export const LookToday: React.FC<{ look: Look; now: Date; city: CityLocation; mo
   const when = offset === 0 ? num(clockWord(civil, isEn)) : num(dayLabel(date, isEn));
   const go = <BigButton onClick={onTime} className="min-h-[46px]">{say('अच्छा समय देखें', 'See good times')}</BigButton>;
 
+  const rows: ResultRow[] = lines ? ([['good', lines.good, say('अच्छा', 'Good'), true], ['care', lines.care, say('संभलकर', 'Careful'), false]] as const).filter(([, l]) => l.length > 0).map(([id, l, title, ok]) => ({ id, title, good: ok, lines: l.map((x) => (isEn ? x.en : x.hi)) })) : [];
+  const hero = hasHero(look);
+  const story = look.home === 'story';
+  const bar = (
+    <div className={cn('flex items-center gap-3', look.header === 'cells' ? 'border-b border-line pl-3' : look.header === 'paper' ? 'border-b-[3px] border-double border-sun px-3 pb-2' : 'px-3 pb-2')}>
+      {look.header === 'center' && <span className="w-11 shrink-0" />}
+      <div className={cn('min-w-0 flex-1', look.header === 'center' && 'flex flex-col items-center')}><h1 className={cn('max-w-full truncate font-semibold leading-snug', look.header === 'paper' ? 'text-[1.625rem] text-sun' : look.header === 'center' ? 'text-[1.375rem]' : 'text-xl')}>{look.header === 'paper' ? say('सूर्य पंचांग', 'Surya Panchang') : look.header === 'center' ? (name ? say(`नमस्ते ${name}`, `Hello ${name}`) : say('नमस्ते', 'Hello')) : name || say('आज', 'Today')}</h1>{place}</div>
+      {look.header === 'cells' ? <button type="button" onClick={onSettings} aria-label={say('सेटिंग', 'Settings')} className={cn('flex w-14 shrink-0 items-center justify-center self-stretch border-l border-line', LOOK_RING)}><UserRound className="h-6 w-6" strokeWidth={1.7} aria-hidden="true" /></button> : settings}
+    </div>
+  );
+  const heroPart = hero && (
+    <DayHero look={look} panchang={panchang} date={date} minute={minute} head={head} when={when} results={rows} onTime={onTime} onSky={onSky}
+      top={<div className="mb-2 flex items-center gap-3 [--color-dim:currentColor] [--color-line:currentColor]"><div className="min-w-0 flex-1"><p className="truncate text-xl font-bold leading-snug">{name ? say(`${name} का आज`, `${name}'s today`) : say('आपका आज', 'Your today')}</p>{place}</div><button type="button" onClick={onSettings} aria-label={say('सेटिंग', 'Settings')} className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/30', LOOK_RING)}><UserRound className="h-6 w-6" aria-hidden="true" /></button></div>}
+      days={<div className="text-text">{days}</div>}
+    />
+  );
+
   return (
     <div data-simple-today data-look-today={look.home} className="text-text">
-      {look.home === 'stars' ? (
+      {hero ? (
+        <section data-now={head.state}>
+          {!story && look.header !== 'bottom' && <div className="pt-[calc(0.625rem+env(safe-area-inset-top))]">{bar}</div>}
+          {!story && <div className={cn(look.box === 'cell' ? '' : 'px-3 py-2')}>{days}</div>}
+          {heroPart}
+          {look.header === 'bottom' && <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[640px] border-t border-line bg-sheet pb-[env(safe-area-inset-bottom)] pt-2">{bar}</div>}
+        </section>
+      ) : look.home === 'stars' ? (
         <section data-now={head.state} className="relative px-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
           <svg viewBox="0 0 390 215" preserveAspectRatio="xMidYMin slice" className="pointer-events-none absolute inset-x-0 top-0 h-[215px] w-full" aria-hidden="true">
             <g fill="var(--app-sun)">{STARS.map(([x, y, r, o], i) => <circle key={i} cx={x} cy={y} r={r} opacity={o} />)}{[[60, 62], [125, 36], [180, 80], [246, 50], [306, 92], [194, 142]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="2.6" />)}</g>
@@ -134,23 +149,16 @@ export const LookToday: React.FC<{ look: Look; now: Date; city: CityLocation; mo
         </section>
       )}
 
-      <div className="flex flex-col gap-2.5 px-3 pb-4 pt-3">
+      <div data-stack className="flex flex-col gap-2.5 px-3 pb-4 pt-3">
         <LookHeading hint={num(`${say('उदय', 'Rise')} ${clock(panchang.sunriseMinutes)}, ${say('अस्त', 'Set')} ${clock(panchang.sunsetMinutes)}`)}>{offset === 0 ? say('आज के मुहूर्त', 'Muhurat') : num(dayLabel(date, isEn))}</LookHeading>
         <DayTimes panchang={panchang} date={date} minute={minute} title="" onAll={onTime} />
-        {lines && lines.good.length + lines.care.length > 0 && (
+        {rows.length > 0 && !story && (
           <>
             <LookHeading>{offset === 0 ? say('आज का नतीजा', 'Your result today') : say('इस दिन का नतीजा', 'Your result this day')}</LookHeading>
-            <div className="divide-y divide-line rounded-2xl border border-line bg-sheet">
-              {([['good', lines.good, say('अच्छा', 'Good'), 'text-go-lit'], ['care', lines.care, say('संभलकर', 'Careful'), 'text-stop-lit']] as const).filter(([, l]) => l.length > 0).map(([id, list, title, color]) => (
-                <div key={id} data-result={id} className="flex gap-3 px-3 py-2.5">
-                  <h3 className={cn('w-[4.4rem] shrink-0 text-base font-semibold leading-snug', color)}>{title}</h3>
-                  <div className="min-w-0 flex-1 text-base leading-snug">{list.map((l) => <p key={l.planet}>{isEn ? l.en : l.hi}</p>)}</div>
-                </div>
-              ))}
-            </div>
+            <Results look={look} rows={rows} />
           </>
         )}
-        <button type="button" onClick={onAsk} className={cn('flex min-h-[52px] items-center gap-3 rounded-2xl border border-line bg-sheet px-3 text-left text-base font-medium', LOOK_RING)}>
+        <button type="button" onClick={onAsk} data-ask className={cn('flex min-h-[52px] items-center gap-3 rounded-2xl border border-line bg-sheet px-3 text-left text-base font-medium', LOOK_RING)}>
           <MessageCircleQuestion className="h-[22px] w-[22px] shrink-0 text-sun" strokeWidth={1.7} aria-hidden="true" /><span className="flex-1">{say('मन का सवाल पूछें', 'Ask what is on your mind')}</span><ChevronRight className="h-5 w-5 text-dim" aria-hidden="true" />
         </button>
         <SkyCard date={date} city={city} onOpen={onSky} />

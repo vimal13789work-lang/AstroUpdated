@@ -22,7 +22,7 @@ function hue(h: string): { h: number; c: number } {
 /** कोई भी रंग चुना जाए, वह काले पर पढ़ा जा सके और उस पर लिखे अक्षर भी */
 export function fitAccent(color: string, raised: string): { accent: string; onAccent: string } {
   let accent = color.toUpperCase();
-  for (let i = 0; i < 20 && contrast(accent, raised) < 6; i++) accent = mix(accent, '#FFFFFF', 0.1);
+  for (let i = 0; i < 24 && (contrast(accent, raised) < 6 || contrast(accent, '#000000') < 8.6); i++) accent = mix(accent, '#FFFFFF', 0.1);
   return { accent, onAccent: mix(accent, '#000000', 0.9) };
 }
 
@@ -42,16 +42,65 @@ export function paletteOf([main, page]: readonly [Tone, Tone], from: LookColors)
 /** थीम पर चुना हुआ रंग लगाना; कुंडली के रंग जन्म विवरण से आते हैं, न हों तो थीम के अपने रंग */
 export function paint(look: Look, kundali: readonly [Tone, Tone] | null): Look {
   const id = look.color ?? 'own';
-  if (id === 'kundali') return kundali ? { ...look, colors: paletteOf(kundali, look.colors) } : look;
-  if (id.startsWith('#')) return { ...look, colors: { ...look.colors, ...fitAccent(id, look.colors.raised) } };
+  const make = look.light ? lightPaletteOf : paletteOf;
+  if (id === 'kundali') return kundali ? { ...look, colors: make(kundali, look.colors) } : look;
+  if (id.startsWith('#')) return { ...look, colors: { ...look.colors, ...(look.light ? fitDeep(id) : fitAccent(id, look.colors.raised)) } };
   const set = COLORS.find((x) => x.id === id);
-  return set ? { ...look, colors: set.colors ?? paletteOf(set.tones!, look.colors) } : look;
+  if (!set) return look;
+  if (set.colors && !look.light) return { ...look, colors: set.colors };
+  return { ...look, colors: make(set.tones ?? [hue(set.colors!.accent), hue(set.colors!.accent)], look.colors) };
+}
+
+/** उजली थीम का रंग: सफ़ेद पर भी पढ़ा जाए और उस पर सफ़ेद अक्षर भी */
+function fitDeep(color: string): { accent: string; onAccent: string } {
+  let accent = color.toUpperCase();
+  for (let i = 0; i < 30 && contrast(accent, '#FFFFFF') < 7.6; i++) accent = mix(accent, '#000000', 0.08);
+  return { accent, onAccent: '#FFFFFF' };
+}
+function lightPaletteOf([main, page]: readonly [Tone, Tone], from: LookColors): LookColors {
+  const t = (l: number, k: number) => fromTone(l, Math.min(0.05, page.c * k), page.h);
+  return { ...from, page: t(0.985, 0.08), card: t(0.965, 0.2), raised: t(0.93, 0.32), line: t(0.8, 0.4), text: t(0.22, 0.25), dim: t(0.4, 0.3), ...fitDeep(fromTone(0.5, Math.max(0.03, main.c), main.h)) };
 }
 
 const STEPS: [number, number, number][] = [[50, 0.98, 0.12], [100, 0.95, 0.28], [200, 0.905, 0.5], [300, 0.85, 0.72], [400, 0.78, 0.92], [500, 0.69, 1], [600, 0.57, 1], [700, 0.49, 0.92], [800, 0.42, 0.8], [900, 0.36, 0.65], [950, 0.26, 0.45]];
 
+/** कहानी वाले पूरे पन्ने के पाँच रंग: चुने हुए रंग से शुरू, बाकी उसी के साथी */
+function storyVars(accent: string): Record<string, string> {
+  const { h, c } = hue(accent);
+  const k = Math.max(0.35, Math.min(1, c / 0.11));
+  const cards: [number, number, number, boolean][] = [[0.8, 0.15, 0, false], [0.34, 0.085, 195, true], [0.36, 0.1, 315, true], [0.37, 0.07, 95, true], [0.86, 0.09, 25, false]];
+  return Object.fromEntries(cards.flatMap(([l, ch, turn, dark], i) => [[`--story-${i + 1}`, fromTone(l, ch * k, (h + turn) % 360)], [`--story-${i + 1}-fg`, dark ? '#FFFBF0' : '#1E1104']]));
+}
+
+function lightVars(look: Look, highContrast: boolean): Record<string, string> {
+  const c = look.colors;
+  const dim = highContrast ? c.text : c.dim;
+  const line = highContrast ? mix(c.line, c.text, 0.5) : c.line;
+  const tone = hue(c.accent);
+  const deep = (x: string) => mix(x, '#000000', 0.36);
+  const ink = mix(c.accent, '#000000', 0.28);
+  const vars: Record<string, string> = {
+    '--app-ink': ink, '--app-ink-soft': mix(ink, '#FFFFFF', 0.12), '--app-solid': c.accent, '--app-solid-fg': c.onAccent, '--app-text': c.text, '--app-dim': dim, '--app-line': line,
+    '--app-sun': c.accent, '--app-sun-fg': c.onAccent, '--app-page': c.page, '--app-canvas': c.page, '--app-tint': c.raised, '--app-card': c.card,
+    '--app-go-soft': mix(c.card, c.good, 0.12), '--app-go-text': deep(c.good), '--app-stop-soft': mix(c.card, c.bad, 0.1), '--app-stop-text': deep(c.bad),
+    '--color-go-lit': c.good, '--color-stop-lit': c.bad, '--app-bad-lit': c.bad,
+    '--ui-background': c.page, '--ui-foreground': c.text, '--ui-card': c.card, '--ui-card-foreground': c.text, '--ui-popover': c.card, '--ui-popover-foreground': c.text,
+    '--ui-primary': c.accent, '--ui-primary-foreground': c.onAccent, '--ui-secondary': c.raised, '--ui-secondary-foreground': c.text, '--ui-muted': c.raised, '--ui-muted-foreground': dim, '--ui-ring': c.accent,
+    '--ui-border': line, '--ui-input': mix(c.line, c.text, 0.35),
+    '--color-light-primary': c.accent, '--color-light-on-primary': c.onAccent, '--color-light-primary-container': mix(c.card, c.accent, 0.12), '--color-light-on-primary-container': ink, '--color-light-secondary': c.accent,
+    '--color-light-background': c.page, '--color-light-surface': c.page, '--color-light-surface-dim': c.raised, '--color-light-surface-bright': c.card,
+    '--color-light-surface-container-lowest': c.card, '--color-light-surface-container-low': c.card, '--color-light-surface-container': mix(c.card, c.raised, 0.5), '--color-light-surface-container-high': c.raised, '--color-light-surface-container-highest': mix(c.raised, c.line, 0.4), '--color-light-surface-variant': c.raised,
+    '--color-light-on-surface': c.text, '--color-light-on-background': c.text, '--color-light-on-surface-variant': dim, '--color-light-outline': mix(c.line, c.text, 0.4), '--color-light-outline-variant': line,
+    '--look-radius': `${look.radius}px`,
+  };
+  for (const [step, l, k] of STEPS) vars[`--color-theme-${step}`] = `oklch(${l} ${(tone.c * k).toFixed(4)} ${tone.h})`;
+  return vars;
+}
+
 export function lookVars(look: Look, highContrast: boolean): Record<string, string> {
   const c = look.colors;
+  const stories = storyVars(c.accent);
+  if (look.light) return { ...lightVars(look, highContrast), ...stories };
   const dim = highContrast ? mix(c.dim, c.text, 0.6) : c.dim;
   const line = highContrast ? mix(c.line, c.text, 0.45) : c.line;
   const tone = hue(c.accent);
@@ -73,7 +122,7 @@ export function lookVars(look: Look, highContrast: boolean): Record<string, stri
     '--look-radius': `${look.radius}px`,
   };
   for (const [step, l, k] of STEPS) vars[`--color-theme-${step}`] = `oklch(${l} ${(tone.c * k).toFixed(4)} ${tone.h})`;
-  return vars;
+  return { ...vars, ...stories };
 }
 
 /* ------------------------------ अपनी बनाई थीम ------------------------------ */
@@ -92,7 +141,7 @@ export function readCode(raw: string): Choices | null {
   const named = m[2].toLowerCase();
   const color = named === 'own' || named === 'kundali' || COLORS.some((x) => x.id === named) ? named : /^[0-9A-F]{6}$/i.test(m[2]) ? `#${m[2].toUpperCase()}` : null;
   if (!color) return null;
-  return { base: base.id, color, radius: Math.min(20, Number(m[3])), heading: m[4].toLowerCase() === 'k' ? 'serif' : 'sans', space: m[5].toLowerCase() === 't' ? 'tight' : 'normal' };
+  return { base: base.id, color, radius: Math.min(28, Number(m[3])), heading: m[4].toLowerCase() === 'k' ? 'serif' : 'sans', space: m[5].toLowerCase() === 't' ? 'tight' : 'normal' };
 }
 export function myLook(code: string): Look | null {
   const c = readCode(code);

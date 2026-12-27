@@ -39,7 +39,7 @@ export const ProTools: React.FC<{ date: Date; city: CityLocation; onGo: (p: Part
     { title: say('देखें और सीखें', 'See and learn'), items: useTiles('explore').filter((t) => t.id !== 'v-3d' && t.id !== 'v-universe'), color: 'border-line bg-sheet text-text' },
   ];
   return (
-    <div data-pro-tools className="flex flex-col gap-4">
+    <div data-pro-tools data-stack className="flex flex-col gap-4">
       <FeatureSearch onGo={onGo}>
         <TileGrid items={[{ id: 'panchang', label: say('पंचांग', 'Panchang') }, ...news]} onPick={(id) => (id === 'panchang' ? onGo({ activeTab: 'panchang', hub: true }) : go(id))} />
         <SkyCard date={date} city={city} onOpen={() => onGo({ activeTab: 'observatory' })} />

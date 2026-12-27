@@ -42,6 +42,7 @@ import { BackButton } from './components/app/kit';
 import { SettingsHub } from './components/app/SettingsHub';
 import { ThemeScreen } from './components/app/ThemeScreen';
 import { useSwipe } from './hooks/useSwipe';
+import { menuFor } from './themes';
 import { DOCK, ProDock, ProHeader, dockTabOf } from './components/pro/ProChrome';
 import { ProPanchang } from './components/pro/ProPanchang';
 import { NowStrip, ProToday } from './components/pro/ProToday';
@@ -315,6 +316,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
 }) => {
   const {
     languageMode,
+    look,
     cycleLanguageMode,
     isDarkMode,
     toggleThemeMode,
@@ -893,6 +895,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
   const dockSide = (i: number) => (DOCK[i] ? { label: languageMode === 'en' ? DOCK[i].en : DOCK[i].hi, go: () => handleSelectTab(DOCK[i].id) } : null);
   useSwipe(mainRef, routeState.activeTab === 'observatory' || routeState.activeTab === 'universe' ? null : dockAt >= 0 ? { next: dockSide(dockAt + 1), prev: dockSide(dockAt - 1) } : { prev: { label: languageMode === 'en' ? 'Back' : 'वापस', go: goBack } });
   const inkPage = showHub && routeState.activeTab === 'sadhana';
+  const menu = look ? menuFor(look, routeState.activeTab) : null;
 
   return (
     <AmbientAudioProvider behaviourLogs={behaviourLogs} selectedDate={selectedDate}>
@@ -908,7 +911,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
             isPageFullscreen
               ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-4'
               : 'pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10'
-          }`}
+          } ${menu === 'tabs' && !isPageFullscreen ? 'max-md:pt-[calc(3.125rem+env(safe-area-inset-top))] max-md:pb-[calc(7.5rem+env(safe-area-inset-bottom))]' : menu === 'side' && !isPageFullscreen ? 'max-md:pr-9' : ''}`}
         >
           <a href="#main-content" className="skip-to-main">
             {languageMode === 'en' ? 'Skip to main content' : 'सीधे मुख्य सामग्री पर जाएँ'}
@@ -946,9 +949,9 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
               routeState.activeTab === 'universe'
                 ? 'flex-1 w-full focus:outline-none'
                 : routeState.activeTab === 'observatory'
-                ? 'app-detail flex-1 w-full flex flex-col focus:outline-none'
+                ? 'app-detail app-fixed flex-1 w-full flex flex-col focus:outline-none'
                 : showHub
-                  ? `flex-1 w-full max-w-[640px] mx-auto focus:outline-none ${routeState.activeTab === 'settings' ? '' : 'px-4 pt-4'}`
+                  ? `app-hub flex-1 w-full max-w-[640px] mx-auto focus:outline-none ${routeState.activeTab === 'settings' ? '' : 'px-4 pt-4'}`
                   : `app-detail flex-1 w-full mx-auto px-3 sm:px-5 lg:px-6 pt-4 focus:outline-none ${isPageFullscreen ? 'max-w-none' : 'max-w-7xl'}`
             }
           >

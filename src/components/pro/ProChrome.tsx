@@ -10,6 +10,8 @@ import { useSwipe } from '../../hooks/useSwipe';
 import { Dock } from '../app/Dock';
 import { BackButton, BottomSheet, TileGrid, useSay } from '../app/kit';
 import { dayLabel } from '../simple/SimpleToday';
+import { hasHero } from '../look/DayHero';
+import { useLook } from '../look/parts';
 import { FeatureSearch } from './ProTools';
 import { goTo } from './ProPanchang';
 
@@ -56,6 +58,13 @@ const DATED = new Set<WorkspaceTabId>(['home', 'panchang', 'transits', 'kundali'
 export const ProHeader: React.FC<ProHeaderProps> = ({ route, date, isToday, city, onBack, onGo, onShiftDate, onOpenDateCity, onOpenSettings, children }) => {
   const { isEn, say, num } = useSay();
   const { profile } = useUserProfile();
+  const look = useLook();
+  // साधना का जप पन्ना गहरा रहता है, इसलिए वहाँ सिरा भी गहरा
+  const dark = route.hub && route.activeTab === 'sadhana';
+  const kind = look?.header ?? 'top';
+  const plain = !dark && (kind === 'paper' || kind === 'story');
+  const ink = plain ? 'text-text' : 'text-white';
+  const [cells, center, bottom] = [kind === 'cells', kind === 'center', kind === 'bottom'];
   const [sheet, setSheet] = useState<'search' | 'pages' | null>(null);
   const close = () => setSheet(null);
   const go: Go = (patch) => { close(); onGo(patch); };
@@ -74,36 +83,37 @@ export const ProHeader: React.FC<ProHeaderProps> = ({ route, date, isToday, city
   useSwipe(dateBar, dated ? { next: { label: shifted(1), go: () => onShiftDate(1) }, prev: { label: shifted(-1), go: () => onShiftDate(-1) } } : null);
 
   return (
-    <header ref={dateBar} className="sticky top-0 z-30 bg-ink text-white print:hidden md:static">
-      <div className="mx-auto flex w-full max-w-[1100px] items-center gap-1.5 px-4 pb-2 pt-[calc(0.6rem+env(safe-area-inset-top))] md:px-6">
+    <header ref={dateBar} data-header={kind} className={cn('z-30 print:hidden md:static', plain ? 'bg-page text-text' : 'bg-ink text-white', bottom ? 'max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:border-t max-md:border-line max-md:!bg-sheet max-md:pb-[env(safe-area-inset-bottom)] max-md:!text-text' : 'sticky top-0', kind === 'paper' && 'border-b-[3px] border-double border-sun')}>
+      <div className={cn('mx-auto flex w-full max-w-[1100px] items-center md:px-6', cells ? 'gap-0 border-b border-line pl-3 pt-[env(safe-area-inset-top)] md:pl-6' : bottom ? 'gap-1.5 px-3 pt-1.5 md:pt-3' : 'gap-1.5 px-4 pb-2 pt-[calc(0.6rem+env(safe-area-inset-top))]')}>
         {(!route.hub || route.activeTab === 'panchang') && <BackButton onClick={onBack} className="ml-[-0.6rem]" />}
-        <div className="min-w-0 flex-1">
+        {center && route.hub && route.activeTab !== 'panchang' && <span aria-hidden="true" className="w-[5.75rem] shrink-0" />}
+        <div className={cn('min-w-0 flex-1', center && 'text-center')}>
           {siblings.length > 1 ? (
-            <button type="button" data-pages onClick={() => setSheet('pages')} aria-haspopup="dialog" className={cn('flex min-h-[44px] max-w-full items-center gap-1 rounded-xl text-left', RING)}>
-              <h1 className="truncate py-1 text-[1.375rem] font-bold leading-normal text-white">{title}</h1>
+            <button type="button" data-pages onClick={() => setSheet('pages')} aria-haspopup="dialog" className={cn('flex min-h-[44px] max-w-full items-center gap-1 rounded-xl text-left', center && 'mx-auto', RING)}>
+              <h1 className={cn('truncate py-1 text-[1.375rem] font-bold leading-normal', bottom ? 'text-inherit' : ink, plain && '!text-sun')}>{title}</h1>
               <ChevronDown className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span className="sr-only">{say('और पन्ने', 'More pages')}</span>
             </button>
           ) : (
-            <h1 className={cn('truncate py-1 font-bold leading-normal text-white', route.hub ? 'text-[1.625rem]' : 'text-[1.375rem]')}>{title}</h1>
+            <h1 className={cn('truncate py-1 font-bold leading-normal', bottom ? 'text-inherit' : ink, plain && '!text-sun', route.hub ? 'text-[1.625rem]' : 'text-[1.375rem]')}>{title}</h1>
           )}
         </div>
-        <button type="button" data-search onClick={() => setSheet('search')} aria-label={say('कोई भी पन्ना खोजें', 'Find any page')} className={cn(ICON_BTN, 'border border-white/20 bg-ink-soft')}><Search className="h-5 w-5" aria-hidden="true" /></button>
-        <button type="button" data-open-settings onClick={onOpenSettings} aria-label={say('सेटिंग', 'Settings')} className={cn(ICON_BTN, 'bg-sun text-xl font-bold text-sun-fg')}>
+        <button type="button" data-search onClick={() => setSheet('search')} aria-label={say('कोई भी पन्ना खोजें', 'Find any page')} className={cn(ICON_BTN, cells ? '!h-auto min-h-[54px] !w-[54px] self-stretch !rounded-none border-l border-line' : plain ? 'border border-line bg-tint' : bottom ? 'bg-tint text-text' : 'border border-white/20 bg-ink-soft')}><Search className="h-5 w-5" aria-hidden="true" /></button>
+        <button type="button" data-open-settings onClick={onOpenSettings} aria-label={say('सेटिंग', 'Settings')} className={cn(ICON_BTN, cells && '!h-auto min-h-[54px] !w-[54px] self-stretch !rounded-none', 'bg-sun text-xl font-bold text-sun-fg')}>
           {name ? Array.from(new Intl.Segmenter('hi', { granularity: 'grapheme' }).segment(name))[0]?.segment.toUpperCase() : '☰'}
         </button>
       </div>
       {dated && (
-        <div className="mx-auto flex w-full max-w-[1100px] items-center gap-1 px-4 pb-2.5 md:px-6">
-          <button type="button" onClick={() => onShiftDate(-1)} aria-label={say('पिछला दिन', 'Previous day')} className={cn(ICON_BTN, '-ml-2.5')}><ChevronLeft className="h-6 w-6" aria-hidden="true" /></button>
-          <button type="button" onClick={onOpenDateCity} className={cn('min-h-[44px] min-w-0 truncate rounded-xl px-1 text-base font-semibold underline decoration-white/50 underline-offset-4', RING)}>
+        <div className={cn('mx-auto flex w-full max-w-[1100px] items-center md:px-6', cells ? 'gap-0 border-b border-line px-0' : bottom ? 'gap-1 px-3 pb-1 md:pb-3' : 'gap-1 px-4 pb-2.5', center && 'justify-center')}>
+          <button type="button" onClick={() => onShiftDate(-1)} aria-label={say('पिछला दिन', 'Previous day')} className={cn(ICON_BTN, cells ? '!rounded-none border-r border-line' : '-ml-2.5')}><ChevronLeft className="h-6 w-6" aria-hidden="true" /></button>
+          <button type="button" onClick={onOpenDateCity} className={cn('min-h-[44px] min-w-0 truncate rounded-xl px-1 text-base font-semibold', cells ? 'flex-1' : 'underline decoration-current/50 underline-offset-4', RING)}>
             {num(dayLabel(date, isEn))}, {isEn ? city.nameEn ?? city.nameHi : city.nameHi.split(' (')[0]}
           </button>
-          <button type="button" onClick={() => onShiftDate(1)} aria-label={say('अगला दिन', 'Next day')} className={ICON_BTN}><ChevronRight className="h-6 w-6" aria-hidden="true" /></button>
-          {!isToday && <button type="button" data-today onClick={() => onShiftDate(0)} className={cn('ml-auto min-h-[44px] shrink-0 rounded-xl bg-sun px-4 text-base font-bold text-sun-fg', RING)}>{say('आज', 'Today')}</button>}
+          <button type="button" onClick={() => onShiftDate(1)} aria-label={say('अगला दिन', 'Next day')} className={cn(ICON_BTN, cells && '!rounded-none border-l border-line')}><ChevronRight className="h-6 w-6" aria-hidden="true" /></button>
+          {!isToday && <button type="button" data-today onClick={() => onShiftDate(0)} className={cn('ml-auto min-h-[44px] shrink-0 rounded-xl bg-sun px-4 text-base font-bold text-sun-fg', cells && '!ml-0 !rounded-none', center && '!ml-1', RING)}>{say('आज', 'Today')}</button>}
         </div>
       )}
-      {children && <div className="mx-auto w-full max-w-[640px] px-5 pb-5">{children}</div>}
+      {children && !hasHero(look) && <div className="mx-auto w-full max-w-[640px] px-5 pb-5">{children}</div>}
 
       <BottomSheet open={sheet === 'pages'} onClose={close} title={say('और पन्ने', 'More pages')}>
         <TileGrid items={siblings.map((f) => ({ id: f.id, label: isEn ? f.en : f.hi }))} onPick={goTo(go)} color="border-line bg-tint text-text" />

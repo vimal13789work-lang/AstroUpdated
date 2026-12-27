@@ -6,6 +6,7 @@ import type { PanchangData } from '../../lib/vedicPanchang';
 import { cn } from '../../lib/utils';
 import { useLook } from '../look/parts';
 import { BigButton, BottomSheet, useSay } from './kit';
+import { CELLS } from '../look/groups';
 import { AvoidMark, TimeRow } from './TimeRow';
 
 /** सुबह 9:47 से 11:04; पहर बदले तो दोनों ओर लिखा जाए */
@@ -35,7 +36,8 @@ export const DayTimes: React.FC<{
   full?: boolean;
 }> = ({ panchang, date, minute, title, aside, onAll, full = false }) => {
   const { isEn, say, num } = useSay();
-  const slim = useLook() !== null;
+  const look = useLook();
+  const slim = look !== null;
   const [openId, setOpenId] = useState<string | null>(null);
   const times = useMemo(() => dayTimes(panchang), [panchang]);
   const main = times.filter(isMainTime);
@@ -68,6 +70,46 @@ export const DayTimes: React.FC<{
     const [a, b] = [t.start, t.end].map((m) => (isEn ? clockWord(m, true).slice(-2) : clockWord(m, false).split(' ')[0]));
     return a === b ? a : `${a} ${say('से', 'to')} ${b}`;
   };
+
+  const sheet = (
+      <BottomSheet open={open !== null} onClose={() => setOpenId(null)} title={open ? name(open) : ''}>
+        {open && (
+          <>
+            <p className="text-[1.625rem] font-extrabold leading-tight">{num(rangeWord(open, isEn))}</p>
+            <p className="text-lg leading-snug">
+              {cut(open) ? `${cut(open)!.charAt(0).toUpperCase()}${cut(open)!.slice(1)}${say('।', '.')}` : open.kind === 'avoid' ? say('इस बीच कोई नया या शुभ काम शुरू न करें। चल रहा काम करते रहें।', 'Do not start anything new now. Work already going on can continue.') : open.kind === 'good' ? say('नया काम, सौदा या यात्रा शुरू करने के लिए अच्छा समय।', 'A good time to start new work, a deal or a trip.') : open.kind === 'puja' ? say('पूजा, ध्यान और पढ़ाई का समय।', 'A time for puja, meditation and study.') : say('न खास अच्छा, न मना। रोज़ के काम करते रहें।', 'Neither special nor forbidden. Carry on with daily work.')}
+            </p>
+            {full && !isEn && <p className="border-t border-line pt-3 text-base leading-relaxed text-dim">{num(open.detailHi)}</p>}
+            {(minute === null || open.start > minute) && (
+              <BigButton onClick={() => { remind(date, open, say(open.kind === 'avoid' ? `${open.hi} शुरू, नया काम टालें` : `${open.hi} शुरू`, open.kind === 'avoid' ? `${open.en} starts, avoid new work` : `${open.en} starts`)); setOpenId(null); }}>
+                <BellPlus className="h-5 w-5" aria-hidden="true" />{say('कैलेंडर में याद डालें', 'Add a calendar reminder')}
+              </BigButton>
+            )}
+          </>
+        )}
+      </BottomSheet>
+  );
+  const listed = [...top, ...rest];
+  if (look && look.time !== 'rows') {
+    const tone = (t: DayTime) => { const k = kindOf(t); return k === 'avoid' ? ['text-stop-lit', 'bg-stop-lit', 'var(--color-stop-lit)'] : k === 'neutral' ? ['text-dim', 'bg-dim', 'var(--app-line)'] : ['text-go-lit', 'bg-go-lit', 'var(--color-go-lit)']; };
+    const wordOf = (t: DayTime) => (t.kind === 'good' && kindOf(t) === 'neutral' ? say('न लें', 'Skip') : WORD[kindOf(t)][isEn ? 1 : 0]);
+    const span = (t: DayTime) => num(`${clock(t.start)} ${say('से', 'to')} ${clock(t.end)}`);
+    const by = [...listed].sort((a, b) => a.start - b.start);
+    const [lo, hi] = [Math.min(panchang.sunriseMinutes, ...by.map((t) => t.start)), Math.max(panchang.sunsetMinutes, ...by.map((t) => t.end))];
+    const x = (m: number) => ((m - lo) / (hi - lo)) * 100;
+    const tap = (t: DayTime) => ({ type: 'button' as const, 'data-time': t.id, onClick: () => setOpenId(t.id) });
+    return (
+      <section data-day-times={look.time} className="flex flex-col gap-2 text-text">
+        {(title || aside) && <header className="flex min-h-[44px] items-center justify-between gap-3"><h2 className="text-xl font-bold leading-snug">{title}</h2>{aside ?? <span className="text-[0.9375rem] text-dim">{num(`${say('उदय', 'Rise')} ${clock(panchang.sunriseMinutes)}, ${say('अस्त', 'Set')} ${clock(panchang.sunsetMinutes)}`)}</span>}</header>}
+        {look.time === 'grid' && <div className={cn(CELLS, 'grid-cols-2 min-[360px]:grid-cols-3')}>{by.map((t) => <button key={t.id} {...tap(t)} className={cn('min-w-0 px-2.5 py-2 text-left leading-snug', RING, over(t) && 'opacity-55', running(t) && 'bg-tint')}><strong className={cn('block font-semibold', tone(t)[0])}>{name(t)}</strong><span className="block whitespace-nowrap text-[min(0.9375rem,3.7vw)]">{span(t)}</span><span className="block text-[0.8125rem] text-dim">{cut(t) ? state(t) : wordOf(t)}</span></button>)}</div>}
+        {look.time === 'rings' && <div className="grid grid-cols-3 gap-y-3">{by.map((t) => <button key={t.id} {...tap(t)} className={cn('flex flex-col items-center rounded-2xl text-center leading-tight', RING, over(t) && 'opacity-55')}><span style={{ borderColor: tone(t)[2] }} className="flex h-[84px] w-[84px] flex-col items-center justify-center rounded-full border-4"><strong className="text-[1.0625rem] font-semibold">{num(clock(t.start))}</strong><span className="text-[0.875rem] text-dim">{num(clock(t.end))}</span></span><span className="mt-1 text-[0.9375rem] font-medium">{name(t)}</span><span className={cn('text-[0.8125rem]', tone(t)[0])}>{cut(t) ? state(t) : wordOf(t)}</span></button>)}</div>}
+        {look.time === 'gantt' && <div className="relative divide-y divide-line border-y border-line">{by.map((t) => <button key={t.id} {...tap(t)} className={cn('grid min-h-[48px] w-full grid-cols-[4.4rem_1fr_7.4rem] items-center gap-2.5 text-left', RING, over(t) && 'opacity-55')}><span className="text-[0.9375rem] leading-tight">{name(t)}</span><span aria-hidden="true" className="relative h-3 bg-sheet"><i className={cn('absolute inset-y-0 min-w-[6px] rounded-sm', tone(t)[1])} style={{ left: `${x(t.start)}%`, width: `${x(t.end) - x(t.start)}%` }} />{minute !== null && minute >= lo && minute <= hi && <i className="absolute -inset-y-1 w-0.5 bg-text" style={{ left: `${x(minute)}%` }} />}</span><span className="text-right leading-tight"><span className="block text-[0.9375rem]">{span(t)}</span><span className={cn('block text-[0.8125rem]', tone(t)[0])}>{cut(t) ? state(t) : wordOf(t)}</span></span></button>)}</div>}
+        {look.time === 'table' && <table className="w-full border-collapse bg-sheet text-left text-base"><thead><tr className="bg-tint">{[say('मुहूर्त', 'Muhurat'), say('समय', 'Time'), say('फल', 'Result')].map((h) => <th key={h} scope="col" className="border border-line px-2 py-1.5 text-[0.9375rem] font-semibold">{h}</th>)}</tr></thead><tbody>{by.map((t) => <tr key={t.id} onClick={() => setOpenId(t.id)} className={cn('cursor-pointer', running(t) && 'bg-tint', over(t) && 'text-dim')}><th scope="row" className="border border-line p-0 font-semibold"><button {...tap(t)} className={cn('min-h-[44px] w-full px-2 text-left', RING)}>{name(t)}</button></th><td className="whitespace-nowrap border border-line px-2">{span(t)}</td><td className={cn('border border-line px-2 leading-tight', tone(t)[0])}>{cut(t) ? state(t) : wordOf(t)}</td></tr>)}</tbody></table>}
+        <button type="button" data-all-times onClick={onAll} className={cn('flex min-h-[44px] w-full items-center justify-between gap-2 text-left text-base font-semibold text-sun', RING)}>{say('अच्छा समय और बाकी सब देखें', 'See good times and the rest')}<ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" /></button>
+        {sheet}
+      </section>
+    );
+  }
 
   return (
     <section data-day-times className="overflow-hidden rounded-2xl border border-line bg-sheet text-text">
@@ -107,22 +149,7 @@ export const DayTimes: React.FC<{
         <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
       </button>
 
-      <BottomSheet open={open !== null} onClose={() => setOpenId(null)} title={open ? name(open) : ''}>
-        {open && (
-          <>
-            <p className="text-[1.625rem] font-extrabold leading-tight">{num(rangeWord(open, isEn))}</p>
-            <p className="text-lg leading-snug">
-              {cut(open) ? `${cut(open)!.charAt(0).toUpperCase()}${cut(open)!.slice(1)}${say('।', '.')}` : open.kind === 'avoid' ? say('इस बीच कोई नया या शुभ काम शुरू न करें। चल रहा काम करते रहें।', 'Do not start anything new now. Work already going on can continue.') : open.kind === 'good' ? say('नया काम, सौदा या यात्रा शुरू करने के लिए अच्छा समय।', 'A good time to start new work, a deal or a trip.') : open.kind === 'puja' ? say('पूजा, ध्यान और पढ़ाई का समय।', 'A time for puja, meditation and study.') : say('न खास अच्छा, न मना। रोज़ के काम करते रहें।', 'Neither special nor forbidden. Carry on with daily work.')}
-            </p>
-            {full && !isEn && <p className="border-t border-line pt-3 text-base leading-relaxed text-dim">{num(open.detailHi)}</p>}
-            {(minute === null || open.start > minute) && (
-              <BigButton onClick={() => { remind(date, open, say(open.kind === 'avoid' ? `${open.hi} शुरू, नया काम टालें` : `${open.hi} शुरू`, open.kind === 'avoid' ? `${open.en} starts, avoid new work` : `${open.en} starts`)); setOpenId(null); }}>
-                <BellPlus className="h-5 w-5" aria-hidden="true" />{say('कैलेंडर में याद डालें', 'Add a calendar reminder')}
-              </BigButton>
-            )}
-          </>
-        )}
-      </BottomSheet>
+      {sheet}
     </section>
   );
 };

@@ -78,7 +78,7 @@ export const LookHeading: React.FC<{ children: React.ReactNode; hint?: string; a
 /** दिन चुनने की पट्टी, चुना हुआ भरा हुआ */
 export function Segments<T extends string | number>({ items, value, onChange, label, attr }: { items: { id: T; label: React.ReactNode }[]; value: T; onChange: (id: T) => void; label: string; attr?: string }) {
   return (
-    <div role="group" aria-label={label} style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }} className="grid rounded-2xl border border-line bg-sheet p-[3px]">
+    <div role="group" data-pills="" aria-label={label} style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }} className="grid rounded-2xl border border-line bg-sheet p-[3px]">
       {items.map((x) => (
         <button key={x.id} type="button" aria-pressed={x.id === value} {...(attr ? { [attr]: x.id } : {})} onClick={() => onChange(x.id)} className={cn('min-h-[44px] min-w-0 rounded-xl px-0.5 text-[0.9375rem] leading-tight', LOOK_RING, x.id === value ? 'bg-solid font-semibold text-solid-fg' : 'font-medium text-dim')}>{x.label}</button>
       ))}

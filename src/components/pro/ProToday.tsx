@@ -14,10 +14,14 @@ import { useJapCounter } from '../../hooks/useJapCounter';
 import { DashaCards } from '../gold/DashaCards';
 import { FestivalBlock } from '../gold/FestivalBlock';
 import { GoldHeading, LotusMark } from '../gold/art';
+import { DayHero, hasHero, useHead } from '../look/DayHero';
+import type { ResultRow } from '../look/groups';
 import { DayTimes } from '../app/DayTimes';
 import { SkyCard } from '../app/SkyCard';
 import { BigButton, Panel, TileGrid, ToneTag, useSay } from '../app/kit';
 import { PlusShelf, YearBanner } from '../plus/PlusShelf';
+import { cn } from '../../lib/utils';
+import { dayLabel } from '../simple/SimpleToday';
 import { ResultSheet, type ResultDetail } from './ResultSheet';
 
 const ORDER = ['moon', 'sun', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'];
@@ -82,6 +86,9 @@ export const ProToday: React.FC<{
     () => (profile.isDefault ? [] : gocharFrom(moon, daySkyKundali(date, city)).map((r) => r.fal).sort((a, b) => ORDER.indexOf(a.planet) - ORDER.indexOf(b.planet))),
     [profile.isDefault, moon, date, city],
   );
+  const head = useHead(panchang, minute);
+  const pickRows = (tone: 'good' | 'care') => rows.filter((r) => r.tone === tone).slice(0, 2).map((r) => (isEn ? r.en : r.hi));
+  const resultRows: ResultRow[] = [{ id: 'good', title: say('अच्छा', 'Good'), good: true, lines: pickRows('good') }, { id: 'care', title: say('संभलकर', 'Careful'), good: false, lines: pickRows('care') }].filter((r) => r.lines.length > 0);
   const limb = (key: string) => panchang.limbs.find((l) => l.key === key);
   const till = (m?: number | null) => (m ? num(say(`${clockWord(m, false)} तक`, `until ${clockWord(m, true)}`)) : '');
   const facts = [
@@ -93,7 +100,12 @@ export const ProToday: React.FC<{
   const name = (p: { key: string; nameHi: string }) => (isEn ? PLANET_NAMES_EN[p.key as PlanetKey] : p.nameHi);
 
   return (
-    <div data-pro-today className="flex flex-col gap-4">
+    <div data-pro-today data-stack className="flex flex-col gap-4">
+      {look && hasHero(look) && (
+        <div data-pro-hero className={cn('-mx-4', look.home !== 'story' && '-mt-2')}>
+          <DayHero look={look} panchang={panchang} date={date} minute={minute} head={head} when={minute === null ? num(dayLabel(date, isEn)) : num(clockWord(minute, isEn))} results={resultRows} onTime={() => onGo({ activeTab: 'panchang', panchangSubView: 'muhurat' })} onSky={() => onGo({ activeTab: 'observatory' })} />
+        </div>
+      )}
       {!look && <SkyCard date={date} city={city} onOpen={() => onGo({ activeTab: 'observatory' })} />}
       <DayTimes full panchang={panchang} date={date} minute={minute} title={say('मुहूर्त', 'Muhurat')} onAll={() => onGo({ activeTab: 'panchang', panchangSubView: 'muhurat' })} />
       <div className="grid grid-cols-2 gap-2">

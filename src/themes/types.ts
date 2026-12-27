@@ -30,8 +30,27 @@ export interface Look {
   heading: 'sans' | 'serif';
   /** tight = कम खाली जगह */
   space: 'tight' | 'normal';
-  /** पहला पन्ना: राशि चक्र, या तारों वाला नमस्ते */
-  home: 'wheel' | 'stars';
-  /** नीचे के टैब: पूरी पट्टी, या तैरती हुई */
-  dock: 'block' | 'float';
+  /** उजली थीम: सफ़ेद पन्ना, गहरे अक्षर */
+  light?: boolean;
+  /* ---- एलिमेंट के ग्रुप: थीम सिर्फ़ बताती है कौन सा रूप लेना है ---- */
+  /** ऊपर की पट्टी: सादी, खानों में, बीच में, नीचे, छपे पन्ने जैसी, बड़े अक्षरों में */
+  header: 'top' | 'cells' | 'center' | 'bottom' | 'paper' | 'story';
+  /** टैब: नीचे भरी, नीचे तैरती, नीचे खाने, गोले, ऊपर, किनारे पर, एक गोल बटन */
+  menu: 'block' | 'float' | 'cells' | 'orbs' | 'tabs' | 'side' | 'fab';
+  /** पहले पन्ने पर सबसे ऊपर क्या */
+  home: 'wheel' | 'stars' | 'boxes' | 'orb' | 'line' | 'leaf' | 'story';
+  /** डिब्बे: घेरा, सटे खाने, गोल, बाईं रेखा, छपी तालिका, भरा पोस्टर */
+  box: 'card' | 'cell' | 'pill' | 'rail' | 'ruled' | 'poster';
+  /** विद्याओं के बटन */
+  tile: 'row' | 'cell' | 'circle' | 'line' | 'ruled' | 'poster';
+  /** मुहूर्त की सूची */
+  time: 'rows' | 'grid' | 'rings' | 'gantt' | 'table';
+  /** तिथि, नक्षत्र जैसे पाँच अंग */
+  facts: 'rows' | 'grid' | 'bubbles' | 'gantt' | 'table';
+  /** अच्छा और संभलकर */
+  result: 'rows' | 'cells' | 'bubbles' | 'rail' | 'poster';
+  /** राशि का बड़ा निशान (मैं, पूछें) */
+  stage: 'wheel' | 'square' | 'orb' | 'strip' | 'frame' | 'poster';
 }
+/** इन पन्नों का ढाँचा हर थीम में एक ही रहता है, सिर्फ़ रंग बदलता है: My Universe, 3D खगोल, टैरो के पत्ते, पाठ पढ़ने का पन्ना */
+export const menuFor = (look: Look, page: string | null): Look['menu'] => (page === 'universe' && !['block', 'float', 'cells'].includes(look.menu) ? 'block' : look.menu);

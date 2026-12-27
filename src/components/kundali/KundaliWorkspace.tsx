@@ -447,7 +447,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
             </span>
 
             {/* Dropdown 1: Primary User (defaults to logged-in / active primary user) */}
-            <label className="flex items-center gap-1.5 min-w-[125px] sm:min-w-[155px] flex-1 sm:flex-initial">
+            <label className="flex items-center gap-1.5 min-w-[96px] sm:min-w-[155px] flex-1 sm:flex-initial">
               <span className="sr-only">
                 {isEn ? 'Primary User' : 'प्राथमिक कुंडली'}
               </span>
@@ -501,7 +501,7 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
             )}
 
             {/* Dropdown 2: Partner (blank "Select Partner" by default) */}
-            <label className="flex items-center gap-1.5 min-w-[125px] sm:min-w-[145px] flex-1 sm:flex-initial">
+            <label className="flex items-center gap-1.5 min-w-[96px] sm:min-w-[145px] flex-1 sm:flex-initial">
               <span className="sr-only">
                 {isEn ? 'Select Partner' : 'साथी चुनें'}
               </span>

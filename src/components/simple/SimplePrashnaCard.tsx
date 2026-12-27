@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Briefcase, CircleHelp, Coins, Heart, HeartPulse, Plane, type LucideIcon } from 'lucide-react';
-import { ZodiacWheel } from '../look/parts';
+import { Stage } from '../look/groups';
 import { LotusMark } from '../gold/art';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import type { CityLocation } from '../../data/indianCities';
@@ -123,10 +123,10 @@ export const SimplePrashnaCard: React.FC<{ city: CityLocation }> = ({ city }) =>
       </div>
       {look && answer && reading && plain && choice && (
         <div aria-live="polite" data-answer={choiceOf(reading.verdictLevel)} className={expired ? 'opacity-60' : ''}>
-          <ZodiacWheel className="max-w-[300px]" fill={reading.prashnaKundali.lagnaRashiIndex}>
+          <Stage look={look} size="max-w-[300px]" fill={reading.prashnaKundali.lagnaRashiIndex}>
             <p className="text-[0.9375rem] leading-snug text-dim">{EASY_PRASHNA_TOPICS.find((t) => t.id === reading.topic.id)?.[isEn ? 'en' : 'hi']}</p>
             <p className={`look-serif whitespace-nowrap font-semibold leading-[1.3] ${choice.hi.length > 5 ? 'text-[1.75rem]' : 'text-[2.625rem]'} ${choice === CHOICES.yes ? 'text-go-lit' : choice === CHOICES.no ? 'text-stop-lit' : 'text-sun'}`}>{isEn ? choice.en : choice.hi}</p>
-          </ZodiacWheel>
+          </Stage>
           <p className="mt-2 text-center text-lg font-semibold leading-snug">{fmt(isEn ? plain.meaningEn : plain.meaningHi)}</p>
           {speed && <p className="mt-0.5 text-center text-base leading-snug text-dim">{speed}</p>}
         </div>
