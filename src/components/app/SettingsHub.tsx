@@ -56,6 +56,7 @@ export const SettingsHub: React.FC<SettingsHubProps> = ({ onBack, city, onCity, 
         <Row label={say('समय की सूचना', 'Time alerts')} onClick={() => openPlus('alerts')} />
         <Row label={say('बैकअप और ऑफ़लाइन', 'Backup and offline')} onClick={() => onOpen('data-pwa')} />
         <Row label={say('गणना और बाकी सेटिंग', 'Calculation and more')} onClick={() => onOpen('general')} />
+        <Row label={say('रेफरेंस डिटेल्स', 'References')} onClick={() => openPlus('refs')} />
         <Row label={say('अनवेरिफ़ाइड फीचर्स', 'Unverified features')} value={num(UNVERIFIED_FEATURES.filter((x) => !x.approved).length)} onClick={onOpenUnverified} />
       </div>
 
