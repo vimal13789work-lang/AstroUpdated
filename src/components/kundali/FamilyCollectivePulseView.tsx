@@ -20,7 +20,6 @@ interface FamilyCollectivePulseViewProps {
   languageMode: AppLanguageMode;
   onNavigateSubView: (subView: KundaliSubViewId) => void;
   onOpenAddMember: () => void;
-  onOpen3DSynastry?: () => void;
 }
 
 interface MemberPulseItem {
@@ -54,7 +53,6 @@ export const FamilyCollectivePulseView: React.FC<FamilyCollectivePulseViewProps>
   languageMode,
   onNavigateSubView,
   onOpenAddMember,
-  onOpen3DSynastry,
 }) => {
   const isEn = languageMode === 'en';
   const {
@@ -417,18 +415,6 @@ export const FamilyCollectivePulseView: React.FC<FamilyCollectivePulseViewProps>
                   </button>
                   {!isCurrent && (
                     <>
-                      {onOpen3DSynastry && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            selectPartnerProfile(m.id);
-                            onOpen3DSynastry();
-                          }}
-                          className="px-3 py-1.5 rounded-lg border border-indigo-500/40 text-indigo-700 dark:text-indigo-300 text-xs font-semibold hover:bg-indigo-500/10 transition-colors whitespace-nowrap"
-                        >
-                          {pickLang(languageMode, '३D युति', '3D Sync')}
-                        </button>
-                      )}
                       <button
                         type="button"
                         onClick={() => {

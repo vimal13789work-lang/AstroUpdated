@@ -3,7 +3,7 @@ import {
   PLANET_VISUAL_META,
   RASHI_NAMES_EN,
   RASHI_SHORT_EN_SYMBOLS,
-} from './observatory3d';
+} from './planetVisuals';
 import {
   DignityLevel,
   PlanetKey,

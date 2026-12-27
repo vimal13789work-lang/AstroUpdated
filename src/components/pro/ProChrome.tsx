@@ -22,7 +22,7 @@ const ICON_BTN = cn('flex h-11 w-11 shrink-0 items-center justify-center rounded
 
 /** पंचांग और गोचर विद्याएँ के अंदर हैं */
 export const dockTabOf = (tab: WorkspaceTabId): WorkspaceTabId | null =>
-  tab === 'pooja' ? 'sadhana' : tab === 'panchang' || tab === 'transits' || tab === 'observatory' || tab === 'mann' || tab === 'jyotish' ? 'bhavishya' : tab === 'settings' ? null : tab;
+  tab === 'pooja' ? 'sadhana' : tab === 'panchang' || tab === 'transits' || tab === 'mann' || tab === 'jyotish' ? 'bhavishya' : tab === 'settings' ? null : tab;
 
 export const DOCK: { id: WorkspaceTabId; hi: string; en: string; icon: React.ReactNode }[] = [
   { id: 'home', hi: 'आज', en: 'Today', icon: <><circle cx="12" cy="12" r="4.5" /><path d="M12 2.5v2M12 19.5v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400" /></> },
@@ -53,7 +53,7 @@ export interface ProHeaderProps {
 }
 
 /** कौन से टैब में तारीख का मतलब है */
-const DATED = new Set<WorkspaceTabId>(['home', 'panchang', 'transits', 'kundali', 'observatory', 'mann', 'jyotish', 'bhavishya']);
+const DATED = new Set<WorkspaceTabId>(['home', 'panchang', 'transits', 'kundali', 'mann', 'jyotish', 'bhavishya']);
 
 export const ProHeader: React.FC<ProHeaderProps> = ({ route, date, isToday, city, onBack, onGo, onShiftDate, onOpenDateCity, onOpenSettings, children }) => {
   const { isEn, say, num } = useSay();

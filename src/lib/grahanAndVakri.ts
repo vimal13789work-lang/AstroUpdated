@@ -10,7 +10,7 @@ import {
   RASHI_NAMES_HI,
   calculateVedicKundali,
 } from './vedicKundali';
-import { RASHI_NAMES_EN } from './observatory3d';
+import { RASHI_NAMES_EN } from './planetVisuals';
 
 export type GrahanKind = 'surya' | 'chandra';
 export type GrahanVisibilityRegion = 'india-full' | 'india-partial' | 'outside-india';

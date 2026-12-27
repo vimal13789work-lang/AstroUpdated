@@ -20,7 +20,6 @@ import { GocharDashaView } from './GocharDashaView';
 import { YogasDoshasRemediesView } from './YogasDoshasRemediesView';
 import { GunaMilanView } from './GunaMilanView';
 import { AcharyaQaView } from './AcharyaQaView';
-import { LiveOrreryTransitView } from './LiveOrreryTransitView';
 import { AiDashaPsychologyView } from './AiDashaPsychologyView';
 import { RashiPsychologyView } from './RashiPsychologyView';
 import { GemstoneRemedyView } from './GemstoneRemedyView';
@@ -56,7 +55,6 @@ const SUB_TABS: { id: KundaliSubViewId; shortEn: string; shortHi: string; icon: 
   { id: 'charts', shortEn: 'Charts (D1/D9)', shortHi: 'चक्र (D1/D9)', icon: 'grid_view' },
   { id: 'gochar-dasha', shortEn: 'Gochar & Dasha', shortHi: 'गोचर व दशा', icon: 'timeline' },
   { id: 'dasha-calendar', shortEn: 'Dasha Calendar', shortHi: 'दशा कैलेंडर', icon: 'calendar_month' },
-  { id: 'orrery', shortEn: '3D Observatory', shortHi: '३D वेधशाला', icon: 'public' },
   { id: 'dasha-psychology', shortEn: 'AI Dasha Psychology', shortHi: 'AI दशा मनोविज्ञान', icon: 'psychology' },
   { id: 'varshaphal-prashna', shortEn: 'Varshaphal & Prashna', shortHi: 'वर्षफल व प्रश्न', icon: 'event' },
   { id: 'life-events', shortEn: 'Life Events', shortHi: 'जीवन चक्र', icon: 'all_inclusive' },
@@ -116,7 +114,7 @@ const KUNDALI_GROUPS: {
     titleHi: 'पूछें व सीखें',
     titleEn: 'Ask & Learn',
     icon: 'school',
-    tabs: ['acharya-qa', 'learn-chart', 'rashi-psychology', 'orrery', 'rectification'],
+    tabs: ['acharya-qa', 'learn-chart', 'rashi-psychology', 'rectification'],
   },
 ] as { id: KundaliGroupId; titleHi: string; titleEn: string; icon: string; tabs: KundaliSubViewId[] }[]).map((g) => ({
   ...g,
@@ -131,7 +129,6 @@ const KUNDALI_EXPERT_TOOLS = new Set<KundaliSubViewId>([
   'dasha-tree',
   'dasha-psychology',
   'rashi-psychology',
-  'orrery',
   'rectification',
 ]);
 
@@ -159,20 +156,9 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
     }
   }, [controlledSubView]);
 
-  const [orreryInitialMode, setOrreryInitialMode] = useState<'natal' | 'sky' | 'synastry' | undefined>(undefined);
-
   const setSubView = (next: KundaliSubViewId) => {
-    if (next !== 'orrery') {
-      setOrreryInitialMode(undefined);
-    }
     setInternalSubView(next);
     onChangeSubView?.(next);
-  };
-
-  const open3DSynastry = () => {
-    setOrreryInitialMode('synastry');
-    setInternalSubView('orrery');
-    onChangeSubView?.('orrery');
   };
 
   const {
@@ -673,13 +659,6 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
             >
               {isEn ? 'Lal Kitab' : 'लाल किताब'}
             </button>
-            <button
-              type="button"
-              onClick={() => setSubView('orrery')}
-              className="px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary font-semibold text-light-on-surface dark:text-dark-on-surface whitespace-nowrap transition-colors"
-            >
-              {isEn ? '3D Sky' : '3D वेधशाला'}
-            </button>
             {selectedPartnerId && (
               <button
                 type="button"
@@ -967,15 +946,6 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
           selectedDate={selectedDate}
           onOpenShareCard={onOpenGunaMilanShare}
           onOpenAddPartnerModal={() => openUnifiedModal('matchmaking')}
-          onOpen3DSynastry={open3DSynastry}
-        />
-      )}
-      {subView === 'orrery' && (
-        <LiveOrreryTransitView
-          panchang={panchang}
-          selectedDate={selectedDate}
-          onSelectDate={onSelectDate}
-          initialMode={orreryInitialMode}
         />
       )}
       {subView === 'dasha-psychology' && <AiDashaPsychologyView />}
@@ -989,7 +959,6 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
           languageMode={languageMode}
           onNavigateSubView={setSubView}
           onOpenAddMember={() => openUnifiedModal('single')}
-          onOpen3DSynastry={open3DSynastry}
         />
       )}
       {subView === 'learn-chart' && (

@@ -10,7 +10,6 @@ import { calculateVedicPanchang } from '../../lib/vedicPanchang';
 import { cn } from '../../lib/utils';
 import type { Look } from '../../themes';
 import { DayTimes } from '../app/DayTimes';
-import { SkyCard } from '../app/SkyCard';
 import { BigButton, useSay } from '../app/kit';
 import { FestivalBlock } from '../gold/FestivalBlock';
 import { DayCheckCard } from '../plus/DayCheckCard';
@@ -161,7 +160,6 @@ export const LookToday: React.FC<{ look: Look; now: Date; city: CityLocation; mo
         <button type="button" onClick={onAsk} data-ask className={cn('flex min-h-[52px] items-center gap-3 rounded-2xl border border-line bg-sheet px-3 text-left text-base font-medium', LOOK_RING)}>
           <MessageCircleQuestion className="h-[22px] w-[22px] shrink-0 text-sun" strokeWidth={1.7} aria-hidden="true" /><span className="flex-1">{say('मन का सवाल पूछें', 'Ask what is on your mind')}</span><ChevronRight className="h-5 w-5 text-dim" aria-hidden="true" />
         </button>
-        <SkyCard date={date} city={city} onOpen={onSky} />
         <DayCheckCard now={now} city={city} moonRashi={moonRashi} />
         <YearBanner now={now} />
         <PlusShelf ids={['work', 'family', 'alerts']} />

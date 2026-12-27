@@ -26,10 +26,14 @@ test('a bare tab address opens the first screen, a deeper one opens the full pag
 
 test('no page of the app is left without a way to reach it', () => {
   const has = (key: keyof AppRouteState, id: string) => FEATURES.some((f) => f.go[key] === id);
-  for (const id of ['summary', 'muhurat', 'table', 'calendar', 'muhurat-calendar', 'personal-muhurat', 'panchapakshi', 'compare-dates', 'vrat-parana', 'sky-dome', 'grahan-vakri', 'gochar']) assert.ok(has('panchangSubView', id), id);
+  for (const id of ['summary', 'muhurat', 'table', 'calendar', 'muhurat-calendar', 'personal-muhurat', 'panchapakshi', 'compare-dates', 'vrat-parana', 'grahan-vakri', 'gochar']) assert.ok(has('panchangSubView', id), id);
   for (const id of ['overview', 'charts', 'lal-kitab', 'yogas-doshas', 'family-pulse', 'gochar-dasha', 'varshaphal-prashna', 'dasha-calendar', 'dasha-tree', 'compatibility', 'baby-names', 'acharya-qa'] as const) assert.ok(isKundaliViewHidden(id) || has('kundaliSubView', id), id);
   for (const id of ['kundali-jyotish', 'ganitiya-ank', 'nandi-nadi', 'hastarekha', 'nakshatra-kp', 'angootha', 'samudrika', 'chinese', 'tarot', 'guhya', 'prana', 'ramal-shalaka', 'vastu']) assert.ok(has('bhavishyaSubView', id), id);
   for (const c of BHAKTI_CATEGORY_TABS) assert.ok(has('bhaktiCategory', c.id) || c.id === 'katha' || c.id === 'vrat', c.id);
+});
+
+test('old 3D sky addresses open My Universe', () => {
+  for (const path of ['/observatory', '/3d-observatory', '/orrery', '/kundali/orrery', '/panchang/sky-dome']) { const r = parseLocationToRoute(path, ''); assert.deepEqual([r.activeTab, r.hub], ['universe', true], path); }
 });
 
 test('the pages that open over the app are all listed', () => {

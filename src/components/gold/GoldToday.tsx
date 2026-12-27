@@ -7,7 +7,6 @@ import { calculateVedicPanchang } from '../../lib/vedicPanchang';
 import { triggerHaptic } from '../../lib/uxEnhancements';
 import { cn } from '../../lib/utils';
 import { DayTimes } from '../app/DayTimes';
-import { SkyCard } from '../app/SkyCard';
 import { useSay } from '../app/kit';
 import { SHORT_MONTH } from '../pro/ProPanchang';
 import { SHORT_DAY, dayLabel, useTodayLines } from '../simple/SimpleToday';
@@ -27,8 +26,7 @@ export const GoldToday: React.FC<{
   onSettings: () => void;
   onTime: () => void;
   onAsk: () => void;
-  onSky: () => void;
-}> = ({ now, city, moonRashi, onCity, onSettings, onTime, onAsk, onSky }) => {
+}> = ({ now, city, moonRashi, onCity, onSettings, onTime, onAsk }) => {
   const { isEn, say, num } = useSay();
   const { profile } = useUserProfile();
   const dateKey = now.toDateString();
@@ -101,7 +99,6 @@ export const GoldToday: React.FC<{
       <GoldLine />
 
       <div className="flex flex-col gap-5 px-4 pb-6 pt-4">
-        <SkyCard date={date} city={city} onOpen={onSky} />
         <GoldHeading hint={num(dayLabel(date, isEn))}>{say('आज के मुहूर्त', 'Muhurat').replace('आज', offset === 0 ? 'आज' : offset === 1 ? 'कल' : 'इस दिन')}</GoldHeading>
         <DayTimes panchang={dayPanchang} date={date} minute={offset === 0 ? civil : null} title="" onAll={onTime} />
 

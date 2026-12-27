@@ -47,7 +47,6 @@ const BirthTimeRectificationView = lazyNamed(() => import('../kundali/BirthTimeR
 const ReverseChartCard = lazyNamed(() => import('../common/ReverseChartCard').then((m) => m.ReverseChartCard));
 const BodyChartCard = lazyNamed(() => import('../common/BodyChartCard').then((m) => m.BodyChartCard));
 const NumerologyCalculatorWorkspaceView = lazyNamed(() => import('../bhavishya/NumerologyCalculatorWorkspaceView').then((m) => m.NumerologyCalculatorWorkspaceView));
-const LiveOrreryTransitView = lazyNamed(() => import('../kundali/LiveOrreryTransitView').then((m) => m.LiveOrreryTransitView));
 const InstantActionAdvisorCard = lazyNamed(() => import('../panchang/InstantActionAdvisorCard').then((m) => m.InstantActionAdvisorCard));
 const PrashnavaliView = lazyNamed(() => import('../bhakti/PrashnavaliView').then((m) => m.PrashnavaliView));
 const YantraMudraStudioView = lazyNamed(() => import('../bhakti/YantraMudraStudioView').then((m) => m.YantraMudraStudioView));
@@ -235,8 +234,6 @@ const FeatureBody: React.FC<Props & { id: UnverifiedId }> = (p) => {
       return <div className="flex flex-col gap-4"><BodyChartCard group="palm" /><BodyChartCard group="thumb" /><BodyChartCard group="face" /></div>;
     case 'number-extra':
       return <NumerologyCalculatorWorkspaceView extraOnly selectedDate={selectedDate} languageMode={languageMode} onJumpToKundaliSubView={noop} />;
-    case 'sky-advice':
-      return <LiveOrreryTransitView showAdvice panchang={panchang} selectedDate={selectedDate} onSelectDate={p.onSelectDate} />;
     case 'lk-own':
       return <LalKitabMasterStudio own />;
     case 'av-moon':

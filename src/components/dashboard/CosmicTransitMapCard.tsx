@@ -1271,10 +1271,10 @@ export const CosmicTransitMapCard: React.FC<CosmicTransitMapCardProps> = ({
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => onNavigate('observatory')}
+                    onClick={() => onNavigate('universe')}
                     className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:underline"
                   >
-                    {isEn ? '3D Vedshala →' : '३D वेधशाला →'}
+                    My Universe
                   </button>
                   <span className="text-muted-foreground/60">·</span>
                   <button

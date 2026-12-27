@@ -82,7 +82,7 @@ export const UpgradesExplorerModal: React.FC<UpgradesExplorerModalProps> = ({
 
   const handleExportMarkdown = () => {
     const lines: string[] = [
-      `# AstroPI — Surya Panchang · Master 1,000 UI/UX & Feature Improvements Audit Report`,
+      `# AstroPI — Surya Panchang · Master 900+ UI/UX & Feature Improvements Audit Report`,
       `Generated: ${new Date().toLocaleString(isEn ? 'en-IN' : 'hi-IN')}`,
       `Total Implemented Upgrades: ${UPGRADE_CATALOG_1000.length}`,
       `Pillars: 10 Core Application Domains (100 items per pillar)`,
@@ -211,8 +211,8 @@ export const UpgradesExplorerModal: React.FC<UpgradesExplorerModalProps> = ({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={
                   isEn
-                    ? 'Search all 1,000 improvements (e.g. ghati clock, dasha, soundscape, pwa, orrery, pranayama)...'
-                    : 'सभी १,००० सुधारों में खोजें (जैसे घटी घड़ी, दशा, साउंडस्केप, PWA, वेधशाला, प्राणायाम)...'
+                    ? 'Search all 900+ improvements (e.g. ghati clock, dasha, soundscape, pwa, orrery, pranayama)...'
+                    : 'सभी ९००+ सुधारों में खोजें (जैसे घटी घड़ी, दशा, साउंडस्केप, PWA, वेधशाला, प्राणायाम)...'
                 }
                 className="w-full min-h-[38px] pl-9 pr-8 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-xs text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary"
               />
@@ -410,7 +410,7 @@ export const UpgradesExplorerModal: React.FC<UpgradesExplorerModalProps> = ({
               : `${filtered.length} में से ${Math.min(displayedItems.length, filtered.length)} प्रदर्शित (कुल ${UPGRADE_CATALOG_1000.length} में से) · शॉर्टकट Alt+U`}
           </span>
           <span className="font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
-            1,000 / 1,000 Active
+            All Active
           </span>
         </footer>
       </div>

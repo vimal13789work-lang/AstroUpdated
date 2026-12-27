@@ -80,12 +80,6 @@ const KundaliWorkspace = lazy(() =>
   import('./components/kundali/KundaliWorkspace').then((m) => ({ default: m.KundaliWorkspace }))
 );
 const UniversePage = lazy(() => import('./components/universe/UniversePage').then((m) => ({ default: m.UniversePage })));
-const ProSky = lazy(() => import('./components/sky/ProSky').then((m) => ({ default: m.ProSky })));
-const LiveOrreryTransitView = lazy(() =>
-  import('./components/kundali/LiveOrreryTransitView').then((m) => ({
-    default: m.LiveOrreryTransitView,
-  }))
-);
 const JyotishBehaviourWorkspace = lazy(() =>
   import('./components/jyotish/JyotishBehaviourWorkspace').then((m) => ({
     default: m.JyotishBehaviourWorkspace,
@@ -210,13 +204,13 @@ interface ShareStudioLaunchState {
 const FloatingScrollTopButton: React.FC<{
   show: boolean;
   scrollPct: number;
-  isObservatory: boolean;
+  isSky: boolean;
   sidebarCollapsed: boolean;
   isPageFullscreen: boolean;
   languageMode: 'hi' | 'hinglish' | 'en';
-}> = ({ show, scrollPct, isObservatory, sidebarCollapsed, isPageFullscreen, languageMode }) => {
+}> = ({ show, scrollPct, isSky, sidebarCollapsed, isPageFullscreen, languageMode }) => {
   const { isPlaying } = useAmbientAudio();
-  if (!show || isObservatory) return null;
+  if (!show || isSky) return null;
 
   const leftOffsetClass = isPageFullscreen
     ? 'left-3'
@@ -428,7 +422,6 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         panchang: 'calendar_month',
         kundali: 'auto_awesome',
         universe: 'public',
-        observatory: 'public',
         transits: 'explore',
         sadhana: 'temple_hindu',
         pooja: 'temple_hindu',
@@ -455,7 +448,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
       'home',
       'panchang',
       'kundali',
-      'observatory',
+      'universe',
       'sadhana',
       'mann',
       'bhavishya',
@@ -893,7 +886,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
   const mainRef = useRef<HTMLElement>(null);
   const dockAt = routeState.hub && routeState.activeTab !== 'panchang' ? DOCK.findIndex((t) => t.id === dockTabOf(routeState.activeTab)) : -1;
   const dockSide = (i: number) => (DOCK[i] ? { label: languageMode === 'en' ? DOCK[i].en : DOCK[i].hi, go: () => handleSelectTab(DOCK[i].id) } : null);
-  useSwipe(mainRef, routeState.activeTab === 'observatory' || routeState.activeTab === 'universe' ? null : dockAt >= 0 ? { next: dockSide(dockAt + 1), prev: dockSide(dockAt - 1) } : { prev: { label: languageMode === 'en' ? 'Back' : 'वापस', go: goBack } });
+  useSwipe(mainRef, routeState.activeTab === 'universe' ? null : dockAt >= 0 ? { next: dockSide(dockAt + 1), prev: dockSide(dockAt - 1) } : { prev: { label: languageMode === 'en' ? 'Back' : 'वापस', go: goBack } });
   const inkPage = showHub && routeState.activeTab === 'sadhana';
   const menu = look ? menuFor(look, routeState.activeTab) : null;
 
@@ -948,8 +941,6 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
             className={
               routeState.activeTab === 'universe'
                 ? 'flex-1 w-full focus:outline-none'
-                : routeState.activeTab === 'observatory'
-                ? 'app-detail app-fixed flex-1 w-full flex flex-col focus:outline-none'
                 : showHub
                   ? `app-hub flex-1 w-full max-w-[640px] mx-auto focus:outline-none ${routeState.activeTab === 'settings' ? '' : 'px-4 pt-4'}`
                   : `app-detail flex-1 w-full mx-auto px-3 sm:px-5 lg:px-6 pt-4 focus:outline-none ${isPageFullscreen ? 'max-w-none' : 'max-w-7xl'}`
@@ -1078,15 +1069,6 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
                     }
                     onOpenGunaMilanShare={() => openShareStudio('guna-milan', null)}
                   />
-                ) : routeState.activeTab === 'observatory' ? (
-                  <ProSky date={selectedDate} city={selectedCity}>
-                    <LiveOrreryTransitView
-                      panchang={panchang}
-                      selectedDate={selectedDate}
-                      onSelectDate={(d) => setSelectedDate(d)}
-                      showProfileSelector
-                    />
-                  </ProSky>
                 ) : routeState.activeTab === 'transits' ? (
                   <PanchangWorkspace
                     panchang={panchang}
@@ -1356,7 +1338,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         <FloatingScrollTopButton
           show={showScrollTop}
           scrollPct={scrollPct}
-          isObservatory={routeState.activeTab === 'observatory'}
+          isSky={routeState.activeTab === 'universe'}
           sidebarCollapsed={sidebarCollapsed}
           isPageFullscreen={isPageFullscreen}
           languageMode={languageMode}

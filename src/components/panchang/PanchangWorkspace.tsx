@@ -25,7 +25,6 @@ import { PersonalMuhuratFinderView } from './PersonalMuhuratFinderView';
 import { PanchapakshiSchedulerView } from './PanchapakshiSchedulerView';
 import { PanchangComparisonView } from './PanchangComparisonView';
 import { VratParanaCalculatorView } from './VratParanaCalculatorView';
-import { LocalSkyDomeView } from './LocalSkyDomeView';
 import { GrahanVakriTrackerView } from './GrahanVakriTrackerView';
 import { TransitsDashboardSection } from '../kundali/TransitsDashboardSection';
 import { DailyTimingSuitePanel } from './DailyTimingSuitePanel';
@@ -64,7 +63,6 @@ const SUB_TABS: { id: PanchangSubViewId; icon: string }[] = [
   { id: 'panchapakshi', icon: 'flutter_dash' },
   { id: 'compare-dates', icon: 'compare_arrows' },
   { id: 'vrat-parana', icon: 'hourglass_bottom' },
-  { id: 'sky-dome', icon: 'nights_stay' },
   { id: 'grahan-vakri', icon: 'contrast' },
   { id: 'gochar', icon: 'timeline' },
 ];
@@ -132,10 +130,10 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
       },
       {
         id: 'sky' as const,
-        labelHi: 'आकाश, ग्रहण व गोचर',
-        labelEn: 'Sky & Transits',
+        labelHi: 'ग्रहण व गोचर',
+        labelEn: 'Eclipses & Transits',
         icon: 'nights_stay',
-        tabs: ['sky-dome', 'grahan-vakri', 'gochar'] as PanchangSubViewId[],
+        tabs: ['grahan-vakri', 'gochar'] as PanchangSubViewId[],
       },
     ],
     []
@@ -149,7 +147,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
     ) {
       return 'calendars';
     }
-    if (['sky-dome', 'grahan-vakri', 'gochar'].includes(controlledSubView ?? 'summary')) {
+    if (['grahan-vakri', 'gochar'].includes(controlledSubView ?? 'summary')) {
       return 'sky';
     }
     return 'daily';
@@ -791,16 +789,6 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
           city={panchang.city}
           languageMode={languageMode}
           onInspectDate={handleInspectDateInTable}
-        />
-      )}
-
-      {subView === 'sky-dome' && (
-        <LocalSkyDomeView
-          panchang={panchang}
-          selectedDate={selectedDate}
-          nowMinutes={nowMinutes}
-          languageMode={languageMode}
-          onNavigate={onNavigate}
         />
       )}
 

@@ -37,10 +37,10 @@ const SHORTCUT_GROUPS: {
     titleHi: 'नेविगेशन व कार्यक्षेत्र',
     items: [
       { keys: ['Ctrl / ⌘', 'K'], descEn: 'Open Quick Jump & Command Palette', descHi: 'त्वरित खोज (Command Palette) खोलें', action: 'quick-jump' },
-      { keys: ['Alt', '1 – 8'], descEn: 'Switch main tabs (Home → 3D Vedshala → Settings)', descHi: 'मुख्य टैब बदलें (होम → ३D वेधशाला → सेटिंग्स)' },
+      { keys: ['Alt', '1 – 8'], descEn: 'Switch main tabs (Home → My Universe → Settings)', descHi: 'मुख्य टैब बदलें (होम → My Universe → सेटिंग्स)' },
       { keys: ['Alt', '8'], descEn: 'Jump directly to Settings', descHi: 'सीधे सेटिंग्स अनुभाग खोलें', action: 'settings' },
       { keys: ['Alt', 'C'], descEn: 'Open / Close AI Astrologer Chat', descHi: 'आचार्य AI चैट खोलें / बंद करें', action: 'chat' },
-      { keys: ['Alt', 'U'], descEn: 'Open 1,000 Upgrades Explorer', descHi: '१,००० लागू सुधार एक्सप्लोरर खोलें', action: 'upgrades' },
+      { keys: ['Alt', 'U'], descEn: 'Open 900+ Upgrades Explorer', descHi: '९००+ लागू सुधार एक्सप्लोरर खोलें', action: 'upgrades' },
       { keys: ['?'], descEn: 'Open this Shortcuts Guide', descHi: 'कीबोर्ड शॉर्टकट मार्गदर्शिका खोलें' },
     ],
   },

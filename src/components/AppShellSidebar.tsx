@@ -16,7 +16,7 @@ export const AppShellSidebar: React.FC<{
 }> = ({ activeTab, collapsed, onToggleCollapsed, onGo }) => {
   const { isEn, say } = useSay();
   const current = dockTabOf(activeTab);
-  const quick = ['v-3d', 'k-milan', 'p-calendar', 's-aarti'].flatMap((id) => FEATURES.find((f) => f.id === id) ?? []);
+  const quick = ['k-milan', 'p-calendar', 's-aarti'].flatMap((id) => FEATURES.find((f) => f.id === id) ?? []);
   const item = 'flex min-h-[52px] w-full items-center gap-3 rounded-full px-4 text-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun';
   const wide = collapsed ? 'hidden' : 'hidden lg:inline';
   return (

@@ -52,5 +52,5 @@ export interface Look {
   /** राशि का बड़ा निशान (मैं, पूछें) */
   stage: 'wheel' | 'square' | 'orb' | 'strip' | 'frame' | 'poster';
 }
-/** इन पन्नों का ढाँचा हर थीम में एक ही रहता है, सिर्फ़ रंग बदलता है: My Universe, 3D खगोल, टैरो के पत्ते, पाठ पढ़ने का पन्ना */
+/** इन पन्नों का ढाँचा हर थीम में एक ही रहता है, सिर्फ़ रंग बदलता है: My Universe, टैरो के पत्ते, पाठ पढ़ने का पन्ना */
 export const menuFor = (look: Look, page: string | null): Look['menu'] => (page === 'universe' && !['block', 'float', 'cells'].includes(look.menu) ? 'block' : look.menu);

@@ -18,7 +18,6 @@ export type PanchangSubViewId =
   | 'panchapakshi'
   | 'compare-dates'
   | 'vrat-parana'
-  | 'sky-dome'
   | 'grahan-vakri'
   | 'gochar';
 
@@ -95,7 +94,6 @@ const PANCHANG_SLUG_TO_ID: Record<string, PanchangSubViewId> = {
   panchapakshi: 'panchapakshi',
   'compare-dates': 'compare-dates',
   'vrat-parana': 'vrat-parana',
-  'sky-dome': 'sky-dome',
   'grahan-vakri': 'grahan-vakri',
   gochar: 'gochar',
 };
@@ -126,7 +124,6 @@ const KUNDALI_SLUG_TO_ID: Record<string, KundaliSubViewId> = {
   'dasha-tree': 'dasha-tree',
   acharya: 'acharya-qa',
   'acharya-qa': 'acharya-qa',
-  orrery: 'orrery',
   'dasha-psychology': 'dasha-psychology',
   'gemstones-remedies': 'gemstones-remedies',
   'family-pulse': 'family-pulse',
@@ -151,7 +148,6 @@ const KUNDALI_ID_TO_SLUG: Record<KundaliSubViewId, string> = {
   'rashi-psychology': 'rashi-psychology',
   'dasha-tree': 'dasha-tree',
   'acharya-qa': 'acharya',
-  orrery: 'orrery',
   'dasha-psychology': 'dasha-psychology',
   'gemstones-remedies': 'gemstones-remedies',
   'family-pulse': 'family-pulse',
@@ -329,7 +325,7 @@ export function toFriendlyBhaktiSlug(
 
 export function parseLocationToRoute(...args: Parameters<typeof parseLocation>): AppRouteState {
   const state = parseLocation(...args);
-  return withoutHiddenViews({ ...state, hub: state.hub && HUB_TABS.has(state.activeTab) });
+  return withoutHiddenViews({ ...state, hub: (state.hub || state.activeTab === 'universe') && HUB_TABS.has(state.activeTab) });
 }
 
 function parseLocation(
@@ -360,6 +356,10 @@ function parseLocation(
   }
 
   if (root === 'panchang') {
+    if (sub === 'sky-dome') {
+      state.activeTab = 'universe';
+      return state;
+    }
     state.activeTab = 'panchang';
     if (sub && PANCHANG_SLUG_TO_ID[sub]) {
       state.panchangSubView = PANCHANG_SLUG_TO_ID[sub];
@@ -369,7 +369,7 @@ function parseLocation(
 
   if (root === 'kundali') {
     if (sub === 'orrery') {
-      state.activeTab = 'observatory';
+      state.activeTab = 'universe';
       return state;
     }
     state.activeTab = 'kundali';
@@ -382,13 +382,9 @@ function parseLocation(
     return state;
   }
 
-  if (root === 'universe' || root === 'my-universe') {
+  // 3D खगोल और शहर का आकाश हट गए; उनके पुराने पते My Universe खोलते हैं
+  if (['universe', 'my-universe', 'observatory', '3d-observatory', 'orrery'].includes(root ?? '')) {
     state.activeTab = 'universe';
-    return state;
-  }
-
-  if (root === 'observatory' || root === '3d-observatory' || root === 'orrery') {
-    state.activeTab = 'observatory';
     return state;
   }
 
@@ -475,8 +471,6 @@ export function buildPathFromRoute(
     }
   } else if (state.activeTab === 'universe') {
     path = '/universe';
-  } else if (state.activeTab === 'observatory') {
-    path = '/observatory';
   } else if (state.activeTab === 'transits') {
     path = '/transits';
   } else if (state.activeTab === 'sadhana' || state.activeTab === 'pooja') {
@@ -519,7 +513,6 @@ export const PANCHANG_SUB_LABELS: Record<PanchangSubViewId, string> = {
   panchapakshi: 'पंचपक्षी कार्य-समय',
   'compare-dates': 'पंचांग व गोचर तुलना',
   'vrat-parana': 'व्रत व पारण समय कैलकुलेटर',
-  'sky-dome': 'स्थानीय क्षितिज व आकाश दर्शक',
   'grahan-vakri': 'ग्रहण, सूतक व वक्री ग्रह दर्शक',
   gochar: 'गोचर (ग्रह स्थिति)',
 };
@@ -538,7 +531,6 @@ export const KUNDALI_SUB_LABELS: Record<KundaliSubViewId, string> = {
   'rashi-psychology': 'राशि मनोविज्ञान',
   'dasha-tree': 'दशा वृक्ष चार्ट',
   'acharya-qa': 'आचार्य ज्योतिष प्रश्नोत्तरी',
-  orrery: 'लाइव ग्रह गोचर व चक्र',
   'dasha-psychology': 'AI दशा मनोविज्ञान',
   'gemstones-remedies': 'रत्न व रुद्राक्ष उपाय',
   'family-pulse': 'पारिवारिक कुंडली समूह',
@@ -609,7 +601,6 @@ export const PANCHANG_SUB_LABELS_EN: Record<PanchangSubViewId, string> = {
   panchapakshi: 'Panchapakshi Timing',
   'compare-dates': 'Compare Dates & Transits',
   'vrat-parana': 'Vrat & Parana Calculator',
-  'sky-dome': 'Local Sky Dome Horizon',
   'grahan-vakri': 'Eclipses & Retrogrades',
   gochar: 'Planetary Gochar Transits',
 };
@@ -628,7 +619,6 @@ export const KUNDALI_SUB_LABELS_EN: Record<KundaliSubViewId, string> = {
   'rashi-psychology': 'Rashi Psychology',
   'dasha-tree': 'Dasha Tree Timeline',
   'acharya-qa': 'Acharya AI Consultation',
-  orrery: 'Live 3D Orrery & Transits',
   'dasha-psychology': 'Dasha Mind Psychology',
   'gemstones-remedies': 'Gemstones & Rudraksha',
   'family-pulse': 'Family Kundali Pulse',
@@ -702,12 +692,6 @@ export function getWorkspacePageTitle(
       };
     case 'universe':
       return { title: `My Universe · ${brand}`, sectionLabel: 'My Universe', subLabel: isEn ? 'The real sky' : 'असली आसमान' };
-    case 'observatory':
-      return {
-        title: `${isEn ? '3D Vedshala · Celestial Observatory' : '३D वेधशाला · खगोल दर्शक'} · ${brand}`,
-        sectionLabel: isEn ? '3D Vedshala' : '३D वेधशाला',
-        subLabel: isEn ? 'Live Sidereal Orrery & Transits' : 'लाइव ग्रह गोचर एवं नक्षत्र मंडल',
-      };
     case 'sadhana':
     case 'pooja': {
       const BHAKTI_EN_LABELS: Record<BhaktiCategoryId, string> = {

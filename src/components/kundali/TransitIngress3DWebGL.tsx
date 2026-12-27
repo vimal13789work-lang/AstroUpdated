@@ -2,7 +2,7 @@ import React, { useEffect, useImperativeHandle, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { RASHI_SHORT_EN_SYMBOLS } from '../../lib/observatory3d';
+import { RASHI_SHORT_EN_SYMBOLS } from '../../lib/planetVisuals';
 import {
   PlanetTransitTrack,
   PlanetaryIngressEvent,

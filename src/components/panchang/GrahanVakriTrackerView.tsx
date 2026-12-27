@@ -8,7 +8,7 @@ import {
   scanVakriRetrogradeWindows,
 } from '../../lib/grahanAndVakri';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
-import { RASHI_NAMES_EN } from '../../lib/observatory3d';
+import { RASHI_NAMES_EN } from '../../lib/planetVisuals';
 import { RASHI_NAMES_HI } from '../../lib/vedicKundali';
 
 interface GrahanVakriTrackerViewProps {

@@ -17,7 +17,6 @@ import { GoldHeading, LotusMark } from '../gold/art';
 import { DayHero, hasHero, useHead } from '../look/DayHero';
 import type { ResultRow } from '../look/groups';
 import { DayTimes } from '../app/DayTimes';
-import { SkyCard } from '../app/SkyCard';
 import { BigButton, Panel, TileGrid, ToneTag, useSay } from '../app/kit';
 import { PlusShelf, YearBanner } from '../plus/PlusShelf';
 import { cn } from '../../lib/utils';
@@ -103,10 +102,9 @@ export const ProToday: React.FC<{
     <div data-pro-today data-stack className="flex flex-col gap-4">
       {look && hasHero(look) && (
         <div data-pro-hero className={cn('-mx-4', look.home !== 'story' && '-mt-2')}>
-          <DayHero look={look} panchang={panchang} date={date} minute={minute} head={head} when={minute === null ? num(dayLabel(date, isEn)) : num(clockWord(minute, isEn))} results={resultRows} onTime={() => onGo({ activeTab: 'panchang', panchangSubView: 'muhurat' })} onSky={() => onGo({ activeTab: 'observatory' })} />
+          <DayHero look={look} panchang={panchang} date={date} minute={minute} head={head} when={minute === null ? num(dayLabel(date, isEn)) : num(clockWord(minute, isEn))} results={resultRows} onTime={() => onGo({ activeTab: 'panchang', panchangSubView: 'muhurat' })} onSky={() => onGo({ activeTab: 'universe' })} />
         </div>
       )}
-      {!look && <SkyCard date={date} city={city} onOpen={() => onGo({ activeTab: 'observatory' })} />}
       <DayTimes full panchang={panchang} date={date} minute={minute} title={say('मुहूर्त', 'Muhurat')} onAll={() => onGo({ activeTab: 'panchang', panchangSubView: 'muhurat' })} />
       <div className="grid grid-cols-2 gap-2">
         {facts.map((x) => (
@@ -144,7 +142,6 @@ export const ProToday: React.FC<{
         </Panel>
       )}
 
-      {look && <SkyCard date={date} city={city} onOpen={() => onGo({ activeTab: 'observatory' })} />}
       <YearBanner now={new Date()} />
       <PlusShelf ids={['work', 'match', 'family', 'alerts']} />
 

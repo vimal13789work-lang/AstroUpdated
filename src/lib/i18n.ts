@@ -76,7 +76,6 @@ export const WORKSPACE_TAB_LABELS: Record<
   universe: { hi: 'My Universe', en: 'My Universe', hinglish: 'My Universe' },
   panchang: { hi: 'पंचांग', en: 'Panchang', hinglish: 'Panchang' },
   kundali: { hi: 'कुंडली', en: 'Kundali', hinglish: 'Kundali' },
-  observatory: { hi: '३D खगोल', en: '3D Sky', hinglish: '3D Sky' },
   transits: { hi: 'गोचर', en: 'Transits', hinglish: 'Gochar' },
   sadhana: { hi: 'साधना', en: 'Sadhana', hinglish: 'Sadhana' },
   mann: { hi: 'मन', en: 'Mann', hinglish: 'Mann' },
@@ -93,7 +92,6 @@ export const MOBILE_TAB_LABELS: Record<
   universe: { hi: 'My Universe', en: 'My Universe', hinglish: 'My Universe' },
   panchang: { hi: 'पंचांग', en: 'Panchang', hinglish: 'Panchang' },
   kundali: { hi: 'कुंडली', en: 'Kundali', hinglish: 'Kundali' },
-  observatory: { hi: '३D खगोल', en: '3D Sky', hinglish: '3D Sky' },
   transits: { hi: 'गोचर', en: 'Transits', hinglish: 'Gochar' },
   sadhana: { hi: 'साधना', en: 'Sadhana', hinglish: 'Sadhana' },
   mann: { hi: 'मन', en: 'Mann', hinglish: 'Mann' },
@@ -147,11 +145,6 @@ export const PANCHANG_SUB_I18N: Record<PanchangSubViewId, TrilingualText> = {
     hi: 'व्रत व पारण समय',
     en: 'Vrat Parana & Harivasara',
     hinglish: 'Vrat Parana Calculator',
-  },
-  'sky-dome': {
-    hi: 'स्थानीय आकाश दर्शक',
-    en: 'Local Sky Dome',
-    hinglish: 'Local Sky & Nakshatra Dome',
   },
   'grahan-vakri': {
     hi: 'ग्रहण, सूतक व वक्री ग्रह',
@@ -226,11 +219,6 @@ export const KUNDALI_SUB_I18N: Record<KundaliSubViewId, TrilingualText> = {
     hi: 'आचार्य ज्योतिष प्रश्नोत्तरी',
     en: 'Jyotish Acharya Q&A',
     hinglish: 'Acharya Jyotish Q&A',
-  },
-  orrery: {
-    hi: '३D खगोल वेधशाला व गोचर',
-    en: '3D Celestial Observatory',
-    hinglish: '3D Celestial Observatory',
   },
   'dasha-psychology': {
     hi: 'AI दशा मनोविज्ञान',

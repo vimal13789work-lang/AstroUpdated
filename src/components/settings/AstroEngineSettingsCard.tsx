@@ -116,8 +116,8 @@ export const AstroEngineSettingsCard: React.FC<AstroEngineSettingsCardProps> = (
               </h3>
               <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
                 {isEn
-                  ? 'Applies across Kundali, Dasha, Panchang, KP, and 3D Observatory workers.'
-                  : 'कुंडली, दशा, पंचांग, के.पी. तथा ३D वेधशाला वर्कर में तुरंत लागू होता है।'}
+                  ? 'Applies across Kundali, Dasha, Panchang, KP and My Universe.'
+                  : 'कुंडली, दशा, पंचांग, के.पी. तथा My Universe में तुरंत लागू होता है।'}
               </p>
             </div>
           </div>

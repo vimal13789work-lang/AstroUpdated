@@ -9,7 +9,6 @@ import { clock, clockWord, dayAnswer, nowAnswer, vedicDayAt } from '../../lib/si
 import { getUpcomingVedicFestivals } from '../../lib/vedicFestivals';
 import { calculateVedicPanchang } from '../../lib/vedicPanchang';
 import { DayTimes } from '../app/DayTimes';
-import { SkyCard } from '../app/SkyCard';
 import { SunArc, useSay } from '../app/kit';
 import { cn } from '../../lib/utils';
 import { DayCheckCard } from '../plus/DayCheckCard';
@@ -49,9 +48,8 @@ export const SimpleToday: React.FC<{
   onSettings: () => void;
   onTime: () => void;
   onAsk: () => void;
-  onSky: () => void;
   onOpenAdvanced: () => void;
-}> = ({ now, city, moonRashi, onCity, onSettings, onTime, onAsk, onSky, onOpenAdvanced }) => {
+}> = ({ now, city, moonRashi, onCity, onSettings, onTime, onAsk, onOpenAdvanced }) => {
   const { isEn, say, num } = useSay();
   const { profile } = useUserProfile();
   const minuteKey = Math.floor(now.getTime() / 60000);
@@ -103,7 +101,6 @@ export const SimpleToday: React.FC<{
       </section>
 
       <div className="flex flex-col gap-4 px-4 pb-4 pt-4">
-        <SkyCard date={now} city={city} onOpen={onSky} />
         <DayTimes
           panchang={timesDay}
           date={timesDate}
