@@ -1026,6 +1026,11 @@ html.dark .vedic-cosmic-bg {
 
 /* My Universe: बड़े और साफ़ अक्षर (सेटिंग से) */
 [data-universe][data-big] :is([data-sheet-main], [data-sheet-care], [data-more-text], [data-story] p, [data-universe-card] dl) { font-size: 1.125rem; line-height: 1.45; }
-[data-universe][data-big] :is([data-speeds] button, [data-readout], [data-tool], [data-layer], [data-go]) { font-size: 1rem; }
+[data-universe][data-big] :is([data-speeds] button, [data-readout], [data-tool], [data-go]) { font-size: 1rem; }
 [data-universe][data-big] :is([class*="text-[#AEB9DE]"], [class*="text-[#CFD8F5]"]) { color: #fff; }
 [data-universe][data-big] :is([data-bar], [data-top], [data-strip], [data-speeds]) { background: #0A1024; }
+
+/* घुमाते समय ही दिखने वाली चीज़ें */
+[data-universe] [data-mover] { opacity: 0; pointer-events: none; transition: opacity .25s; }
+[data-universe][data-moving] [data-mover], [data-universe] [data-edge][data-lonely="true"], [data-universe] [data-mover]:focus-visible { opacity: 1; pointer-events: auto; }
+[data-universe][data-big] :is([data-lookline], [data-now], [data-tip], [data-what] p, [data-layer], [data-bar] button) { font-size: 1.0625rem; }

@@ -180,7 +180,7 @@ const Dome: React.FC<{ ms: number; city: CityLocation; birthNak: number | null; 
   useEffect(() => {
     const c = ref.current!;
     [c.width, c.height] = [640, 640];
-    const draw = () => drawSky(c.getContext('2d')!, { lens: { view: viewAt(180, 90), w: 320, h: 320, fov: 206 }, dpr: 2, scene: makeScene(ms, city, birthNak, isEn, num), layers: { grid: false, naks: true, ground: true, light: false, names: true, red: false, mark: false, auto: false, me: false, house: false, panch: false, lines: false, stars: false, year: false }, picked: null, looks: [], dome: true, black: true });
+    const draw = () => drawSky(c.getContext('2d')!, { lens: { view: viewAt(180, 90), w: 320, h: 320, fov: 206 }, dpr: 2, scene: makeScene(ms, city, birthNak, isEn, num), layers: { grid: false, naks: true, ground: true, light: false, names: true, red: false, mark: false, auto: false, me: false, house: false, panch: false, lines: false, stars: false, year: false, planets: true, rashi: true }, picked: null, looks: [], dome: true, black: true });
     draw();
   }, [ms, city, birthNak, isEn]); // eslint-disable-line react-hooks/exhaustive-deps
   return <figure className="min-w-0 rounded-2xl bg-black p-1.5 text-white"><figcaption className="px-1.5 pt-1 text-base font-bold leading-tight">{title}<span className="block text-[0.9375rem] font-medium text-[#CFD8F5]">{when}</span></figcaption><canvas ref={ref} role="img" aria-label={title} className="aspect-square w-full" /></figure>;
