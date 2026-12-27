@@ -4,13 +4,19 @@
  */
 import type { CityLocation } from '../data/indianCities';
 import { cityAtLocal } from './cityTime';
+import { PLANET_NAMES_EN, PLANET_NAMES_HI } from './jyotishCore';
+import { dirWord } from './pointSky';
 import { clockWord } from './simpleDay';
+import { planetCalls } from './skyEvents';
 import { getUpcomingVedicFestivals } from './vedicFestivals';
+import type { PlanetKey } from './vedicKundali';
 import { calculateVedicPanchang } from './vedicPanchang';
 
-export interface AlertPrefs { rahu: boolean; abhijit: boolean; festival: boolean }
+export interface AlertPrefs { rahu: boolean; abhijit: boolean; festival: boolean; /** My Universe के कार्ड से चुने ग्रह */ planets?: PlanetKey[] }
 export interface AlertItem { at: number; title: string; body: string; tag: string; url: string; ttl: number }
 export const ALERT_DAYS = 45;
+/** सर्वर एक फ़ोन की 260 सूचनाएँ रखता है */
+const MOST = 250;
 const KEY = 'astropi_push_v1';
 const MIN = 60000;
 interface Saved { on: boolean; prefs: AlertPrefs; sentAt: number; cityId: string }
@@ -61,10 +67,20 @@ export function buildAlerts(now: Date, city: CityLocation, prefs: AlertPrefs, da
       out.push({ at: at(eve, 19 * 60), title: say(`कल ${names[0]} है`, `Tomorrow: ${names[0]}`), body: names.length > 1 ? say(`साथ में ${names.slice(1, 3).join(', ')}`, `Also ${names.slice(1, 3).join(', ')}`) : say('आज ही तैयारी कर लें।', 'Get ready today.'), tag: 'festival', url: '/', ttl: 14400 });
     }
   }
-  const live = out.filter((e) => e.at > now.getTime()).sort((a, b) => a.at - b.at);
+  for (const key of prefs.planets ?? []) {
+    const name = isEn ? PLANET_NAMES_EN[key] : PLANET_NAMES_HI[key];
+    for (const c of planetCalls(key, now.getTime(), city, days)) {
+      const side = dirWord(c.az, isEn);
+      out.push(c.kind === 'rise'
+        ? { at: c.at, title: say(`10 मिनट में ${name} उगेगा`, `${name} rises in 10 minutes`), body: say(`${side} की ओर देखें।`, `Look ${side}.`), tag: `sky-${key}`, url: '/universe', ttl: 1800 }
+        : { at: c.at, title: say(`${name} अभी आसमान में है`, `${name} is up now`), body: say(`${side} की ओर देखें।`, `Look ${side}.`), tag: `sky-${key}`, url: '/universe', ttl: 3600 });
+    }
+  }
+  const all = out.filter((e) => e.at > now.getTime()).sort((a, b) => a.at - b.at);
+  const live = all.slice(0, MOST);
   // 45 दिन ऐप न खुले तो सूचनाएँ ख़त्म हो जाएँगी; आख़िरी में यही बता दें
   const last = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, 12);
-  if (live.length) live.push({ at: at(last, 10 * 60), title: say('सूचनाएँ चालू रखें', 'Keep your alerts on'), body: say('आगे के समय के लिए ऐप एक बार खोलें।', 'Open the app once for the coming days.'), tag: 'renew', url: '/', ttl: 43200 });
+  if (live.length) live.push({ at: all.length > MOST ? live.at(-1)!.at + MIN : at(last, 10 * 60), title: say('सूचनाएँ चालू रखें', 'Keep your alerts on'), body: say('आगे के समय के लिए ऐप एक बार खोलें।', 'Open the app once for the coming days.'), tag: 'renew', url: '/', ttl: 43200 });
   return live;
 }
 

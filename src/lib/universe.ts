@@ -2,9 +2,7 @@
 import * as Astronomy from 'astronomy-engine';
 import bright from '../data/brightStars.json';
 import nakStars from '../data/nakshatraStars.json';
-import type { CityLocation } from '../data/indianCities';
 import type { V3, View } from './pointSky';
-import type { PlanetKey } from './vedicKundali';
 
 const D = Math.PI / 180;
 export const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -72,11 +70,4 @@ export function easeView(from: View, to: View, k: number): { view: View; gap: nu
   return { view: { look, right, up: cross(right, look) }, gap };
 }
 
-const BODY: Partial<Record<PlanetKey, Astronomy.Body>> = { sun: Astronomy.Body.Sun, moon: Astronomy.Body.Moon, mars: Astronomy.Body.Mars, mercury: Astronomy.Body.Mercury, jupiter: Astronomy.Body.Jupiter, venus: Astronomy.Body.Venus, saturn: Astronomy.Body.Saturn };
-/** अगला उगना और डूबना; छाया ग्रहों का नहीं */
-export function riseAndSet(key: PlanetKey, ms: number, city: CityLocation): { rise: number | null; set: number | null } | null {
-  const body = BODY[key];
-  if (!body) return null;
-  const at = (dir: 1 | -1) => Astronomy.SearchRiseSet(body, new Astronomy.Observer(city.lat, city.lon, 0), dir, new Date(ms), 2)?.date.getTime() ?? null;
-  return { rise: at(1), set: at(-1) };
-}
+export { riseAndSet } from './skyEvents';

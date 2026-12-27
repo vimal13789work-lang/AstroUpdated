@@ -115,7 +115,7 @@ export const SKYLINE: Float32Array = (() => {
 })();
 export const skylineAt = (az: number): number => SKYLINE[Math.round((((az % 360) + 360) % 360) * 4) % 1440];
 
-export interface DrawOptions { lens: Lens; dpr: number; scene: Scene; layers: Layers; picked: Pick | null; looks: number[]; dome: boolean; black: boolean; /** ऊपर जिसका नाम लिखा है: उसी पर तीर और रोशनी */ front?: Pick | null; /** धीमे फ़ोन पर हल्का चित्र */ light?: boolean; /** जहाँ बटन हैं, वहाँ नाम न लिखें */ avoid?: [number, number, number, number][] }
+export interface DrawOptions { lens: Lens; dpr: number; scene: Scene; layers: Layers; picked: Pick | null; looks: number[]; dome: boolean; black: boolean; /** ऊपर जिसका नाम लिखा है: उसी पर तीर और रोशनी */ front?: Pick | null; /** धीमे फ़ोन पर हल्का चित्र */ light?: boolean; /** पीछे कैमरा है: पृष्ठभूमि खाली छोड़ें */ clear?: boolean; /** चुने ग्रह का उगने से डूबने तक का रास्ता */ path?: { v: V3; text: string }[]; /** क्विज़: यही नक्षत्र चमके, कोई नाम नहीं */ ask?: number | null; /** जहाँ बटन हैं, वहाँ नाम न लिखें */ avoid?: [number, number, number, number][] }
 
 export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
   const { lens: l, scene: s, layers, picked, dome } = o;
@@ -129,13 +129,16 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
   const edge = 40;
   const inside = (p: readonly number[], m = edge) => p[0] > -m && p[0] < w + m && p[1] > -m && p[1] < h + m && p[2] > -0.985;
   const at = (v: V3) => place(l, k, v);
-  const day = layers.light ? Math.max(0, Math.min(1, (s.sunAlt + 12) / 18)) : 0;
+  const day = layers.light && !o.clear ? Math.max(0, Math.min(1, (s.sunAlt + 12) / 18)) : 0;
 
   x.setTransform(o.dpr, 0, 0, o.dpr, 0, 0);
   x.globalAlpha = 1;
   x.globalCompositeOperation = 'source-over';
-  x.fillStyle = o.black ? '#000000' : '#070A18';
-  x.fillRect(0, 0, w, h);
+  if (o.clear) x.clearRect(0, 0, w, h);
+  else {
+    x.fillStyle = o.black ? '#000000' : '#070A18';
+    x.fillRect(0, 0, w, h);
+  }
   if (day > 0) {
     x.globalAlpha = day;
     const g = x.createLinearGradient(0, 0, 0, h);
@@ -148,7 +151,7 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
   /* ---- आकाशगंगा और तारे ---- */
   const night = 1 - day * 0.92;
   x.globalCompositeOperation = 'lighter';
-  if (!o.light) for (const b of MILKY) {
+  if (!o.light && !o.clear) for (const b of MILKY) {
     const v = turnBy(s.m, b.v);
     if (layers.ground && v[2] < -0.1) continue;
     const p = at(v);
@@ -257,8 +260,8 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
       const mid: V3 = [0, 1, 2].map((j) => vs.reduce((a, v) => a + v[j], 0) / vs.length) as unknown as V3;
       if (low(mid)) return;
       const c = at(mid);
-      const on = (picked?.kind === 'nak' && picked.i === i) || (layers.mark && !picked && o.front?.kind === 'nak' && o.front.i === i);
-      const mineNow = s.birthNak === i;
+      const on = o.ask === i || (picked?.kind === 'nak' && picked.i === i) || (layers.mark && !picked && o.front?.kind === 'nak' && o.front.i === i);
+      const mineNow = s.birthNak === i && (o.ask ?? null) === null;
       const wide = Math.max(0.045, ...vs.map((v) => Math.acos(Math.min(1, dot(v, mid) / Math.hypot(...mid)))));
       const px = (wide * k * 2) / (1 + Math.max(-0.8, c[2]));
       if (!inside(c, px + 30)) return;
@@ -278,13 +281,19 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
         x.lineJoin = 'round';
         x.fillStyle = `rgba(${tint},${on ? 0.1 : 0.05})`;
         x.fill(PATHS[i]);
-        x.strokeStyle = `rgba(${tint},${on ? 0.6 : 0.1 + 0.3 * close})`;
+        x.strokeStyle = `rgba(${tint},${on ? 0.6 : mineNow ? 0.5 : 0.1 + 0.3 * close})`;
         x.stroke(PATHS[i]);
         x.restore();
       }
       const pts = vs.map(at);
-      x.strokeStyle = on ? '#FFC93C' : 'rgba(255,220,140,.85)';
-      x.lineWidth = on ? 2.4 : 1.5;
+      // अपना नक्षत्र हमेशा चमकता है
+      if (mineNow) {
+        x.globalAlpha = 0.8;
+        for (const p of pts) x.drawImage(glow('#FFC93C'), p[0] - 17, p[1] - 17, 34, 34);
+        x.globalAlpha = 1;
+      }
+      x.strokeStyle = on || mineNow ? '#FFC93C' : 'rgba(255,220,140,.85)';
+      x.lineWidth = on || mineNow ? 2.4 : 1.5;
       x.beginPath();
       if (pts.length === 1) x.arc(pts[0][0], pts[0][1], dome ? 6 : 10, 0, 7);
       else pts.forEach((p, j) => (j ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])));
@@ -342,6 +351,24 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
     if (inside(p, 0)) write(dirWord(i * 45, s.isEn), p[0], p[1] + 6, i % 2 ? 15 : 19, '#FF9585', 700, true);
   }
 
+  /* ---- रात का रास्ता: बिंदु और घंटे ---- */
+  if (o.path?.length) {
+    x.strokeStyle = '#7FD0FF';
+    x.lineWidth = 2;
+    x.setLineDash([2, 6]);
+    x.lineCap = 'round';
+    line(o.path.length - 1, (i) => o.path![i].v);
+    x.setLineDash([]);
+    x.fillStyle = '#7FD0FF';
+    for (const { v, text } of o.path) {
+      if (!text) continue;
+      const p = at(v);
+      if (!inside(p, 0)) continue;
+      x.beginPath(); x.arc(p[0], p[1], 3.5, 0, 7); x.fill();
+      later.push(() => write(text, p[0], p[1] - 9, 13, '#A9DEFF', 600));
+    }
+  }
+
   /* ---- ग्रह: ज़मीन के नीचे वाले भी, हल्के ---- */
   const seen = s.bodies.map((b) => ({ b, p: at(b.v) })).filter(({ b, p }) => inside(p, 30) && !(dome && low(b.v)));
   for (const { b, p } of seen) {
@@ -357,6 +384,23 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
       x.lineWidth = 2.2;
       x.beginPath(); x.arc(p[0], p[1], big + 2, 0, 7); x.stroke();
       x.setLineDash([]);
+    } else if (b.key === 'moon') {
+      // असली कला: चमका हिस्सा सूरज की ओर
+      const sun = s.bodies.find((q) => q.key === 'sun')!.v;
+      const c = Math.max(-1, Math.min(1, dot(sun, b.v)));
+      const q = at([0, 1, 2].map((i) => b.v[i] + (sun[i] - c * b.v[i]) * 0.02) as unknown as V3);
+      const edge2 = big * c;
+      x.save();
+      x.translate(p[0], p[1]);
+      x.rotate(Math.atan2(q[1] - p[1], q[0] - p[0]));
+      x.fillStyle = '#2C3350';
+      x.beginPath(); x.arc(0, 0, big, 0, 7); x.fill();
+      x.fillStyle = color;
+      x.beginPath();
+      x.arc(0, 0, big, -Math.PI / 2, Math.PI / 2);
+      x.ellipse(0, 0, Math.abs(edge2), big, 0, Math.PI / 2, -Math.PI / 2, edge2 > 0);
+      x.fill();
+      x.restore();
     } else {
       x.fillStyle = b.key === 'sun' ? '#FFF6DC' : color;
       x.beginPath(); x.arc(p[0], p[1], big, 0, 7); x.fill();

@@ -3,6 +3,7 @@ import { BellRing } from 'lucide-react';
 import type { CityLocation } from '../../data/indianCities';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { buildAlerts, loadAlerts, pushProblem, testAlert, turnOffAlerts, turnOnAlerts, type AlertPrefs, type PushProblem } from '../../lib/pushAlerts';
+import { PLANET_NAMES_EN, PLANET_NAMES_HI } from '../../lib/jyotishCore';
 import { clockWord } from '../../lib/simpleDay';
 import { Switch } from '../ui';
 import { BigButton, Panel, useSay } from '../app/kit';
@@ -19,7 +20,7 @@ export const AlertsPage: React.FC<{ now: Date; city: CityLocation; onClose: () =
   const [note, setNote] = useState('');
   const day = now.toDateString();
   const next = useMemo(() => buildAlerts(now, city, prefs, 12, isEn).filter((e) => e.tag !== 'renew').slice(0, 4), [day, city, prefs, isEn]); // eslint-disable-line react-hooks/exhaustive-deps
-  const none = !prefs.rahu && !prefs.abhijit && !prefs.festival;
+  const none = !prefs.rahu && !prefs.abhijit && !prefs.festival && !prefs.planets?.length;
 
   const apply = async (p: AlertPrefs) => {
     setBusy(true);
@@ -31,11 +32,11 @@ export const AlertsPage: React.FC<{ now: Date; city: CityLocation; onClose: () =
     setBusy(false);
     if (!bad) setNote(say('सूचना चालू है।', 'Alerts are on.'));
   };
-  const change = (key: keyof AlertPrefs, on: boolean) => {
-    const p = { ...prefs, [key]: on };
+  const save = (p: AlertPrefs) => {
     setPrefs(p);
-    if (saved.on && (p.rahu || p.abhijit || p.festival)) void apply(p);
+    if (saved.on && (p.rahu || p.abhijit || p.festival || p.planets?.length)) void apply(p);
   };
+  const change = (key: 'rahu' | 'abhijit' | 'festival', on: boolean) => save({ ...prefs, [key]: on });
   useEffect(() => setProblem(pushProblem()), []);
 
   const help: Record<PushProblem, string> = {
@@ -44,7 +45,7 @@ export const AlertsPage: React.FC<{ now: Date; city: CityLocation; onClose: () =
     denied: say('फ़ोन ने सूचना रोकी हुई है। ब्राउज़र की साइट सेटिंग में Notifications को Allow करें, फिर लौटें।', 'Notifications are blocked. Allow them in your browser’s site settings, then come back.'),
     offline: say('सूचना चालू नहीं हुई। इंटरनेट देखें और दोबारा दबाएँ।', 'Alerts could not be turned on. Check your internet and try again.'),
   };
-  const rows: [keyof AlertPrefs, string, string][] = [
+  const rows: ['rahu' | 'abhijit' | 'festival', string, string][] = [
     ['rahu', say('राहुकाल', 'Rahu Kaal'), num(say('शुरू होने से 10 मिनट पहले', '10 minutes before it starts'))],
     ['festival', say('व्रत और त्योहार', 'Fasts and festivals'), num(say('एक दिन पहले, शाम 7 बजे', 'The day before, at 7 PM'))],
     ['abhijit', say('अभिजित मुहूर्त', 'Abhijit Muhurat'), say('शुरू होते ही', 'As it starts')],
@@ -58,6 +59,12 @@ export const AlertsPage: React.FC<{ now: Date; city: CityLocation; onClose: () =
             <Switch checked={prefs[key]} disabled={busy} onCheckedChange={(on) => change(key, on)} aria-label={name} />
           </label>
         ))}
+        {!!prefs.planets?.length && (
+          <label className="flex min-h-[64px] items-center justify-between gap-3">
+            <span><span className="block text-lg font-semibold leading-snug">{say('आसमान के ग्रह', 'Planets in the sky')}</span><span className="block text-base leading-snug text-dim">{prefs.planets.map((k) => (isEn ? PLANET_NAMES_EN[k] : PLANET_NAMES_HI[k])).join(', ')}</span></span>
+            <Switch checked disabled={busy} onCheckedChange={() => save({ ...prefs, planets: [] })} aria-label={say('आसमान के ग्रह', 'Planets in the sky')} />
+          </label>
+        )}
       </Panel>
       {problem && <p role="alert" className="rounded-2xl border border-line bg-tint p-4 text-lg leading-snug">{help[problem]}</p>}
       {!saved.on && problem !== 'install-first' && problem !== 'unsupported' && (
