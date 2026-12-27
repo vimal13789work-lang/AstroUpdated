@@ -6,7 +6,7 @@ import type { PlanetKey } from '../../lib/vedicKundali';
 import { PLANET_COLOR } from '../sky/planetLook';
 import { NAK_SYMBOLS } from './symbols';
 
-export type LayerId = 'grid' | 'naks' | 'ground' | 'light' | 'names' | 'red';
+export type LayerId = 'grid' | 'naks' | 'ground' | 'light' | 'names' | 'red' | 'mark';
 export type Layers = Record<LayerId, boolean>;
 export type Pick = { kind: 'planet'; key: PlanetKey } | { kind: 'nak'; i: number } | { kind: 'rashi'; i: number };
 export interface SkyBody { key: PlanetKey; name: string; v: V3; lon: number; lat: number }
@@ -115,7 +115,7 @@ export const SKYLINE: Float32Array = (() => {
 })();
 export const skylineAt = (az: number): number => SKYLINE[Math.round((((az % 360) + 360) % 360) * 4) % 1440];
 
-export interface DrawOptions { lens: Lens; dpr: number; scene: Scene; layers: Layers; picked: Pick | null; looks: number[]; dome: boolean; black: boolean; /** धीमे फ़ोन पर हल्का चित्र */ light?: boolean; /** जहाँ बटन हैं, वहाँ नाम न लिखें */ avoid?: [number, number, number, number][] }
+export interface DrawOptions { lens: Lens; dpr: number; scene: Scene; layers: Layers; picked: Pick | null; looks: number[]; dome: boolean; black: boolean; /** ऊपर जिसका नाम लिखा है: उसी पर तीर और रोशनी */ front?: Pick | null; /** धीमे फ़ोन पर हल्का चित्र */ light?: boolean; /** जहाँ बटन हैं, वहाँ नाम न लिखें */ avoid?: [number, number, number, number][] }
 
 export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
   const { lens: l, scene: s, layers, picked, dome } = o;
@@ -257,7 +257,7 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
       const mid: V3 = [0, 1, 2].map((j) => vs.reduce((a, v) => a + v[j], 0) / vs.length) as unknown as V3;
       if (low(mid)) return;
       const c = at(mid);
-      const on = picked?.kind === 'nak' && picked.i === i;
+      const on = (picked?.kind === 'nak' && picked.i === i) || (layers.mark && !picked && o.front?.kind === 'nak' && o.front.i === i);
       const mineNow = s.birthNak === i;
       const wide = Math.max(0.045, ...vs.map((v) => Math.acos(Math.min(1, dot(v, mid) / Math.hypot(...mid)))));
       const px = (wide * k * 2) / (1 + Math.max(-0.8, c[2]));
@@ -365,6 +365,31 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
     x.globalAlpha = 1;
     boxes.push([p[0] - big, p[1] - big, p[0] + big, p[1] + big]);
     marks.push({ pick: { kind: 'planet', key: b.key }, x: p[0], y: p[1], r: 30 });
+  }
+  /* ---- बीच का बिंदु और सामने वाली चीज़ तक तीर ---- */
+  if (layers.mark && !dome && !picked) {
+    const [cx, cy] = [w / 2, midY];
+    const f = o.front;
+    const hit = f && marks.filter((m) => m.pick.kind === f.kind && (f.kind === 'planet' ? m.pick.kind === 'planet' && m.pick.key === f.key : m.pick.kind !== 'planet' && m.pick.i === (f as { i: number }).i)).pop();
+    x.strokeStyle = 'rgba(255,255,255,.55)';
+    x.lineWidth = 1.2;
+    x.beginPath(); x.arc(cx, cy, 8, 0, 7); x.stroke();
+    x.fillStyle = '#FFFFFF';
+    x.beginPath(); x.arc(cx, cy, 2, 0, 7); x.fill();
+    if (hit) {
+      const [dx, dy] = [hit.x - cx, hit.y - cy];
+      const d = Math.hypot(dx, dy);
+      const ringR = f.kind === 'planet' ? 19 * roomy : 16;
+      x.strokeStyle = x.fillStyle = '#FFC93C';
+      x.lineWidth = 1.8;
+      if (f.kind === 'planet') { x.beginPath(); x.arc(hit.x, hit.y, ringR, 0, 7); x.stroke(); }
+      if (d > ringR + 20) {
+        const [ux, uy] = [dx / d, dy / d];
+        const [ex, ey] = [hit.x - ux * (ringR + 3), hit.y - uy * (ringR + 3)];
+        x.beginPath(); x.moveTo(cx + ux * 11, cy + uy * 11); x.lineTo(ex - ux * 6, ey - uy * 6); x.stroke();
+        x.beginPath(); x.moveTo(ex, ey); x.lineTo(ex - ux * 11 - uy * 5.5, ey - uy * 11 + ux * 5.5); x.lineTo(ex - ux * 11 + uy * 5.5, ey - uy * 11 - ux * 5.5); x.closePath(); x.fill();
+      }
+    }
   }
   if (layers.names || chosen) for (const { b, p } of seen) if (layers.names || chosen?.key === b.key) write(b.name, p[0], p[1] - (chosen?.key === b.key ? 27 : b.key === 'sun' ? 23 : 17), dome ? 15 : chosen?.key === b.key ? 22 : 19, chosen?.key === b.key ? '#FFC93C' : '#FFFFFF', 800, true);
   for (const f of later) f();

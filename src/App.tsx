@@ -889,7 +889,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
     (routeState.activeTab === 'settings' && routeState.settingsSubView === 'theme');
   /** पहले पन्नों पर स्वाइप = अगला-पिछला टैब; अंदर के पन्ने पर दाएँ स्वाइप = वापस */
   const mainRef = useRef<HTMLElement>(null);
-  const dockAt = routeState.hub ? DOCK.findIndex((t) => t.id === dockTabOf(routeState.activeTab)) : -1;
+  const dockAt = routeState.hub && routeState.activeTab !== 'panchang' ? DOCK.findIndex((t) => t.id === dockTabOf(routeState.activeTab)) : -1;
   const dockSide = (i: number) => (DOCK[i] ? { label: languageMode === 'en' ? DOCK[i].en : DOCK[i].hi, go: () => handleSelectTab(DOCK[i].id) } : null);
   useSwipe(mainRef, routeState.activeTab === 'observatory' || routeState.activeTab === 'universe' ? null : dockAt >= 0 ? { next: dockSide(dockAt + 1), prev: dockSide(dockAt - 1) } : { prev: { label: languageMode === 'en' ? 'Back' : 'वापस', go: goBack } });
   const inkPage = showHub && routeState.activeTab === 'sadhana';

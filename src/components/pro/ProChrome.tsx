@@ -18,13 +18,13 @@ type Go = (patch: Partial<AppRouteState>) => void;
 const RING = 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun';
 const ICON_BTN = cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-full', RING);
 
+/** पंचांग और गोचर विद्याएँ के अंदर हैं */
 export const dockTabOf = (tab: WorkspaceTabId): WorkspaceTabId | null =>
-  tab === 'transits' ? 'panchang' : tab === 'pooja' ? 'sadhana' : tab === 'observatory' || tab === 'mann' || tab === 'jyotish' ? 'bhavishya' : tab === 'settings' ? null : tab;
+  tab === 'pooja' ? 'sadhana' : tab === 'panchang' || tab === 'transits' || tab === 'observatory' || tab === 'mann' || tab === 'jyotish' ? 'bhavishya' : tab === 'settings' ? null : tab;
 
 export const DOCK: { id: WorkspaceTabId; hi: string; en: string; icon: React.ReactNode }[] = [
   { id: 'home', hi: 'आज', en: 'Today', icon: <><circle cx="12" cy="12" r="4.5" /><path d="M12 2.5v2M12 19.5v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400" /></> },
   { id: 'universe', hi: 'Universe', en: 'Universe', icon: <><circle cx="12" cy="12" r="4.200" /><path d="M4.500 16.500C1 14.500 1.500 11 7 8.200M19.500 7.500c3.500 2 3 5.500-2.500 8.300M19 3.500v2.500M17.750 4.750h2.500" /></> },
-  { id: 'panchang', hi: 'पंचांग', en: 'Panchang', icon: <><rect x="3.500" y="5" width="17" height="15.500" rx="3" /><path d="M3.500 10h17M8 2.500v4M16 2.500v4" /></> },
   { id: 'kundali', hi: 'कुंडली', en: 'Kundali', icon: <path d="M3.500 3.500h17v17h-17zM12 3.500L20.500 12 12 20.500 3.500 12z" /> },
   { id: 'bhavishya', hi: 'विद्याएँ', en: 'Vidyas', icon: <><rect x="3.500" y="3.500" width="7" height="7" rx="2" /><rect x="13.500" y="3.500" width="7" height="7" rx="2" /><rect x="3.500" y="13.500" width="7" height="7" rx="2" /><circle cx="17" cy="17" r="3.500" /></> },
   { id: 'sadhana', hi: 'साधना', en: 'Sadhana', icon: <path d="M12 3c3 4 5 6.500 5 10a5 5 0 0 1-10 0c0-3.500 2-6 5-10zM5 20.500h14" /> },
@@ -76,7 +76,7 @@ export const ProHeader: React.FC<ProHeaderProps> = ({ route, date, isToday, city
   return (
     <header ref={dateBar} className="sticky top-0 z-30 bg-ink text-white print:hidden md:static">
       <div className="mx-auto flex w-full max-w-[1100px] items-center gap-1.5 px-4 pb-2 pt-[calc(0.6rem+env(safe-area-inset-top))] md:px-6">
-        {!route.hub && <BackButton onClick={onBack} className="ml-[-0.6rem]" />}
+        {(!route.hub || route.activeTab === 'panchang') && <BackButton onClick={onBack} className="ml-[-0.6rem]" />}
         <div className="min-w-0 flex-1">
           {siblings.length > 1 ? (
             <button type="button" data-pages onClick={() => setSheet('pages')} aria-haspopup="dialog" className={cn('flex min-h-[44px] max-w-full items-center gap-1 rounded-xl text-left', RING)}>

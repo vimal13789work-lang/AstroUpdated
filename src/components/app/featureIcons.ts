@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 
 const ICONS: Record<string, LucideIcon> = {
-  'n-year': GalleryHorizontalEnd, 'n-work': AlarmClockCheck, 'n-match': Link2, 'n-family': Users, 'n-alerts': BellRing,
+  panchang: CalendarDays, 'n-year': GalleryHorizontalEnd, 'n-work': AlarmClockCheck, 'n-match': Link2, 'n-family': Users, 'n-alerts': BellRing,
   'p-summary': Sun, 'p-muhurat': Clock, 'p-table': Table, 'p-pakshi': Bird, 'p-calendar': CalendarDays, 'p-muhurat-cal': CalendarRange, 'p-personal': CalendarHeart, 'p-parana': UtensilsCrossed, 'p-compare': GitCompare,
   'p-sky': MoonStar, 'p-grahan': Eclipse, 'p-gochar': Orbit, 'mn-moon': Moon,
   'k-overview': FileText, 'k-charts': Grid3x3, 'k-yogas': Scale, 'k-lalkitab': BookText, 'k-family': Users, 'k-dasha-now': Target, 'k-gochar': Orbit, 'k-dasha-cal': CalendarClock, 'k-dasha-tree': ListTree, 'k-varsha': Repeat,
