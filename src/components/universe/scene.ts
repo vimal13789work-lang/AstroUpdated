@@ -1,4 +1,5 @@
 /** किसी भी पल और शहर का आसमान, draw.ts के लिए */
+import * as Astronomy from 'astronomy-engine';
 import type { CityLocation } from '../../data/indianCities';
 import { cityAtUtc } from '../../lib/cityTime';
 import { getTrueLahiriAyanamsa } from '../../lib/highPrecisionEphemeris';
@@ -21,6 +22,13 @@ export function makeScene(ms: number, city: CityLocation, birthNak: number | nul
     return { key: b.key, name: isEn ? PLANET_NAMES_EN[b.key] : PLANET_NAMES_HI[b.key], v, lon: b.siderealLon, lat: lonLat(to(v)).lat };
   });
   return {
+    far: ([['uranus', Astronomy.Body.Uranus], ['neptune', Astronomy.Body.Neptune]] as const).map(([id, body]) => {
+      const t = new Date(ms);
+      const o = new Astronomy.Observer(city.lat, city.lon, 0);
+      const e = Astronomy.Equator(body, t, o, true, true);
+      const q = Astronomy.Horizon(t, o, e.ra, e.dec);
+      return { id, v: skyVector(q.azimuth, q.altitude) };
+    }),
     m: starsToSky(ms, city.lat, city.lon),
     ecl: eclipticToSky(to), to, bodies,
     sunAlt: dome.bodies.find((b) => b.key === 'sun')!.altitudeDeg,

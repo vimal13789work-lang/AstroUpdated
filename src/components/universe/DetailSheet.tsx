@@ -17,6 +17,7 @@ const Badge: React.FC<{ pick: Pick; lit: number | null; waxing: boolean }> = ({ 
   const box = { viewBox: '-20 -20 40 40', className: 'h-11 w-11 shrink-0', 'aria-hidden': true } as const;
   if (pick.kind === 'nak') return <svg {...box}><g transform="scale(14)"><path d={NAK_SYMBOLS[pick.i].d} fill="rgba(255,201,60,.14)" stroke="#FFC93C" strokeWidth={0.13} strokeLinecap="round" strokeLinejoin="round" /></g></svg>;
   if (pick.kind === 'rashi') return <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center text-[2rem] leading-none text-[#8FE3DC]">{String.fromCodePoint(0x2648 + pick.i)}{'\uFE0E'}</span>;
+  if (pick.kind === 'thing') return <svg {...box}><path d="M0-16L4-4 16 0 4 4 0 16-4 4-16 0-4-4Z" fill="#DCE6FF" /></svg>;
   const k: PlanetKey = pick.key;
   if (k === 'rahu' || k === 'ketu') return <svg {...box}><circle r="15" fill="none" stroke={PLANET_COLOR[k]} strokeWidth="2.500" strokeDasharray="5 4" /></svg>;
   const edge = lit === null ? 0 : 17 * (1 - 2 * lit);

@@ -454,6 +454,10 @@ const PLANET_META: Record<PlanetKey, PlanetMeta> = {
   },
 };
 
+/** सूरज से कितने अंश के अंदर ग्रह अस्त; वक्री बुध-शुक्र की सीमा छोटी (सूर्य सिद्धान्त) */
+export const combustOrb = (key: PlanetKey, retro: boolean): number =>
+  retro && key === 'mercury' ? 12 : retro && key === 'venus' ? 8 : PLANET_META[key].combustOrbDeg;
+
 const DIGNITY_LABELS_HI: Record<DignityLevel, string> = {
   exalted: 'उच्च (बलवान)',
   own: 'स्वराशि (मज़बूत)',
@@ -826,12 +830,7 @@ export function calculateVedicKundali(params: {
     const dignity = evaluateDignity(key, rashiIndex);
     const sunDist = angularDistance(siderealLon, sunSid);
     // Retrograde Mercury/Venus have narrower classical combustion orbs (Surya Siddhanta)
-    const effectiveCombustOrb =
-      key === 'mercury' && rawLongitudes[key].isRetro
-        ? 12
-        : key === 'venus' && rawLongitudes[key].isRetro
-          ? 8
-          : meta.combustOrbDeg;
+    const effectiveCombustOrb = combustOrb(key, rawLongitudes[key].isRetro);
     const isCombust = effectiveCombustOrb > 0 && sunDist <= effectiveCombustOrb;
     const combustIntensity: KundaliPlanetPosition['combustIntensity'] = !isCombust
       ? 'none'

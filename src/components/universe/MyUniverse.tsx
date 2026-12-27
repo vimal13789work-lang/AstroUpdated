@@ -1,6 +1,6 @@
 /** My Universe: फ़ोन जिधर, असली आसमान उधर। ग्रह, नक्षत्र, राशियाँ, दृष्टि, ऊँचाई-दिशा, जन्म का आकाश और 360° चक्र। */
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Bell, BellRing, Camera, Check, ChevronRight, Clock, Columns2, Download, Eclipse, Eye, Grid3x3, Image as ImageIcon, Info, Layers as LayersIcon, ListChecks, LocateFixed, Maximize2, Minimize2, Moon, Pause, Play, Route, Search, Share2, Smartphone, Sparkles, Star, Sun, Telescope, Type, Volume2, Wand2, X, CircleHelp } from 'lucide-react';
+import { ArrowUp, BatteryLow, Bell, BellRing, BookOpen, CalendarClock, Camera, Check, ChevronRight, Clock, Columns2, Download, Eclipse, Eye, Grid3x3, Image as ImageIcon, Gamepad2, Hand, Home, Info, Layers as LayersIcon, LocateFixed, Maximize2, Minimize2, Moon, MoonStar, Pause, Play, Route, Search, Share2, Smartphone, Sparkles, Spline, Star, Sun, SunMedium, Telescope, TrendingUp, Type, UserRound, Users, Volume2, Wand2, X } from 'lucide-react';
 import type { CityLocation } from '../../data/indianCities';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { janmaNakshatraFal } from '../../lib/bookRules';
@@ -14,15 +14,23 @@ import { nakshatraAt, NAK_SPAN } from '../../lib/skyDial';
 import { calculateLocalSkyDome } from '../../lib/skyDomeAstronomy';
 import { NAK_STARS, dot, easeView, lensScale, riseAndSet, turnBy, yawView, type Lens } from '../../lib/universe';
 import { loadAlerts, turnOffAlerts, turnOnAlerts } from '../../lib/pushAlerts';
-import { closeFacts, dayPath, moonPhase } from '../../lib/skyEvents';
+import { altAz, closeFacts, dayPath, moonPhase } from '../../lib/skyEvents';
+import { lonOf, nextChange, sunYear, SHOWERS, tithiAt, trail, turn } from '../../lib/skyNext';
+import { combust, dashaNow, dayStrength, hits, risingLon, type Person } from '../../lib/skyMine';
+import { loadPrefs, savePrefs, type Prefs } from '../../lib/skyStore';
+import { momentMs } from '../../lib/muhuratShuddhi';
+import { equatorial } from '../../lib/universe';
+import { calculateVedicPanchang, resolveActiveHora } from '../../lib/vedicPanchang';
 import { triggerHaptic } from '../../lib/uxEnhancements';
 import { cn } from '../../lib/utils';
-import type { PlanetKey } from '../../lib/vedicKundali';
+import { getPlanetSiderealLongitudesAtTimestamp, type PlanetKey } from '../../lib/vedicKundali';
 import { BottomSheet, useSay } from '../app/kit';
 import { SkyDial } from '../sky/SkyDial';
 import { nakBrief, nakFacts, nakMore, planetBrief, planetMeans, planetMore, rashiLord } from './about';
 import { DetailSheet, type Head } from './DetailSheet';
-import { drawSky, forgetLabels, type LayerId, type Layers, type Mark, type Pick } from './draw';
+import { drawSky, forgetLabels, type LayerId, type Layers, type Mark, type Mine, type Pick, type Way } from './draw';
+import { thing, THINGS } from './things';
+import type { Level, Show } from './Plus';
 import type { Stop, Words } from './Extras';
 import { makeScene, type FullScene } from './scene';
 import { canSpeak, hush, speak } from './speak';
@@ -36,6 +44,29 @@ const TwoSkies = lazy(() => import('./Extras').then((m) => ({ default: m.TwoSkie
 const SeenList = lazy(() => import('./Extras').then((m) => ({ default: m.SeenList })));
 const Tour = lazy(() => import('./Extras').then((m) => ({ default: m.Tour })));
 const Quiz = lazy(() => import('./Extras').then((m) => ({ default: m.Quiz })));
+const plusPage = <K extends keyof typeof import('./Plus')>(k: K) => lazy(() => import('./Plus').then((m) => ({ default: m[k] as unknown as React.ComponentType<any> }))); // eslint-disable-line @typescript-eslint/no-explicit-any
+const Upcoming = plusPage('Upcoming') as unknown as typeof import('./Plus').Upcoming;
+const MySky = plusPage('MySky') as unknown as typeof import('./Plus').MySky;
+const PanchSheet = plusPage('PanchSheet') as unknown as typeof import('./Plus').PanchSheet;
+const PeopleDays = plusPage('PeopleDays') as unknown as typeof import('./Plus').PeopleDays;
+const TimeTools = plusPage('TimeTools') as unknown as typeof import('./Plus').TimeTools;
+const GamesFor = lazy(() => import('./Plus').then((m) => ({ default: (p: Omit<React.ComponentProps<typeof m.Games>, 'goal'> & { noon: number; city: CityLocation; naks: number[] }) => { const { noon, city, naks, ...rest } = p; const goal = useMemo(() => m.todayGoal(noon, city, naks), [noon, city.id]); return <m.Games {...rest} goal={goal} />; } }))); // eslint-disable-line react-hooks/exhaustive-deps
+const Diary = plusPage('Diary') as unknown as typeof import('./Plus').Diary;
+const FindBox = plusPage('FindBox') as unknown as typeof import('./Plus').FindBox;
+const FindGame = plusPage('FindGame') as unknown as typeof import('./Plus').FindGame;
+const Calm = plusPage('Calm') as unknown as typeof import('./Plus').Calm;
+const Story = plusPage('Story') as unknown as typeof import('./Plus').Story;
+const DeepView = plusPage('DeepView') as unknown as typeof import('./Plus').DeepView;
+/** समय की चाल: हर कदम पर कितने मिनट, कितनी देर में */
+const SPEEDS = [
+  { id: 'min', hi: '1 मिनट', en: '1 min', step: 1, every: 1000 },
+  { id: 'hour', hi: '1 घंटा', en: '1 hour', step: 5, every: 84 },
+  { id: 'day', hi: '1 दिन', en: '1 day', step: 1440, every: 1000 },
+  { id: 'month', hi: '1 महीना', en: '1 month', step: 4320, every: 100 },
+] as const;
+const FIRST = Date.UTC(1700, 0, 2);
+const LAST = Date.UTC(2299, 11, 30);
+const inTime = (t: number) => Math.max(FIRST, Math.min(LAST, t));
 /** दूरबीन वाला चित्र इन्हीं का है */
 const CLOSE: PlanetKey[] = ['moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'];
 const SEEN = 'astropi_universe_seen_v1';
@@ -46,15 +77,14 @@ const savedSeen = (): string[] => {
   } catch { return []; }
 };
 const canShare = (f: File) => !!navigator.canShare?.({ files: [f] });
-const seenId = (p: Pick) => (p.kind === 'planet' ? p.key : `n${p.i}`);
+const seenId = (p: Pick) => (p.kind === 'planet' ? p.key : p.kind === 'thing' ? p.id : `n${p.i}`);
 
-export interface BirthMoment { ms: number; city: CityLocation; name: string }
 type Mode = 'sky' | 'dome' | 'dial';
 type Sensor = 'off' | 'ask' | 'wait' | 'on' | 'none';
 
 const D = Math.PI / 180;
 const STORE = 'astropi_universe_layers_v1';
-const BASE: Layers = { grid: false, naks: true, ground: true, light: false, names: true, red: false, mark: true, auto: true };
+const BASE: Layers = { grid: false, naks: true, ground: true, light: false, names: true, red: false, mark: true, auto: true, me: true, house: false, panch: false, lines: false, stars: true, year: false };
 const RING = 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFC93C]';
 const ICON = cn('flex h-11 w-11 max-[360px]:w-10 shrink-0 items-center justify-center rounded-full transition-colors motion-reduce:transition-none', RING);
 const GLASS = 'border border-white/[0.14] bg-[#0A1024]/[0.93] shadow-[0_10px_36px_rgba(0,0,0,.55)]';
@@ -72,18 +102,34 @@ const savedLayers = (): Layers => {
 const needsAsk = () => typeof (window.DeviceOrientationEvent as unknown as { requestPermission?: unknown } | undefined)?.requestPermission === 'function';
 const same = (a: Pick | null, b: Pick | null) => JSON.stringify(a) === JSON.stringify(b);
 
-export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null; birth: BirthMoment | null; onAddBirth: () => void }> = ({ city: home, moonRashi, birth, onAddBirth }) => {
+export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null; birth: Person | null; people: Person[]; profileId: string; onAddBirth: () => void }> = ({ city: home, moonRashi: homeRashi, birth: own, people, profileId, onAddBirth }) => {
   const { isEn, say, num } = useSay();
   const { goldLook } = useAppSettings();
   const [mode, setMode] = useState<Mode>('sky');
+  /** परिवार का कोई और, जिसके जन्म का आसमान खुला है */
+  const [guest, setGuest] = useState<Person | null>(null);
+  const birth = guest ?? own;
+  const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
+  const setPref = <K extends keyof Prefs>(k: K, v: Prefs[K]) => setPrefs((old) => { const next = { ...old, [k]: v }; savePrefs(next); return next; });
+  /** बैटरी 20% से कम और चार्ज पर नहीं */
+  const [low, setLow] = useState(false);
+  const saver = prefs.saver || low;
+  const [speed, setSpeed] = useState(1);
+  const [back, setBack] = useState(false);
+  /** समय चले तो आसमान इसी के साथ घूमे */
+  const [follow, setFollow] = useState<Pick | null>(null);
+  const [tail, setTail] = useState(false);
+  const [loop, setLoop] = useState<NonNullable<Show['loop']> | null>(null);
+  const [shower, setShower] = useState<number | null>(null);
+  const [weak, setWeak] = useState<false | 'found' | 'asked'>(false);
   const [layers, setLayers] = useState<Layers>(savedLayers);
   const [picked, setPicked] = useState<Pick | null>(null);
   const [seek, setSeek] = useState<Pick | null>(null);
-  const [sheet, setSheet] = useState<'menu' | 'time' | 'search' | 'info' | 'tonight' | 'close' | 'eclipse' | 'two' | 'seen' | 'photo' | null>(null);
-  const [tab, setTab] = useState<'show' | 'more'>('show');
+  const [sheet, setSheet] = useState<'menu' | 'time' | 'search' | 'info' | 'tonight' | 'close' | 'eclipse' | 'two' | 'seen' | 'photo' | 'soon' | 'my' | 'panch' | 'people' | 'games' | 'diary' | null>(null);
+  const [tab, setTab] = useState<'show' | 'more' | 'set'>('show');
   /** आसमान के ऊपर चलने वाला काम */
-  const [act, setAct] = useState<{ kind: 'tour'; stops: Stop[] } | { kind: 'quiz'; up: number[] } | null>(null);
-  const [ask, setAsk] = useState<{ i: number; shown: boolean } | null>(null);
+  const [act, setAct] = useState<{ kind: 'tour'; stops: Stop[] } | { kind: 'quiz'; level: Level; bank: Pick[]; up: number[] } | { kind: 'find'; bank: Pick[] } | { kind: 'calm' } | null>(null);
+  const [ask, setAsk] = useState<{ p: Pick; shown: boolean } | null>(null);
   /** टूर जिसकी बात कर रहा है */
   const [focus, setFocus] = useState<Pick | null>(null);
   const [strip, setStrip] = useState(false);
@@ -136,9 +182,18 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
   }, []);
   useEffect(() => {
     if (!playing) return;
-    const t = window.setInterval(() => setFixed((v) => (v ?? Math.floor(Date.now() / 60000) * 60000) + 4 * 60000), 90);
+    const q = SPEEDS[speed];
+    const slow = saver && q.every < 500 ? 3 : 1;
+    const t = window.setInterval(() => setFixed((v) => inTime((v ?? Math.floor(Date.now() / 60000) * 60000) + (back ? -1 : 1) * q.step * slow * 60000)), q.every * slow);
     return () => window.clearInterval(t);
-  }, [playing]);
+  }, [playing, speed, back, saver]);
+  useEffect(() => {
+    let b: { level: number; charging: boolean; addEventListener: (n: string, f: () => void) => void; removeEventListener: (n: string, f: () => void) => void } | null = null;
+    let on = true;
+    const see = () => { if (b) setLow(b.level < 0.2 && !b.charging); };
+    void (navigator as unknown as { getBattery?: () => Promise<NonNullable<typeof b>> }).getBattery?.().then((q) => { if (!on) return; b = q; see(); q.addEventListener('levelchange', see); q.addEventListener('chargingchange', see); }, () => undefined);
+    return () => { on = false; b?.removeEventListener('levelchange', see); b?.removeEventListener('chargingchange', see); };
+  }, []);
   useEffect(() => {
     if (!note) return;
     const t = window.setTimeout(() => setNote(''), note.length > 30 ? 4500 : 1600);
@@ -157,6 +212,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
   const pName = useCallback((k: PlanetKey) => (isEn ? PLANET_NAMES_EN[k] : PLANET_NAMES_HI[k]), [isEn]);
   const rName = (i: number) => (isEn ? RASHI_NAMES_EN[i].split(' ')[0] : RASHI_NAMES_HI[i]);
   const nName = (i: number) => (isEn ? NAKSHATRA_NAMES_EN[i] : NAKSHATRA_NAMES_HI[i]);
+  const nameOf = (p: Pick) => (p.kind === 'planet' ? pName(p.key) : p.kind === 'nak' ? nName(p.i) : p.kind === 'rashi' ? rName(p.i) : thing(p.id)[isEn ? 'en' : 'hi']);
   const clock = useCallback((t: number) => new Date(t + cityAtUtc(city, t).tzOffset * 3600000), [city]);
 
   /* ---- उस पल का असली आसमान ---- */
@@ -171,26 +227,115 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
   const whereIs = useCallback((p: Pick, s = scene): V3 => {
     if (p.kind === 'planet') return s.bodies.find((b) => b.key === p.key)!.v;
     if (p.kind === 'rashi') return s.ecl(p.i * 30 + 15, 0);
+    if (p.kind === 'thing') { const v = thing(p.id).v; return v ? turnBy(s.m, v) : s.far.find((f) => f.id === p.id)!.v; }
     const vs = NAK_STARS[p.i].map((v) => turnBy(s.m, v));
     const m = [0, 1, 2].map((j) => vs.reduce((a, v) => a + v[j], 0));
     const len = Math.hypot(...m);
     return [m[0] / len, m[1] / len, m[2] / len];
   }, [scene]);
 
+  /* ---- मेरा आसमान, पंचांग, सूरज के रास्ते और ग्रह की चाल: drawSky के लिए तैयार ---- */
+  const natal = useMemo(() => {
+    if (!birth) return null;
+    const lons = getPlanetSiderealLongitudesAtTimestamp(birth.ms);
+    return { lons, lagna: risingLon(makeScene(birth.ms, birth.city, null, true, String).ecl), moonRashi: Math.floor(lons.moon / 30) % 12, nak: nakshatraAt(lons.moon).index };
+  }, [birth]);
+  const moonRashi = guest && natal ? natal.moonRashi : homeRashi;
+  const lons = useMemo(() => Object.fromEntries(scene.bodies.map((b) => [b.key, b.lon])) as Record<PlanetKey, number>, [scene]);
+  const rising = useMemo(() => risingLon(scene.ecl), [scene]);
+  const wantPanch = layers.panch || sheet === 'panch';
+  const date0 = Math.floor((ms + cityAtUtc(city, ms).tzOffset * 3600000) / 86400000);
+  const panch = useMemo(() => { if (!wantPanch) return null; const d = new Date(date0 * 86400000); return calculateVedicPanchang(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()), city); }, [wantPanch, date0, city]);
+  const hora = panch ? ((resolveActiveHora(panch, local.getUTCHours() * 60 + local.getUTCMinutes())?.activeHora.planetKey as PlanetKey | undefined) ?? null) : null;
+  const dashaDay = Math.floor(ms / 86400000);
+  const dasha = useMemo(() => (layers.me && birth && dashaDay * 86400000 > birth.ms ? dashaNow(birth, dashaDay * 86400000) : null), [layers.me, birth, dashaDay]);
+  /** सूरज का रास्ता, राहु काल और अभिजीत के रंग के साथ */
+  const sunDay = useMemo((): Way[] => {
+    if (!panch || !layers.panch) return [];
+    const pts = dayPath('sun', momentMs(panch, 720), city);
+    const part = (from: number, to: number, color: string, w: number, name: string): Way => { const q = pts.filter((p) => p.t >= from - 600000 && p.t <= to + 600000); return { pts: q.map((p) => p.v), color, w, over: true, text: q.length && name ? [{ v: q[Math.floor(q.length / 2)].v, t: name }] : [] }; };
+    const [rahu, abhi] = [panch.ashubhKaals.find((q) => q.id === 'rahu-kaal'), panch.shubhMuhurats.find((q) => q.id === 'abhijit')];
+    return [
+      { pts: pts.map((p) => p.v), color: 'rgba(255,210,110,.7)', w: 2, over: true },
+      ...(rahu ? [part(momentMs(panch, rahu.startMinutes), momentMs(panch, rahu.endMinutes), '#FF6B5E', 6, say('राहु काल', 'Rahu Kaal'))] : []),
+      ...(abhi ? [part(momentMs(panch, abhi.startMinutes), momentMs(panch, abhi.endMinutes), '#5BE0A0', 6, say('अभिजीत', 'Abhijit'))] : []),
+    ].filter((q) => q.pts.length > 1);
+  }, [panch, layers.panch, city, isEn]); // eslint-disable-line react-hooks/exhaustive-deps
+  const year = local.getUTCFullYear();
+  const sunYears = useMemo((): Way[] => {
+    if (!layers.year) return [];
+    const look = { long: ['#FFB35C', 'सबसे लंबा दिन, 21 जून के आसपास', 'Longest day, near 21 June'], equal: ['#FFE08A', 'दिन-रात बराबर, 20 मार्च के आसपास', 'Equal day and night, near 20 March'], short: ['#8FC7FF', 'सबसे छोटा दिन, 21 दिसंबर के आसपास', 'Shortest day, near 21 December'] } as const;
+    return sunYear(Date.UTC(year, 5, 1)).map(({ id, at }) => { const v = dayPath('sun', at, city).map((p) => p.v); return { pts: v, color: look[id][0], w: 2.2, dash: [7, 6], over: true, text: v.length ? [{ v: v[Math.floor(v.length / 2)], t: num(look[id][isEn ? 2 : 1]) }] : [] }; });
+  }, [layers.year, year, city, isEn]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tailKey = tail && picked?.kind === 'planet' && picked.key !== 'rahu' && picked.key !== 'ketu' ? picked.key : null;
+  const tailDay = Math.floor(ms / 86400000);
+  const steps = useMemo(() => {
+    if (loop) return trail(loop.key, loop.from, loop.to, 86400000);
+    if (!tailKey) return [];
+    const end = tailDay * 86400000 + 86400000;
+    return tailKey === 'moon' ? trail('moon', end - 20 * 86400000, end, 21600000) : trail(tailKey, end - 120 * 86400000, end, 2 * 86400000);
+  }, [loop, tailKey, tailDay]);
+  const mineNow = useMemo((): Mine => {
+    const ways: Way[] = [...sunDay, ...sunYears];
+    // चाल की लकीर: सीधी नीली, उल्टी नारंगी; महीने के नाम
+    for (let i = 1; i < steps.length;) {
+      let j = i;
+      while (j < steps.length && steps[j].back === steps[i].back) j++;
+      const run = steps.slice(i - 1, j);
+      ways.push({ pts: run.map((p) => scene.ecl(p.lon, p.lat)), color: steps[i].back ? '#FF9F5A' : '#7FD0FF', w: 2.6, over: true });
+      i = j;
+    }
+    if (steps.length) {
+      const every = Math.max(1, Math.round((picked?.kind === 'planet' && picked.key === 'moon' && !loop ? 4 : 30) * 86400000 / (steps[1].t - steps[0].t)));
+      const f = new Intl.DateTimeFormat(isEn ? 'en-IN' : 'hi-IN-u-nu-latn', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+      ways.push({ pts: [], color: '#CFE9FF', w: 0, over: true, text: steps.filter((_, i) => i % every === 0).map((p) => ({ v: scene.ecl(p.lon, p.lat), t: num(f.format(p.t)) })) });
+    }
+    if (layers.panch) {
+      const gap = (lons.moon - lons.sun + 360) % 360;
+      const n = Math.max(2, Math.ceil(gap / 3));
+      const t = tithiAt(ms);
+      const mid = scene.ecl(lons.sun + gap / 2, -3);
+      ways.push({ pts: Array.from({ length: n + 1 }, (_, i) => scene.ecl(lons.sun + (gap * i) / n, -3)), color: '#D7A8FF', w: 2.4, dash: [2, 5], text: [{ v: mid, t: num(say(`तिथि ${((t - 1) % 15) + 1} ${t > 15 ? 'कृष्ण' : 'शुक्ल'}, ${Math.round(gap)}°`, `Tithi ${((t - 1) % 15) + 1} ${t > 15 ? 'Krishna' : 'Shukla'}, ${Math.round(gap)}°`)) }] });
+    }
+    // संक्रांति: सूरज राशि की रेखा से 1° के अंदर
+    const edge = Math.round(lons.sun / 30) * 30;
+    if (Math.abs(turn(lons.sun - edge)) < 1) ways.push({ pts: [0, 1, 2, 3, 4].map((i) => scene.ecl(edge, -14 + i * 7)), color: '#FFE27A', w: 3.5, over: true, text: [{ v: scene.ecl(edge, 14), t: say(`${RASHI_NAMES_HI[(edge / 30) % 12]} की रेखा`, `Edge of ${RASHI_NAMES_EN[(edge / 30) % 12].split(' ')[0]}`) }] });
+    const mineOn = layers.me && natal !== null;
+    const power = mineOn && !born ? dayStrength(natal, lons) : null;
+    const tone = { shubh: '91,224,160', madhyam: '255,214,90', sanyam: '255,107,94' };
+    const [mr, mn] = [Math.floor(lons.moon / 30) * 30, Math.floor(lons.moon / NAK_SPAN) * NAK_SPAN];
+    return {
+      natal: mineOn && !born ? PLANETS.map((key) => ({ key, name: say(`जन्म: ${pName(key)}`, `Birth ${pName(key)}`), lon: natal.lons[key] })) : [],
+      lagna: layers.me ? { lon: rising, name: num(say(`लग्न ${rName(Math.floor(rising / 30) % 12)} ${Math.floor(rising % 30)}°`, `Lagna ${rName(Math.floor(rising / 30) % 12)} ${Math.floor(rising % 30)}°`)) } : null,
+      houses: layers.house ? { first: Math.floor((natal ? natal.lagna : rising) / 30) % 12, name: (n) => num(say(`भाव ${n}`, `House ${n}`)) } : null,
+      rings: [
+        ...(dasha ? [{ key: dasha.maha, text: say(dasha.maha === dasha.antar ? 'दशा' : 'महादशा', dasha.maha === dasha.antar ? 'Dasha' : 'Mahadasha'), color: '#FFC93C' }, ...(dasha.maha === dasha.antar ? [] : [{ key: dasha.antar, text: say('अंतर्दशा', 'Antardasha'), color: '#FFA66B' }])] : []),
+        ...(layers.panch && hora ? [{ key: hora, text: say('होरा', 'Hora'), color: '#7BE0A8' }] : []),
+      ],
+      hits: mineOn && !born ? hits(natal.lons, lons).filter((h) => h.now !== 'moon') : [],
+      arcs: power ? [{ from: mr, to: mr + 30, color: `rgba(${tone[power.moon]},.35)` }, { from: mn, to: mn + NAK_SPAN, color: `rgba(${tone[power.tara]},.95)` }] : [],
+      hidden: PLANETS.filter((k) => combust(k, lons, ms) !== null),
+      ways,
+      radiant: shower === null ? null : equatorial(SHOWERS[shower].ra, SHOWERS[shower].de),
+    };
+  }, [scene, layers.me, layers.house, layers.panch, natal, born, dasha, hora, sunDay, sunYears, steps, shower, isEn]); // eslint-disable-line react-hooks/exhaustive-deps
+
   /* ---- कैमरा: सब कुछ ref में, ताकि फ़ोन के साथ सहज चले ---- */
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const spark = useRef<HTMLCanvasElement>(null);
+  const sparks = useRef<{ x: number; y: number; r: number; c: string }[]>([]);
   const lens = useRef<Lens>({ view: viewAt(180, 35), w: 390, h: 600, fov: 66 });
   const hand = useRef({ az: 180, alt: 35, dome: 180 });
   const zoom = useRef({ sky: 66, dome: 196 });
   const phone = useRef<View | null>(null);
-  const yaw = useRef(0);
+  const yaw = useRef(prefs.yaw);
   const snap = useRef(true);
   const frame = useRef(0);
   const marks = useRef<Mark[]>([]);
   /** धीमे फ़ोन पर अपने आप हल्का: 0 पूरा, 1 कम बारीक, 2 आकाशगंगा के बिना */
   const pace = useRef({ level: 0, last: 0, slow: 0, n: 0 });
-  const sharp = () => Math.min([2, 1.5, 1.1][pace.current.level], window.devicePixelRatio || 1);
+  const sharp = () => Math.min(live.current?.saver ? 1.1 : [2, 1.5, 1.1][pace.current.level], window.devicePixelRatio || 1);
   const hud = useRef({ at: 0, front: '', below: false, aim: '', timer: 0, pill: 0 });
   /** लैपटॉप: माउस जिस पर टिका है */
   const hover = useRef<Pick | null>(null);
@@ -206,10 +351,35 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
     const list = dayPath(pathKey, pathDay * 3600000, city);
     return list.map(({ t, v }, i) => ({ v, text: i === 0 || i === list.length - 1 || (Math.round(t / 60000 + cityAtUtc(city, t).tzOffset * 60) % 120 === 0) ? hourOf.current(t) : '' }));
   }, [pathKey, pathDay, city]);
-  const now3 = { scene, layers, picked, looks, mode, full, seek, sensor, isEn, num, whereIs, bare, path, cam, ask, focus, act: act !== null, wide };
+  const now3 = { scene, layers, picked, looks, mode, full, seek, sensor, isEn, num, whereIs, bare, path, cam, ask, focus, act: act !== null, wide, mine: mineNow, dark: prefs.dark, big: prefs.big, saver, loop: loop !== null, calm: act?.kind === 'calm', twinkle: prefs.twinkle && !saver };
   const live = useRef(now3);
   live.current = now3;
 
+  /** टिमटिमाहट ऊपर की अलग पतली परत पर, ताकि पूरा आसमान बार-बार न बने */
+  const glint = useRef<() => void>(() => undefined);
+  glint.current = () => {
+    const c = spark.current;
+    const x = c?.getContext('2d');
+    if (!c || !x) return;
+    const { w, h } = lens.current;
+    if (c.width !== Math.round(w) || c.height !== Math.round(h)) { c.width = Math.round(w); c.height = Math.round(h); }
+    x.clearRect(0, 0, c.width, c.height);
+    const t = performance.now() / 1000;
+    for (const [i, s] of sparks.current.entries()) {
+      const a = Math.sin(t * (2.1 + (i % 7) * 0.45) + i * 1.7) * Math.sin(t * (3.3 + (i % 5) * 0.6) + i);
+      if (a <= 0.05) continue;
+      x.globalAlpha = Math.min(0.75, a * 0.9);
+      x.fillStyle = s.c;
+      x.beginPath(); x.arc(s.x, s.y, s.r * (1 + a * 0.55), 0, 7); x.fill();
+      if (s.r > 2.2) { x.globalAlpha = a * 0.35; x.fillRect(s.x - s.r * 3.4, s.y - 0.4, s.r * 6.8, 0.8); x.fillRect(s.x - 0.4, s.y - s.r * 3.4, 0.8, s.r * 6.8); }
+    }
+    x.globalAlpha = 1;
+  };
+  useEffect(() => {
+    if (!prefs.twinkle || saver || mode !== 'sky' || still()) return;
+    const t = window.setInterval(() => { if (!document.hidden && sparks.current.length && !frame.current) glint.current(); }, 110);
+    return () => { window.clearInterval(t); sparks.current.length = 0; glint.current(); };
+  }, [prefs.twinkle, saver, mode]);
   const again = useRef<() => void>(() => undefined);
   const paint = useCallback(() => {
     frame.current = 0;
@@ -236,7 +406,10 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
     const naks = NAK_STARS.map((_, i) => ({ i, off: Math.acos(Math.min(1, dot(whereIs({ kind: 'nak', i }, s.scene), view.look))) / D })).sort((p, q) => p.off - q.off)[0];
     // ऊपर जिसका नाम सबसे पहले लिखा है, तीर उसी पर
     const ahead: Pick | null = s.mode !== 'sky' || s.seek || s.ask ? null : s.act ? s.focus : hover.current ? hover.current : near.off < 7 ? { kind: 'planet', key: near.b.key } : naks.off < 11 ? { kind: 'nak', i: naks.i } : Math.abs(lonLat(s.scene.to(view.look)).lat) < 22 ? { kind: 'rashi', i: Math.floor(lonLat(s.scene.to(view.look)).lon / 30) % 12 } : null;
-    marks.current = drawSky(x, { lens: l, dpr, scene: s.scene, layers: s.ask ? { ...s.layers, naks: true, ground: true, names: false, mark: false } : s.cam ? { ...s.layers, ground: false, light: false } : s.layers, picked: s.ask?.shown ? { kind: 'nak', i: s.ask.i } : s.picked, looks: s.path.length ? [] : s.looks, path: s.path, clear: s.cam && s.mode === 'sky', ask: s.ask ? s.ask.i : null, dome: s.mode === 'dome', black: s.full, avoid, light: pace.current.level === 2, front: ahead });
+    const twinkling = s.twinkle && !s.cam && s.mode === 'sky' && pace.current.level === 0 && !still();
+    sparks.current.length = 0;
+    marks.current = drawSky(x, { lens: l, dpr, scene: s.scene, layers: s.ask ? { ...s.layers, naks: true, ground: whereIs(s.ask.p, s.scene)[2] > 0.03, names: false, mark: false, lines: false, stars: false } : s.calm ? { ...s.layers, names: false, mark: false, stars: false, lines: false, grid: false } : s.loop ? { ...s.layers, ground: false } : s.cam ? { ...s.layers, ground: false, light: false } : s.layers, picked: s.ask?.shown && s.ask.p.kind === 'nak' ? s.ask.p : s.picked, mine: s.ask || s.calm ? undefined : s.mine, dark: s.dark, big: s.big, spark: twinkling ? sparks.current : undefined, looks: s.path.length ? [] : s.looks, path: s.path, clear: s.cam && s.mode === 'sky', ask: s.ask ? s.ask.p : null, dome: s.mode === 'dome', black: s.full, avoid, light: pace.current.level === 2 || s.saver, front: ahead });
+    glint.current();
 
     // लगातार चलते समय औसत फ़्रेम 26 ms से ऊपर जाए तो हल्का करें
     const q = pace.current;
@@ -328,11 +501,14 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
     stop.current();
     const mine = ++turnNo.current;
     setSensor('wait');
+    let last = 0;
     const end = await startPhoneView((v) => {
       phone.current = v;
+      // बैटरी बचाते समय सेकंड में लगभग 16 बार
+      if (live.current.saver && live.current.sensor === 'on') { const t = performance.now(); if (t - last < 60) return; last = t; }
       if (live.current.sensor !== 'on') setSensor('on');
       redraw();
-    }, () => setSensor((s) => (s === 'on' ? s : 'none')));
+    }, () => setSensor((s) => (s === 'on' ? s : 'none')), () => setWeak('found'));
     if (alive.current && mine === turnNo.current) stop.current = end; else end();
   }, [redraw]);
   const stopSensor = () => {
@@ -392,6 +568,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
       const k = Math.hypot(was.x - other.x, was.y - other.y) / Math.max(20, Math.hypot(next.x - other.x, next.y - other.y));
       zoomBy(k);
     } else if (!tap.current) {
+      if (follow) setFollow(null);
       const deg = 2 / lensScale(lens.current) / D;
       const [dx, dy] = [(next.x - was.x) * deg, (next.y - was.y) * deg];
       if (mode === 'dome') hand.current.dome = (hand.current.dome + dx * 0.8 + 360) % 360;
@@ -419,9 +596,12 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
     }
     redraw();
   };
+  const lastTap = useRef({ t: 0, x: 0, y: 0 });
   const up = (e: React.PointerEvent) => {
     touch.current.delete(e.pointerId);
     const t = tap.current;
+    // फ़ोन चलते समय खिसकाया तो यही दिशा का सुधार है; याद रहे
+    if (!t && sensor === 'on' && mode === 'sky' && !cam && Math.abs(turn(yaw.current - prefs.yaw)) > 0.5) setPref('yaw', turn(yaw.current));
     tap.current = null;
     if (!t || performance.now() - t.t > 500 || act) return;
     if (sheet === 'menu') return setSheet(null);
@@ -431,6 +611,16 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
       .map((m) => ({ m, d: Math.hypot(m.x - px, m.y - py) }))
       .filter(({ m, d }) => d < m.r)
       .sort((a, b) => a.d * (a.m.pick.kind === 'planet' ? 0.4 : 1) - b.d * (b.m.pick.kind === 'planet' ? 0.4 : 1))[0];
+    const was = lastTap.current;
+    lastTap.current = { t: performance.now(), x: t.x, y: t.y };
+    // खाली जगह दो बार छूने पर ज़ूम वापस
+    if (!hit && performance.now() - was.t < 340 && Math.hypot(was.x - t.x, was.y - t.y) < 36) {
+      lastTap.current.t = 0;
+      zoom.current = { sky: 66, dome: 196 };
+      setBare(false);
+      setNote(say('ज़ूम वापस', 'Zoom reset'));
+      return redraw();
+    }
     if (hit) triggerHaptic('light');
     setSeek(null);
     if (!hit && !picked) { setBare((v) => !v); setNote(''); }
@@ -448,6 +638,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
     const v = whereIs(p);
     if (v[2] < -0.02 && layers.ground && p.kind !== 'planet') toggle('ground', false);
     if (sensor === 'on') { setPicked(null); setSeek(p); return; }
+    if (sensor === 'ask') setSensor('off');
     aim(p);
     setPicked(p);
   };
@@ -464,6 +655,51 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
     setJump(null);
     lookTo(jump);
   }, [jump, scene]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** "आने वाला", "लोग और दिन" वगैरह से: वह पल और वह चीज़ */
+  const showAt = (q: Show) => {
+    setSheet(null);
+    setPlaying(false);
+    setBorn(false);
+    setGuest(null);
+    setPicked(null);
+    setSeek(null);
+    setTail(false);
+    setLoop(q.loop ?? null);
+    setShower(q.shower ?? null);
+    setFollow(null);
+    if (mode === 'dial') setMode('sky');
+    let t = q.t;
+    if (q.loop) {
+      // बीच वाले दिन ग्रह जिस घड़ी सबसे ऊपर हो, वही घड़ी
+      const mid = (q.loop.from + q.loop.to) / 2;
+      const best = Array.from({ length: 48 }, (_, i) => mid + i * 1800000).map((m) => ({ m, alt: altAz(q.loop!.key, m, home).alt })).sort((a, b) => b.alt - a.alt)[0].m;
+      t = best - Math.round((best - q.t) / 86400000) * 86400000;
+      if (sensor === 'on') stopSensor();
+      setMode('sky');
+      zoom.current.sky = 50;
+      setFollow({ kind: 'planet', key: q.loop.key });
+      setSpeed(2);
+      setBack(false);
+      setPlaying(true);
+    }
+    setFixed(Math.abs(t - nowMin * 60000) < 60000 ? null : inTime(Math.ceil(t / 60000) * 60000));
+    setStrip(!!q.loop);
+    if (sensor === 'ask') setSensor('off');
+    if (q.note) setNote(q.note);
+    if (q.shower !== undefined) { if (mode !== 'sky') setMode('sky'); setPoint(q.shower); } else if (q.pick && !q.loop) setJump(q.pick);
+  };
+  const [point, setPoint] = useState<number | null>(null);
+  useEffect(() => {
+    if (point === null) return;
+    setPoint(null);
+    if (sensor === 'on') stopSensor();
+    const v = turnBy(scene.m, equatorial(SHOWERS[point].ra, SHOWERS[point].de));
+    hand.current.az = (Math.atan2(v[0], v[1]) / D + 360) % 360;
+    hand.current.alt = Math.max(8, Math.asin(v[2]) / D);
+    zoom.current.sky = 80;
+    redraw();
+  }, [point, scene]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (follow && mode === 'sky' && sensor !== 'on') aim(follow); }, [follow, scene, mode]); // eslint-disable-line react-hooks/exhaustive-deps
   const openClose = (key: PlanetKey) => { triggerHaptic('light'); setClose(key); setSheet('close'); };
 
   /* ---- कैमरा: आसमान के नाम असली दृश्य के ऊपर ---- */
@@ -515,7 +751,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
       return next;
     });
   };
-  const startAct = (make: () => NonNullable<typeof act>) => {
+  const startAct = (make: () => NonNullable<typeof act>, keepPhone = false) => {
     setSheet(null);
     setPicked(null);
     setSeek(null);
@@ -525,7 +761,10 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
     setWay(false);
     if (cam) camOff();
     wasOn.current = sensor === 'on';
-    if (sensor === 'on') stopSensor();
+    if (sensor === 'on' && !keepPhone) stopSensor();
+    setFollow(null);
+    setLoop(null);
+    setShower(null);
     setMode('sky');
     zoom.current.sky = 66;
     setAct(make());
@@ -537,8 +776,20 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
     setAsk(null);
     setFocus(null);
     setMode('sky');
-    if (wasOn.current) void startSensor();
+    if (wasOn.current && sensor !== 'on') void startSensor();
   };
+  const startQuiz = (level: Level) => startAct(() => {
+    const bank: Pick[] = level === 'planet' ? PLANETS.filter((k) => k !== 'sun' && k !== 'rahu' && k !== 'ketu').map((key) => ({ kind: 'planet', key })) : level === 'rashi' ? RASHI_NAMES_HI.map((_, i) => ({ kind: 'rashi', i })) : level === 'nak' ? NAK_STARS.map((_, i) => ({ kind: 'nak', i })) : THINGS.filter((t) => t.kind === 'star' && t.mag < 2.1).map((t) => ({ kind: 'thing', id: t.id }));
+    return { kind: 'quiz', level, bank, up: bank.map((_, i) => i).filter((i) => whereIs(bank[i])[2] > 0.2) };
+  });
+  /** सूरज कभी नहीं: फ़ोन उठाकर उसे देखना ठीक नहीं */
+  const startFind = () => startAct(() => ({ kind: 'find', bank: [...PLANETS.filter((k) => k !== 'sun' && k !== 'rahu' && k !== 'ketu').map((key): Pick => ({ kind: 'planet', key })), ...NAK_STARS.map((_, i): Pick => ({ kind: 'nak', i }))].filter((p) => whereIs(p)[2] > 0.15) }), true);
+  useEffect(() => {
+    // ध्यान: आसमान धीरे-धीरे घूमता रहे
+    if (act?.kind !== 'calm' || still()) return;
+    const t = window.setInterval(() => { if (document.hidden) return; hand.current.az = (hand.current.az + 0.05) % 360; snap.current = true; redraw(); }, 66);
+    return () => window.clearInterval(t);
+  }, [act, redraw]);
   const goMode = (m: Mode) => {
     triggerHaptic('light');
     if (m === 'dial') setSheet(null);
@@ -548,15 +799,18 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
     setMode(m);
   };
   const pickMode = (m: Mode) => { goMode(m); if (m === 'dial') setBare(false); };
-  const mine = () => { if (birthNak === null) { setSheet(null); onAddBirth(); } else lookTo({ kind: 'nak', i: birthNak }); };
-  const toNow = () => { setPlaying(false); setFixed(null); setBorn(false); setNowMin(Math.floor(Date.now() / 60000)); };
-  const toBirth = () => {
+  const toNow = () => { setPlaying(false); setFixed(null); setBorn(false); setGuest(null); setLoop(null); setShower(null); setFollow(null); setNowMin(Math.floor(Date.now() / 60000)); };
+  const toBirth = (who: Person | null = own) => {
     setSheet(null);
-    if (!birth) return onAddBirth();
+    if (!who) return onAddBirth();
+    setGuest(who.id === own?.id ? null : who);
+    setLoop(null);
+    setShower(null);
+    setFollow(null);
     triggerHaptic('medium');
     setPlaying(false);
     setPicked(null);
-    setFixed(birth.ms);
+    setFixed(who.ms);
     setBorn(true);
     setMode('dome');
   };
@@ -609,7 +863,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
     setSheet('photo');
   };
   /** अभी जो दिख रहा है वही, साफ़ और बिना बटन के */
-  const snap3 = () => {
+  const skyShot = () => {
     const l = lens.current;
     const k = 1080 / l.w;
     const c = document.createElement('canvas');
@@ -618,7 +872,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
     const sky = document.createElement('canvas');
     [sky.width, sky.height] = [1080, Math.round(l.h * k)];
     const behind = cam && video.current?.videoWidth ? video.current : null;
-    drawSky(sky.getContext('2d')!, { lens: { ...l }, dpr: k, scene, layers: cam ? { ...layers, ground: false, light: false, mark: false } : { ...layers, mark: false }, picked, looks, path, clear: !!behind, dome: mode === 'dome', black: true });
+    drawSky(sky.getContext('2d')!, { lens: { ...l }, dpr: k, scene, layers: cam ? { ...layers, ground: false, light: false, mark: false } : { ...layers, mark: false }, picked, looks, path, mine: mineNow, dark: prefs.dark, big: prefs.big, clear: !!behind, dome: mode === 'dome', black: true });
     x.fillStyle = '#000';
     x.fillRect(0, 0, c.width, c.height);
     if (behind) {
@@ -639,7 +893,19 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
     x.textAlign = 'right';
     x.fillStyle = '#AEB9DE';
     x.fillText('astro.privacy360.online', l.w - 12, l.h + 27);
-    void show(c, 'my-universe.jpg');
+    return c;
+  };
+  const snap3 = () => void show(skyShot(), 'my-universe.jpg');
+  /** फ़ोन की स्क्रीन के नाप का जन्म आकाश, बिना शब्दों के */
+  const wallpaper = () => {
+    if (!birth) return;
+    const [w, h] = [Math.min(window.screen.width, window.screen.height), Math.max(window.screen.width, window.screen.height)];
+    const k = Math.min(3, Math.max(2, 1080 / w));
+    const c = document.createElement('canvas');
+    [c.width, c.height] = [Math.round(w * k), Math.round(h * k)];
+    const nak = natal?.nak ?? null;
+    drawSky(c.getContext('2d')!, { lens: { view: viewAt(180, 90), w, h, fov: 200, mid: 0.54 }, dpr: k, scene: makeScene(birth.ms, birth.city, nak, isEn, num), layers: { ...BASE, names: false, light: false, mark: false, me: false, stars: false, ground: false }, picked: null, looks: [], dome: true, black: true });
+    void show(c, 'birth-sky-wallpaper.jpg');
   };
   const save = () => {
     if (!photo) return;
@@ -677,6 +943,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
   const slot = Math.floor(ms / 600000);
   const rise = useMemo(() => (picked?.kind === 'planet' ? riseAndSet(picked.key, slot * 600000, city) : null), [picked, slot, city]);
   const angles = (v: V3) => ({ alt: Math.round(Math.asin(Math.max(-1, Math.min(1, v[2]))) / D), az: Math.round((Math.atan2(v[0], v[1]) / D + 360) % 360) % 360 });
+  const moonNext = useMemo(() => (picked?.kind === 'planet' && picked.key === 'moon' ? nextChange('moon', slot * 600000, NAK_SPAN, 3) : null), [picked, slot]);
   const phase = useMemo(() => (picked?.kind === 'planet' && picked.key === 'moon' ? moonPhase(slot * 600000) : null), [picked, slot]);
   const height3 = (alt: number) => (alt >= 0 ? say(`${alt}° ऊपर`, `${alt}° up`) : say(`${-alt}° नीचे`, `${-alt}° below`));
   /** पट्टी किसकी है: चुनी हुई चीज़, नहीं तो जिस पर तीर है */
@@ -690,6 +957,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
       return { title: pName(p.key), tail: say(`${rName(q)} ${Math.floor(b.lon % 30)}°`, `${rName(q)} ${Math.floor(b.lon % 30)}°`), ...planetBrief(p.key, q, born ? null : moonRashi, fixes[p.key]?.[isEn ? 1 : 0] ?? null, isEn) };
     }
     if (p.kind === 'nak') return { title: say(`${nName(p.i)} नक्षत्र`, nName(p.i)), tail: birthNak === p.i ? say('आपका जन्म नक्षत्र', 'your birth nakshatra') : '', ...nakBrief(p.i, birthNak, isEn) };
+    if (p.kind === 'thing') { const t = thing(p.id); return { title: isEn ? t.en : t.hi, tail: t.kind === 'group' ? say('तारामंडल', 'constellation') : t.kind === 'rishi' ? say('सप्तर्षि', 'Saptarshi') : isEn ? '' : t.en, tone: null, main: isEn ? t.textEn : t.textHi, care: null }; }
     const here = scene.bodies.filter((b) => Math.floor(b.lon / 30) % 12 === p.i).map((b) => b.name);
     return { title: say(`${rName(p.i)} राशि`, rName(p.i)), tail: '', tone: null, main: here.length ? say(`यहाँ अभी ${here.join(', ')}`, `Here now: ${here.join(', ')}`) : say(`स्वामी ${rashiLord(p.i, false)}। यहाँ अभी कोई ग्रह नहीं।`, `Lord ${rashiLord(p.i, true)}. No planet here now.`), care: null };
   };
@@ -744,6 +1012,9 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
     if (picked.kind === 'planet') {
       const b = scene.bodies.find((q) => q.key === picked.key)!;
       const nak = nakshatraAt(b.lon);
+      const hide = combust(picked.key, lons, ms);
+      const speedNow = ['mercury', 'venus', 'mars', 'jupiter', 'saturn'].includes(picked.key) ? turn(lonOf(picked.key, ms + 21600000) - lonOf(picked.key, ms - 21600000)) : null;
+      const nakGone = picked.key !== 'moon' ? null : moonNext && moonNext.at > ms + 120000 ? moonNext : nextChange('moon', ms + 240000, NAK_SPAN, 3);
       const means = planetMeans(picked.key, isEn);
       const times: [string, React.ReactNode, number][] = rise ? ([[say('उगेगा', 'Rises'), rise.rise], [say('डूबेगा', 'Sets'), rise.set]] as [string, number | null][]).flatMap(([n, t]) => (t ? [[n, hour(t), t] as [string, React.ReactNode, number]] : [])).sort((x, y) => x[2] - y[2]) : [];
       const far = facts && (facts.far >= 1e7 ? say(`${(facts.far / 1e7).toFixed(1)} करोड़ किमी`, `${Math.round(facts.far / 1e6)} million km`) : say(`${(facts.far / 1e5).toFixed(2)} लाख किमी`, `${Math.round(facts.far / 1000)},000 km`));
@@ -753,6 +1024,9 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
         ...(looks.length ? [[say('दृष्टि', 'Looks at'), looks.map(link)] as [string, React.ReactNode]] : []),
         ...place,
         ...times.map(([n, t]) => [n, t] as [string, React.ReactNode]),
+        ...(hide ? [[say('अस्त', 'Combust'), say(`सूरज से सिर्फ़ ${hide.gap.toFixed(1)}°, सीमा ${hide.orb}°। उसकी चमक में छिपा, इसलिए फीका`, `Only ${hide.gap.toFixed(1)}° from the Sun, limit ${hide.orb}°. Lost in its glare, so drawn faint`)] as [string, React.ReactNode]] : []),
+        ...(speedNow !== null ? [[say('चाल', 'Motion'), speedNow < 0 ? say('उल्टी (वक्री)', 'backward (retrograde)') : say('सीधी', 'forward')] as [string, React.ReactNode]] : []),
+        ...(nakGone ? [[say('नक्षत्र बदलेगा', 'Next nakshatra'), say(`${nName(nakGone.to)}, ${hour(nakGone.at)} (${Math.floor((nakGone.at - ms) / 3600000)} घंटे ${Math.floor(((nakGone.at - ms) % 3600000) / 60000)} मिनट बाद)`, `${nName(nakGone.to)} at ${hour(nakGone.at)}, in ${Math.floor((nakGone.at - ms) / 3600000)} h ${Math.floor(((nakGone.at - ms) % 3600000) / 60000)} min`)] as [string, React.ReactNode]] : []),
         ...(far ? [[say('पृथ्वी से दूरी', 'From Earth'), far] as [string, React.ReactNode]] : []),
         ...(facts ? [[say('चमका हिस्सा', 'Lit part'), `${Math.round(facts.lit * 100)}%`] as [string, React.ReactNode]] : []),
         ...(phase ? [[say('अगली पूर्णिमा', 'Next full moon'), day(phase.full)], [say('अगली अमावस्या', 'Next new moon'), day(phase.dark)]] as [string, React.ReactNode][] : []),
@@ -775,6 +1049,8 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
         [say('राशि चक्र में', 'In the zodiac'), say(`${deg(i)} से ${deg(i + 1)}`, `${deg(i)} to ${deg(i + 1)}`)],
         ...place,
       ];
+    } else if (picked.kind === 'thing') {
+      rows = place;
     } else {
       const here = scene.bodies.filter((b) => Math.floor(b.lon / 30) % 12 === picked.i).map((b) => b.name);
       const eyes = scene.bodies.filter((b) => drishtiSigns(b.key, Math.floor(b.lon / 30) % 12).some((q) => q.rashi === picked.i)).map((b) => b.name);
@@ -794,16 +1070,20 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
       ...(canSpeak ? [{ id: 'talk', on: talk, label: say('सुनें', 'Listen'), icon: <Volume2 />, go: () => setTalk((q) => !q) }] : []),
       ...(k && CLOSE.includes(k) ? [{ id: 'close', label: say('पास से', 'Close-up'), icon: <Telescope />, go: () => openClose(k) }] : []),
       ...(solid && mode !== 'dial' ? [{ id: 'way', on: way, label: say('रास्ता', 'Path'), icon: <Route />, go: () => { triggerHaptic('light'); if (!way && mode === 'sky' && zoom.current.sky < 95) { zoom.current.sky = 95; } setWay(!way); } }] : []),
+      ...(solid && mode === 'sky' ? [{ id: 'tail', on: tail, label: say('चाल', 'Trail'), icon: <Spline />, go: () => { triggerHaptic('light'); setLoop(null); setTail(!tail); } }] : []),
+      ...(mode === 'sky' && sensor !== 'on' ? [{ id: 'follow', on: same(follow, picked), label: say('साथ चलें', 'Follow'), icon: <LocateFixed />, go: () => { triggerHaptic('light'); setFollow(same(follow, picked) ? null : picked); } }] : []),
       ...(solid && !born ? [{ id: 'call', on: called(k), label: say('सूचना', 'Alert'), icon: called(k) ? <BellRing /> : <Bell />, go: () => void call(k) }] : []),
       ...((solid || picked.kind === 'nak') && !born ? [{ id: 'seen', on: seen.includes(id), label: say('देखा', 'Seen'), icon: <Check />, go: () => mark(id) }] : []),
     ];
     details = (
       <div data-universe-card>
-        {tools.length > 0 && <div data-card-tools className="flex border-y border-white/[0.12]">{tools.map((t) => <button key={t.id} type="button" data-tool={t.id} aria-pressed={t.on} disabled={t.id === 'call' && busy} onClick={t.go} className={cn('flex min-h-[48px] flex-1 flex-col items-center justify-center gap-1 text-[0.75rem] leading-none disabled:opacity-60 [&_svg]:h-[18px] [&_svg]:w-[18px]', RING, t.on ? 'font-bold text-[#FFC93C]' : 'text-white')}>{t.icon}{t.label}</button>)}</div>}
+        {tools.length > 0 && <div data-card-tools className="flex flex-wrap border-y border-white/[0.12]">{tools.map((t) => <button key={t.id} type="button" data-tool={t.id} aria-pressed={t.on} disabled={t.id === 'call' && busy} onClick={t.go} className={cn('flex min-h-[48px] min-w-[22%] flex-1 flex-col items-center justify-center gap-1 text-[0.75rem] leading-none disabled:opacity-60 [&_svg]:h-[18px] [&_svg]:w-[18px]', RING, t.on ? 'font-bold text-[#FFC93C]' : 'text-white')}>{t.icon}{t.label}</button>)}</div>}
         <dl className="grid grid-cols-[7rem_1fr] gap-x-3 px-3.5 py-2 text-[0.9375rem] leading-[1.4]">{rows.map(([n, v]) => <React.Fragment key={n}><dt className="py-[3px] text-[#AEB9DE]">{n}</dt><dd className="min-w-0 py-[3px] font-semibold">{typeof v === 'string' ? num(v) : v}</dd></React.Fragment>)}</dl>
         {moonRashi === null && k && <button type="button" onClick={onAddBirth} className={cn('min-h-[44px] px-3.5 text-left text-[0.9375rem] font-semibold underline underline-offset-4', RING)}>{say('जन्म तारीख डालें, आप पर असर देखें', 'Add your birth date to see its effect on you')}</button>}
         {text && <p data-more-text className="border-t border-white/[0.12] px-3.5 py-2.5 text-[0.9375rem] leading-[1.5]">{num(text)}</p>}
         {k && CLOSE.includes(k) && mode !== 'dial' && <Suspense fallback={null}><CloseUp planet={k} ms={slot * 600000} bare /></Suspense>}
+        {picked.kind === 'nak' && <Suspense fallback={null}><Story nak={picked.i} onSay={(t) => { if (!speak(t, false)) setNote(say('इस फ़ोन में हिन्दी आवाज़ नहीं है।', 'This device has no Hindi voice.')); }} /></Suspense>}
+        {picked.kind === 'thing' && thing(picked.id).kind === 'deep' && <Suspense fallback={null}><DeepView id={picked.id} /></Suspense>}
         <div className="h-4" />
       </div>
     );
@@ -821,6 +1101,12 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
     { id: 'grid', hi: 'जाली', en: 'Grid', icon: <Grid3x3 /> },
     { id: 'naks', hi: 'नक्षत्र', en: 'Nakshatras', icon: <Sparkles /> },
     { id: 'names', hi: 'नाम', en: 'Names', icon: <Type /> },
+    { id: 'me', hi: 'मेरी कुंडली', en: 'My chart', icon: <UserRound /> },
+    { id: 'house', hi: 'भाव', en: 'Houses', icon: <Home /> },
+    { id: 'panch', hi: 'पंचांग', en: 'Panchang', icon: <CalendarClock /> },
+    { id: 'stars', hi: 'तारों के नाम', en: 'Star names', icon: <Star /> },
+    { id: 'lines', hi: 'तारामंडल', en: 'Constellations', icon: <Spline /> },
+    { id: 'year', hi: 'सूरज, साल भर', en: 'Sun’s year', icon: <SunMedium /> },
     { id: 'light', hi: 'उजाला', en: 'Daylight', icon: <Sun /> },
     { id: 'mark', hi: 'सामने तीर', en: 'Pointer', icon: <LocateFixed /> },
     { id: 'red', hi: 'नाइट मोड', en: 'Night mode', icon: <Eye /> },
@@ -862,38 +1148,54 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
   };
   const MORE: { id: string; label: string; on?: boolean; icon: React.ReactNode; go: () => void }[] = [
     { id: 'tonight', label: say('आज रात', 'Tonight'), icon: <Moon />, go: () => setSheet('tonight') },
-    { id: 'mine', label: say('मेरा नक्षत्र', 'My star'), icon: <Star />, go: mine },
+    { id: 'soon', label: say('आने वाला', 'Coming up'), icon: <TrendingUp />, go: () => setSheet('soon') },
+    { id: 'my', label: say('मेरा आसमान', 'My sky'), icon: <UserRound />, go: () => { if (birth) setSheet('my'); else { setSheet(null); onAddBirth(); } } },
+    { id: 'panch', label: say('पंचांग', 'Panchang'), icon: <CalendarClock />, go: () => setSheet('panch') },
+    { id: 'people', label: say('लोग और दिन', 'People, days'), icon: <Users />, go: () => setSheet('people') },
     { id: 'two', label: say('जन्म और आज', 'Birth, now'), icon: <Columns2 />, go: () => { if (birth) setSheet('two'); else { setSheet(null); onAddBirth(); } } },
     { id: 'eclipse', label: say('ग्रहण', 'Eclipse'), icon: <Eclipse />, go: () => setSheet('eclipse') },
     ...(mouse ? [] : [{ id: 'cam', label: say('कैमरा', 'Camera'), on: cam, icon: <Camera />, go: () => { if (cam) { camOff(); setSheet(null); } else void camOn(); } }]),
     ...(mode === 'dial' ? [] : [{ id: 'photo', label: say('फ़ोटो', 'Photo'), icon: <ImageIcon />, go: snap3 }]),
-    { id: 'seen', label: say('मैंने देखा', 'Seen'), icon: <ListChecks />, go: () => setSheet('seen') },
-    { id: 'quiz', label: say('क्विज़', 'Quiz'), icon: <CircleHelp />, go: () => startAct(() => ({ kind: 'quiz', up: NAK_STARS.map((_, i) => i).filter((i) => whereIs({ kind: 'nak', i })[2] > 0.2) })) },
+    { id: 'games', label: say('खेल', 'Games'), icon: <Gamepad2 />, go: () => setSheet('games') },
+    { id: 'diary', label: say('डायरी', 'Diary'), icon: <BookOpen />, go: () => setSheet('diary') },
+    { id: 'calm', label: say('ध्यान', 'Calm'), icon: <MoonStar />, go: () => startAct(() => ({ kind: 'calm' })) },
     { id: 'tour', label: say('टूर', 'Tour'), icon: <Wand2 />, go: () => startAct(() => ({ kind: 'tour', stops: tourStops() })) },
   ];
   const menuButton = (
     <button type="button" data-menu aria-expanded={sheet === 'menu'} aria-label={say('क्या-क्या दिखे', 'What to show')} title={say('क्या-क्या दिखे', 'What to show')} onClick={() => { triggerHaptic('light'); setNote(''); setSheet((v) => (v === 'menu' ? null : 'menu')); }} className={cn(ICON, sheet === 'menu' ? 'bg-white text-[#0A1024]' : below && layers.ground ? 'text-[#FFC93C]' : 'text-white')}><LayersIcon className="h-[22px] w-[22px]" aria-hidden="true" /></button>
   );
   /** छोटा पॉपअप: आसमान पीछे दिखता रहता है और चुनते ही बदलता है */
+  const flip = (id: string, on: boolean, icon: React.ReactNode, label: string, go: () => void, sub = '') => <button key={id} type="button" data-pref={id} role="switch" aria-checked={on} onClick={() => { triggerHaptic('light'); go(); }} className={cn('flex min-h-[48px] w-full items-center gap-2.5 px-1 py-1 text-left text-base font-medium leading-tight [&>svg]:h-5 [&>svg]:w-5 [&>svg]:shrink-0', RING)}>{icon}<span className="flex-1">{label}{sub && <span className="block text-[0.8125rem] text-[#AEB9DE]">{sub}</span>}</span><span aria-hidden="true" className={cn('flex h-6 w-10 shrink-0 items-center rounded-full p-0.5', on ? 'justify-end bg-[#FFC93C]' : 'justify-start bg-white/25')}><span className="h-5 w-5 rounded-full bg-white" /></span></button>;
   const menuPop = sheet === 'menu' && (
-    <div data-menu-pop role="group" aria-label={say('क्या-क्या दिखे', 'What to show')} className={cn('pointer-events-auto w-[272px] divide-y divide-white/[0.12] rounded-[22px] px-3', GLASS)}>
-      <div className="grid grid-cols-2 py-1" role="group" aria-label={say('विकल्प', 'Options')}>
-        {([['show', say('क्या दिखे', 'Show')], ['more', say('और देखें', 'Explore')]] as const).map(([id, t]) => <button key={id} type="button" data-tab={id} aria-pressed={tab === id} onClick={() => setTab(id)} className={cn('min-h-[42px] rounded-xl text-base', RING, tab === id ? 'font-bold text-[#FFC93C]' : 'font-medium text-white')}>{t}</button>)}
+    <div data-menu-pop role="group" aria-label={say('क्या-क्या दिखे', 'What to show')} className={cn('pointer-events-auto max-h-[min(66dvh,560px)] w-[292px] divide-y divide-white/[0.12] overflow-y-auto overscroll-contain rounded-[22px] px-3', GLASS)}>
+      <div className="sticky top-0 z-10 -mx-3 grid grid-cols-3 bg-[#0A1024] px-3 py-1" role="group" aria-label={say('विकल्प', 'Options')}>
+        {([['show', say('क्या दिखे', 'Show')], ['more', say('और देखें', 'Explore')], ['set', say('सेटिंग', 'Settings')]] as const).map(([id, t]) => <button key={id} type="button" data-tab={id} aria-pressed={tab === id} onClick={() => setTab(id)} className={cn('min-h-[42px] rounded-xl text-base', RING, tab === id ? 'font-bold text-[#FFC93C]' : 'font-medium text-white')}>{t}</button>)}
       </div>
       {tab === 'more' && (
         <div data-more className="grid grid-cols-3 gap-y-3 py-3">
           {MORE.map((t) => (
-            <button key={t.id} type="button" data-go={t.id} aria-pressed={t.on} onClick={() => { triggerHaptic('light'); t.go(); }} className={cn('flex flex-col items-center gap-1 rounded-xl text-[0.875rem] font-medium leading-tight', RING)}>
+            <button key={t.id} type="button" data-go={t.id} aria-pressed={t.on} onClick={() => { triggerHaptic('light'); t.go(); }} className={cn('flex flex-col items-center gap-1 rounded-xl text-center text-[0.875rem] font-medium leading-tight', RING)}>
               <span className={cn('flex h-11 w-11 items-center justify-center rounded-full [&_svg]:h-5 [&_svg]:w-5', t.on ? 'bg-white text-[#0A1024]' : 'bg-white/[0.12] text-white')}>{t.icon}</span>
               {t.label}
             </button>
           ))}
         </div>
       )}
+      {tab === 'set' && (
+        <div data-settings className="divide-y divide-white/[0.12]">
+          <div className="py-2"><p className="px-1 text-base font-medium">{say('आप कहाँ से देख रहे हैं?', 'Where are you watching from?')}</p><div className="mt-1 grid grid-cols-3 gap-1" role="group">{([[0, say('शहर', 'City')], [1, say('कस्बा', 'Town')], [2, say('गाँव', 'Village')]] as [0 | 1 | 2, string][]).map(([v, t]) => <button key={v} type="button" data-dark={v} aria-pressed={prefs.dark === v} onClick={() => { triggerHaptic('light'); setPref('dark', v); }} className={cn('min-h-[44px] rounded-xl text-base', RING, prefs.dark === v ? 'bg-white/[0.14] font-bold text-[#FFC93C]' : 'font-medium')}>{t}</button>)}</div></div>
+          {flip('twinkle', prefs.twinkle, <Sparkles aria-hidden="true" />, say('तारे टिमटिमाएँ', 'Twinkling stars'), () => setPref('twinkle', !prefs.twinkle))}
+          {flip('big', prefs.big, <Type aria-hidden="true" />, say('बड़े और साफ़ अक्षर', 'Large, clear text'), () => setPref('big', !prefs.big))}
+          {flip('hand', prefs.hand, <Hand aria-hidden="true" />, say('एक हाथ से चलाएँ', 'One-hand use'), () => setPref('hand', !prefs.hand))}
+          {flip('autoRed', prefs.autoRed, <Eye aria-hidden="true" />, say('रात में लाल स्क्रीन अपने आप', 'Red screen at night by itself'), () => setPref('autoRed', !prefs.autoRed))}
+          {flip('saver', saver, <BatteryLow aria-hidden="true" />, say('बैटरी बचाएँ', 'Battery saver'), () => { if (low) setLow(false); setPref('saver', !saver); }, low && !prefs.saver ? say('बैटरी कम है, इसलिए अपने आप चालू', 'On by itself, battery is low') : '')}
+          {!mouse && <div className="py-1"><button type="button" data-compass onClick={() => { setSheet(null); setWeak('asked'); }} className={cn('min-h-[44px] w-full px-1 text-left text-base font-medium', RING)}>{say('कंपास ठीक करें', 'Fix the compass')}</button>{Math.abs(prefs.yaw) > 0.5 && <button type="button" data-yaw-reset onClick={() => { yaw.current = 0; setPref('yaw', 0); redraw(); }} className={cn('min-h-[44px] w-full px-1 text-left text-base font-medium', RING)}>{num(say(`आपका दिशा सुधार (${Math.round(prefs.yaw)}°) हटाएँ`, `Remove your ${Math.round(prefs.yaw)}° direction fix`))}</button>}</div>}
+        </div>
+      )}
       {tab === 'show' && mode !== 'dial' && (
         <div className="grid grid-cols-3 gap-y-2 py-3">
           {[...MENU.map((m) => ({ key: m.id, on: layers[m.id], label: say(m.hi, m.en), icon: m.icon, go: () => toggle(m.id) }))].map((t) => (
-            <button key={t.key} type="button" data-layer={t.key} aria-pressed={t.on} onClick={t.go} className={cn('flex flex-col items-center gap-1 rounded-xl text-[0.9375rem] font-medium leading-tight', RING)}>
+            <button key={t.key} type="button" data-layer={t.key} aria-pressed={t.on} onClick={t.go} className={cn('flex flex-col items-center gap-1 rounded-xl text-center text-[0.875rem] font-medium leading-tight', RING)}>
               <span className={cn('flex h-11 w-11 items-center justify-center rounded-full transition-colors motion-reduce:transition-none [&_svg]:h-5 [&_svg]:w-5', t.on ? 'bg-white text-[#0A1024]' : 'bg-white/[0.12] text-white')}>{t.icon}</span>
               {t.label}
             </button>
@@ -906,15 +1208,17 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
         </div>
       )}
       {tab === 'show' && <button type="button" data-time onClick={() => setSheet('time')} className={cn('flex min-h-[48px] w-full items-center gap-2.5 px-1 text-left text-base font-medium', RING)}><Clock className="h-5 w-5 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 truncate">{fixed === null ? say('तारीख और जन्म का आकाश', 'Date and birth sky') : `${hour(ms)}, ${day(ms)}`}</span><ChevronRight className="h-5 w-5 shrink-0 opacity-70" aria-hidden="true" /></button>}
-      {tab === 'show' && mode === 'sky' && <button type="button" data-auto role="switch" aria-checked={layers.auto} onClick={() => toggle('auto')} className={cn('flex min-h-[48px] w-full items-center gap-2.5 px-1 text-left text-base font-medium', RING)}><Info className="h-5 w-5 shrink-0" aria-hidden="true" /><span className="flex-1">{say('जानकारी अपने आप', 'Details by default')}</span><span aria-hidden="true" className={cn('flex h-6 w-10 items-center rounded-full p-0.5', layers.auto ? 'justify-end bg-[#FFC93C]' : 'justify-start bg-white/25')}><span className="h-5 w-5 rounded-full bg-white" /></span></button>}
-      {tab === 'show' && !installed && !!document.documentElement.requestFullscreen && <button type="button" data-full-row role="switch" aria-checked={real} onClick={real ? closeFull : goReal} className={cn('flex min-h-[50px] w-full items-center gap-2.5 px-1 text-left text-base font-medium', RING)}>{real ? <Minimize2 className="h-5 w-5 shrink-0" aria-hidden="true" /> : <Maximize2 className="h-5 w-5 shrink-0" aria-hidden="true" />}<span className="flex-1">{say('ब्राउज़र की पट्टी भी छिपाएँ', 'Hide the browser bar too')}</span><span aria-hidden="true" className={cn('flex h-6 w-10 items-center rounded-full p-0.5', real ? 'justify-end bg-[#FFC93C]' : 'justify-start bg-white/25')}><span className="h-5 w-5 rounded-full bg-white" /></span></button>}
+      {tab === 'set' && mode === 'sky' && <button type="button" data-auto role="switch" aria-checked={layers.auto} onClick={() => toggle('auto')} className={cn('flex min-h-[48px] w-full items-center gap-2.5 px-1 text-left text-base font-medium', RING)}><Info className="h-5 w-5 shrink-0" aria-hidden="true" /><span className="flex-1">{say('जानकारी अपने आप', 'Details by default')}</span><span aria-hidden="true" className={cn('flex h-6 w-10 items-center rounded-full p-0.5', layers.auto ? 'justify-end bg-[#FFC93C]' : 'justify-start bg-white/25')}><span className="h-5 w-5 rounded-full bg-white" /></span></button>}
+      {tab === 'set' && !installed && !!document.documentElement.requestFullscreen && <button type="button" data-full-row role="switch" aria-checked={real} onClick={real ? closeFull : goReal} className={cn('flex min-h-[50px] w-full items-center gap-2.5 px-1 text-left text-base font-medium', RING)}>{real ? <Minimize2 className="h-5 w-5 shrink-0" aria-hidden="true" /> : <Maximize2 className="h-5 w-5 shrink-0" aria-hidden="true" />}<span className="flex-1">{say('ब्राउज़र की पट्टी भी छिपाएँ', 'Hide the browser bar too')}</span><span aria-hidden="true" className={cn('flex h-6 w-10 items-center rounded-full p-0.5', real ? 'justify-end bg-[#FFC93C]' : 'justify-start bg-white/25')}><span className="h-5 w-5 rounded-full bg-white" /></span></button>}
     </div>
   );
   /** पट्टी दिखे तो आइकन उसके ऊपर; चौड़ी स्क्रीन पर वह कोने में है */
   const under = head && !picked && mode === 'sky' && !bare && !wide ? peek : 0;
   hud.current.pill = under;
   const minute = local.getUTCHours() * 60 + local.getUTCMinutes();
-  const shift = (days: number) => { setPlaying(false); setFixed(ms + days * 86400000); };
+  const shift = (days: number) => { setPlaying(false); setFixed(inTime(ms + days * 86400000)); };
+  const red = layers.red || (prefs.autoRed && fixed === null && scene.sunAlt < -6);
+  const noonToday = date0 * 86400000 + 12 * 3600000 - cityAtUtc(city, ms).tzOffset * 3600000;
   const status = (k: PlanetKey) => {
     const { alt } = scene.alts[k];
     if (k === 'rahu' || k === 'ketu') return say('छाया ग्रह', 'Shadow point');
@@ -922,19 +1226,26 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
     return say('अभी ज़मीन के नीचे', 'Below the ground now');
   };
   const spot = lookAngles(lens.current.view);
+  const clockChip = (
+    <div data-top className={cn('pointer-events-auto min-w-0 rounded-2xl bg-[#0A1024]/40 px-2.5 py-0.5', INK)}>
+          <button type="button" data-clock aria-expanded={strip} onClick={() => { triggerHaptic('light'); setPicked(null); setStrip((v) => !v); }} className={cn('flex min-h-[36px] max-w-full items-center gap-1.5 whitespace-nowrap rounded-md text-left text-base font-bold leading-tight', RING)}>{born ? guest ? say(`${guest.name} के जन्म का आकाश`, `${guest.name}’s birth sky`) : say('मेरे जन्म का आकाश', 'My birth sky') : 'My Universe'} <span className="font-medium text-[#FFC93C]">({clock12(ms)})</span></button>
+        </div>
+  );
 
   return (
     <div
       ref={root}
       data-universe={mode}
       data-sensor={sensor}
+      data-big={prefs.big || undefined}
+      data-hand={prefs.hand || undefined}
       data-no-swipe
       className={cn('overflow-hidden bg-[#070A18] text-white', full ? 'fixed inset-0 z-[45]' : 'relative')}
       style={full ? undefined : { height }}
     >
       {cam && <video ref={video} muted playsInline autoPlay aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />}
       {mode !== 'dial' ? (
-        <canvas
+        <><canvas
           ref={canvas}
           role="img"
           aria-label={say('असली आसमान: ग्रह और नक्षत्र। सूची के लिए खोज खोलें।', 'The real sky with planets and nakshatras. Open search for a list.')}
@@ -963,7 +1274,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
             redraw();
           }}
           onWheel={(e) => zoomBy(Math.exp(e.deltaY * 0.001))}
-        />
+        /><canvas ref={spark} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" /></>
       ) : (
         <div className="absolute inset-0 overflow-y-auto overscroll-contain pb-24 pt-[calc(4.75rem+env(safe-area-inset-top))]" style={{ '--app-ink': '#0B1130', '--app-ink-soft': '#27336F', '--app-sun': '#FFC93C', '--app-sun-fg': '#141B4D' } as React.CSSProperties}>
           <div className="mx-auto max-w-[1100px] lg:grid lg:min-h-full lg:grid-cols-[3fr_2fr] lg:items-center lg:gap-6 lg:px-6 lg:[&_[data-sky-dial]]:max-w-[min(680px,calc(100dvh-11rem))]">
@@ -976,16 +1287,14 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
       {/* ---- ऊपर: सिर्फ़ नाम और समय ---- */}
       <h1 className="sr-only">My Universe</h1>
       <div data-chrome aria-hidden={bare || act !== null || undefined} className={cn('pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 px-2 pt-[calc(0.3rem+env(safe-area-inset-top))] transition-opacity duration-200 motion-reduce:transition-none', (bare || act !== null) && 'invisible opacity-0')}>
-        <div data-top className={cn('pointer-events-auto min-w-0 rounded-2xl bg-[#0A1024]/40 px-2.5 py-0.5', INK)}>
-          <button type="button" data-clock aria-expanded={strip} onClick={() => { triggerHaptic('light'); setPicked(null); setStrip((v) => !v); }} className={cn('flex min-h-[36px] max-w-full items-center gap-1.5 whitespace-nowrap rounded-md text-left text-base font-bold leading-tight', RING)}>{born ? say('मेरे जन्म का आकाश', 'My birth sky') : 'My Universe'} <span className="font-medium text-[#FFC93C]">({clock12(ms)})</span></button>
-        </div>
+        {!prefs.hand && clockChip}
       </div>
 
       {/* ---- बीच में: तीर, अनुमति ---- */}
       {seek && mode === 'sky' && (
         <>
           <div ref={arrow} className="pointer-events-none absolute left-1/2 top-[44%] z-10 -ml-20 -mt-20 flex h-40 w-40 items-start justify-center" aria-hidden="true"><ArrowUp className="h-20 w-20 text-[#FFC93C] drop-shadow-[0_0_4px_#000]" strokeWidth={3} /></div>
-          <p role="status" className="absolute inset-x-4 top-[24%] z-10 mx-auto max-w-[420px] rounded-xl bg-[#0E1530]/90 px-4 py-2 text-center text-lg font-semibold leading-snug">{say('तीर की ओर फ़ोन घुमाएँ', 'Turn the phone along the arrow')}: <b className="text-[#FFC93C]">{seek.kind === 'planet' ? pName(seek.key) : seek.kind === 'nak' ? nName(seek.i) : rName(seek.i)}</b>{seek.kind === 'planet' && seek.key === 'sun' && <span className="block text-[#FFB4A6]">{say('सूरज को सीधे कभी न देखें।', 'Never look straight at the Sun.')}</span>}</p>
+          <p role="status" className="absolute inset-x-4 top-[24%] z-10 mx-auto max-w-[420px] rounded-xl bg-[#0E1530]/90 px-4 py-2 text-center text-lg font-semibold leading-snug">{say('तीर की ओर फ़ोन घुमाएँ', 'Turn the phone along the arrow')}: <b className="text-[#FFC93C]">{nameOf(seek)}</b>{seek.kind === 'planet' && seek.key === 'sun' && <span className="block text-[#FFB4A6]">{say('सूरज को सीधे कभी न देखें।', 'Never look straight at the Sun.')}</span>}</p>
         </>
       )}
       {sensor === 'ask' && mode === 'sky' && !picked && sheet === null && !bare && !act && (
@@ -996,9 +1305,17 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
 
       {/* ---- नीचे: एक ही लाइन में विकल्प, तीन रूप, फ़ोन, खोज, फ़ुल स्क्रीन ---- */}
       {!(picked && mode !== 'dial') && (
-        <div data-chrome aria-hidden={bare || act !== null || undefined} className={cn('pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] transition-opacity duration-200 motion-reduce:transition-none', (bare || act !== null) && 'invisible opacity-0')} style={under ? { bottom: under } : goldLook && !full ? { paddingBottom: 34 } : undefined}>
+        <div data-chrome aria-hidden={bare || act !== null || undefined} className={cn('pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 px-2', prefs.hand ? 'items-end' : 'items-center', ' pb-[calc(0.5rem+env(safe-area-inset-bottom))] transition-opacity duration-200 motion-reduce:transition-none', (bare || act !== null) && 'invisible opacity-0')} style={under ? { bottom: under } : goldLook && !full ? { paddingBottom: 34 } : undefined}>
           {menuPop}
-          {strip && sheet !== 'menu' && <TimeStrip ms={ms} offset={cityAtUtc(city, ms).tzOffset * 3600000} label={`${day(ms)}, ${hour(ms)}`} hour={hour} playing={playing} moved={fixed !== null} onTime={(t) => { setPlaying(false); setFixed(t); }} onPlay={() => setPlaying((v) => !v)} onNow={toNow} onMore={() => setSheet('time')} />}
+          {prefs.hand && sheet !== 'menu' && <>
+            <div data-thumb className="pointer-events-auto flex flex-col rounded-full bg-[#0A1024]/60">{([[0.8, '+', say('पास', 'Zoom in')], [1.25, '−', say('दूर', 'Zoom out')]] as [number, string, string][]).map(([k, t, l]) => <button key={t} type="button" aria-label={l} onClick={() => { triggerHaptic('light'); zoomBy(k); }} className={cn('h-12 w-12 rounded-full text-2xl font-bold', RING)}>{t}</button>)}</div>
+            {clockChip}
+          </>}
+          {(strip || playing) && sheet !== 'menu' && <div data-speeds role="group" aria-label={say('एक सेकंड में कितना समय', 'Time per second')} className="pointer-events-auto flex max-w-full items-center rounded-full bg-[#0A1024]/70 px-1">
+            <button type="button" data-back aria-pressed={back} onClick={() => { triggerHaptic('light'); setBack(!back); }} className={cn('min-h-[40px] rounded-full px-2.5 text-[0.875rem]', RING, back ? 'font-bold text-[#FFC93C]' : 'font-medium')}>{say('◀ पीछे', '◀ Back')}</button>
+            {SPEEDS.map((q, i) => <button key={q.id} type="button" data-speed={q.id} aria-pressed={speed === i} onClick={() => { triggerHaptic('light'); setSpeed(i); setNote(num(say(`हर सेकंड में ${q.hi}`, `${q.en} every second`))); if (!playing) setPlaying(true); }} className={cn('min-h-[40px] whitespace-nowrap rounded-full px-2 text-[0.875rem]', RING, speed === i ? 'font-bold text-[#FFC93C]' : 'font-medium')}>{num(isEn ? q.en : q.hi)}</button>)}
+          </div>}
+          {strip && sheet !== 'menu' && <TimeStrip ms={ms} offset={cityAtUtc(city, ms).tzOffset * 3600000} label={`${day(ms)}, ${hour(ms)}`} hour={hour} playing={playing} moved={fixed !== null} onTime={(t) => { setPlaying(false); setFixed(inTime(t)); }} onPlay={() => setPlaying((v) => !v)} onNow={toNow} onMore={() => setSheet('time')} />}
           {fixed !== null && sheet !== 'menu' && (born || day(ms) !== day(nowMin * 60000)) && <p data-date className={cn('rounded-full bg-[#0A1024]/70 px-3 py-1 text-[0.875rem] font-semibold leading-tight', INK)}>{day(ms, born)}{born && birthNak !== null && `, ${say(`जन्म नक्षत्र ${nName(birthNak)}`, `birth nakshatra ${nName(birthNak)}`)}`}</p>}
           {fixed !== null && (!strip || born) && sheet !== 'menu' && (
             <div className="pointer-events-auto flex items-center gap-2">
@@ -1022,14 +1339,32 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
       )}
       <Suspense fallback={null}>
         {act?.kind === 'tour' && <Tour stops={act.stops} onEnd={endAct} onSay={(t) => { if (talk) speak(t, isEn); }} />}
-        {act?.kind === 'quiz' && <Quiz up={act.up} onAsk={(i, shown) => { setAsk({ i, shown }); aim({ kind: 'nak', i }, 0.12); }} onEnd={endAct} />}
+        {act?.kind === 'quiz' && <Quiz key={act.level} level={act.level} bank={act.bank} up={act.up} nameOf={nameOf} onAsk={(p, shown) => { setAsk({ p, shown }); aim(p, 0.12); }} onEnd={endAct} />}
+        {act?.kind === 'find' && <FindGame bank={act.bank} nameOf={nameOf} phone={sensor === 'on'} off={(p) => Math.acos(Math.max(-1, Math.min(1, dot(whereIs(p), lens.current.view.look)))) / D} hint={(p) => { const a = angles(whereIs(p)); return num(`${dirWord(a.az, isEn)}, ${height3(a.alt)}`); }} onHit={() => triggerHaptic('success')} onEnd={endAct} />}
+        {act?.kind === 'calm' && <Calm onEnd={endAct} />}
       </Suspense>
       {(note || (sensor === 'none' && !mouse && mode === 'sky' && !picked && !bare && !act)) && <p role="status" className="pointer-events-none absolute inset-x-4 top-[calc(3.6rem+env(safe-area-inset-top))] z-10 mx-auto max-w-[420px] rounded-xl bg-[#0E1530]/85 px-3 py-1.5 text-center text-base leading-snug">{note || say('फ़ोन की दिशा नहीं मिली। उँगली से घुमाएँ।', 'No direction from the phone. Drag with your finger.')}</p>}
-      {layers.red && <div data-red className="pointer-events-none absolute inset-0 z-40 bg-[#FF2A12] mix-blend-multiply" aria-hidden="true" />}
+      {red && <div data-red className="pointer-events-none absolute inset-0 z-40 bg-[#FF2A12] mix-blend-multiply" aria-hidden="true" />}
+
+      {weak && (
+        <div data-weak role="status" className="absolute inset-x-6 top-[26%] z-30 mx-auto max-w-[340px] rounded-2xl bg-[#0E1530]/95 p-4 text-center">
+          <svg viewBox="0 0 160 80" className="mx-auto w-40" aria-hidden="true"><path id="eight" d="M80 40C60 10 20 10 20 40S60 70 80 40 140 10 140 40 100 70 80 40Z" fill="none" stroke="#FFC93C" strokeOpacity=".5" strokeWidth="3" strokeDasharray="4 6" /><g><rect x="-8" y="-14" width="16" height="28" rx="3" fill="#fff" />{!still() && <animateMotion dur="3s" repeatCount="indefinite"><mpath href="#eight" /></animateMotion>}</g></svg>
+          <p className="mt-1 text-lg font-bold leading-snug">{weak === 'found' ? say('कंपास कमज़ोर लग रहा है', 'The compass seems weak') : say('कंपास ठीक करें', 'Fix the compass')}</p>
+          <p className="text-base leading-snug">{say('फ़ोन को हवा में 8 के आकार में 3-4 बार घुमाएँ। चुंबक या लोहे से दूर रहें।', 'Move the phone in a figure 8 three or four times, away from magnets and metal.')}</p>
+          <button type="button" onClick={() => setWeak(false)} className={cn('mt-2 min-h-[46px] rounded-full bg-[#FFC93C] px-6 text-base font-bold text-[#141B4D]', RING)}>{say('ठीक है', 'Done')}</button>
+        </div>
+      )}
 
       {/* ---- पन्ने जो नीचे से खुलते हैं ---- */}
+      <BottomSheet open={sheet === 'soon'} onClose={() => setSheet(null)} title={say('आसमान में आने वाला', 'Coming up in the sky')}><Suspense fallback={null}><Upcoming ms={Math.floor(nowMin / 60) * 3600000} city={home} words={words} natalSun={natal?.lons.sun ?? null} onShow={showAt} /></Suspense></BottomSheet>
+      {birth && natal && <BottomSheet open={sheet === 'my'} onClose={() => setSheet(null)} title={guest ? guest.name : say('मेरा आसमान', 'My sky')}><Suspense fallback={null}><MySky me={birth} natal={natal} lons={lons} rising={rising} ms={ms} words={words} onShow={showAt} onBirth={() => toBirth(birth)} onWall={wallpaper} /></Suspense></BottomSheet>}
+      <BottomSheet open={sheet === 'panch'} onClose={() => setSheet(null)} title={say('पंचांग, आसमान में', 'Panchang in the sky')}>{panch && <Suspense fallback={null}><PanchSheet ms={ms} panch={panch} hora={hora} lons={lons} at={(m: number) => momentMs(panch, m)} words={words} onShow={(q: Show) => { toggle('panch', true); showAt(q); }} /></Suspense>}</BottomSheet>
+      <BottomSheet open={sheet === 'people'} onClose={() => setSheet(null)} title={say('लोग और दिन', 'People and days')}><Suspense fallback={null}><PeopleDays people={people} profileId={profileId} city={home} words={words} onPerson={(p: Person) => toBirth(p)} onShow={showAt} /></Suspense></BottomSheet>
+      <BottomSheet open={sheet === 'games'} onClose={() => setSheet(null)} title={say('खेल और लक्ष्य', 'Games and goals')}>{sheet === 'games' && <Suspense fallback={null}><GamesFor noon={noonToday} city={home} naks={(() => { const s = makeScene(noonToday + 9 * 3600000, home, null, isEn, num); return NAK_STARS.map((_, i) => i).filter((i) => whereIs({ kind: 'nak', i }, s)[2] > 0.45); })()} day={String(date0)} seen={seen} onGo={(p) => { toNow(); setJump(p); }} onQuiz={startQuiz} onFind={startFind} onList={() => setSheet('seen')} /></Suspense>}</BottomSheet>
+      <BottomSheet open={sheet === 'diary'} onClose={() => setSheet(null)} title={say('आसमान डायरी', 'Sky diary')}><Suspense fallback={null}><Diary ms={ms} place={(isEn ? city.nameEn ?? city.nameHi : city.nameHi).split(' (')[0]} words={words} onShow={showAt} snap={() => new Promise<Blob | null>((yes) => skyShot().toBlob(yes, 'image/jpeg', 0.85))} /></Suspense></BottomSheet>
       <BottomSheet open={sheet === 'time'} onClose={() => setSheet(null)} title={`${day(ms)}, ${hour(ms)}`}>
         <div className="flex flex-col gap-3">
+          <Suspense fallback={null}><TimeTools ms={ms} city={city} words={words} onTime={(t: number) => { setPlaying(false); setFixed(inTime(t)); }} onShow={showAt} /></Suspense>
           <input type="range" min={0} max={1439} value={minute} aria-label={say('दिन का समय', 'Time of day')} onChange={(e) => { setPlaying(false); setFixed(ms + (Number(e.target.value) - minute) * 60000); }} className="h-11 w-full accent-[var(--app-solid)]" />
           <div className="grid grid-cols-4 gap-2">
             {([[-30, say('−30 दिन', '−30 days')], [-1, say('−1 दिन', '−1 day')], [1, say('+1 दिन', '+1 day')], [30, say('+30 दिन', '+30 days')]] as [number, string][]).map(([n, t]) => <button key={n} type="button" onClick={() => shift(n)} className="min-h-[48px] rounded-xl border border-line bg-sheet text-base font-bold text-text focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun">{num(t)}</button>)}
@@ -1038,7 +1373,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
             <button type="button" data-play onClick={() => { setPlaying((v) => !v); setSheet(null); }} className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl border border-line bg-sheet text-lg font-bold text-text focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun">{playing ? <Pause className="h-5 w-5" aria-hidden="true" /> : <Play className="h-5 w-5" aria-hidden="true" />}{playing ? say('रोकें', 'Stop') : say('समय चलाएँ', 'Run time')}</button>
             <button type="button" onClick={() => { toNow(); setSheet(null); }} className="min-h-[52px] rounded-xl border border-line bg-sheet text-lg font-bold text-text focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun">{say('अभी', 'Now')}</button>
           </div>
-          <button type="button" data-birth onClick={toBirth} className="min-h-[54px] rounded-xl bg-sun px-4 text-lg font-bold text-sun-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun">{birth ? say('मेरे जन्म का आकाश', 'The sky at my birth') : say('जन्म तारीख डालें, अपना आकाश देखें', 'Add your birth date to see your sky')}</button>
+          <button type="button" data-birth onClick={() => toBirth()} className="min-h-[54px] rounded-xl bg-sun px-4 text-lg font-bold text-sun-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun">{birth ? say('मेरे जन्म का आकाश', 'The sky at my birth') : say('जन्म तारीख डालें, अपना आकाश देखें', 'Add your birth date to see your sky')}</button>
         </div>
       </BottomSheet>
       <BottomSheet open={sheet === 'tonight'} onClose={() => setSheet(null)} title={say('आज रात क्या दिखेगा', 'What you can see tonight')}><Suspense fallback={null}><Tonight ms={Math.floor(nowMin / 10) * 600000} city={home} words={words} onGo={goAt} /></Suspense></BottomSheet>
@@ -1058,7 +1393,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
         )}
       </BottomSheet>
       <BottomSheet open={sheet === 'search'} onClose={() => setSheet(null)} title={say('किसे देखना है?', 'What do you want to see?')}>
-        <div className="flex flex-col gap-4">
+        <Suspense fallback={null}><FindBox onGo={(p: Pick) => { if (mode === 'dial' && p.kind !== 'planet') setMode('sky'); lookTo(p); }}>
           <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
             {PLANETS.map((k) => <button key={k} type="button" data-find={k} onClick={() => lookTo({ kind: 'planet', key: k })} className="min-h-[60px] rounded-xl border border-line bg-sheet px-3 py-1.5 text-left text-text focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun"><span className="block text-lg font-bold leading-tight">{pName(k)}</span><span className="block text-base leading-tight text-dim">{status(k)}</span></button>)}
           </div>
@@ -1070,7 +1405,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
               <div className="flex flex-wrap gap-2">{RASHI_NAMES_HI.map((_, i) => <button key={i} type="button" onClick={() => lookTo({ kind: 'rashi', i })} className="min-h-[44px] rounded-full border border-line bg-sheet px-3.5 text-lg text-text focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sun">{rName(i)}</button>)}</div>
             </>
           )}
-        </div>
+        </FindBox></Suspense>
       </BottomSheet>
       <BottomSheet open={sheet === 'info'} onClose={() => setSheet(null)} title={say('ऊँचाई और दिशा क्या है?', 'What are height and direction?')}>
         <svg viewBox="0 0 320 150" className="w-full" aria-hidden="true" fill="none" strokeLinecap="round">

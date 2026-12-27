@@ -5,10 +5,11 @@ import { NAK_STARS, STARS, dot, equatorial, lensScale, place, turnBy, type Lens,
 import type { PlanetKey } from '../../lib/vedicKundali';
 import { PLANET_COLOR } from '../sky/planetLook';
 import { NAK_SYMBOLS } from './symbols';
+import { GROUPS, RISHI, THINGS, thing } from './things';
 
-export type LayerId = 'grid' | 'naks' | 'ground' | 'light' | 'names' | 'red' | 'mark' | 'auto';
+export type LayerId = 'grid' | 'naks' | 'ground' | 'light' | 'names' | 'red' | 'mark' | 'auto' | 'me' | 'house' | 'panch' | 'lines' | 'stars' | 'year';
 export type Layers = Record<LayerId, boolean>;
-export type Pick = { kind: 'planet'; key: PlanetKey } | { kind: 'nak'; i: number } | { kind: 'rashi'; i: number };
+export type Pick = { kind: 'planet'; key: PlanetKey } | { kind: 'nak'; i: number } | { kind: 'rashi'; i: number } | { kind: 'thing'; id: string };
 export interface SkyBody { key: PlanetKey; name: string; v: V3; lon: number; lat: number }
 export interface Scene {
   m: SkyMatrix;
@@ -16,6 +17,8 @@ export interface Scene {
   ecl: (lon: number, lat: number) => V3;
   bodies: SkyBody[];
   sunAlt: number;
+  /** यूरेनस और नेपच्यून */
+  far: { id: string; v: V3 }[];
   nakNames: readonly string[];
   rashiNames: readonly string[];
   birthNak: number | null;
@@ -115,16 +118,39 @@ export const SKYLINE: Float32Array = (() => {
 })();
 export const skylineAt = (az: number): number => SKYLINE[Math.round((((az % 360) + 360) % 360) * 4) % 1440];
 
-export interface DrawOptions { lens: Lens; dpr: number; scene: Scene; layers: Layers; picked: Pick | null; looks: number[]; dome: boolean; black: boolean; /** ऊपर जिसका नाम लिखा है: उसी पर तीर और रोशनी */ front?: Pick | null; /** धीमे फ़ोन पर हल्का चित्र */ light?: boolean; /** पीछे कैमरा है: पृष्ठभूमि खाली छोड़ें */ clear?: boolean; /** चुने ग्रह का उगने से डूबने तक का रास्ता */ path?: { v: V3; text: string }[]; /** क्विज़: यही नक्षत्र चमके, कोई नाम नहीं */ ask?: number | null; /** जहाँ बटन हैं, वहाँ नाम न लिखें */ avoid?: [number, number, number, number][] }
+/** एक रेखा: सूरज का रास्ता, ग्रह की चाल, तिथि का कोण */
+export interface Way { pts: V3[]; color: string; w: number; dash?: number[]; /** ज़मीन के ऊपर भी दिखे */ over?: boolean; text?: { v: V3; t: string }[] }
+export interface Mine {
+  /** जन्म के ग्रह, खोखले गोले */
+  natal: { key: PlanetKey; name: string; lon: number }[];
+  /** अभी उगता अंश और उसका नाम */
+  lagna: { lon: number; name: string } | null;
+  /** भाव 1 की राशि और नाम; null = भाव न दिखें */
+  houses: { first: number; name: (n: number) => string } | null;
+  /** चल रही दशा वाले ग्रह: ग्रह और छोटा नाम */
+  rings: { key: PlanetKey; text: string; color: string }[];
+  hits: { now: PlanetKey; natal: PlanetKey }[];
+  /** राशि चक्र पर रंगीन टुकड़े (चंद्रबल-ताराबल, संक्रांति) */
+  arcs: { from: number; to: number; color: string }[];
+  /** सूरज की चमक में छिपे: फीके */
+  hidden: PlanetKey[];
+  ways: Way[];
+  /** उल्का का केंद्र (J2000) */
+  radiant: V3 | null;
+}
+export interface DrawOptions { mine?: Mine; /** 0 शहर, 1 कस्बा, 2 गाँव */ dark?: 0 | 1 | 2; /** बड़े अक्षर */ big?: boolean; /** टिमटिमाने वाले तारे यहाँ लौटते हैं */ spark?: { x: number; y: number; r: number; c: string }[]; lens: Lens; dpr: number; scene: Scene; layers: Layers; picked: Pick | null; looks: number[]; dome: boolean; black: boolean; /** ऊपर जिसका नाम लिखा है: उसी पर तीर और रोशनी */ front?: Pick | null; /** धीमे फ़ोन पर हल्का चित्र */ light?: boolean; /** पीछे कैमरा है: पृष्ठभूमि खाली छोड़ें */ clear?: boolean; /** चुने ग्रह का उगने से डूबने तक का रास्ता */ path?: { v: V3; text: string }[]; /** क्विज़: यही नक्षत्र चमके, कोई नाम नहीं */ ask?: Pick | null; /** जहाँ बटन हैं, वहाँ नाम न लिखें */ avoid?: [number, number, number, number][] }
 
 export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
   const { lens: l, scene: s, layers, picked, dome } = o;
   const k = lensScale(l);
   const { w, h } = l;
+  const mine = o.mine;
+  const askNak = o.ask?.kind === 'nak' ? o.ask.i : null;
+  const dark = o.dark ?? 2;
   const { right: R, up: U, look: L } = l.view;
   const marks: Mark[] = [];
   /** बड़ी स्क्रीन पर अक्षर और ग्रह भी थोड़े बड़े */
-  const roomy = Math.min(w, h) > 1000 ? 1.3 : Math.min(w, h) > 640 ? 1.15 : 1;
+  const roomy = (Math.min(w, h) > 1000 ? 1.3 : Math.min(w, h) > 640 ? 1.15 : 1) * (o.big ? 1.25 : 1);
   const midY = h * (l.mid ?? 0.5);
   const edge = 40;
   const inside = (p: readonly number[], m = edge) => p[0] > -m && p[0] < w + m && p[1] > -m && p[1] < h + m && p[2] > -0.985;
@@ -140,31 +166,54 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
     x.fillRect(0, 0, w, h);
   }
   if (day > 0) {
-    x.globalAlpha = day;
-    const g = x.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, s.sunAlt > 0 ? '#1C5FBE' : '#1A2A66');
-    g.addColorStop(1, s.sunAlt > 0 ? '#8FC3F2' : '#C9775A');
+    // ऊपर, बीच और क्षितिज का रंग सूरज की ऊँचाई से: गहरा नीला, बैंगनी-नारंगी, फिर दिन का नीला
+    const rows: [number, number[], number[], number[]][] = [[-12, [6, 9, 28], [16, 22, 58], [40, 36, 74]], [-6, [14, 24, 66], [52, 50, 108], [178, 92, 78]], [0, [38, 70, 138], [138, 128, 158], [255, 158, 88]], [8, [30, 98, 186], [96, 156, 214], [226, 206, 172]], [20, [22, 92, 188], [74, 148, 220], [160, 205, 240]]];
+    const alt = Math.max(-12, Math.min(20, s.sunAlt));
+    const j = Math.max(1, rows.findIndex((q) => q[0] >= alt));
+    const f = (alt - rows[j - 1][0]) / (rows[j][0] - rows[j - 1][0]);
+    const tint = (c: 1 | 2 | 3) => `rgb(${[0, 1, 2].map((i) => Math.round(rows[j - 1][c][i] + (rows[j][c][i] - rows[j - 1][c][i]) * f)).join(',')})`;
+    x.globalAlpha = Math.min(1, day * 1.6);
+    const mid = Math.asin(Math.max(-1, Math.min(1, L[2]))) / D;
+    // क्षितिज पर्दे पर जहाँ है, गरम रंग वहीं
+    const floor = dome ? h : Math.max(h * 0.25, Math.min(h * 2.4, midY + (mid / Math.max(20, l.fov)) * Math.min(w, h)));
+    const g = x.createLinearGradient(0, floor - Math.max(h, floor), 0, floor);
+    g.addColorStop(0, tint(1));
+    g.addColorStop(0.62, tint(2));
+    g.addColorStop(1, tint(3));
     x.fillStyle = g;
     x.fillRect(0, 0, w, h);
+    const sun = s.bodies.find((b) => b.key === 'sun')!.v;
+    const p = at(sun);
+    if (p[2] > -0.6 && s.sunAlt < 12) {
+      const r2 = Math.min(w, h) * 0.9;
+      const near = Math.max(0, 1 - Math.abs(s.sunAlt + 1) / 13);
+      const q = x.createRadialGradient(p[0], p[1], 0, p[0], p[1], r2);
+      q.addColorStop(0, `rgba(255,190,110,${0.75 * near})`);
+      q.addColorStop(0.4, `rgba(255,120,80,${0.35 * near})`);
+      q.addColorStop(1, 'rgba(255,110,90,0)');
+      x.fillStyle = q;
+      x.fillRect(0, 0, w, h);
+    }
+    x.globalAlpha = 1;
   }
 
   /* ---- आकाशगंगा और तारे ---- */
   const night = 1 - day * 0.92;
   x.globalCompositeOperation = 'lighter';
-  if (!o.light && !o.clear) for (const b of MILKY) {
+  if (!o.light && !o.clear && dark > 0) for (const b of MILKY) {
     const v = turnBy(s.m, b.v);
     if (layers.ground && v[2] < -0.1) continue;
     const p = at(v);
     const r = (b.r * k * 2) / (1 + Math.max(-0.9, p[2])) ;
     if (!inside(p, r)) continue;
-    x.globalAlpha = b.a * night;
+    x.globalAlpha = b.a * night * (dark === 1 ? 0.4 : 1);
     x.drawImage(glow(b.warm ? '#B08A5A' : '#5E7FD0'), p[0] - r, p[1] - r, r * 2, r * 2);
   }
   const [m0, m1, m2] = s.m;
   // एक ही मैट्रिक्स: J2000 से सीधे पर्दे के अक्ष
   const row = (a: V3): V3 => [a[0] * m0[0] + a[1] * m1[0] + a[2] * m2[0], a[0] * m0[1] + a[1] * m1[1] + a[2] * m2[1], a[0] * m0[2] + a[1] * m1[2] + a[2] * m2[2]];
   const [r0, u0, l0] = [row(R), row(U), row(L)];
-  const faintest = l.fov > 130 ? 4.7 : l.fov > 90 ? 5.3 : 6.5;
+  const faintest = Math.min([3.4, 4.9, 6.5][dark], l.fov > 130 ? 4.7 : l.fov > 90 ? 5.3 : 6.5);
   const size = l.fov > 130 ? 0.6 : l.fov < 35 ? 1.25 : 1;
   for (let i = 0; i < STARS.length; i += 5) {
     const mag = STARS[i + 3];
@@ -183,6 +232,7 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
     if (mag < 2.8) {
       x.globalAlpha = 0.55 * night;
       x.drawImage(glow(color), px - r * 4.5, py - r * 4.5, r * 9, r * 9);
+      if (o.spark && day < 0.4 && o.spark.length < 90) o.spark.push({ x: px, y: py, r, c: color });
     }
     x.globalAlpha = (mag > 4.8 ? 0.5 : mag > 3.8 ? 0.75 : 1) * night;
     x.fillStyle = color;
@@ -241,8 +291,77 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
     });
   }
 
-  /* ---- राशि पट्टी और नक्षत्र ---- */
   const low = (v: V3) => layers.ground && v[2] < -0.01;
+  const way = (q: Way) => {
+    x.strokeStyle = q.color;
+    x.lineWidth = q.w;
+    x.lineCap = 'round';
+    x.setLineDash(q.dash ?? []);
+    line(q.pts.length - 1, (i) => q.pts[i]);
+    x.setLineDash([]);
+    x.fillStyle = q.color;
+    for (const { v, t } of q.text ?? []) {
+      const p = at(v);
+      if (!inside(p, 0) || (!q.over && low(v))) continue;
+      x.beginPath(); x.arc(p[0], p[1], 3, 0, 7); x.fill();
+      later.push(() => write(t, p[0], p[1] - 9, 13, q.color, 600));
+    }
+  };
+  const picking = picked?.kind === 'thing' ? picked.id : null;
+
+  /* ---- 88 तारामंडल ---- */
+  if (layers.lines || picking?.startsWith('c:')) {
+    for (const g of GROUPS) {
+      const on = g.id === picking;
+      if (!layers.lines && !on) continue;
+      const c = turnBy(s.m, g.v);
+      if (dot(c, L) < Math.cos(Math.min(170, l.fov * 0.9 + 25) * D)) continue;
+      x.strokeStyle = on ? 'rgba(255,201,60,.9)' : 'rgba(120,170,235,.42)';
+      x.lineWidth = on ? 2.2 : 1.1;
+      for (const part of g.lines) line(part.length - 1, (i) => turnBy(s.m, part[i]));
+      const p = at(c);
+      if (low(c) || !inside(p, 0)) continue;
+      marks.push({ pick: { kind: 'thing', id: g.id }, x: p[0], y: p[1], r: 22 });
+      if ((layers.names && (g.rank < 3 || l.fov < 60) && !dome) || on) later.push(() => write(s.isEn ? g.en : g.hi, p[0], p[1] + 5, on ? 18 : 13, on ? '#FFC93C' : '#8DB6EE', on ? 800 : 500));
+    }
+  }
+
+  /* ---- नाम वाले तारे, सप्तर्षि और ध्रुव, दूर की चीज़ें ---- */
+  if (layers.stars || picking || o.ask?.kind === 'thing') {
+    if (layers.stars && !dome) {
+      const seven = RISHI.map((id) => turnBy(s.m, thing(id).v!));
+      x.strokeStyle = 'rgba(159,224,196,.75)';
+      x.lineWidth = 1.5;
+      line(7, (i) => (i === 4 ? seven[3] : i > 4 ? seven[i - 1] : seven[i]));
+      line(1, (i) => seven[i ? 3 : 0]);
+      // पुलह से क्रतु की सीध में ध्रुव
+      x.strokeStyle = 'rgba(159,224,196,.45)';
+      x.setLineDash([3, 7]);
+      line(1, (i) => (i ? turnBy(s.m, thing('polaris').v!) : seven[0]));
+      x.setLineDash([]);
+      const c = at(seven[3]);
+      if (!low(seven[3]) && inside(c, 0) && layers.names && l.fov > 45) later.push(() => write(s.isEn ? 'Saptarshi (Big Dipper)' : 'सप्तर्षि', c[0], c[1] + 26, 15, '#9FE0C4', 700));
+    }
+    for (const t of THINGS) {
+      const v = t.v ? turnBy(s.m, t.v) : s.far.find((f) => f.id === t.id)!.v;
+      const on = picking === t.id;
+      const asked = o.ask?.kind === 'thing' && o.ask.id === t.id;
+      if ((!layers.stars && !on && !asked) || (low(v) && !on)) continue;
+      const p = at(v);
+      if (!inside(p, 0)) continue;
+      const color = t.kind === 'far' ? '#8FE3EE' : t.kind === 'deep' ? '#D9B8FF' : t.kind === 'rishi' || t.id === 'polaris' ? '#9FE0C4' : '#DCE6FF';
+      if (t.kind === 'far') { x.fillStyle = color; x.beginPath(); x.arc(p[0], p[1], 3.2 * roomy, 0, 7); x.fill(); }
+      if (t.kind === 'deep') { const g = 13 * roomy; x.globalAlpha = 0.6; x.drawImage(glow('#C9B0F0'), p[0] - g * 1.5, p[1] - g * 0.8, g * 3, g * 1.6); x.globalAlpha = 1; }
+      if (on || asked) { x.strokeStyle = '#FFC93C'; x.lineWidth = 2.6; x.beginPath(); x.arc(p[0], p[1], 13, 0, 7); x.stroke(); }
+      if (asked) continue;
+      marks.push({ pick: { kind: 'thing', id: t.id }, x: p[0], y: p[1], r: 17 });
+      // उसी नाम का नक्षत्र लिखा हो तो दोबारा नहीं; सप्तर्षि के सात नाम पास आने पर
+      const show = on || (layers.names && !dome && !(t.nak && layers.naks && l.fov > 40) && !(t.kind === 'rishi' && l.fov > 45) && l.fov < 105 && (t.mag < 2.2 || l.fov < 75));
+      if (show) later.push(() => write(s.isEn ? t.en : t.hi, p[0], p[1] + 20, on ? 18 : 13, on ? '#FFC93C' : color, on ? 800 : 600, on));
+    }
+  }
+
+  /* ---- राशि पट्टी और नक्षत्र ---- */
   if (layers.naks) {
     x.strokeStyle = 'rgba(255,201,60,.4)';
     x.lineWidth = 1.2;
@@ -260,8 +379,8 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
       const mid: V3 = [0, 1, 2].map((j) => vs.reduce((a, v) => a + v[j], 0) / vs.length) as unknown as V3;
       if (low(mid)) return;
       const c = at(mid);
-      const on = o.ask === i || (picked?.kind === 'nak' && picked.i === i) || (layers.mark && !picked && o.front?.kind === 'nak' && o.front.i === i);
-      const mineNow = s.birthNak === i && (o.ask ?? null) === null;
+      const on = askNak === i || (picked?.kind === 'nak' && picked.i === i) || (layers.mark && !picked && o.front?.kind === 'nak' && o.front.i === i);
+      const mineNow = s.birthNak === i && !o.ask;
       const wide = Math.max(0.045, ...vs.map((v) => Math.acos(Math.min(1, dot(v, mid) / Math.hypot(...mid)))));
       const px = (wide * k * 2) / (1 + Math.max(-0.8, c[2]));
       if (!inside(c, px + 30)) return;
@@ -301,6 +420,81 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
       marks.push({ pick: { kind: 'nak', i }, x: c[0], y: c[1], r: Math.max(24, px * 0.7) });
       if (layers.names && (!dome || on || mineNow || l.fov < 150)) later.push(() => write(s.nakNames[i], c[0], Math.max(...pts.map((p) => p[1])) + (dome ? 18 : 28), dome ? 14 : on ? 20 : 17, on || mineNow ? '#FFC93C' : '#FFE6A8', on ? 800 : 600, on));
     });
+  }
+
+  /* ---- मेरा आसमान: भाव, रंगीन टुकड़े, लग्न, जन्म के ग्रह ---- */
+  if (o.ask?.kind === 'rashi') {
+    const r = o.ask.i * 30;
+    x.strokeStyle = 'rgba(255,201,60,.95)';
+    x.lineWidth = 8;
+    line(14, (i) => s.ecl(r + 1 + i * 2, 0));
+  }
+  if (mine) {
+    for (const a of mine.arcs) {
+      x.strokeStyle = a.color;
+      x.lineWidth = 6;
+      x.lineCap = 'butt';
+      const n = Math.max(2, Math.ceil((a.to - a.from) / 2));
+      line(n, (i) => s.ecl(a.from + ((a.to - a.from) * i) / n, 0));
+    }
+    if (mine.houses) {
+      x.strokeStyle = 'rgba(190,160,255,.5)';
+      x.lineWidth = 1.3;
+      for (let i = 0; i < 12; i++) {
+        line(8, (j) => s.ecl(i * 30, -12 + j * 3));
+        const v = s.ecl(((mine.houses.first + i) % 12) * 30 + 15, 9.5);
+        const p = at(v);
+        if (!low(v) && inside(p, 0)) later.push(() => write(mine.houses!.name(i + 1), p[0], p[1] + 5, dome ? 12 : 15, '#CDB4FF', 700));
+      }
+    }
+    for (const q of mine.ways) if (!q.over) way(q);
+    for (const b of mine.natal) {
+      const v = s.ecl(b.lon, 0);
+      const p = at(v);
+      if (low(v) || !inside(p, 0)) continue;
+      const now = mine.hits.find((q) => q.natal === b.key && q.now !== b.key) ?? mine.hits.find((q) => q.natal === b.key);
+      if (now) {
+        const to = s.bodies.find((q) => q.key === now.now)!;
+        x.strokeStyle = 'rgba(255,201,60,.85)';
+        x.lineWidth = 2;
+        line(1, (i) => (i ? to.v : v));
+      }
+      x.globalAlpha = 0.8;
+      x.strokeStyle = PLANET_COLOR[b.key];
+      x.lineWidth = 1.8;
+      x.beginPath(); x.arc(p[0], p[1], (dome ? 3.5 : 5) * roomy, 0, 7); x.stroke();
+      x.globalAlpha = 1;
+      if (layers.names && !dome && l.fov < 100) later.push(() => write(b.name, p[0], p[1] + 18, 12, '#A9B4D6', 500));
+    }
+    if (mine.lagna) {
+      const v = s.ecl(mine.lagna.lon, 0);
+      const p = at(v);
+      if (inside(p, 0)) {
+        later.push(() => {
+          x.fillStyle = '#FF8FB1';
+          x.beginPath(); x.moveTo(p[0], p[1] - 9); x.lineTo(p[0] + 8, p[1]); x.lineTo(p[0], p[1] + 9); x.lineTo(p[0] - 8, p[1]); x.closePath(); x.fill();
+          write(mine.lagna!.name, p[0], p[1] - 15, dome ? 12 : 15, '#FFB3C9', 700);
+        });
+      }
+    }
+    if (mine.radiant) {
+      const c = turnBy(s.m, mine.radiant);
+      const a: V3 = Math.abs(c[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+      const e: V3 = [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]];
+      const m = Math.hypot(...e);
+      const u: V3 = [e[0] / m, e[1] / m, e[2] / m];
+      const n: V3 = [c[1] * u[2] - c[2] * u[1], c[2] * u[0] - c[0] * u[2], c[0] * u[1] - c[1] * u[0]];
+      x.strokeStyle = 'rgba(200,240,255,.85)';
+      x.lineWidth = 1.8;
+      for (let i = 0; i < 14; i++) {
+        const g = i * 2.4;
+        const far = 7 + ((i * 37) % 17);
+        line(3, (j) => {
+          const d = (far + j * (2 + (i % 3))) * D;
+          return [0, 1, 2].map((k2) => c[k2] * Math.cos(d) + (u[k2] * Math.cos(g) + n[k2] * Math.sin(g)) * Math.sin(d)) as unknown as V3;
+        });
+      }
+    }
   }
 
   /* ---- चुने ग्रह की दृष्टि: किरणें और राशि के चमकते हिस्से ---- */
@@ -346,10 +540,12 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
     else { x.rect(-10, -10, w + 20, h + 20); x.fill('evenodd'); }
   }
   for (let i = 0; i < 8; i++) {
-    if (dome && i % 2) continue;
+    if (dome && (i % 2 || !layers.names)) continue;
     const p = at(skyVector(i * 45, dome ? -9 : -4));
     if (inside(p, 0)) write(dirWord(i * 45, s.isEn), p[0], p[1] + 6, i % 2 ? 15 : 19, '#FF9585', 700, true);
   }
+
+  if (mine) for (const q of mine.ways) if (q.over) way(q);
 
   /* ---- रात का रास्ता: बिंदु और घंटे ---- */
   if (o.path?.length) {
@@ -375,7 +571,8 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
     const on = chosen?.key === b.key;
     const big = (b.key === 'sun' ? 15 : b.key === 'moon' ? 12 : b.key === 'jupiter' || b.key === 'venus' ? 7.5 : 6) * (dome ? 0.7 : l.fov < 35 ? 1.25 : 1) * roomy;
     const color = b.key === 'moon' ? '#F4F6FF' : PLANET_COLOR[b.key];
-    x.globalAlpha = low(b.v) && !on ? 0.55 : 1;
+    const faded = !on && !!mine?.hidden.includes(b.key);
+    x.globalAlpha = faded ? 0.4 : low(b.v) && !on ? 0.55 : 1;
     const halo = big * (b.key === 'sun' ? 5 : 4);
     x.drawImage(glow(color), p[0] - halo, p[1] - halo, halo * 2, halo * 2);
     if (b.key === 'rahu' || b.key === 'ketu') {
@@ -405,7 +602,13 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
       x.fillStyle = b.key === 'sun' ? '#FFF6DC' : color;
       x.beginPath(); x.arc(p[0], p[1], big, 0, 7); x.fill();
     }
-    if (on) { x.strokeStyle = '#FFC93C'; x.lineWidth = 3; x.beginPath(); x.arc(p[0], p[1], big + 9, 0, 7); x.stroke(); }
+    for (const [j, q] of (mine?.rings ?? []).filter((z) => z.key === b.key).entries()) {
+      x.strokeStyle = q.color;
+      x.lineWidth = 2;
+      x.beginPath(); x.arc(p[0], p[1], big + 6 + j * 5, 0, 7); x.stroke();
+      if (!dome && layers.names) later.push(() => write(q.text, p[0], p[1] + big + 21 + j * 15, 12, q.color, 700));
+    }
+    if (on || (o.ask?.kind === 'planet' && o.ask.key === b.key)) { x.strokeStyle = '#FFC93C'; x.lineWidth = 3; x.beginPath(); x.arc(p[0], p[1], big + 9, 0, 7); x.stroke(); }
     x.globalAlpha = 1;
     boxes.push([p[0] - big, p[1] - big, p[0] + big, p[1] + big]);
     marks.push({ pick: { kind: 'planet', key: b.key }, x: p[0], y: p[1], r: 30 });
@@ -414,7 +617,7 @@ export function drawSky(x: CanvasRenderingContext2D, o: DrawOptions): Mark[] {
   if (layers.mark && !dome && !picked) {
     const [cx, cy] = [w / 2, midY];
     const f = o.front;
-    const hit = f && marks.filter((m) => m.pick.kind === f.kind && (f.kind === 'planet' ? m.pick.kind === 'planet' && m.pick.key === f.key : m.pick.kind !== 'planet' && m.pick.i === (f as { i: number }).i)).pop();
+    const hit = f && marks.filter((m) => m.pick.kind === f.kind && JSON.stringify(m.pick) === JSON.stringify(f)).pop();
     x.strokeStyle = 'rgba(255,255,255,.55)';
     x.lineWidth = 1.2;
     x.beginPath(); x.arc(cx, cy, 8, 0, 7); x.stroke();

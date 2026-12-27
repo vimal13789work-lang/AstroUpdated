@@ -9,6 +9,8 @@ import { cn } from '../../lib/utils';
 import type { PlanetKey } from '../../lib/vedicKundali';
 import { useSay } from '../app/kit';
 import { drawSky, type Pick } from './draw';
+import { bestScore, putScore } from '../../lib/skyStore';
+import type { Level } from './Plus';
 import { makeScene } from './scene';
 import { NAK_SYMBOLS } from './symbols';
 
@@ -178,7 +180,7 @@ const Dome: React.FC<{ ms: number; city: CityLocation; birthNak: number | null; 
   useEffect(() => {
     const c = ref.current!;
     [c.width, c.height] = [640, 640];
-    const draw = () => drawSky(c.getContext('2d')!, { lens: { view: viewAt(180, 90), w: 320, h: 320, fov: 206 }, dpr: 2, scene: makeScene(ms, city, birthNak, isEn, num), layers: { grid: false, naks: true, ground: true, light: false, names: true, red: false, mark: false, auto: false }, picked: null, looks: [], dome: true, black: true });
+    const draw = () => drawSky(c.getContext('2d')!, { lens: { view: viewAt(180, 90), w: 320, h: 320, fov: 206 }, dpr: 2, scene: makeScene(ms, city, birthNak, isEn, num), layers: { grid: false, naks: true, ground: true, light: false, names: true, red: false, mark: false, auto: false, me: false, house: false, panch: false, lines: false, stars: false, year: false }, picked: null, looks: [], dome: true, black: true });
     draw();
   }, [ms, city, birthNak, isEn]); // eslint-disable-line react-hooks/exhaustive-deps
   return <figure className="min-w-0 rounded-2xl bg-black p-1.5 text-white"><figcaption className="px-1.5 pt-1 text-base font-bold leading-tight">{title}<span className="block text-[0.9375rem] font-medium text-[#CFD8F5]">{when}</span></figcaption><canvas ref={ref} role="img" aria-label={title} className="aspect-square w-full" /></figure>;
@@ -253,41 +255,44 @@ export const Tour: React.FC<{ stops: Stop[]; onEnd: () => void; onSay: (t: strin
   );
 };
 
-/** हर सवाल में एक सही और तीन गलत नाम */
-export function makeQuiz(up: number[], n = 5): { ask: number; options: number[] }[] {
+/** हर सवाल में एक सही और तीन गलत नाम; total = कुल कितनी चीज़ें */
+export function makeQuiz(up: number[], n = 5, total = 27): { ask: number; options: number[] }[] {
   const mix = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-  const pool = up.length >= n ? up : NAKSHATRA_NAMES_HI.map((_, i) => i);
-  return mix(pool).slice(0, n).map((ask) => ({ ask, options: mix([ask, ...mix(NAKSHATRA_NAMES_HI.map((_, i) => i).filter((i) => i !== ask)).slice(0, 3)]) }));
+  const all = Array.from({ length: total }, (_, i) => i);
+  const pool = up.length >= n ? up : all;
+  return mix(pool).slice(0, n).map((ask) => ({ ask, options: mix([ask, ...mix(all.filter((i) => i !== ask)).slice(0, 3)]) }));
 }
-export const Quiz: React.FC<{ up: number[]; onAsk: (i: number, shown: boolean) => void; onEnd: () => void }> = ({ up, onAsk, onEnd }) => {
+export const Quiz: React.FC<{ level: Level; bank: Pick[]; up: number[]; nameOf: (p: Pick) => string; onAsk: (p: Pick, shown: boolean) => void; onEnd: () => void }> = ({ level, bank, up, nameOf, onAsk, onEnd }) => {
   const { isEn, say, num } = useSay();
-  const [round, setRound] = useState(() => makeQuiz(up));
+  const [round, setRound] = useState(() => makeQuiz(up, 5, bank.length));
   const [i, setI] = useState(0);
   const [got, setGot] = useState<number | null>(null);
   const [score, setScore] = useState(0);
+  const [fresh, setFresh] = useState(false);
   const q = round[i];
-  const name = (n: number) => (isEn ? NAKSHATRA_NAMES_EN[n] : NAKSHATRA_NAMES_HI[n]);
-  useEffect(() => { if (q) onAsk(q.ask, got !== null); }, [q, got]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (q) onAsk(bank[q.ask], got !== null); else setFresh(putScore(level, score)); }, [q, got]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ask = { planet: say('घेरे वाला ग्रह कौन सा है?', 'Which planet is circled?'), rashi: say('पीली पट्टी कौन सी राशि है?', 'Which sign is yellow?'), nak: say('पीला नक्षत्र कौन सा है?', 'Which nakshatra is yellow?'), star: say('घेरे वाला तारा कौन सा है?', 'Which star is circled?') }[level];
+  const extra = (p: Pick) => (p.kind === 'nak' ? say(`चिह्न ${NAK_SYMBOLS[p.i].hi}।`, `Symbol: ${NAK_SYMBOLS[p.i].en}.`) : '');
   return (
-    <section data-quiz className={PANEL} aria-label={say('नक्षत्र पहचानो', 'Name the nakshatra')}>
+    <section data-quiz={level} className={PANEL} aria-label={ask}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-base font-bold leading-snug">{q ? num(say(`पीला नक्षत्र कौन सा है? ${i + 1}/${round.length}`, `Which nakshatra is yellow? ${i + 1}/${round.length}`)) : num(say(`${round.length} में से ${score} सही`, `${score} of ${round.length} right`))}</p>
+        <p className="text-base font-bold leading-snug">{q ? num(`${ask} ${i + 1}/${round.length}`) : num(say(`${round.length} में से ${score} सही। ${fresh ? 'नया रिकॉर्ड!' : `सबसे अच्छा ${bestScore(level)}।`}`, `${score} of ${round.length} right. ${fresh ? 'A new best!' : `Best ${bestScore(level)}.`}`))}</p>
         <button type="button" onClick={onEnd} aria-label={say('बंद करें', 'Close')} className={cn('-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full', RING)}><X className="h-5 w-5" aria-hidden="true" /></button>
       </div>
       {q ? (
         <>
           <div className="grid grid-cols-2 gap-2">
-            {q.options.map((n) => <button key={n} type="button" data-option={n} disabled={got !== null} onClick={() => { setGot(n); if (n === q.ask) setScore((s) => s + 1); }} className={cn('min-h-[44px] rounded-xl px-2 text-base font-semibold', RING, got === null ? 'bg-white/[0.12]' : n === q.ask ? 'bg-[#1E8E5A]' : n === got ? 'bg-[#B3323A]' : 'bg-white/[0.06] text-white/70')}>{name(n)}</button>)}
+            {q.options.map((n) => <button key={n} type="button" data-option={n} disabled={got !== null} onClick={() => { setGot(n); if (n === q.ask) setScore((v) => v + 1); }} className={cn('min-h-[44px] rounded-xl px-2 text-base font-semibold', RING, got === null ? 'bg-white/[0.12]' : n === q.ask ? 'bg-[#1E8E5A]' : n === got ? 'bg-[#B3323A]' : 'bg-white/[0.06] text-white/70')}>{nameOf(bank[n])}</button>)}
           </div>
           <div aria-live="polite">{got !== null && (
             <div className="mt-2 flex items-center justify-between gap-2">
-              <p className="text-base leading-snug">{got === q.ask ? say('सही!', 'Right!') : say(`यह ${name(q.ask)} है।`, `It is ${name(q.ask)}.`)} {say(`चिह्न ${NAK_SYMBOLS[q.ask].hi}।`, `Symbol: ${NAK_SYMBOLS[q.ask].en}.`)}</p>
+              <p className="text-base leading-snug">{got === q.ask ? say('सही!', 'Right!') : isEn ? `It is ${nameOf(bank[q.ask])}.` : `यह ${nameOf(bank[q.ask])} है।`} {extra(bank[q.ask])}</p>
               <button type="button" data-quiz-next onClick={() => { setGot(null); setI(i + 1); }} className={cn('min-h-[44px] shrink-0 rounded-full bg-[#FFC93C] px-5 text-base font-bold text-[#141B4D]', RING)}>{say('आगे', 'Next')}</button>
             </div>
           )}</div>
         </>
       ) : (
-        <button type="button" onClick={() => { setRound(makeQuiz(up)); setI(0); setScore(0); }} className={cn('mt-1 min-h-[44px] w-full rounded-full bg-[#FFC93C] px-5 text-base font-bold text-[#141B4D]', RING)}>{say('फिर खेलें', 'Play again')}</button>
+        <button type="button" onClick={() => { setRound(makeQuiz(up, 5, bank.length)); setI(0); setScore(0); setFresh(false); }} className={cn('mt-1 min-h-[44px] w-full rounded-full bg-[#FFC93C] px-5 text-base font-bold text-[#141B4D]', RING)}>{say('फिर खेलें', 'Play again')}</button>
       )}
     </section>
   );
