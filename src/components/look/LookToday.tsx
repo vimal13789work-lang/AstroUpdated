@@ -15,6 +15,7 @@ import { FestivalBlock } from '../gold/FestivalBlock';
 import { DayCheckCard } from '../plus/DayCheckCard';
 import { PlusShelf, YearBanner } from '../plus/PlusShelf';
 import { ReturningCards, SHORT_DAY, dayLabel, useTodayLines } from '../simple/SimpleToday';
+import { NoUser } from '../hub/NoUser';
 import { DayHero, hasHero, useHead } from './DayHero';
 import { Results, type ResultRow } from './groups';
 import { LOOK_RING, LookHeading, RingTile, Segments, ZodiacWheel, type DayRing } from './parts';
@@ -36,7 +37,7 @@ const DayLine: React.FC<{ day: DayRing }> = ({ day }) => {
 };
 
 /** src/themes की थीमों में पहला पन्ना: ऊपर एक नज़र में जवाब, नीचे सब कुछ वही */
-export const LookToday: React.FC<{ look: Look; now: Date; city: CityLocation; moonRashi: number | null; onCity: () => void; onSettings: () => void; onTime: () => void; onAsk: () => void; onSky: () => void; onOpenAdvanced: () => void; more: (panchang: PanchangData, date: Date) => React.ReactNode }> = ({ look, now, city, moonRashi, onCity, onSettings, onTime, onAsk, onSky, onOpenAdvanced, more }) => {
+export const LookToday: React.FC<{ look: Look; now: Date; city: CityLocation; moonRashi: number | null; onCity: () => void; onSettings: () => void; onTime: () => void; onAsk: () => void; onSky: () => void; onOpenAdvanced: () => void; more: (panchang: PanchangData, date: Date) => React.ReactNode; onBirth: () => void }> = ({ look, now, city, moonRashi, onCity, onSettings, onTime, onAsk, onSky, onOpenAdvanced, more, onBirth }) => {
   const { isEn, say, num } = useSay();
   const { profile } = useUserProfile();
   const dateKey = now.toDateString();
@@ -82,13 +83,13 @@ export const LookToday: React.FC<{ look: Look; now: Date; city: CityLocation; mo
   const bar = (
     <div className={cn('flex items-center gap-3', look.header === 'cells' ? 'border-b border-line pl-3' : look.header === 'paper' ? 'border-b-[3px] border-double border-sun px-3 pb-2' : 'px-3 pb-2')}>
       {look.header === 'center' && <span className="w-11 shrink-0" />}
-      <div className={cn('min-w-0 flex-1', look.header === 'center' && 'flex flex-col items-center')}><h1 className={cn('max-w-full truncate font-semibold leading-snug', look.header === 'paper' ? 'text-[1.625rem] text-sun' : look.header === 'center' ? 'text-[1.375rem]' : 'text-xl')}>{look.header === 'paper' ? say('सूर्य पंचांग', 'Surya Panchang') : look.header === 'center' ? (name ? say(`नमस्ते ${name}`, `Hello ${name}`) : say('नमस्ते', 'Hello')) : name || say('आज', 'Today')}</h1>{place}</div>
+      <div className={cn('min-w-0 flex-1', look.header === 'center' && 'flex flex-col items-center')}><h1 className={cn('max-w-full truncate font-semibold leading-snug', look.header === 'paper' ? 'text-[1.625rem] text-sun' : look.header === 'center' ? 'text-[1.375rem]' : 'text-xl')}>{look.header === 'paper' ? say('सूर्य पंचांग', 'Surya Panchang') : look.header === 'center' ? (name ? say(`नमस्ते ${name}`, `Hello ${name}`) : say('नमस्ते', 'Hello')) : name || say('आज', 'Today')}</h1>{!name && <NoUser onAdd={onBirth} className="!text-base !min-h-[32px]" />}{place}</div>
       {look.header === 'cells' ? <button type="button" onClick={onSettings} aria-label={say('सेटिंग', 'Settings')} className={cn('flex w-14 shrink-0 items-center justify-center self-stretch border-l border-line', LOOK_RING)}><UserRound className="h-6 w-6" strokeWidth={1.7} aria-hidden="true" /></button> : settings}
     </div>
   );
   const heroPart = hero && (
     <DayHero look={look} panchang={panchang} date={date} minute={minute} head={head} when={when} results={rows} onTime={onTime} onSky={onSky}
-      top={<div className="mb-2 flex items-center gap-3 [--color-dim:currentColor] [--color-line:currentColor]"><div className="min-w-0 flex-1"><p className="truncate text-xl font-bold leading-snug">{name ? say(`${name} का आज`, `${name}'s today`) : say('आपका आज', 'Your today')}</p>{place}</div><button type="button" onClick={onSettings} aria-label={say('सेटिंग', 'Settings')} className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/30', LOOK_RING)}><UserRound className="h-6 w-6" aria-hidden="true" /></button></div>}
+      top={<div className="mb-2 flex items-center gap-3 [--color-dim:currentColor] [--color-line:currentColor]"><div className="min-w-0 flex-1">{name ? <p className="truncate text-xl font-bold leading-snug">{say(`${name} का आज`, `${name}'s today`)}</p> : <NoUser onAdd={onBirth} />}{place}</div><button type="button" onClick={onSettings} aria-label={say('सेटिंग', 'Settings')} className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/30', LOOK_RING)}><UserRound className="h-6 w-6" aria-hidden="true" /></button></div>}
       days={<div className="text-text">{days}</div>}
     />
   );
@@ -112,6 +113,7 @@ export const LookToday: React.FC<{ look: Look; now: Date; city: CityLocation; mo
           <div className="relative pb-2">
             <p className="text-[0.9375rem] text-sun">{say(`चाँद ${rashi(moonAt)} राशि में`, `Moon in ${rashi(moonAt)}`)}</p>
             <h1 className="truncate text-[2rem] leading-[1.35]">{name ? say(`नमस्ते, ${name}`, `Hello, ${name}`) : say('नमस्ते', 'Hello')}</h1>
+            {!name && <NoUser onAdd={onBirth} />}
             {place}
           </div>
           <div className="relative flex flex-col gap-2.5">
@@ -127,7 +129,7 @@ export const LookToday: React.FC<{ look: Look; now: Date; city: CityLocation; mo
       ) : (
         <section data-now={head.state} className="px-3 pt-[calc(0.625rem+env(safe-area-inset-top))]">
           <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0"><h1 className="truncate text-xl font-semibold leading-snug">{name || say('आज', 'Today')}</h1>{place}</div>
+            <div className="min-w-0">{name ? <h1 className="truncate text-xl font-semibold leading-snug">{name}</h1> : <NoUser onAdd={onBirth} />}{place}</div>
             {settings}
           </div>
           <div className="mt-1">{days}</div>

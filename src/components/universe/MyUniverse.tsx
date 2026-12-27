@@ -56,7 +56,7 @@ const D = Math.PI / 180;
 const STORE = 'astropi_universe_layers_v1';
 const BASE: Layers = { grid: false, naks: true, ground: true, light: false, names: true, red: false, mark: true, auto: true };
 const RING = 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFC93C]';
-const ICON = cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors motion-reduce:transition-none', RING);
+const ICON = cn('flex h-11 w-11 max-[360px]:w-10 shrink-0 items-center justify-center rounded-full transition-colors motion-reduce:transition-none', RING);
 const GLASS = 'border border-white/[0.14] bg-[#0A1024]/[0.93] shadow-[0_10px_36px_rgba(0,0,0,.55)]';
 const INK = '[text-shadow:0_0_3px_#000,0_0_9px_#000]';
 const PLANETS: PlanetKey[] = ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn', 'rahu', 'ketu'];
@@ -563,14 +563,11 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
 
   /* ---- फ़ुल स्क्रीन ---- */
   const [real, setReal] = useState(() => !!document.fullscreenElement);
-  /** iPhone पर ब्राउज़र की फ़ुल स्क्रीन नहीं होती: वहाँ टैब छिपना ही फ़ुल स्क्रीन है */
-  const [noReal, setNoReal] = useState(() => !document.documentElement.requestFullscreen);
-  const isMax = full && (real || noReal);
-  const openFull = () => {
-    setFull(true);
-    setSheet(null);
-    void document.documentElement.requestFullscreen?.().catch(() => setNoReal(true));
-  };
+  /** ब्राउज़र की असली फ़ुल स्क्रीन पर ब्राउज़र अपनी "बाहर निकलें" वाली पट्टी दिखाता है, जिसे कोई साइट नहीं हटा सकती।
+      इसलिए ब्राउज़र में फ़ुल स्क्रीन = हमारा मेन्यू छिपे; असली वाली सिर्फ़ इंस्टॉल की हुई ऐप में, या विकल्पों से माँगने पर */
+  const installed = useMemo(() => window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true, []);
+  const goReal = () => { setFull(true); setSheet(null); void document.documentElement.requestFullscreen?.().catch(() => undefined); };
+  const openFull = () => { if (installed) return goReal(); setFull(true); setSheet(null); };
   const closeFull = useCallback(() => {
     setFull(false);
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
@@ -578,7 +575,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
   useEffect(() => {
     // टैब छूकर आए हों तभी ब्राउज़र इसकी इजाज़त देता है; न दे तो भी आसमान पूरा पन्ना घेरता है
     const ready = (navigator as unknown as { userActivation?: { isActive: boolean } }).userActivation?.isActive;
-    if (full && ready && !document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined);
+    if (installed && full && ready && !document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined);
     return () => { if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -910,7 +907,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
       )}
       {tab === 'show' && <button type="button" data-time onClick={() => setSheet('time')} className={cn('flex min-h-[48px] w-full items-center gap-2.5 px-1 text-left text-base font-medium', RING)}><Clock className="h-5 w-5 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 truncate">{fixed === null ? say('तारीख और जन्म का आकाश', 'Date and birth sky') : `${hour(ms)}, ${day(ms)}`}</span><ChevronRight className="h-5 w-5 shrink-0 opacity-70" aria-hidden="true" /></button>}
       {tab === 'show' && mode === 'sky' && <button type="button" data-auto role="switch" aria-checked={layers.auto} onClick={() => toggle('auto')} className={cn('flex min-h-[48px] w-full items-center gap-2.5 px-1 text-left text-base font-medium', RING)}><Info className="h-5 w-5 shrink-0" aria-hidden="true" /><span className="flex-1">{say('जानकारी अपने आप', 'Details by default')}</span><span aria-hidden="true" className={cn('flex h-6 w-10 items-center rounded-full p-0.5', layers.auto ? 'justify-end bg-[#FFC93C]' : 'justify-start bg-white/25')}><span className="h-5 w-5 rounded-full bg-white" /></span></button>}
-      {tab === 'show' && <button type="button" data-full-row role="switch" aria-checked={isMax} onClick={isMax ? closeFull : openFull} className={cn('flex min-h-[50px] w-full items-center gap-2.5 px-1 text-left text-base font-medium', RING)}>{isMax ? <Minimize2 className="h-5 w-5 shrink-0" aria-hidden="true" /> : <Maximize2 className="h-5 w-5 shrink-0" aria-hidden="true" />}<span className="flex-1">{say('फ़ुल स्क्रीन', 'Full screen')}</span><span aria-hidden="true" className={cn('flex h-6 w-10 items-center rounded-full p-0.5', isMax ? 'justify-end bg-[#FFC93C]' : 'justify-start bg-white/25')}><span className="h-5 w-5 rounded-full bg-white" /></span></button>}
+      {tab === 'show' && !installed && !!document.documentElement.requestFullscreen && <button type="button" data-full-row role="switch" aria-checked={real} onClick={real ? closeFull : goReal} className={cn('flex min-h-[50px] w-full items-center gap-2.5 px-1 text-left text-base font-medium', RING)}>{real ? <Minimize2 className="h-5 w-5 shrink-0" aria-hidden="true" /> : <Maximize2 className="h-5 w-5 shrink-0" aria-hidden="true" />}<span className="flex-1">{say('ब्राउज़र की पट्टी भी छिपाएँ', 'Hide the browser bar too')}</span><span aria-hidden="true" className={cn('flex h-6 w-10 items-center rounded-full p-0.5', real ? 'justify-end bg-[#FFC93C]' : 'justify-start bg-white/25')}><span className="h-5 w-5 rounded-full bg-white" /></span></button>}
     </div>
   );
   /** पट्टी दिखे तो आइकन उसके ऊपर; चौड़ी स्क्रीन पर वह कोने में है */
@@ -976,15 +973,11 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
         </div>
       )}
 
-      {/* ---- ऊपर: बस एक छोटी पट्टी और एक आइकन ---- */}
+      {/* ---- ऊपर: सिर्फ़ नाम और समय ---- */}
       <h1 className="sr-only">My Universe</h1>
       <div data-chrome aria-hidden={bare || act !== null || undefined} className={cn('pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 px-2 pt-[calc(0.3rem+env(safe-area-inset-top))] transition-opacity duration-200 motion-reduce:transition-none', (bare || act !== null) && 'invisible opacity-0')}>
         <div data-top className={cn('pointer-events-auto min-w-0 rounded-2xl bg-[#0A1024]/40 px-2.5 py-0.5', INK)}>
           <button type="button" data-clock aria-expanded={strip} onClick={() => { triggerHaptic('light'); setPicked(null); setStrip((v) => !v); }} className={cn('flex min-h-[36px] max-w-full items-center gap-1.5 whitespace-nowrap rounded-md text-left text-base font-bold leading-tight', RING)}>{born ? say('मेरे जन्म का आकाश', 'My birth sky') : 'My Universe'} <span className="font-medium text-[#FFC93C]">({clock12(ms)})</span></button>
-        </div>
-        <div className="pointer-events-auto flex shrink-0 rounded-full bg-[#0A1024]/40 text-white">
-          <button type="button" data-search onClick={() => setSheet('search')} aria-label={say('ग्रह या नक्षत्र खोजें', 'Find a planet or nakshatra')} title={say('खोजें', 'Find')} className={ICON}><Search className="h-[21px] w-[21px]" aria-hidden="true" /></button>
-          <button type="button" data-full onClick={isMax ? closeFull : openFull} aria-label={isMax ? say('फ़ुल स्क्रीन बंद करें', 'Leave full screen') : say('फ़ुल स्क्रीन', 'Full screen')} title={say('फ़ुल स्क्रीन', 'Full screen')} className={ICON}>{isMax ? <Minimize2 className="h-[21px] w-[21px]" aria-hidden="true" /> : <Maximize2 className="h-[21px] w-[21px]" aria-hidden="true" />}</button>
         </div>
       </div>
 
@@ -1001,7 +994,7 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
         </div>
       )}
 
-      {/* ---- नीचे: एक ही लाइन में विकल्प, तीन रूप, फ़ोन ---- */}
+      {/* ---- नीचे: एक ही लाइन में विकल्प, तीन रूप, फ़ोन, खोज, फ़ुल स्क्रीन ---- */}
       {!(picked && mode !== 'dial') && (
         <div data-chrome aria-hidden={bare || act !== null || undefined} className={cn('pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] transition-opacity duration-200 motion-reduce:transition-none', (bare || act !== null) && 'invisible opacity-0')} style={under ? { bottom: under } : goldLook && !full ? { paddingBottom: 34 } : undefined}>
           {menuPop}
@@ -1013,10 +1006,12 @@ export const MyUniverse: React.FC<{ city: CityLocation; moonRashi: number | null
               {!strip && <button type="button" data-now onClick={playing ? () => setPlaying(false) : toNow} className={cn('inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#0A1024]/70 px-4 text-base font-semibold', RING)}>{playing ? <><Pause className="h-5 w-5" aria-hidden="true" />{say('रोकें', 'Stop')}</> : <><X className="h-5 w-5" aria-hidden="true" />{say('अभी पर लौटें', 'Back to now')}</>}</button>}
             </div>
           )}
-          <div data-bar className={cn('pointer-events-auto flex items-center gap-1 rounded-full p-0.5', mode === 'dial' ? 'bg-[#141C3D]/95' : 'bg-[#0A1024]/40')}>
+          <div data-bar className={cn('pointer-events-auto flex items-center rounded-full p-0.5 min-[380px]:gap-0.5', mode === 'dial' ? 'bg-[#141C3D]/95' : 'bg-[#0A1024]/40')}>
             {menuButton}
             {MODES.map((m) => <button key={m.id} type="button" data-mode={m.id} aria-pressed={mode === m.id} aria-label={m.label} title={m.label} onClick={() => { pickMode(m.id); setNote(m.label); }} className={cn(ICON, mode === m.id ? 'bg-white/[0.16] text-[#FFC93C]' : 'text-white')}>{m.icon}</button>)}
             {!mouse && <button type="button" data-phone aria-pressed={sensor === 'on' && mode === 'sky'} aria-label={say('फ़ोन के साथ घूमे', 'Follow the phone')} title={say('फ़ोन के साथ घूमे', 'Follow the phone')} onClick={phoneTap} className={cn(ICON, sensor === 'on' && mode === 'sky' ? 'bg-white/[0.16] text-[#FFC93C]' : 'text-white')}><Smartphone className="h-[22px] w-[22px]" aria-hidden="true" /></button>}
+            <button type="button" data-search onClick={() => setSheet('search')} aria-label={say('ग्रह या नक्षत्र खोजें', 'Find a planet or nakshatra')} title={say('खोजें', 'Find')} className={cn(ICON, 'text-white')}><Search className="h-[21px] w-[21px]" aria-hidden="true" /></button>
+            <button type="button" data-full onClick={full ? closeFull : openFull} aria-label={full ? say('फ़ुल स्क्रीन बंद करें', 'Leave full screen') : say('फ़ुल स्क्रीन', 'Full screen')} title={say('फ़ुल स्क्रीन', 'Full screen')} className={cn(ICON, 'text-white')}>{full ? <Minimize2 className="h-[21px] w-[21px]" aria-hidden="true" /> : <Maximize2 className="h-[21px] w-[21px]" aria-hidden="true" />}</button>
           </div>
         </div>
       )}

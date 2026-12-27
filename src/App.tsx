@@ -960,7 +960,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
                 ) : routeState.activeTab === 'rashi' || firstRashi ? (
                   <RashiPick value={moonRashi} city={selectedCity} onBirth={addBirth} onCity={() => setCityOpen(true)} onBack={firstRashi ? undefined : goBack} onPick={(i) => { triggerHaptic('light'); pickRashi(i); if (!firstRashi) goBack(); window.scrollTo(0, 0); }} />
                 ) : routeState.activeTab === 'home' ? (
-                  <TodayPage now={now} city={selectedCity} moonRashi={moonRashi} onCity={() => setCityOpen(true)} onGo={goPage} onChat={openChat} onShare={() => openShareStudio('panchang', null)} />
+                  <TodayPage now={now} city={selectedCity} moonRashi={moonRashi} onBirth={addBirth} onCity={() => setCityOpen(true)} onGo={goPage} onChat={openChat} onShare={() => openShareStudio('panchang', null)} />
                 ) : routeState.activeTab === 'time' ? (
                   <SimpleTime now={now} city={selectedCity} onBack={goBack} onAll={() => goPage({ activeTab: 'panchang', panchangSubView: 'muhurat' })} />
                 ) : routeState.activeTab === 'ask' ? (

@@ -9,13 +9,14 @@ import { SimpleToday } from '../simple/SimpleToday';
 import { TodayMore } from './TodayMore';
 
 /** आज: ढाँचा थीम का, नतीजे एक ही; गहराई हर थीम में एक बटन के पीछे */
-export const TodayPage: React.FC<{ now: Date; city: CityLocation; moonRashi: number | null; onCity: () => void; onGo: (p: Partial<AppRouteState>) => void; onChat: () => void; onShare: () => void }> = ({ now, city, moonRashi, onCity, onGo, onChat, onShare }) => {
+export const TodayPage: React.FC<{ now: Date; city: CityLocation; moonRashi: number | null; onCity: () => void; onBirth: () => void; onGo: (p: Partial<AppRouteState>) => void; onChat: () => void; onShare: () => void }> = ({ now, city, moonRashi, onCity, onBirth, onGo, onChat, onShare }) => {
   const { look, goldLook } = useAppSettings();
   const p = {
     now,
     city,
     moonRashi,
     onCity,
+    onBirth,
     onSettings: () => onGo({ activeTab: 'settings' }),
     onTime: () => onGo({ activeTab: 'time' }),
     onAsk: () => onGo({ activeTab: 'ask' }),

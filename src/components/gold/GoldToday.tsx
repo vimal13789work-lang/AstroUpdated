@@ -10,6 +10,7 @@ import { DayTimes } from '../app/DayTimes';
 import { useSay } from '../app/kit';
 import { SHORT_MONTH } from '../pro/ProPanchang';
 import { SHORT_DAY, dayLabel, useTodayLines } from '../simple/SimpleToday';
+import { NoUser } from '../hub/NoUser';
 import { DayCheckCard } from '../plus/DayCheckCard';
 import { PlusShelf, YearBanner } from '../plus/PlusShelf';
 import { FestivalBlock } from './FestivalBlock';
@@ -26,8 +27,9 @@ export const GoldToday: React.FC<{
   onSettings: () => void;
   onTime: () => void;
   onAsk: () => void;
+  onBirth: () => void;
   more: (panchang: PanchangData, date: Date) => React.ReactNode;
-}> = ({ now, city, moonRashi, onCity, onSettings, onTime, onAsk, more }) => {
+}> = ({ now, city, moonRashi, onCity, onSettings, onTime, onAsk, onBirth, more }) => {
   const { isEn, say, num } = useSay();
   const { profile } = useUserProfile();
   const dateKey = now.toDateString();
@@ -64,7 +66,7 @@ export const GoldToday: React.FC<{
         <div className="flex items-center justify-between gap-3 text-left">
           <div className="min-w-0">
             <p className="text-base leading-snug text-dim">{greet}</p>
-            <p className="truncate text-2xl font-semibold leading-snug">{name || say('आपका स्वागत है', 'Welcome')}</p>
+            {name ? <p className="truncate text-2xl font-semibold leading-snug">{name}</p> : <NoUser onAdd={onBirth} />}
           </div>
           <div className="flex shrink-0 items-center gap-2.5">
             <button type="button" onClick={onCity} className={cn('min-h-[44px] max-w-[42vw] truncate rounded-full border border-[#8A7038] bg-black/40 px-4 text-base font-semibold text-sun', RING)}>{cityName.split(' (')[0]}</button>

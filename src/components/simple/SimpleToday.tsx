@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useMemo, useState } from 'react';
+import { NoUser } from '../hub/NoUser';
 import { Check, ChevronRight, X } from 'lucide-react';
 import type { CityLocation } from '../../data/indianCities';
 import { isHidden } from '../../data/unverifiedFeatures';
@@ -49,8 +50,9 @@ export const SimpleToday: React.FC<{
   onTime: () => void;
   onAsk: () => void;
   onOpenAdvanced: () => void;
+  onBirth: () => void;
   more: (panchang: PanchangData, date: Date) => React.ReactNode;
-}> = ({ now, city, moonRashi, onCity, onSettings, onTime, onAsk, onOpenAdvanced, more }) => {
+}> = ({ now, city, moonRashi, onCity, onSettings, onTime, onAsk, onOpenAdvanced, onBirth, more }) => {
   const { isEn, say, num } = useSay();
   const { profile } = useUserProfile();
   const minuteKey = Math.floor(now.getTime() / 60000);
@@ -91,6 +93,7 @@ export const SimpleToday: React.FC<{
           </button>
         </div>
 
+        {!name && <NoUser onAdd={onBirth} />}
         <SunArc from={from} to={to} bad={day.bad} good={day.good} mark={minute} night={night} badColor="var(--app-bad-lit, #FF5C85)" className="max-w-[290px]" label={`${hero.word}. ${hero.text}`}>
           <h1 className={cn('text-[clamp(1.9rem,10vw,2.625rem)] font-extrabold leading-[1.2]', hero.color)}>{hero.word}</h1>
           <p className="text-[clamp(14px,4vw,1rem)] font-semibold leading-snug">{hero.text}</p>
