@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PLANET_THEME, resolveThemeVars, type KundaliTheme } from '../src/lib/kundaliTheme';
+import { PLANET_THEME, chartTones, resolveThemeVars, type KundaliTheme } from '../src/lib/kundaliTheme';
 import { ACCENT_PALETTES, ACCENT_PALETTE_IDS } from '../src/lib/uxEnhancements';
 import { LOOKS } from '../src/themes';
-import { codeOf, lookVars, myLook, readCode } from '../src/themes/looks';
+import { COLORS } from '../src/themes/colors';
+import { choicesOf, codeOf, idOf, lookVars, myLook, paint, readCode } from '../src/themes/looks';
 import type { PlanetKey } from '../src/lib/vedicKundali';
 
 function luminance(color: string): number {
@@ -60,22 +61,29 @@ test('golden night is dark whatever the light setting, and sets no colour that o
   assert.deepEqual(resolveThemeVars({ auto: null, palette: 'classic', dark: true, highContrast: false }), {});
 });
 
-test('a theme anyone makes stays readable, and its short code opens the same theme', () => {
-  for (const base of LOOKS)
-    for (const color of ['#000000', '#1A2B7C', '#FF0000', '#00FF00', '#F08A45', '#FFFFFF', '#6B2A0C'])
+test('every colour works on every theme, stays readable, and the short code opens the same theme', () => {
+  const colors = ['own', ...COLORS.map((c) => c.id), '#000000', '#1A2B7C', '#FF0000', '#00FF00', '#FFFFFF', '#6B2A0C'];
+  const read = (v: Record<string, string>, tag: string) => {
+    assert.ok(contrast(v['--app-solid'], v['--app-solid-fg']) >= 7, tag);
+    assert.ok(contrast(v['--app-sun'], v['--app-tint']) >= 5.5, tag);
+    assert.ok(contrast(v['--app-text'], v['--app-card']) >= 12, tag);
+    assert.ok(contrast(v['--app-dim'], v['--app-tint']) >= 5.5, tag);
+    assert.ok(contrast(v['--color-go-lit'], v['--app-card']) >= 6, tag);
+    assert.ok(contrast(v['--color-stop-lit'], v['--app-card']) >= 6, tag);
+    assert.ok(contrast(v['--app-go-text'], v['--app-go-soft']) >= 7, tag);
+    assert.ok(contrast(v['--app-stop-text'], v['--app-stop-soft']) >= 7, tag);
+  };
+  const planets = Object.keys(PLANET_THEME) as PlanetKey[];
+  for (const base of LOOKS) {
+    for (const color of colors)
       for (const radius of [0, 8, 16]) {
         const choice = { base: base.id, color, radius, heading: 'serif', space: 'normal' } as const;
         assert.deepEqual(readCode(codeOf(choice)), choice);
-        const look = myLook(codeOf(choice))!;
-        for (const high of [false, true]) {
-          const v = lookVars(look, high);
-          assert.ok(contrast(v['--app-solid'], v['--app-solid-fg']) >= 7, `${base.id} ${color}`);
-          assert.ok(contrast(v['--app-sun'], v['--app-tint']) >= 5.5);
-          assert.ok(contrast(v['--color-go-lit'], v['--app-card']) >= 6);
-          assert.ok(contrast(v['--color-stop-lit'], v['--app-card']) >= 6);
-          assert.ok(contrast(v['--app-go-text'], v['--app-go-soft']) >= 7);
-          assert.ok(contrast(v['--app-stop-text'], v['--app-stop-soft']) >= 7);
-        }
+        for (const high of [false, true]) read(lookVars(paint(myLook(codeOf(choice))!, null), high), `${base.id} ${color}`);
       }
-  for (const bad of ['', 'gold-F08A45-8-s-t', 'copper-XYZ-8-s-t', 'copper-F08A45-8-s-t;x']) assert.equal(myLook(bad), null);
+    const look = myLook(`${base.id}-kundali-8-s-t`)!;
+    for (const a of planets) for (const b of planets) read(lookVars(paint(look, chartTones({ tones: [a, b, b], vividness: 1.1 } as unknown as KundaliTheme)), false), `${base.id} ${a} ${b}`);
+    assert.equal(idOf(choicesOf(base)), base.id);
+  }
+  for (const bad of ['', 'gold-F08A45-8-s-t', 'copper-XYZ-8-s-t', 'copper-F08A45-8-s-t;x', 'copper-nocolor-8-s-t']) assert.equal(myLook(bad), null);
 });

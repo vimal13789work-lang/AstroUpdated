@@ -2,7 +2,8 @@ import React, { useLayoutEffect, useMemo } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
-import { buildKundaliTheme, resolveThemeVars, type KundaliTheme } from '../../lib/kundaliTheme';
+import { paint } from '../../themes/looks';
+import { buildKundaliTheme, chartTones, resolveThemeVars, type KundaliTheme } from '../../lib/kundaliTheme';
 import type { PlanetKey } from '../../lib/vedicKundali';
 
 /** चुने हुए व्यक्ति की थीम; असली जन्म विवरण न हो तो null */
@@ -23,12 +24,12 @@ export const ThemeEngine: React.FC = () => {
 
   useLayoutEffect(() => {
     const root = document.documentElement;
-    const vars = resolveThemeVars({ auto, palette: accentPalette === 'gold' && !goldLook ? 'classic' : accentPalette, dark: isDarkMode, highContrast });
+    const vars = resolveThemeVars({ auto, chart: theme, palette: accentPalette === 'gold' && !goldLook ? 'classic' : accentPalette, dark: isDarkMode, highContrast });
     for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
     return () => {
       for (const name of Object.keys(vars)) root.style.removeProperty(name);
     };
-  }, [auto, accentPalette, isDarkMode, highContrast, goldLook]);
+  }, [auto, theme, accentPalette, isDarkMode, highContrast, goldLook]);
 
   // स्वर्ण रात का अपना रूप, और फ़ोन की ऊपरी पट्टी भी काली
   useLayoutEffect(() => {
@@ -49,14 +50,14 @@ export const ThemeEngine: React.FC = () => {
     const root = document.documentElement;
     const bars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => ({ m, old: m.content }));
     Object.assign(root.dataset, { look: 'studio', head: look.heading, space: look.space });
-    for (const b of bars) b.m.content = look.colors.page;
+    for (const b of bars) b.m.content = paint(look, theme ? chartTones(theme) : null).colors.page;
     return () => {
       delete root.dataset.look;
       delete root.dataset.head;
       delete root.dataset.space;
       for (const b of bars) b.m.content = b.old;
     };
-  }, [look]);
+  }, [look, theme]);
 
   return null;
 };

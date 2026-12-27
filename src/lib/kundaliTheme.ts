@@ -7,7 +7,7 @@
  */
 import type { AccentPaletteId } from './uxEnhancements';
 import type { KundaliData, PlanetKey } from './vedicKundali';
-import { findLook, lookVars } from '../themes/looks';
+import { findLook, lookVars, paint } from '../themes/looks';
 import { RASHI_LORD_KEY, analyzeLagnaFunctionalNature } from './advancedParashariEngine';
 
 type Pair = readonly [hi: string, en: string];
@@ -206,8 +206,13 @@ const MANUAL: Partial<Record<AccentPaletteId, Tone[]>> = {
   indigo: [{ h: 292, c: 0.17 }, { h: 355, c: 0.1 }],
 };
 
+/** कुंडली के दो रंग: बटन का और पन्ने का */
+export const chartTones = (t: KundaliTheme): readonly [Tone, Tone] => [t.tones[0], t.tones[1]].map((p) => ({ h: PLANET_THEME[p].h, c: PLANET_THEME[p].c * t.vividness })) as [Tone, Tone];
+
 export function resolveThemeVars(input: {
   auto: KundaliTheme | null;
+  /** कुंडली के रंग, src/themes की थीम में रंग = kundali हो तब */
+  chart?: KundaliTheme | null;
   palette: AccentPaletteId;
   dark: boolean;
   highContrast: boolean;
@@ -216,7 +221,7 @@ export function resolveThemeVars(input: {
   if (input.palette === 'classic') return {};
   if (input.palette === 'gold') return goldVars(input.highContrast);
   const look = findLook(input.palette);
-  if (look) return lookVars(look, input.highContrast);
+  if (look) return lookVars(paint(look, input.chart ? chartTones(input.chart) : null), input.highContrast);
   const tones = MANUAL[input.palette];
   return tones ? themeVars(tones, 1, input.dark, input.highContrast) : {};
 }

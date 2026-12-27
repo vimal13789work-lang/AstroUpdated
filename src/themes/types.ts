@@ -1,4 +1,5 @@
-/** एक थीम = एक Look। रंग, आकार और पन्ने का ढाँचा यहीं से तय होते हैं; बाकी सब looks.ts और index.css (html[data-look="studio"]) करते हैं। */
+/** एक थीम = एक Look: पन्ने का ढाँचा, और उसके अपने रंग। रंग अलग से भी चुने जा सकते हैं (colors.ts), हर थीम पर हर रंग।
+    बाकी सब looks.ts और index.css (html[data-look="studio"]) करते हैं। */
 export interface LookColors {
   page: string;
   card: string;
@@ -14,6 +15,10 @@ export interface LookColors {
 }
 export interface Look {
   id: string;
+  /** थीम का ढाँचा; रंग या कोने बदलने पर भी यही रहता है */
+  base?: string;
+  /** चुना हुआ रंग: own, kundali, colors.ts का नाम, या #RRGGBB */
+  color?: string;
   hi: string;
   en: string;
   noteHi: string;

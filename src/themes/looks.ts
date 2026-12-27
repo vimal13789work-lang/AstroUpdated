@@ -1,6 +1,7 @@
 /** Look से CSS के सारे रंग, और अपनी बनाई थीम को छोटे कोड में रखना-खोलना */
 import { LOOKS } from './index';
-import type { Look } from './types';
+import { COLORS, type Tone } from './colors';
+import type { Look, LookColors } from './types';
 
 /* ------------------------------ रंग का हिसाब ------------------------------ */
 
@@ -23,6 +24,28 @@ export function fitAccent(color: string, raised: string): { accent: string; onAc
   let accent = color.toUpperCase();
   for (let i = 0; i < 20 && contrast(accent, raised) < 6; i++) accent = mix(accent, '#FFFFFF', 0.1);
   return { accent, onAccent: mix(accent, '#000000', 0.9) };
+}
+
+/** oklch से hex */
+function fromTone(l: number, c: number, h: number): string {
+  const [a, b] = [c * Math.cos((h * Math.PI) / 180), c * Math.sin((h * Math.PI) / 180)];
+  const [x, y, z] = [l + 0.3963377774 * a + 0.2158037573 * b, l - 0.1055613458 * a - 0.0638541728 * b, l - 0.0894841775 * a - 1.291485548 * b].map((v) => v ** 3);
+  const out = [4.0767416621 * x - 3.3077115913 * y + 0.2309699292 * z, -1.2684380046 * x + 2.6097574011 * y - 0.3413193965 * z, -0.0041960863 * x - 0.7034186147 * y + 1.707614701 * z];
+  return hex(out.map((v) => { const u = Math.min(1, Math.max(0, v)); return 255 * (u <= 0.0031308 ? 12.92 * u : 1.055 * u ** (1 / 2.4) - 0.055); }));
+}
+/** दो रंगों से पूरी गहरी रंगत: पहला बटन और रेखाएँ, दूसरा पन्ने की झलक */
+export function paletteOf([main, page]: readonly [Tone, Tone], from: LookColors): LookColors {
+  const tint = (k: number) => Math.min(0.055, page.c * k);
+  const raised = fromTone(0.29, tint(0.5), page.h);
+  return { ...from, page: fromTone(0.155, tint(0.28), page.h), card: fromTone(0.215, tint(0.4), page.h), raised, line: fromTone(0.36, tint(0.5), page.h), text: fromTone(0.965, 0.008, page.h), dim: fromTone(0.78, Math.min(0.03, page.c * 0.25), page.h), ...fitAccent(fromTone(0.79, Math.max(0.03, main.c), main.h), raised) };
+}
+/** थीम पर चुना हुआ रंग लगाना; कुंडली के रंग जन्म विवरण से आते हैं, न हों तो थीम के अपने रंग */
+export function paint(look: Look, kundali: readonly [Tone, Tone] | null): Look {
+  const id = look.color ?? 'own';
+  if (id === 'kundali') return kundali ? { ...look, colors: paletteOf(kundali, look.colors) } : look;
+  if (id.startsWith('#')) return { ...look, colors: { ...look.colors, ...fitAccent(id, look.colors.raised) } };
+  const set = COLORS.find((x) => x.id === id);
+  return set ? { ...look, colors: set.colors ?? paletteOf(set.tones!, look.colors) } : look;
 }
 
 const STEPS: [number, number, number][] = [[50, 0.98, 0.12], [100, 0.95, 0.28], [200, 0.905, 0.5], [300, 0.85, 0.72], [400, 0.78, 0.92], [500, 0.69, 1], [600, 0.57, 1], [700, 0.49, 0.92], [800, 0.42, 0.8], [900, 0.36, 0.65], [950, 0.26, 0.45]];
@@ -58,22 +81,27 @@ export function lookVars(look: Look, highContrast: boolean): Record<string, stri
 export type MyLookId = `my-${string}`;
 export interface Choices { base: (typeof LOOKS)[number]['id']; color: string; radius: number; heading: Look['heading']; space: Look['space'] }
 export const RADII = [0, 8, 16] as const;
-export const choicesOf = (look: Look): Choices => ({ base: look.id, color: look.colors.accent, radius: look.radius, heading: look.heading, space: look.space });
+export const choicesOf = (look: Look): Choices => ({ base: LOOKS.find((l) => l.id === (look.base ?? look.id))!.id, color: look.color ?? 'own', radius: look.radius, heading: look.heading, space: look.space });
 
-/** पूरी थीम सिर्फ़ इतने अक्षरों में: copper-E85D75-8-s-t। यही फ़ोन में सेव होता है और यही दूसरे फ़ोन पर डाला जाता है। */
-export const codeOf = (c: Choices) => `${c.base}-${c.color.slice(1).toUpperCase()}-${c.radius}-${c.heading === 'serif' ? 'k' : 's'}-${c.space === 'tight' ? 't' : 'n'}`;
+/** पूरी थीम सिर्फ़ इतने अक्षरों में: copper-rose-8-s-t या copper-E85D75-8-s-t। यही फ़ोन में सेव होता है और यही दूसरे फ़ोन पर डाला जाता है। */
+export const codeOf = (c: Choices) => `${c.base}-${c.color.replace('#', '')}-${c.radius}-${c.heading === 'serif' ? 'k' : 's'}-${c.space === 'tight' ? 't' : 'n'}`;
 export function readCode(raw: string): Choices | null {
-  const m = /^([a-z]+)-([0-9A-F]{6})-(\d{1,2})-([ks])-([tn])$/i.exec(raw.trim());
+  const m = /^([a-z]+)-([0-9A-F]{6}|[a-z]+)-(\d{1,2})-([ks])-([tn])$/i.exec(raw.trim());
   const base = m && LOOKS.find((l) => l.id === m[1].toLowerCase());
   if (!m || !base) return null;
-  return { base: base.id, color: `#${m[2].toUpperCase()}`, radius: Math.min(20, Number(m[3])), heading: m[4].toLowerCase() === 'k' ? 'serif' : 'sans', space: m[5].toLowerCase() === 't' ? 'tight' : 'normal' };
+  const named = m[2].toLowerCase();
+  const color = named === 'own' || named === 'kundali' || COLORS.some((x) => x.id === named) ? named : /^[0-9A-F]{6}$/i.test(m[2]) ? `#${m[2].toUpperCase()}` : null;
+  if (!color) return null;
+  return { base: base.id, color, radius: Math.min(20, Number(m[3])), heading: m[4].toLowerCase() === 'k' ? 'serif' : 'sans', space: m[5].toLowerCase() === 't' ? 'tight' : 'normal' };
 }
 export function myLook(code: string): Look | null {
   const c = readCode(code);
   if (!c) return null;
   const base: Look = LOOKS.find((l) => l.id === c.base)!;
-  return { ...base, id: `my-${codeOf(c)}`, hi: 'मेरी थीम', en: 'My theme', noteHi: base.hi, noteEn: base.en, colors: { ...base.colors, ...fitAccent(c.color, base.colors.raised) }, radius: c.radius, heading: c.heading, space: c.space };
+  return { ...base, id: `my-${codeOf(c)}`, base: base.id, color: c.color, radius: c.radius, heading: c.heading, space: c.space };
 }
+/** चुनाव से पहचान; थीम जैसी की तैसी हो तो सीधा उसका नाम */
+export const idOf = (c: Choices): (typeof LOOKS)[number]['id'] | MyLookId => (codeOf(c) === codeOf(choicesOf(LOOKS.find((l) => l.id === c.base)!)) ? c.base : `my-${codeOf(c)}`);
 /** चुनी हुई पहचान से थीम; पुराने रंगों के लिए null */
 export const findLook = (id: string): Look | null => LOOKS.find((l) => l.id === id) ?? (id.startsWith('my-') ? myLook(id.slice(3)) : null);
 
