@@ -1,3 +1,4 @@
+import { appNow } from '../lib/cityTime';
 import { isHidden } from '../data/unverifiedFeatures';
 import { BookTodayCard } from './common/BookTodayCard';
 import { PlainMeaning } from './common/PlainMeaning';
@@ -3199,7 +3200,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           languageMode={languageMode}
           onSaveToJournal={(payload: JournalSavePayload) => {
             const existing = loadDecisionJournal();
-            const createdAtIso = getDateKey(new Date());
+            const createdAtIso = getDateKey(appNow());
             const created = {
               id: `journal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
               createdAtIso,

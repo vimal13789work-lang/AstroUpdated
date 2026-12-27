@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
-import { useBodyScans, useUserProfile } from '../../context/UserProfileContext';
+import { useUserProfile } from '../../context/UserProfileContext';
+import { useBodyScans } from '../../hooks/useBodyScans';
 import { SampleChartNotice } from './ReverseChartCard';
 import type { BodyPhotoKind } from '../../lib/scanPhoto';
 

@@ -1,10 +1,10 @@
+import { readGochar } from '../../lib/timeReading';
 import React, { lazy, Suspense, useMemo, useState } from 'react';
 import { NoUser } from '../hub/NoUser';
 import { Check, ChevronRight, X } from 'lucide-react';
 import type { CityLocation } from '../../data/indianCities';
 import { isHidden } from '../../data/unverifiedFeatures';
 import { useUserProfile } from '../../context/UserProfileContext';
-import { gocharFrom } from '../../lib/bookRules';
 import { daySkyKundali } from '../../lib/daySky';
 import { clock, clockWord, dayAnswer, nowAnswer, vedicDayAt } from '../../lib/simpleDay';
 import { getUpcomingVedicFestivals } from '../../lib/vedicFestivals';
@@ -28,7 +28,7 @@ export function useTodayLines(moonRashi: number | null, date: Date, city: CityLo
   const dayKey = date.toDateString();
   return useMemo(() => {
     if (moonRashi === null) return null;
-    const rows = gocharFrom(moonRashi, daySkyKundali(date, city)).map((r) => r.fal).sort((a, b) => ORDER.indexOf(a.planet) - ORDER.indexOf(b.planet));
+    const rows = readGochar(moonRashi, daySkyKundali(date, city)).map((r) => r.fal).sort((a, b) => ORDER.indexOf(a.planet) - ORDER.indexOf(b.planet));
     return { good: rows.filter((r) => r.tone === 'good').slice(0, 2), care: rows.filter((r) => r.tone === 'care').slice(0, 2) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moonRashi, dayKey, city]);

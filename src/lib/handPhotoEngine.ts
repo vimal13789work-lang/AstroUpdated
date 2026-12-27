@@ -102,6 +102,8 @@ export interface HandGeometryResult {
 }
 
 export interface HandLineReading {
+  /** एक हाथ की फ़ोटो इस रेखा पर एकमत नहीं */
+  disputed?: boolean;
   key: 'life' | 'head' | 'heart' | 'fate' | 'sun';
   nameHi: string;
   nameEn: string;
@@ -2450,14 +2452,14 @@ export const MAX_PALM_PHOTOS = 10;
 
 /**
  * एक ही हाथ की कई फ़ोटो से एक नतीजा: हर रेखा उन्हीं फ़ोटो से जिनमें वह साफ़ दिखी, साफ़ फ़ोटो का वोट भारी।
- * चिह्न वही जो आधी से ज़्यादा फ़ोटो में दिखे। एक फ़ोटो की छाया या मोड़ नतीजा नहीं बदल पाता।
+ * सबसे साफ़ तीन फ़ोटो देखी जाती हैं और वही बताया जाता है जो उन सब में हो। एक फ़ोटो की छाया या मोड़ नतीजा नहीं बदल पाता।
  */
-function palmConsensus(samples: PalmSample[]) {
+export function palmConsensus(samples: PalmSample[]) {
   const weight = (s: PalmSample) => Math.max(1, s.quality - 30);
-  const total = samples.reduce((t, s) => t + weight(s), 0);
+  const best = [...samples].sort((a, b) => b.quality - a.quality).slice(0, 3);
   const seen = (part: PalmPart) => {
-    const ok = samples.filter((s) => s.clear.includes(part));
-    return ok.length > 0 ? ok : samples;
+    const ok = samples.filter((s) => s.clear.includes(part)).sort((a, b) => b.quality - a.quality).slice(0, 3);
+    return ok.length > 0 ? ok : best;
   };
   const vote = <K extends keyof PalmSample['mappings']>(key: K, part: PalmPart): PalmSample['mappings'][K] => {
     const tally = new Map<PalmSample['mappings'][K], number>();
@@ -2470,10 +2472,10 @@ function palmConsensus(samples: PalmSample[]) {
     heartLine: vote('heartLine', 'heart'),
     fateLine: vote('fateLine', 'fate'),
   };
-  const signs = [...new Set(samples.flatMap((s) => s.signs))].filter(
-    (x) => samples.reduce((t, s) => t + (s.signs.includes(x) ? weight(s) : 0), 0) > total / 2
-  );
-  return { mappings, signs, weight, seen };
+  const signs = [...new Set(best.flatMap((s) => s.signs))].filter((x) => best.every((s) => s.signs.includes(x)));
+  /** इन रेखाओं पर फ़ोटो आपस में नहीं मिलीं */
+  const disputed = (['heart', 'head', 'life', 'fate'] as const).filter((part) => new Set(seen(part).map((s) => s.mappings[`${part}Line`])).size > 1);
+  return { mappings, signs, weight, seen, disputed };
 }
 
 export function mergePalmPhotos(all: HandPhotoAnalysisResponse[], languageMode: AppLanguageMode): HandPhotoAnalysisResponse {
@@ -2483,7 +2485,7 @@ export function mergePalmPhotos(all: HandPhotoAnalysisResponse[], languageMode: 
   }).slice(0, MAX_PALM_PHOTOS);
   const list = stillHeld(all, samples);
   if (samples.length < 2) return { ...list[0], samples };
-  const { mappings, signs, weight, seen } = palmConsensus(samples);
+  const { mappings, signs, weight, seen, disputed } = palmConsensus(samples);
   // दिखाने के लिए वह फ़ोटो जो मिले-जुले नतीजे के सबसे पास हो
   const same = (a: HandPhotoAnalysisResponse) => (Object.keys(mappings) as (keyof typeof mappings)[]).filter((k) => a.lineMappings[k] === mappings[k]).length;
   const base = [...list].sort((a, b) => same(b) - same(a) || b.imageQualityScore - a.imageQualityScore)[0];
@@ -2499,7 +2501,11 @@ export function mergePalmPhotos(all: HandPhotoAnalysisResponse[], languageMode: 
     majorLines: merged.majorLines.map((l) => {
       const from = seen(l.key as PalmPart);
       const w = from.reduce((t, s) => t + weight(s), 0);
-      return { ...l, strength: Math.round(from.reduce((t, s) => t + (s.strengths[l.key] ?? l.strength) * weight(s), 0) / w) };
+      const unsure = (disputed as string[]).includes(l.key);
+      return {
+        ...l, disputed: unsure,
+        ...(unsure ? { interpretation: pick(languageMode, 'इस रेखा पर आपकी फ़ोटो आपस में नहीं मिलीं, इसलिए इसका नतीजा नहीं दिया। एक और साफ़ फ़ोटो दें।', 'Your photos do not agree on this line, so no result is given. Add one more clear photo.') } : {}),
+        strength: Math.round(from.reduce((t, s) => t + (s.strengths[l.key] ?? l.strength) * weight(s), 0) / w) };
     }),
     plain: undefined,
   };

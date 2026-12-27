@@ -1,3 +1,4 @@
+import { moonStrength, skyOfPlanets } from './muhuratRules';
 import { attachSectionPlain, type PlainReading, withPlain } from './plainReading';
 import {
   KundaliData,
@@ -1355,7 +1356,7 @@ function buildKundaliSectionDeepAnalysisCore(
     // 14. PANCHANG COMPATIBILITY (दैनिक ताराबल, चन्द्रबल व पंचांग संगति)
     // ------------------------------------------------------------------------
     case 'panchang-compatibility': {
-      const chandraGood = ![4, 8, 12].includes(moonFromMoon);
+      const chandraGood = moonStrength(moon.rashiIndex, skyOfPlanets(transitKundali.planets)).quality === 'shubh';
       const isChandraAshtama = moonFromMoon === 8;
 
       return {

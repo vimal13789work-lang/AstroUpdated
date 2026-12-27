@@ -1,3 +1,4 @@
+import { JaiminiDifferences } from './JaiminiDifferences';
 import { isHidden } from '../../data/unverifiedFeatures';
 import { ElementGunaPanel } from './ElementGunaPanel';
 import { PlainMeaning } from '../common/PlainMeaning';
@@ -525,6 +526,7 @@ export const KundaliDeepExplorerSuite: React.FC = () => {
       {/* TAB 3: Jaimini Chara Karakas, Ishta Devata & Janma Nakshatra Pada */}
       {activeTab === 'jaimini' && (
         <div className="flex flex-col gap-4 text-body-xs">
+          <JaiminiDifferences karakas={jaimini.karakas} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container/60 p-3.5 flex flex-col gap-1.5">
               <span className="font-title text-[11px] font-semibold text-light-primary dark:text-dark-primary">

@@ -1,3 +1,4 @@
+import { appNow } from './cityTime';
 import { attachLifeEventsPlain, type PlainReading, withPlain } from './plainReading';
 import {
   KundaliData,
@@ -361,7 +362,7 @@ const SEVENTH_RASHI_TRAITS: Record<
 function generateLifeEventsPredictionCore(
   kundali: KundaliData,
   dasha: VimshottariResult,
-  referenceDate: Date = new Date()
+  referenceDate: Date = appNow()
 ): LifeEventsPredictionReport {
   const birthYear = parseBirthYear(kundali.birthDateStr);
   const currentYear = referenceDate.getFullYear();

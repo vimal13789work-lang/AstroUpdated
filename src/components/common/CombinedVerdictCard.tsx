@@ -1,7 +1,8 @@
 import { isHidden } from '../../data/unverifiedFeatures';
 import React, { useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
-import { useBodyScans, useUserProfile } from '../../context/UserProfileContext';
+import { useUserProfile } from '../../context/UserProfileContext';
+import { useBodyScans } from '../../hooks/useBodyScans';
 import { formatDigits } from '../../lib/numeralUtils';
 import type { PlainTone } from '../../lib/plainReading';
 import { recordShastraCalibrationFeedback } from '../../lib/shastraCalibration';

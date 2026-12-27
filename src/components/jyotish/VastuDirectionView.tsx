@@ -1,3 +1,4 @@
+import { Why } from '../common/Why';
 import { KundaliLinkStrip } from '../common/KundaliLinkStrip';
 import { PlainMeaning } from '../common/PlainMeaning';
 import { plainVastuSector } from '../../lib/plainReading';
@@ -8,6 +9,7 @@ import {
   WEEKDAY_DISHA_SHOOL_ID,
   doorDirectionsForMoon,
   getPersonalLagnaVastuDirection,
+  vastuVerse,
   type VastuDirectionId,
   type VastuUseCaseId,
 } from '../../lib/vastuShastra';
@@ -381,8 +383,9 @@ export const VastuDirectionView: React.FC<VastuDirectionViewProps> = ({
 
             <div className="flex flex-col gap-1.5 text-xs">
               <div className="font-bold text-emerald-700 dark:text-emerald-300">
-                {isEn ? 'Ideal Rooms & Activities' : 'उपयुक्त कक्ष व कार्य'}
+                {isEn ? 'From the texts: rooms for this direction' : 'ग्रंथ से: इस दिशा के कमरे'}
               </div>
+              <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">{vastuVerse(activeSector.id, isEn)}</p>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                 {(isEn ? activeSector.idealUsesEn : activeSector.idealUsesHi).map((u, i) => (
                   <li
@@ -400,22 +403,23 @@ export const VastuDirectionView: React.FC<VastuDirectionViewProps> = ({
 
             <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs">
               <span className="font-bold text-rose-700 dark:text-rose-300">
-                {isEn ? 'What to Avoid: ' : 'सावधानी: '}
+                {isEn ? 'From the texts, avoid: ' : 'ग्रंथ से, यह न करें: '}
               </span>
               <span className="text-light-on-surface dark:text-dark-on-surface">
                 {isEn ? activeSector.avoidEn : activeSector.avoidHi}
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs">
-              <span className="font-bold text-amber-800 dark:text-amber-300">
-                {isEn ? 'Harmonizing Vastu Upaya: ' : 'संतुलन व उपाय: '}
+            <div data-own-advice className="p-3 rounded-xl border border-dashed border-sky-600/50 bg-sky-500/5 text-xs">
+              <span className="font-bold text-sky-800 dark:text-sky-300">
+                {isEn ? 'The app’s own suggestion, not from a text: ' : 'ऐप का अपना सुझाव, ग्रंथ का नहीं: '}
               </span>
               <span className="text-light-on-surface dark:text-dark-on-surface">
                 {isEn ? activeSector.remedyEn : activeSector.remedyHi}
               </span>
             </div>
             <PlainMeaning reading={plainVastuSector(activeSector)} />
+            <Why of="vastu" chart={vastuVerse(activeSector.id, isEn)} />
           </article>
 
           {/* Daily Travel Disha Shool Box */}

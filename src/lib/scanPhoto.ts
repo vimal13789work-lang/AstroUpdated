@@ -28,6 +28,7 @@ import {
 import {
   analyzeSamudrikaPhotoOffline, deleteSamudrikaReading, loadSamudrikaReadings, mergeFacePhotos, saveSamudrikaReading, type SamudrikaPhotoAnalysisResult,
 } from './samudrikaPhotoEngine';
+import { imageFault, type PhotoFault } from './cvCalibration';
 import { faceCompleteness, palmCompleteness, thumbCompleteness, type PhotoCompleteness } from './photoCompleteness';
 
 export type BodyPhotoKind = 'palm' | 'thumb' | 'face';
@@ -64,6 +65,8 @@ export interface CheckedPhoto {
   otherHand?: boolean;
   /** कितनी फ़ोटो में हाथ/अंगूठा/चेहरा नहीं मिला, कितनी दूसरे हाथ की लगीं */
   unclear: number;
+  /** धुंधली, अँधेरी या बहुत चमकीली फ़ोटो जिसे पढ़ा ही नहीं गया */
+  fault?: PhotoFault;
   skippedOther: number;
   /** पढ़ी गई फ़ोटो में से जो दोहराव या बेकार निकलीं और हटा दी गईं */
   dropped?: number;
@@ -103,9 +106,10 @@ export async function readPalmPhotos(
   kundali: KundaliData,
   languageMode: AppLanguageMode,
   onProgress?: (current: number, total: number) => void
-): Promise<{ photos: PalmPhoto[]; unclear: number }> {
+): Promise<{ photos: PalmPhoto[]; unclear: number; fault?: PhotoFault }> {
   const photos: PalmPhoto[] = [];
   let unclear = 0;
+  let fault: PhotoFault | undefined;
   const batch = files.slice(0, 20);
   for (let i = 0; i < batch.length; i++) {
     onProgress?.(i + 1, batch.length);
@@ -113,6 +117,12 @@ export async function readPalmPhotos(
     try {
       const payload = await compressHandImage(file, 1024, 0.86);
       const img = await loadImageElement(payload.dataUrl);
+      const bad = imageFault(img);
+      if (bad) {
+        fault ??= bad;
+        unclear++;
+        continue;
+      }
       const geometry = await runMediaPipeHandDetection(img);
       const analysis = await analyzeHandPhotoOfflineAsync({ img, geometry, handNote: side, languageMode, kundali });
       // पहचानने वाला मॉडल चल रहा हो और हाथ न मिले (जैसे चेहरे की फ़ोटो), तो न मानें
@@ -128,7 +138,7 @@ export async function readPalmPhotos(
       unclear++;
     }
   }
-  return { photos, unclear };
+  return { photos, unclear, fault };
 }
 
 /** मिलाई हुई हथेली किस फ़ोटो पर दिखाई जाए: वही जिससे नतीजे का आधार बना */
@@ -180,6 +190,7 @@ export async function checkPhotos(
   if (kind === 'palm') return checkPalm(slot, files, kundali, languageMode, earlier, onProgress);
   const none = { kind: slot, thumbnail: '', ok: false, skippedOther: 0, save: () => undefined };
   let unclear = 0;
+  let fault: PhotoFault | undefined;
   const seen: { result: AngoothaAnalysisResult | SamudrikaPhotoAnalysisResult; thumbnail: string }[] = [];
   const batch = files.slice(0, 20);
   for (let i = 0; i < batch.length; i++) {
@@ -188,6 +199,12 @@ export async function checkPhotos(
     try {
       const payload = await compressHandImage(file, kind === 'thumb' ? 900 : 960, 0.86);
       const img = await loadImageElement(payload.dataUrl);
+      const bad = imageFault(img);
+      if (bad) {
+        fault ??= bad;
+        unclear++;
+        continue;
+      }
       const face = await analyzeSamudrikaPhotoOffline({ img, scanMode: 'auto', languageMode, kundali, dismissedMoleLocations: [] }).catch(() => null);
       let result: AngoothaAnalysisResult | SamudrikaPhotoAnalysisResult | null = null;
       // चेहरा न दिखे तो पूरे शरीर की फ़ोटो भी चलती है, पर हथेली को शरीर न समझ लें
@@ -206,7 +223,7 @@ export async function checkPhotos(
       unclear++;
     }
   }
-  if (seen.length === 0) return { ...none, unclear };
+  if (seen.length === 0) return { ...none, unclear, fault };
   const before = earlier?.result.samples ? [earlier.result] : [];
   if (kind === 'thumb') {
     const list = [...seen.map((x) => x.result), ...before] as AngoothaAnalysisResult[];
@@ -214,7 +231,7 @@ export async function checkPhotos(
     const result = withPlain(attachThumbPlain, { ...merged });
     const thumbnail = seen.find((x) => (x.result as AngoothaAnalysisResult).headline === merged.headline)?.thumbnail ?? (earlier?.thumbnail || seen[0].thumbnail);
     return {
-      ...none, thumbnail, ok: true, unclear, result,
+      ...none, thumbnail, ok: true, unclear, fault, result,
       dropped: tidy(seen.map((x) => x.thumbnail), thumbnail, earlier?.result.samples?.length ?? 0, result.samples?.length ?? 1),
       save: (profileId) =>
         replaceSaved(slot, profileId, () => saveAngoothaReading({ id: newId('angootha'), profileId, createdAt: new Date().toISOString(), sourceMode: 'auto', thumbSide: sideOf(slot), languageMode, thumbnailDataUrl: thumbnail, result })),
@@ -225,7 +242,7 @@ export async function checkPhotos(
   const result = withPlain(attachFacePlain, { ...merged });
   const thumbnail = seen.find((x) => (x.result as SamudrikaPhotoAnalysisResult).facial.validity === merged.facial.validity)?.thumbnail ?? (earlier?.thumbnail || seen[0].thumbnail);
   return {
-    ...none, thumbnail, ok: true, unclear, result,
+    ...none, thumbnail, ok: true, unclear, fault, result,
     dropped: tidy(seen.map((x) => x.thumbnail), thumbnail, earlier?.result.samples?.length ?? 0, result.samples?.length ?? 1),
     save: (profileId) => replaceSaved(slot, profileId, () => saveSamudrikaReading({ profileId, scanMode: 'auto', languageMode, thumbnailDataUrl: thumbnail, result })),
   };
@@ -240,14 +257,14 @@ async function checkPalm(
   onProgress?: (current: number, total: number) => void
 ): Promise<CheckedPhoto> {
   const side = sideOf(slot);
-  const { photos, unclear } = await readPalmPhotos(files, side, kundali, languageMode, onProgress);
+  const { photos, unclear, fault } = await readPalmPhotos(files, side, kundali, languageMode, onProgress);
   const mine = photos.filter((p) => !p.otherHand);
   const use = mine.length ? mine : photos;
-  if (use.length === 0) return { kind: slot, thumbnail: '', ok: false, unclear, skippedOther: 0, save: () => undefined };
+  if (use.length === 0) return { kind: slot, thumbnail: '', ok: false, unclear, fault, skippedOther: 0, save: () => undefined };
   const { analysis, shown } = combinePalm(use, earlier?.result as HandPhotoAnalysisResponse | undefined, languageMode);
   const thumbnail = shown?.thumbnail ?? (earlier?.thumbnail || use[0].thumbnail);
   return {
-    kind: slot, thumbnail, ok: true, otherHand: mine.length === 0, unclear, skippedOther: photos.length - use.length, result: analysis,
+    kind: slot, thumbnail, ok: true, otherHand: mine.length === 0, unclear, fault, skippedOther: photos.length - use.length, result: analysis,
     dropped: tidy(photos.map((p) => p.thumbnail), thumbnail, earlier?.result.samples?.length ?? 0, analysis.samples?.length ?? 1) - (photos.length - use.length),
     save: (profileId) => replaceSaved(slot, profileId, () => savePalm(profileId, side, languageMode, analysis, { geometry: (shown ?? use[0]).geometry, thumbnail })),
   };

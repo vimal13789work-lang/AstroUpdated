@@ -1,3 +1,4 @@
+import { appNow } from './cityTime';
 import { BOOK_REPORT, HIDE_LIFE_TOPICS, houseCells, nakshatraCell, planetCells, TONE_LABEL, yutiCells, type BookCell } from './bookReport';
 import { isReportPageHidden } from '../data/unverifiedFeatures';
 import { collectKundaliPlainItems, drawPlainItemGrid } from './plainReport';
@@ -1516,7 +1517,7 @@ function renderPage6PrecautionsAndUpaay(
   totalPages: number
 ): HTMLCanvasElement {
   const { kundali, transitKundali, ashtakavargaReport, dasha, isEn } = opts;
-  const refDate = opts.selectedDate ?? new Date();
+  const refDate = opts.selectedDate ?? appNow();
   const functional = analyzeLagnaFunctionalNature(kundali);
   const gemSlots = buildLagnaGemstoneAndRudrakshaSummary(kundali, functional);
 
@@ -1866,7 +1867,7 @@ export async function downloadKundaliStrengthPdf(
     dasha: opts.dasha,
   });
 
-  const refDate = opts.selectedDate ?? new Date();
+  const refDate = opts.selectedDate ?? appNow();
   const requestedSet = new Set<KundaliReportPageId>(
     opts.selectedPages && opts.selectedPages.length > 0
       ? opts.selectedPages

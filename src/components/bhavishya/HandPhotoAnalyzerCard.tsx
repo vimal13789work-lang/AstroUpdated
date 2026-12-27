@@ -913,7 +913,7 @@ export const HandPhotoAnalyzerCard: React.FC<HandPhotoAnalyzerCardProps> = ({
                       {isEn ? line.nameEn : line.nameHi}
                     </span>
                     <span className="text-xs font-mono tabular-nums font-semibold text-light-primary dark:text-dark-primary">
-                      {fmt(line.strength)}%
+                      {line.disputed ? (isEn ? 'Not settled' : 'तय नहीं') : `${fmt(line.strength)}%`}
                     </span>
                   </div>
                   <div className="w-full h-1.5 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant overflow-hidden">

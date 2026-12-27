@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import { isHidden, isSynthTabHidden } from '../../data/unverifiedFeatures';
 import { expectedSwara } from '../../lib/swara';
 import { toneFromValue } from '../../lib/softGrade';
@@ -6,7 +7,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
 import type { BhavishyaSubViewId, KundaliSubViewId } from '../../types/navigation';
 import type { PanchangData } from '../../lib/vedicPanchang';
-import { useBodyScans, useUserProfile } from '../../context/UserProfileContext';
+import { useUserProfile } from '../../context/UserProfileContext';
+import { useBodyScans } from '../../hooks/useBodyScans';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { formatDigits } from '../../lib/numeralUtils';
 import { BHAVISHYA_VIDYA_TABS } from './BhavishyaVidyaWorkspace';
@@ -219,7 +221,7 @@ export const BhavishyaMahaSynthesisView: React.FC<BhavishyaMahaSynthesisViewProp
       setJournalEntries((prev) => {
         const created: SavedDecisionJournalEntry = {
           id: `journal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          createdAtIso: toIsoDate(new Date()),
+          createdAtIso: toIsoDate(appNow()),
           targetDateIso: payload.targetDateIso || effectiveDateIso,
           sourceLabelHi: payload.sourceLabelHi,
           sourceLabelEn: payload.sourceLabelEn,

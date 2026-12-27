@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import React, { useLayoutEffect, useMemo } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useAppSettings } from '../../context/AppSettingsContext';
@@ -11,7 +12,7 @@ export function useKundaliTheme(): KundaliTheme | null {
   const { profile, kundali, dasha } = useUserProfile();
   const lord = dasha.activeMahadasha.planet.key as PlanetKey;
   return useMemo(
-    () => (profile.isDefault ? null : buildKundaliTheme(kundali, lord, new Date())),
+    () => (profile.isDefault ? null : buildKundaliTheme(kundali, lord, appNow())),
     [profile.isDefault, kundali, lord]
   );
 }

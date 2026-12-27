@@ -1,3 +1,4 @@
+import { appNow } from './cityTime';
 import { emitLocalMutation } from './syncEvents';
 
 export const STORAGE_ANUSHTHAN_PLANS_KEY = 'astropi_anushthan_plans_v1';
@@ -121,7 +122,7 @@ function diffDaysLocal(startStr: string, endStr: string): number {
 
 export function computeAnushthanMetrics(
   plan: AnushthanPlan,
-  referenceDate: Date = new Date()
+  referenceDate: Date = appNow()
 ): AnushthanMetrics {
   const todayStr = formatIsoDateLocal(referenceDate);
   const completedCount = Object.values(plan.dailyLogs).reduce((sum, n) => sum + Math.max(0, n), 0);

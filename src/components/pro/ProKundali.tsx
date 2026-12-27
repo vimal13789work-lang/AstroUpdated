@@ -1,9 +1,10 @@
+import { readGochar } from '../../lib/timeReading';
+import { appNow } from '../../lib/cityTime';
 import React, { useMemo, useState } from 'react';
 import type { CityLocation } from '../../data/indianCities';
 import { useUserProfile } from '../../context/UserProfileContext';
 import type { AppRouteState } from '../../lib/appRouter';
 import { bhaveshFal } from '../../lib/bhavesh';
-import { gocharFrom } from '../../lib/bookRules';
 import { daySkyKundali } from '../../lib/daySky';
 import { BOOK_NAME, grahaBhavaFal } from '../../lib/grahaBhava';
 import { PLANET_NAMES_EN, PLANET_NAMES_HI, RASHI_NAMES_EN, RASHI_NAMES_HI } from '../../lib/jyotishCore';
@@ -52,7 +53,7 @@ export const ProKundali: React.FC<{ date: Date; city: CityLocation; moonRashi: n
 
   const falOf = useMemo(() => new Map(grahaBhavaFal(kundali).map((f) => [f.planet, f])), [kundali]);
   const lordRow = useMemo(() => bhaveshFal(kundali)[house - 1], [kundali, house]);
-  const gochar = useMemo(() => (view === 'gochar' ? gocharFrom(moon, sky).map((r) => r.fal) : []), [view, moon, sky]);
+  const gochar = useMemo(() => (view === 'gochar' ? readGochar(moon, sky).map((r) => r.fal) : []), [view, moon, sky]);
   const houseTitle = say(`${HOUSE_WORD[house]} भाव, ${rashiName(here.rashiNumber - 1)}`, `House ${house}, ${rashiName(here.rashiNumber - 1)}`);
 
   const source = view === 'gochar' ? sky.planets : kundali.planets;
@@ -154,9 +155,9 @@ export const ProKundali: React.FC<{ date: Date; city: CityLocation; moonRashi: n
           {chart}
           {chartFirst && <WhoAmI onBirth={onAddBirth} />}
           {chartFirst && <Strength date={date} city={city} />}
-          <DashaCards now={new Date()} onOpen={openDasha} />
+          <DashaCards now={appNow()} onOpen={openDasha} />
           <BirthTimeNotice />
-          <YearBanner now={new Date()} always />
+          <YearBanner now={appNow()} always />
         </>
       )}
       {pages}

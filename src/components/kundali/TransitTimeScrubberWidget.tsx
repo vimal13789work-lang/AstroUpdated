@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import React, { useState } from 'react';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
 
@@ -24,7 +25,7 @@ export const TransitTimeScrubberWidget: React.FC<TransitTimeScrubberWidgetProps>
 
   const handleResetToday = () => {
     setDayOffset(0);
-    onSelectDate(new Date());
+    onSelectDate(appNow());
   };
 
   const currentScrubbedDate = new Date(selectedDate);

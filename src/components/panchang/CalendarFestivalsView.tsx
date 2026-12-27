@@ -1,3 +1,6 @@
+import { Why } from '../common/Why';
+import { festivalWhy } from '../../lib/why';
+import { appNow } from '../../lib/cityTime';
 import React, { useMemo, useState } from 'react';
 import {
   HINDI_MONTHS_GREGORIAN,
@@ -127,7 +130,7 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
   const [vratNotes, setVratNotes] = useState('');
   const [vratRecurrence, setVratRecurrence] = useState<CustomVratRecurrence>('monthly');
 
-  const today = useMemo(() => new Date(), []);
+  const today = useMemo(() => appNow(), []);
 
   const lunarCalendar = useMemo(
     () => generateMonthlyLunarPhaseCalendar(viewYear, viewMonth, panchang.city, today),
@@ -290,7 +293,7 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
               onClick={() => {
                 setViewYear(today.getFullYear());
                 setViewMonth(today.getMonth());
-                onSelectDate(new Date());
+                onSelectDate(appNow());
               }}
               className="px-3 min-h-[36px] rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary whitespace-nowrap transition-colors"
             >
@@ -613,6 +616,7 @@ export const CalendarFestivalsView: React.FC<CalendarFestivalsViewProps> = ({
                         {ev.descriptionHi}
                       </p>
                     )}
+                    {festivalWhy(ev.id, ev.titleHi) && <Why of={festivalWhy(ev.id, ev.titleHi)!} />}
                   </div>
 
                   <div className="flex flex-wrap sm:flex-col items-center sm:items-end gap-2 shrink-0">

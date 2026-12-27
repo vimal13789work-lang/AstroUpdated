@@ -1,3 +1,5 @@
+import { LostPointsList } from '../common/LostPointsList';
+import { Why } from '../common/Why';
 import { isHidden } from '../../data/unverifiedFeatures';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
@@ -258,6 +260,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
       {/* Score Gauge + Radar Chart (12-Col Split) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch">
         <article className="lg:col-span-6 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <LostPointsList report={milanReport} />
           <div className="flex flex-col sm:flex-row items-center gap-gutter-lg">
             <svg viewBox="0 0 140 140" className="w-36 h-36 shrink-0" role="img" aria-label="36-Guna score gauge">
               <circle
@@ -357,6 +360,7 @@ export const GunaMilanView: React.FC<GunaMilanViewProps> = ({
         </article>
       </section>
 
+      <Why of="milan" />
       {/* 8-Koota Breakdown & Parihar Table */}
       <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
         <header className="border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-sm">

@@ -1,10 +1,11 @@
+import { appNow } from '../lib/cityTime';
 import { useEffect, useState } from 'react';
 
 /** हर 20 सेकंड में, और ऐप दोबारा सामने आते ही, सही समय */
 export function useNow(): Date {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(() => appNow());
   useEffect(() => {
-    const tick = () => setNow(new Date());
+    const tick = () => setNow(appNow());
     const timer = window.setInterval(tick, 20_000);
     document.addEventListener('visibilitychange', tick);
     return () => {

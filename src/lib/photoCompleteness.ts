@@ -49,13 +49,17 @@ const PALM_PARTS: Omit<PhotoPart, 'done' | 'faint'>[] = [
 export function palmCompleteness(a?: Pick<HandPhotoAnalysisResponse, 'samples'> | null): PhotoCompleteness {
   const samples = a?.samples ?? [];
   const close = samples.filter((s) => s.close).length;
+  const again: PhotoPart = {
+    id: 'again', hi: 'दूसरी फ़ोटो से मिलान', en: 'Checked with a second photo', done: samples.length >= 2,
+    askHi: 'इसी हाथ की एक और साफ़ फ़ोटो दें। नतीजा वही बताया जाता है जो सब फ़ोटो में हो।', askEn: 'Give one more clear photo of the same hand. Only what is in every photo is reported.',
+  };
   return settle(
-    PALM_PARTS.map((p) => {
+    [...PALM_PARTS.map((p) => {
       const seen = samples.some((s) => s.clear.includes(p.id as PalmPart));
       const tries = TRIES[p.id as PalmPart];
       const faint = !seen && tries !== undefined && close >= tries;
       return { ...p, done: seen || faint, faint };
-    }),
+    }), again],
     samples.length
   );
 }

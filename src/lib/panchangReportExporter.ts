@@ -1,3 +1,4 @@
+import { appNow } from './cityTime';
 import { buildMultiPageA4Pdf } from './kundaliReportExporter';
 import { plainPanchangDay } from './plainReading';
 import { drawPlainItemGrid, type PlainReportItem } from './plainReport';
@@ -533,7 +534,7 @@ async function renderPanchangReportCanvas(
 
   ctx.textAlign = 'right';
   ctx.font = `500 17px ${FONT_MONO}`;
-  const todayStr = new Date().toLocaleDateString('hi-IN', {
+  const todayStr = appNow().toLocaleDateString('hi-IN', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',

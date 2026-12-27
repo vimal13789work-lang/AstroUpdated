@@ -22,6 +22,7 @@
  * 14. Chinese Zodiac, Chougan Cross & Vastu/Disha-Shool Direction Alignment
  */
 
+import { wallDate } from './cityTime';
 import { shastraReports } from './shastraHub';
 import type { AshtakavargaReport } from './ashtakavarga';
 import { faceSelectionFor, loadBodyScans } from './bodyScans';
@@ -35,6 +36,8 @@ import {
   getRecommendedPalmSelection,
   getRecommendedThumbPattern,
   THUMB_PATTERNS,
+  NUMBER_MATCH_WORD,
+  toneValue,
 } from './bhavishyaVidyaEngine';
 import { computeDailyRashifal } from './dailyRashifal';
 import { buildUnifiedLifeForecastReport } from './dashaGocharAshtakavargaEngine';
@@ -311,6 +314,17 @@ function formatSpanDuration(
   };
 }
 
+/** दो तारीखों के बीच का पल, शहर की घड़ी में गिनकर (बीच में घड़ी एक घंटा बदले तब भी वही) */
+function wallBetween(a: Date, b: Date, part: number): Date {
+  const serial = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds());
+  return wallDate(serial(a) + part * (serial(b) - serial(a)), 0);
+}
+/** 3 घंटे का खंड शहर की घड़ी से (2:30, 5:30, 8:30 ...), फ़ोन की घड़ी से नहीं */
+function threeHourMiddle(dt: Date): Date {
+  const block = Math.floor((dt.getHours() * 60 + dt.getMinutes() - 150) / 180);
+  return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 0, 150 + block * 180 + 90);
+}
+
 function formatLocalLabel(d: Date, isIntraday: boolean): { hi: string; en: string } {
   const day = d.getDate();
   const mon = d.getMonth() + 1;
@@ -384,11 +398,11 @@ export function evaluateAllShastrasForTimeSpan(
     sampleDates.push(
       isIntraday
         ? new Date(start.getTime() + i * slotMin * 60_000)
-        : new Date(start.getTime() + (i / (sampleCount - 1)) * (end.getTime() - start.getTime()))
+        : wallBetween(start, end, i / (sampleCount - 1))
     );
   }
 
-  const midDate = new Date((start.getTime() + end.getTime()) / 2);
+  const midDate = wallBetween(start, end, 0.5);
 
   // Sample core dynamic time-bound engines across checkpoints
   const dashaConfig = {
@@ -420,7 +434,7 @@ export function evaluateAllShastrasForTimeSpan(
   // ग्रह धीरे चलते हैं: भारी गणना हर 3 घंटे के खंड पर एक बार, समय वाली गणना हर हिस्से पर
   const skyCache = new Map<string, Pick<CheckpointCalc, 'dasha' | 'triReport' | 'degrees' | 'sky'>>();
   const skyAt = (dt: Date) => {
-    const at = isIntraday ? new Date(Math.floor(dt.getTime() / 10_800_000) * 10_800_000 + 5_400_000) : dt;
+    const at = isIntraday ? threeHourMiddle(dt) : dt;
     const key = at.toISOString();
     const known = skyCache.get(key);
     if (known) return known;
@@ -640,7 +654,7 @@ export function evaluateAllShastrasForTimeSpan(
     cpCalcs.reduce((s, c) => {
       const pyBoost = [1, 3, 5, 6, 8, 9].includes(c.personalCycle.personalYear) ? 6 : 0;
       const pmBoost = [1, 3, 5, 6, 8].includes(c.personalCycle.personalMonth) ? 5 : 0;
-      return s + clamp(Math.round(numerology.harmonyScore * 0.82) + pyBoost + pmBoost);
+      return s + clamp(Math.round(toneValue(numerology.verdict.tone) * 0.82) + pyBoost + pmBoost);
     }, 0) / cpCalcs.length
   ));
 
@@ -660,10 +674,10 @@ export function evaluateAllShastrasForTimeSpan(
     ? clamp(
         Math.round(
           // पहचान कितनी पक्की है, यह भाग्य का अंक नहीं; पैटर्न का अपना फल और यव का चिह्न गिना जाता है
-          effectiveThumbMeta.verdict.goodPct * 0.85 + (latestThumb.result.yavaStatus === 'clear' ? 90 : 70) * 0.15
+          (effectiveThumbMeta.verdict.goodPct ?? 60) * 0.85 + (latestThumb.result.yavaStatus === 'clear' ? 90 : 70) * 0.15
         )
       )
-    : clamp(effectiveThumbMeta.verdict.goodPct));
+    : clamp((effectiveThumbMeta.verdict.goodPct ?? 60)));
 
   const samudrikaScore = calibrateScore('samudrika-forehead', samudrikaUsedReal
     ? clamp(
@@ -673,7 +687,7 @@ export function evaluateAllShastrasForTimeSpan(
         )
       )
     : clamp(
-        Math.round(samudrika.verdict.goodPct)
+        Math.round(samudrika.verdict.goodPct ?? 60)
       ));
 
   const ayurVitalityScore = clamp(
@@ -916,8 +930,8 @@ export function evaluateAllShastrasForTimeSpan(
       headlineEn: `Driver ${numerology.mulank} · Personal Year ${midCalc.personalCycle.personalYear} · Month ${midCalc.personalCycle.personalMonth}`,
       detailHi: `${midCalc.personalCycle.personalYearThemeHi} ${midCalc.personalCycle.personalMonthThemeHi}`,
       detailEn: `${midCalc.personalCycle.personalYearThemeEn} ${midCalc.personalCycle.personalMonthThemeEn}`,
-      keyFactorHi: `भाग्यांक ${numerology.bhagyank} · सामंजस्य ${numerology.harmonyScore}%`,
-      keyFactorEn: `Destiny ${numerology.bhagyank} · Harmony ${numerology.harmonyScore}%`,
+      keyFactorHi: `भाग्यांक ${numerology.bhagyank}: मूलांक से ${NUMBER_MATCH_WORD[numerology.match.destiny][0]}`,
+      keyFactorEn: `Destiny ${numerology.bhagyank}: ${NUMBER_MATCH_WORD[numerology.match.destiny][1]} with the driver`,
       plainLanguageHi: `सरल अर्थ: आपकी जन्मतिथि के अंक (मूलांक ${numerology.mulank} व भाग्यांक ${numerology.bhagyank}) आज के वर्ष व महीने के अंकों के साथ ऊर्जा मिला रहे हैं—ये आपके लिए अनुकूल तारीखें तय करते हैं।`,
       plainLanguageEn: `In plain words: your core birth numbers (Driver ${numerology.mulank} & Destiny ${numerology.bhagyank}) interact with the current Personal Year/Month rhythm to spotlight favorable dates.`,
       dailyLifeActionHi: `ज़रूरी अपॉइंटमेंट, आवेदन या मीटिंग तय करते समय अपने मूलांक (${numerology.mulank}) व भाग्यांक (${numerology.bhagyank}) से जुड़ी तारीखों को प्राथमिकता दें।`,

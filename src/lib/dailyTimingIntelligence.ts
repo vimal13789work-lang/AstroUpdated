@@ -6,7 +6,7 @@
  */
 
 import { HORA_WORKS, type HoraWork } from './horaWorks';
-import { moonStrength, skyAt } from './muhuratRules';
+import { dayBala, daySky, natalMoonOf, taraNote } from './muhuratRules';
 import { dayNumberAndColor } from './bhavishyaVidyaEngine';
 import type { KundaliData } from './vedicKundali';
 import type { PanchangData, TimeWindow } from './vedicPanchang';
@@ -102,13 +102,18 @@ export function computeTarabalaAndChandrabala(
   panchang: PanchangData
 ): { tarabala: TarabalaResult; chandrabala: ChandrabalaResult } {
   const moonNatal = kundali.planets.find((p) => p.key === 'moon')!;
-  const janmaNak = Math.floor(((moonNatal.siderealLon % 360) + 360) % 360 / (360 / 27));
-  const todayNak = Math.floor(((panchang.moonLongitude % 360) + 360) % 360 / (360 / 27));
-  const nakDist = ((todayNak - janmaNak + 27) % 27) + 1;
-  const taraIdx = ((nakDist - 1) % 9) + 1;
-  const tMeta = TARABALA_TABLE[taraIdx - 1];
-
-  const moon = moonStrength(moonNatal.rashiIndex, skyAt(panchang, panchang.sunriseMinutes));
+  const natal = natalMoonOf(moonNatal.siderealLon);
+  const sky = daySky(panchang);
+  const { moon, tara } = dayBala(natal, sky);
+  const base = TARABALA_TABLE[tara.number - 1];
+  const note = taraNote(tara);
+  const tMeta = tara.relieved
+    ? {
+        ...base, hi: base.hi + note.hi, en: base.en + note.en, good: false, tone: 'neutral' as const,
+        gHi: 'यह तारा इस आवृत्ति में वर्जित नहीं है। काम रुकेगा नहीं, पर सबसे अच्छा दिन भी नहीं।',
+        gEn: 'This star is not barred in this round. Work need not stop, though it is not the best day.',
+      }
+    : base;
   const houseFromMoon = moon.house;
   const isFavorable = moon.quality === 'shubh';
   const tone: 'good' | 'caution' | 'neutral' = isFavorable ? 'good' : moon.quality === 'sanyam' ? 'caution' : 'neutral';
@@ -126,15 +131,15 @@ export function computeTarabalaAndChandrabala(
 
   return {
     tarabala: {
-      taraIndex: taraIdx,
+      taraIndex: tara.number,
       taraNameEn: tMeta.en,
       taraNameHi: tMeta.hi,
       isAuspicious: tMeta.good,
       tone: tMeta.tone,
       guidanceEn: tMeta.gEn,
       guidanceHi: tMeta.gHi,
-      janmaNakshatraIndex: janmaNak,
-      todayNakshatraIndex: todayNak,
+      janmaNakshatraIndex: natal.nakshatraIndex,
+      todayNakshatraIndex: sky.nakshatra,
     },
     chandrabala: {
       houseFromMoon,

@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import React, { Suspense, useMemo, useState } from 'react';
 import { PENDING_WORK, UNVERIFIED_FEATURES, UNVERIFIED_GROUPS, type UnverifiedFeature, type UnverifiedId } from '../../data/unverifiedFeatures';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -91,7 +92,7 @@ interface Props extends UnverifiedExtras {
 
 const noop = () => {};
 const saveToJournal = (p: JournalSavePayload) => {
-  const today = new Date();
+  const today = appNow();
   const createdAtIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   const row = { ...p, id: `journal-${Date.now()}`, createdAtIso, targetDateIso: p.targetDateIso || createdAtIso, outcome: 'pending' as const, notes: '' };
   saveDecisionJournal([row, ...loadDecisionJournal()].slice(0, 50));
@@ -221,7 +222,6 @@ const FeatureBody: React.FC<Props & { id: UnverifiedId }> = (p) => {
       return (
         <TextCards
           rows={[
-            { key: 'n', title: isEn ? 'Number match' : 'अंकों का मेल', body: `${n.harmonyScore}%` },
             { key: 'l', title: isEn ? 'Lal Kitab balance' : 'लाल किताब, नेक संतुलन', body: `${lk.nekScorePct}%` },
             { key: 'a', title: isEn ? 'Ayur Jyotish' : 'आयुर्ज्योतिष', body: isEn ? `Vata ${ay.vataScore}%, Pitta ${ay.pittaScore}%, Kapha ${ay.kaphaScore}%` : `वात ${ay.vataScore}%, पित्त ${ay.pittaScore}%, कफ ${ay.kaphaScore}%` },
           ]}
@@ -245,7 +245,7 @@ const FeatureBody: React.FC<Props & { id: UnverifiedId }> = (p) => {
         />
       );
     case 'prashna-days': {
-      const now = new Date();
+      const now = appNow();
       return (
         <TextCards
           rows={EASY_PRASHNA_TOPICS.map((x) => ({

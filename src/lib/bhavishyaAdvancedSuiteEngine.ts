@@ -10,6 +10,7 @@
  * 100% Offline, Deterministic, Commercial-Safe.
  */
 
+import { appNow } from './cityTime';
 import type { CityLocation } from '../data/indianCities';
 import { INDIAN_CITIES } from '../data/indianCities';
 import { calculateAshtakavarga, type AshtakavargaReport } from './ashtakavarga';
@@ -22,6 +23,7 @@ import type { AyurJyotishReport } from './ayurJyotishEngine';
 import {
   calculateGanitiyaNumerology,
   type NumerologyReport,
+  toneValue,
 } from './bhavishyaVidyaEngine';
 import type { CrisisResolutionReport } from './bhavishyaMultiReportEngine';
 import {
@@ -242,7 +244,7 @@ export function runHistoricalBacktestVerification(params: {
     const eventDate =
       parts.length === 3 && !parts.some(Number.isNaN)
         ? new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0)
-        : new Date();
+        : appNow();
 
     const histTransit = calculateVedicKundali({
       name: 'ऐतिहासिक गोचर',
@@ -434,7 +436,7 @@ export function evaluateTwoPersonCompatibilitySynthesis(params: {
   const mulDiff = Math.abs(numerologyA.mulank - numB.mulank);
   const numFriendly = mulDiff === 0 || [1, 2, 3, 5].includes(mulDiff);
   const numSynergyScore = clamp(
-    Math.round((numerologyA.harmonyScore + numB.harmonyScore) / 2) + (numFriendly ? 7 : -6),
+    Math.round((toneValue(numerologyA.verdict.tone) + toneValue(numB.verdict.tone)) / 2) + (numFriendly ? 7 : -6),
     42,
     95
   );

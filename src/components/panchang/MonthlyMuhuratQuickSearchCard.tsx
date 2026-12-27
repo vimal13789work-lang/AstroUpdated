@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useState } from 'react';
 import { CityLocation } from '../../data/indianCities';
@@ -75,7 +76,7 @@ export const MonthlyMuhuratQuickSearchCard: React.FC<MonthlyMuhuratQuickSearchCa
   };
 
   const resetToCurrentMonth = () => {
-    const now = new Date();
+    const now = appNow();
     setViewYear(now.getFullYear());
     setViewMonth(now.getMonth());
   };

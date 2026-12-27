@@ -292,9 +292,20 @@ export interface NumerologyReport {
   mulankProfile: NumerologyPlanetProfile;
   bhagyankProfile: NumerologyPlanetProfile;
   nameProfile: NumerologyPlanetProfile;
-  harmonyScore: number; // 0..100
+  /** कीरो के मेल: जन्म के अंक से भाग्यांक और नाम का अंक; कोई प्रतिशत नहीं */
+  match: { destiny: NumberMatch; name: NumberMatch };
   verdict: LaymanVerdictBundle;
 }
+
+/** कीरो, Book of Numbers: दो अंक मिलते हैं, नहीं मिलते, या किताब कुछ नहीं कहती */
+export type NumberMatch = 'match' | 'neutral' | 'avoid';
+export const numberMatch = (mine: number, other: number): NumberMatch =>
+  mine === other || ANK_PLANET_TABLE[mine].friendlyNumbers.includes(other) ? 'match' : ANK_PLANET_TABLE[mine].cautionNumbers.includes(other) ? 'avoid' : 'neutral';
+export const NUMBER_MATCH_WORD: Record<NumberMatch, readonly [string, string]> = {
+  match: ['मिलते हैं', 'match'], neutral: ['किताब न मना करती है, न मिलाती है', 'the book neither matches nor bars them'], avoid: ['नहीं मिलते', 'do not match'],
+};
+/** छिपे फीचर (सर्व-शास्त्र आदि) शब्द को अंक में बदलकर मिलाते हैं; यह अंक पर्दे पर नहीं आता */
+export const toneValue = (tone: LaymanVerdictBundle['tone']): number => ({ good: 78, mixed: 64, caution: 50 })[tone];
 
 export function calculateGanitiyaNumerology(
   birthDateStr: string,
@@ -326,16 +337,12 @@ export function calculateGanitiyaNumerology(
   const bhagyankProfile = ANK_PLANET_TABLE[bhagyank];
   const nameProfile = ANK_PLANET_TABLE[nameNumber];
 
-  const isFriendly = mulankProfile.friendlyNumbers.includes(bhagyank);
-  const isCaution = mulankProfile.cautionNumbers.includes(bhagyank);
-  const nameFriendly = mulankProfile.friendlyNumbers.includes(nameNumber);
-  const harmonyScore = Math.min(
-    96,
-    Math.max(48, 68 + (isFriendly ? 18 : isCaution ? -12 : 6) + (nameFriendly ? 10 : 0))
-  );
+  const match = { destiny: numberMatch(mulank, bhagyank), name: numberMatch(mulank, nameNumber) };
+  const isFriendly = match.destiny === 'match';
+  const isCaution = match.destiny === 'avoid';
 
   const tone: LaymanVerdictBundle['tone'] =
-    harmonyScore >= 78 ? 'good' : harmonyScore <= 60 ? 'caution' : 'mixed';
+    match.destiny === 'match' && match.name === 'match' ? 'good' : match.destiny === 'avoid' || match.name === 'avoid' ? 'caution' : 'mixed';
 
   const verdict: LaymanVerdictBundle = {
     titleHi: `मूलांक ${mulank} (${mulankProfile.planetHi}) व भाग्यांक ${bhagyank} (${bhagyankProfile.planetHi}) का जीवन-योग`,
@@ -343,7 +350,6 @@ export function calculateGanitiyaNumerology(
     subtitleHi: `नामांक ${nameNumber} (${nameProfile.planetHi})`,
     subtitleEn: `Name No. ${nameNumber} (${nameProfile.planetEn})`,
     tone,
-    goodPct: harmonyScore,
     lifeStoryHi: `मूलांक ${mulank}: ${mulankProfile.coreTraitHi} ${isFriendly ? `भाग्यांक ${bhagyank} इससे मेल खाता है।` : isCaution ? `भाग्यांक ${bhagyank} इससे मेल नहीं खाता।` : `भाग्यांक ${bhagyank} से न ख़ास मेल है, न विरोध।`}`,
     lifeStoryEn: `Birth number ${mulank}: ${mulankProfile.coreTraitEn} ${isFriendly ? `Destiny number ${bhagyank} is in harmony with it.` : isCaution ? `Destiny number ${bhagyank} is not in harmony with it.` : `Destiny number ${bhagyank} is neither in harmony nor against it.`}`,
     goodHi: `${mulankProfile.goodHi} साथ ही भाग्यांक ${bhagyank} से: ${bhagyankProfile.goodHi}`,
@@ -362,9 +368,6 @@ export function calculateGanitiyaNumerology(
     precautionEn: mulankProfile.cautionNumbers.length
       ? `Avoid a house number or name number of ${mulankProfile.cautionNumbers.join(', ')}.`
       : 'No number is ruled out for your birth number.',
-    calculationReasonHi: `मूलांक ${mulank} (${mulankProfile.planetHi}) व भाग्यांक ${bhagyank} (${bhagyankProfile.planetHi}): आधार मान 68% + ${isFriendly ? 'मित्र ग्रह योग (+18%)' : isCaution ? 'विरोधी ऊर्जा समायोजन (-12%)' : 'सम ग्रह (+6%)'} + ${nameFriendly ? 'नामांक मित्रता (+10%)' : 'नामांक तटस्थ (+0%)'} = ${harmonyScore}%`,
-    calculationReasonEn: `Driver ${mulank} (${mulankProfile.planetEn}) & Destiny ${bhagyank} (${bhagyankProfile.planetEn}): Base 68% + ${isFriendly ? 'Planetary friendship (+18%)' : isCaution ? 'Opposing energy adjust (-12%)' : 'Neutral (+6%)'} + ${nameFriendly ? 'Name harmony (+10%)' : 'Neutral (+0%)'} = ${harmonyScore}%`,
-    calculationFormula: `68 + ${isFriendly ? 18 : isCaution ? -12 : 6} + ${nameFriendly ? 10 : 0} = ${harmonyScore}%`,
   };
 
   return {
@@ -377,7 +380,7 @@ export function calculateGanitiyaNumerology(
     mulankProfile,
     bhagyankProfile,
     nameProfile,
-    harmonyScore,
+    match,
     verdict,
   };
 }
@@ -576,7 +579,6 @@ export interface DetailedNameAnalysis {
   personalityNumber: number;
   harmonyWithMulank: 'best' | 'friendly' | 'neutral' | 'caution';
   harmonyWithBhagyank: 'best' | 'friendly' | 'neutral' | 'caution';
-  compatibilityScore: number;
   calculationReasonHi?: string;
   calculationReasonEn?: string;
   calculationFormula?: string;
@@ -674,17 +676,6 @@ function calculateDetailedNameAnalysisCore(
           ? 'caution'
           : 'neutral';
 
-  let score = 70;
-  if (harmonyWithMulank === 'best') score += 15;
-  else if (harmonyWithMulank === 'friendly') score += 10;
-  else if (harmonyWithMulank === 'caution') score -= 14;
-
-  if (harmonyWithBhagyank === 'best') score += 15;
-  else if (harmonyWithBhagyank === 'friendly') score += 10;
-  else if (harmonyWithBhagyank === 'caution') score -= 14;
-
-  if (isMaster) score += 5;
-  const compatibilityScore = Math.max(45, Math.min(98, score));
 
   const summaryHi = `${cleanName || 'साधक'} का नामांक ${singleNumber} (संयुक्त योग ${totalCompound}) स्वामी ${ANK_PLANET_TABLE[singleNumber].planetHi} से संचालित है। हृदयांक ${soulUrgeNumber} व व्यक्तित्व अंक ${personalityNumber} है।`;
   const summaryEn = `Name ${cleanName || 'Seeker'} vibrates to Expression Number ${singleNumber} (Compound ${totalCompound}) governed by ${ANK_PLANET_TABLE[singleNumber].planetEn}, with Soul Urge ${soulUrgeNumber} and Personality ${personalityNumber}.`;
@@ -707,10 +698,6 @@ function calculateDetailedNameAnalysisCore(
     personalityNumber,
     harmonyWithMulank,
     harmonyWithBhagyank,
-    compatibilityScore,
-    calculationReasonHi: `नामांक ${singleNumber} (${ANK_PLANET_TABLE[singleNumber].planetHi}): आधार मान 70% + मूलांक मेल (${harmonyWithMulank === 'best' ? '+15%' : harmonyWithMulank === 'friendly' ? '+10%' : harmonyWithMulank === 'caution' ? '-14%' : '+0%'}) + भाग्यांक मेल (${harmonyWithBhagyank === 'best' ? '+15%' : harmonyWithBhagyank === 'friendly' ? '+10%' : harmonyWithBhagyank === 'caution' ? '-14%' : '+0%'})${isMaster ? ' + मास्टर अंक (+5%)' : ''} = ${compatibilityScore}% अनुकूलता`,
-    calculationReasonEn: `Name Expression ${singleNumber} (${ANK_PLANET_TABLE[singleNumber].planetEn}): Base 70% + Driver fit (${harmonyWithMulank === 'best' ? '+15%' : harmonyWithMulank === 'friendly' ? '+10%' : harmonyWithMulank === 'caution' ? '-14%' : '+0%'}) + Destiny fit (${harmonyWithBhagyank === 'best' ? '+15%' : harmonyWithBhagyank === 'friendly' ? '+10%' : harmonyWithBhagyank === 'caution' ? '-14%' : '+0%'})${isMaster ? ' + Master No (+5%)' : ''} = ${compatibilityScore}%`,
-    calculationFormula: `70 + ${harmonyWithMulank === 'best' ? 15 : harmonyWithMulank === 'friendly' ? 10 : harmonyWithMulank === 'caution' ? -14 : 0} + ${harmonyWithBhagyank === 'best' ? 15 : harmonyWithBhagyank === 'friendly' ? 10 : harmonyWithBhagyank === 'caution' ? -14 : 0}${isMaster ? ' + 5' : ''} = ${compatibilityScore}%`,
     summaryHi,
     summaryEn,
   };
@@ -1002,7 +989,6 @@ export interface VibrationCheckResult {
   planetHi: string;
   planetEn: string;
   compatibility: 'best' | 'friendly' | 'neutral' | 'caution';
-  compatibilityPct: number;
   calculationReasonHi?: string;
   calculationReasonEn?: string;
   calculationFormula?: string;
@@ -1040,20 +1026,15 @@ function checkVibrationCompatibilityCore(
   const cautionWithBhagyank = bhagyankProf.cautionNumbers.includes(reduced);
 
   let compatibility: VibrationCheckResult['compatibility'] = 'neutral';
-  let pct = 70;
 
   if (reduced === mulank || reduced === bhagyank) {
     compatibility = 'best';
-    pct = 95;
   } else if (friendlyWithMulank && friendlyWithBhagyank) {
     compatibility = 'best';
-    pct = 92;
   } else if (friendlyWithMulank || friendlyWithBhagyank) {
     compatibility = 'friendly';
-    pct = 82;
   } else if (cautionWithMulank || cautionWithBhagyank) {
     compatibility = 'caution';
-    pct = 52;
   }
 
   const verdictHi =
@@ -1081,26 +1062,24 @@ function checkVibrationCompatibilityCore(
     planetHi: prof.planetHi,
     planetEn: prof.planetEn,
     compatibility,
-    compatibilityPct: pct,
     calculationReasonHi: `अंक योग ${sum} → मूलांक ${reduced} (${prof.planetHi}): ${
       compatibility === 'best'
-        ? `साधक के मूलांक ${mulank} / भाग्यांक ${bhagyank} से सीधा तालमेल (सर्वोत्तम श्रेणी 92-95%)`
+        ? `साधक के मूलांक ${mulank} / भाग्यांक ${bhagyank} से सीधा तालमेल`
         : compatibility === 'friendly'
-          ? `मूलांक/भाग्यांक के मित्र ग्रह के कंपन में अनुकूल योग (82%)`
+          ? `मूलांक/भाग्यांक के मित्र ग्रह के कंपन में अनुकूल योग`
           : compatibility === 'caution'
-            ? `मूलांक/भाग्यांक के विरोधी ग्रह का कंपन (-18% कटौती → 52%)`
-            : `सम ग्रह कंपन (70% आधार मान)`
+            ? `मूलांक/भाग्यांक के विरोधी ग्रह का कंपन`
+            : `सम ग्रह कंपन`
     }`,
     calculationReasonEn: `Digit Sum ${sum} → Root ${reduced} (${prof.planetEn}): ${
       compatibility === 'best'
-        ? `Direct match or dual ally with Driver ${mulank} / Destiny ${bhagyank} (Top tier 92-95%)`
+        ? `Direct match or dual ally with Driver ${mulank} / Destiny ${bhagyank}`
         : compatibility === 'friendly'
-          ? `Harmonizes with birth numbers through friendly planetary resonance (82%)`
+          ? `Harmonizes with birth numbers through friendly planetary resonance`
           : compatibility === 'caution'
-            ? `Contrasting planetary vibration creates energetic friction (-18% adjustment → 52%)`
-            : `Neutral baseline resonance (70%)`
+            ? `Contrasting planetary vibration creates energetic friction`
+            : `Neutral baseline resonance`
     }`,
-    calculationFormula: `योग ${sum} → एकल अंक ${reduced} (${prof.planetHi}) → अनुकूलता ${pct}%`,
     verdictHi,
     verdictEn,
   };
@@ -1125,7 +1104,8 @@ export interface NandiNadiKandam {
   predictionEn: string;
   remedyHi: string;
   remedyEn: string;
-  strengthPct: number;
+  /** जीव और शरीर ग्रह की ताकत, शब्दों में; किताब में अंक नहीं हैं */
+  strength: 'strong' | 'middling' | 'weak';
 }
 
 export interface NandiNadiReport {
@@ -1189,13 +1169,7 @@ function buildNandiNadiReportCore(kundali: KundaliData): NandiNadiReport {
   const moon = getP('moon');
   const mars = getP('mars');
 
-  const trineMatches = (a: KundaliPlanetPosition, b: KundaliPlanetPosition): boolean => {
-    const diff = ((b.rashiIndex - a.rashiIndex) % 12 + 12) % 12;
-    return diff === 0 || diff === 4 || diff === 8 || diff === 6 || diff === 1 || diff === 11;
-  };
 
-  // सिर्फ़ ऐप के अपने अंक के लिए; पढ़ने का नतीजा नीचे कारकों से बनता है
-  const linkCount = [[jupiter, saturn], [jupiter, mercury], [venus, mars], [sun, jupiter]].filter(([a, b]) => trineMatches(a, b)).length;
 
   /**
    * आर. जी. राव, भृगु नंदी नाड़ी, भूमिका पृ. iii-iv: विषय का कारक ग्रह लो; उसकी राशि, साथ के ग्रह,
@@ -1245,7 +1219,7 @@ function buildNandiNadiReportCore(kundali: KundaliData): NandiNadiReport {
       predictionEn: `The house lord is ${NADI_EN[lord.key]}, in Nakshatra ${lord.nakshatraIndex + 1}. So the Jeeva of this house is ${NADI_EN[jeeva.key]} (${forceEn(force(jeeva))}) and its Shareera is ${NADI_EN[shareera.key]} (${forceEn(force(shareera))}). Results of this topic mostly show in the ${NADI_EN[jeeva.key]} dasha.`,
       remedyHi: `${jeeva.nameHi} से जुड़ा कोई नेक काम नियम से करें।`,
       remedyEn: `Do one good deed linked with ${NADI_EN[jeeva.key]} regularly.`,
-      strengthPct: total > 0 ? 80 : total < 0 ? 45 : 62,
+      strength: total > 0 ? 'strong' : total < 0 ? 'weak' : 'middling',
     };
   });
 
@@ -1254,8 +1228,7 @@ function buildNandiNadiReportCore(kundali: KundaliData): NandiNadiReport {
     titleEn: 'Nandi Nadi: from the karaka planets',
     subtitleHi: `जीव कारक: गुरु (${jupiter.rashiNameHi}, भाव ${jupiter.house}) · कर्म कारक: शनि (${saturn.rashiNameHi}, भाव ${saturn.house})`,
     subtitleEn: `Jeeva Karaka: Jupiter (H${jupiter.house}) · Karma Karaka: Saturn (H${saturn.house})`,
-    tone: linkCount >= 2 ? 'good' : 'mixed',
-    goodPct: Math.min(92, 68 + linkCount * 8),
+    tone: 'mixed',
     lifeStoryHi: `दक्षिण भारतीय नंदी नाड़ी परंपरा में व्यक्ति (जीव) को गुरु से और कर्म को शनि से देखा जाता है। आपकी कुंडली में गुरु ${jupiter.rashiNameHi} राशि (भाव ${jupiter.house}) में और शनि ${saturn.rashiNameHi} राशि (भाव ${saturn.house}) में होकर यह बताते हैं कि आपका वास्तविक भाग्योदय ईमानदार कर्म, सेवा और गुरुजनों के सम्मान से जुड़ा है।`,
     lifeStoryEn: `In South Indian Nandi Nadi, Jupiter signifies the living soul (Jeeva) and Saturn signifies livelihood (Karma). With Jupiter in House ${jupiter.house} and Saturn in House ${saturn.house}, your destiny blossoms through steady craft, ethical choices, and honoring elders/mentors.`,
     goodHi: 'नीचे हर विषय के साथ उसका कारक ग्रह और उससे जुड़े ग्रह दिए हैं।',
@@ -1268,9 +1241,8 @@ function buildNandiNadiReportCore(kundali: KundaliData): NandiNadiReport {
     lalKitabAnalysisEn: '',
     lalKitabRemedyHi: '',
     lalKitabRemedyEn: '',
-    calculationReasonHi: 'पढ़ने की रीति: आर. जी. राव, भृगु नंदी नाड़ी। अंक ऐप का अपना है, किताब में नहीं।',
-    calculationReasonEn: 'Method: R. G. Rao, Bhrigu Nandi Nadi. The score is the app’s own and is not in the book.',
-    calculationFormula: `68 + (${linkCount} × 8) = ${Math.min(92, 68 + linkCount * 8)}%`,
+    calculationReasonHi: 'पढ़ने की रीति: आर. जी. राव, भृगु नंदी नाड़ी।',
+    calculationReasonEn: 'Method: R. G. Rao, Bhrigu Nandi Nadi.',
   };
 
   return {

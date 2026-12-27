@@ -1458,3 +1458,61 @@ export function evaluateImageElementQuality(
   return evaluatePreScanImageQuality(data, w, h, mode);
 }
 
+
+/* ---- फ़ोटो पढ़ने लायक है या नहीं ---- */
+
+/** 0 = साफ़, 1 = बहुत धुंधली। फ़ोटो को और धुंधला करने पर जितना कम फ़र्क पड़े, वह पहले से उतनी धुंधली है (Crété 2007) */
+export function blurAmount(rgba: ArrayLike<number>, w: number, h: number): number {
+  const g = new Float32Array(w * h);
+  for (let i = 0; i < g.length; i++) g[i] = 0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2];
+  const along = (stride: number, lines: number, step: number, len: number) => {
+    let total = 0;
+    let lost = 0;
+    const row = new Float32Array(len);
+    const soft = new Float32Array(len);
+    for (let l = 0; l < lines; l++) {
+      for (let i = 0; i < len; i++) row[i] = g[l * step + i * stride];
+      for (let i = 0; i < len; i++) {
+        let sum = 0;
+        for (let k = -4; k <= 4; k++) sum += row[Math.min(len - 1, Math.max(0, i + k))];
+        soft[i] = sum / 9;
+      }
+      for (let i = 1; i < len; i++) {
+        const d = Math.abs(row[i] - row[i - 1]);
+        total += d;
+        lost += Math.max(0, d - Math.abs(soft[i] - soft[i - 1]));
+      }
+    }
+    return total > 0 ? (total - lost) / total : 1;
+  };
+  return Math.max(along(1, h, w, w), along(w, w, 1, h));
+}
+
+export type PhotoFault = 'blurry' | 'dark' | 'bright';
+/** 11 आम तस्वीरों पर नापा: साफ़ 0.17-0.38, हल्की धुंधली 0.24-0.46, ज़्यादा धुंधली 0.43-0.74। शक का फ़ायदा फ़ोटो को। */
+const BLUR_LIMIT = 0.5;
+export function photoFault(rgba: ArrayLike<number>, w: number, h: number): PhotoFault | null {
+  let luma = 0;
+  for (let i = 0; i < w * h; i++) luma += 0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2];
+  luma /= Math.max(1, w * h);
+  if (luma < 36) return 'dark';
+  if (luma > 240) return 'bright';
+  return blurAmount(rgba, w, h) > BLUR_LIMIT ? 'blurry' : null;
+}
+export function imageFault(img: HTMLImageElement): PhotoFault | null {
+  if (typeof document === 'undefined') return null;
+  const [nw, nh] = [img.naturalWidth || img.width, img.naturalHeight || img.height];
+  const scale = Math.min(1, 480 / Math.max(nw, nh, 1));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(32, Math.round(nw * scale));
+  canvas.height = Math.max(32, Math.round(nh * scale));
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return photoFault(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+}
+export const FAULT_TEXT: Record<PhotoFault, readonly [string, string]> = {
+  blurry: ['फ़ोटो धुंधली है, इसलिए इससे कोई नतीजा नहीं निकाला। हाथ और फ़ोन स्थिर रखकर दोबारा लें।', 'The photo is blurry, so no result was made from it. Keep still and take it again.'],
+  dark: ['फ़ोटो में बहुत अँधेरा है, इसलिए इससे कोई नतीजा नहीं निकाला। उजाले में दोबारा लें।', 'The photo is too dark, so no result was made from it. Take it again in good light.'],
+  bright: ['फ़ोटो में बहुत तेज़ रोशनी है, इसलिए इससे कोई नतीजा नहीं निकाला। सीधी रोशनी से हटकर दोबारा लें।', 'The photo is too bright, so no result was made from it. Take it again away from direct light.'],
+};

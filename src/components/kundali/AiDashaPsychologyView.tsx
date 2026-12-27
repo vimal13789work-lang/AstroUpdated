@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import { PlainMeaning } from '../common/PlainMeaning';
 import { buildComprehensiveDashaAnalysis } from '../../lib/vedicDashaPsychology';
 import React, { useMemo, useState } from 'react';
@@ -34,7 +35,7 @@ export const AiDashaPsychologyView: React.FC = () => {
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 15000);
     const weekdaysHi = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'];
-    const todayWeekdayHi = weekdaysHi[new Date().getDay()] ?? 'रविवार';
+    const todayWeekdayHi = weekdaysHi[appNow().getDay()] ?? 'रविवार';
     try {
       const response = await fetch('/api/vedic-insights', {
         method: 'POST',
@@ -42,7 +43,7 @@ export const AiDashaPsychologyView: React.FC = () => {
         signal: controller.signal,
         body: JSON.stringify({
           focus: 'tithi',
-          dateStrHi: new Date().toLocaleDateString('hi-IN'),
+          dateStrHi: appNow().toLocaleDateString('hi-IN'),
           weekdayHi: todayWeekdayHi,
           tithiName: `महादशा: ${activeMahadasha.planet.nameHi}, अंतर्दशा: ${activeAntardasha.planet.nameHi}`,
           nakshatraName: `${kundali.lagnaRashiNameHi} लग्न`,

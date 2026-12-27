@@ -1,4 +1,4 @@
-import { cityAtLocal } from './cityTime';
+import { cityAtLocal, appNow } from './cityTime';
 import { attachTransitMapPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
@@ -367,7 +367,7 @@ function buildCosmicTransitMapDataCore(params: {
       ? `Moon Lagna (${anchorRashiEn})`
       : `Birth Lagna (${anchorRashiEn})`;
 
-  const todayKey = toDateKey(new Date());
+  const todayKey = toDateKey(appNow());
   const selectedKey = toDateKey(selectedDate);
   const startOffset = windowMode === 'centered30' ? -Math.floor(dayCount / 2) : 0;
 

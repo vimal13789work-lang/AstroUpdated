@@ -1,7 +1,9 @@
+import { Why } from '../common/Why';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { AppLanguageMode } from '../../lib/i18n';
 import type { KundaliSubViewId } from '../../types/navigation';
-import { useBodyScans, useOnChartChange, useUserProfile } from '../../context/UserProfileContext';
+import { useOnChartChange, useUserProfile } from '../../context/UserProfileContext';
+import { useBodyScans } from '../../hooks/useBodyScans';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { formatDigits } from '../../lib/numeralUtils';
 import {
@@ -455,7 +457,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
     const jn = nakshatraKpReport.janmaNakshatra;
     return (
       <div className="flex flex-col gap-5">
-        <BirthTimeNotice />
+        <BirthTimeNotice kind="kp" />
         <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
             <div className="flex flex-col gap-1 max-w-3xl">
@@ -518,6 +520,7 @@ export const BodyAndSignReadingView: React.FC<BodyAndSignProps> = ({
               </tbody>
             </table>
           </div>
+          <Why of="kp" chart={isEn ? `Moon star ${jn.en}, star lord ${jn.starLordEn}.` : `चन्द्र नक्षत्र ${jn.hi}, नक्षत्र स्वामी ${jn.starLordHi}।`} />
         </section>
 
         <LaymanAnalysisVerdictStrip

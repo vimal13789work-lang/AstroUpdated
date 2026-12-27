@@ -291,3 +291,12 @@ export function getPersonalLagnaVastuDirection(rashiIndex: number): VastuDirecti
   };
   return map[rashiIndex % 12] ?? 'NE';
 }
+
+/** इस दिशा की बातें किस श्लोक से हैं: कमरे और कुआँ अलग श्लोकों में हैं */
+export function vastuVerse(id: VastuDirectionId, isEn: boolean): string {
+  const rooms = isEn ? 'Rooms: Brihad Vastumala 150-155, Vastu Saukhya 274-280, Vishwakarma Prakash 2.94-98.' : 'कमरे: बृहद्वास्तुमाला 150-155, वास्तुसौख्य 274-280, विश्वकर्मप्रकाश 2.94-98।';
+  const well = isEn ? ' Well: Brihad Vastumala 115 (a verse of Muhurta Chintamani).' : ' कुआँ: बृहद्वास्तुमाला 115 (मुहूर्त चिन्तामणि का श्लोक)।';
+  const sleep = isEn ? ' Sleeping: Vishwakarma Prakash.' : ' सोने की दिशा: विश्वकर्मप्रकाश।';
+  if (id === 'NE') return rooms;
+  return rooms + (id === 'W' || id === 'N' ? sleep : '') + (id === 'W' ? '' : well);
+}

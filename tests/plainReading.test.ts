@@ -450,7 +450,7 @@ test('A real palm or thumb scan is a separate opinion of one person, and a guess
   try {
     const line = (key: string, strength: number) => ({ key, nameHi: key, nameEn: key, appearance: '', strength, interpretation: '' });
     const all = ['life', 'head', 'heart', 'fate', 'sun', 'thumb', 'fingers'];
-    const palm = (s: number, clear = all) => ({ isValidHand: true, majorLines: ['life', 'head', 'heart', 'fate', 'sun'].map((k) => line(k, s)), lineMappings: {}, samples: [{ clear }] });
+    const palm = (s: number, clear = all) => ({ isValidHand: true, majorLines: ['life', 'head', 'heart', 'fate', 'sun'].map((k) => line(k, s)), lineMappings: {}, samples: [{ clear }, { clear }] });
     const base = { createdAt: '', handNote: 'auto', languageMode: 'hi', thumbnailDataUrl: '' };
     store.set('surya_panchang_active_family_id_v1', 'a');
     store.set('surya_panchang_family_profiles_v1', JSON.stringify([{ id: 'a', relationHi: 'स्वयं' }, { id: 'b' }]));

@@ -5,6 +5,7 @@
  * टेक्निकल सबूत (evidence) और आसान मतलब (plain), दोनों साथ। कोई भी इंजन
  * बदलेगा तो यहाँ का अंक, नतीजा और मतलब अपने-आप बदलेगा।
  */
+import { timeEffect, type TimeTrust } from './birthTimeTrust';
 import type { AshtakavargaReport } from './ashtakavarga';
 import type { KundaliData, KundaliDoshReport, PlanetKey } from './vedicKundali';
 import { areaDasha, areaHouse, areaLord, areaTransit } from './areaEvidence';
@@ -162,6 +163,9 @@ const OVERALL_TODO: Record<PlainTone, readonly [string, string]> = {
   care: ['अभी बड़े बदलाव टालें और रोज़ के काम ठीक से पूरे करें।', 'Postpone big changes and do daily work well.'],
 };
 
+/** ये सबूत लग्न से गिने भावों पर टिके हैं */
+const LAGNA_EVIDENCE: ReadonlySet<string> = new Set(['base', 'lord', 'house', 'dasha', 'transit', 'gochar']);
+
 export function buildCombinedVerdict(params: {
   kundali: KundaliData;
   transitKundali: KundaliData;
@@ -172,12 +176,19 @@ export function buildCombinedVerdict(params: {
   date: Date;
   /** हथेली, अंगूठे और चेहरे के असली स्कैन */
   bodyScans?: BodyScans;
+  /** जन्म समय कितना पक्का है (प्रोफ़ाइल से) */
+  timeTrust?: TimeTrust | null;
 }): CombinedVerdict {
   const scans = params.bodyScans ?? {};
   const { kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, date } = params;
   const reports = shastraReports(kundali, ashtakavargaReport, date);
   const power = reports.power();
   const timeSensitivity = evaluateTimeSensitivityBand(kundali);
+  // लग्न बदल सकता हो तो भाव वाले सबूत हल्के, नवांश बदल सकता हो तो वर्ग कुंडली हल्की; चन्द्र से दिखने वाली बातें पूरी
+  const time = timeEffect(kundali, params.timeTrust);
+  const loose = params.timeTrust === 'rough' ? 0.5 : 0.7;
+  const doubt = (id: string): number =>
+    id === 'chart' ? (time.navamshaMayChange ? loose : 1) : time.lagnaMayChange && LAGNA_EVIDENCE.has(id) ? loose : 1;
   // चल रही दशा का आम असर वही इंजन बताता है जो दशा वाले पेज पर है; हर हिस्से का अपना असर areaDasha जोड़ता है
   const dashaTone = buildComprehensiveDashaAnalysis(dasha, kundali).plain?.tone ?? 'mixed';
   const vargaBalance = (v: ReturnType<typeof computeVargaChart>) =>
@@ -226,7 +237,7 @@ export function buildCombinedVerdict(params: {
 
     // नतीजा सिर्फ़ पाराशरी सबूतों से; जन्म समय कच्चा हो तो वर्ग कुंडली कम गिनी जाती है
     const weights = evidence.map((e) =>
-      getCalibratedShastraWeight(e.id === 'chart' ? 'varga' : e.id, e.weight, { timeConfidenceLevel: timeSensitivity.confidenceLevel })
+      doubt(e.id) * getCalibratedShastraWeight(e.id === 'chart' ? 'varga' : e.id, e.weight, { timeConfidenceLevel: timeSensitivity.confidenceLevel })
     );
     const total = weights.reduce((a, w) => a + w, 0) || 1;
     const score = Math.round((evidence.reduce((a, e, idx) => a + weights[idx] * evidenceValue(e), 0) / total) * 100);
@@ -285,7 +296,7 @@ export function buildCombinedVerdict(params: {
     areas,
     body: buildBodyChart(kundali, scans),
     conflictNarrative: overallConflict,
-    timeConfidenceLevel: timeSensitivity.confidenceLevel,
+    timeConfidenceLevel: time.lagnaMayChange ? 'low' : time.navamshaMayChange && timeSensitivity.confidenceLevel === 'high' ? 'moderate' : timeSensitivity.confidenceLevel,
     plain: {
       tone,
       meaningHi: `सब कुछ मिलाकर आपका अभी का समय ${WORD[tone][0]} है।`,

@@ -19,7 +19,7 @@ import type { VimshottariResult } from './vimshottariDasha';
 import { plainPanchangDay } from './plainReading';
 import { calculateKundaliGrahaPowerReport } from './grahaPowerAndDominance';
 import { calculateVarshaphal } from './varshaphalAndPrashna';
-import { calculateChineseAstrology, calculateGanitiyaNumerology, buildNandiNadiReport } from './bhavishyaVidyaEngine';
+import { NUMBER_MATCH_WORD, toneValue, calculateChineseAstrology, calculateGanitiyaNumerology, buildNandiNadiReport } from './bhavishyaVidyaEngine';
 import { calculateKPAstrology, getExactKPSubLords } from './kpAstrologyEngine';
 import { buildLalKitabDeepSuite } from './lalKitabDeepEngine';
 import { calculateJaiminiProfile, type JaiminiKarakaItem } from './kundaliDeepSuiteEngine';
@@ -215,19 +215,19 @@ export const SHASTRAS: ShastraDef[] = [
     id: 'nadi', nameHi: 'नंदी नाड़ी', nameEn: 'Nandi Nadi', basis: 'birth', path: '/bhavishya/nandi-nadi',
     read: (_c, r) => {
       const n = r.nadi();
-      const k = [...n.kandams].sort((a, b) => b.strengthPct - a.strengthPct)[0];
+      const k = n.kandams.find((x) => x.strength === 'strong') ?? n.kandams[0];
       return { technicalHi: `${n.keyCombinations[0].pairHi}; ${n.keyCombinations[1].pairHi}`, technicalEn: `${n.keyCombinations[0].pairEn}; ${n.keyCombinations[1].pairEn}`, plain: k.plain! };
     },
-    // भाव वाले प्रतिशत ऐप के अपने हैं, इसलिए मिले-जुले नतीजे में सबूत नहीं बनते
+    // किताब अंक नहीं देती, सिर्फ़ संकेत; इसलिए मिले-जुले नतीजे में सबूत नहीं बनती
   },
   {
     id: 'numerology', nameHi: 'अंक विद्या', nameEn: 'Numerology', basis: 'birth', path: '/bhavishya/ganitiya-ank',
     read: (_c, r) => {
       const a = r.numerology();
-      const tone = band(a.harmonyScore, 78, 61);
+      const tone = a.verdict.tone === 'caution' ? 'care' : a.verdict.tone;
       return {
-        technicalHi: `मूलांक ${a.mulank}, भाग्यांक ${a.bhagyank}, नामांक ${a.nameNumber}${WORDS ? '' : `, मेल ${a.harmonyScore}%`}`,
-        technicalEn: `Driver ${a.mulank}, destiny ${a.bhagyank}, name ${a.nameNumber}${WORDS ? '' : `, harmony ${a.harmonyScore}%`}`,
+        technicalHi: `मूलांक ${a.mulank}, भाग्यांक ${a.bhagyank}, नामांक ${a.nameNumber}`,
+        technicalEn: `Driver ${a.mulank}, destiny ${a.bhagyank}, name ${a.nameNumber}`,
         plain: say(tone,
           [`आपकी जन्म तारीख और नाम के अंक आपस में ${tone === 'good' ? 'अच्छे मिलते हैं' : tone === 'mixed' ? 'ठीक-ठाक मिलते हैं' : 'कम मिलते हैं'}।`, '', 'कीरो ज़रूरी काम अपने जन्म अंक वाली तारीख पर रखने को कहते हैं।'],
           [`Your birth and name numbers ${tone === 'good' ? 'match well' : tone === 'mixed' ? 'match fairly' : 'match little'}.`, '', 'Cheiro advises keeping key work on dates of your birth number.']),
@@ -235,7 +235,7 @@ export const SHASTRAS: ShastraDef[] = [
     },
     evidence: (_a, _c, r) => {
       const a = r.numerology();
-      return [ev('numerology', ['अंक ज्योतिष', 'Numerology'], [`मूलांक ${a.mulank}, भाग्यांक ${a.bhagyank}, मेल ${a.harmonyScore}%`, `Driver ${a.mulank}, destiny ${a.bhagyank}, harmony ${a.harmonyScore}%`], soft(a.harmonyScore, 78, 61), 0.5)];
+      return [ev('numerology', ['अंक ज्योतिष', 'Numerology'], [`मूलांक ${a.mulank}, भाग्यांक ${a.bhagyank}: ${NUMBER_MATCH_WORD[a.match.destiny][0]}`, `Driver ${a.mulank}, destiny ${a.bhagyank}: ${NUMBER_MATCH_WORD[a.match.destiny][1]}`], soft(toneValue(a.verdict.tone), 78, 61), 0.5)];
     },
   },
   {

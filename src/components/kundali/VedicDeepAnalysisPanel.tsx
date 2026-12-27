@@ -1,3 +1,4 @@
+import { gocharIsGood } from '../../lib/timeReading';
 import { plainShareLines } from '../../lib/plainReading';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
@@ -25,17 +26,6 @@ const TABS: { id: DeepTabId; labelHi: string; icon: string }[] = [
   { id: 'remedies', labelHi: 'उपाय व प्रमाण', icon: 'spa' },
 ];
 
-const GOCHAR_BENEFIC_HOUSES: Record<PlanetKey, number[]> = {
-  sun: [3, 6, 10, 11],
-  moon: [1, 3, 6, 7, 10, 11],
-  mars: [3, 6, 11],
-  mercury: [2, 4, 6, 8, 10, 11],
-  jupiter: [2, 5, 7, 9, 11],
-  venus: [1, 2, 3, 4, 5, 8, 9, 11, 12],
-  saturn: [3, 6, 11],
-  rahu: [3, 6, 11],
-  ketu: [3, 6, 11],
-};
 
 function houseDiff(fromRashi: number, toRashi: number): number {
   return ((toRashi - fromRashi + 12) % 12) + 1;
@@ -81,7 +71,7 @@ export const VedicDeepAnalysisPanel: React.FC<VedicDeepAnalysisPanelProps> = ({
       const tr = transitKundali.planets.find((p) => p.key === key) ?? transitKundali.planets[0];
       const fromMoon = houseDiff(natalMoon.rashiIndex, tr.rashiIndex);
       const fromLagna = houseDiff(kundali.lagnaRashiIndex, tr.rashiIndex);
-      const isBenefic = GOCHAR_BENEFIC_HOUSES[key].includes(fromMoon);
+      const isBenefic = gocharIsGood(key, fromMoon);
       const isBalanced = !isBenefic && [1, 4, 5, 7, 9, 10].includes(fromMoon);
       const tone = isBenefic ? 'positive' : isBalanced ? 'balanced' : 'caution';
       const toneLabelHi = isBenefic ? 'शुभ संचरण' : isBalanced ? 'सम प्रभाव' : 'सजग अवधि';

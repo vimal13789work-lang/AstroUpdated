@@ -1,3 +1,4 @@
+import { appNow } from '../lib/cityTime';
 import { isJyotishViewHidden, isKundaliViewHidden } from '../data/unverifiedFeatures';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -24,7 +25,7 @@ import {
 } from './ui';
 import { Search, Star, X } from 'lucide-react';
 
-export const STORAGE_CUSTOM_GPS_CITY_KEY = 'astropi_custom_gps_city_v1';
+const STORAGE_CUSTOM_GPS_CITY_KEY = 'astropi_custom_gps_city_v1';
 const STORAGE_FAV_CITIES_KEY = 'astropi_fav_cities_v1';
 const STORAGE_QJ_RECENT_KEY = 'astropi_quickjump_recent_v1';
 const STORAGE_QJ_PINNED_KEY = 'astropi_quickjump_pinned_v1';
@@ -231,7 +232,7 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
   };
 
   const shiftFromToday = (delta: number) => {
-    const next = new Date();
+    const next = appNow();
     next.setHours(12, 0, 0, 0);
     next.setDate(next.getDate() + delta);
     onSelectDate(next);
@@ -502,7 +503,7 @@ export const DateCityModal: React.FC<DateCityModalProps> = ({
               />
               <button
                 type="button"
-                onClick={() => onSelectDate(new Date())}
+                onClick={() => onSelectDate(appNow())}
                 className="px-3 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-medium whitespace-nowrap shrink-0"
               >
                 {isEn ? 'Today' : 'आज'}
@@ -1612,7 +1613,7 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
 
     const dateMatches: QuickCommandItem[] = [];
     if (onSelectDate && (groupFilter === 'all' || groupFilter === 'action')) {
-      const baseDate = selectedDate ?? new Date();
+      const baseDate = selectedDate ?? appNow();
       const refCity = selectedCity ?? INDIAN_CITIES[0];
       const isoMatch = q.match(/^(\d{4})-(\d{2})-(\d{2})$/);
       if (isoMatch) {
@@ -1634,7 +1635,7 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
           });
         }
       } else if (q === 'tomorrow' || q === 'kal' || q === 'कल') {
-        const tmr = new Date();
+        const tmr = appNow();
         tmr.setHours(12, 0, 0, 0);
         tmr.setDate(tmr.getDate() + 1);
         dateMatches.push({
@@ -1649,7 +1650,7 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
           keywords: 'tomorrow kal कल',
         });
       } else if (q === 'yesterday' || q === 'बीता कल') {
-        const yest = new Date();
+        const yest = appNow();
         yest.setHours(12, 0, 0, 0);
         yest.setDate(yest.getDate() - 1);
         dateMatches.push({
@@ -1833,7 +1834,7 @@ export const QuickJumpModal: React.FC<QuickJumpModalProps> = ({
         ? `${formatTimeShortHi(abhijitWin.startMinutes)}–${formatTimeShortHi(abhijitWin.endMinutes)}`
         : '—';
       const cityLabel = selectedCity ? (isEn ? selectedCity.nameEn : selectedCity.nameHi) : '';
-      const dateStr = selectedDate ? toInputDateValue(selectedDate) : toInputDateValue(new Date());
+      const dateStr = selectedDate ? toInputDateValue(selectedDate) : toInputDateValue(appNow());
       const digest = isEn
         ? `AstroPI Panchang (${dateStr}${cityLabel ? ` · ${cityLabel}` : ''})\nTithi: ${tithi} | Nakshatra: ${nakshatra} | Yoga: ${yoga}\nSunrise: ${sunrise} | Sunset: ${sunset}\nAbhijit: ${abhijit} | Rahu Kaal: ${rahu}`
         : `AstroPI सूर्य पंचांग (${dateStr}${cityLabel ? ` · ${cityLabel}` : ''})\nतिथि: ${tithi} | नक्षत्र: ${nakshatra} | योग: ${yoga}\nसूर्योदय: ${sunrise} | सूर्यास्त: ${sunset}\nअभिजित मुहूर्त: ${abhijit} | राहुकाल: ${rahu}`;

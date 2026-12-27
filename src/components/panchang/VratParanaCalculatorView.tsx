@@ -1,3 +1,5 @@
+import { Why } from '../common/Why';
+import { PARANA_WHY } from '../../lib/why';
 import React, { useMemo, useState } from 'react';
 import {
   buildVratParanaIcs,
@@ -108,6 +110,7 @@ export const VratParanaCalculatorView: React.FC<VratParanaCalculatorViewProps> =
         </div>
       </section>
 
+      <Why of={PARANA_WHY} />
       {/* Cards Grid */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {visibleEntries.map((entry) => (

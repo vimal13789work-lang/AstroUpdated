@@ -16,6 +16,8 @@
  * - Universal Layman Narration Builders for Planets, Houses, Dashas, Transits & Today's Panchang
  */
 
+import { appNow } from './cityTime';
+import { daySky, moonStrength } from './muhuratRules';
 import { RIN_BOOK, RIN_CLEAR, LK_ASPECTS, LK_HOUSE_WAKER, LK_MASNUI, LK_RINS, lkHouseResult, lkHouseVerdict, lkRinCause, lkSleepCause, lkTeva } from './lalKitabRules';
 import type { AshtakavargaReport } from './ashtakavarga';
 import { LK_OWN } from './lalKitabAnalysis';
@@ -36,7 +38,7 @@ export interface LaymanVerdictBundle {
   subtitleHi?: string;
   tone: 'good' | 'mixed' | 'caution';
   /** क्रम लगाने के लिए; पर्दे पर तभी दिखता है जब गिनती का सूत्र (calculationFormula) साथ हो */
-  goodPct: number; // 0..100 for visual balance bar
+  goodPct?: number;
   lifeStoryEn: string;
   lifeStoryHi: string;
   goodEn: string;
@@ -579,7 +581,7 @@ export const LAL_KITAB_PLANET_SHORT: Record<
   },
 };
 
-export function computeRunningAge(birthDateStr: string, referenceDate: Date = new Date()): number {
+export function computeRunningAge(birthDateStr: string, referenceDate: Date = appNow()): number {
   const parts = birthDateStr.split('-').map(Number);
   if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return 30;
   const [by, bm, bd] = parts;
@@ -1185,7 +1187,7 @@ function buildHouseholdAuditItems(baseReport: LalKitabAndEasternReport): LalKita
 export function buildLalKitabDeepSuite(
   kundali: KundaliData,
   ashtakavargaReport: AshtakavargaReport,
-  referenceDate: Date = new Date(),
+  referenceDate: Date = appNow(),
   overrideAge?: number,
   own: boolean = LK_OWN
 ): LalKitabDeepSuiteReport {
@@ -1434,15 +1436,9 @@ export function buildDailyLaymanAndLalKitabGuide(
   const tithiLimb = panchang.limbs.find((l) => l.key === 'tithi');
   const nakLimb = panchang.limbs.find((l) => l.key === 'nakshatra');
   const moonNatal = kundali.planets.find((p) => p.key === 'moon');
-  const todayMoonRashi = Math.floor((((panchang.moonLongitude % 360) + 360) % 360) / 30);
-  const houseFromMoon = moonNatal ? ((todayMoonRashi - moonNatal.rashiIndex + 12) % 12) + 1 : 1;
-  const goodHouses = new Set([1, 3, 6, 7, 10, 11]);
-  const cautionHouses = new Set([4, 8, 12]);
-  const tone: 'good' | 'mixed' | 'caution' = goodHouses.has(houseFromMoon)
-    ? 'good'
-    : cautionHouses.has(houseFromMoon)
-      ? 'caution'
-      : 'mixed';
+  const moonBala = moonStrength(moonNatal?.rashiIndex ?? Math.floor(panchang.moonLongitude / 30), daySky(panchang));
+  const houseFromMoon = moonBala.house;
+  const tone: 'good' | 'mixed' | 'caution' = moonBala.quality === 'shubh' ? 'good' : moonBala.quality === 'sanyam' ? 'caution' : 'mixed';
   const goodPct = tone === 'good' ? 80 : tone === 'mixed' ? 60 : 40;
 
   return {

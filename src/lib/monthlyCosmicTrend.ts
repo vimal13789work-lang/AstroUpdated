@@ -1,3 +1,5 @@
+import { appNow } from './cityTime';
+import { daySky, moonStrength } from './muhuratRules';
 import { attachMonthlyTrendPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import { KundaliData } from './vedicKundali';
@@ -213,7 +215,6 @@ const TITHI_NAMES_15_EN = [
   'Purnima',
 ];
 
-const CHANDRABALA_FAVORABLE_HOUSES = new Set([1, 3, 6, 7, 10, 11]);
 
 function toDateKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
@@ -245,7 +246,7 @@ function buildMonthlyCosmicTrendCore(
   windowMode: CosmicTrendWindowMode = 'forward30',
   daysCount = 30
 ): MonthlyCosmicTrendSummary {
-  const today = new Date();
+  const today = appNow();
   const todayKey = toDateKey(today);
   const selectedKey = toDateKey(anchorDate);
 
@@ -353,8 +354,9 @@ function buildMonthlyCosmicTrendCore(
     let chandrabalaHouse: number | undefined;
     let isChandrabalaFavorable: boolean | undefined;
     if (typeof natalMoonRashiIdx === 'number') {
-      chandrabalaHouse = ((chandraRashiIdx - natalMoonRashiIdx + 12) % 12) + 1;
-      isChandrabalaFavorable = CHANDRABALA_FAVORABLE_HOUSES.has(chandrabalaHouse);
+      const moon = moonStrength(natalMoonRashiIdx, daySky(panchang));
+      chandrabalaHouse = moon.house;
+      isChandrabalaFavorable = moon.quality === 'shubh';
     }
 
     const isSelectedDate = dateKey === selectedKey;

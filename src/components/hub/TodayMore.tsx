@@ -1,10 +1,11 @@
+import { readGochar } from '../../lib/timeReading';
 import React, { useMemo, useState } from 'react';
 import { MessageCircleQuestion } from 'lucide-react';
 import type { CityLocation } from '../../data/indianCities';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { useJapCounter } from '../../hooks/useJapCounter';
 import type { AppRouteState } from '../../lib/appRouter';
-import { gocharFrom, type GocharFal } from '../../lib/bookRules';
+import {  type GocharFal } from '../../lib/bookRules';
 import { daySkyKundali } from '../../lib/daySky';
 import { PLANET_NAMES_EN, PLANET_NAMES_HI } from '../../lib/jyotishCore';
 import type { PlanetKey } from '../../lib/vedicKundali';
@@ -48,7 +49,7 @@ const Inside: React.FC<Props> = ({ panchang, date, city, moonRashi, onGo, onChat
   const { japCount } = useJapCounter();
   const [detail, setDetail] = useState<ResultDetail | null>(null);
   const rows = useMemo(
-    () => (moonRashi === null ? [] : gocharFrom(moonRashi, daySkyKundali(date, city)).map((r) => r.fal).sort((a, b) => ORDER.indexOf(a.planet) - ORDER.indexOf(b.planet))),
+    () => (moonRashi === null ? [] : readGochar(moonRashi, daySkyKundali(date, city)).map((r) => r.fal).sort((a, b) => ORDER.indexOf(a.planet) - ORDER.indexOf(b.planet))),
     [moonRashi, date, city],
   );
   const limbs = useLimbs(panchang);

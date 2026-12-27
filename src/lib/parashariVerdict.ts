@@ -11,6 +11,7 @@ import { areaDasha, areaHouse, areaLord, areaTransit } from './areaEvidence';
 import type { AreaSpec } from './combinedVerdict';
 import type { calculateKundaliGrahaPowerReport } from './grahaPowerAndDominance';
 import { PLANET_NAMES_EN, PLANET_NAMES_HI, RASHI_LORD_KEY, SEVEN_GRAHAS } from './jyotishCore';
+import { moonStrength, skyOfPlanets } from './muhuratRules';
 import { buildNormalizedPlanetMap } from './planetNormalizer';
 import { evidenceValue, toneFromValue } from './softGrade';
 import type { Vote } from './threeSigns';
@@ -159,9 +160,8 @@ export function areaVerdict(
   const reads = days.map(({ dasha, sky }) => {
     const d = areaDasha(spec, k, power, dasha, 'mixed');
     const t = areaTransit(spec, k, sky, av);
-    const moonHouse = ((sky.planets.find((p) => p.key === 'moon')!.rashiIndex - natalMoon + 12) % 12) + 1;
-    // रोज़ का फ़र्क चन्द्रबल से: जन्म चन्द्र से 1, 3, 6, 7, 10, 11 शुभ
-    const moon = [1, 3, 6, 7, 10, 11].includes(moonHouse) ? 0.95 : [4, 8, 12].includes(moonHouse) ? 0.1 : 0.45;
+    // रोज़ का फ़र्क चन्द्रबल से (मुहूर्त चिन्तामणि 4.1-4, muhuratRules.ts)
+    const moon = { shubh: 0.95, madhyam: 0.45, sanyam: 0.1 }[moonStrength(natalMoon, skyOfPlanets(sky.planets)).quality];
     return { d, t, gochar: voteOf(evidenceValue(t) * 0.65 + moon * 0.35) };
   });
   const dasha = averageVote(reads.map((r) => voteOf(evidenceValue(r.d))));

@@ -1,3 +1,5 @@
+import { INDIAN_CITIES } from '../data/indianCities';
+import { appInstant, appWall } from './cityTime';
 import { attachIngressPlain, type PlainReading, withPlain } from './plainReading';
 import {
   PLANET_VISUAL_META,
@@ -16,6 +18,9 @@ import { idbReadRecord, idbWriteRecord } from './astropiIndexedDb';
 
 export type TransitHorizonDays = 30 | 180 | 365 | 730;
 export type TransitPlanetFilterGroup = 'all-major' | 'slow' | 'fast' | PlanetKey;
+
+/** शहर न चुना हो (टेस्ट, सर्वर) तो भारत की घड़ी */
+const INDIA_CLOCK = INDIAN_CITIES.find((c) => c.id === 'delhi')!;
 
 export interface PlanetaryIngressEvent {
   /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
@@ -239,7 +244,7 @@ function computeUpcomingPlanetaryIngressesCore(options: {
   natalLagnaRashiIndex?: number;
 }): PlanetaryIngressTimelineData {
   const { anchorDate, horizonDays, natalMoonRashiIndex, natalLagnaRashiIndex } = options;
-  const anchorMs = anchorDate.getTime();
+  const anchorMs = appInstant(anchorDate, INDIA_CLOCK);
   const ingresses: PlanetaryIngressEvent[] = [];
   const tracks: PlanetTransitTrack[] = [];
 
@@ -373,7 +378,7 @@ function computeUpcomingPlanetaryIngressesCore(options: {
           toSymbol: RASHI_SHORT_EN_SYMBOLS[nextRashi]?.sym ?? '',
           boundaryDeg: getBoundaryAngle(prevRashi, nextRashi, isRetrograde),
           ingressTimestampMs: exactMs,
-          ingressDate: new Date(exactMs),
+          ingressDate: appWall(exactMs, INDIA_CLOCK),
           daysFromAnchor,
           isRetrograde,
           dignity,
@@ -433,7 +438,7 @@ function hydrateDatesOnSweep(raw: PlanetaryIngressTimelineData): PlanetaryIngres
   const anchorDate = raw.anchorDate instanceof Date ? raw.anchorDate : new Date(raw.anchorDate);
   const ingresses = raw.ingresses.map((ev) => ({
     ...ev,
-    ingressDate: ev.ingressDate instanceof Date ? ev.ingressDate : new Date(ev.ingressTimestampMs),
+    ingressDate: ev.ingressDate instanceof Date ? ev.ingressDate : appWall(ev.ingressTimestampMs, INDIA_CLOCK),
   }));
   const nextIngressByPlanet = { ...raw.nextIngressByPlanet };
   for (const k of ALL_PLANETS) {
@@ -441,7 +446,7 @@ function hydrateDatesOnSweep(raw: PlanetaryIngressTimelineData): PlanetaryIngres
     if (ev) {
       nextIngressByPlanet[k] = {
         ...ev,
-        ingressDate: ev.ingressDate instanceof Date ? ev.ingressDate : new Date(ev.ingressTimestampMs),
+        ingressDate: ev.ingressDate instanceof Date ? ev.ingressDate : appWall(ev.ingressTimestampMs, INDIA_CLOCK),
       };
     }
   }

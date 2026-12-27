@@ -1,10 +1,10 @@
+import { readGochar } from '../../lib/timeReading';
 import React, { useMemo } from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { CityLocation } from '../../data/indianCities';
 import { isHidden } from '../../data/unverifiedFeatures';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
-import { gocharFrom } from '../../lib/bookRules';
 import { daySkyKundali } from '../../lib/daySky';
 import { RASHI_NAMES_EN, RASHI_NAMES_HI } from '../../lib/jyotishCore';
 import type { PlanetKey } from '../../lib/vedicKundali';
@@ -81,7 +81,7 @@ export const Strength: React.FC<{ date: Date; city: CityLocation }> = ({ date, c
   const best = useMemo(() => {
     const moon = kundali.planets.find((p) => p.key === 'moon')!;
     const dashaLords = [dasha.activeMahadasha.planet.key, dasha.activeAntardasha.planet.key] as PlanetKey[];
-    const goodTransit = gocharFrom(moon.rashiIndex, daySkyKundali(date, city)).filter((r) => r.fal.tone === 'good').map((r) => r.fal.planet as PlanetKey);
+    const goodTransit = readGochar(moon.rashiIndex, daySkyKundali(date, city)).filter((r) => r.fal.tone === 'good').map((r) => r.fal.planet as PlanetKey);
     return summarizeYogas(yogasReport, kundali, { dashaLords, goodTransit }, 99).top.find((r) => r.yoga.nature === 'auspicious' && r.yoga.plain?.effectHi)?.yoga.plain ?? null;
   }, [kundali, dasha, yogasReport, date, city]);
   if (!best) return null;

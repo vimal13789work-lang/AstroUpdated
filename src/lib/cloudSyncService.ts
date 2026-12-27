@@ -56,6 +56,7 @@ import {
 import { detectDeviceLabel } from './backupAndSync';
 import { OperationType, db, handleFirestoreError } from './firebase';
 import { loadBodyScans } from './bodyScans';
+import { isTimeTrust } from './birthTimeTrust';
 import {
   applyRemoteAccuracyFeedback,
   getPendingAccuracyFeedback,
@@ -266,6 +267,8 @@ function readLocalSnapshot(): LocalSnapshot {
         cityId: sanitizeCityId(p?.cityId, 'delhi'),
         gotra: sanitizeStr(p?.gotra, 64, ''),
         isDefault: Boolean(p?.isDefault),
+        // यह सिर्फ़ फ़ोन में रहता है: क्लाउड के नियम नया खाना नहीं लेते
+        ...(isTimeTrust(p?.timeTrust) ? { timeTrust: p.timeTrust } : {}),
       }))
     : [];
 
@@ -1050,6 +1053,8 @@ export async function runCloudSync(
   for (const lp of local.profiles) {
     const cloudMatch = mergedProfilesById.get(lp.id);
     if (mode === 'pull' && cloudMatch) {
+      // क्लाउड वाला रखें, पर जन्म वही हो तो 'समय कितना पक्का' का जवाब न खोए
+      if (lp.timeTrust && lp.birthDateStr === cloudMatch.birthDateStr && lp.birthTimeStr === cloudMatch.birthTimeStr) cloudMatch.timeTrust = lp.timeTrust;
       continue;
     }
     if (mode === 'merge' && localHasOnlyDefault && cloudProfilesMap.size > 0 && lp.isDefault) {

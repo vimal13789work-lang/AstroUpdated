@@ -179,10 +179,10 @@ test('Harsha Bala: four places of 5 each (Shodasha-yoga 76)', () => {
   assert.equal(harshaBala(c, 'venus'), 5);
 });
 
-test('Sahamas: thirty points, each a valid longitude; day and night swap where the verse says so', () => {
+test('Sahamas: all the named points, each a valid longitude; day and night swap where the verse says so', () => {
   const day = sky({ sun: 280, moon: 20, mars: 50, mercury: 270, jupiter: 100, venus: 300, saturn: 200 }, 10);
   const all = sahamas(day);
-  assert.equal(new Set(all.map((x) => x.id)).size, 30);
+  assert.equal(new Set(all.map((x) => x.id)).size, 44);
   assert.ok(all.every((x) => x.lon >= 0 && x.lon < 360));
   const at = (id: string) => all.find((x) => x.id === id)!.lon;
   // कर्म: मंगल - बुध + लग्न = 50 - 270 + 10 = 150; लग्न बीच में है

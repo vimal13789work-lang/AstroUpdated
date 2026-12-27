@@ -1,3 +1,4 @@
+import { Why } from '../common/Why';
 import { toneWord } from '../../lib/bookReport';
 import { isHidden } from '../../data/unverifiedFeatures';
 import { PlainMeaning } from '../common/PlainMeaning';
@@ -9,6 +10,7 @@ import { useAppSettings } from '../../context/AppSettingsContext';
 import { formatDigits } from '../../lib/numeralUtils';
 import {
   ANK_PLANET_TABLE,
+  NUMBER_MATCH_WORD,
   calculateDetailedNameAnalysis,
   calculateGanitiyaNumerology,
   calculateLoShuGrid,
@@ -354,7 +356,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                       {isEn ? 'Driver & Destiny Alignment' : 'मूलांक व भाग्यांक सामंजस्य'}
                     </span>
                     <span className="font-mono tabular-nums font-bold text-light-primary dark:text-dark-primary">
-                      {isHidden('own-scores') ? toneWord(numerologyReport.harmonyScore >= 78 ? 'good' : numerologyReport.harmonyScore <= 60 ? 'care' : 'mixed', isEn) : `${fmt(numerologyReport.harmonyScore)}%`}
+                      {NUMBER_MATCH_WORD[numerologyReport.match.destiny][isEn ? 1 : 0]}
                     </span>
                   </div>
                   <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
@@ -380,11 +382,10 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                       {isEn ? 'Name Number Resonance' : 'नामांक व जन्म अंक अनुकूलता'}
                     </span>
                     <SmallResultPill
-                      percentage={detailedName.compatibilityScore}
-                      label={isEn ? 'Resonance' : 'अनुकूलता'}
-                      calculationReasonHi={detailedName.calculationReasonHi}
-                      calculationReasonEn={detailedName.calculationReasonEn}
-                      calculationFormula={detailedName.calculationFormula}
+                      percentage={0}
+                      valueText={toneWord(detailedName.plain?.tone ?? 'mixed', isEn)}
+                      tone={detailedName.plain?.tone === 'care' ? 'caution' : detailedName.plain?.tone ?? 'mixed'}
+                      label={isEn ? 'Match with birth numbers' : 'जन्म के अंकों से मेल'}
                       contextTitleHi="नामांक व जन्म अंक अनुकूलता"
                       contextTitleEn="Name Expression & Natal Resonance"
                       showProgressBar={false}
@@ -536,11 +537,10 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                   {isEn ? detailedName.compoundTitleEn : detailedName.compoundTitleHi}
                 </span>
                 <SmallResultPill
-                  percentage={detailedName.compatibilityScore}
-                  label={isEn ? 'Resonance' : 'अनुकूलता'}
-                  calculationReasonHi={detailedName.calculationReasonHi}
-                  calculationReasonEn={detailedName.calculationReasonEn}
-                  calculationFormula={detailedName.calculationFormula}
+                  percentage={0}
+                  valueText={toneWord(detailedName.plain?.tone ?? 'mixed', isEn)}
+                  tone={detailedName.plain?.tone === 'care' ? 'caution' : detailedName.plain?.tone ?? 'mixed'}
+                  label={isEn ? 'Match with birth numbers' : 'जन्म के अंकों से मेल'}
                   contextTitleHi={detailedName.compoundTitleHi}
                   contextTitleEn={detailedName.compoundTitleEn}
                   showProgressBar={false}
@@ -607,11 +607,10 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                   </div>
                   <div className="flex items-center gap-2">
                     <SmallResultPill
-                      percentage={tunedAnalysis.compatibilityScore}
-                      label={isEn ? 'Harmony' : 'सामंजस्य'}
-                      calculationReasonHi={tunedAnalysis.calculationReasonHi}
-                      calculationReasonEn={tunedAnalysis.calculationReasonEn}
-                      calculationFormula={tunedAnalysis.calculationFormula}
+                      percentage={0}
+                      valueText={toneWord(tunedAnalysis.plain?.tone ?? 'mixed', isEn)}
+                      tone={tunedAnalysis.plain?.tone === 'care' ? 'caution' : tunedAnalysis.plain?.tone ?? 'mixed'}
+                      label={isEn ? 'Match with birth numbers' : 'जन्म के अंकों से मेल'}
                       contextTitleHi="संशोधित नाम सामंजस्य"
                       contextTitleEn="Tuned Name Resonance"
                       showProgressBar={false}
@@ -726,10 +725,10 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                         >
                           {p.status === 'complete'
                             ? isEn
-                              ? '100% Full'
-                              : 'पूर्ण (१००%)'
+                              ? 'All three'
+                              : 'तीनों अंक'
                             : p.status === 'partial'
-                              ? `${fmt(p.strengthPct)}%`
+                              ? isEn ? 'Some' : 'कुछ अंक'
                               : isEn
                                 ? 'Missing'
                                 : 'अनुपस्थित'}
@@ -934,7 +933,8 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                   </span>
                 </div>
                 <SmallResultPill
-                  percentage={vibrationResult.compatibilityPct}
+                  percentage={0}
+                  valueText={isEn ? { best: 'Best match', friendly: 'Match', neutral: 'Neutral', caution: 'No match' }[vibrationResult.compatibility] : { best: 'सबसे अच्छा मेल', friendly: 'मेल है', neutral: 'न मेल, न मनाही', caution: 'मेल नहीं' }[vibrationResult.compatibility]}
                   label={
                     isEn
                       ? vibrationResult.compatibility.toUpperCase()
@@ -955,7 +955,6 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
                   }
                   calculationReasonHi={vibrationResult.calculationReasonHi}
                   calculationReasonEn={vibrationResult.calculationReasonEn}
-                  calculationFormula={vibrationResult.calculationFormula}
                   contextTitleHi="संख्या कंपन अनुकूलता"
                   contextTitleEn="Number Vibration Resonance"
                   showProgressBar={false}
@@ -974,6 +973,7 @@ export const NumerologyCalculatorWorkspaceView: React.FC<NumerologyCalculatorPro
         )}
       </section>
 
+      <Why of="numerology" chart={isEn ? `Birth ${numerologyReport.mulank}, destiny ${numerologyReport.bhagyank}, name ${numerologyReport.nameNumber}: birth and destiny ${NUMBER_MATCH_WORD[numerologyReport.match.destiny][1]}, birth and name ${NUMBER_MATCH_WORD[numerologyReport.match.name][1]}.` : `मूलांक ${numerologyReport.mulank}, भाग्यांक ${numerologyReport.bhagyank}, नामांक ${numerologyReport.nameNumber}। मूलांक-भाग्यांक: ${NUMBER_MATCH_WORD[numerologyReport.match.destiny][0]}; मूलांक-नामांक: ${NUMBER_MATCH_WORD[numerologyReport.match.name][0]}।`} />
       {/* Layman Analysis Verdict Strip */}
       <LaymanAnalysisVerdictStrip
         bundle={numerologyReport.verdict}

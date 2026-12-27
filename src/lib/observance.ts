@@ -128,6 +128,55 @@ export function shivaratriDay(span: TithiSpan, days: ObservanceDay[]): number {
   return full.length > 0 ? full[0] : observedDay(span, 'nishita', days);
 }
 
+/** जिन दिनों तिथि अपने काल को छुए, और कितने मिनट */
+export function touchDays(span: TithiSpan, kaal: Kaal, days: ObservanceDay[]): { day: number; minutes: number }[] {
+  return days.flatMap((d, day) => {
+    const [a, b] = kaalWindow(kaal, d);
+    const minutes = (Math.min(b, span.end) - Math.max(a, span.start)) / MIN;
+    return minutes > 0 ? [{ day, minutes }] : [];
+  });
+}
+const startDay = (span: TithiSpan, days: ObservanceDay[]): number => days.findIndex((d) => span.start >= d.sunrise && span.start < d.nextSunrise);
+const nextOf = (i: number, days: ObservanceDay[]): number => (i < 0 ? i : Math.min(i + 1, days.length - 1));
+
+/** एक घटी; "अस्तोत्तरं घटिकाधिकरात्रिव्यापिनि दर्शे" */
+const GHATI = 24;
+/**
+ * दीपावली (धर्मसिन्धु, आश्विन अमावास्या): प्रदोष में अमावस्या दोनों दिन या सिर्फ़ दूसरे दिन हो तो दूसरा दिन, सिर्फ़ पहले दिन हो तो पहला।
+ * दूसरे दिन सूर्यास्त के बाद एक घटी से कम बचे तो वह गिनी नहीं जाती। किसी दिन न हो तो दूसरा (तिथिनिर्णय)।
+ */
+export function diwaliDay(span: TithiSpan, days: ObservanceDay[]): number {
+  const t = touchDays(span, 'pradosh', days);
+  if (t.length === 0) return nextOf(startDay(span, days), days);
+  return t.length > 1 && t[t.length - 1].minutes >= GHATI ? t[t.length - 1].day : t[0].day;
+}
+/** भाई दूज (धर्मसिन्धु, यमद्वितीया): "पूर्वेद्युरेवापराह्णव्याप्तौ पूर्वा", बाकी हर हाल में दूसरा दिन */
+export function bhaiDoojDay(span: TithiSpan, days: ObservanceDay[]): number {
+  const t = touchDays(span, 'aparahna', days);
+  return t.length === 1 ? t[0].day : t.length > 1 ? t[t.length - 1].day : nextOf(startDay(span, days), days);
+}
+/** वसंत पंचमी (धर्मसिन्धु): "परत्रैव पूर्वाह्णव्याप्तौ परा, अन्यथा पूर्वैव" */
+export function vasantPanchamiDay(span: TithiSpan, days: ObservanceDay[]): number {
+  const t = touchDays(span, 'purvahna', days);
+  return t.length > 0 ? t[0].day : startDay(span, days);
+}
+/**
+ * होलिका दहन (धर्मसिन्धु): प्रदोष दोनों दिन, या दूसरे दिन उसके एक हिस्से में भी हो, तो दूसरा दिन।
+ * सिर्फ़ पहले दिन हो और भद्रा आधी रात के बाद तक रहे, पर अगले दिन पूर्णिमा साढ़े तीन पहर या ज़्यादा रहे, तो अगले दिन।
+ * ग्रंथ यहाँ "बढ़ती प्रतिपदा" भी कहता है; उसका नाप साफ़ नहीं, और उसे लगाने पर छपे पंचांगों से दिन अलग आता है (2023), इसलिए नहीं लगाया।
+ */
+export function holikaDay(span: TithiSpan, days: ObservanceDay[]): number {
+  const t = touchDays(span, 'pradosh', days);
+  if (t.length > 1) return t[t.length - 1].day;
+  const i = t[0]?.day ?? startDay(span, days);
+  const next = days[i + 1];
+  if (i < 0 || !next) return i;
+  const bhadraEnd = (span.start + span.end) / 2;
+  const midnight = (days[i].sunset + days[i].nextSunrise) / 2;
+  const longNextDay = span.end >= next.sunrise + (next.sunset - next.sunrise) * 0.875;
+  return bhadraEnd > midnight && longNextDay ? i + 1 : i;
+}
+
 /** तिथि का यह दौर किस दिन (days का index) मनेगा */
 export function observedDay(span: TithiSpan, kaal: Kaal, days: ObservanceDay[], tie?: TieRule): number {
   let best = -1;

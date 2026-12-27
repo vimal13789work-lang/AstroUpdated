@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import React, { useCallback, useEffect, useState } from 'react';
 import { INDIAN_CITIES } from '../../data/indianCities';
 import { BirthTimeFields } from './BirthTimeFields';
@@ -174,7 +175,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
   if (!isOpen) return null;
 
   const year = Number(yearOnly);
-  const yearValue = year >= 1900 && year <= new Date().getFullYear() ? year : null;
+  const yearValue = year >= 1900 && year <= appNow().getFullYear() ? year : null;
   const singleHasPhoto = Object.values(singlePhotos).some((x) => x && x !== 'remove');
 
   const handleSubmitSingle = (e: React.FormEvent) => {
@@ -291,7 +292,7 @@ export const KundaliAddModal: React.FC<KundaliAddModalProps> = ({
             type="number"
             inputMode="numeric"
             min={1900}
-            max={new Date().getFullYear()}
+            max={appNow().getFullYear()}
             value={yearOnly}
             onChange={(e) => setYearOnly(e.target.value)}
             placeholder={isEn ? 'e.g. 1990' : 'जैसे: 1990'}

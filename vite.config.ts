@@ -12,6 +12,8 @@ const __dirname = import.meta.dirname ?? path.dirname(fileURLToPath(import.meta.
 
 export default defineConfig(() => {
   return {
+    // फ़ोन में रखी गणना नए वर्शन पर अपने आप नई बने
+    define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
     plugins: [
       themeParts(),
       react(),
@@ -177,6 +179,19 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      rolldownOptions: {
+        output: {
+          // ये कम बदलते हैं: अलग फ़ाइल में रहें तो नया वर्शन आने पर दोबारा डाउनलोड नहीं होते
+          codeSplitting: {
+            groups: [
+              { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+              { name: 'sky', test: /node_modules[\\/]astronomy-engine[\\/]/ },
+            ],
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

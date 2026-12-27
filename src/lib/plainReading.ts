@@ -1183,7 +1183,7 @@ export function plainHandReading(r: HandPhotoAnalysisResponse): PlainReading {
       ['अच्छी रोशनी में खुली हथेली की नई फ़ोटो लें।', 'Take a new photo of your open palm in good light.']
     );
   }
-  const sorted = [...r.majorLines].sort((a, b) => b.strength - a.strength);
+  const sorted = r.majorLines.filter((x) => !x.disputed).sort((a, b) => b.strength - a.strength);
   const top = sorted[0];
   const low = sorted[sorted.length - 1];
   if (!top || !low) {
@@ -1288,8 +1288,9 @@ const trait = (n: number): Pair => NUMBER_TRAIT[n > 9 ? ((n - 1) % 9) + 1 : n] ?
 
 export function attachNamePlain(r: DetailedNameAnalysis): DetailedNameAnalysis {
   const t = trait(r.singleNumber);
-  const c = pct(r.compatibilityScore);
-  const tone = toneFromScore(c);
+  const pair = [r.harmonyWithMulank, r.harmonyWithBhagyank];
+  const fits = (x: string) => x === 'best' || x === 'friendly';
+  const tone: PlainTone = pair.includes('caution') ? 'care' : pair.every(fits) ? 'good' : 'mixed';
   r.plain = make(
     tone,
     [`नाम का अंक ${r.singleNumber} है; कीरो इसे ‘${t[0]}’ से जोड़ते हैं।`, `The name number is ${r.singleNumber}; Cheiro links it with ${t[1]}.`],

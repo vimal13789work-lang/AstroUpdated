@@ -95,6 +95,30 @@ export function taraStrength(janmaNakshatra: number, moonLon: number): TaraStren
   return { number, cycle, quality: relieved ? 'madhyam' : 'sanyam', relieved };
 }
 
+/** एक ही पल पर चन्द्र और तारा दोनों; पूरे ऐप में रोज़ का चन्द्रबल-ताराबल यहीं से आता है */
+export interface NatalMoon {
+  /** 0..11 */
+  rashiIndex: number;
+  /** 0..26 */
+  nakshatraIndex: number;
+}
+export const natalMoonOf = (lon: number): NatalMoon => ({ rashiIndex: Math.floor(mod360(lon) / 30) % 12, nakshatraIndex: Math.floor(mod360(lon) / NAK) % 27 });
+export const dayBala = (natal: NatalMoon, sky: MuhuratSky): { moon: MoonStrength; tara: TaraStrength } => ({
+  moon: moonStrength(natal.rashiIndex, sky),
+  tara: taraStrength(natal.nakshatraIndex, sky.moonLon),
+});
+/** दिन का आकाश: उस दिन के सूर्योदय का */
+export const daySky = (p: PanchangData): MuhuratSky => skyAt(p, p.sunriseMinutes);
+/** किसी बनी हुई कुंडली (गोचर) का आकाश */
+export const skyOfPlanets = (planets: readonly { key: string; siderealLon: number }[]): MuhuratSky =>
+  skyFromLongitudes(Object.fromEntries(planets.map((p) => [p.key, p.siderealLon])) as Record<PlanetKey, number>);
+
+const CYCLE_HI = ['', 'पहली', 'दूसरी', 'तीसरी'];
+const CYCLE_EN = ['', 'first', 'second', 'third'];
+/** छूट मिली हो तो नाम के साथ वजह: "(तीसरी आवृत्ति, दोष नहीं)" */
+export const taraNote = (t: TaraStrength): { hi: string; en: string } =>
+  t.relieved ? { hi: ` (${CYCLE_HI[t.cycle]} आवृत्ति, दोष नहीं)`, en: ` (${CYCLE_EN[t.cycle]} round, no fault)` } : { hi: '', en: '' };
+
 /* ---- तिथि, योग और काम के दिन ---- */
 
 /** शुक्ल में बाद की तिथियाँ बलवान, कृष्ण में पहले की (मुहूर्त चिन्तामणि 1.4, श्रीपति)। 2 उत्तम, 1 मध्यम, 0 हीन */

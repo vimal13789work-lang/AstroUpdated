@@ -1,5 +1,5 @@
 import { isJyotishViewHidden, isKundaliViewHidden } from '../data/unverifiedFeatures';
-import { BhaktiCategoryId, BHAKTI_CATEGORY_TABS } from '../data/bhaktiLibrary';
+import { BhaktiCategoryId, BHAKTI_CATEGORY_TABS } from '../data/bhaktiCategories';
 import {
   BhavishyaSubViewId,
   ChartSubModeId,

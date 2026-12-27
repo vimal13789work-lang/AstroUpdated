@@ -1,3 +1,4 @@
+import { appNow } from './cityTime';
 import { RASHI_NAMES_EN } from './jyotishCore';
 import { attachPlannedMuhuratPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
@@ -345,7 +346,7 @@ export function buildMuhuratIcsContent(
 ): string {
   const dtStart = formatIcsLocalDateTime(option.date, option.startMinutes);
   const dtEnd = formatIcsLocalDateTime(option.date, option.endMinutes);
-  const now = new Date();
+  const now = appNow();
   const dtStamp = `${now.getUTCFullYear()}${pad2(now.getUTCMonth() + 1)}${pad2(
     now.getUTCDate()
   )}T${pad2(now.getUTCHours())}${pad2(now.getUTCMinutes())}${pad2(

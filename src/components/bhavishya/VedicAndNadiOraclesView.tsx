@@ -1,3 +1,5 @@
+import { BirthTimeNotice } from '../common/BirthTimeNotice';
+import { Why } from '../common/Why';
 import { isHidden } from '../../data/unverifiedFeatures';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -625,6 +627,7 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
 
     return (
       <div className="flex flex-col gap-5">
+        <BirthTimeNotice />
         <section className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-4 sm:p-5 flex flex-col gap-4">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
             <div className="flex flex-col gap-1 max-w-3xl">
@@ -723,6 +726,7 @@ export const VedicAndNadiOraclesView: React.FC<VedicAndNadiProps> = ({
           </div>
         </section>
 
+        <Why of="nadi" chart={isEn ? nandiReport.jeevaKarakaEn : nandiReport.jeevaKarakaHi} />
         <LaymanAnalysisVerdictStrip
           bundle={nandiReport.verdict}
           onOpenLalKitabStudio={() => onJumpToKundaliSubView('lal-kitab')}

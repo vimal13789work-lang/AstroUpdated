@@ -1,3 +1,4 @@
+import { FAULT_TEXT, imageFault } from '../../lib/cvCalibration';
 import { PlainMeaning } from '../common/PlainMeaning';
 import { plainFaceReading } from '../../lib/plainReading';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -106,6 +107,11 @@ export const SamudrikaPhotoAnalyzerCard: React.FC<SamudrikaPhotoAnalyzerCardProp
       setErrorMsg(null);
       setAppliedNotice(false);
       try {
+        const bad = imageFault(img);
+        if (bad) {
+          setErrorMsg(FAULT_TEXT[bad][isEn ? 1 : 0]);
+          return;
+        }
         const analyzed = await analyzeSamudrikaPhotoOffline({
           img,
           scanMode: nextMode,

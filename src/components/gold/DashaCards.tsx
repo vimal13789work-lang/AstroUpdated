@@ -1,8 +1,7 @@
 import React from 'react';
 import { useUserProfile } from '../../context/UserProfileContext';
-import { antarFal, dashaFal } from '../../lib/dashaFal';
+import { readDasha } from '../../lib/timeReading';
 import { PLANET_NAMES_EN, PLANET_NAMES_HI } from '../../lib/jyotishCore';
-import type { PlanetKey } from '../../lib/vedicKundali';
 import { cn } from '../../lib/utils';
 import { useSay } from '../app/kit';
 import { MONTH_NAME } from '../simple/SimpleToday';
@@ -16,9 +15,10 @@ export const DashaCards: React.FC<{ now: Date; onOpen: () => void }> = ({ now, o
   const { kundali, dasha } = useUserProfile();
   const maha = dasha.activeMahadasha;
   const antar = dasha.activeAntardasha;
-  const [mk, ak] = [maha.planet.key as PlanetKey, antar.planet.key as PlanetKey];
-  const mahaLine = dashaFal(kundali, mk).lines[0]?.line;
-  const antarLine = antarFal(mk, ak);
+  const read = readDasha(kundali, dasha);
+  const [mk, ak] = [read.maha, read.antar];
+  const mahaLine = read.mahaFal.lines[0]?.line;
+  const antarLine = read.antarFal;
   const month = (d: Date) => num(`${MONTH_NAME[d.getMonth()][isEn ? 1 : 0]} ${d.getFullYear()}`);
   const left = (end: Date) => {
     const months = Math.max(0, Math.round((end.getTime() - now.getTime()) / (30.44 * 86400000)));

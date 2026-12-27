@@ -1,5 +1,5 @@
 import { NATURAL_FRIENDS as PLANET_FRIENDS, NATURAL_ENEMIES as PLANET_ENEMIES } from './grahaMaitri';
-import { tzOffsetAtLocal } from './cityTime';
+import { tzOffsetAtLocal, wallDate } from './cityTime';
 import {
   BirthMoonPosition,
   HINDI_MONTHS_GREGORIAN,
@@ -263,6 +263,28 @@ export interface VimshottariResult {
 
 const MS_PER_YEAR = 365.2425 * 24 * 60 * 60 * 1000;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+interface Period { startDate: Date; endDate: Date; startStrHi: string; endStrHi: string }
+/** सारी तारीखें जन्म के शहर की घड़ी में; फ़ोन किसी भी देश के समय पर हो, तारीख वही रहे */
+function onBirthClock(r: VimshottariResult, tzOffset: number): VimshottariResult {
+  const seen = new Set<object>();
+  const fix = (p: Period | undefined) => {
+    if (!p || seen.has(p)) return;
+    seen.add(p);
+    p.startDate = wallDate(p.startDate.getTime(), tzOffset);
+    p.endDate = wallDate(p.endDate.getTime(), tzOffset);
+    p.startStrHi = formatShortHindiDate(p.startDate);
+    p.endStrHi = formatShortHindiDate(p.endDate);
+  };
+  for (const m of r.mahadashas) {
+    fix(m);
+    m.antardashas.forEach(fix);
+  }
+  [r.activeMahadasha, r.activeAntardasha, r.activePratyantardasha, r.activeSookshmaDasha].forEach(fix);
+  r.activePratyantardashas.forEach(fix);
+  r.activeSookshmaDashas?.forEach(fix);
+  return r;
+}
 
 export function formatShortHindiDate(date: Date): string {
   const d = date.getDate();
@@ -635,7 +657,7 @@ export function calculateVimshottariDasha(
     ((1 - birthMoon.elapsedFractionInNakshatra) * (360 / 27)).toFixed(3)
   );
 
-  return {
+  return onBirthClock({
     birthMoon,
     birthBalanceLabelHi,
     birthBalanceBreakdown: {
@@ -664,7 +686,7 @@ export function calculateVimshottariDasha(
       activeMahadasha.planet,
       activeAntardasha.planet
     ),
-  };
+  }, profile.tzOffset);
 }
 
 // ============================================================================

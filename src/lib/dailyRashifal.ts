@@ -1,3 +1,4 @@
+import { taraNote, taraStrength } from './muhuratRules';
 import { attachRashifalPlain, type PlainReading, withPlain } from './plainReading';
 import { PanchangData, TimeWindow } from './vedicPanchang';
 import { RASHI_NAMES_HI } from './vedicKundali';
@@ -402,15 +403,10 @@ export function computeTarabala(
   janmaNakshatraIdx: number,
   todayMoonLongitude: number
 ): TarabalaResult {
-  const normLon = ((todayMoonLongitude % 360) + 360) % 360;
-  const todayNakshatraIdx = Math.floor(normLon / (360 / 27)) % 27;
-  const count = ((todayNakshatraIdx - janmaNakshatraIdx + 27) % 27) + 1;
-  const taraNumber = ((count - 1) % 9) + 1;
-  const entry = TARABALA_TABLE[taraNumber] ?? TARABALA_TABLE[1];
-  return {
-    taraNumber,
-    ...entry,
-  };
+  const t = taraStrength(janmaNakshatraIdx, todayMoonLongitude);
+  const entry = TARABALA_TABLE[t.number] ?? TARABALA_TABLE[1];
+  if (!t.relieved) return { taraNumber: t.number, ...entry, quality: t.quality };
+  return { taraNumber: t.number, ...entry, quality: t.quality, nameHi: `${entry.nameHi}${taraNote(t).hi}`, summaryHi: 'इस आवृत्ति में वर्जित नहीं; रोज़ के काम चल सकते हैं' };
 }
 
 export interface ComputedDailyRashifal {

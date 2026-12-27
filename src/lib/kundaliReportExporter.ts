@@ -1,3 +1,4 @@
+import { appNow } from './cityTime';
 import { DEG_RATIO, LAGNA_LABEL, layoutPlanets, NORTH, SOUTH_CELL, wholeDegree, type Region } from './chartLayout';
 import {
   DoshSeverity,
@@ -716,7 +717,7 @@ export async function renderKundaliReportCanvas(
   );
 
   ctx.textAlign = 'right';
-  const todayStr = new Date().toLocaleDateString('hi-IN', {
+  const todayStr = appNow().toLocaleDateString('hi-IN', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

@@ -9,7 +9,7 @@ import {
   MuhuratEventCategoryId,
   buildTwelveMonthMuhuratCalendar,
 } from './vedicMuhuratCalendar';
-import { type BalaQuality, type MuhuratSky, balaOrder, compareInOrder, moonStrength, skyAt, taraStrength } from './muhuratRules';
+import { type BalaQuality, type MuhuratSky, balaOrder, compareInOrder, moonStrength, skyAt } from './muhuratRules';
 import { calculateVedicPanchang } from './vedicPanchang';
 
 export interface MuhuratParticipant {
@@ -63,11 +63,7 @@ export function evaluateChandrabala(
 
 /** मुहूर्त के लिए तारा: दूसरी और तीसरी आवृत्ति की छूट के साथ */
 export function muhuratTara(janmaNakshatraIdx: number, moonLon: number): TarabalaResult {
-  const base = computeTarabala(janmaNakshatraIdx, moonLon);
-  const t = taraStrength(janmaNakshatraIdx, moonLon);
-  return t.relieved
-    ? { ...base, quality: t.quality, nameHi: `${base.nameHi} (${t.cycle === 3 ? 'तीसरी' : 'दूसरी'} आवृत्ति, दोष नहीं)` }
-    : { ...base, quality: t.quality };
+  return computeTarabala(janmaNakshatraIdx, moonLon);
 }
 
 function findMultiPersonMuhuratsCore(params: {

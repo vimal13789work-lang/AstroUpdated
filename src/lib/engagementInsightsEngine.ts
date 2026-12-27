@@ -8,6 +8,8 @@
  *  5. 60-Second Chart Story Slides (5 punchy layman cards ready to read, listen, or export as PNG)
  */
 
+import { appNow } from './cityTime';
+import { dayBala, skyOfPlanets, taraNote } from './muhuratRules';
 import { CityLocation } from '../data/indianCities';
 import { AshtakavargaReport } from './ashtakavarga';
 import {
@@ -630,7 +632,7 @@ export function analyzePastLifeEvent(params: {
   const eventDate =
     parts.length === 3 && !parts.some(Number.isNaN)
       ? new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0)
-      : new Date();
+      : appNow();
 
   const pastTransit = calculateVedicKundali({
     name: 'ऐतिहासिक गोचर',
@@ -856,14 +858,18 @@ export function buildDailyMorningBriefAndWeekdayPlan(params: {
   const natalMoon = kundali.planets.find((p) => p.key === 'moon')!;
   const transitMoon = transitKundali.planets.find((p) => p.key === 'moon')!;
 
-  const moonFromMoon = houseFrom(natalMoon.rashiIndex, transitMoon.rashiIndex);
+  const bala = dayBala(natalMoon, skyOfPlanets(transitKundali.planets));
+  const moonFromMoon = bala.moon.house;
   const moonFromLagna = houseFrom(kundali.lagnaRashiIndex, transitMoon.rashiIndex);
 
-  const nakDiff = (transitMoon.nakshatraIndex - natalMoon.nakshatraIndex + 27) % 27;
-  const taraNumber = (nakDiff % 9) + 1;
-  const tara = TARA_TABLE[taraNumber - 1];
+  const taraNumber = bala.tara.number;
+  const named = TARA_TABLE[taraNumber - 1];
+  const note = taraNote(bala.tara);
+  const tara = bala.tara.relieved
+    ? { en: named.en.split('(')[0].trim() + note.en, hi: named.hi.split('(')[0].trim() + note.hi, good: true }
+    : { ...named, good: bala.tara.quality !== 'sanyam' };
 
-  const isChandrabalaGood = [1, 3, 6, 7, 10, 11].includes(moonFromMoon);
+  const isChandrabalaGood = bala.moon.quality === 'shubh';
   const isChandrashtama = moonFromMoon === 8;
 
   const tone: ReadingTone = isChandrashtama

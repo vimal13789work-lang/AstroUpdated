@@ -1,3 +1,5 @@
+import { Why } from '../common/Why';
+import { festivalWhy } from '../../lib/why';
 import React, { useMemo } from 'react';
 import { CalendarDays, Clock } from 'lucide-react';
 import type { CityLocation } from '../../data/indianCities';
@@ -24,6 +26,8 @@ export const FestivalBlock: React.FC<{ date: Date; city: CityLocation }> = ({ da
     return num(`${word}, ${clockWord(local.getUTCHours() * 60 + local.getUTCMinutes(), isEn)}`);
   };
   const when = (n: number) => (n === 0 ? say('आज', 'Today') : n === 1 ? say('कल', 'Tomorrow') : num(say(`${n} दिन बाद`, `In ${n} days`)));
+  const why = list.map((e) => ({ e, w: festivalWhy(e.id, e.titleHi) })).find((x) => x.w);
+  const whyBlock = why && <Why of={why.w!} chart={num(say(`${why.e.titleHi}: ${why.e.dateStrHi}`, `${why.e.titleHi}: ${why.e.dayNum} ${MONTH_NAME[why.e.date.getMonth()][1]}`))} />;
   if (look)
     return (
       <section data-gold-festivals className="flex flex-col gap-2 text-text">
@@ -37,6 +41,7 @@ export const FestivalBlock: React.FC<{ date: Date; city: CityLocation }> = ({ da
             </li>
           ))}
         </ul>
+        {whyBlock}
       </section>
     );
   return (
@@ -78,6 +83,7 @@ export const FestivalBlock: React.FC<{ date: Date; city: CityLocation }> = ({ da
           ))}
         </ul>
       )}
+      {whyBlock}
     </section>
   );
 };

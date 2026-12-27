@@ -227,12 +227,18 @@ export function patyayini(c: TajikaChart): PatyamshaPart[] {
 
 export type SahamaId =
   | 'punya' | 'vidya' | 'yashas' | 'artha' | 'putra' | 'vivaha' | 'roga' | 'karya-siddhi' | 'mitra' | 'mahatmya' | 'asha' | 'samarthya' | 'bhratri' | 'gaurava'
-  | 'raja' | 'mata' | 'karma' | 'shastra' | 'bandhu' | 'deshantara' | 'anya-karma' | 'vanik' | 'shraddha' | 'priti' | 'vyapara' | 'upaya' | 'guruta' | 'jalapatha' | 'kanya' | 'ashva';
+  | 'raja' | 'mata' | 'karma' | 'shastra' | 'bandhu' | 'deshantara' | 'anya-karma' | 'vanik' | 'shraddha' | 'priti' | 'vyapara' | 'upaya' | 'guruta' | 'jalapatha' | 'kanya' | 'ashva'
+  | 'jivita' | 'manmatha' | 'kshama' | 'prasava' | 'bandaka' | 'jadya'
+  | 'kali' | 'santapa' | 'paradara' | 'paniyapata' | 'ripu' | 'daridra' | 'bandhana' | 'mrityu';
+/** कठिन विषय वाले सहम: सिर्फ़ जगह और स्वामी दिखते हैं, अलग बंद सूची में, डराने वाले फल के बिना */
+export const HARD_SAHAMAS: ReadonlySet<SahamaId> = new Set<SahamaId>(['kali', 'santapa', 'paradara', 'paniyapata', 'ripu', 'daridra', 'bandhana', 'mrityu']);
+/** बली होने पर जिनका विषय बढ़ना अच्छा नहीं (सहमाध्याय, महीधर: दारिद्र्य, मृत्यु, मान्द्य, कलह उल्टे); बाकी ऐप ने इसी भाव से जोड़े */
+const REVERSED: ReadonlySet<SahamaId> = new Set<SahamaId>(['roga', 'jadya', ...HARD_SAHAMAS]);
 export interface Sahama { id: SahamaId; lon: number; lord: Seven; tone: 'good' | 'mixed' | 'care' }
 
 /**
  * सहमाध्याय 5-24। गुरु = विद्या, बल और देह = यश, अम्बु = माता, शौर्य = माहात्म्य, तात = राज: सूत्र एक ही हैं।
- * मृत्यु, बन्धन, शत्रु, दरिद्र जैसे डराने वाले सहम जान-बूझकर नहीं लिए। क - ख + ग; ग अगर ख से क के बीच न हो तो एक राशि और */
+ * नाम 50 हैं; जिनका सूत्र एक ही है वे एक पंक्ति में हैं। सूत्र महीधर की टीका (पृ. 80-86) से मिलाए। क - ख + ग; ग अगर ख से क के बीच न हो तो एक राशि और */
 export function sahamas(c: TajikaChart): Sahama[] {
   const day = isDayEntry(c);
   const make = (a: number, b: number, add: number) => mod360(a - b + add + (mod360(add - b) <= mod360(a - b) ? 0 : 30));
@@ -274,6 +280,21 @@ export function sahamas(c: TajikaChart): Sahama[] {
     ['jalapatha', flip(105, saturn)], // 23
     ['kanya', make(venus, moon, c.lagna)], // 24
     ['ashva', flip(punya, sun, mod360(c.lagna + 300))], // 24
+    ['jivita', flip(saturn, jupiter)], // 11
+    // 12: चन्द्र से लग्नेश घटाओ; चन्द्र ही लग्नेश हो तो दिन-रात सूर्य से
+    ['manmatha', lagnesh === 'moon' ? make(sun, moon, c.lagna) : flip(moon, c.lon[lagnesh])],
+    ['kali', flip(jupiter, mars)], // 13
+    ['kshama', flip(jupiter, mars)], // 13
+    ['bandaka', flip(moon, mercury)], // 14
+    ['mrityu', make(mod360(c.lagna + 210), moon, saturn)], // 14
+    ['paradara', make(venus, sun, c.lagna)], // 16
+    ['prasava', flip(jupiter, mercury)], // 18
+    ['santapa', make(saturn, moon, mod360(c.lagna + 150))], // 18
+    ['jadya', flip(mars, saturn, mercury)], // 19
+    ['paniyapata', flip(saturn, moon)], // 20
+    ['ripu', flip(mars, saturn)], // 21
+    ['daridra', flip(punya, mercury, mercury)], // 22
+    ['bandhana', flip(punya, saturn)], // 23
   ];
   return all.map(([id, lon]) => {
     const lord = lordOf(sign(lon));
@@ -287,7 +308,7 @@ export function sahamas(c: TajikaChart): Sahama[] {
     const power = strengthOf(panchaVargiya(c, lord).total);
     const up = !help || power === 'weak' ? 'care' : power === 'strong' && !harm ? 'good' : 'mixed';
     // रोग सहम का बली होना रोग को बढ़ाता है, इसलिए उलटा (62)
-    return { id, lon, lord, tone: id === 'roga' ? (up === 'good' ? 'care' : up === 'care' ? 'good' : 'mixed') : up };
+    return { id, lon, lord, tone: REVERSED.has(id) ? (up === 'good' ? 'care' : up === 'care' ? 'good' : 'mixed') : up };
   });
 }
 

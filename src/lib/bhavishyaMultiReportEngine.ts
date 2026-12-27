@@ -24,6 +24,7 @@ import type {
   NandiNadiReport,
   NumerologyReport,
 } from './bhavishyaVidyaEngine';
+import { toneValue } from './bhavishyaVidyaEngine';
 
 type HastarekhaReport = ReturnType<typeof analyzeHastarekha>;
 import {
@@ -324,7 +325,7 @@ function evaluateGrandConsensusDecisionsCore(params: {
       (h) => (h - jupHouse + 12) % 4 === 0 || (h - satHouse + 12) % 4 === 0
     );
     const nadiScore = clamp(
-      Math.round(nandiNadi.verdict.goodPct * 0.85) + (nadiTrineHit ? 11 : -3),
+      Math.round(toneValue(nandiNadi.verdict.tone) * 0.85) + (nadiTrineHit ? 11 : -3),
       44,
       94
     );
@@ -334,7 +335,7 @@ function evaluateGrandConsensusDecisionsCore(params: {
       engineNameEn: 'Nandi Nadi (Jeeva–Karma Trine)',
       score: nadiScore,
       vote: scoreToVote(nadiScore),
-      formula: `NadiBase(${nandiNadi.verdict.goodPct}×0.85) ${nadiTrineHit ? '+ TrineLink(+11)' : '- NoDirectTrine(-3)'} = ${nadiScore}%`,
+      formula: `NadiBase(${toneValue(nandiNadi.verdict.tone)}×0.85) ${nadiTrineHit ? '+ TrineLink(+11)' : '- NoDirectTrine(-3)'} = ${nadiScore}%`,
       reasonHi: `गुरु (जीव कारक, भाव ${jupHouse}) एवं शनि (कर्म कारक, भाव ${satHouse}) का नाड़ी त्रिकोण संबंध ${nadiTrineHit ? 'लक्ष्य भाव से प्रत्यक्ष जुड़ रहा है—अतः दीर्घकालीन सफलता का योग प्रबल है।' : 'अप्रत्यक्ष है—क्रमिक प्रयास और मार्गदर्शन से कार्य सिद्ध होगा।'}`,
       reasonEn: `Jupiter (Jeeva, House ${jupHouse}) and Saturn (Karma, House ${satHouse}) Nadi trine axis ${nadiTrineHit ? 'directly links to the target houses, confirming durable karmic backing.' : 'is indirect; steady discipline and mentorship bridge the gap.'}`,
     };
@@ -343,7 +344,7 @@ function evaluateGrandConsensusDecisionsCore(params: {
     const mulankHit = spec.favorableNumbers.includes(numerology.mulank);
     const pyHit = spec.favorableNumbers.includes(numerology.personalYear);
     const numScore = clamp(
-      Math.round(numerology.harmonyScore * 0.72) + (mulankHit ? 14 : 4) + (pyHit ? 12 : 2),
+      Math.round(toneValue(numerology.verdict.tone) * 0.72) + (mulankHit ? 14 : 4) + (pyHit ? 12 : 2),
       45,
       95
     );
@@ -353,7 +354,7 @@ function evaluateGrandConsensusDecisionsCore(params: {
       engineNameEn: 'Ganitiya Numerology (Driver & Year)',
       score: numScore,
       vote: scoreToVote(numScore),
-      formula: `Harmony(${numerology.harmonyScore}×0.72) + Driver(${mulankHit ? '+14' : '+4'}) + Year(${pyHit ? '+12' : '+2'}) = ${numScore}%`,
+      formula: `Harmony(${toneValue(numerology.verdict.tone)}×0.72) + Driver(${mulankHit ? '+14' : '+4'}) + Year(${pyHit ? '+12' : '+2'}) = ${numScore}%`,
       reasonHi: `मूलांक ${numerology.mulank} एवं चालू पर्सनल ईयर ${numerology.personalYear} इस कार्य के शुभ अंकों [${spec.favorableNumbers.join(', ')}] के साथ ${mulankHit && pyHit ? 'दोहरा सामंजस्य' : mulankHit || pyHit ? 'सकारात्मक सहयोग' : 'तटस्थ (सम) कंपन'} बना रहे हैं।`,
       reasonEn: `Driver ${numerology.mulank} and Personal Year ${numerology.personalYear} show ${mulankHit && pyHit ? 'double resonance' : mulankHit || pyHit ? 'supportive resonance' : 'neutral vibration'} with target decision numbers [${spec.favorableNumbers.join(', ')}].`,
     };
@@ -578,7 +579,7 @@ function resolveMultiOracleDiscrepanciesCore(params: {
     ayurJyotish.pittaScore,
     ayurJyotish.kaphaScore
   ) - Math.min(ayurJyotish.vataScore, ayurJyotish.pittaScore, ayurJyotish.kaphaScore);
-  const bioScore = clamp(Math.round(hastarekha.verdict.goodPct * 0.7 + (88 - doshaImbalance) * 0.3), 42, 94);
+  const bioScore = clamp(Math.round((hastarekha.verdict.goodPct ?? toneValue(hastarekha.verdict.tone)) * 0.7 + (88 - doshaImbalance) * 0.3), 42, 94);
 
   const realtimeScore = clamp(pakshiSchedule.currentSlot.activity.strengthPct, 24, 95);
 
@@ -631,7 +632,7 @@ function resolveMultiOracleDiscrepanciesCore(params: {
       timeframeHi: 'शारीरिक ऊर्जा व तंत्रिका क्षमता',
       timeframeEn: 'Physical Stamina & Dosha Balance',
       score: bioScore,
-      formula: `Palm(${hastarekha.verdict.goodPct}×.7) + DoshaBalance(${88 - doshaImbalance}×.3) = ${bioScore}%`,
+      formula: `Palm(${(hastarekha.verdict.goodPct ?? toneValue(hastarekha.verdict.tone))}×.7) + DoshaBalance(${88 - doshaImbalance}×.3) = ${bioScore}%`,
       detailHi: `प्रमुख प्रकृति: ${ayurJyotish.dominantDoshaHi} (वात ${ayurJyotish.vataScore}%, पित्त ${ayurJyotish.pittaScore}%, कफ ${ayurJyotish.kaphaScore}%)।`,
       detailEn: `Dominant constitution: ${ayurJyotish.dominantDoshaHi} (Vata ${ayurJyotish.vataScore}%, Pitta ${ayurJyotish.pittaScore}%, Kapha ${ayurJyotish.kaphaScore}%).`,
     },
@@ -1089,16 +1090,16 @@ function auditKarmicDebtsAndSoulContractCore(params: {
   const axisLesson = RAHU_KETU_AXIS_LESSONS[axisKey] ?? RAHU_KETU_AXIS_LESSONS[1];
 
   const karmicClarityScore = clamp(
-    Math.round(92 - activeRins.length * 9 + (hastarekha.verdict.goodPct - 70) * 0.25),
+    Math.round(92 - activeRins.length * 9 + ((hastarekha.verdict.goodPct ?? toneValue(hastarekha.verdict.tone)) - 70) * 0.25),
     38,
     96
   );
-  const formulaStr = `92 - ActiveRins(${activeRins.length}×9) + PalmAdj(${Math.round((hastarekha.verdict.goodPct - 70) * 0.25)}) = ${karmicClarityScore}%`;
+  const formulaStr = `92 - ActiveRins(${activeRins.length}×9) + PalmAdj(${Math.round(((hastarekha.verdict.goodPct ?? toneValue(hastarekha.verdict.tone)) - 70) * 0.25)}) = ${karmicClarityScore}%`;
 
   const recurringCyclePatternHi = `जैमिनी ज्ञातिकारक (${gk ? `${gk.planetHi} · ${gk.signNameHi}` : 'शनि'}) और लाल किताब ३५-वर्षीय ${lalKitabSuite.activeCycle35.planetHi} चक्र के कारण हर ३–४ वर्ष में ${activeRins[0] ? `"${activeRins[0].nameHi}" से जुड़ी परीक्षा` : 'आत्म-विकास व धैर्य की परीक्षा'} दोहराई जाती है। जब तक मूल कर्मिक कारण शांत नहीं होता, वही परिस्थिति नए रूप में सामने आती है।`;
   const recurringCyclePatternEn = `Driven by Jaimini Gnatikaraka (${gk ? PLANET_EN[gk.planetKey] : 'Saturn'}) and Lal Kitab’s 35-Year ${lalKitabSuite.activeCycle35.planetEn} Cycle, recurring 3–4 year tests often surface around ${activeRins[0] ? activeRins[0].nameEn : 'patience and self-mastery'}. Addressing the root karmic pattern breaks the loop permanently.`;
 
-  const palmScoreAvg = hastarekha.verdict.goodPct;
+  const palmScoreAvg = (hastarekha.verdict.goodPct ?? toneValue(hastarekha.verdict.tone));
   const palmKarmicLinkHi = `हस्तरेखा संश्लेषण (${palmScoreAvg}%) पुष्टि करता है कि ${palmScoreAvg >= 78 ? 'आपकी भाग्य व मस्तिष्क रेखा में कर्मिक भार सहने और उसे अनुभव में बदलने की श्रेष्ठ क्षमता है।' : 'अतिरिक्त मानसिक तनाव व अनिर्णय से बचने हेतु नियमित प्राणायाम व दान-नियम आवश्यक है।'}`;
   const palmKarmicLinkEn = `Palmistry synthesis (${palmScoreAvg}%) confirms ${palmScoreAvg >= 78 ? 'strong constitutional capacity to transmute karmic tests into wisdom and stability.' : 'heightened nervous load—grounding breathwork and simple household seva are strongly advised.'}`;
 

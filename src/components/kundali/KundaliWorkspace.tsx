@@ -1,3 +1,4 @@
+import { BirthTimeNotice } from '../common/BirthTimeNotice';
 import { isHidden, isKundaliViewHidden } from '../../data/unverifiedFeatures';
 import { plainShareLines } from '../../lib/plainReading';
 import { buildComprehensiveDashaAnalysis } from '../../lib/vedicDashaPsychology';
@@ -122,6 +123,12 @@ const KUNDALI_GROUPS: {
 }));
 
 /** Tools hidden at first (still reachable via search, "show more" or direct link). */
+/** इन पन्नों का नतीजा लग्न या दशा पर टिका है, इसलिए ऊपर जन्म समय की बात पहले */
+const BIRTH_TIME_KIND: Partial<Record<KundaliSubViewId, 'chart' | 'dasha'>> = {
+  overview: 'chart', charts: 'chart', 'varshaphal-prashna': 'chart', 'life-events': 'chart', 'yogas-doshas': 'chart', 'lal-kitab': 'chart', 'timing-muhurat': 'chart',
+  'gochar-dasha': 'dasha', 'dasha-calendar': 'dasha', 'dasha-tree': 'dasha', 'dasha-psychology': 'dasha',
+};
+
 const KUNDALI_EXPERT_TOOLS = new Set<KundaliSubViewId>([
   'family-pulse',
   'dasha-calendar',
@@ -896,6 +903,8 @@ export const KundaliWorkspace: React.FC<KundaliWorkspaceProps> = ({
       </section>
 
 
+
+      {BIRTH_TIME_KIND[subView] && <BirthTimeNotice kind={BIRTH_TIME_KIND[subView]} />}
 
       {/* Active Sub-View */}
       {subView === 'overview' && (

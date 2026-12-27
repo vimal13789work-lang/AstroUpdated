@@ -1,3 +1,4 @@
+import { appNow } from './cityTime';
 import { PanchangData, formatTimeShortHi } from './vedicPanchang';
 import {
   AstroLeadDays,
@@ -168,7 +169,7 @@ export async function requestBrowserNotificationPermission(): Promise<BrowserPer
 }
 
 function getCurrentTimeLabelHi(): string {
-  const now = new Date();
+  const now = appNow();
   return formatTimeShortHi(now.getHours() * 60 + now.getMinutes());
 }
 

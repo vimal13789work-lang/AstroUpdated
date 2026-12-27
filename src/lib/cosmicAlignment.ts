@@ -1,3 +1,4 @@
+import { daySky, moonStrength } from './muhuratRules';
 import { attachAlignmentPlain, type PlainReading, withPlain } from './plainReading';
 import {
   PanchangData,
@@ -497,13 +498,9 @@ function buildCosmicAlignmentSummaryCore(
   const transitHouseFromLagna = kundali
     ? ((rIdx - kundali.lagnaRashiIndex + 12) % 12) + 1
     : undefined;
-  const chandrabalaHouse = natalMoon
-    ? ((rIdx - natalMoon.rashiIndex + 12) % 12) + 1
-    : undefined;
-  const isChandrabalaFavorable =
-    chandrabalaHouse !== undefined
-      ? [1, 3, 6, 7, 10, 11].includes(chandrabalaHouse)
-      : undefined;
+  const moonBala = natalMoon ? moonStrength(natalMoon.rashiIndex, daySky(panchang)) : undefined;
+  const chandrabalaHouse = moonBala?.house;
+  const isChandrabalaFavorable = moonBala ? moonBala.quality === 'shubh' : undefined;
 
   const moonFocus: MoonSignFocusData = {
     rashiIndex: rIdx,

@@ -1,6 +1,6 @@
 import * as Astronomy from 'astronomy-engine';
 import { getPlanetApparentTropicalLon } from './highPrecisionEphemeris';
-import { cityAtUtc } from './cityTime';
+import { cityAtUtc, cityWall, instantOf, wallDate, daysBetween } from './cityTime';
 import { grahanFal } from './bookRules';
 import { attachGrahanPlain, attachVakriPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
@@ -187,12 +187,14 @@ function evaluateGrahanCatalogCore(
     natalKundali.planets.find((p) => p.key === 'moon')?.rashiIndex ?? 0;
 
   return computeGrahans(referenceDate, city).map(({ sparsh, moksha, isPenumbral, ...item }) => {
-    const peakDate = new Date(item.utcPeakIso);
-    const tzOffset = cityAtUtc(city, peakDate.getTime()).tzOffset ?? 5.5;
+    const peakAt = new Date(item.utcPeakIso);
+    const tzOffset = cityAtUtc(city, peakAt.getTime()).tzOffset ?? 5.5;
+    // शहर की घड़ी में, ताकि तारीख फ़ोन के समय-क्षेत्र से न बदले
+    const peakDate = wallDate(peakAt.getTime(), tzOffset);
     const sutakApplicable = item.visibility !== 'outside-india' && !isPenumbral && sparsh !== null;
     const sutakHours = item.kind === 'surya' ? 12 : 9;
 
-    const localRef = new Date(peakDate.getTime() + tzOffset * 3600000);
+    const localRef = new Date(peakAt.getTime() + tzOffset * 3600000);
     const y = localRef.getUTCFullYear();
     const m = String(localRef.getUTCMonth() + 1).padStart(2, '0');
     const d = String(localRef.getUTCDate()).padStart(2, '0');
@@ -217,9 +219,7 @@ function evaluateGrahanCatalogCore(
     const personalTone: 'shubh' | 'madhyam' | 'sanyam' =
       !sutakApplicable ? 'madhyam' : [3, 6, 10, 11].includes(houseFromMoon) ? 'shubh' : [2, 5, 7, 9].includes(houseFromMoon) ? 'madhyam' : 'sanyam';
 
-    const daysUntil = Math.round(
-      (peakDate.getTime() - referenceDate.getTime()) / 86400000
-    );
+    const daysUntil = daysBetween(referenceDate, peakDate);
 
     const dateFormattedHi = peakDate.toLocaleDateString('hi-IN', {
       day: 'numeric',
@@ -247,7 +247,7 @@ function evaluateGrahanCatalogCore(
       ...item,
       peakDate,
       sparshLocalStr: sparsh ? getTimeOnlyInCityOffset(sparsh, tzOffset) : '—',
-      madhyaLocalStr: getTimeOnlyInCityOffset(peakDate, tzOffset),
+      madhyaLocalStr: getTimeOnlyInCityOffset(peakAt, tzOffset),
       mokshaLocalStr: moksha ? getTimeOnlyInCityOffset(moksha, tzOffset) : '—',
       sutakStartLocalStr:
         sutakApplicable && sparsh
@@ -413,11 +413,11 @@ function scanVakriRetrogradeWindowsCore(
           (pl) => pl.key === spec.key
         );
 
-        const startDate = stationNear(spec.key, sSample.date.getTime(), -1);
-        const endDate = stationNear(spec.key, eSample.date.getTime(), 1);
+        const startDate = cityWall(stationNear(spec.key, instantOf(sSample.date, city), -1).getTime(), city);
+        const endDate = cityWall(stationNear(spec.key, instantOf(eSample.date, city), 1).getTime(), city);
         const isUpcoming = endDate.getTime() >= dayStart;
         const isCurrentlyActive = startDate.getTime() < dayStart + 86400000 && isUpcoming;
-        const daysUntilStart = Math.floor((startDate.getTime() - dayStart) / 86400000);
+        const daysUntilStart = daysBetween(referenceDate, startDate);
 
         if (isUpcoming && midPlanet) {
           const durationDays = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / 86400000));

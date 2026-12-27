@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import React, { useState } from 'react';
 import { isHidden } from '../../data/unverifiedFeatures';
 import { PanchangData } from '../../lib/vedicPanchang';
@@ -29,7 +30,7 @@ export const VratRemindersView: React.FC<VratRemindersViewProps> = ({
   const [selectedVratId, setSelectedVratId] = useState<string>(VRAT_DEFINITIONS[0].id);
   const [vratLogs, setVratLogs] = useState<VratLogEntry[]>(() => loadVratLogs());
   const [customNote, setCustomNote] = useState('');
-  const [targetDateKey, setTargetDateKey] = useState<string>(() => formatDateParam(new Date()));
+  const [targetDateKey, setTargetDateKey] = useState<string>(() => formatDateParam(appNow()));
 
   const activeVrat: VratDefinition =
     VRAT_DEFINITIONS.find((v) => v.id === selectedVratId) ?? VRAT_DEFINITIONS[0];

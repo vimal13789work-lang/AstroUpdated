@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import type { PlainReading } from '../../lib/plainReading';
 import { PlainMeaning } from '../common/PlainMeaning';
 import React, { useMemo, useState } from 'react';
@@ -267,7 +268,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
 
   // Check if today is the selected date
   const isSelectedDateToday = useMemo(() => {
-    const today = new Date();
+    const today = appNow();
     return (
       today.getFullYear() === selectedDate.getFullYear() &&
       today.getMonth() === selectedDate.getMonth() &&
@@ -301,7 +302,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
       dateKey: string;
       hasLog: boolean;
     }[] = [];
-    const today = new Date();
+    const today = appNow();
     const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(
       today.getDate()
     ).padStart(2, '0')}`;
@@ -521,7 +522,7 @@ export const BehaviourHubView: React.FC<BehaviourHubViewProps> = ({
 
   // Jump to today
   const handleJumpToToday = () => {
-    onSelectDate?.(new Date());
+    onSelectDate?.(appNow());
   };
 
   // Copy shareable link

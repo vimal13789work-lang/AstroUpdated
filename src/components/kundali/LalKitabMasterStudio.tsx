@@ -1,3 +1,7 @@
+import { Why } from '../common/Why';
+import { lkHouseResult } from '../../lib/lalKitabRules';
+import { LkColours, LkRemedy } from './LkRemedy';
+import { appNow } from '../../lib/cityTime';
 import { LK_OWN } from '../../lib/lalKitabAnalysis';
 import { isHidden } from '../../data/unverifiedFeatures';
 import { getPreferredScrollBehavior } from '../../lib/uxEnhancements';
@@ -34,7 +38,7 @@ function getDefaultTrackerState(): Tracker43State {
   return {
     activeUpaay: '',
     completedDays: [],
-    startDateIso: formatDateParam(new Date()),
+    startDateIso: formatDateParam(appNow()),
   };
 }
 
@@ -51,7 +55,7 @@ function loadTrackerState(profileId: string): Tracker43State {
       startDateIso:
         typeof parsed.startDateIso === 'string'
           ? parsed.startDateIso
-          : formatDateParam(new Date()),
+          : formatDateParam(appNow()),
     };
   } catch {
     return getDefaultTrackerState();
@@ -173,6 +177,20 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
     () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, selectedDate, overrideAge, own),
     [kundali, ashtakavargaReport, selectedDate, overrideAge, own]
   );
+
+  // जो वाक्य सिर्फ़ किताब वाले नतीजे में भी हो वही किताब का; बाकी ऐप का लिखा
+  const fromBook = useMemo(() => {
+    if (!own) return () => true;
+    const words = new Set<string>();
+    const walk = (v: unknown): void => {
+      if (typeof v === 'string') words.add(v);
+      else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+    };
+    walk(buildLalKitabDeepSuite(kundali, ashtakavargaReport, selectedDate, overrideAge, false));
+    for (const planet of ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn', 'rahu', 'ketu'] as const)
+      for (let house = 1; house <= 12; house++) walk(lkHouseResult(planet, house));
+    return (text: string) => words.has(text);
+  }, [own, kundali, ashtakavargaReport, selectedDate, overrideAge]);
 
   const naturalAge = useMemo(
     () => buildLalKitabDeepSuite(kundali, ashtakavargaReport, selectedDate).runningAge,
@@ -396,6 +414,8 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
 
   return (
     <div className="flex flex-col gap-5">
+      {own && <LkColours />}
+      <Why of="lalkitab" chart={isEn ? `Running year: ${deepSuite.runningAge}.` : `चल रहा साल: ${deepSuite.runningAge}।`} />
       {/* Studio Header & Nek/Bad Planetary Balance Gauge (#12, #23, #49, #50) */}
       <section className="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -752,10 +772,7 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
                 <strong className="font-semibold">{isEn ? 'Layman Habit: ' : 'व्यावहारिक सुधार: '}</strong>
                 {h.behaviourImprovementHi}
               </p>
-              <p className="text-xs text-amber-950 dark:text-amber-200 leading-relaxed border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 pt-1.5">
-                <strong className="font-semibold">{isEn ? 'Lal Kitab Upaay: ' : 'लाल किताब उपाय: '}</strong>
-                {h.homeRemedyHi}
-              </p>
+              <LkRemedy text={h.homeRemedyHi} book={fromBook} />
             </div>
           ))}
         </div>
@@ -852,10 +869,7 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
                 {isEn ? shift.badEn : shift.badHi}
               </p>
               )}
-              <p className="mt-auto pt-1.5 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 text-[11px] text-amber-950 dark:text-amber-200 leading-snug">
-                <strong>{isEn ? 'Annual Upaay: ' : 'वार्षिक उपाय: '}</strong>
-                {isEn ? shift.remedyEn : shift.remedyHi}
-              </p>
+              <LkRemedy text={isEn ? shift.remedyEn : shift.remedyHi} book={fromBook} />
             </div>
           ))}
         </div>
@@ -934,9 +948,7 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
             <div className="text-[11px] font-bold text-amber-900 dark:text-amber-300 mb-0.5">
               {isEn ? 'Lal Kitab Cycle Remedy' : 'चक्र-संतुलन लाल किताब उपाय'}
             </div>
-            <p className="text-light-on-surface dark:text-dark-on-surface leading-relaxed">
-              {isEn ? deepSuite.activeCycle35.remedyEn : deepSuite.activeCycle35.remedyHi}
-            </p>
+            <LkRemedy text={isEn ? deepSuite.activeCycle35.remedyEn : deepSuite.activeCycle35.remedyHi} book={fromBook} />
           </div>
         </div>
       </section>
@@ -1094,12 +1106,7 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
                 )}
                 {activeH.homeRemedyHi && (
                 <div className="rounded-lg border border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container-lowest dark:bg-dark-surface-container p-2.5">
-                  <div className="text-[11px] font-bold text-amber-900 dark:text-amber-300 mb-1">
-                    {isEn ? 'Lal Kitab Upaay' : 'लाल किताब घरेलू उपाय'}
-                  </div>
-                  <p className="leading-relaxed text-light-on-surface dark:text-dark-on-surface">
-                    {activeH.homeRemedyHi}
-                  </p>
+                  <LkRemedy text={activeH.homeRemedyHi} book={fromBook} />
                 </div>
                 )}
               </div>
@@ -1157,10 +1164,7 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
                 </p>
                 )}
                 {(isEn ? t.remedyEn : t.remedyHi) && (
-                <p className="text-amber-950 dark:text-amber-200 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 pt-1">
-                  <strong>{isEn ? 'Upaay: ' : 'उपाय: '}</strong>
-                  {isEn ? t.remedyEn : t.remedyHi}
-                </p>
+                <LkRemedy text={isEn ? t.remedyEn : t.remedyHi} book={fromBook} />
                 )}
               </div>
             ))}
@@ -1218,10 +1222,7 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
                       : rin.goodIfClearHi}
                 </p>
                 {rin.present && (
-                <p className="text-amber-950 dark:text-amber-200 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50 pt-1">
-                  <strong>{isEn ? 'Upaay: ' : 'उपाय: '}</strong>
-                  {isEn ? rin.remedyEn : rin.remedyHi}
-                </p>
+                <LkRemedy text={isEn ? rin.remedyEn : rin.remedyHi} book={fromBook} />
                 )}
               </div>
             ))}
@@ -1259,10 +1260,7 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
                   {isEn ? sp.reasonEn : sp.reasonHi}
                 </p>
                 {(isEn ? sp.awakeningUpaayEn : sp.awakeningUpaayHi) && (
-                <p className="text-[11px] text-amber-950 dark:text-amber-200">
-                  <strong>{isEn ? 'Activator: ' : 'जागृति उपाय: '}</strong>
-                  {isEn ? sp.awakeningUpaayEn : sp.awakeningUpaayHi}
-                </p>
+                <LkRemedy text={isEn ? sp.awakeningUpaayEn : sp.awakeningUpaayHi} book={fromBook} />
                 )}
               </div>
             ))}
@@ -1308,10 +1306,7 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
                   {isEn ? d.laymanEffectEn : d.laymanEffectHi}
                 </p>
                 {(isEn ? d.remedyEn : d.remedyHi) && (
-                <p className="text-[11px] text-amber-950 dark:text-amber-200">
-                  <strong>{isEn ? 'Balance Upaay: ' : 'संतुलन उपाय: '}</strong>
-                  {isEn ? d.remedyEn : d.remedyHi}
-                </p>
+                <LkRemedy text={isEn ? d.remedyEn : d.remedyHi} book={fromBook} />
                 )}
               </div>
             ))}
@@ -1356,10 +1351,7 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
                     <strong>− </strong>
                     {isEn ? m.badEn : m.badHi}
                   </p>
-                  <p className="text-[11px] text-amber-950 dark:text-amber-200">
-                    <strong>{isEn ? 'Upaay: ' : 'उपाय: '}</strong>
-                    {isEn ? m.remedyEn : m.remedyHi}
-                  </p>
+                <LkRemedy text={isEn ? m.remedyEn : m.remedyHi} book={fromBook} />
                 </div>
               ))}
             </div>
@@ -1542,7 +1534,7 @@ export const LalKitabMasterStudio: React.FC<{ own?: boolean }> = ({ own = LK_OWN
                   setTracker({
                     activeUpaay: currentUpaayText,
                     completedDays: [],
-                    startDateIso: formatDateParam(new Date()),
+                    startDateIso: formatDateParam(appNow()),
                   })
                 }
                 className="px-2 py-1 rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-semibold hover:border-rose-600 text-rose-800 dark:text-rose-300 whitespace-nowrap shrink-0 transition-colors"

@@ -1,3 +1,4 @@
+import { type BalaQuality, dayBala, daySky, skyOfPlanets, taraNote, taraStrength } from './muhuratRules';
 import { isHidden } from '../data/unverifiedFeatures';
 import { attachTimingPlain, type PlainReading, withPlain } from './plainReading';
 /**
@@ -424,6 +425,12 @@ export interface TimingEvaluationResult {
   };
 }
 
+const byQuality = (q: BalaQuality, good: number, bad: number): number => (q === 'shubh' ? good : q === 'sanyam' ? bad : 0);
+const taraMetaOf = (t: ReturnType<typeof taraStrength>): { hi: string; en: string } => {
+  const m = TARA_NAMES[t.number - 1];
+  const note = taraNote(t);
+  return t.relieved ? { hi: m.hi.split('(')[0].trim() + note.hi, en: m.en.split('(')[0].trim() + note.en } : m;
+};
 const TARA_NAMES: { hi: string; en: string; good: boolean }[] = [
   { hi: 'जन्म तारा (तनाव/आत्म-केंद्रित)', en: 'Janma (Neutral/Sensitive)', good: false },
   { hi: 'सम्पत् तारा (अत्यंत धनप्रद)', en: 'Sampat (Wealth & Abundance)', good: true },
@@ -485,16 +492,15 @@ function evaluateKundaliGocharTimingCore(params: {
   };
 
   // 2. Tarabala Calculation (9 Trikona Tara cycle)
-  const taraRaw =
-    (transitMoon.nakshatraIndex - nativeMoon.nakshatraIndex + 27) % 9;
-  const taraMeta = TARA_NAMES[taraRaw] || TARA_NAMES[1];
-  const isTarabalaGood = taraMeta.good;
+  const nowSky = skyOfPlanets(transitChart.planets);
+  const bala = dayBala(nativeMoon, nowSky);
+  const taraRaw = bala.tara.number - 1;
+  const taraMeta = taraMetaOf(bala.tara);
+  const isTarabalaGood = bala.tara.quality !== 'sanyam';
 
   // 3. Chandrabala Calculation (House distance of transit Moon from native Moon)
-  const chandraDistance =
-    ((transitMoon.rashiIndex - nativeMoon.rashiIndex + 12) % 12) + 1;
-  // 1, 3, 6, 7, 10, 11 are classical auspicious Chandrabala houses
-  const isChandrabalaGood = [1, 3, 6, 7, 10, 11].includes(chandraDistance);
+  const chandraDistance = bala.moon.house;
+  const isChandrabalaGood = bala.moon.quality === 'shubh';
 
   // 4. Primary House Analysis in Native Chart
   const primaryHouseIdx = activity.primaryHouse - 1;
@@ -789,8 +795,8 @@ function evaluateKundaliGocharTimingCore(params: {
   const specialYogaDelta = Math.max(-18, Math.min(18, specialMuhuratReport.netScoreDelta));
 
   // 7. Transparent Multi-Factor Score Synthesis
-  const tarabalaDelta = isTarabalaGood ? 12 : -10;
-  const chandrabalaDelta = isChandrabalaGood ? 10 : -10;
+  const tarabalaDelta = byQuality(bala.tara.quality, 12, -10);
+  const chandrabalaDelta = byQuality(bala.moon.quality, 10, -10);
 
   const calculatedScore =
     50 +
@@ -908,10 +914,9 @@ function evaluateKundaliGocharTimingCore(params: {
     const partnerMoon = partnerChart.planets.find((p) => p.key === 'moon') || {
       nakshatraIndex: 0,
     };
-    const partnerTaraRaw =
-      (transitMoon.nakshatraIndex - partnerMoon.nakshatraIndex + 27) % 9;
-    const partnerTaraMeta = TARA_NAMES[partnerTaraRaw] || TARA_NAMES[1];
-    const partnerTarabalaGood = partnerTaraMeta.good;
+    const partnerTara = taraStrength(partnerMoon.nakshatraIndex, nowSky.moonLon);
+    const partnerTaraMeta = taraMetaOf(partnerTara);
+    const partnerTarabalaGood = partnerTara.quality !== 'sanyam';
 
     const jointScore = Math.round(
       overallScore * 0.55 + (partnerTarabalaGood ? 85 : 45) * 0.45
@@ -972,14 +977,12 @@ function evaluateKundaliGocharTimingCore(params: {
     targetDate.setDate(selectedDate.getDate() + offset);
 
     const targetPanchang = calculateVedicPanchang(targetDate, city);
-    const targetMoonNakIdx = Math.floor(targetPanchang.moonLongitude / (360 / 27)) % 27;
     const targetMoonRashiIdx = Math.floor(targetPanchang.moonLongitude / 30) % 12;
-    const targetTaraRaw = (targetMoonNakIdx - nativeMoon.nakshatraIndex + 27) % 9;
-    const targetTaraGood = TARA_NAMES[targetTaraRaw]?.good ?? true;
+    const targetBala = dayBala(nativeMoon, daySky(targetPanchang));
+    const targetTaraRaw = targetBala.tara.number - 1;
 
     // Chandrabala on target date
-    const targetChandraDist = ((targetMoonRashiIdx - nativeMoon.rashiIndex + 12) % 12) + 1;
-    const targetChandraGood = [1, 3, 6, 7, 10, 11].includes(targetChandraDist);
+    const targetChandraDist = targetBala.moon.house;
 
     // Moon's transit SAV bindus in native chart
     const targetMoonHouseFromLagnaIdx0 = (targetMoonRashiIdx - nativeChart.lagnaRashiIndex + 12) % 12;
@@ -989,8 +992,8 @@ function evaluateKundaliGocharTimingCore(params: {
     const daySpecialMuhurat = evaluateSpecialMuhuratYogas(targetPanchang, undefined, activityId);
 
     let dayScore = 52 + Math.round((dashaScoreDelta + natalFoundationDelta) * 0.35);
-    dayScore += targetTaraGood ? 14 : -11;
-    dayScore += targetChandraGood ? 10 : -9;
+    dayScore += byQuality(targetBala.tara.quality, 14, -11);
+    dayScore += byQuality(targetBala.moon.quality, 10, -9);
     if (targetMoonSav >= 30) dayScore += 5;
     else if (targetMoonSav <= 24) dayScore -= 4;
 
@@ -1019,7 +1022,7 @@ function evaluateKundaliGocharTimingCore(params: {
       score: finalDayScore,
       verdict: dayVerdict,
       tithiHi: targetTithiLimb?.nameHi || `तिथि ${targetPanchang.tithiNumber}`,
-      nakshatraHi: targetNakLimb?.nameHi || NAKSHATRA_NAMES_HI[targetMoonNakIdx] || '',
+      nakshatraHi: targetNakLimb?.nameHi || NAKSHATRA_NAMES_HI[daySky(targetPanchang).nakshatra] || '',
       isOptimalForAction: dayVerdict === 'favorable',
       summaryHi:
         dayVerdict === 'favorable'

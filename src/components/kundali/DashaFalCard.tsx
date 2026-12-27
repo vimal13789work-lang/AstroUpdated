@@ -1,7 +1,9 @@
 import React, { useMemo } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
-import { antarFal, antarRelation, dashaFal, type DashaLine, type DashaState } from '../../lib/dashaFal';
+import type { DashaLine, DashaState } from '../../lib/dashaFal';
+import { readDasha } from '../../lib/timeReading';
+import { Why } from '../common/Why';
 import { BOOK_NAME } from '../../lib/grahaBhava';
 import { PLANET_NAMES_EN, PLANET_NAMES_HI } from '../../lib/jyotishCore';
 import type { PlanetKey } from '../../lib/vedicKundali';
@@ -18,11 +20,7 @@ export const DashaFalCard: React.FC = () => {
   const { kundali, dasha } = useUserProfile();
   const isEn = languageMode === 'en';
   const l = isEn ? 1 : 0;
-  const maha = dasha.activeMahadasha.planet.key as PlanetKey;
-  const antar = dasha.activeAntardasha.planet.key as PlanetKey;
-  const fal = useMemo(() => dashaFal(kundali, maha), [kundali, maha]);
-  const rel = useMemo(() => antarRelation(kundali, maha, antar), [kundali, maha, antar]);
-  const sub = antarFal(maha, antar);
+  const { maha, antar, mahaFal: fal, relation: rel, antarFal: sub } = useMemo(() => readDasha(kundali, dasha), [kundali, dasha]);
   const name = (p: PlanetKey) => (isEn ? PLANET_NAMES_EN[p] : PLANET_NAMES_HI[p]);
   const soft = 'text-light-on-surface-variant dark:text-dark-on-surface-variant';
   const Item = ({ line, refs }: { line: DashaLine; refs: { pd: string; bp: string } }) => (
@@ -85,6 +83,7 @@ export const DashaFalCard: React.FC = () => {
             </>
           )}
       </div>
+      <Why of="dasha" chart={isEn ? `${name(maha)} is in house ${fal.house} and counts as ${STATE[fal.state][1].toLowerCase()}. The sub-period of ${name(antar)} is running.` : `${name(maha)} भाव ${fal.house} में है और ${STATE[fal.state][0]} गिना गया। अभी ${name(antar)} की अन्तर्दशा चल रही है।`} />
     </section>
   );
 };

@@ -61,3 +61,54 @@ export function timeEffect(kundali: KundaliData, trust?: TimeTrust | null): Time
   cache.set(kundali, { ...cache.get(kundali), [trust]: out });
   return out;
 }
+
+/* ---- दोनों नतीजे साथ, और दशा में कितने दिन का फ़र्क ---- */
+
+export interface BirthOption {
+  /** 0 = लिखा हुआ समय; ऋण = उतने मिनट पहले */
+  minutes: number;
+  time: string;
+  lagna: number;
+  navamsha: number;
+  kundali: KundaliData;
+}
+
+/** इतने शक में जो-जो अलग लग्न या नवांश लग्न बन सकते हैं। लिखा हुआ समय हमेशा पहला। */
+export function birthOptions(kundali: KundaliData, trust?: TimeTrust | null): BirthOption[] {
+  const make = (minutes: number): BirthOption => {
+    const k = minutes === 0 ? kundali : shifted(kundali, minutes);
+    return { minutes, time: k.birthTimeStr.slice(0, 5), lagna: k.lagnaRashiIndex, navamsha: k.navamshaLagnaRashiIndex, kundali: k };
+  };
+  if (!trust) return [make(0)];
+  const m = TIME_TRUST[trust].minutes;
+  const out: BirthOption[] = [];
+  // पास वाले मिनट पहले, ताकि हर लग्न का सबसे छोटा फ़र्क दिखे
+  const step = Math.max(1, Math.round(m / 12));
+  const offsets = [0];
+  for (let x = step; x <= m; x += step) offsets.push(-x, x);
+  for (const x of offsets) {
+    const o = make(x);
+    if (!out.some((y) => y.lagna === o.lagna && y.navamsha === o.navamsha)) out.push(o);
+  }
+  return out;
+}
+
+export interface DashaDoubt {
+  /** दशा की हर तारीख इतने दिन आगे-पीछे हो सकती है */
+  days: number;
+  /** जन्म नक्षत्र ही बदल सकता है, तब पूरा क्रम बदल जाता है */
+  nakshatraMayChange: boolean;
+}
+
+/** जन्म समय के शक से दशा की तारीखें कितनी हिलती हैं: चन्द्र की असली चाल और जन्म नक्षत्र के स्वामी के साल से */
+export function dashaDoubt(kundali: KundaliData, trust?: TimeTrust | null): DashaDoubt | null {
+  if (!trust) return null;
+  const { minutes } = TIME_TRUST[trust];
+  const moon = kundali.planets.find((p) => p.key === 'moon')!;
+  const speed = Math.abs(moon.dailyMotionDeg ?? 13.18);
+  const NAK = 360 / 27;
+  const moved = (minutes / 1440) * speed;
+  const inside = moon.siderealLon % NAK;
+  const years = [7, 20, 6, 10, 7, 18, 16, 19, 17][moon.nakshatraIndex % 9];
+  return { days: Math.max(1, Math.round((moved / NAK) * years * 365.2425)), nakshatraMayChange: inside < moved || NAK - inside < moved };
+}

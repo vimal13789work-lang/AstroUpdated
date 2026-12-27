@@ -1,7 +1,8 @@
 import React from 'react';
 import { useUserProfile } from '../../context/UserProfileContext';
 import type { AppRouteState } from '../../lib/appRouter';
-import { antarFal, antarRelation, dashaFal } from '../../lib/dashaFal';
+import { readDasha } from '../../lib/timeReading';
+import { dashaDoubt } from '../../lib/birthTimeTrust';
 import { BOOK_NAME } from '../../lib/grahaBhava';
 import { PLANET_NAMES_EN, PLANET_NAMES_HI, RASHI_NAMES_EN, RASHI_NAMES_HI } from '../../lib/jyotishCore';
 import type { PlanetKey } from '../../lib/vedicKundali';
@@ -23,16 +24,17 @@ export const ProDasha: React.FC<{ onGo: (p: Partial<AppRouteState>) => void; onA
       </Panel>
     );
 
-  const maha = dasha.activeMahadasha.planet.key as PlanetKey;
-  const antar = dasha.activeAntardasha.planet.key as PlanetKey;
+  const read = readDasha(kundali, dasha);
+  const { maha, antar, antarFal: fal, relation } = read;
+  const doubt = dashaDoubt(kundali, profile.timeTrust);
   const list = dasha.mahadashas;
   const at = list.findIndex((m) => m === dasha.activeMahadasha || (m.planet.key === maha && m.startDate <= dasha.activeAntardasha.startDate && m.endDate >= dasha.activeAntardasha.endDate));
   const near = [list[at - 1], list[at], list[at + 1]].filter(Boolean);
-  const fal = antarFal(maha, antar);
   const place = kundali.planets.find((p) => p.key === antar)!;
-  const relation = antarRelation(kundali, maha, antar);
-  const mahaLines = dashaFal(kundali, maha).lines;
-  const when = (d: Date) => num(d.toLocaleDateString(isEn ? 'en-IN' : 'hi-IN', { day: 'numeric', month: 'long', year: 'numeric' }));
+  const mahaLines = read.mahaFal.lines;
+  // समय पक्का न हो तो तारीख के साथ "± इतने दिन"
+  const off = doubt && profile.timeTrust !== 'exact' ? say(` (± ${doubt.days} दिन)`, ` (± ${doubt.days} days)`) : '';
+  const when = (d: Date) => num(`${d.toLocaleDateString(isEn ? 'en-IN' : 'hi-IN', { day: 'numeric', month: 'long', year: 'numeric' })}${off}`);
   const why = [
     say(`${name(maha)} की महादशा में ${name(antar)} की अन्तर्दशा ${when(dasha.activeAntardasha.endDate)} तक है।`, `${name(antar)} sub-period of ${name(maha)} runs until ${when(dasha.activeAntardasha.endDate)}.`),
     say(`${name(antar)} आपके भाव ${num(place.house)} में, ${RASHI_NAMES_HI[place.rashiIndex]} राशि में है।`, `${name(antar)} is in your house ${place.house}, in ${RASHI_NAMES_EN[place.rashiIndex]}.`),
@@ -52,10 +54,10 @@ export const ProDasha: React.FC<{ onGo: (p: Partial<AppRouteState>) => void; onA
           );
         })}
       </div>
-      <BirthTimeNotice />
+      <BirthTimeNotice kind="dasha" />
       <ResultBlocks
         detail={{
-          tone: fal?.tone ?? 'mixed',
+          tone: read.tone,
           result: fal ? (isEn ? fal.en : fal.hi) : say('इस जोड़ी पर ग्रंथ एकमत नहीं हैं, इसलिए कोई नतीजा नहीं।', 'The texts do not agree on this pair, so there is no result.'),
           why,
           source: fal ? ([['sv', 'SV'], ['jp', 'JP'], ['hs', 'HS'], ['pd', 'PD']] as const).filter(([k]) => fal[k]).map(([k, code]) => `${BOOK_NAME[code][isEn ? 1 : 0]} ${num(fal[k]!)}`) : [],

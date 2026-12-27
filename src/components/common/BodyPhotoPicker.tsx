@@ -1,3 +1,4 @@
+import { FAULT_TEXT } from '../../lib/cvCalibration';
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Camera, Check, Circle, CircleAlert, CircleCheck, Images, Loader2, Video, X } from 'lucide-react';
@@ -13,8 +14,8 @@ import { CameraDialog } from './CameraDialog';
 export type PendingPhotos = Partial<Record<PhotoSlot, CheckedPhoto | 'remove'>>;
 
 const ROWS: Record<PhotoSlot, { hi: string; en: string; tipHi: string; tipEn: string }> = {
-  'palm-left': { hi: 'बाईं हथेली', en: 'Left palm', tipHi: 'खुली हथेली, उँगलियों और अंगूठे समेत, पास से। कई फ़ोटो या एक वीडियो दे सकते हैं।', tipEn: 'Open palm with fingers and thumb, up close. Several photos or one video.' },
-  'palm-right': { hi: 'दाईं हथेली', en: 'Right palm', tipHi: 'खुली हथेली, उँगलियों और अंगूठे समेत, पास से। कई फ़ोटो या एक वीडियो दे सकते हैं।', tipEn: 'Open palm with fingers and thumb, up close. Several photos or one video.' },
+  'palm-left': { hi: 'बाईं हथेली', en: 'Left palm', tipHi: 'खुली हथेली, उँगलियों और अंगूठे समेत, पास से। कम से कम दो फ़ोटो, या एक वीडियो दें।', tipEn: 'Open palm with fingers and thumb, up close. At least two photos, or one video.' },
+  'palm-right': { hi: 'दाईं हथेली', en: 'Right palm', tipHi: 'खुली हथेली, उँगलियों और अंगूठे समेत, पास से। कम से कम दो फ़ोटो, या एक वीडियो दें।', tipEn: 'Open palm with fingers and thumb, up close. At least two photos, or one video.' },
   'thumb-left': { hi: 'बायाँ अंगूठा', en: 'Left thumb', tipHi: 'अंदर वाली तरफ़ की 2 फ़ोटो बहुत पास से (नाखून वाली तरफ़ नहीं), और एक जिसमें बीच का जोड़ दिखे।', tipEn: 'Two very close photos of the inner side (not the nail) and one showing the middle joint.' },
   'thumb-right': { hi: 'दायाँ अंगूठा', en: 'Right thumb', tipHi: 'अंदर वाली तरफ़ की 2 फ़ोटो बहुत पास से (नाखून वाली तरफ़ नहीं), और एक जिसमें बीच का जोड़ दिखे।', tipEn: 'Two very close photos of the inner side (not the nail) and one showing the middle joint.' },
   face: { hi: 'चेहरा', en: 'Face', tipHi: 'तीन फ़ोटो: एक सामने से, एक थोड़ा बाईं तरफ़ से, एक थोड़ा दाईं तरफ़ से। या एक वीडियो।', tipEn: 'Three photos: front, a little from the left, a little from the right. Or one video.' },
@@ -86,12 +87,13 @@ export const BodyPhotoPicker: React.FC<Props> = ({ languageMode, profileId, slot
     try {
       const checked = await verify(slot, files, kundali, languageMode, current(slot) ?? undefined, setProgress);
       const left = checked.unclear + checked.skippedOther;
-      if (!checked.ok) say(`इस ${files.some(isVideo) ? 'वीडियो' : 'फ़ोटो'} में ${NOT_SEEN[slotKind(slot)]}। अच्छी रोशनी में, पास से दोबारा दें।`, `No clear ${slotKind(slot)} found in this photo. Try another, closer and in good light.`);
+      if (!checked.ok && checked.fault) say(...FAULT_TEXT[checked.fault]);
+      else if (!checked.ok) say(`इस ${files.some(isVideo) ? 'वीडियो' : 'फ़ोटो'} में ${NOT_SEEN[slotKind(slot)]}। अच्छी रोशनी में, पास से दोबारा दें।`, `No clear ${slotKind(slot)} found in this photo. Try another, closer and in good light.`);
       else {
         if (left > 0)
           say(
-            `${left} फ़ोटो नहीं ली: ${checked.skippedOther ? 'दूसरे हाथ की लगी' : 'साफ़ नहीं थी'}।`,
-            `${left} photo(s) left out: ${checked.skippedOther ? 'they look like the other hand' : 'not clear'}.`
+            `${left} फ़ोटो नहीं ली: ${checked.skippedOther ? 'दूसरे हाथ की लगी' : checked.fault === 'blurry' ? 'धुंधली थी' : checked.fault === 'dark' ? 'बहुत अँधेरी थी' : 'साफ़ नहीं थी'}।`,
+            `${left} photo(s) left out: ${checked.skippedOther ? 'they look like the other hand' : checked.fault === 'blurry' ? 'blurry' : checked.fault === 'dark' ? 'too dark' : 'not clear'}.`
           );
         const kept = checked.result?.samples?.length ?? 1;
         if (checked.dropped && !checked.otherHand)

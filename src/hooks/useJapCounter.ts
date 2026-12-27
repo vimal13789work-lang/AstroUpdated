@@ -1,3 +1,4 @@
+import { appNow } from '../lib/cityTime';
 import { useCallback, useEffect, useState } from 'react';
 
 const STORAGE_JAP_COUNT_KEY = 'surya_panchang_jap_count_v1';
@@ -50,7 +51,7 @@ export function useJapCounter() {
       return next;
     });
     try {
-      const todayStr = new Date().toDateString();
+      const todayStr = appNow().toDateString();
       const lastDate = localStorage.getItem(STORAGE_LAST_JAP_DATE_KEY);
       if (lastDate !== todayStr) {
         localStorage.setItem(STORAGE_LAST_JAP_DATE_KEY, todayStr);

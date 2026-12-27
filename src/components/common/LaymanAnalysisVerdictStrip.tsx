@@ -153,7 +153,7 @@ export const LaymanAnalysisVerdictStrip: React.FC<LaymanAnalysisVerdictStripProp
         <div className="flex items-center gap-2 shrink-0">
           {bundle.calculationFormula && (
           <SmallResultPill
-            percentage={bundle.goodPct}
+            percentage={bundle.goodPct ?? 0}
             tone={bundle.tone}
             calculationReasonHi={bundle.calculationReasonHi}
             calculationReasonEn={bundle.calculationReasonEn}

@@ -1,3 +1,4 @@
+import { FAULT_TEXT, imageFault } from '../../lib/cvCalibration';
 import { PlainMeaning } from '../common/PlainMeaning';
 import { plainThumbReading } from '../../lib/plainReading';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -143,6 +144,11 @@ export const AngoothaPhotoAnalyzerCard: React.FC<AngoothaPhotoAnalyzerCardProps>
       setIsAnalyzing(true);
       setErrorMsg(null);
       try {
+        const bad = imageFault(img);
+        if (bad) {
+          setErrorMsg(FAULT_TEXT[bad][isEn ? 1 : 0]);
+          return;
+        }
         const analyzed = await analyzeThumbprintOfflineAsync({
           img,
           sourceMode: nextSource,

@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readThumbRidges } from '../src/lib/thumbRidges';
-import { buildPalmRidgeFieldFromRgba, tracePalmLine } from '../src/lib/cvCalibration';
-import { computeHandGeometry, type PalmPart } from '../src/lib/handPhotoEngine';
+import { blurAmount, buildPalmRidgeFieldFromRgba, photoFault, tracePalmLine } from '../src/lib/cvCalibration';
+import { computeHandGeometry, palmConsensus, type PalmPart } from '../src/lib/handPhotoEngine';
 import { faceCompleteness, palmCompleteness, palmProgress, thumbCompleteness } from '../src/lib/photoCompleteness';
 import { chooseFrames, isVideo, sharpnessOf } from '../src/lib/videoVerificationEngine';
 import { keepUseful, photoId, uniqueSamples } from '../src/lib/scanOwner';
@@ -72,7 +72,9 @@ test('Palm list: every part must be found, a faint line is accepted only after m
   const most: PalmPart[] = ['heart', 'head', 'life', 'thumb', 'fingers'];
   assert.equal(palmCompleteness(null).complete, false);
   assert.equal(palmCompleteness({ samples: undefined }).complete, false);
-  assert.ok(palmCompleteness({ samples: [palmSample('a', [...most, 'fate', 'sun'])] }).complete, 'one photo with everything is enough');
+  const full: PalmPart[] = [...most, 'fate', 'sun'];
+  assert.equal(palmCompleteness({ samples: [palmSample('a', full)] }).complete, false, 'one photo is never enough');
+  assert.ok(palmCompleteness({ samples: [palmSample('a', full), palmSample('b', full)] }).complete);
   const one = palmCompleteness({ samples: [palmSample('a', most)] });
   assert.equal(one.complete, false);
   assert.ok(one.askHi);
@@ -136,11 +138,51 @@ test('Only useful photos stay: repeats go, but nothing found so far is lost', ()
   const ten = prune(Array.from({ length: 10 }, (_, i) => palmSample(String(i), most, true, 60 + i)));
   assert.deepEqual(ten.map((s) => s.id), ['8', '9'], 'the two clearest stay');
   assert.ok(palmCompleteness({ samples: ten as never }).complete);
-  // एक फ़ोटो में सब कुछ हो तो वही एक
+  // एक फ़ोटो में सब कुछ हो तो वह और मिलान के लिए एक और
   const all = palmSample('full', [...most, 'fate', 'sun'], true, 50);
-  assert.deepEqual(prune([palmSample('a', most), all, palmSample('b', most)]).map((s) => s.id), ['full']);
+  assert.deepEqual(prune([palmSample('a', most), all, palmSample('b', most)]).map((s) => s.id), ['full', 'b']);
   // अधूरी हालत में अब तक की कोशिशों की गिनती बची रहती है
   const noHeart = Array.from({ length: 3 }, (_, i) => palmSample(String(i), ['head', 'life', 'thumb', 'fingers']));
   assert.equal(prune(noHeart).length, 3);
   assert.ok(palmCompleteness({ samples: [...prune(noHeart), palmSample('4', ['head', 'life', 'thumb', 'fingers'])] as never }).complete);
+});
+
+test('A blurry, dark or washed-out photo is refused; a sharp or slightly soft one is not', () => {
+  const w = 240;
+  const h = 200;
+  let seed = 3;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // तेज़ किनारों वाले चौकोर और थोड़ा दाना
+  const spots = Array.from({ length: 60 }, () => [rnd() * w, rnd() * h, 8 + rnd() * 26, 40 + rnd() * 180]);
+  const base = Float32Array.from({ length: w * h }, (_, i) => spots.reduce((v, [x, y, r, t]) => (Math.abs((i % w) - x) < r && Math.abs(Math.floor(i / w) - y) < r ? t : v), 120));
+  const soft = (src: Float32Array, r: number) => {
+    let a = src;
+    for (let pass = 0; pass < 2; pass++)
+      for (const [dx, dy] of [[1, 0], [0, 1]])
+        a = a.map((_, i) => {
+          let sum = 0;
+          for (let k = -r; k <= r; k++) sum += a[Math.min(h - 1, Math.max(0, Math.floor(i / w) + k * dy)) * w + Math.min(w - 1, Math.max(0, (i % w) + k * dx))];
+          return sum / (2 * r + 1);
+        });
+    return a;
+  };
+  const rgba = (g: Float32Array, k = 1, add = 0) => Uint8ClampedArray.from({ length: w * h * 4 }, (_, i) => (i % 4 === 3 ? 255 : g[i >> 2] * k + add + rnd() * 3));
+  assert.equal(photoFault(rgba(base), w, h), null);
+  assert.equal(photoFault(rgba(soft(base, 1)), w, h), null, 'slightly soft is still read');
+  assert.equal(photoFault(rgba(soft(base, 7)), w, h), 'blurry');
+  assert.equal(photoFault(rgba(base, 0.1), w, h), 'dark');
+  assert.equal(photoFault(rgba(base, 0.05, 243), w, h), 'bright');
+  const amounts = [0, 1, 3, 7].map((r) => blurAmount(rgba(r ? soft(base, r) : base), w, h));
+  assert.deepEqual(amounts, [...amounts].sort((a, b) => a - b), 'more blur always measures higher');
+});
+
+test('Only a sign seen in every photo is told, and a line the photos disagree on is marked', () => {
+  const shot = (id: string, quality: number, signs: string[], head: string) => ({
+    id, quality, clear: ['heart', 'head', 'life', 'fate', 'thumb', 'fingers', 'sun'], close: true, signs, strengths: {},
+    mappings: { heartLine: 'a', headLine: head, lifeLine: 'a', fateLine: 'a', handShape: 'a' },
+  });
+  const c = palmConsensus([shot('1', 90, ['star', 'fish'], 'x'), shot('2', 80, ['star'], 'x'), shot('3', 70, ['star', 'fish'], 'y')] as never);
+  assert.deepEqual(c.signs, ['star'], 'fish was missing in one photo');
+  assert.deepEqual(c.disputed, ['head']);
+  assert.deepEqual(palmConsensus([shot('1', 90, ['star'], 'x'), shot('2', 80, ['star'], 'x')] as never).disputed, []);
 });

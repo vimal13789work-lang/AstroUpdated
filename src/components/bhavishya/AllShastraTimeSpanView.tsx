@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import React, { useEffect, useMemo, useState } from 'react';
 import { DAY_FEEDBACK_EVENT } from '../../lib/dayFeedback';
 import { Ban, Bookmark, BookmarkCheck, CheckCircle2, Flower2 } from 'lucide-react';
@@ -71,7 +72,7 @@ type PresetId = '3h' | 'today' | '7d' | '30d' | '3m' | '1y';
 const SIMPLE_DEFAULT_PRESET: PresetId = 'today';
 
 function presetSpan(preset: PresetId, selectedDate: Date): { startStr: string; endStr: string } {
-  const now = new Date();
+  const now = appNow();
   const y = selectedDate.getFullYear();
   const m = selectedDate.getMonth();
   const d = selectedDate.getDate();
@@ -110,7 +111,7 @@ export const AllShastraTimeSpanView: React.FC<AllShastraTimeSpanViewProps> = ({
       selectedDate.getFullYear(),
       selectedDate.getMonth(),
       selectedDate.getDate(),
-      Math.max(6, new Date().getHours()),
+      Math.max(6, appNow().getHours()),
       0,
       0
     );

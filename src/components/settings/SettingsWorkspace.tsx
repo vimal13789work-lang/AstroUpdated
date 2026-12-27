@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import { HIDDEN_FEATURES, UnverifiedFeaturesDialog, type UnverifiedExtras } from './UnverifiedFeaturesDialog';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AutoThemeOption } from '../common/ThemeEngine';
@@ -712,7 +713,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
               />
               <button
                 type="button"
-                onClick={() => onSelectDate(new Date())}
+                onClick={() => onSelectDate(appNow())}
                 className="px-3.5 min-h-[40px] rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold"
               >
                 {isEn ? 'Reset to Today' : 'आज की तिथि'}

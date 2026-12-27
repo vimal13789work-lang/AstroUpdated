@@ -11,12 +11,10 @@ import {
 } from '../../lib/planetaryIngress';
 import { PlanetKey } from '../../lib/vedicKundali';
 import type { PanchangData } from '../../lib/vedicPanchang';
-import {
-  HoveredIngressInfo,
-  TransitIngress3DHandle,
-  TransitIngress3DWebGL,
-  TransitViewPreset,
-} from './TransitIngress3DWebGL';
+import type { HoveredIngressInfo, TransitIngress3DHandle, TransitViewPreset } from './TransitIngress3DWebGL';
+
+// 3D का बड़ा हिस्सा तभी आए जब यह पन्ना खुले
+const TransitIngress3DWebGL = React.lazy(() => import('./TransitIngress3DWebGL').then((m) => ({ default: m.TransitIngress3DWebGL })));
 
 
 interface TransitsDashboardSectionProps {
@@ -423,6 +421,7 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
           } transition-all duration-150 motion-reduce:transition-none`}
         >
           {!useFallback2D ? (
+            <React.Suspense fallback={null}>
             <TransitIngress3DWebGL
               ref={webglRef}
               tracks={visibleTracks}
@@ -439,6 +438,7 @@ export const TransitsDashboardSection: React.FC<TransitsDashboardSectionProps> =
               onWebGLUnavailable={() => setUseFallback2D(true)}
               focusRequest={focusRequest}
             />
+            </React.Suspense>
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center gap-3">
               <span className="material-symbols-outlined text-[40px] text-amber-600 dark:text-amber-400" aria-hidden="true">

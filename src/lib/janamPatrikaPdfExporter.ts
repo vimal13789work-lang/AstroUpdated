@@ -1,3 +1,4 @@
+import { appNow } from './cityTime';
 import { dashaLine } from './bookReport';
 import { isHidden } from '../data/unverifiedFeatures';
 import { collectKundaliPlainItems, drawPlainItemGrid } from './plainReport';
@@ -363,7 +364,7 @@ function drawRunningFooter(
   );
 
   ctx.textAlign = 'right';
-  const todayStr = new Date().toLocaleDateString('hi-IN', {
+  const todayStr = appNow().toLocaleDateString('hi-IN', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -710,7 +711,7 @@ function renderCoverPage(
     sealY
   );
 
-  const todayStr = new Date().toLocaleDateString('hi-IN', {
+  const todayStr = appNow().toLocaleDateString('hi-IN', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -2557,7 +2558,7 @@ function renderPlainSummaryPage(
 
 function resolvePatrikaBundle(options: JanamPatrikaExportOptions): ResolvedPatrikaBundle {
   const { kundali, chartStyle } = options;
-  const selectedDate = options.selectedDate ?? new Date();
+  const selectedDate = options.selectedDate ?? appNow();
   const doshReport = options.doshReport ?? calculateKundaliDoshas(kundali);
   const yogasReport = options.yogasReport ?? analyzeKundaliYogas(kundali);
   const ashtakavarga = options.ashtakavarga ?? calculateAshtakavarga(kundali);

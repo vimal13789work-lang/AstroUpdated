@@ -1,3 +1,4 @@
+import { appNow } from './cityTime';
 import { attachMilanPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import { GANA_POINTS, milanCancellations, navamshaOfMoon, yoniPoints, countToGroom, isMahendra, rajjuOf, southernRelief, streeDeergha, vedhaBetween } from './milanRules';
@@ -313,7 +314,7 @@ const NAKSHATRA_TO_NADI_IDX: number[] = [
 function calculateAshtakootaMilanCore(
   input1: MilanPersonInput,
   input2: MilanPersonInput,
-  referenceDate: Date = new Date()
+  referenceDate: Date = appNow()
 ): AshtakootaMilanReport {
   const person1 = calculateVedicKundali({
     name: input1.name.trim() || 'व्यक्ति १ (वर)',

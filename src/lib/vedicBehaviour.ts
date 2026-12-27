@@ -1,3 +1,4 @@
+import { daySky, moonStrength } from './muhuratRules';
 import { attachNaturePlain, attachPulsePlain, type PlainReading, withPlain } from './plainReading';
 import { PanchangData } from './vedicPanchang';
 import { KundaliData } from './vedicKundali';
@@ -306,16 +307,14 @@ function calculateDailyBehaviourPulseCore(
 ): DailyBehaviourPulse {
   const moonPlanet = kundali.planets.find((p) => p.key === 'moon');
   const natalMoonRashiIdx = moonPlanet ? moonPlanet.rashiIndex : kundali.lagnaRashiIndex;
-  const transitMoonRashiIdx = Math.floor((((panchang.moonLongitude % 360) + 360) % 360) / 30);
-  const chandraHouse = ((transitMoonRashiIdx - natalMoonRashiIdx + 12) % 12) + 1;
+  const moonBala = moonStrength(natalMoonRashiIdx, daySky(panchang));
+  const chandraHouse = moonBala.house;
 
   const dashaKey: DashaPlanetKey = dasha.activeMahadasha.planet.key;
   const dashaTheme = DASHA_BEHAVIOUR_THEMES[dashaKey] ?? DASHA_BEHAVIOUR_THEMES.saturn;
 
-  const supportiveHouses = new Set([1, 3, 6, 7, 10, 11]);
-  const reflectiveHouses = new Set([2, 5, 9]);
-  const isSupportive = supportiveHouses.has(chandraHouse);
-  const isReflective = reflectiveHouses.has(chandraHouse);
+  const isSupportive = moonBala.quality === 'shubh';
+  const isReflective = moonBala.quality === 'madhyam';
 
   const illuminationBoost = Math.round((panchang.moonIllumination / 100) * 8);
   const baseScore = isSupportive ? 82 : isReflective ? 72 : 61;

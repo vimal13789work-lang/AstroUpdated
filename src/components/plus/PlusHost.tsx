@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -24,13 +25,13 @@ export const PlusHost: React.FC<{ city: CityLocation }> = ({ city }) => {
   const [id, setId] = useState(readPlus);
   const [round, setRound] = useState(0);
   const [form, setForm] = useState<'mine' | 'other' | null>(null);
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(() => appNow());
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => onPlus(() => {
     const next = readPlus();
     setId(next);
-    setNow(new Date());
+    setNow(appNow());
     if (/^#[mr]=/.test(window.location.hash)) setRound((n) => n + 1); // खुले ऐप में नया लिंक
   }), []);
 
@@ -51,7 +52,7 @@ export const PlusHost: React.FC<{ city: CityLocation }> = ({ city }) => {
     const root = document.getElementById('root');
     const others = root ? [...root.querySelectorAll<HTMLElement>('[data-under-plus]')] : [];
     others.forEach((el) => { el.inert = true; });
-    const timer = window.setInterval(() => setNow(new Date()), 20_000);
+    const timer = window.setInterval(() => setNow(appNow()), 20_000);
     return () => {
       window.clearInterval(timer);
       document.body.style.overflow = overflow;

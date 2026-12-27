@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import React, { useMemo, useState } from 'react';
 import { PanchangData } from '../../lib/vedicPanchang';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
@@ -14,7 +15,7 @@ export const YearlyMuhuratHeatmap: React.FC<YearlyMuhuratHeatmapProps> = ({
   onSelectDate,
 }) => {
   const isEn = languageMode === 'en';
-  const today = new Date();
+  const today = appNow();
   const [selectedYear, setSelectedYear] = useState(today.getFullYear());
 
   // Generate 90 days quarter grid for clean interactive heatmap

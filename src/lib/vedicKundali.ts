@@ -2,7 +2,7 @@ import { gocharFal } from './bookRules';
 import { isDoshaHidden } from '../data/unverifiedFeatures';
 import { yuddhaFirstWins } from './grahaYuddha';
 import type { OuterOrInnerPlanet } from './highPrecisionEphemeris';
-import { cityAtLocal } from './cityTime';
+import { cityAtLocal, appNow } from './cityTime';
 import { attachDoshPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
@@ -686,7 +686,7 @@ export function calculateVedicKundali(params: {
   referenceDate?: Date;
   fastMode?: boolean;
 }): KundaliData {
-  const { name, birthDateStr, birthTimeStr, referenceDate = new Date(), fastMode = false } = params;
+  const { name, birthDateStr, birthTimeStr, referenceDate = appNow(), fastMode = false } = params;
 
   const [yStr, mStr, dStr] = birthDateStr.split('-');
   const [hhStr, mmStr, ssStr] = birthTimeStr.split(':');

@@ -1,9 +1,10 @@
+import { readGochar } from '../../lib/timeReading';
 import React, { useMemo } from 'react';
 import { ChevronRight, UserPlus } from 'lucide-react';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile, type SavedFamilyProfile } from '../../context/UserProfileContext';
 import { INDIAN_CITIES, type CityLocation } from '../../data/indianCities';
-import { gocharFrom, type GocharFal } from '../../lib/bookRules';
+import {  type GocharFal } from '../../lib/bookRules';
 import { daySkyKundali } from '../../lib/daySky';
 import { RASHI_NAMES_EN, RASHI_NAMES_HI } from '../../lib/jyotishCore';
 import { calculateVedicKundali } from '../../lib/vedicKundali';
@@ -18,7 +19,7 @@ export function familyLines(people: readonly SavedFamilyProfile[], date: Date, c
   return people.filter((p) => !p.isDefault).map((p) => {
     const home = INDIAN_CITIES.find((c) => c.id === p.cityId) ?? city;
     const rashi = calculateVedicKundali({ name: p.name, birthDateStr: p.birthDateStr, birthTimeStr: p.birthTimeStr, city: home, referenceDate: date }).planets.find((x) => x.key === 'moon')!.rashiIndex;
-    return { p, rashi, fal: gocharFrom(rashi, sky).find((r) => r.fal.planet === 'moon')!.fal };
+    return { p, rashi, fal: readGochar(rashi, sky).find((r) => r.fal.planet === 'moon')!.fal };
   });
 }
 

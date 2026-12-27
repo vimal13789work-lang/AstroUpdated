@@ -1,3 +1,5 @@
+import { Why } from '../common/Why';
+import { gocharIsGood } from '../../lib/timeReading';
 import { dashaLine } from '../../lib/bookReport';
 import { isHidden } from '../../data/unverifiedFeatures';
 import { LifeEventsPanel } from './LifeEventsPanel';
@@ -59,18 +61,6 @@ const TRANSIT_PLANET_KEYS: PlanetKey[] = [
   'venus',
 ];
 
-// Classical benefic houses from Janma Chandra Rashi (Gochar Phala)
-const GOCHAR_BENEFIC_HOUSES: Record<PlanetKey, number[]> = {
-  sun: [3, 6, 10, 11],
-  moon: [1, 3, 6, 7, 10, 11],
-  mars: [3, 6, 11],
-  mercury: [2, 4, 6, 8, 10, 11],
-  jupiter: [2, 5, 7, 9, 11],
-  venus: [1, 2, 3, 4, 5, 8, 9, 11, 12],
-  saturn: [3, 6, 11],
-  rahu: [3, 6, 11],
-  ketu: [3, 6, 11],
-};
 
 const AVG_DAYS_PER_SIGN: Record<PlanetKey, number> = {
   sun: 30.4,
@@ -207,7 +197,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
       const tr = transitKundali.planets.find((p) => p.key === key)!;
       const houseFromMoon = ((tr.rashiIndex - natalMoon.rashiIndex + 12) % 12) + 1;
       const houseFromLagna = ((tr.rashiIndex - kundali.lagnaRashiIndex + 12) % 12) + 1;
-      const isBenefic = GOCHAR_BENEFIC_HOUSES[key].includes(houseFromMoon);
+      const isBenefic = gocharIsGood(key, houseFromMoon);
       const isNeutral = !isBenefic && [1, 4, 5, 7, 9, 10].includes(houseFromMoon);
       const progressPct = Math.max(4, Math.min(98, Math.round((tr.degreeInRashi / 30) * 100)));
       const remainingDeg = Math.max(0.5, 30 - tr.degreeInRashi);
@@ -967,10 +957,20 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                 <div>
                   <strong className="text-light-on-surface dark:text-dark-on-surface">{isEn ? 'Sahamas' : 'सहम'}</strong>
                   <ul>
-                    {varshaphal.sahamas.map((x) => (
+                    {varshaphal.sahamas.filter((x) => !x.hard).map((x) => (
                       <li key={x.id}>{isEn ? `${x.nameEn} (house ${x.house}, lord ${x.lordEn}) · ${x.textEn}` : `${x.nameHi} (भाव ${x.house}, स्वामी ${x.lordHi}) · ${x.textHi}`}</li>
                     ))}
                   </ul>
+                  <details className="mt-1">
+                    <summary className="flex min-h-[48px] cursor-pointer items-center font-semibold">{isEn ? 'Sahamas of difficult topics (position only)' : 'कठिन विषयों के सहम (सिर्फ़ जगह)'}</summary>
+                    <p>{isEn ? 'The book counts these too. They are points in the chart, not a forecast that something will happen.' : 'किताब इन्हें भी गिनती है। ये कुंडली के बिंदु हैं, कोई घटना होगी ऐसी भविष्यवाणी नहीं।'}</p>
+                    <ul>
+                      {varshaphal.sahamas.filter((x) => x.hard).map((x) => (
+                        <li key={x.id}>{isEn ? `${x.nameEn} (${x.textEn}): house ${x.house}, lord ${x.lordEn}` : `${x.nameHi} (${x.textHi}): भाव ${x.house}, स्वामी ${x.lordHi}`}</li>
+                      ))}
+                    </ul>
+                  </details>
+                  <Why of="sahama" chart={isEn ? `The year began by ${varshaphal.isDayEntry ? 'day' : 'night'}, so the ${varshaphal.isDayEntry ? 'day' : 'night'} formulas are used.` : `वर्ष ${varshaphal.isDayEntry ? 'दिन' : 'रात'} में लगा, इसलिए ${varshaphal.isDayEntry ? 'दिन' : 'रात'} वाले सूत्र लगे।`} />
                 </div>
                 <div>
                   <strong className="text-light-on-surface dark:text-dark-on-surface">{isEn ? 'Harsha Bala (out of 20)' : 'हर्ष बल (20 में से)'}</strong>
@@ -1004,6 +1004,7 @@ export const GocharDashaView: React.FC<GocharDashaViewProps> = ({
                 <p>
                   {isEn ? 'Source' : 'स्रोत'}: {isEn ? varshaphal.varshesh.source.en : varshaphal.varshesh.source.hi}; {isEn ? varshaphal.muntha.source.en : varshaphal.muntha.source.hi}
                 </p>
+                <Why of="varshaphal" chart={isEn ? varshaphal.varshesh.reasonEn : varshaphal.varshesh.reasonHi} />
               </div>
             </details>
 

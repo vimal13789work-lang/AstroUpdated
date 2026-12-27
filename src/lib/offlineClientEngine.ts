@@ -1,3 +1,4 @@
+import { appNow } from './cityTime';
 import { plainDream, type PlainReading } from './plainReading';
 import { buildComprehensiveDashaAnalysis } from './vedicDashaPsychology';
 import { KundaliData, KundaliDoshReport } from './vedicKundali';
@@ -431,7 +432,7 @@ function generateOfflineAcharyaQaCore(
     isEn = false,
   } = params;
 
-  const now = params.referenceDate ?? new Date();
+  const now = params.referenceDate ?? appNow();
   const ctxKey = buildContextKey(params);
   const prevCtx = loadQaContext(ctxKey);
 

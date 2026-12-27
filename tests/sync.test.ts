@@ -23,7 +23,6 @@ import { NATURAL_ENEMIES, NATURAL_FRIENDS } from '../src/lib/grahaMaitri';
 import { evaluateAllShastrasForTimeSpan, todaySpan } from '../src/lib/allShastraTimeSpanEngine';
 import { EASY_PRASHNA_TOPICS, calculatePrashnaKundali } from '../src/lib/varshaphalAndPrashna';
 import { plainDayScore } from '../src/lib/plainReading';
-import { easyMuhuratMeaning } from '../src/lib/easyMuhurat';
 import { getUpcomingVedicFestivals } from '../src/lib/vedicFestivals';
 import { evaluateGrahanCatalog, scanVakriRetrogradeWindows } from '../src/lib/grahanAndVakri';
 import { romanName } from '../src/lib/romanName';
@@ -178,17 +177,6 @@ test('Each prashna topic has its own answer', () => {
       return `${plain.meaningHi} ${plain.actionHi}`;
     });
     assert.equal(new Set(said).size, EASY_PRASHNA_TOPICS.length);
-  }
-});
-
-test('Every muhurat shown has a meaning', () => {
-  for (let i = 0; i < 60; i++) {
-    const p = calculateVedicPanchang(new Date(2026, 11, 1 + i, 12), DELHI);
-    for (const w of p.ashubhKaals) assert.ok(easyMuhuratMeaning(w.id, w.quality), w.id);
-    for (const w of p.shubhMuhurats) {
-      if (['brahma', 'pratah-sandhya', 'nishita'].includes(w.id)) continue;
-      assert.ok(easyMuhuratMeaning(w.id, w.quality), w.id);
-    }
   }
 });
 

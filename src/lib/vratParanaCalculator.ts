@@ -1,5 +1,7 @@
 import { CityLocation } from '../data/indianCities';
 import { type EkadashiSchool, getPanchangRuleset } from './jyotishCore';
+import { cityAtLocal } from './cityTime';
+import { buildTithiSpans } from './observance';
 import { isHidden } from '../data/unverifiedFeatures';
 import { getUpcomingVedicFestivals } from './vedicFestivals';
 import {
@@ -42,6 +44,10 @@ export interface VratParanaEntry {
   paranaFoodEn: string;
   ekadashiSchoolApplied?: EkadashiSchool;
 }
+
+/** उस तारीख की शहर वाली आधी रात का असली पल */
+const midnightOf = (d: Date, city: CityLocation): number =>
+  Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - cityAtLocal(city, d.getFullYear(), d.getMonth() + 1, d.getDate(), 0).tzOffset * 3600000;
 
 function addDays(base: Date, days: number): Date {
   return new Date(base.getFullYear(), base.getMonth(), base.getDate() + days);
@@ -100,7 +106,7 @@ export function computeUpcomingVratParanaList(
       const effPrevP = vaishnavaShifted ? vratP : prevP;
       const effVratP = vaishnavaShifted ? paranaP : vratP;
       const effParanaDate = addDays(effVratDate, 1);
-      const effParanaP = calculateVedicPanchang(effParanaDate, city);
+      const effParanaP = { ...calculateVedicPanchang(effParanaDate, city), midnightMsOf: midnightOf(effParanaDate, city) };
 
       const effPrevEnd = effPrevP.limbs[0]?.endTimeMinutes;
       const ekadashiStartRelVrat =
@@ -108,24 +114,24 @@ export function computeUpcomingVratParanaList(
 
       // Ekadashi end relative to effective vratDate midnight
       const ekadashiEndRelVrat = effVratP.limbs[0]?.endTimeMinutes ?? 1440;
-      // Dwadashi end relative to effective paranaDate midnight
-      const dwadashiEndRelParana = effParanaP.limbs[0]?.endTimeMinutes ?? 1440;
 
       const ekadashiEndOnParana = ekadashiEndRelVrat - 1440;
-      const dwadashiDuration = Math.max(
-        720,
-        dwadashiEndRelParana - ekadashiEndOnParana
-      );
-      const harivasaraEndOnParana =
-        ekadashiEndOnParana + dwadashiDuration * 0.25;
+      // द्वादशी का पूरा दौर; उसका पहला चौथाई हरिवासर (विष्णुधर्म; धर्मसिन्धु: "द्वादशीप्रथमपादं हरिवासरसंज्ञकम्")
+      const dwadashiAt = effParanaP.midnightMsOf + (ekadashiEndOnParana + 5) * 60000;
+      const dwadashi = buildTithiSpans(dwadashiAt, dwadashiAt + 60000)[0];
+      const toMinutes = (ms: number) => (ms - effParanaP.midnightMsOf) / 60000;
+      const harivasaraEndOnParana = toMinutes(dwadashi.start + (dwadashi.end - dwadashi.start) / 4);
 
       const paranaSunrise = effParanaP.sunriseMinutes;
+      // सुबह के तीन मुहूर्त = दिन का पाँचवाँ हिस्सा (धर्मसिन्धु: बहुत से आचार्य; कुछ अपराह्न कहते हैं)
+      const morningEnd = paranaSunrise + (effParanaP.sunsetMinutes - paranaSunrise) / 5;
+      const dwadashiEnd = toMinutes(dwadashi.end);
       const paranaStartMin = Math.max(paranaSunrise, harivasaraEndOnParana);
-      const defaultMorningEnd = Math.max(paranaStartMin + 135, paranaSunrise + 165);
-      const paranaEndMin = Math.min(
-        defaultMorningEnd,
-        Math.max(paranaStartMin + 30, dwadashiEndRelParana)
-      );
+      const day = effParanaP.sunsetMinutes - paranaSunrise;
+      // द्वादशी सूर्योदय तक न बचे तो त्रयोदशी में ही, सुबह; हरिवासर सुबह के बाद उतरे तो उतरते ही, उसी दिन अपराह्न के अंत तक
+      const laterEnd = paranaStartMin < paranaSunrise + day * 0.8 ? paranaSunrise + day * 0.8 : effParanaP.sunsetMinutes;
+      const paranaEndMin =
+        dwadashiEnd <= paranaSunrise ? morningEnd : paranaStartMin < morningEnd ? Math.min(morningEnd, dwadashiEnd) : Math.min(laterEnd, dwadashiEnd);
 
       const harivasaraSpansMorning = harivasaraEndOnParana > paranaSunrise;
       const effSunriseHi = formatTimeShortHi(effVratP.sunriseMinutes);
@@ -153,7 +159,7 @@ export function computeUpcomingVratParanaList(
             ? formatTimeHi(ekadashiStartRelVrat, true)
             : undefined,
         ekadashiEndHi: formatTimeHi(ekadashiEndRelVrat, true),
-        harivasaraEndHi: formatTimeHi(harivasaraEndOnParana, true),
+        harivasaraEndHi: harivasaraEndOnParana < 0 ? `पिछले दिन ${formatTimeHi(harivasaraEndOnParana + 1440)}` : formatTimeHi(harivasaraEndOnParana, true),
         harivasaraNoteHi: harivasaraSpansMorning
           ? `हरिवासर (द्वादशी का प्रथम चतुर्थांश) ${formatTimeHi(harivasaraEndOnParana)} तक रहेगा; इसके बाद ही पारण करें।`
           : `हरिवासर प्रातः सूर्योदय (${formatTimeShortHi(paranaSunrise)}) से पूर्व ही समाप्त हो जाएगा, अतः सूर्योदय के तुरंत बाद पारण शुभ है।`,

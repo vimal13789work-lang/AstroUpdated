@@ -44,16 +44,19 @@ export function buildYearStory(kundali: KundaliData, dasha: VimshottariResult, b
   const start = Date.UTC(year, 0, 1) - city.tzOffset * 3600000;
   const end = Date.UTC(year + 1, 0, 1) - city.tzOffset * 3600000;
   const part = (ms: number) => Math.min(1, Math.max(0, (ms - start) / (end - start)));
+  // दशा की तारीखें शहर की घड़ी में हैं, इसलिए साल की हद भी उसी घड़ी से
+  const [jan1, nextJan1] = [new Date(year, 0, 1), new Date(year + 1, 0, 1)];
+  const partOfYear = (d: Date) => Math.min(1, Math.max(0, (d.getTime() - jan1.getTime()) / (nextJan1.getTime() - jan1.getTime())));
   const moon = kundali.planets.find((p) => p.key === 'moon')!.rashiIndex;
   const now = calculateVarshaphal(kundali, year, birthCity);
   const [bm, bd] = kundali.birthDateStr.split('-').slice(1).map(Number);
 
   const phases: Part[] = dasha.mahadashas.flatMap((m) =>
-    m.antardashas.filter((a) => a.endDate.getTime() > start && a.startDate.getTime() < end).map((a) => {
+    m.antardashas.filter((a) => a.endDate > jan1 && a.startDate < nextJan1).map((a) => {
       const [mk, ak] = [m.planet.key as PlanetKey, a.planet.key as PlanetKey];
       const f = antarFal(mk, ak);
       return {
-        from: part(a.startDate.getTime()), to: part(a.endDate.getTime()), tone: f?.tone ?? 'mixed',
+        from: partOfYear(a.startDate), to: partOfYear(a.endDate), tone: f?.tone ?? 'mixed',
         hi: `${PLANET_NAMES_HI[mk]} में ${PLANET_NAMES_HI[ak]}`, en: `${PLANET_NAMES_EN[ak]} in ${PLANET_NAMES_EN[mk]}`,
         textHi: f?.hi ?? 'इस दौर पर ग्रंथ एकमत नहीं हैं।', textEn: f?.en ?? 'The texts do not agree on this phase.',
       } satisfies Part;
@@ -62,7 +65,7 @@ export function buildYearStory(kundali: KundaliData, dasha: VimshottariResult, b
 
   const jan = new Date(year, 0, 1, 12);
   const sky = daySkyKundali(jan, city);
-  const moves = computeUpcomingPlanetaryIngresses({ anchorDate: new Date(start), horizonDays: 365 }).ingresses;
+  const moves = computeUpcomingPlanetaryIngresses({ anchorDate: new Date(year, 0, 1), horizonDays: 365 }).ingresses;
   const track = (planet: 'jupiter' | 'saturn' | 'sun'): Part[] => {
     const parts: Part[] = [];
     const add = (rashi: number, from: number, to: number) => {

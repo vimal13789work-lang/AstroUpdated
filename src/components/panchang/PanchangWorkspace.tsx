@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import { BookTodayCard } from '../common/BookTodayCard';
 import { isHidden } from '../../data/unverifiedFeatures';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -217,7 +218,7 @@ export const PanchangWorkspace: React.FC<PanchangWorkspaceProps> = ({
   };
 
   const handleResetToday = () => {
-    onSelectDate(new Date());
+    onSelectDate(appNow());
     triggerHaptic('light');
   };
 

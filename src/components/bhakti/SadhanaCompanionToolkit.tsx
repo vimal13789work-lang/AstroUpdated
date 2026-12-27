@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PanchangData } from '../../lib/vedicPanchang';
 import type { PlanetKey } from '../../lib/vedicKundali';
@@ -219,7 +220,7 @@ const PRANAYAMA_PATTERNS: PranayamaPattern[] = [
 ];
 
 function getTodayDateKey(): string {
-  const now = new Date();
+  const now = appNow();
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
@@ -528,7 +529,7 @@ export const SadhanaCompanionToolkit: React.FC<SadhanaCompanionToolkitProps> = (
     const journalDates = new Set(journalEntries.map((j) => j.dateKey));
     const upaayDates = new Set(upaayActivityDates);
     const list: { dateKey: string; label: string; score: number }[] = [];
-    const base = new Date();
+    const base = appNow();
     for (let i = 27; i >= 0; i -= 1) {
       const d = new Date(base);
       d.setDate(base.getDate() - i);

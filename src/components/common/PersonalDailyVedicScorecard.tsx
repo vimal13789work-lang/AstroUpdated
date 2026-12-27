@@ -1,4 +1,5 @@
 import { scoreWord } from '../../lib/parashariVerdict';
+import { daySky, moonStrength } from '../../lib/muhuratRules';
 import { PlainMeaning } from './PlainMeaning';
 import { plainDayScore } from '../../lib/plainReading';
 import React, { useMemo, useState } from 'react';
@@ -53,10 +54,10 @@ export const PersonalDailyVedicScorecard: React.FC<PersonalDailyVedicScorecardPr
     const scoreOf = (id: string) => today.domains.find((d) => d.id === id)?.score ?? today.overallScore;
     const natalMoon = kundali.planets.find((p: KundaliPlanetPosition) => p.key === 'moon');
     const natalRashiIdx = natalMoon?.rashiIndex ?? 0;
-    const todayMoonRashiIdx = Math.floor(panchang.moonLongitude / 30) % 12;
-    const chandraHouseFromNatal = ((todayMoonRashiIdx - natalRashiIdx + 12) % 12) + 1;
+    const moonBala = moonStrength(natalRashiIdx, daySky(panchang));
+    const chandraHouseFromNatal = moonBala.house;
 
-    const isBeneficChandraHouse = [1, 3, 6, 7, 10, 11].includes(chandraHouseFromNatal);
+    const isBeneficChandraHouse = moonBala.quality === 'shubh';
     const isAshtamaOrKantaka = chandraHouseFromNatal === 8 || chandraHouseFromNatal === 4;
 
     const manobalScore = scoreOf('spiritual');

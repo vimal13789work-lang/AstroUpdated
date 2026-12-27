@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import { isHidden } from '../../data/unverifiedFeatures';
 import { SadhanaPracticeViews } from './SadhanaPracticeViews';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -782,7 +783,7 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
 
   const handleMarkPaathDone = () => {
     if (!activeEntry) return;
-    const now = new Date();
+    const now = appNow();
     const dKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const updated = markPaathCompleted(activeEntry.id, dKey);
     setPaathStats(updated);
@@ -1344,7 +1345,7 @@ export const BhaktiPoojaWorkspace: React.FC<BhaktiPoojaWorkspaceProps> = ({
         <SadhanaPracticeViews
           view={workspaceMode}
           panchang={panchang}
-          selectedDate={selectedDate ?? new Date()}
+          selectedDate={selectedDate ?? appNow()}
           languageMode={languageMode}
         />
       ) : workspaceMode === 'mala' ? (

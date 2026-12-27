@@ -299,16 +299,10 @@ export const isSynthTabHidden = via(SYNTH_TAB);
 export interface PendingWork { id: string; hi: string; en: string; whyHi: string; whyEn: string; needHi: string; needEn: string }
 export const PENDING_WORK: PendingWork[] = [
   {
-    id: 'festival-days', hi: 'कुछ त्योहारों की तारीख का नियम', en: 'Date rule for some festivals',
-    whyHi: 'राम नवमी, जन्माष्टमी, गणेश चतुर्थी, विजयादशमी, शिवरात्रि, नृसिंह चतुर्दशी, करवा चौथ और संकष्टी का नियम काणे के धर्मशास्त्र के इतिहास से मिल गया। रक्षाबंधन, दीपावली, धनतेरस, होलिका दहन, भाई दूज और वसंत पंचमी में तिथि दो दिन हो तो कौन सा दिन, यह नियम अभी नहीं मिला।',
-    whyEn: 'The rules for Ram Navami, Janmashtami, Ganesh Chaturthi, Vijayadashami, Shivaratri, Narasimha Chaturdashi, Karwa Chauth and Sankashti match Kane’s History of Dharmashastra. For Raksha Bandhan, Diwali, Dhanteras, Holika Dahan, Bhai Dooj and Vasant Panchami, the rule for a tithi that spans two days is still not matched.',
-    needHi: 'धर्मसिन्धु या निर्णयसिन्धु', needEn: 'Dharmasindhu or Nirnayasindhu',
-  },
-  {
-    id: 'parana', hi: 'हरिवासर और पारण का आखिरी समय', en: 'Harivasara and the latest time to break the fast',
-    whyHi: 'दशमी वेध, द्वादशी रहते पारण और प्रदोष का समय (सूर्यास्त के बाद तीन मुहूर्त) किताब से मिल गए। हरिवासर द्वादशी का पहला चौथाई है, यह सिर्फ़ दूसरों के लेख में मिला, श्लोक में नहीं। सुबह के पारण की आखिरी सीमा ऐप की अपनी है।',
-    whyEn: 'Dashami vedha, breaking the fast within Dwadashi, and the Pradosh time (three muhurtas after sunset) match the book. That Harivasara is the first quarter of Dwadashi was found only in secondary writing, not in a verse. The morning cut-off for breaking the fast is the app’s own.',
-    needHi: 'धर्मसिन्धु या निर्णयसिन्धु का एकादशी प्रकरण', needEn: 'The Ekadashi section of Dharmasindhu or Nirnayasindhu',
+    id: 'festival-days', hi: 'धनतेरस और होलिका दहन के नियम का एक हिस्सा', en: 'One part of the rule for Dhanteras and Holika Dahan',
+    whyHi: 'बाकी त्योहारों का दिन और पारण का समय धर्मसिन्धु और काणे के धर्मशास्त्र के इतिहास से मिल गए। दो बातें बची हैं: त्रयोदशी दो शाम हो तो धनतेरस कब, इसका नियम नहीं मिला; और होलिका में "बढ़ती प्रतिपदा" की शर्त का नाप साफ़ नहीं, इसलिए वह नहीं लगाई।',
+    whyEn: 'The days of the other festivals and the time to break a fast now match Dharmasindhu and Kane’s History of Dharmashastra. Two things are left: no rule was found for Dhanteras when the thirteenth tithi spans two evenings, and it is unclear how to measure the "growing pratipada" condition for Holika, so it is not applied.',
+    needHi: 'निर्णयसिन्धु का धनत्रयोदशी और होलिका प्रकरण', needEn: 'The Dhanatrayodashi and Holika sections of Nirnayasindhu',
   },
   {
     id: 'ai-answers', hi: 'ज्योतिषी चैट और AI के जवाब', en: 'Astrologer chat and AI answers',

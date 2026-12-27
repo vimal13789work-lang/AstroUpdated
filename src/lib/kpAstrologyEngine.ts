@@ -12,6 +12,7 @@
  * - 1–249 KP Horary Seed Evaluator for custom Prashna questions
  */
 
+import { appInstant, appNow, appWall } from './cityTime';
 import {
   calculateHighPrecisionSunTimes,
   calculatePlacidusSiderealCusps,
@@ -337,7 +338,7 @@ export function hinduWeekday(utcMs: number, city: Pick<CityLocation, 'lat' | 'lo
   return p.hours * 60 + p.minutes + p.seconds / 60 < sunriseMin ? (p.weekday + 6) % 7 : p.weekday;
 }
 
-export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new Date()): KPAnalysisReport {
+export function calculateKPAstrology(kundali: KundaliData, refDate: Date = appNow()): KPAnalysisReport {
   const shift = kpShift(kundali);
   const baseLagnaLon =
     typeof kundali.lagnaLon === 'number' && !Number.isNaN(kundali.lagnaLon)
@@ -424,7 +425,7 @@ export function calculateKPAstrology(kundali: KundaliData, refDate: Date = new D
   const timeSensitivity = evaluateTimeSensitivityBand(kundali, cusps);
 
   const liveRulingPlanets = calculateLiveKPRulingPlanets(
-    refDate,
+    new Date(appInstant(refDate, kundali.city)),
     kundali.city,
     kundali,
     { eleventhSub, significators }
@@ -505,7 +506,7 @@ export function calculateLiveKPRulingPlanets(
   );
 
   // इस समय के रूलिंग ग्रहों में से कितने जन्म कुंडली में भाव 11 (इच्छा पूर्ति) के कार्येश हैं
-  const significators = natalCtx?.significators ?? (natalKundali ? calculateKPAstrology(natalKundali, queryDate).significators : undefined);
+  const significators = natalCtx?.significators ?? (natalKundali ? calculateKPAstrology(natalKundali, appWall(queryDate.getTime(), natalKundali.city)).significators : undefined);
   const matchedNatalPlanets = significators ? uniquePlanetKeys.filter((k) => significators[k].primaryHouses.includes(11)) : [];
   const natal11thAligned = natalCtx?.eleventhSub ? uniquePlanetKeys.includes(natalCtx.eleventhSub) : false;
   const alignmentPct = Math.round((matchedNatalPlanets.length / uniquePlanetKeys.length) * 100);

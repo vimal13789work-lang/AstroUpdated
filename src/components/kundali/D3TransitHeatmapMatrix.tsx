@@ -1,3 +1,5 @@
+import { gocharIsGood } from '../../lib/timeReading';
+import { appNow } from '../../lib/cityTime';
 import React, { useEffect, useRef, useMemo } from 'react';
 import * as d3 from 'd3';
 import { AppLanguageMode, pickLang } from '../../lib/i18n';
@@ -9,12 +11,12 @@ interface D3TransitHeatmapMatrixProps {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const PLANETS = [
-  { key: 'jupiter', nameHi: 'गुरु (Jupiter)', nameEn: 'Jupiter', goodHouses: [2, 5, 7, 9, 11] },
-  { key: 'saturn', nameHi: 'शनि (Saturn)', nameEn: 'Saturn', goodHouses: [3, 6, 11] },
-  { key: 'mars', nameHi: 'मंगल (Mars)', nameEn: 'Mars', goodHouses: [3, 6, 11] },
-  { key: 'sun', nameHi: 'सूर्य (Sun)', nameEn: 'Sun', goodHouses: [3, 6, 10, 11] },
-  { key: 'moon', nameHi: 'चन्द्र (Moon)', nameEn: 'Moon', goodHouses: [1, 3, 6, 7, 10, 11] },
-];
+  { key: 'jupiter', nameHi: 'गुरु (Jupiter)', nameEn: 'Jupiter' },
+  { key: 'saturn', nameHi: 'शनि (Saturn)', nameEn: 'Saturn' },
+  { key: 'mars', nameHi: 'मंगल (Mars)', nameEn: 'Mars' },
+  { key: 'sun', nameHi: 'सूर्य (Sun)', nameEn: 'Sun' },
+  { key: 'moon', nameHi: 'चन्द्र (Moon)', nameEn: 'Moon' },
+] as const;
 
 export const D3TransitHeatmapMatrix: React.FC<D3TransitHeatmapMatrixProps> = ({ languageMode }) => {
   const isEn = languageMode === 'en';
@@ -24,7 +26,7 @@ export const D3TransitHeatmapMatrix: React.FC<D3TransitHeatmapMatrixProps> = ({ 
   const dataset = useMemo(() => {
     const moon = kundali.planets.find((p) => p.key === 'moon');
     const natalMoonRashi = moon?.rashiIndex ?? 0;
-    const currentMonth = new Date().getMonth();
+    const currentMonth = appNow().getMonth();
 
     const data: { planetIdx: number; monthIdx: number; intensity: number; transitHouse: number }[] = [];
 
@@ -51,7 +53,7 @@ export const D3TransitHeatmapMatrix: React.FC<D3TransitHeatmapMatrixProps> = ({ 
 
         const projectedRashi = (curTransitRashi + projectedRashiOffset) % 12;
         const transitHouseFromMoon = ((projectedRashi - natalMoonRashi + 12) % 12) + 1;
-        const isGoodHouse = planetMeta.goodHouses.includes(transitHouseFromMoon);
+        const isGoodHouse = gocharIsGood(planetMeta.key, transitHouseFromMoon);
 
         // Bindus in that transit house from BAV
         const bavBindus = bavRow?.bindusByHouse[transitHouseFromMoon - 1] ?? 4;

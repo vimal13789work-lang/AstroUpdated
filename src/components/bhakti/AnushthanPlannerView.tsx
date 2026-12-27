@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import React, { useMemo, useState } from 'react';
 import {
   ANUSHTHAN_MANTRA_PRESETS,
@@ -37,11 +38,11 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
   const [customMantra, setCustomMantra] = useState(ANUSHTHAN_MANTRA_PRESETS[0].mantraText);
   const [durationDays, setDurationDays] = useState<number>(40);
   const [targetTotalCount, setTargetTotalCount] = useState<number>(24000);
-  const [startDateStr, setStartDateStr] = useState<string>(() => formatIsoDateLocal(new Date()));
+  const [startDateStr, setStartDateStr] = useState<string>(() => formatIsoDateLocal(appNow()));
   const [sankalpNote, setSankalpNote] = useState('');
   const [customAddCount, setCustomAddCount] = useState('108');
 
-  const todayKey = useMemo(() => formatIsoDateLocal(new Date()), []);
+  const todayKey = useMemo(() => formatIsoDateLocal(appNow()), []);
   const tithiLimb = panchang.limbs.find((l) => l.key === 'tithi');
   const nakshatraLimb = panchang.limbs.find((l) => l.key === 'nakshatra');
 
@@ -51,7 +52,7 @@ export const AnushthanPlannerView: React.FC<AnushthanPlannerViewProps> = ({
   );
 
   const metrics = useMemo(
-    () => (activePlan ? computeAnushthanMetrics(activePlan, new Date()) : null),
+    () => (activePlan ? computeAnushthanMetrics(activePlan, appNow()) : null),
     [activePlan]
   );
 

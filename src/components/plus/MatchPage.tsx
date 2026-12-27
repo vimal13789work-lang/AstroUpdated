@@ -1,3 +1,5 @@
+import { LostPointsList } from '../common/LostPointsList';
+import { Why } from '../common/Why';
 import React, { useMemo, useState } from 'react';
 import { Share2 } from 'lucide-react';
 import type { CityLocation } from '../../data/indianCities';
@@ -46,6 +48,7 @@ const Result: React.FC<{ boy: MatchPerson; girl: MatchPerson; onShare: () => voi
     <>
       <section data-match-result className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-sheet px-4 py-5 text-center text-text">
         <h2 className="break-words text-xl font-bold leading-snug">{boy.name} {say('और', 'and')} {girl.name}</h2>
+        <LostPointsList report={r} />
         <svg viewBox="0 0 180 180" className="h-48 w-48" role="img" aria-label={num(say(`36 में से ${r.totalObtained} गुण`, `${r.totalObtained} of 36 points`))}>
           <circle cx="90" cy="90" r="78" fill="none" stroke="var(--app-tint)" strokeWidth="13" />
           <circle cx="90" cy="90" r="78" fill="none" stroke={color} strokeWidth="13" strokeLinecap="round" strokeDasharray={`${(r.totalObtained / 36) * len} ${len}`} transform="rotate(-90 90 90)" />
@@ -66,6 +69,7 @@ const Result: React.FC<{ boy: MatchPerson; girl: MatchPerson; onShare: () => voi
           ))}
         </ul>
       </Panel>
+      <Why of="milan" />
       <BigButton look="solid" onClick={onShare}><Share2 className="h-5 w-5" aria-hidden="true" />{say('यह नतीजा भेजें', 'Send this result')}</BigButton>
       <BigButton look="soft" onClick={onNew}>{say('नया मिलान', 'New match')}</BigButton>
       <p className="text-center text-base leading-snug text-dim">{say('यह शादी के लिए पारंपरिक गुण मिलान है। फ़ैसला मिलकर और बात करके लें।', 'This is the traditional marriage match. Meet and talk before you decide.')}</p>

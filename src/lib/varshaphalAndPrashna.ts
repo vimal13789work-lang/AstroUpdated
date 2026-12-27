@@ -1,5 +1,5 @@
 import { prashnaRuling, type PrashnaLevel, type PrashnaRuling } from './prashnaTantra';
-import { cityAtUtc, tzOffsetAtLocal } from './cityTime';
+import { cityAtUtc, tzOffsetAtLocal, appNow, appInstant } from './cityTime';
 import { attachPrashnaPlain, attachVarshaphalPlain, type PlainReading, withPlain } from './plainReading';
 import { CityLocation } from '../data/indianCities';
 import {
@@ -14,7 +14,7 @@ import { NILAKANTHI, munthaFal, yearLordFal, type RuleTone } from './bookRules';
 import type { ShastraSource } from './shastraSources';
 import {
   type PanchaVargiya, type SahamaId, type Seven, type Strength, type WorkYoga, type YearCandidate, type YearRole,
-  type MonthRole, dayLord, dayTone, harshaBala, isDayEntry, monthLord, panchaVargiya, patyayini, SEVEN, placeFrom, sahamas, strengthOf, tajikaChart, wholeChartYoga, workYoga, yearLord,
+  HARD_SAHAMAS, type MonthRole, dayLord, dayTone, harshaBala, isDayEntry, monthLord, panchaVargiya, patyayini, SEVEN, placeFrom, sahamas, strengthOf, tajikaChart, wholeChartYoga, workYoga, yearLord,
 } from './tajika';
 import {
   KundaliData,
@@ -89,7 +89,7 @@ export interface TajikaYogaFinding {
 }
 
 export interface PatyayiniPeriod { who: Seven | 'lagna'; nameHi: string; nameEn: string; startDate: Date; endDate: Date; startLabelHi: string; endLabelHi: string; isCurrent: boolean }
-export interface SahamaReading { id: SahamaId; nameHi: string; nameEn: string; rashiNameHi: string; house: number; lordHi: string; lordEn: string; tone: RuleTone; textHi: string; textEn: string }
+export interface SahamaReading { id: SahamaId; nameHi: string; nameEn: string; rashiNameHi: string; hard: boolean; house: number; lordHi: string; lordEn: string; tone: RuleTone; textHi: string; textEn: string }
 
 export interface VarshaphalReport {
   /** आम भाषा में मतलब — इसी इंजन के नतीजे से बनता है (plainReading.ts) */
@@ -250,8 +250,8 @@ const WORK_YOGA: Record<Exclude<WorkYoga['id'], 'none'>, { hi: string; en: strin
 
 const SAHAMA: Record<SahamaId, { hi: string; en: string; topicHi: string; topicEn: string }> = {
   punya: { hi: 'पुण्य', en: 'Punya', topicHi: 'भाग्य और भलाई', topicEn: 'fortune and goodness' },
-  vidya: { hi: 'विद्या', en: 'Vidya', topicHi: 'पढ़ाई और ज्ञान', topicEn: 'study and knowledge' },
-  yashas: { hi: 'यश', en: 'Yashas', topicHi: 'नाम', topicEn: 'good name' },
+  vidya: { hi: 'गुरु और ज्ञान', en: 'Guru and Jnana', topicHi: 'पढ़ाई और ज्ञान', topicEn: 'study and knowledge' },
+  yashas: { hi: 'यश, बल और देह', en: 'Yashas, Bala and Deha', topicHi: 'नाम', topicEn: 'good name' },
   artha: { hi: 'अर्थ', en: 'Artha', topicHi: 'पैसा', topicEn: 'money' },
   putra: { hi: 'पुत्र', en: 'Putra', topicHi: 'संतान', topicEn: 'children' },
   vivaha: { hi: 'विवाह', en: 'Vivaha', topicHi: 'विवाह', topicEn: 'marriage' },
@@ -264,7 +264,7 @@ const SAHAMA: Record<SahamaId, { hi: string; en: string; topicHi: string; topicE
   bhratri: { hi: 'भ्रातृ', en: 'Bhratri', topicHi: 'भाई-बहन', topicEn: 'siblings' },
   gaurava: { hi: 'गौरव', en: 'Gaurava', topicHi: 'सम्मान', topicEn: 'honour' },
   raja: { hi: 'राज और तात', en: 'Raja and Tata', topicHi: 'सरकार और पिता', topicEn: 'government and father' },
-  mata: { hi: 'मातृ', en: 'Matri', topicHi: 'माता', topicEn: 'mother' },
+  mata: { hi: 'मातृ और अम्बु', en: 'Matri and Ambu', topicHi: 'माता', topicEn: 'mother' },
   karma: { hi: 'कर्म', en: 'Karma', topicHi: 'नौकरी और काम', topicEn: 'job and work' },
   shastra: { hi: 'शास्त्र', en: 'Shastra', topicHi: 'किताबी ज्ञान', topicEn: 'book learning' },
   bandhu: { hi: 'बन्धु', en: 'Bandhu', topicHi: 'रिश्तेदार', topicEn: 'relatives' },
@@ -279,6 +279,20 @@ const SAHAMA: Record<SahamaId, { hi: string; en: string; topicHi: string; topicE
   jalapatha: { hi: 'जलपथ', en: 'Jalapatha', topicHi: 'पानी के रास्ते यात्रा', topicEn: 'travel over water' },
   kanya: { hi: 'कन्या', en: 'Kanya', topicHi: 'बेटी', topicEn: 'daughter' },
   ashva: { hi: 'अश्व', en: 'Ashva', topicHi: 'सवारी', topicEn: 'vehicle' },
+  jivita: { hi: 'जीवित', en: 'Jivita', topicHi: 'जीवन की ऊर्जा', topicEn: 'vitality' },
+  manmatha: { hi: 'मन्मथ', en: 'Manmatha', topicHi: 'आकर्षण और चाह', topicEn: 'attraction and desire' },
+  kshama: { hi: 'क्षमा', en: 'Kshama', topicHi: 'माफ़ करना और धीरज', topicEn: 'forgiveness and patience' },
+  prasava: { hi: 'प्रसव', en: 'Prasava', topicHi: 'संतान का जन्म', topicEn: 'childbirth' },
+  bandaka: { hi: 'बन्दक', en: 'Bandaka', topicHi: 'सेवक और सहायक', topicEn: 'helpers and staff' },
+  jadya: { hi: 'जाड्य', en: 'Jadya', topicHi: 'सुस्ती', topicEn: 'sluggishness' },
+  kali: { hi: 'कलि', en: 'Kali', topicHi: 'झगड़ा', topicEn: 'quarrel' },
+  santapa: { hi: 'सन्ताप', en: 'Santapa', topicHi: 'मन का दुख', topicEn: 'sorrow' },
+  paradara: { hi: 'परदारा', en: 'Paradara', topicHi: 'विवाह के बाहर का आकर्षण', topicEn: 'attraction outside marriage' },
+  paniyapata: { hi: 'पानीयपात', en: 'Paniyapata', topicHi: 'पानी में सावधानी', topicEn: 'care near water' },
+  ripu: { hi: 'रिपु', en: 'Ripu', topicHi: 'विरोधी', topicEn: 'rivals' },
+  daridra: { hi: 'दारिद्र्य', en: 'Daridra', topicHi: 'पैसे की तंगी', topicEn: 'shortage of money' },
+  bandhana: { hi: 'बन्धन', en: 'Bandhana', topicHi: 'रोक और पाबंदी', topicEn: 'restriction' },
+  mrityu: { hi: 'मृत्यु', en: 'Mrityu', topicHi: 'आठवें घर का बिंदु', topicEn: 'the eighth-house point' },
 };
 
 const YEAR_LABEL: Record<RuleTone, readonly [string, string]> = { good: ['अच्छा साल', 'A good year'], mixed: ['मिला-जुला साल', 'A mixed year'], care: ['सँभलकर चलने का साल', 'A year for care'] };
@@ -287,7 +301,7 @@ function calculateVarshaphalCore(
   natalKundali: KundaliData,
   targetYear: number,
   city: CityLocation,
-  todayDate: Date = new Date()
+  todayDate: Date = appNow()
 ): VarshaphalReport {
   const birthYear = Number(natalKundali.birthDateStr.split('-')[0]) || 1995;
   const completedAge = Math.max(0, targetYear - birthYear);
@@ -391,7 +405,7 @@ function calculateVarshaphalCore(
   // 360 भाग असली साल पर बराबर फैलते हैं, ताकि आख़िरी दिन भी किसी दशा में हों
   const yearMs = 365.256363 * 86400000;
   let cursorMs = returnDate.getTime();
-  const todayMs = todayDate.getTime();
+  const todayMs = appInstant(todayDate, city);
   const muddaDashas: MuddaDashaPeriod[] = rotatedMudda.map((entry) => {
     const start = new Date(cursorMs);
     const end = new Date(cursorMs + (entry.days / 360) * yearMs);
@@ -427,11 +441,12 @@ function calculateVarshaphalCore(
 
   const sahamaReadings = sahamas(sky).map(({ id, lon, lord, tone }): SahamaReading => {
     const m = SAHAMA[id];
+    const hard = HARD_SAHAMAS.has(id);
     return {
-      id, tone, nameHi: m.hi, nameEn: m.en, rashiNameHi: RASHI_NAMES_HI[Math.floor(lon / 30) % 12], house: placeFrom(varshaKundali.lagnaLon, lon),
+      id, tone, hard, nameHi: m.hi, nameEn: m.en, rashiNameHi: RASHI_NAMES_HI[Math.floor(lon / 30) % 12], house: placeFrom(varshaKundali.lagnaLon, lon),
       lordHi: PLANET_NAMES_HI[lord], lordEn: PLANET_NAMES_EN[lord],
-      textHi: `${m.topicHi}: ${tone === 'good' ? 'अच्छा साथ' : tone === 'mixed' ? 'मिला-जुला' : 'ध्यान रखें'}`,
-      textEn: `${m.topicEn}: ${tone === 'good' ? 'well supported' : tone === 'mixed' ? 'mixed' : 'needs care'}`,
+      textHi: hard ? m.topicHi : `${m.topicHi}: ${tone === 'good' ? 'अच्छा साथ' : tone === 'mixed' ? 'मिला-जुला' : 'ध्यान रखें'}`,
+      textEn: hard ? m.topicEn : `${m.topicEn}: ${tone === 'good' ? 'well supported' : tone === 'mixed' ? 'mixed' : 'needs care'}`,
     };
   });
 
@@ -514,7 +529,8 @@ const skyAt = (natal: KundaliData, city: CityLocation) => (ms: number) => {
 };
 
 /** संज्ञातन्त्र (मास-दिन प्रवेश 6) और मासदिनफलाध्याय 1-5: सूर्य एक-एक राशि बढ़े तो नया मास; मुंथा हर मास 2.5 अंश बढ़ती है */
-export function calculateVarshaMonths(natal: KundaliData, year: VarshaphalReport, city: CityLocation, today: Date = new Date()): VarshaMonth[] {
+export function calculateVarshaMonths(natal: KundaliData, year: VarshaphalReport, city: CityLocation, today: Date = appNow()): VarshaMonth[] {
+  const todayMs = appInstant(today, city);
   const at = skyAt(natal, city);
   const start = sunOf(natal);
   const munthaStart = year.muntha.rashiIndex * 30 + (natal.lagnaLon % 30);
@@ -539,7 +555,7 @@ export function calculateVarshaMonths(natal: KundaliData, year: VarshaphalReport
       month: i + 1, startDate: new Date(from), startLabelHi: `${parts.day} ${HI_MONTHS_SHORT[parts.month - 1]} ${parts.year}`, startLabelEn: `${parts.day} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][parts.month - 1]} ${parts.year}`, timeStr: parts.timeStr,
       lagnaHi: RASHI_NAMES_HI[kundali.lagnaRashiIndex], lagnaIndex: kundali.lagnaRashiIndex, lordKey: lord.planet, lordHi: PLANET_NAMES_HI[lord.planet], lordEn: PLANET_NAMES_EN[lord.planet],
       roleHi: lord.roles.map((r) => MONTH_ROLE[r][0]).join(', '), roleEn: lord.roles.map((r) => MONTH_ROLE[r][1]).join(', '),
-      level, levelHi: LEVEL[level][0], levelEn: LEVEL[level][1], isCurrent: today.getTime() >= from && today.getTime() < until,
+      level, levelHi: LEVEL[level][0], levelEn: LEVEL[level][1], isCurrent: todayMs >= from && todayMs < until,
     };
   });
 }
@@ -552,8 +568,9 @@ export function calculateVarshaDay(natal: KundaliData, year: VarshaphalReport, m
   if (!month) return null;
   const at = skyAt(natal, city);
   const start = sunOf(natal);
-  const elapsed = Math.floor((((sunOf(at(today.getTime()).kundali) - start) % 360) + 360) % 360);
-  let ms = today.getTime();
+  const todayMs = appInstant(today, city);
+  const elapsed = Math.floor((((sunOf(at(todayMs).kundali) - start) % 360) + 360) % 360);
+  let ms = todayMs;
   let here = at(ms);
   for (let n = 0; n < 8; n++) {
     const diff = signedAngleDiff((start + elapsed) % 360, sunOf(here.kundali));

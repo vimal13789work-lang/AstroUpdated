@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import React, { useState, useEffect } from 'react';
 import { AppLanguageMode } from '../../lib/i18n';
 
@@ -17,7 +18,7 @@ interface StoredStreakData {
 }
 
 function getTodayKey(): string {
-  const d = new Date();
+  const d = appNow();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 

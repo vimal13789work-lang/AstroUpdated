@@ -8,8 +8,10 @@
  * - Classical Jaimini Chara Dasha sign progression (Savya/Apasavya odd/even directions & authentic year lengths)
  */
 
+import { appNow } from './cityTime';
 import {
   getJaiminiSchool,
+  type JaiminiSchool,
   PLANET_NAMES_HI,
   RASHI_LORD_KEY,
   RASHI_NAMES_EN,
@@ -142,14 +144,14 @@ const CHARA_DASHA_THEMES: Record<number, string> = {
 
 export function calculateJaiminiCharaDasha(
   kundali: KundaliData,
-  currentAgeYears?: number
+  currentAgeYears?: number,
+  school: JaiminiSchool = getJaiminiSchool()
 ): CharaDashaPeriod[] {
   const lagnaSign = kundali.lagnaRashiIndex;
-  const school = getJaiminiSchool();
   const ninthSign = (lagnaSign + 8) % 12;
   const stepDir = DIRECT_PADA_SIGNS.has(ninthSign) ? 1 : -1;
 
-  const refDate = new Date();
+  const refDate = appNow();
   const [byStr, bmStr, bdStr] = (kundali.birthDateStr || '1995-01-01').split('-');
   const birthTimeApprox = new Date(Number(byStr) || 1995, (Number(bmStr) || 1) - 1, Number(bdStr) || 1);
   const ageNow =

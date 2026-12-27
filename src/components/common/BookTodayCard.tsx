@@ -2,8 +2,8 @@ import React, { useMemo, useState } from 'react';
 import type { CityLocation } from '../../data/indianCities';
 import { useAppSettings } from '../../context/AppSettingsContext';
 import { useUserProfile } from '../../context/UserProfileContext';
-import { gocharFrom, type RuleTone } from '../../lib/bookRules';
-import { antarFal } from '../../lib/dashaFal';
+import {  type RuleTone } from '../../lib/bookRules';
+import { readDasha, readGochar } from '../../lib/timeReading';
 import { daySkyKundali } from '../../lib/daySky';
 import { BOOK_NAME } from '../../lib/grahaBhava';
 import { PLANET_NAMES_EN, PLANET_NAMES_HI } from '../../lib/jyotishCore';
@@ -27,10 +27,9 @@ export const BookTodayCard: React.FC<{ city: CityLocation; date: Date; moonRashi
   const l = isEn ? 1 : 0;
   const byRashi = moonRashi !== undefined;
   const moon = moonRashi ?? kundali.planets.find((p) => p.key === 'moon')!.rashiIndex;
-  const rows = useMemo(() => gocharFrom(moon, daySkyKundali(date, city)), [moon, date, city]);
-  const maha = dasha.activeMahadasha.planet.key as PlanetKey;
-  const antar = dasha.activeAntardasha.planet.key as PlanetKey;
-  const sub = byRashi ? undefined : antarFal(maha, antar);
+  const rows = useMemo(() => readGochar(moon, daySkyKundali(date, city)), [moon, date, city]);
+  const { maha, antar, antarFal: line } = readDasha(kundali, dasha);
+  const sub = byRashi ? undefined : line;
   const name = (p: PlanetKey) => (isEn ? PLANET_NAMES_EN[p] : PLANET_NAMES_HI[p]);
   // पहले चन्द्र (आज का), फिर शनि और गुरु (लंबा असर); बाकी खोलने पर
   const first = (['moon', 'saturn', 'jupiter'] as const).map((k) => rows.find((r) => r.fal.planet === k)!);

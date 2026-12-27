@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 import React, { useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
 import { PanchangData, calculateVedicPanchang } from '../../lib/vedicPanchang';
@@ -105,7 +106,7 @@ export const WeeklyPanchangStrip: React.FC<WeeklyPanchangStripProps> = ({
 }) => {
   const { numeralStyle } = useAppSettings();
   const isEn = languageMode === 'en';
-  const today = useMemo(() => new Date(), []);
+  const today = useMemo(() => appNow(), []);
 
   const anchorKey = `${selectedDate.getFullYear()}-${selectedDate.getMonth()}-${selectedDate.getDate()}`;
 
@@ -184,10 +185,10 @@ export const WeeklyPanchangStrip: React.FC<WeeklyPanchangStripProps> = ({
                 if (onResetToday) {
                   onResetToday();
                 } else if (onSelectDate) {
-                  onSelectDate(new Date());
+                  onSelectDate(appNow());
                 } else {
                   const diffDays = Math.round(
-                    (new Date().setHours(12, 0, 0, 0) - new Date(selectedDate).setHours(12, 0, 0, 0)) /
+                    (appNow().setHours(12, 0, 0, 0) - new Date(selectedDate).setHours(12, 0, 0, 0)) /
                       86_400_000
                   );
                   if (diffDays !== 0) onShiftDate(diffDays);

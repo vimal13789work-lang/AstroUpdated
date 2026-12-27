@@ -1,8 +1,10 @@
+import { appNow, setClockCity } from './lib/cityTime';
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 
 import { CityLocation, DEFAULT_CITY, INDIAN_CITIES } from './data/indianCities';
-import { BHAKTI_ENTRIES, BhaktiCategoryId } from './data/bhaktiLibrary';
+import type { BhaktiCategoryId } from './data/bhaktiCategories';
+import { BHAKTI_IDS } from './data/bhaktiIds';
 import { calculateVedicPanchang } from './lib/vedicPanchang';
 import { UpcomingVedicEvent } from './lib/vedicFestivals';
 import {
@@ -34,27 +36,19 @@ import { AmbientAudioProvider, useAmbientAudio } from './context/AmbientAudioCon
 import { BhavishyaSubViewId, KundaliSubViewId, SadhanaModeId, WorkspaceTabId } from './types/navigation';
 import { AppShellSidebar } from './components/AppShellSidebar';
 import { openPreferencesFile, savePreferencesFile } from './components/app/companionFile';
-import {
-  DateCityModal,
-  QuickJumpModal,
-  STORAGE_CUSTOM_GPS_CITY_KEY,
-} from './components/GlobalModals';
+import { OnceOpened } from './components/common/OnceOpened';
+import { PLANET_NAMES_EN } from './lib/jyotishCore';
 import { BackButton } from './components/app/kit';
-import { SettingsHub } from './components/app/SettingsHub';
-import { ThemeScreen } from './components/app/ThemeScreen';
 import { useSwipe } from './hooks/useSwipe';
 import { menuFor } from './themes';
 import { DOCK, ProDock, ProHeader, dockTabOf } from './components/pro/ProChrome';
 import { ProPanchang } from './components/pro/ProPanchang';
-import { AskPage } from './components/hub/AskPage';
 import { RashiPick } from './components/hub/RashiPick';
 import { TodayPage } from './components/hub/TodayPage';
 import { SimpleTime } from './components/simple/SimpleTime';
 import { CitySheet } from './components/app/CitySheet';
 import { useMoonRashi } from './hooks/useMoonRashi';
 import { useNow } from './hooks/useNow';
-import { ProTools } from './components/pro/ProTools';
-import { KundaliAddModal } from './components/kundali/KundaliAddModal';
 import type { GlossaryJumpTarget } from './components/VedicGlossaryModal';
 import type { StudioTemplateMode } from './components/share/VisualShareCardStudio';
 import { OfflineIndicator } from './components/PWAInstallButton';
@@ -63,7 +57,6 @@ import { AmbientAudioMiniBar } from './components/common/AmbientAudioMiniBar';
 import { ToastProvider, useToast } from './context/ToastContext';
 import type { ShortcutActionId } from './components/common/KeyboardShortcutsModal';
 import { WorkspaceLoadingFallback } from './components/ui';
-import { getPlanetNameEn } from './lib/dashaTransitionEngine';
 import {
   RecentViewItem,
   loadRecentViews,
@@ -72,6 +65,13 @@ import {
   triggerHaptic, getPreferredScrollBehavior } from './lib/uxEnhancements';
 import type { UpgradeCatalogItem } from './data/upgradesCatalog250';
 
+const SettingsHub = lazy(() => import('./components/app/SettingsHub').then((m) => ({ default: m.SettingsHub })));
+const ThemeScreen = lazy(() => import('./components/app/ThemeScreen').then((m) => ({ default: m.ThemeScreen })));
+const AskPage = lazy(() => import('./components/hub/AskPage').then((m) => ({ default: m.AskPage })));
+const ProTools = lazy(() => import('./components/pro/ProTools').then((m) => ({ default: m.ProTools })));
+const KundaliAddModal = lazy(() => import('./components/kundali/KundaliAddModal').then((m) => ({ default: m.KundaliAddModal })));
+const DateCityModal = lazy(() => import('./components/GlobalModals').then((m) => ({ default: m.DateCityModal })));
+const QuickJumpModal = lazy(() => import('./components/GlobalModals').then((m) => ({ default: m.QuickJumpModal })));
 const PlusHost = lazy(() => import('./components/plus/PlusHost').then((m) => ({ default: m.PlusHost })));
 const ProKundali = lazy(() => import('./components/pro/ProKundali').then((m) => ({ default: m.ProKundali })));
 const ProDasha = lazy(() => import('./components/pro/ProDasha').then((m) => ({ default: m.ProDasha })));
@@ -141,9 +141,10 @@ const MOVED_MANN_VIEWS: Partial<Record<JyotishSubViewId, SadhanaModeId | 'vastu'
   'wisdom-glossary': 'glossary',
 };
 
+const STORAGE_CUSTOM_GPS_CITY_KEY = 'astropi_custom_gps_city_v1';
 const STORAGE_CITY_KEY = 'astropi_selected_city_v1';
 const STORAGE_SIDEBAR_COLLAPSED_KEY = 'astropi_sidebar_collapsed_v1';
-const KNOWN_BHAKTI_IDS = new Set<string>(BHAKTI_ENTRIES.map((e) => e.id));
+const KNOWN_BHAKTI_IDS = new Set<string>(BHAKTI_IDS);
 
 function loadInitialCity(): CityLocation {
   try {
@@ -187,7 +188,7 @@ function getDateKey(date: Date): string {
 }
 
 function getTodayDateKey(): string {
-  return formatDateParam(new Date());
+  return formatDateParam(appNow());
 }
 
 function readInitialRoute(): AppRouteState {
@@ -354,7 +355,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
   });
   const scrollByTabRef = useRef<Partial<Record<WorkspaceTabId, number>>>({});
   const [nowMinutes, setNowMinutes] = useState<number>(() => {
-    const now = new Date();
+    const now = appNow();
     return now.getHours() * 60 + now.getMinutes();
   });
   const [behaviourLogs, setBehaviourLogs] = useState<BehaviourCheckInEntry[]>(() =>
@@ -391,12 +392,29 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
   }, []);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      const now = new Date();
+    const tick = () => {
+      const now = appNow();
       setNowMinutes(now.getHours() * 60 + now.getMinutes());
-    }, 30000);
+    };
+    tick();
+    const timer = window.setInterval(tick, 30000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [selectedCity]);
+
+  // त्योहारों की आगे की सूची खाली समय में बन जाए, ताकि पन्ना खुलते ही तैयार मिले
+  useEffect(() => {
+    let stop = false;
+    const idle = window as Window & { requestIdleCallback?: (cb: () => void) => number };
+    const later = window.setTimeout(() => {
+      const run = () => void import('./lib/vedicFestivals').then((m) => m.warmFestivals(appNow(), selectedCity, () => stop)).catch(() => undefined);
+      if (idle.requestIdleCallback) idle.requestIdleCallback(run);
+      else run();
+    }, 6000);
+    return () => {
+      stop = true;
+      window.clearTimeout(later);
+    };
+  }, [selectedCity]);
 
   const pageMeta = useMemo(
     () => getWorkspacePageTitle(routeState, languageMode === 'en'),
@@ -514,7 +532,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         }
         if (lower === 't') {
           e.preventDefault();
-          setSelectedDate(new Date());
+          setSelectedDate(appNow());
           setCustomTimeMinutes(null);
           showToast(
             languageMode === 'en' ? 'Returned to today & live clock' : 'आज की तिथि व लाइव समय लागू',
@@ -790,7 +808,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
       if (action === 'quick-jump') setQuickJumpOpen(true);
       else if (action === 'chat') window.dispatchEvent(new CustomEvent('astropi-toggle-astrologer-chat'));
       else if (action === 'today') {
-        setSelectedDate(new Date());
+        setSelectedDate(appNow());
         setCustomTimeMinutes(null);
       } else if (action === 'fullscreen') togglePageFullscreen();
       else if (action === 'theme') toggleThemeMode();
@@ -933,7 +951,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
               onGo={goPage}
               onShiftDate={(days) => {
                 if (days !== 0) return handleShiftDate(days);
-                setSelectedDate(new Date());
+                setSelectedDate(appNow());
                 setCustomTimeMinutes(null);
               }}
               onOpenDateCity={() => setDateCityOpen(true)}
@@ -1021,7 +1039,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
                 selectedDate={selectedDate}
                 onShiftDate={handleShiftDate}
                 onResetToday={() => {
-                  setSelectedDate(new Date());
+                  setSelectedDate(appNow());
                   setCustomTimeMinutes(null);
                 }}
                 nowMinutes={effectiveNowMinutes}
@@ -1185,6 +1203,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
         </div>
 
         {/* Fast Radix-powered Global Modals */}
+        <OnceOpened open={dateCityOpen}>
         <DateCityModal
           isOpen={dateCityOpen}
           onClose={() => setDateCityOpen(false)}
@@ -1199,7 +1218,9 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
           sunsetMinutes={panchang.sunsetMinutes}
           languageMode={languageMode}
         />
+        </OnceOpened>
 
+        <OnceOpened open={quickJumpOpen}>
         <QuickJumpModal
           isOpen={quickJumpOpen}
           onClose={() => setQuickJumpOpen(false)}
@@ -1245,7 +1266,7 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
             );
           }}
           onJumpToday={() => {
-            setSelectedDate(new Date());
+            setSelectedDate(appNow());
             setCustomTimeMinutes(null);
             showToast(
               languageMode === 'en' ? 'Returned to today & live clock' : 'आज की तिथि व लाइव समय लागू',
@@ -1274,11 +1295,12 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
           panchang={panchang}
           activeDashaLabel={
             languageMode === 'en'
-              ? `${getPlanetNameEn(dasha.activeMahadasha.planet.key)}/${getPlanetNameEn(dasha.activeAntardasha.planet.key)} Dasha`
+              ? `${PLANET_NAMES_EN[dasha.activeMahadasha.planet.key]}/${PLANET_NAMES_EN[dasha.activeAntardasha.planet.key]} Dasha`
               : `${dasha.activeMahadasha.planet.nameHi}/${dasha.activeAntardasha.planet.nameHi} दशा`
           }
           languageMode={languageMode}
         />
+        </OnceOpened>
 
         {/* Lazy-loaded Secondary Modals & Drawers (zero bundle cost until opened) */}
         <Suspense fallback={null}>
@@ -1356,7 +1378,9 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
 
         <OfflineIndicator languageMode={languageMode} />
         {!isPageFullscreen && !firstRashi && <ProDock active={routeState.activeTab} onTab={(tab) => handleSelectTab(tab)} onInk={inkPage} />}
+        <OnceOpened open={birthForm}>
         <KundaliAddModal isOpen={birthForm} initialMode={profile.isDefault ? 'single' : 'edit'} languageMode={languageMode} onClose={() => setBirthForm(false)} onTimeUnknown={() => goPage({ activeTab: 'rashi' })} />
+        </OnceOpened>
         <CitySheet open={cityOpen} onClose={() => setCityOpen(false)} city={selectedCity} onPick={setSelectedCity} />
       </div>
     </AmbientAudioProvider>
@@ -1366,13 +1390,15 @@ const AstroPiShell: React.FC<InnerAppProps> = ({
 export default function App() {
   const initialRoute = useMemo(() => readInitialRoute(), []);
   const [routeState, setRouteState] = useState<AppRouteState>(initialRoute);
+  const [selectedCity, setSelectedCityState] = useState<CityLocation>(() => {
+    const city = loadInitialCity();
+    setClockCity(city);
+    return city;
+  });
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
     const parsed = parseDateParam(initialRoute.dateParam);
-    return parsed ? new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0) : new Date();
+    return parsed ? new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 12, 0, 0) : appNow();
   });
-  const [selectedCity, setSelectedCityState] = useState<CityLocation>(() =>
-    loadInitialCity()
-  );
   const [customTimeMinutes, setCustomTimeMinutes] = useState<number | null>(null);
 
   // आधी रात पार होते ही, अगर ‘आज’ खुला था तो पूरी ऐप नए दिन पर आ जाए
@@ -1383,7 +1409,7 @@ export default function App() {
       const today = getTodayDateKey();
       if (previous === today) return;
       lastTodayRef.current = today;
-      setSelectedDate((prev) => (formatDateParam(prev) === previous ? new Date() : prev));
+      setSelectedDate((prev) => (formatDateParam(prev) === previous ? appNow() : prev));
     };
     const timer = window.setInterval(roll, 30000);
     document.addEventListener('visibilitychange', roll);
@@ -1441,7 +1467,7 @@ export default function App() {
           new Date(nextDate.getFullYear(), nextDate.getMonth(), nextDate.getDate(), 12, 0, 0)
         );
       } else {
-        setSelectedDate(new Date());
+        setSelectedDate(appNow());
       }
     };
     window.addEventListener('popstate', handlePopState);
@@ -1450,13 +1476,16 @@ export default function App() {
 
   useEffect(() => {
     const handleHydrated = () => {
-      setSelectedCityState(loadInitialCity());
+      const city = loadInitialCity();
+      setClockCity(city);
+      setSelectedCityState(city);
     };
     window.addEventListener('astropi-cloud-hydrated', handleHydrated);
     return () => window.removeEventListener('astropi-cloud-hydrated', handleHydrated);
   }, []);
 
   const handleSelectCity = useCallback((city: CityLocation) => {
+    setClockCity(city);
     setSelectedCityState(city);
     triggerHaptic('light');
     recordRecentCity(city.id);

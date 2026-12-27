@@ -1,3 +1,4 @@
+import { Why } from '../common/Why';
 import { WEEKDAY_DEITY } from '../../lib/dailyTimingIntelligence';
 import { isHidden } from '../../data/unverifiedFeatures';
 import React, { useMemo, useState } from 'react';
@@ -260,6 +261,7 @@ export const DailyTimingSuitePanel: React.FC<DailyTimingSuitePanelProps> = ({
           <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant leading-snug">
             {isEn ? chandrabala.guidanceEn : chandrabala.guidanceHi}
           </p>
+          <Why of="bala" chart={isEn ? `Moon in house ${chandrabala.houseFromMoon} from your birth sign; star ${tarabala.taraNameEn}.` : `चन्द्र आपकी जन्म राशि से ${chandrabala.houseFromMoon}वाँ; तारा: ${tarabala.taraNameHi}।`} />
         </div>
 
         <div className="rounded border border-light-outline-variant/80 dark:border-dark-outline-variant/80 p-3 flex flex-col gap-1">

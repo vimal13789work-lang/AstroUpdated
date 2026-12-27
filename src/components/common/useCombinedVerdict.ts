@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useBodyScans, useUserProfile } from '../../context/UserProfileContext';
+import { useUserProfile } from '../../context/UserProfileContext';
+import { useBodyScans } from '../../hooks/useBodyScans';
 import { buildCombinedVerdict, type CombinedVerdict } from '../../lib/combinedVerdict';
 import { SHASTRA_CALIBRATION_EVENT } from '../../lib/shastraCalibration';
 
 /** चुनी हुई कुंडली और तारीख का मिला-जुला नतीजा; हर स्क्रीन यही लेती है। */
 export function useCombinedVerdict(): CombinedVerdict {
-  const { kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, selectedDate } = useUserProfile();
+  const { kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, selectedDate, profile } = useUserProfile();
+  const timeTrust = profile.isDefault ? null : profile.timeTrust;
   const bodyScans = useBodyScans();
   const [calibrationRev, setCalibrationRev] = useState(0);
 
@@ -17,9 +19,9 @@ export function useCombinedVerdict(): CombinedVerdict {
   }, []);
 
   return useMemo(
-    () => buildCombinedVerdict({ kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, date: selectedDate, bodyScans }),
+    () => buildCombinedVerdict({ kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, date: selectedDate, bodyScans, timeTrust }),
     // calibrationRev intentionally invalidates memo when user records accuracy feedback
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, selectedDate, bodyScans, calibrationRev]
+    [kundali, transitKundali, ashtakavargaReport, doshReport, yogasReport, dasha, selectedDate, bodyScans, timeTrust, calibrationRev]
   );
 }

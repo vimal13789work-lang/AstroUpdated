@@ -1,3 +1,4 @@
+import { appNow } from '../../lib/cityTime';
 export type SadhanaHabitId =
   | 'surya-arghya'
   | 'pranayama'
@@ -149,7 +150,7 @@ export interface SadhanaStreakStats {
 
 export function computeSadhanaStreakStats(
   map: SadhanaProgressMap,
-  referenceDate: Date = new Date()
+  referenceDate: Date = appNow()
 ): SadhanaStreakStats {
   const todayKey = toLocalDateKey(referenceDate);
   const last30Days: SadhanaStreakStats['last30Days'] = [];

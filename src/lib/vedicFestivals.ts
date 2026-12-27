@@ -1,7 +1,7 @@
 import { isHidden } from '../data/unverifiedFeatures';
-import { MIN, TIE_RULES, buildTithiSpans, observedDay, shivaratriDay, type Kaal, type TieRule, type ObservanceDay, type TithiSpan } from './observance';
+import { MIN, TIE_RULES, bhaiDoojDay, buildTithiSpans, diwaliDay, holikaDay, observedDay, shivaratriDay, vasantPanchamiDay, type Kaal, type TieRule, type ObservanceDay, type TithiSpan } from './observance';
 import { CityLocation } from '../data/indianCities';
-import { cityAtLocal } from './cityTime';
+import { cityAtLocal, daysBetween } from './cityTime';
 import {
   PanchangData,
   calculateVedicPanchang,
@@ -705,6 +705,14 @@ const MAJOR_TIE: Record<string, TieRule> = {
   'आश्विन|S|10': TIE_RULES.vijayadashami,
 };
 
+/** जिन पर्वों का दो दिन वाला नियम धर्मसिन्धु में अपना है */
+const MAJOR_DAY: Record<string, (span: TithiSpan, days: ObservanceDay[]) => number> = {
+  'फाल्गुन|K|14': shivaratriDay,
+  'कार्तिक|K|15': diwaliDay,
+  'कार्तिक|S|2': bhaiDoojDay,
+  'माघ|S|5': vasantPanchamiDay,
+};
+
 interface FestivalDay extends ObservanceDay {
   panchang: PanchangData;
 }
@@ -715,17 +723,6 @@ function buildDay(date: Date, city: CityLocation): FestivalDay {
   const midnightMs = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - local.tzOffset * 3600000;
   const sunrise = midnightMs + panchang.sunriseMinutes * MIN;
   return { panchang, moonriseMinutes: panchang.moonriseMinutes, midnightMs, sunrise, sunset: midnightMs + panchang.sunsetMinutes * MIN, nextSunrise: sunrise + 1440 * MIN };
-}
-
-/** होलिका दहन: पूर्णिमा का प्रदोष; भद्रा आधी रात के बाद तक रहे और अगले दिन पूर्णिमा साढ़े तीन प्रहर तक हो, तो अगला दिन */
-function holikaDay(span: TithiSpan, days: FestivalDay[]): number {
-  const i = observedDay(span, 'pradosh', days);
-  const next = days[i + 1];
-  if (i < 0 || !next) return i;
-  const bhadraEnd = (span.start + span.end) / 2;
-  const midnight = (days[i].sunset + days[i].nextSunrise) / 2;
-  const longNextDay = span.end >= next.sunrise + (next.sunset - next.sunrise) * 0.875;
-  return bhadraEnd > midnight && longNextDay ? i + 1 : i;
 }
 
 type Kind =
@@ -961,7 +958,7 @@ function buildEvents(
   return events;
 }
 
-export function getUpcomingVedicFestivals(
+function computeFestivals(
   startDate: Date,
   city: CityLocation,
   days = 30,
@@ -992,7 +989,8 @@ export function getUpcomingVedicFestivals(
   let ganeshDay = -10;
   const first = list[0].sunrise;
   const last = list[list.length - 1].nextSunrise;
-  for (const span of buildTithiSpans(first, last)) {
+  const spans = buildTithiSpans(first, last);
+  for (const span of spans) {
     const isShukla = span.tithi <= 15;
     const n = isShukla ? span.tithi : span.tithi - 15;
     const month = lunarMonthAtMs((span.start + span.end) / 2);
@@ -1014,7 +1012,7 @@ export function getUpcomingVedicFestivals(
       key === 'ज्येष्ठ|S|10' && lunarMonthAtMs((span.start + span.end) / 2 - 29.5 * 86400000).startsWith('अधिक');
     const major = Boolean(MAJOR_LUNAR_FESTIVALS[key]) && !gangaDone;
     if (major) {
-      let day = key === 'फाल्गुन|K|14' ? shivaratriDay(span, list) : on(MAJOR_KAAL[key] ?? 'udaya', MAJOR_TIE[key]);
+      let day = MAJOR_DAY[key] ? MAJOR_DAY[key](span, list) : on(MAJOR_KAAL[key] ?? 'udaya', MAJOR_TIE[key]);
       if (key === 'भाद्रपद|S|4') ganeshDay = day;
       if (key === 'भाद्रपद|S|5' && day <= ganeshDay) day = ganeshDay + 1; // ऋषि पंचमी गणेश चतुर्थी के बाद
       add(day, 'major', month, span);
@@ -1042,4 +1040,69 @@ export function getUpcomingVedicFestivals(
 
   const events = found.sort((a, b) => a.index - b.index).flatMap((f) => f.events);
   return ownTexts ? events : events.map((e) => ({ ...e, deityHi: '', descriptionHi: '', observanceNoteHi: '' }));
+}
+
+/* ---- फ़ोन में रखी सूची: एक बार बनी तो दो हफ़्ते तक दोबारा गिनना नहीं पड़ता ---- */
+
+declare const __BUILD_ID__: string | undefined;
+const BUILD = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev';
+const STORE_KEY = 'astropi_festivals_v1';
+/** इतने दिन आगे तक एक साथ बनाकर रखते हैं */
+const AHEAD = 75;
+interface Kept { key: string; start: string; days: number; list: (Omit<UpcomingVedicEvent, 'date'> & { date: string })[] }
+let kept: Kept[] | null = null;
+const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const fromKey = (k: string) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+
+/** शहर, गिनती की सेटिंग और ऐप का वर्शन: इनमें से कुछ भी बदले तो सूची नई बनती है */
+function settingsKey(city: CityLocation, ownTexts: boolean): string {
+  const prefs = ['astropi_panchang_ruleset_v1', 'astropi_ayanamsa_system_v1', 'astropi_ayanamsa_custom_offset_v1', 'astropi_topocentric_moon_v1'];
+  let saved = '';
+  try {
+    saved = typeof localStorage === 'undefined' ? '' : prefs.map((p) => localStorage.getItem(p) ?? '').join('|');
+  } catch { /* सेटिंग न पढ़ी जाए तो आम गिनती */ }
+  return [BUILD, city.id, city.lat, city.lon, city.tzOffset, ownTexts, saved].join('~');
+}
+function readKept(): Kept[] {
+  if (kept) return kept;
+  kept = [];
+  try {
+    const raw = typeof localStorage === 'undefined' ? null : localStorage.getItem(STORE_KEY);
+    const list = raw ? (JSON.parse(raw) as Kept[]) : [];
+    if (Array.isArray(list)) kept = list.filter((k) => k && typeof k.key === 'string' && k.key.startsWith(`${BUILD}~`) && Array.isArray(k.list));
+  } catch { /* खराब हो तो खाली से शुरू */ }
+  return kept;
+}
+
+export function getUpcomingVedicFestivals(startDate: Date, city: CityLocation, days = 30, ownTexts = !isHidden('festival-texts')): UpcomingVedicEvent[] {
+  const key = settingsKey(city, ownTexts);
+  const start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+  const hit = readKept().find((k) => k.key === key && daysBetween(fromKey(k.start), start) >= 0 && daysBetween(fromKey(k.start), start) + days <= k.days);
+  if (!hit) return computeFestivals(startDate, city, days, ownTexts);
+  const shift = daysBetween(fromKey(hit.start), start);
+  return hit.list
+    .filter((e) => e.daysAhead >= shift && e.daysAhead < shift + days)
+    .map((e) => ({ ...e, date: fromKey(e.date), daysAhead: e.daysAhead - shift, relativeLabelHi: getRelativeDayLabel(e.daysAhead - shift) }));
+}
+
+/** ऐप खाली बैठी हो तब आगे की सूची बनाकर फ़ोन में रख दें; पन्ना खुलते ही तैयार मिले। थोड़ा-थोड़ा गिनते हैं ताकि स्क्रीन न अटके। */
+export async function warmFestivals(today: Date, city: CityLocation, stopped: () => boolean = () => false): Promise<boolean> {
+  const STEP = 5;
+  const ownTexts = !isHidden('festival-texts');
+  const key = settingsKey(city, ownTexts);
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const fresh = readKept().some((k) => { const past = daysBetween(fromKey(k.start), start); return k.key === key && past >= 0 && past + 60 <= k.days; });
+  if (fresh) return false;
+  const list: Kept['list'] = [];
+  for (let from = 0; from < AHEAD; from += STEP) {
+    if (stopped() || settingsKey(city, ownTexts) !== key) return false;
+    const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + from);
+    for (const e of computeFestivals(day, city, STEP, ownTexts)) list.push({ ...e, daysAhead: e.daysAhead + from, date: dayKey(e.date) });
+    await new Promise((next) => setTimeout(next, 30));
+  }
+  kept = [{ key, start: dayKey(start), days: AHEAD, list }, ...readKept().filter((k) => k.key !== key)].slice(0, 3);
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(STORE_KEY, JSON.stringify(kept));
+  } catch { /* जगह न हो तो सिर्फ़ इस बार की याद में */ }
+  return true;
 }

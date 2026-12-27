@@ -85,3 +85,44 @@ export function clockShiftAtBirth(cityId: string, dateStr: string, timeStr: stri
   if (standard === undefined || !y || y < 1900 || !m || !d) return 0;
   return tzOffsetAtLocal(cityId, standard, y, m, d, (h || 0) * 60 + (min || 0)) - standard;
 }
+
+/* ---- ऐप की तारीख: हमेशा शहर की घड़ी ----
+ * ऐप में हर Date अपने getFullYear/getDate/getHours में शहर की घड़ी रखता है, फ़ोन की नहीं।
+ * फ़ोन भारत में हो और शहर भी भारत का, तो दोनों एक ही हैं। फ़ोन विदेश के समय पर हो तब भी
+ * दशा, ग्रहण और गोचर की तारीख वही रहे, इसलिए असली पल (UTC) यहाँ से होकर ही दिखते हैं।
+ */
+
+/** असली पल → ऐसी Date जिसके अपने अंक `offsetHours` वाली घड़ी के हों */
+export function wallDate(utcMs: number, offsetHours: number): Date {
+  const w = new Date(utcMs + offsetHours * 3600000);
+  return new Date(w.getUTCFullYear(), w.getUTCMonth(), w.getUTCDate(), w.getUTCHours(), w.getUTCMinutes(), w.getUTCSeconds(), w.getUTCMilliseconds());
+}
+export const cityWall = (utcMs: number, city: CityLocation): Date => wallDate(utcMs, cityAtUtc(city, utcMs).tzOffset);
+
+/** उल्टा: शहर की घड़ी वाली Date → असली पल (UTC ms) */
+export function instantOf(wall: Date, city: CityLocation): number {
+  const minutes = wall.getHours() * 60 + wall.getMinutes();
+  const offset = tzOffsetAtLocal(city.id, city.tzOffset, wall.getFullYear(), wall.getMonth() + 1, wall.getDate(), minutes);
+  return Date.UTC(wall.getFullYear(), wall.getMonth(), wall.getDate(), wall.getHours(), wall.getMinutes(), wall.getSeconds(), wall.getMilliseconds()) - offset * 3600000;
+}
+
+let clockCity: CityLocation | null = null;
+/** App चुना हुआ शहर यहाँ रखता है, ताकि "आज" और "अभी" उसी शहर के हों */
+export const setClockCity = (city: CityLocation): void => {
+  clockCity = city;
+};
+/** अभी, चुने हुए शहर की घड़ी में */
+export const appNow = (): Date => (clockCity ? cityWall(Date.now(), clockCity) : new Date());
+/** ऐप की Date (चुने हुए शहर की घड़ी) → असली पल। आकाश की गणना हमेशा असली पल से होती है। */
+export const appInstant = (wall: Date, fallback?: CityLocation): number => {
+  const city = clockCity ?? fallback;
+  return city ? instantOf(wall, city) : wall.getTime();
+};
+/** असली पल → ऐप की Date */
+export const appWall = (utcMs: number, fallback?: CityLocation): Date => {
+  const city = clockCity ?? fallback;
+  return city ? cityWall(utcMs, city) : new Date(utcMs);
+};
+/** दो तारीखों के बीच कितने दिन; घड़ी एक घंटा आगे-पीछे होने का असर नहीं पड़ता */
+export const daysBetween = (a: Date, b: Date): number =>
+  Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
