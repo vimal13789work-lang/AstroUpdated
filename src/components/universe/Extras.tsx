@@ -56,7 +56,7 @@ const MARIA: [number, number, number, number][] = [[-0.38, -0.36, 0.3, 0.25], [0
 const MOON_NAMES = { io: ['आयो', 'Io'], europa: ['यूरोपा', 'Europa'], ganymede: ['गैनिमीड', 'Ganymede'], callisto: ['कैलिस्टो', 'Callisto'] } as const;
 export const CLOSE_KEYS: PlanetKey[] = ['moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'];
 
-export const CloseUp: React.FC<{ planet: PlanetKey; ms: number }> = ({ planet, ms }) => {
+export const CloseUp: React.FC<{ planet: PlanetKey; ms: number; /** पट्टी के अंदर: किनारे से किनारे, बिना शब्द */ bare?: boolean }> = ({ planet, ms, bare = false }) => {
   const { isEn, say, num } = useSay();
   const id = useId().replace(/:/g, '');
   const n = useMemo(() => closeFacts(planet, ms), [planet, ms]);
@@ -78,8 +78,8 @@ export const CloseUp: React.FC<{ planet: PlanetKey; ms: number }> = ({ planet, m
   });
   const far = n.far >= 1e7 ? num(say(`${(n.far / 1e7).toFixed(n.far > 1e8 ? 0 : 1)} करोड़ किमी`, `${(n.far / 1e6).toFixed(0)} million km`)) : num(say(`${(n.far / 1e5).toFixed(2)} लाख किमी`, `${Math.round(n.far / 1000)},000 km`));
   return (
-    <div data-close={planet} className="flex flex-col gap-3">
-      <svg viewBox={`0 0 360 ${H}`} className="w-full rounded-2xl bg-black" role="img" aria-label={say(`${pName(planet, false)}, दूरबीन जैसा चित्र`, `${pName(planet, true)}, as through a telescope`)}>
+    <div data-close={planet} className={cn('flex flex-col', !bare && 'gap-3')}>
+      <svg viewBox={`0 0 360 ${H}`} className={cn('w-full bg-black', !bare && 'rounded-2xl')} role="img" aria-label={say(`${pName(planet, false)}, दूरबीन जैसा चित्र`, `${pName(planet, true)}, as through a telescope`)}>
         <defs>
           <clipPath id={`${id}c`}><circle r={R} /></clipPath>
           <radialGradient id={`${id}s`} cx="0.42" cy="0.4" r="0.62"><stop offset="0.6" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.55" /></radialGradient>
@@ -98,7 +98,7 @@ export const CloseUp: React.FC<{ planet: PlanetKey; ms: number }> = ({ planet, m
         </g>
       </svg>
       {n.moons.length > 0 && (
-        <svg viewBox="0 0 360 74" className="w-full rounded-2xl bg-black" role="img" aria-label={say('बृहस्पति के चार बड़े चाँद इस समय कहाँ हैं', 'Where Jupiter’s four big moons are now')}>
+        <svg viewBox="0 0 360 74" className={cn('w-full bg-black', !bare && 'rounded-2xl')} role="img" aria-label={say('बृहस्पति के चार बड़े चाँद इस समय कहाँ हैं', 'Where Jupiter’s four big moons are now')}>
           <circle cx="180" cy="36" r="6.200" fill="#D9B48A" />
           {[...n.moons].sort((a, b) => a.x - b.x).map((m, i) => !m.hidden && (
             <g key={m.id}>
@@ -108,13 +108,13 @@ export const CloseUp: React.FC<{ planet: PlanetKey; ms: number }> = ({ planet, m
           ))}
         </svg>
       )}
-      <p className="text-lg leading-snug">
+      {!bare && <p className="text-lg leading-snug">
         {say(`पृथ्वी से ${far} दूर।`, `${far} from Earth.`)}{' '}
         {planet === 'jupiter' && say('छोटी पट्टी में चारों बड़े चाँद अपनी इसी समय की जगह पर हैं।', 'The strip shows its four big moons where they are right now.')}
         {planet === 'saturn' && num(say(`छल्ले अभी ${Math.abs(n.ring).toFixed(0)}° झुके दिखते हैं।`, `The rings now look tilted by ${Math.abs(n.ring).toFixed(0)}°.`))}
         {planet !== 'jupiter' && planet !== 'saturn' && num(say(`इसका ${Math.round(n.lit * 100)}% हिस्सा चमका दिखता है।`, `${Math.round(n.lit * 100)}% of it looks lit.`))}
-      </p>
-      <p className="text-base leading-snug text-dim">{say('रंग और धारियाँ चित्र हैं; कला, झुकाव और चाँद की जगह असली गिनती से।', 'Colours and bands are drawn; phase, tilt and moon positions are calculated.')}</p>
+      </p>}
+      <p className={bare ? 'px-3.5 pt-2 text-[0.8125rem] leading-snug text-[#AEB9DE]' : 'text-base leading-snug text-dim'}>{say('रंग और धारियाँ चित्र हैं; कला, झुकाव और चाँद की जगह असली गिनती से।', 'Colours and bands are drawn; phase, tilt and moon positions are calculated.')}</p>
     </div>
   );
 };
