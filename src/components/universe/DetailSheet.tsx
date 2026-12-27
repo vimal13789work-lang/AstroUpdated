@@ -25,7 +25,8 @@ const Badge: React.FC<{ pick: Pick; lit: number | null; waxing: boolean }> = ({ 
 
 const TONE = { good: 'text-[#7BE0A8]', mixed: 'text-[#FFE6A8]', care: 'text-[#FFB4A6]' };
 export const DetailSheet: React.FC<{
-  pick: Pick; head: Head; lit: number | null; waxing: boolean;
+  /** null = खुला आसमान: सिर्फ़ पट्टी, खुलती नहीं */
+  pick: Pick | null; head: Head; lit: number | null; waxing: boolean;
   /** खुला है या सिर्फ़ पट्टी */
   open: boolean;
   /** नीचे के टैब दिखते हों तो बीच वाले उभार की जगह */
@@ -33,8 +34,10 @@ export const DetailSheet: React.FC<{
   onOpen: () => void; onClose: () => void;
   /** पट्टी कितनी ऊँची है, ताकि बाकी बटन उसके ऊपर रहें */
   onPeek: (h: number) => void;
+  /** पट्टी की आख़िरी लाइन: नज़र की ऊँचाई और दिशा */
+  foot?: React.ReactNode;
   children: React.ReactNode;
-}> = ({ pick, head, lit, waxing, open, lift, onOpen, onClose, onPeek, children }) => {
+}> = ({ pick, head, lit, waxing, open, lift, onOpen, onClose, onPeek, foot, children }) => {
   const { say, num } = useSay();
   const box = useRef<HTMLElement>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -42,8 +45,8 @@ export const DetailSheet: React.FC<{
   const level = useRef<0 | 1 | 2>(open ? 1 : 0);
   const drag = useRef<{ y: number; h: number; t: number; go: 'wait' | 'drag' | 'scroll'; inBody: boolean } | null>(null);
   const moved = useRef(false);
-  const acts = useRef({ open, onOpen, onClose });
-  acts.current = { open, onOpen, onClose };
+  const acts = useRef({ open, onOpen, onClose, stuck: !pick });
+  acts.current = { open, onOpen, onClose, stuck: !pick };
 
   const sizes = useCallback(() => {
     const room = box.current?.parentElement?.clientHeight ?? 600;
@@ -93,7 +96,7 @@ export const DetailSheet: React.FC<{
     };
     const move = (y: number): boolean => {
       const d = drag.current;
-      if (!d || d.go === 'scroll') return false;
+      if (!d || d.go === 'scroll' || acts.current.stuck) return false;
       const dy = y - d.y;
       if (d.go === 'wait') {
         if (Math.abs(dy) < 6) return false;
@@ -133,6 +136,7 @@ export const DetailSheet: React.FC<{
       window.addEventListener('pointerup', pu);
     };
     const wheel = (e: WheelEvent) => {
+      if (acts.current.stuck) return;
       if (level.current === 2 && !(e.deltaY < 0 && (body.current?.scrollTop ?? 0) <= 0)) return;
       e.preventDefault();
       if (Math.abs(e.deltaY) < 8 || performance.now() - last < 320) return;
@@ -160,10 +164,11 @@ export const DetailSheet: React.FC<{
 
   const word = head.tone && { good: say('अच्छा:', 'Good:'), mixed: say('मिला-जुला:', 'Mixed:'), care: say('संभलें:', 'Take care:') }[head.tone];
   return (
-    <section ref={box} data-sheet={open ? 'open' : 'peek'} aria-label={head.title} className={cn('absolute inset-x-0 bottom-0 z-20 flex flex-col overflow-hidden border-t border-white/[0.16] text-white md:left-auto md:w-[400px] md:border-l', open ? 'bg-[#0A1024]' : 'bg-[#0A1024]/75')}>
+    <section ref={box} data-sheet={open ? 'open' : 'peek'} aria-label={head.title} className={cn('absolute inset-x-0 bottom-0 z-20 flex flex-col overflow-hidden border-t border-white/[0.16] text-white md:left-auto md:w-[400px] md:border-l', open ? 'bg-[#0A1024]' : 'bg-[#0A1024]/[0.88]')}>
       <div ref={top} className="relative shrink-0 touch-none pb-2 pt-3.5">
-        <span aria-hidden="true" className="absolute left-1/2 top-1.5 h-1 w-10 -translate-x-1/2 bg-white/40" />
-        <div className="flex items-start">
+        {pick && <span aria-hidden="true" className="absolute left-1/2 top-1.5 h-1 w-10 -translate-x-1/2 bg-white/40" />}
+        {!pick && <p className="px-3.5 text-[1.0625rem] font-bold leading-tight">{head.title}</p>}
+        {pick && <div className="flex items-start">
           <button type="button" data-sheet-head aria-expanded={open} onClick={() => { if (moved.current) { moved.current = false; return; } if (open) { settle(level.current === 2 ? 1 : 2); } else onOpen(); }} className={cn('flex min-w-0 flex-1 items-start gap-3 px-3.5 text-left', RING)}>
             <Badge pick={pick} lit={lit} waxing={waxing} />
             <span className="min-w-0 flex-1 text-[0.875rem] leading-[1.4]">
@@ -173,7 +178,8 @@ export const DetailSheet: React.FC<{
             </span>
           </button>
           {open && <button type="button" onClick={() => { settle(0); onClose(); }} aria-label={say('बंद करें', 'Close')} className={cn('-mt-1 mr-1 flex h-11 w-11 shrink-0 items-center justify-center', RING)}><X className="h-5 w-5" aria-hidden="true" /></button>}
-        </div>
+        </div>}
+        {foot}
       </div>
       <div ref={body} data-sheet-body aria-hidden={!open || undefined} className="min-h-0 flex-1 overflow-y-auto overscroll-contain data-[level='0']:overflow-hidden data-[level='1']:overflow-hidden" style={lift && open ? { paddingBottom: lift } : undefined}><div>{open && children}</div></div>
     </section>
