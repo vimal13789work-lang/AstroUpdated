@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nakFacts, planetMeans, planetSky } from '../src/components/universe/about';
+import { nakBrief, nakFacts, planetBrief, planetMeans, planetSky } from '../src/components/universe/about';
 import { makeQuiz } from '../src/components/universe/Extras';
 import { INDIAN_CITIES } from '../src/data/indianCities';
 import { buildAlerts } from '../src/lib/pushAlerts';
@@ -94,4 +94,22 @@ test('कार्ड के शब्द: सबके लिए हैं, र
     assert.equal(new Set(q.map((x) => x.ask)).size, 5);
     for (const { ask, options } of q) assert.ok(options.includes(ask) && new Set(options).size === 4);
   }
+});
+
+test('तीर वाली छोटी पट्टी: असर गोचर के नियम से, उपाय सिर्फ़ जब ज़रूरत हो, तारा 3, 5, 7 पर सावधानी', () => {
+  let good = 0;
+  for (let r = 0; r < 12; r++) {
+    const b = planetBrief('venus', r, 4, 'गाय को भोजन', false);
+    assert.ok(b.main.length > 3);
+    if (b.tone === 'good') { good++; assert.equal(b.care, null); } else assert.match(b.care!, /लाल किताब/);
+  }
+  assert.ok(good > 0 && good < 12);
+  assert.match(planetBrief('sun', 3, null, null, false).care!, /सीधे/);
+  // जन्म नक्षत्र अश्विनी: कृत्तिका विपत् (पूरी वर्जित), पूर्वा फाल्गुनी दूसरी आवृत्ति की संपत्, मूल तीसरी आवृत्ति का जन्म तारा
+  assert.equal(nakBrief(2, 0, false).tone, 'care');
+  assert.equal(nakBrief(11, 0, false).tone, 'mixed');
+  assert.match(nakBrief(11, 0, false).care!, /चरण 1/);
+  assert.equal(nakBrief(20, 0, false).care, null);
+  assert.equal(nakBrief(1, 0, false).tone, 'good');
+  assert.equal(nakBrief(0, 0, false).tone, null);
 });

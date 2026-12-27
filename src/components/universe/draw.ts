@@ -6,7 +6,7 @@ import type { PlanetKey } from '../../lib/vedicKundali';
 import { PLANET_COLOR } from '../sky/planetLook';
 import { NAK_SYMBOLS } from './symbols';
 
-export type LayerId = 'grid' | 'naks' | 'ground' | 'light' | 'names' | 'red' | 'mark';
+export type LayerId = 'grid' | 'naks' | 'ground' | 'light' | 'names' | 'red' | 'mark' | 'auto';
 export type Layers = Record<LayerId, boolean>;
 export type Pick = { kind: 'planet'; key: PlanetKey } | { kind: 'nak'; i: number } | { kind: 'rashi'; i: number };
 export interface SkyBody { key: PlanetKey; name: string; v: V3; lon: number; lat: number }
