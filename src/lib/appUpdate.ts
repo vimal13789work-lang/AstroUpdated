@@ -44,3 +44,18 @@ export function onNewVersionActive() {
   ready = true;
   window.dispatchEvent(new Event(APP_UPDATE_EVENT));
 }
+
+const RELOAD_KEY = 'astropi_chunk_reload_at';
+/** नया वर्शन चढ़ने पर पुराने खुले पेज की फ़ाइल सर्वर पर नहीं रहती; टूटने के बजाय पेज एक बार ताज़ा हो (एक मिनट में दोबारा नहीं) */
+export function reloadOnMissingFile() {
+  window.addEventListener('vite:preloadError', (event) => {
+    try {
+      if (!navigator.onLine || Date.now() - Number(sessionStorage.getItem(RELOAD_KEY) ?? 0) < 60_000) return;
+      sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+    } catch {
+      return;
+    }
+    event.preventDefault();
+    window.location.reload();
+  });
+}

@@ -1,4 +1,5 @@
 /** ताजिकनीलकण्ठी और बृहत्संहिता के नियम; जहाँ पुस्तक में हल किया उदाहरण है, उसी से मिलान */
+import { appWall } from '../src/lib/cityTime';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { INDIAN_CITIES } from '../src/data/indianCities';
@@ -209,12 +210,14 @@ test('Day entry: starts within a day before the chosen moment; none outside the 
   const now = new Date('2026-06-15T06:00:00Z');
   const y = calculateVarshaphal(k, 2026, DELHI, now);
   for (const probe of [30, 100, 200, 350]) {
-    const when = new Date(y.solarReturnDate.getTime() + probe * 86400000);
+    // इंजन को शहर की घड़ी का समय चाहिए, असली पल नहीं (build का सर्वर UTC पर चलता है)
+    const at = y.solarReturnDate.getTime() + probe * 86400000;
+    const when = appWall(at, DELHI);
     const d = calculateVarshaDay(k, y, calculateVarshaMonths(k, y, DELHI, when), DELHI, when)!;
-    const gap = (when.getTime() - d.startDate.getTime()) / 86400000;
+    const gap = (at - d.startDate.getTime()) / 86400000;
     assert.ok(gap >= -0.001 && gap < 1.06, String(gap));
   }
-  const before = new Date(y.solarReturnDate.getTime() - 5 * 86400000);
+  const before = appWall(y.solarReturnDate.getTime() - 5 * 86400000, DELHI);
   assert.equal(calculateVarshaDay(k, y, calculateVarshaMonths(k, y, DELHI, before), DELHI, before), null);
 });
 

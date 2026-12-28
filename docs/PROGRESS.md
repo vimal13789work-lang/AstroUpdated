@@ -555,3 +555,4 @@
 - **पहली लोडिंग:** भारी पन्ने, खिड़कियाँ, भक्ति के पाठ और फ़ोटो के इंजन अलग फ़ाइलों में। भक्ति में पाठ जोड़ें तो `src/data/bhaktiIds.ts` में id भी।
 - **टेस्ट:** `timeZone` (4 देशों का फ़ोन), `agreement` (इंजन आपस में), `twelveEngines` और `cloudSync` (जिन 12 का टेस्ट नहीं था)।
 - हटाई फ़ाइलें: `panchangCompatibility`, `partnerAvatarGenerator`, `easyMuhurat`, `tier`।
+- **push से पहले:** `TZ=UTC npm run build` चलाएँ। Cloudflare का सर्वर UTC पर है और एक भी टेस्ट फ़ेल हो तो deploy रुक जाता है।

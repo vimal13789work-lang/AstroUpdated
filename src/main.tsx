@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
-import { onNewVersionActive, trackTouch, watchForUpdates } from './lib/appUpdate';
+import { onNewVersionActive, reloadOnMissingFile, trackTouch, watchForUpdates } from './lib/appUpdate';
 import iconFont from './assets/fonts/app-icons.woff2?url';
 import './index.css';
 
@@ -9,6 +9,7 @@ import './index.css';
 document.fonts.add(new FontFace('Material Symbols Outlined', `url(${iconFont})`, { weight: '100 700', display: 'block' }));
 
 trackTouch();
+reloadOnMissingFile();
 
 // Register PWA service worker for automatic offline asset updates
 try {
